@@ -1,5 +1,5 @@
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect } from "effect";
 
 import {
@@ -15,10 +15,10 @@ import { requireArray, requireNumber } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 const youtubeiSource = (input: { readonly name: string; readonly slug: string }) => `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},

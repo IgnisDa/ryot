@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -11,7 +11,7 @@ class RecordedReconcileLimit extends Context.Service<
 	RecordedReconcileLimit,
 	{ readonly limit: Effect.Effect<null | number> }
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/frequent-task.test/RecordedReconcileLimit",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/frequent-task.test/RecordedReconcileLimit",
 ) {}
 
 const recordingSchedulingLayer = Layer.unwrap(

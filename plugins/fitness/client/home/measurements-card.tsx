@@ -1,8 +1,8 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useFormatters, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Button } from "@ryot-app/plugin-ui-sdk";
-import { Sparkline } from "@ryot-app/plugin-ui-sdk/charts";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Sparkline } from "@ryot-io/plugin-ui-sdk/charts";
 
 import { buildMetricRows } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";

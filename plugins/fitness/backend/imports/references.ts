@@ -1,7 +1,7 @@
 import {
 	defineExecutableAlternatives,
 	defineOperationReference,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { FitnessStageInput, FitnessStageResult } from "./schemas";
 

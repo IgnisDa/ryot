@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/ryotql",
+	"name": "@ryot-io/ryotql",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -36,15 +36,15 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2"
 	},
 	"devDependencies": {
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4"
 	},
 	"peerDependencies": {
-		"@ryot-app/contract": "workspace:*"
+		"@ryot-io/contract": "workspace:*"
 	}
 }

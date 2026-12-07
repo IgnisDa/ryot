@@ -1,7 +1,7 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginArchiveCatalogs, PluginArchiveCompiledScript } from "@ryot-app/plugin-archive";
-import type { PluginScriptMetadata } from "@ryot-app/plugin-backend-compiler/script-metadata";
-import type { PluginClientArtifact } from "@ryot-app/plugin-client-contract";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginArchiveCatalogs, PluginArchiveCompiledScript } from "@ryot-io/plugin-archive";
+import type { PluginScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
+import type { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 
 export type PluginPersistenceIdentity = PluginOwnership & { readonly pluginId?: string };
 

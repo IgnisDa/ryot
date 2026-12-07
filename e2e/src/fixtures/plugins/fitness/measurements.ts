@@ -4,15 +4,15 @@ import {
 	measurementReadingDeleteRecipe,
 	measurementReadingLogRecipe,
 	measurementReadingUpdateRecipe,
-} from "@ryot-app/fitness-plugin/contracts/operation-recipes";
+} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
 import {
 	type MeasurementEntryReading,
 	measurementPageReadingsRecipe,
 	type MeasurementSummary,
 	measurementSummaryRecipe,
-} from "@ryot-app/fitness-plugin/measurement-recipes";
-import { measurementEntryListRecipe } from "@ryot-app/fitness-plugin/query-recipes";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/fitness-plugin/measurement-recipes";
+import { measurementEntryListRecipe } from "@ryot-io/fitness-plugin/query-recipes";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

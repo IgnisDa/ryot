@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
+import { assert } from "@ryot-io/testing/assert";
 import { it as effectIt } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 

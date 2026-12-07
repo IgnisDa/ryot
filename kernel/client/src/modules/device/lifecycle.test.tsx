@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { catalog as sourceCatalog } from "@ryot-app/kernel-messages/locales/en";
-import { catalog as pseudoCatalog } from "@ryot-app/kernel-messages/locales/en-XA";
-import type { PluginNavigationTarget } from "@ryot-app/plugin-client-contract";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { catalog as sourceCatalog } from "@ryot-io/kernel-messages/locales/en";
+import { catalog as pseudoCatalog } from "@ryot-io/kernel-messages/locales/en-XA";
+import type { PluginNavigationTarget } from "@ryot-io/plugin-client-contract";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";

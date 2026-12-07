@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Option, Redacted } from "effect";
 

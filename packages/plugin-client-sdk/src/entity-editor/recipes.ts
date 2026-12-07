@@ -1,10 +1,10 @@
-import { PluginEntityEditor } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import { relationshipEnds } from "@ryot-app/contract/modules/relationships/orientation";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { PluginEntityEditor } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -24,8 +24,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 const ENTITY_EDITOR_PAGE_SIZE = 100;

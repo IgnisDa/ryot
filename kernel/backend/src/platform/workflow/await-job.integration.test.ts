@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { randomUuid } from "@ryot-app/testing/random";
+import { randomUuid } from "@ryot-io/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull } from "drizzle-orm";
 import { Deferred, Duration, Effect, Fiber, Layer, Schema } from "effect";

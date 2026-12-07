@@ -16,7 +16,7 @@ import {
 	type PendingAuthorization,
 	type StoredTokenSet,
 	WebOAuthClientId,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -528,7 +528,7 @@ export class OAuthTokenService extends Context.Service<
 			code: string,
 		) => Effect.Effect<PendingAuthorization, OAuthTokenError>;
 	}
->()("@ryot-app/kernel-client/modules/auth/token-service/OAuthTokenService") {
+>()("@ryot-io/kernel-client/modules/auth/token-service/OAuthTokenService") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.map(OAuthStorage, (storage) =>

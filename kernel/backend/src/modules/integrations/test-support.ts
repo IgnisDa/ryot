@@ -3,7 +3,7 @@ import {
 	IntegrationId,
 	IntegrationWebhookToken,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 
 import type { IntegrationRecord } from "./repository";
 

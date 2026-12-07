@@ -1,4 +1,4 @@
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	clockFormat,
@@ -9,8 +9,8 @@ import {
 	SegmentedControl,
 	Stepper,
 	TextArea,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
 

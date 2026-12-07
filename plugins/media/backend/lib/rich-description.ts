@@ -1,5 +1,5 @@
-import { normalizeMarkdown } from "@ryot-app/plugin-backend-sdk/markdown";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { normalizeMarkdown } from "@ryot-io/plugin-backend-sdk/markdown";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "./failures";
 

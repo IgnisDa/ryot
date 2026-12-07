@@ -1,6 +1,6 @@
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {
@@ -91,10 +91,10 @@ const providerSource = (input: {
 	readonly baseUrl: string;
 	readonly entitySchema: string;
 }) => `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 const SearchShelves = Schema.Struct({
   contents: Schema.optional(Schema.Array(Schema.Struct({

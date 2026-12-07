@@ -1,6 +1,6 @@
-import { type Formatters, useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { CellInput, Collapse, formatClock, MotionList } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { type Formatters, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { CellInput, Collapse, formatClock, MotionList } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import type {

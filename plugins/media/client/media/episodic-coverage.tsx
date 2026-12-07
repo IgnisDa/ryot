@@ -1,4 +1,4 @@
-import { useLocalMessage } from "@ryot-app/plugin-client-sdk/react";
+import { useLocalMessage } from "@ryot-io/plugin-client-sdk/react";
 import clsx from "clsx";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

@@ -1,20 +1,20 @@
-import type { EntitySettleReason } from "@ryot-app/plugin-client-sdk";
+import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import {
 	AssetArtWell,
 	type Text,
 	useAssetUrl,
 	useDisplayText,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, ProgressBar, Skeleton } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { markdownPlainText } from "@ryot-app/plugin-ui-sdk/markdown";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Badge, Button, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import {
 	fieldSyncState,
 	isTitleProvisional,
 	SettleHighlight,
 	TranslationChip,
-} from "@ryot-app/plugin-ui-sdk/sync";
-import { ImageTintOverlay, useImageTint } from "@ryot-app/plugin-ui-sdk/tint";
+} from "@ryot-io/plugin-ui-sdk/sync";
+import { ImageTintOverlay, useImageTint } from "@ryot-io/plugin-ui-sdk/tint";
 import clsx from "clsx";
 import { Fragment, useState } from "react";
 

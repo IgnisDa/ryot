@@ -1,6 +1,6 @@
-import type { IntegrationProviderSettings } from "@ryot-app/contract/modules/integrations/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import type { IntegrationProviderSettings } from "@ryot-io/contract/modules/integrations/schemas";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 const redactPropertyValue = (definition: AppPropertyDefinition, value: unknown): unknown => {
 	if (definition.type === "object" && isObjectRecord(value)) {

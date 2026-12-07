@@ -16,8 +16,8 @@ use serde_json::{Value, json};
 
 const CORE_FIXTURE: &str = r#"
 import { Effect, Schema } from "effect";
-import { Effect as SdkEffect } from "@ryot-app/plugin-kit/effect";
-import { column, eq } from "@ryot-app/plugin-kit/ryotql";
+import { Effect as SdkEffect } from "@ryot-io/plugin-kit/effect";
+import { column, eq } from "@ryot-io/plugin-kit/ryotql";
 
 export default (input) =>
     Effect.runPromise(
@@ -28,11 +28,11 @@ export default (input) =>
 "#;
 
 const DATA_FIXTURE: &str = r#"
-import { gunzipSync, gzipSync, strFromU8 } from "@ryot-app/plugin-backend-sdk/fflate";
-import { parse } from "@ryot-app/plugin-backend-sdk/papaparse";
-import { XMLParser } from "@ryot-app/plugin-backend-sdk/fast-xml-parser";
-import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { normalizeMarkdown } from "@ryot-app/plugin-backend-sdk/markdown";
+import { gunzipSync, gzipSync, strFromU8 } from "@ryot-io/plugin-backend-sdk/fflate";
+import { parse } from "@ryot-io/plugin-backend-sdk/papaparse";
+import { XMLParser } from "@ryot-io/plugin-backend-sdk/fast-xml-parser";
+import { load } from "@ryot-io/plugin-backend-sdk/cheerio";
+import { normalizeMarkdown } from "@ryot-io/plugin-backend-sdk/markdown";
 
 export default (input) => ({
     gzip: strFromU8(gunzipSync(gzipSync(new TextEncoder().encode(input.text)))),
@@ -45,7 +45,7 @@ export default (input) => ({
 "#;
 
 const FULL_FIXTURE: &str = r#"
-import { Innertube, Platform } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { Innertube, Platform } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default async () => {
     const response = await fetch("https://example.com/data?x=1", { headers: { "X-Test": "1" } });
@@ -370,7 +370,7 @@ fn youtubei_client_is_constructed_through_http_call_host_calls() {
     let mut sidecar = support::spawn(Tier::Full, &[]);
     let source = r#"
         import { Effect } from "effect";
-        import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+        import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
         export default async (_input, sidecarHost) => {
             const host = {
@@ -606,10 +606,10 @@ fn request_clone_preserves_bytes_and_stream_bodies() {
 #[test]
 fn imports_outside_the_tier_are_rejected_at_resolution() {
     for (tier, specifier) in [
-        (Tier::Core, "@ryot-app/plugin-backend-sdk/cheerio"),
-        (Tier::Core, "@ryot-app/plugin-backend-sdk/markdown"),
-        (Tier::Core, "@ryot-app/plugin-backend-sdk/youtubei"),
-        (Tier::Data, "@ryot-app/plugin-backend-sdk/youtubei"),
+        (Tier::Core, "@ryot-io/plugin-backend-sdk/cheerio"),
+        (Tier::Core, "@ryot-io/plugin-backend-sdk/markdown"),
+        (Tier::Core, "@ryot-io/plugin-backend-sdk/youtubei"),
+        (Tier::Data, "@ryot-io/plugin-backend-sdk/youtubei"),
         (Tier::Core, "ryot-runtime:/youtubei-18.3.0.mjs"),
     ] {
         let source =

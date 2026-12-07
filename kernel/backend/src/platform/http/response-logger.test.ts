@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Logger, type LogLevel, MutableRef, Ref, References } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -15,7 +15,7 @@ type LogEntry = {
 class RecordedLogs extends Context.Service<
 	RecordedLogs,
 	{ readonly entries: Effect.Effect<ReadonlyArray<LogEntry>> }
->()("@ryot-app/kernel-backend/platform/http/response-logger.test/RecordedLogs") {}
+>()("@ryot-io/kernel-backend/platform/http/response-logger.test/RecordedLogs") {}
 
 const recordedLogsLayer = Layer.unwrap(
 	Effect.gen(function* () {

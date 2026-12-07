@@ -5,8 +5,8 @@ import type {
 	AssistantToolCall,
 	AssistantTurnFailure,
 	AssistantTurnStatus,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { sql } from "drizzle-orm";
 import {
 	check,

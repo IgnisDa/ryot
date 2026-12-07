@@ -1,8 +1,8 @@
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { type PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { writePluginArchive } from "@ryot-app/plugin-archive";
-import { randomUuid } from "@ryot-app/testing/random";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { unzipSync, zipSync } from "fflate";
 

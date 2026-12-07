@@ -1,5 +1,5 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { EntityArtWell } from "@ryot-app/plugin-ui-sdk/sync";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import type { ComponentProps } from "react";
 
 import { useAssetUrl } from "./provider";

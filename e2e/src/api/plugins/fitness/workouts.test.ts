@@ -1,10 +1,10 @@
-import { builtinSavedViewReference } from "@ryot-app/contract/modules/plugins/references";
+import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	workoutCardsRecipe,
 	workoutCountRecipe,
 	workoutSummaryRecipe,
 	workoutWeeksRecipe,
-} from "@ryot-app/fitness-plugin/workout-list-recipes";
+} from "@ryot-io/fitness-plugin/workout-list-recipes";
 import {
 	and,
 	column,
@@ -15,10 +15,10 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result, Schema } from "effect";
 
 import {

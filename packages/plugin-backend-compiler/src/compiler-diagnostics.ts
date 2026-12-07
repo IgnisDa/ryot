@@ -1,5 +1,5 @@
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { TypeScriptCompilerDiagnostic } from "@ryot-app/typescript-compiler";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { TypeScriptCompilerDiagnostic } from "@ryot-io/typescript-compiler";
 import { Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 

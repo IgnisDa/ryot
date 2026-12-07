@@ -13,5 +13,5 @@ export class ScriptHostImplementations extends Context.Service<
 	ScriptHostImplementations,
 	ScriptHostImplementationMaps
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/host/host-implementations/ScriptHostImplementations",
+	"@ryot-io/kernel-backend/modules/scripts/host/host-implementations/ScriptHostImplementations",
 ) {}

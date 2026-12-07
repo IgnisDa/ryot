@@ -1,13 +1,13 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import type { NotificationChannelsResult } from "@ryot-app/ryotql-recipes/notification-channels";
+} from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import type { NotificationChannelsResult } from "@ryot-io/ryotql-recipes/notification-channels";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";

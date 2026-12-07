@@ -1,8 +1,8 @@
 import type {
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import type { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 
 export type SandboxPrincipal = {
 	readonly contentHash: string;

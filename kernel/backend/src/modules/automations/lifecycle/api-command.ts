@@ -1,6 +1,6 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import { generateId } from "better-auth";
 import { DateTime, Effect } from "effect";
 

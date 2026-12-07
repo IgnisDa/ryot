@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";
 

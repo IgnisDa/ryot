@@ -1,7 +1,7 @@
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
 	castNumber,
@@ -14,11 +14,11 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { linkedFilterChoicesRecipe } from "@ryot-app/ryotql-recipes/filters";
-import { decodeSavedViewCount, decodeSavedViewIds } from "@ryot-app/ryotql-recipes/saved-views";
-import { randomUuid } from "@ryot-app/testing/random";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/ryotql";
+import { linkedFilterChoicesRecipe } from "@ryot-io/ryotql-recipes/filters";
+import { decodeSavedViewCount, decodeSavedViewIds } from "@ryot-io/ryotql-recipes/saved-views";
+import { randomUuid } from "@ryot-io/testing/random";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
 
 import {

@@ -1,9 +1,9 @@
-import { readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Array, Effect } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
-import { Select } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { readCursorPages } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import { Select } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

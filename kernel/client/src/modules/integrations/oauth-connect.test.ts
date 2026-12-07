@@ -3,11 +3,11 @@ import { describe, expect } from "bun:test";
 import type {
 	CreateOAuthConnectionBody,
 	OAuthConnectionStatus,
-} from "@ryot-app/contract/modules/oauth-connections/schemas";
-import { OAuthConnectionId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/oauth-connections/schemas";
+import { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";

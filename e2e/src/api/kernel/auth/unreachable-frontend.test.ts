@@ -5,8 +5,8 @@ import {
 	getWebOAuthLogoutCallbackUri,
 	OAUTH_END_SESSION_PATH,
 	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 import getPort from "get-port";
 

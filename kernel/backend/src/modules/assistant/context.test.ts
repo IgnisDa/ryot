@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 
-import type { AssistantMessage } from "@ryot-app/contract/modules/assistant/schemas";
-import { agentTools } from "@ryot-app/contract/schema/agent-tool";
-import { AssistantToolCallId, AssistantTurnId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+import type { AssistantMessage } from "@ryot-io/contract/modules/assistant/schemas";
+import { agentTools } from "@ryot-io/contract/schema/agent-tool";
+import { AssistantToolCallId, AssistantTurnId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 
 import { truncateJsonResult } from "#platform/tool-result";
 

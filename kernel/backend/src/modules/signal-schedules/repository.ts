@@ -1,6 +1,6 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import {
 	and,
 	asc,
@@ -33,7 +33,7 @@ type SignalScheduleDeliveryRecord = typeof schema.signalScheduleDelivery.$inferI
 type SignalScheduleEvaluationRecord = typeof schema.signalScheduleEvaluation.$inferInsert;
 
 export class SignalScheduleRepository extends Context.Service<SignalScheduleRepository>()(
-	"@ryot-app/kernel-backend/modules/signal-schedules/repository/SignalScheduleRepository",
+	"@ryot-io/kernel-backend/modules/signal-schedules/repository/SignalScheduleRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

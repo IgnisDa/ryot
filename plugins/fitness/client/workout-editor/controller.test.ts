@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import { OperationRejected, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import type { PluginDeviceRequest } from "@ryot-app/plugin-client-sdk/plugin";
-import { RyotScheduleService } from "@ryot-app/plugin-client-sdk/schedule";
-import { Effect, Schema, SecureRandom } from "@ryot-app/plugin-kit/effect";
-import { EntityId, PluginId, PluginPackageId } from "@ryot-app/plugin-kit/schema";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { OperationRejected, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { PluginDeviceRequest } from "@ryot-io/plugin-client-sdk/plugin";
+import { RyotScheduleService } from "@ryot-io/plugin-client-sdk/schedule";
+import { Effect, Schema, SecureRandom } from "@ryot-io/plugin-kit/effect";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Fiber, Layer } from "effect";
 import * as Deferred from "effect/Deferred";

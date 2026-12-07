@@ -1,22 +1,22 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { AutomationEntityDraft } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { AutomationEntityDraft } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	type CreateEventItem,
 	EventCreateItemError,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/events/schemas";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { DateTime, Effect, Option } from "effect";
 
 import { EventSchemaReader } from "#modules/definitions/event-schemas";

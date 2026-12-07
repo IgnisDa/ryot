@@ -1,15 +1,15 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	IOS_LIVE_ACTIVITY_CONTENT_MAX_BYTES,
 	IosLiveActivityContent,
 	type PluginIosLiveActivityOutcome,
 	type PluginIosLiveActivityRequest,
 	type PluginIosLiveActivityResult,
-} from "@ryot-app/plugin-client-contract";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Context, Effect, Layer, Schema, Semaphore } from "effect";
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
@@ -35,7 +35,7 @@ export class IosLiveActivityPlatform extends Context.Service<
 			request: PluginIosLiveActivityRequest,
 		) => Effect.Effect<PluginIosLiveActivityResult, IosLiveActivityPlatformError>;
 	}
->()("@ryot-app/kernel-client/modules/ios-live-activities/service/IosLiveActivityPlatform") {}
+>()("@ryot-io/kernel-client/modules/ios-live-activities/service/IosLiveActivityPlatform") {}
 
 const ownerKey = (scope: ApiScope, installation: Installation) =>
 	bytesToHex(
@@ -47,7 +47,7 @@ const ownerKey = (scope: ApiScope, installation: Installation) =>
 	);
 
 export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesService>()(
-	"@ryot-app/kernel-client/modules/ios-live-activities/service/IosLiveActivitiesService",
+	"@ryot-io/kernel-client/modules/ios-live-activities/service/IosLiveActivitiesService",
 	{
 		make: Effect.gen(function* () {
 			const platform = yield* IosLiveActivityPlatform;

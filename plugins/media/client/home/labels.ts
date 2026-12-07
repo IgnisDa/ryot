@@ -1,6 +1,6 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { calendarDaysBetween } from "@ryot-app/plugin-kit/schema";
-import { formatDaysAgo } from "@ryot-app/plugin-ui-sdk/datetime";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
+import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import { mediaPositionLabel } from "../media/activity-copy";

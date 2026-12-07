@@ -1,10 +1,10 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	IsoTimestamp,
 	LocalAssetLocator,
 	RemoteAssetLocator,
 	S3AssetLocator,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
 import { NonNegativeInt, Rpe } from "./fitness-primitives";

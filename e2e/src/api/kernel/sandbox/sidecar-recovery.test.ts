@@ -1,6 +1,6 @@
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, FileSystem, Schema } from "effect";
 
 import {
@@ -74,8 +74,8 @@ describe("sandbox sidecar recovery", () => {
 				client,
 				name: "Sidecar fatal builtin",
 				source: `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* encodeJson(slug)}, input: Schema.Unknown, output: Schema.Unknown,
   run: () => Effect.sync(() => ({ output: new Array(2 ** 28).fill(0) })),
 });`,

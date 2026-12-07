@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	KERNEL_ENTITY_IMPORT_WORKFLOW,
 	KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
 	KERNEL_PROVIDER_ENTITY_POPULATION_WORKFLOW,
-} from "@ryot-app/contract/modules/plugins/execution";
-import type { SandboxExecutionSubject } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/plugins/execution";
+import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -17,12 +17,12 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -209,7 +209,7 @@ class RecordedWorkflowDispatches extends Context.Service<
 		readonly payloads: Effect.Effect<ReadonlyArray<unknown>>;
 		readonly executionIds: Effect.Effect<ReadonlyArray<string>>;
 	}
->()("@ryot-app/kernel-backend/boot/kernel-workflow-references.test/RecordedWorkflowDispatches") {}
+>()("@ryot-io/kernel-backend/boot/kernel-workflow-references.test/RecordedWorkflowDispatches") {}
 
 const completedEntityImport = JSON.stringify({
 	_tag: "completed",

@@ -1,8 +1,8 @@
 import type {
 	CalendarUnit as ImportedCalendarUnit,
 	TimeZone as ImportedTimeZone,
-} from "@ryot-app/plugin-kit/schema";
-import { addCalendarUnits, localDateOf } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
+import { addCalendarUnits, localDateOf } from "@ryot-io/plugin-kit/schema";
 
 import type { MeasurementSeries, MeasurementSummary } from "./measurement-recipes";
 

@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export const inventoryReconcileInput = Schema.Struct({ runId: Schema.NonEmptyString });
 export const inventoryReconcileOutput = Schema.Struct({ done: Schema.Boolean });

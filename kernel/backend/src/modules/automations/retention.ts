@@ -1,4 +1,4 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import { Context, DateTime, Duration, Effect, Layer } from "effect";
 
 import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
@@ -9,7 +9,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 export class AutomationRetention extends Context.Service<AutomationRetention>()(
-	"@ryot-app/kernel-backend/modules/automations/retention/AutomationRetention",
+	"@ryot-io/kernel-backend/modules/automations/retention/AutomationRetention",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

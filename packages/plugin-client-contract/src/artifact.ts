@@ -3,15 +3,15 @@ import {
 	type PluginClientEntry,
 	PluginDependencies,
 	pluginManifestSlug,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
-import { CanonicalBase64 } from "@ryot-app/contract/schema/base64";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
+import { CanonicalBase64 } from "@ryot-io/contract/schema/base64";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Schema } from "effect";
 
 export const CLIENT_ARTIFACT_FORMAT = 1 as const;
@@ -40,7 +40,7 @@ export const clientVersionFields = {
 };
 
 export const pluginExportSpecifier = (reference: PluginPackageReference, exportName: string) =>
-	`@ryot-app/plugins/${reference.scope}/${reference.packageId}/${exportName}`;
+	`@ryot-io/plugins/${reference.scope}/${reference.packageId}/${exportName}`;
 
 export const PluginClientImport = strictStruct({
 	exportName: pluginManifestSlug,

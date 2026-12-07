@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type AddAction,
 	addToCollectionAction,
@@ -7,8 +7,8 @@ import {
 	type BrowserResultsInput,
 	EntityBrowserController,
 	EntityBrowserResults,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { usePageContext } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
@@ -17,19 +17,19 @@ import {
 	useRyotQuery,
 	useRyotSchedule,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { DescribeResponse, PluginExecutionSource } from "@ryot-app/plugin-kit/ryotql";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { queryFilterFields } from "@ryot-app/ryotql-recipes/filters";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { DescribeResponse, PluginExecutionSource } from "@ryot-io/plugin-kit/ryotql";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
 import {
 	decodeEntityBrowserResult,
 	decodeSavedViewCount,
 	decodeSavedViewIds,
 	EntityBrowserPageInput,
 	type EntityBrowserResult,
-} from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/saved-views";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 export type EntityBrowserResultsRenderer = (

@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/root",
+	"name": "@ryot-io/root",
 	"license": "Elastic-2.0",
 	"workspaces": [
 		"apps/*",

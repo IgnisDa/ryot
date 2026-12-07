@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -31,12 +31,12 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	EntityId,
 	type PluginIdentityReference,
 	uniqueIgnoringCase,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -17,8 +17,8 @@ import { ScriptChanges } from "./script-changes";
 import { executeScriptExecutionWorkflow } from "./workflow";
 
 const activitySource = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Cached step",
@@ -34,8 +34,8 @@ export default defineOperation({
 `;
 
 const foldSource = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Fold",
@@ -47,7 +47,7 @@ export default defineOperation({
 `;
 
 class FoldResults extends Context.Service<FoldResults, Ref.Ref<ReadonlyArray<unknown>>>()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/workflow-admission-sandbox.integration.test/FoldResults",
+	"@ryot-io/kernel-backend/modules/scripts/executions/workflow-admission-sandbox.integration.test/FoldResults",
 ) {}
 
 // Commits a step's changes the way the change pipeline does: by running a fold script through `ScriptCalls`.

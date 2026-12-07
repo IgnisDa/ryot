@@ -1,6 +1,6 @@
-import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
-import { resolvePluginDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId, type PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
+import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Result } from "effect";
@@ -317,7 +317,7 @@ type RunUserPluginsSlot = {
  * reads share. SQL reads, including the catalog views, see committed installations instead.
  */
 export const RunUserPlugins = Context.Reference<null | RunUserPluginsSlot>(
-	"@ryot-app/kernel-backend/modules/definitions/catalog/RunUserPlugins",
+	"@ryot-io/kernel-backend/modules/definitions/catalog/RunUserPlugins",
 	{ defaultValue: () => null },
 );
 
@@ -332,7 +332,7 @@ export const runUserPlugins = (userId: string): RunUserPluginsSlot => ({
  * until `replaceKernel` rewrites them, which only boot and tests do.
  */
 export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
-	"@ryot-app/kernel-backend/modules/definitions/catalog/DefinitionCatalog",
+	"@ryot-io/kernel-backend/modules/definitions/catalog/DefinitionCatalog",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

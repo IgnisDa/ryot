@@ -1,4 +1,4 @@
-import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
+import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 
 import { animeRecipes } from "./anime-recipes";
 import { audiobookGroupRecipes } from "./audiobook-group-recipes";

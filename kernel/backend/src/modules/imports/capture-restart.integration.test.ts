@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ImportRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, FileSystem, Layer, Redacted } from "effect";

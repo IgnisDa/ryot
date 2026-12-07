@@ -4,15 +4,15 @@ import {
 	useBackgroundSubmission,
 	useFormatters,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Card,
 	DestructiveConfirmation,
 	LoadMoreButton,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { Fragment, type RefObject, useMemo, useRef, useState } from "react";
 

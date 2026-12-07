@@ -1,8 +1,8 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import { decodeOffsetContinuation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { fetchVendorJson } from "./http";

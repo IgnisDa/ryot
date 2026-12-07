@@ -9,10 +9,10 @@ import {
 	DemoOperationProtected,
 	UserInitializing,
 	WriteAccessDenied,
-} from "@ryot-app/contract/auth-middleware";
-import { DbError, unknownToDbError } from "@ryot-app/contract/errors";
-import { MutationPolicy } from "@ryot-app/contract/http-annotations";
-import type { CreateApiKeyBody } from "@ryot-app/contract/modules/account/schemas";
+} from "@ryot-io/contract/auth-middleware";
+import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
+import { MutationPolicy } from "@ryot-io/contract/http-annotations";
+import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
 import {
 	type AccessClass,
 	type AuthorizationContext as AuthorizationContextValue,
@@ -28,20 +28,20 @@ import {
 	REPORTING_TIME_ZONE_HEADER,
 	writeAccessFromScopes,
 	writeAccessScopes,
-} from "@ryot-app/contract/oauth";
-import { ApiKeyId, type ConnectedAppId, UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/oauth";
+import { ApiKeyId, type ConnectedAppId, UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import {
 	UserPreferences,
 	type UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { LocaleTag } from "@ryot-app/i18n/locale";
+} from "@ryot-io/contract/schema/user-preferences";
+import { LocaleTag } from "@ryot-io/i18n/locale";
 import {
 	AdminAccess,
 	AdminMiddleware,
 	AuthUnauthorized,
-} from "@ryot-app/instance-contract/admin-auth";
-import { createSha256Hasher } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/instance-contract/admin-auth";
+import { createSha256Hasher } from "@ryot-io/ts-utils/crypto";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import {
 	APIError,
@@ -200,7 +200,7 @@ export class AuthBootstrapScheduleError extends Schema.TaggedError<
 export class AuthUserBootstrapScheduler extends Context.Service<
 	AuthUserBootstrapScheduler,
 	{ schedule: (userId: string) => Effect.Effect<void, AuthBootstrapScheduleError> }
->()("@ryot-app/kernel-backend/modules/accounts/auth/service/AuthUserBootstrapScheduler") {}
+>()("@ryot-io/kernel-backend/modules/accounts/auth/service/AuthUserBootstrapScheduler") {}
 
 const makeOAuthProviderPlugin = (
 	frontendUrl: string,
@@ -797,7 +797,7 @@ export const resolveTrustedAccount = Effect.fn("resolveTrustedAccount")(function
 });
 
 export class AuthService extends Context.Service<AuthService>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/service/AuthService",
+	"@ryot-io/kernel-backend/modules/accounts/auth/service/AuthService",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

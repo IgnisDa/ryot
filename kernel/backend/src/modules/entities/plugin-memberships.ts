@@ -1,11 +1,11 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationRelationshipSnapshot,
 	AutomationTrigger,
 	AutomationTriggerPayload,
 	LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { PluginMembership } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginMembership } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -13,9 +13,9 @@ import {
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -50,7 +50,7 @@ const isKernelCollectionAdd = (event: {
 	event.eventSchemaSlug === "add-entity-to-collection";
 
 export class PluginMembershipWrites extends Context.Service<PluginMembershipWrites>()(
-	"@ryot-app/kernel-backend/modules/entities/plugin-memberships/PluginMembershipWrites",
+	"@ryot-io/kernel-backend/modules/entities/plugin-memberships/PluginMembershipWrites",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

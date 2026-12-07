@@ -1,6 +1,6 @@
-import { pluginClientAssetMimeType } from "@ryot-app/plugin-client-contract";
-import { canonicalRelativePosixPathIssue, posixPath } from "@ryot-app/ts-utils/path";
-import { inspectTypeScriptReferences } from "@ryot-app/typescript-compiler/typescript-references";
+import { pluginClientAssetMimeType } from "@ryot-io/plugin-client-contract";
+import { canonicalRelativePosixPathIssue, posixPath } from "@ryot-io/ts-utils/path";
+import { inspectTypeScriptReferences } from "@ryot-io/typescript-compiler/typescript-references";
 import { Schema } from "effect";
 import { parse } from "postcss";
 import valueParser from "postcss-value-parser";
@@ -93,7 +93,7 @@ const validateScript = (
 			}
 			return;
 		}
-		if (specifier.startsWith("@ryot-app/plugins/")) {
+		if (specifier.startsWith("@ryot-io/plugins/")) {
 			const slug = PLUGIN_IMPORT.exec(specifier)?.[1];
 			if (isSharedSource(path) || slug === undefined || !unresolvedPluginDependencies.has(slug)) {
 				diagnostics.push(

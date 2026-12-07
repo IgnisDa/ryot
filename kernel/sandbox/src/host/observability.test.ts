@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
-import { makeRecordingTracer } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
+import { makeRecordingTracer } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import {
 	Context,
@@ -40,7 +40,7 @@ class RecordedTelemetry extends Context.Service<
 		readonly logs: Effect.Effect<ReadonlyArray<CapturedLog>>;
 		readonly spans: Effect.Effect<ReadonlyArray<Tracer.Span>>;
 	}
->()("@ryot-app/sandbox/host/observability.test/RecordedTelemetry") {}
+>()("@ryot-io/sandbox/host/observability.test/RecordedTelemetry") {}
 
 const recordedTelemetryLayer = Layer.unwrap(
 	Effect.gen(function* () {

@@ -1,9 +1,9 @@
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import type { PluginBridgeCatalog } from "@ryot-app/plugin-client-contract";
-import type { RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { createTestRyotClock } from "@ryot-app/plugin-client-sdk/testing";
-import { OverlayBackProvider } from "@ryot-app/plugin-ui-sdk";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import type { PluginBridgeCatalog } from "@ryot-io/plugin-client-contract";
+import type { RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
+import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
 import {
 	createMemoryHistory,
 	createRootRoute,

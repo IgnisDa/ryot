@@ -2,11 +2,11 @@ import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
 import {
 	type AssistantMessage,
 	AssistantReasoningField,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { AgentToolDescriptor } from "@ryot-app/contract/schema/agent-tool";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
 import {
 	Cause,
 	Context,
@@ -129,7 +129,7 @@ export class AssistantModel extends Context.Service<
 			request: AssistantModelRequest,
 		) => Stream.Stream<AssistantModelEvent, AssistantModelError>;
 	}
->()("@ryot-app/kernel-backend/modules/assistant/provider-model/AssistantModel") {
+>()("@ryot-io/kernel-backend/modules/assistant/provider-model/AssistantModel") {
 	static readonly make = Effect.gen(function* () {
 		const http = yield* HttpClient.HttpClient;
 		const attempt = (

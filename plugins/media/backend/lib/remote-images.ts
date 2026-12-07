@@ -1,4 +1,4 @@
-import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 
 import type { MediaImagePurposeSchema } from "../../shared/media-image";
 

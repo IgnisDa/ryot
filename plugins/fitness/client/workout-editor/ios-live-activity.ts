@@ -1,9 +1,9 @@
 import type {
 	IosLiveActivityContent,
 	IosLiveActivityValue,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { formatClock } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { formatClock } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { kilogramsToPounds, poundsToKilograms } from "../../shared/workout-units";

@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { jsonByteLength } from "@ryot-app/ts-utils/json";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -117,8 +117,8 @@ layer(SandboxCompiler.layer)((test) => {
 			Effect.gen(function* () {
 				const enumMembers = Array.from({ length: 25_000 }, (_, index) => `A${index},`).join("");
 				const source = `
-	import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-	import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+	import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+	import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 	export enum LargeCompiledValue { ${enumMembers} }
 	export default defineOperation({
 	  name: "Large compiled value",

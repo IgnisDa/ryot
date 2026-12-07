@@ -4,9 +4,9 @@ import type {
 	NamedQuery,
 	Predicate,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowItem } from "@ryot-app/contract/modules/ryotql/language";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowItem } from "@ryot-io/contract/modules/ryotql/language";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	and,
 	castBoolean,
@@ -31,10 +31,10 @@ import {
 	rows,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { cursorPageContents } from "@ryot-app/ryotql/fixture.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { cursorPageContents } from "@ryot-io/ryotql/fixture.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

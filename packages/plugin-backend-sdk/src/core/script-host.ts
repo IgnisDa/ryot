@@ -1,6 +1,6 @@
-import type { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
-import type { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import type { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
+import type { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import type { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxHostError } from "../wire";
 import type { SandboxHostMethodMap } from "./host-contracts";

@@ -2,10 +2,10 @@ import type {
 	FieldSelection,
 	Predicate,
 	RyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowsResult } from "@ryot-app/contract/modules/ryotql/language";
-import { FieldSelection as ExecutableFieldSelection } from "@ryot-app/contract/modules/ryotql/language";
-import type { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowsResult } from "@ryot-io/contract/modules/ryotql/language";
+import { FieldSelection as ExecutableFieldSelection } from "@ryot-io/contract/modules/ryotql/language";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { Result, Schema } from "effect";
 
 import {

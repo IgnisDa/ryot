@@ -1,6 +1,6 @@
 import { BunHttpServer } from "@effect/platform-bun";
-import { AppContract } from "@ryot-app/contract/contract";
-import { schemaValidationFailed, ValidationFailed } from "@ryot-app/contract/errors";
+import { AppContract } from "@ryot-io/contract/contract";
+import { schemaValidationFailed, ValidationFailed } from "@ryot-io/contract/errors";
 import { Cause, Effect, FileSystem, Layer, Result, Schema } from "effect";
 import {
 	HttpEffect,

@@ -1,10 +1,10 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import {
 	AutomationTrigger,
 	AutomationTriggerRecipient,
 	ScriptRun,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -42,7 +42,7 @@ const triggerFilters = (input: ContractPayload<"testSupport", "listAutomationTri
 ];
 
 export class AutomationInspectionRepository extends Context.Service<AutomationInspectionRepository>()(
-	"@ryot-app/kernel-backend/modules/test-support/automation-inspection-repository/AutomationInspectionRepository",
+	"@ryot-io/kernel-backend/modules/test-support/automation-inspection-repository/AutomationInspectionRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

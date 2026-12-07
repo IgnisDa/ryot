@@ -1,6 +1,6 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { type AuthoredAppSchema, staticChoices } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { type AuthoredAppSchema, staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 

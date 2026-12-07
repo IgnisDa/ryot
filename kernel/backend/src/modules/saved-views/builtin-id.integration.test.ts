@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { builtinSavedViewId, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { builtinSavedViewId, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";

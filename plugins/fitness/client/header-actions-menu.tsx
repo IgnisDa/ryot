@@ -1,6 +1,6 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useManageReminders } from "@ryot-app/plugin-client-sdk/react";
-import { MenuButton, type MenuItem } from "@ryot-app/plugin-ui-sdk";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useManageReminders } from "@ryot-io/plugin-client-sdk/react";
+import { MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
 
 import { useFitnessMessages } from "./messages";
 

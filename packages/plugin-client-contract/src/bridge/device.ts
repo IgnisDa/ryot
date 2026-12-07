@@ -1,6 +1,6 @@
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString, strictStruct } from "@ryot-app/contract/schema/utils";
-import { LocalMessage } from "@ryot-app/i18n/message";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
+import { LocalMessage } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { PluginNavigationTarget } from "../navigation";

@@ -1,4 +1,4 @@
-import { reviewRatingField, staticChoices } from "@ryot-app/plugin-kit/schema";
+import { reviewRatingField, staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetKinds } from "../../shared/taxonomy";

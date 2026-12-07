@@ -1,5 +1,5 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
+import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { consumptionDatePrecision, nowIso, parseDateTime, parseDateWithFormat } from "./dates";

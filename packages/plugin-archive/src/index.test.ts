@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 import { unzipSync, Zip, ZipDeflate, zipSync } from "fflate";

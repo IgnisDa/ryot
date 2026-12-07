@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { testKernelText } from "@ryot-app/kernel-messages/testing";
-import type { NavigationData, NavigationView } from "@ryot-app/ryotql-recipes/navigation";
+import { PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
+import type { NavigationData, NavigationView } from "@ryot-io/ryotql-recipes/navigation";
 
 import {
 	SIDEBAR_SECTION_VISIBLE_LIMIT,

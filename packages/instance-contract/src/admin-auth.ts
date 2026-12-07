@@ -8,7 +8,7 @@ const AuthUnauthorizedReason = Schema.Union([
 ]);
 
 export class AdminAccess extends Context.Service<AdminAccess, { readonly authorized: true }>()(
-	"@ryot-app/instance-contract/admin-auth/AdminAccess",
+	"@ryot-io/instance-contract/admin-auth/AdminAccess",
 ) {}
 
 export class AuthUnauthorized extends Schema.TaggedError<

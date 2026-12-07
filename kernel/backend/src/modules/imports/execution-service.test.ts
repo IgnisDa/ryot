@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";

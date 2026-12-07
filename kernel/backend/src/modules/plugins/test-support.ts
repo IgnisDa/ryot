@@ -1,5 +1,5 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 

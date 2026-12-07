@@ -1,4 +1,4 @@
-import { useBackgroundSubmission, useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import { useBackgroundSubmission, useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import { type RefObject, useState } from "react";
 
 import type { MeasurementSummary } from "../../shared/measurement-recipes";

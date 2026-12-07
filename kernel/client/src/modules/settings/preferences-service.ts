@@ -1,9 +1,9 @@
 import type {
 	UserPreferences,
 	UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { userSettingsRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/contract/schema/user-preferences";
+import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { userSettingsRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect } from "effect";
 
 import { AccountApi } from "#/api/account";

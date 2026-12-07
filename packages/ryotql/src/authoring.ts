@@ -6,9 +6,9 @@ import type {
 	Predicate,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { AggregateOrderBy } from "@ryot-app/contract/modules/ryotql/language";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { AggregateOrderBy } from "@ryot-io/contract/modules/ryotql/language";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
 
 type EnumValues<Property> = Property extends {
 	readonly choices: {

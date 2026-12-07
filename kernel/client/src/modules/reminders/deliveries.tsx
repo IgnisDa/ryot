@@ -1,11 +1,11 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";

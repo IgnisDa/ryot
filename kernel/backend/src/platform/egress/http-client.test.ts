@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
@@ -31,7 +31,7 @@ class Recorded extends Context.Service<
 		readonly lookups: Effect.Effect<ReadonlyArray<string>>;
 		readonly fetches: Effect.Effect<ReadonlyArray<CapturedFetch>>;
 	}
->()("@ryot-app/kernel-backend/platform/egress/http-client.test/Recorded") {}
+>()("@ryot-io/kernel-backend/platform/egress/http-client.test/Recorded") {}
 
 const RESOLUTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"empty.test": [],

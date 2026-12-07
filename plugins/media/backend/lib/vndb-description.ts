@@ -1,4 +1,4 @@
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "./failures";
 import { normalizeRichDescription } from "./rich-description";

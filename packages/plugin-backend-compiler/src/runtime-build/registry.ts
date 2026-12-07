@@ -1,4 +1,4 @@
-import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
+import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-io/plugin-backend-sdk/runtime-registry";
 import { Effect, FileSystem, Schema } from "effect";
 
 export class SandboxRuntimeBuildError extends Schema.TaggedError<
@@ -52,7 +52,7 @@ const resolvePackageManifest = (packageName: string, resolveFrom: string) =>
 
 export const resolveSandboxRuntimeRegistry = (resolveFrom: string) =>
 	Effect.gen(function* () {
-		const sandboxSdk = yield* resolvePackageManifest("@ryot-app/plugin-backend-sdk", resolveFrom);
+		const sandboxSdk = yield* resolvePackageManifest("@ryot-io/plugin-backend-sdk", resolveFrom);
 		const sdkDirectory = sandboxSdk.manifestPath.slice(0, sandboxSdk.manifestPath.lastIndexOf("/"));
 		return yield* Effect.forEach(SANDBOX_RUNTIME_REGISTRY, (entry) =>
 			Effect.gen(function* () {
@@ -109,7 +109,7 @@ export const resolveSandboxRuntimeRegistry = (resolveFrom: string) =>
 export const resolveViteVersion = (resolveFrom: string) =>
 	Effect.gen(function* () {
 		const viteCompilerEntry = yield* Effect.try({
-			try: () => Bun.resolveSync("@ryot-app/vite-compiler", resolveFrom),
+			try: () => Bun.resolveSync("@ryot-io/vite-compiler", resolveFrom),
 			catch: (cause) =>
 				new SandboxRuntimeBuildError({
 					message: `Could not resolve Vite compiler toolchain: ${String(cause)}`,

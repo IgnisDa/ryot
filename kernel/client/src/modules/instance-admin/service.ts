@@ -1,13 +1,13 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import type { ImpersonationAuthorization } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	type InstanceAdminUsersPage,
 	instanceAdminUsersRecipe,
 	type MigrationReportPage,
 	migrationReportRecipe,
 	userLifecycleOperationRecipe,
-} from "@ryot-app/ryotql-recipes/instance-admin";
+} from "@ryot-io/ryotql-recipes/instance-admin";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { InstanceAdminApi } from "#/api/instance-admin";
@@ -38,7 +38,7 @@ export class InstanceAdminSessionNotFound extends Schema.TaggedError<
 >()("InstanceAdminSessionNotFound", { sessionId: Schema.String }) {}
 
 export class InstanceAdminService extends Context.Service<InstanceAdminService>()(
-	"@ryot-app/kernel-client/modules/instance-admin/service/InstanceAdminService",
+	"@ryot-io/kernel-client/modules/instance-admin/service/InstanceAdminService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* InstanceAdminApi;

@@ -10,7 +10,7 @@ import {
 	OAuthConsentDetails,
 	OAuthConsentDetailsRequest,
 	OAuthScope,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import type { BetterAuthPlugin } from "better-auth";
 import {
 	APIError,

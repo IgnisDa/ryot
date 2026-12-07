@@ -1,5 +1,5 @@
-import PurchaseCompleteEmail from "@ryot-app/email-templates/emails/purchase-complete";
-import { memoize } from "@ryot-app/ts-utils/lodash";
+import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import { memoize } from "@ryot-io/ts-utils/lodash";
 import type { Dayjs } from "dayjs";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { DateTime, Effect } from "effect";

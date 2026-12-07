@@ -1,4 +1,4 @@
-import { Schema, SchemaGetter } from "@ryot-app/plugin-kit/effect";
+import { Schema, SchemaGetter } from "@ryot-io/plugin-kit/effect";
 
 export const showEpisodeOrderTypes = [
 	"original-air-date",

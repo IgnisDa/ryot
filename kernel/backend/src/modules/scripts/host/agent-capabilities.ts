@@ -1,6 +1,6 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { WorkflowDurableResult } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { WorkflowDurableResult } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { Context, type Effect } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -21,4 +21,4 @@ export class AgentCapabilityCalls extends Context.Service<
 			readonly request: { readonly id: string; readonly input: JsonValue };
 		}) => Effect.Effect<WorkflowDurableResult, SandboxRunError, WorkflowEngine | WorkflowInstance>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/host/agent-capabilities/AgentCapabilityCalls") {}
+>()("@ryot-io/kernel-backend/modules/scripts/host/agent-capabilities/AgentCapabilityCalls") {}

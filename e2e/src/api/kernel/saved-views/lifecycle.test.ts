@@ -1,6 +1,6 @@
-import { SavedViewId } from "@ryot-app/contract/schema/brands";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { randomUuid } from "@ryot-app/testing/random";
+import { SavedViewId } from "@ryot-io/contract/schema/brands";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

@@ -1,8 +1,8 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import {

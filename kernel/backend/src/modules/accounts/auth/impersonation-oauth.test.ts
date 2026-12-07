@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { OAUTH_IMPERSONATION_WEB_CLIENT_ID, OAUTH_WEB_CLIENT_ID } from "@ryot-app/contract/oauth";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { OAUTH_IMPERSONATION_WEB_CLIENT_ID, OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";

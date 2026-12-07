@@ -1,4 +1,4 @@
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 /** Where a page of a cursor-paged read ends: whether more follow, and the cursor to the next. */
 export type PageInfo = { readonly hasMore: boolean; readonly nextCursor: null | string };

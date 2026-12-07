@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";

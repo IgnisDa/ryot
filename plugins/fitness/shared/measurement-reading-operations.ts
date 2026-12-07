@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
 export const measurementReadingLogOperationSlug = "measurement-reading-log";
 export const measurementReadingUpdateOperationSlug = "measurement-reading-update";

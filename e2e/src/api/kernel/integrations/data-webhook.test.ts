@@ -1,7 +1,7 @@
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
-import { IntegrationId } from "@ryot-app/contract/schema/brands";
-import { integrationProvidersRecipe } from "@ryot-app/ryotql-recipes/integration-providers";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
+import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Option } from "effect";
 
 import {

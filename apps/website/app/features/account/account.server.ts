@@ -1,5 +1,5 @@
-import PurchaseCompleteEmail from "@ryot-app/email-templates/emails/purchase-complete";
-import { UserId } from "@ryot-app/instance-contract/user";
+import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import { UserId } from "@ryot-io/instance-contract/user";
 import dayjs from "dayjs";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

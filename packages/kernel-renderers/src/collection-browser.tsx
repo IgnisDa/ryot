@@ -1,5 +1,5 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useHostScreen, useRyot, useT } from "@ryot-app/plugin-client-sdk/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useHostScreen, useRyot, useT } from "@ryot-io/plugin-client-sdk/react";
 
 import { CollectionCardResults } from "./collection-card-results";
 import EntityBrowserPage, { type EntityBrowserResultsRenderer } from "./entity-browser";

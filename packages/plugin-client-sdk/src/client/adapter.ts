@@ -1,14 +1,14 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import type { EntityUpdatedMessage } from "@ryot-app/contract/modules/live-updates/messages";
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { EntityUpdatedMessage } from "@ryot-io/contract/modules/live-updates/messages";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginDescribeRequest,
 	PluginExecutionRequest,
 	VisitorDescribeRequest,
 	VisitorRequest,
-} from "@ryot-app/contract/modules/ryotql/request";
-import type { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/ryotql/request";
+import type { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type {
 	AddToCollectionRequest,
 	BackgroundSubmissionOutcome,
@@ -32,7 +32,7 @@ import type {
 	PluginThemeSnapshot,
 	PluginUploadRequest,
 	SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import type { Effect, Schema } from "effect";
 
 import type { RyotClientError } from "./errors";

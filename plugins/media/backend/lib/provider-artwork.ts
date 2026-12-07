@@ -2,10 +2,10 @@ import type {
 	ProviderDetailsChildEntity,
 	ProviderDetailsResult,
 	ProviderOperationRun,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { MediaImageListSchema, providerArtworkAsset } from "../../shared/media-image";
 import { toMediaSandboxError } from "./failures";

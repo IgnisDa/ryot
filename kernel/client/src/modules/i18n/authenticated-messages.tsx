@@ -1,5 +1,5 @@
-import { resolveInterfaceLocale } from "@ryot-app/contract/schema/user-preferences";
-import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { resolveInterfaceLocale } from "@ryot-io/contract/schema/user-preferences";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { useI18nSnapshot } from "#/modules/i18n/provider";

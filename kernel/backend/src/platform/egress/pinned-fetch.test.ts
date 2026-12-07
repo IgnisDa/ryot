@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunServices, BunSocketServer } from "@effect/platform-bun";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer, Path, Predicate, Result } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";

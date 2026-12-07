@@ -1,7 +1,7 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 import type { SecureRandom } from "effect/crypto";
 

@@ -1,10 +1,10 @@
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { getOrderedAppSchemaFieldEntries } from "@ryot-app/contract/schema/property-schema";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { getOrderedAppSchemaFieldEntries } from "@ryot-io/contract/schema/property-schema";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import type { ImportSourceItem } from "#/modules/imports/service";
 import { type CatalogEntry, pluginCatalogGroup } from "#/modules/ui/catalog/selection";

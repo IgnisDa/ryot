@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -18,7 +18,7 @@ type Enqueued = { readonly payload: unknown; readonly options: unknown };
 class RecordedJobs extends Context.Service<
 	RecordedJobs,
 	{ readonly enqueued: Effect.Effect<ReadonlyArray<Enqueued>> }
->()("@ryot-app/kernel-backend/modules/accounts/provisioning/scheduling.test/RecordedJobs") {}
+>()("@ryot-io/kernel-backend/modules/accounts/provisioning/scheduling.test/RecordedJobs") {}
 
 const recordingJobQueue = (fail: (payload: unknown) => boolean = () => false) =>
 	Layer.unwrap(

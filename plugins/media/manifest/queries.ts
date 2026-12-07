@@ -10,7 +10,7 @@ import {
 	reportingPeriodPredicate,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaActivityRecipe } from "../shared/activity-recipes";
 import {

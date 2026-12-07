@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { entitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
 import type { HttpClientRequest } from "effect/http";
@@ -19,7 +19,7 @@ const verificationResponse = (data: { valid: boolean; expiry?: string }) =>
 class FakeVerifier extends Context.Service<
 	FakeVerifier,
 	{ readonly requests: Effect.Effect<ReadonlyArray<HttpClientRequest.HttpClientRequest>> }
->()("@ryot-app/kernel-backend/platform/entitlements.test/FakeVerifier") {}
+>()("@ryot-io/kernel-backend/platform/entitlements.test/FakeVerifier") {}
 
 const fakeVerifierLayer = (
 	respond: () => Promise<Response>,

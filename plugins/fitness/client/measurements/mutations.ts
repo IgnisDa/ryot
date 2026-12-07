@@ -1,8 +1,8 @@
 import {
 	createRyotBackgroundSubmission,
 	createRyotMutation,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import {
 	MeasurementMetricPinInput,

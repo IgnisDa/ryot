@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 
 import { BunFileSystem, BunRuntime } from "@effect/platform-bun";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { reportProcessMemory } from "@ryot-app/testing/process-memory";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { reportProcessMemory } from "@ryot-io/testing/process-memory";
 import { sql } from "drizzle-orm";
 import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 

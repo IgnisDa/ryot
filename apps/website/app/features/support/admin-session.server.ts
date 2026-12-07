@@ -1,4 +1,4 @@
-import { createSha256Hasher, sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { createSha256Hasher, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Clock, Effect } from "effect";
 import { createCookie, redirect } from "react-router";
 import { $path } from "safe-routes";

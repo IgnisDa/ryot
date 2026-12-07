@@ -1,8 +1,8 @@
 import {
 	FILESYSTEM_GRANT_SANDBOX_CAPABILITIES,
 	type FilesystemGrantSandboxCapability,
-} from "@ryot-app/contract/modules/scripts/wire";
-import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
+} from "@ryot-io/contract/modules/scripts/wire";
+import { sandboxScratchManifestSchema } from "@ryot-io/plugin-backend-sdk/filesystem";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";

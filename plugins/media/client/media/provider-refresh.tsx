@@ -2,10 +2,10 @@ import {
 	useFormatters,
 	usePageRefreshRequest,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { ChipButton } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { ChipButton } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect } from "react";
 
 import type { EntitySyncFields } from "../../shared/entity-selections";

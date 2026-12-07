@@ -1,8 +1,8 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { MembershipResponse } from "@ryot-app/contract/modules/collections/schemas";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import type { ExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
+import { MembershipResponse } from "@ryot-io/contract/modules/collections/schemas";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -11,10 +11,10 @@ import {
 	PublicationId,
 	RelationshipId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { emptyCatalogRegistry, registerCatalog } from "@ryot-app/i18n/catalog";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 // oxlint-disable unicorn/require-post-message-target-origin -- MessagePort takes a transfer list, not an origin
 import {
 	CLIENT_API_VERSION,
@@ -52,15 +52,15 @@ import {
 	type PluginUploadOutcome,
 	type PluginUploadRequest,
 	type PluginUserSettingsOutcome,
-} from "@ryot-app/plugin-client-contract";
-import { createRyotClient } from "@ryot-app/plugin-client-sdk";
+} from "@ryot-io/plugin-client-contract";
+import { createRyotClient } from "@ryot-io/plugin-client-sdk";
 import {
 	createTestRyotAdapter,
 	testBridgeLocale,
 	testCatalog,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber } from "effect";

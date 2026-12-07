@@ -1,10 +1,10 @@
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Badge } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { PublicationSummary } from "@ryot-app/ryotql-recipes/publications";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
 
 import { publicationStatusQuery } from "./service";
 

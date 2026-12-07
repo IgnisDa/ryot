@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-archive",
+	"name": "@ryot-io/plugin-archive",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -33,15 +33,15 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/plugin-client-contract": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2",
 		"fflate": "0.8.3"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

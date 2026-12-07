@@ -1,16 +1,16 @@
 import { expect, it } from "bun:test";
 
-import { collectionFieldsToAppSchema } from "@ryot-app/contract/modules/collections/fields";
-import type { BrowseField } from "@ryot-app/contract/modules/filters/browse";
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { castNumber, column, count, eq, jsonPath, table } from "@ryot-app/ryotql";
+import { collectionFieldsToAppSchema } from "@ryot-io/contract/modules/collections/fields";
+import type { BrowseField } from "@ryot-io/contract/modules/filters/browse";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { castNumber, column, count, eq, jsonPath, table } from "@ryot-io/ryotql";
 import {
 	collectionMembersCountRecipe,
 	collectionMembersRecipe,
-} from "@ryot-app/ryotql-recipes/collections";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/ryotql-recipes/collections";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { DateTime, Result } from "effect";
 
 import { bindControlFixture } from "./controls.test-support";

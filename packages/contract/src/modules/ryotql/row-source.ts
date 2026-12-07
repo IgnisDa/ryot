@@ -1,4 +1,4 @@
-import { ARGUMENT_NAME_PATTERN, keysMatch, Message } from "@ryot-app/i18n/message";
+import { ARGUMENT_NAME_PATTERN, keysMatch, Message } from "@ryot-io/i18n/message";
 import { Result, Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";

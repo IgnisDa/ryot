@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import type { PluginSignalAudiencePolicy } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { DbError } from "@ryot-io/contract/errors";
+import type { PluginSignalAudiencePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";

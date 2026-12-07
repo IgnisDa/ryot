@@ -1,17 +1,17 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationEntityDraft,
 	AutomationPolicyInputProjection,
 	AutomationPolicyOutput,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { ChangeSet, ChangeSetEntityUpdate } from "@ryot-app/contract/modules/changes/change-set";
-import type { ChangeSetEntityReference } from "@ryot-app/contract/modules/changes/references";
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
-import type { PluginBeforeHook } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { ChangeSet, ChangeSetEntityUpdate } from "@ryot-io/contract/modules/changes/change-set";
+import type { ChangeSetEntityReference } from "@ryot-io/contract/modules/changes/references";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import type { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationRunId,
 	AutomationTriggerId,
@@ -24,15 +24,15 @@ import {
 	RelationshipSchemaSlug,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { automationInputSchema } from "@ryot-app/plugin-backend-sdk/automation";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { automationInputSchema } from "@ryot-io/plugin-backend-sdk/automation";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -106,7 +106,7 @@ type StagedWrites = {
 class AtomicWriteObservation extends Context.Service<
 	AtomicWriteObservation,
 	{ readonly staged: Effect.Effect<null | StagedWrites> }
->()("@ryot-app/kernel-backend/modules/changes/service.integration.test/AtomicWriteObservation") {}
+>()("@ryot-io/kernel-backend/modules/changes/service.integration.test/AtomicWriteObservation") {}
 
 const testLayer = (failAfterEvents: boolean, notificationSourcesOpen = true) => {
 	const live = EventSchemaReader.layer.pipe(Layer.provideMerge(relationshipDatabaseLayer()));

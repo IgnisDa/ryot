@@ -1,23 +1,23 @@
-import type { SourcePlan } from "@ryot-app/contract/modules/plugins/execution";
-import type { IngestionReadinessMetadata } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
+import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
+import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import type {
 	PluginConfigSchema,
 	PluginIntegrationProvider,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type DeclarationReference,
 	definitionOwner,
 	definitionOwnerPluginId,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type PluginPackageId,
 	SandboxScriptId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Message } from "@ryot-app/i18n/message";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Message } from "@ryot-io/i18n/message";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -122,7 +122,7 @@ const owned = (view: SourceView, slug: string, installationId: string) =>
 	and(eq(view.slug, slug), eq(view.installationId, installationId));
 
 export class SourceCatalog extends Context.Service<SourceCatalog>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/sources/SourceCatalog",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/sources/SourceCatalog",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

@@ -1,4 +1,4 @@
-import type { ClientCompositionModuleReference } from "@ryot-app/contract/modules/pages/schemas";
+import type { ClientCompositionModuleReference } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	kernelAnalyticsRenderer,
 	kernelCalendarRenderer,
@@ -6,7 +6,7 @@ import {
 	kernelCollectionDetailRenderer,
 	kernelEntityBrowserRenderer,
 	kernelResultsTableRenderer,
-} from "@ryot-app/kernel-renderers";
+} from "@ryot-io/kernel-renderers";
 
 type KernelClientRenderer = typeof kernelEntityBrowserRenderer;
 
@@ -20,7 +20,7 @@ const kernelRenderers = new Map<string, KernelClientRenderer>([
 
 export const kernelRendererModule = (name: string): ClientCompositionModuleReference => ({
 	binding: "page",
-	specifier: `@ryot-app/kernel-renderers/${name}`,
+	specifier: `@ryot-io/kernel-renderers/${name}`,
 });
 
 export const getKernelClientRenderer = (name: string) => kernelRenderers.get(name);

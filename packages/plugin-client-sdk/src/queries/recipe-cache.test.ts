@@ -7,8 +7,8 @@ import {
 	selectedRows,
 	selectRecipe,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Context, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 

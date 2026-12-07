@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -25,8 +25,8 @@ import {
 	selectedInclude,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { RelationshipId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { RelationshipId } from "@ryot-io/plugin-kit/schema";
 
 import { libraryLinkJoin } from "../../shared/entity-selections";
 import {

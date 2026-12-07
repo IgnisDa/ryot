@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { mapPluginIdentityReferences } from "@ryot-app/contract/modules/ryotql/language";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { mapPluginIdentityReferences } from "@ryot-io/contract/modules/ryotql/language";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import { bindAuthored } from "./fixture.test-support";

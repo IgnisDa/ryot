@@ -1,6 +1,6 @@
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { recipeResponse } from "@ryot-app/ryotql-recipes/test-utils";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { recipeResponse } from "@ryot-io/ryotql-recipes/test-utils";
 import { Result, Schema } from "effect";
 
 import {

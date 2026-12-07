@@ -29,8 +29,8 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     bun install --global "turbo@$(bun -p 'require("./package.json").devDependencies.turbo')"
 COPY . .
 # Turbo applies .gitignore to task inputs only in a committed work tree, so later runs reuse builds.
-RUN turbo prune @ryot-app/kernel-client @ryot-app/server @ryot-app/e2e --docker && \
-    turbo prune @ryot-app/plugin-client-compiler @ryot-app/plugin-backend-compiler --docker --out-dir out/compilers && \
+RUN turbo prune @ryot-io/kernel-client @ryot-io/server @ryot-io/e2e --docker && \
+    turbo prune @ryot-io/plugin-client-compiler @ryot-io/plugin-backend-compiler --docker --out-dir out/compilers && \
     cd out/full && git init --quiet && git add --all && \
     git -c user.name=ryot -c user.email=build@localhost commit --quiet --message "Pruned workspace"
 
@@ -58,7 +58,7 @@ WORKDIR /app
 COPY --from=builder-base --chown=1001:1001 /app/ ./
 USER 1001:1001
 ARG RYOT_VERSION="unknown"
-RUN bun turbo --filter=@ryot-app/server build
+RUN bun turbo --filter=@ryot-io/server build
 RUN bun run --cwd apps/server assemble
 
 FROM backend-builder AS sandbox-test
@@ -80,12 +80,12 @@ USER 1001:1001
 
 FROM builder-base AS client-builder
 ARG RYOT_VERSION="unknown"
-RUN bun turbo --filter=@ryot-app/kernel-client build
+RUN bun turbo --filter=@ryot-io/kernel-client build
 
 FROM base AS compiler-dependencies
 COPY --from=prepare /app/out/compilers/json/ .
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --linker hoisted --filter @ryot-app/plugin-client-compiler --filter @ryot-app/plugin-backend-compiler --production --frozen-lockfile
+    bun install --linker hoisted --filter @ryot-io/plugin-client-compiler --filter @ryot-io/plugin-backend-compiler --production --frozen-lockfile
 
 FROM compiler-dependencies AS runtime-deps
 COPY --from=prepare /app/out/compilers/full/packages ./packages

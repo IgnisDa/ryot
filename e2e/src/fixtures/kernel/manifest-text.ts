@@ -1,6 +1,6 @@
-import type { ManifestTextSource } from "@ryot-app/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
+import type { ManifestTextSource } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
 
 /** The English of every fixture display text, for the catalog `manifestCatalogs` builds. */
 export const manifestEnglish: Record<string, string> = {};

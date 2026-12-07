@@ -1,6 +1,6 @@
-import { collectManagedAssetLocators, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe, SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { collectManagedAssetLocators, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe, SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 import clsx from "clsx";
 import { createElement, type ReactNode } from "react";
 

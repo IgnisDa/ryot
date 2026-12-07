@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { definitionSourceFromSnapshot } from "@ryot-app/definitions/snapshot";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { definitionSourceFromSnapshot } from "@ryot-io/definitions/snapshot";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

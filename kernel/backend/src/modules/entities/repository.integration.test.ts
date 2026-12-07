@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -61,7 +61,7 @@ type Recorder = (entry: unknown) => Effect.Effect<void>;
 class RecordedQueries extends Context.Service<
 	RecordedQueries,
 	{ readonly entries: Effect.Effect<ReadonlyArray<unknown>> }
->()("@ryot-app/kernel-backend/modules/entities/repository.integration.test/RecordedQueries") {}
+>()("@ryot-io/kernel-backend/modules/entities/repository.integration.test/RecordedQueries") {}
 
 const recordingLayer = <A>(
 	provide: (db: object) => Layer.Layer<A>,

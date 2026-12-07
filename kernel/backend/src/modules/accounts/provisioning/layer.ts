@@ -1,5 +1,5 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";

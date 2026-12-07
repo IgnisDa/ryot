@@ -1,7 +1,7 @@
 import type {
 	AutomationFailureKind,
 	AutomationRetryPolicy,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 
 export const isRetryableAutomationFailure = (
 	kind: AutomationFailureKind,

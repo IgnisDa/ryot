@@ -1,10 +1,10 @@
-import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
+import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	CLIENT_BRIDGE_NONCE_ELEMENT_ID,
 	CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID,
 	CLIENT_COMPOSITION_METADATA_ELEMENT_ID,
 	CLIENT_PAGE_ROOT_ELEMENT_ID,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 
 import type { ServerOrigin } from "#/api/origin";
 

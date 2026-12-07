@@ -5,7 +5,7 @@ import {
 	ClientImageManifestJson,
 	equalArtifacts,
 	parseClientImageManifest,
-} from "@ryot-app/kernel-backend/modules/pages/bundles/image-artifacts";
+} from "@ryot-io/kernel-backend/modules/pages/bundles/image-artifacts";
 import {
 	kernelAnalyticsRenderer,
 	kernelCalendarRenderer,
@@ -14,15 +14,15 @@ import {
 	kernelEntityBrowserRenderer,
 	kernelPublicationRenderer,
 	kernelResultsTableRenderer,
-} from "@ryot-app/kernel-renderers";
-import { readPluginArchive } from "@ryot-app/plugin-archive";
-import { buildClientRuntime, compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
+} from "@ryot-io/kernel-renderers";
+import { readPluginArchive } from "@ryot-io/plugin-archive";
+import { buildClientRuntime, compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
 import {
 	CLIENT_API_VERSION,
 	clientArtifactMetadata,
 	type PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/plugin-client-contract";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { readShippedPlugins } from "./shipped-plugins";

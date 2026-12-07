@@ -1,16 +1,16 @@
 import type {
 	SaveAssistantPageBody,
 	SaveAssistantPageResult,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
-import type { AssistantConversationId, AssistantTurnId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
+import type { AssistantConversationId, AssistantTurnId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Badge, Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useId, useRef, useState } from "react";

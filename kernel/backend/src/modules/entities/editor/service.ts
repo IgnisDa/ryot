@@ -1,41 +1,41 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
-import { PolicyFailure } from "@ryot-app/contract/modules/changes/policies";
-import type { ChangeSetEntityReference } from "@ryot-app/contract/modules/changes/references";
+import { DbError } from "@ryot-io/contract/errors";
+import type { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
+import { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
+import type { ChangeSetEntityReference } from "@ryot-io/contract/modules/changes/references";
 import {
 	type EntityEditorDeleteSubmission,
 	EntityEditorRefused,
 	type EntityEditorSaveOutput,
 	type EntityEditorSaveRequest,
 	type EntityEditorSaveSubmission,
-} from "@ryot-app/contract/modules/entities/editor";
-import { EntityBadRequest, EntityNotFound } from "@ryot-app/contract/modules/entities/schemas";
-import type { PluginEntityEditorRelationship } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/entities/editor";
+import { EntityBadRequest, EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
+import type { PluginEntityEditorRelationship } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	definitionOwner,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	orientRelationship,
 	relationshipEnds,
-} from "@ryot-app/contract/modules/relationships/orientation";
+} from "@ryot-io/contract/modules/relationships/orientation";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
+} from "@ryot-io/contract/modules/relationships/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
 	EntitySchemaSlug,
 	RelationshipSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -180,7 +180,7 @@ const invalidRelationshipReason = ({ reason }: RelationshipBadRequest) => {
 };
 
 export class EntityEditorService extends Context.Service<EntityEditorService>()(
-	"@ryot-app/kernel-backend/modules/entities/editor/service/EntityEditorService",
+	"@ryot-io/kernel-backend/modules/entities/editor/service/EntityEditorService",
 	{
 		make: Effect.gen(function* () {
 			const keys = yield* IdempotencyKeys;

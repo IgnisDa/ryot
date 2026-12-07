@@ -1,8 +1,8 @@
 import type {
 	NotificationChannelSpecifics,
 	UpdateNotificationChannelBody,
-} from "@ryot-app/contract/modules/notifications/schemas";
-import { NotificationChannelId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/notifications/schemas";
+import { NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, desc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Match, Option } from "effect";
 
@@ -69,7 +69,7 @@ const ownedChannelWhere = (input: { userId: UserId; channelId: NotificationChann
 	);
 
 export class NotificationsRepository extends Context.Service<NotificationsRepository>()(
-	"@ryot-app/kernel-backend/modules/notifications/repository/NotificationsRepository",
+	"@ryot-io/kernel-backend/modules/notifications/repository/NotificationsRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

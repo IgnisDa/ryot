@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

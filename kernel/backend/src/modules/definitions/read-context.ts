@@ -1,4 +1,4 @@
-import { PluginId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { Schema } from "effect";

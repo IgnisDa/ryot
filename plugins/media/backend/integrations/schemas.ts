@@ -1,9 +1,9 @@
-import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { sandboxScratchManifestSchema } from "@ryot-io/plugin-backend-sdk/filesystem";
 import {
 	genericImportApplyResultSchema,
 	ingestionArtifactsSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaIntegrationAdapterResult } from "../imports/schemas";
 

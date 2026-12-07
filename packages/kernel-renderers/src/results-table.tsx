@@ -1,16 +1,12 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import {
-	BrowserNoMatches,
-	CellValue,
-	managedCellAssets,
-} from "@ryot-app/plugin-client-sdk/browser";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { BrowserNoMatches, CellValue, managedCellAssets } from "@ryot-io/plugin-client-sdk/browser";
 import {
 	FilterChips,
 	FilterRules,
 	useViewFilter,
 	type ViewFilter,
-} from "@ryot-app/plugin-client-sdk/filters";
-import { PluginLink, usePageContext, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/filters";
+import { PluginLink, usePageContext, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	ManagedAssetProvider,
@@ -21,19 +17,19 @@ import {
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame, viewResultLabel } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { DescribeResponse } from "@ryot-app/plugin-kit/ryotql";
-import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
-import { queryFilterFields } from "@ryot-app/ryotql-recipes/filters";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame, viewResultLabel } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { DescribeResponse } from "@ryot-io/plugin-kit/ryotql";
+import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
+import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
 import {
 	decodeResultsTableResult,
 	ResultsTablePageInput,
 	type ResultsTableResult,
-} from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/saved-views";
 import { useState } from "react";
 
 type TableItem = ResultsTableResult["items"][number];

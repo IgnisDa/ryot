@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { getMcpOAuthResource, type WriteAccess } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { CapabilityId } from "@ryot-app/contract/schema/capability";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { getMcpOAuthResource, type WriteAccess } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";

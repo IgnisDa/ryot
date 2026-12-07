@@ -1,7 +1,7 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { entityReadRecipe } from "@ryot-app/plugin-kit/ryotql";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { entityReadRecipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { MediaSandboxError } from "./failures";
 

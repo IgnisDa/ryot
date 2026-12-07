@@ -1,5 +1,5 @@
-import { notFound } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { notFound } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer } from "effect";
 
 import { sdkReferenceTopics } from "./sdk-reference.generated";
@@ -31,7 +31,7 @@ return pages;
 export const agentDocsTopics: AgentDocsTopics = [executeTopic, ...sdkReferenceTopics];
 
 export class AgentDocs extends Context.Service<AgentDocs, AgentDocsTopics>()(
-	"@ryot-app/kernel-backend/modules/agent-tools/docs/AgentDocs",
+	"@ryot-io/kernel-backend/modules/agent-tools/docs/AgentDocs",
 ) {
 	static readonly layer = Layer.succeed(this, agentDocsTopics);
 }

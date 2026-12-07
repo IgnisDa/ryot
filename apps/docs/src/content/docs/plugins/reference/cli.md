@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-The `ryot` CLI (package `@ryot-app/cli`) turns a plugin package into an installable archive. It has
+The `ryot` CLI (package `@ryot-io/cli`) turns a plugin package into an installable archive. It has
 two commands, `ryot plugin build` and `ryot plugin messages`. Run both from the plugin package root,
 the directory that holds its `package.json`.
 
@@ -67,7 +67,7 @@ plus the generated `en-XA` pseudo-locale, are written into the archive.
 ### Dependency resolution
 
 Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use
-`@ryot-app/plugins/<alias>/<export>`; compilation replaces the alias with the exact scoped package
+`@ryot-io/plugins/<alias>/<export>`; compilation replaces the alias with the exact scoped package
 target. It does not install dependencies or select revisions.
 
 - Each dependency resolves to an installed npm dependency of the importing package (from its
@@ -114,7 +114,7 @@ Validates the message catalogs and writes the typed builder. Run it before type-
 sources; it works from a clean checkout, before kernel catalog generation.
 
 1. Validates `shared/messages/<locale>.json` with the shared catalog validator from
-   `@ryot-app/i18n`: the same rules and limits as kernel catalogs. `en` is required.
+   `@ryot-io/i18n`: the same rules and limits as kernel catalogs. `en` is required.
 2. Scans the plugin's non-test `.ts` and `.tsx` sources under `backend/`, `client/`, `manifest/`,
    `shared/` and the package root. Any quoted literal equal to a key counts as a use.
 3. Fails on a `catalogMessage(...)` or `catalogRowText(...)` call whose first literal is not a key,

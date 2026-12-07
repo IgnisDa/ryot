@@ -5,8 +5,8 @@ import {
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
 	type StoredTokenSet,
-} from "@ryot-app/contract/oauth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/oauth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Ref, Schema } from "effect";
 
@@ -61,7 +61,7 @@ class FakeOAuthEndpoint extends Context.Service<
 		readonly release: Effect.Effect<void>;
 		readonly requests: Effect.Effect<ReadonlyArray<EndpointRequest>>;
 	}
->()("@ryot-app/kernel-client/modules/auth/token-service.test/FakeOAuthEndpoint") {}
+>()("@ryot-io/kernel-client/modules/auth/token-service.test/FakeOAuthEndpoint") {}
 
 const tokenLayer = (
 	reply: (request: number) => Effect.Effect<Response>,

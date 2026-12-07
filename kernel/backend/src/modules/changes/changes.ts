@@ -1,16 +1,16 @@
-import type { AutomationChangePayload } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { AutomationChangePayload } from "@ryot-io/contract/modules/automations/lifecycle";
 import type {
 	ChangeSet,
 	ChangeSetEntity,
 	ChangeSetEntityUpdate,
-} from "@ryot-app/contract/modules/changes/change-set";
+} from "@ryot-io/contract/modules/changes/change-set";
 import type {
 	ChangeSetEntityReference,
 	ChangeSetGlobalEntityReference,
-} from "@ryot-app/contract/modules/changes/references";
-import type { EventCreate } from "@ryot-app/contract/modules/events/mutations";
-import type { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/changes/references";
+import type { EventCreate } from "@ryot-io/contract/modules/events/mutations";
+import type { CreateEventItem } from "@ryot-io/contract/modules/events/schemas";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type EntityId,
 	type EventId,
@@ -18,7 +18,7 @@ import {
 	type RelationshipId,
 	type SandboxProviderId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import type { EntityMatch } from "#modules/entities/service";

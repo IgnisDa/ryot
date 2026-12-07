@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -52,7 +52,7 @@ class RecordedDatabaseEvents extends Context.Service<
 	RecordedDatabaseEvents,
 	{ readonly events: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/repository.integration.test/RecordedDatabaseEvents",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/repository.integration.test/RecordedDatabaseEvents",
 ) {}
 
 const recordingSessionLayer = Layer.unwrap(

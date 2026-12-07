@@ -1,12 +1,12 @@
-import type { PageWriteInput } from "@ryot-app/contract/schema/agent-tool";
-import { kernelCapabilityId } from "@ryot-app/contract/schema/capability";
+import type { PageWriteInput } from "@ryot-io/contract/schema/agent-tool";
+import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import {
 	type AssistantConversationDetail,
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
-} from "@ryot-app/ryotql-recipes/assistant";
-import { pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql-recipes/assistant";
+import { pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import {

@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
@@ -12,7 +12,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { PluginUserBootstrapDispatcher } from "./plugin-dispatch";
 
 export class UserBootstrap extends Context.Service<UserBootstrap>()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/bootstrap/UserBootstrap",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap/UserBootstrap",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

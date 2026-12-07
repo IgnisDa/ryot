@@ -7,9 +7,9 @@ import {
 	OAUTH_TOKEN_PATH,
 	OAUTH_WEB_CLIENT_ID,
 	OAuthTokenResponse,
-} from "@ryot-app/contract/oauth";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

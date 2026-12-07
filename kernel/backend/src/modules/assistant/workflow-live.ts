@@ -1,7 +1,7 @@
 import {
 	type AssistantToolCall,
 	AssistantTurnFailure,
-} from "@ryot-app/contract/modules/assistant/schemas";
+} from "@ryot-io/contract/modules/assistant/schemas";
 import { Cause, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";

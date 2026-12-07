@@ -1,4 +1,4 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import { Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";

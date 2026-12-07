@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -126,7 +126,7 @@ class InstallationWorkflowFakeState extends Context.Service<
 		readonly registrations: Ref.Ref<ReadonlyArray<WorkflowRegistration>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/job.test/InstallationWorkflowFakeState",
+	"@ryot-io/kernel-backend/modules/plugins/installations/job.test/InstallationWorkflowFakeState",
 ) {}
 
 class FakeInstallationWorkflow extends Context.Service<
@@ -141,7 +141,7 @@ class FakeInstallationWorkflow extends Context.Service<
 		readonly registrations: Effect.Effect<ReadonlyArray<WorkflowRegistration>>;
 		readonly resolveBootstrapWith: (bootstrap: ResolvedBootstrap) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/plugins/installations/job.test/FakeInstallationWorkflow") {}
+>()("@ryot-io/kernel-backend/modules/plugins/installations/job.test/FakeInstallationWorkflow") {}
 
 const workflowLayer = (input: {
 	readonly bootstrap: ResolvedBootstrap;

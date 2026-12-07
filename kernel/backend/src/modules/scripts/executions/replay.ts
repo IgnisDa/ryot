@@ -1,19 +1,19 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { SandboxExecutionGrants } from "@ryot-app/contract/modules/scripts/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { SandboxExecutionGrants } from "@ryot-io/contract/modules/scripts/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SandboxAdmissionLease } from "@ryot-app/sandbox/host/admission";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { sandboxInlineDurableCapabilities } from "@ryot-app/sandbox/host/host-execution-policy";
-import { memorySandboxJournal } from "@ryot-app/sandbox/host/pinned-journal";
-import { SandboxRecoveryIdentity } from "@ryot-app/sandbox/host/recovery-store";
-import { SidecarRecoverySuspended } from "@ryot-app/sandbox/host/supervisor";
-import { encodeUnknownJson } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SandboxAdmissionLease } from "@ryot-io/sandbox/host/admission";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { sandboxInlineDurableCapabilities } from "@ryot-io/sandbox/host/host-execution-policy";
+import { memorySandboxJournal } from "@ryot-io/sandbox/host/pinned-journal";
+import { SandboxRecoveryIdentity } from "@ryot-io/sandbox/host/recovery-store";
+import { SidecarRecoverySuspended } from "@ryot-io/sandbox/host/supervisor";
+import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Cause, Effect, Exit, Option, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";

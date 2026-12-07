@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import type { NamedQuery, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { Result } from "effect";
 
 import { type ControlSchema, resolveControl } from "./controls";

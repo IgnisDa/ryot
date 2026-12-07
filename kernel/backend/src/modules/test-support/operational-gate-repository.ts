@@ -1,5 +1,5 @@
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -7,7 +7,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { importRun } from "#schema/tables/imports";
 
 export class OperationalGateRepository extends Context.Service<OperationalGateRepository>()(
-	"@ryot-app/kernel-backend/modules/test-support/operational-gate-repository/OperationalGateRepository",
+	"@ryot-io/kernel-backend/modules/test-support/operational-gate-repository/OperationalGateRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

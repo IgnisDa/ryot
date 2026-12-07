@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	aggregate,
 	ascending,
@@ -13,7 +13,7 @@ import {
 	measure,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	eventProcessing,
 	foldBacklogPredicate,
@@ -22,9 +22,9 @@ import {
 	foldStatusMeasures,
 	projectionProcessing,
 	projectionProcessingMeasures,
-} from "@ryot-app/ryotql-recipes/projection-status";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql-recipes/projection-status";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

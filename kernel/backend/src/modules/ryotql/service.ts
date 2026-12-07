@@ -1,41 +1,41 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DbError, dieOnDbError } from "@ryot-app/contract/errors";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError, dieOnDbError } from "@ryot-io/contract/errors";
 import {
 	ENTITY_PRESENTATION_FIELD,
 	type EntityPresentationPayload,
-} from "@ryot-app/contract/modules/entities/presentation";
-import { filterEntitlement } from "@ryot-app/contract/modules/filters/schemas";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
-import { documentTables, type RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-app/contract/modules/ryotql/contract";
+} from "@ryot-io/contract/modules/entities/presentation";
+import { filterEntitlement } from "@ryot-io/contract/modules/filters/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
+import { documentTables, type RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
 import {
 	type PresentationSelection,
 	type QueryExecution,
 	RyotQLResponse,
 	type RyotQLResult,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	argumentEntitlements,
 	argumentIssuesMessage,
 	bindArguments,
-} from "@ryot-app/contract/modules/ryotql/parameters";
+} from "@ryot-io/contract/modules/ryotql/parameters";
 import type {
 	DescribeResponse,
 	ExecutionRequest,
 	ExecutionSource,
-} from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type AccessClass,
 	type AuthorizationContext,
 	isFirstPartyCredential,
-} from "@ryot-app/contract/oauth";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/oauth";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import {
 	defaultUserPreferences,
 	resolveWeekStart,
-} from "@ryot-app/contract/schema/user-preferences";
+} from "@ryot-io/contract/schema/user-preferences";
 import {
 	compileControlFilter,
 	compileControlSort,
@@ -44,24 +44,24 @@ import {
 	hasMembershipControls,
 	type MembershipSource,
 	resolveControl,
-} from "@ryot-app/ryotql-recipes/controls";
+} from "@ryot-io/ryotql-recipes/controls";
 import {
 	presentationDocument,
 	PresentationIdentities,
 	presentationIdentities,
 	PresentationRows,
-} from "@ryot-app/ryotql-recipes/presentations";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
+} from "@ryot-io/ryotql-recipes/presentations";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import {
 	bindDocument as bindAuthoredDocument,
 	cursorBindingKey,
 	validateAuthoredDocument,
 	type ValidatedRyotQLDocument,
-} from "@ryot-app/ryotql/binding";
-import type { RyotQLAudience } from "@ryot-app/ryotql/catalog";
-import { type ExpandedRyotQLDocument, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql/binding";
+import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
+import { type ExpandedRyotQLDocument, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
@@ -95,7 +95,7 @@ class DiscardedSavepoint extends Schema.TaggedError<
 >()("DiscardedSavepoint", {}) {}
 
 export class RyotQLService extends Context.Service<RyotQLService>()(
-	"@ryot-app/kernel-backend/modules/ryotql/service/RyotQLService",
+	"@ryot-io/kernel-backend/modules/ryotql/service/RyotQLService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

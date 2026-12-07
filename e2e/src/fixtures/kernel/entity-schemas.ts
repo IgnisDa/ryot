@@ -1,13 +1,13 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import type { AuthoredEntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import type { AuthoredEntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { PluginId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Brand, Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

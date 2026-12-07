@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { RowsResult, RyotQLResult } from "@ryot-app/contract/modules/ryotql/language";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import type { RowsResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -10,14 +10,14 @@ import {
 	routeLocation,
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest, requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { fireEvent, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

@@ -1,16 +1,16 @@
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	type ManagedAssetLocator,
 	RyotClientError,
 	type RyotSchedule,
-} from "@ryot-app/plugin-client-sdk";
+} from "@ryot-io/plugin-client-sdk";
 import type {
 	PluginDeviceRequest,
 	PluginDeviceResult,
 	PluginNavigationTarget,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { PluginId, PluginPackageId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { PluginId, PluginPackageId } from "@ryot-io/plugin-kit/schema";
 
 import { createWorkoutEditorController } from "../../client/workout-editor/controller";
 import type { WorkoutEditorControllerPorts } from "../../client/workout-editor/controller-types";

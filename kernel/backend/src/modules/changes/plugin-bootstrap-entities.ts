@@ -1,5 +1,5 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";

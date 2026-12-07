@@ -1,10 +1,10 @@
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
 import {
 	PageAuthoringError,
 	type PageDefinition,
 	type PageOrigin,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -17,7 +17,7 @@ import { page } from "#schema/tables/pages";
 const owned = (userId: UserId, pageId: string) => and(eq(page.userId, userId), eq(page.id, pageId));
 
 export class PageAuthoringRepository extends Context.Service<PageAuthoringRepository>()(
-	"@ryot-app/kernel-backend/modules/pages/authoring/repository/PageAuthoringRepository",
+	"@ryot-io/kernel-backend/modules/pages/authoring/repository/PageAuthoringRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

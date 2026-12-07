@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

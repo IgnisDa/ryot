@@ -1,8 +1,8 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { mediaAnalyticsRecordsRecipe } from "@ryot-app/media-plugin/shared/analytics-recipes";
-import { consumptionBasisFor } from "@ryot-app/media-plugin/shared/consumption";
-import type { Recipe } from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { mediaAnalyticsRecordsRecipe } from "@ryot-io/media-plugin/shared/analytics-recipes";
+import { consumptionBasisFor } from "@ryot-io/media-plugin/shared/consumption";
+import type { Recipe } from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

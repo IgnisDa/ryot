@@ -1,10 +1,10 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineProvider,
 	defineProviderOperation,
 	type ProviderResolveResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";

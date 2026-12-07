@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -24,9 +24,9 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { workoutDatesSelection } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";

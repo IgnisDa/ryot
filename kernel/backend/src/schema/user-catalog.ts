@@ -1,17 +1,17 @@
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import type { SourcePlan } from "@ryot-app/contract/modules/plugins/execution";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
 	PluginImportSource,
 	PluginIntegrationProvider,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { ProviderInformation } from "@ryot-app/contract/modules/scripts/schemas";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { DisplayText, Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { ProviderInformation } from "@ryot-io/contract/modules/scripts/schemas";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { boolean, integer, jsonb, snakeCase, text } from "drizzle-orm/pg-core";
 
 import type { StoredExportHelp } from "./tables/definitions";

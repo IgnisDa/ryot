@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { ConsumedOn, consumedOnLabel, mergeConsumedOn } from "./consumed-on";
 

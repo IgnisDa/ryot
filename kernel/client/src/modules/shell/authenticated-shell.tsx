@@ -1,16 +1,16 @@
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import {
 	type PluginId,
 	pluginPackageIdFromSegments,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { KERNEL_SHORTCUTS, type KernelShortcut } from "@ryot-app/plugin-client-contract";
-import { Button, Modal, useShortcut, useValueChange } from "@ryot-app/plugin-ui-sdk";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+} from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { KERNEL_SHORTCUTS, type KernelShortcut } from "@ryot-io/plugin-client-contract";
+import { Button, Modal, useShortcut, useValueChange } from "@ryot-io/plugin-ui-sdk";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import {
 	useMatch,
 	useNavigate,

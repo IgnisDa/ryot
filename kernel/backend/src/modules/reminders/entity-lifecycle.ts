@@ -1,4 +1,4 @@
-import { AutomationTriggerId, EntityId, UserId } from "@ryot-app/contract/schema/brands";
+import { AutomationTriggerId, EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";

@@ -1,14 +1,14 @@
 import type {
 	ingestionArtifactsSchema,
 	LifecycleCommand,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	defineOperationReference,
 	defineWorkflowReference,
 	Effect,
 	type WorkflowStep,
-} from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";

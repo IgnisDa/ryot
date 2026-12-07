@@ -1,4 +1,4 @@
-import { aggregate, document, rows, table } from "@ryot-app/ryotql";
+import { aggregate, document, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
 import {

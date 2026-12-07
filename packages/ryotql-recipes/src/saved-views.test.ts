@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { entityBrowserFields } from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
+import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
 import type {
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import {

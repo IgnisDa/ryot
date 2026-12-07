@@ -2,17 +2,17 @@ import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
 import { PgClient } from "@effect/sql-pg";
-import { DbError } from "@ryot-app/contract/errors";
-import type { AutomationPolicyOutput } from "@ryot-app/contract/modules/automations/lifecycle";
+import { DbError } from "@ryot-io/contract/errors";
+import type { AutomationPolicyOutput } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	EntityBadRequest,
 	EntityNotFound,
 	type ListedEntity,
-} from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/entities/schemas";
 import {
 	definitionOwner,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -21,17 +21,17 @@ import {
 	EventSchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { type AppSchema, mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import type { DefinitionSource } from "@ryot-app/definitions/snapshot";
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Redacted, Ref } from "effect";
@@ -172,7 +172,7 @@ type TestOptions = {
 class FakeEntityLifecycle extends Context.Service<
 	FakeEntityLifecycle,
 	{ readonly policyCalls: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/entities/service.integration.test/FakeEntityLifecycle") {}
+>()("@ryot-io/kernel-backend/modules/entities/service.integration.test/FakeEntityLifecycle") {}
 
 const entitiesLayer = (options: TestOptions = {}) =>
 	Layer.provideMerge(

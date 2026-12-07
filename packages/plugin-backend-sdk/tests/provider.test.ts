@@ -15,14 +15,14 @@ import {
 	providerSearchResultSchema,
 	providerTranslateResultSchema,
 	searchPageDetails,
-} from "@ryot-app/plugin-backend-sdk/provider";
+} from "@ryot-io/plugin-backend-sdk/provider";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";

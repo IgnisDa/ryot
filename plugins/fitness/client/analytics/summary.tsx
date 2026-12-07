@@ -1,12 +1,12 @@
-import { usePeriodCaption } from "@ryot-app/plugin-client-sdk/plugin";
-import { type Compared, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
+import { type Compared, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type Metric,
 	metricDelta,
 	MetricGrid,
 	QueryStatus,
 	ReportText,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 
 import type { fitnessMetricDefinitions } from "../../shared/fitness-metrics";
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";

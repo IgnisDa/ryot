@@ -1,10 +1,10 @@
 import { expect, it } from "bun:test";
 
-import type { ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import type { ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
 import type { WorkoutEditorBaselineSchema } from "../../shared/workout-editor-recipes";
 import { encodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";

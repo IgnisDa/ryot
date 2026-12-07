@@ -2,9 +2,9 @@ import {
 	ExecutionRequest,
 	PluginExecutionRequest,
 	stampExecutionSource,
-} from "@ryot-app/contract/modules/ryotql/request";
-import { sandboxHostEffect, sandboxHostFailure } from "@ryot-app/sandbox/host/invocation";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/contract/modules/ryotql/request";
+import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { Effect, Schema } from "effect";
 
 import {

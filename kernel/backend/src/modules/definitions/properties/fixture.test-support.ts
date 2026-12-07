@@ -1,5 +1,5 @@
-import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
 
 const imagePurposes = ["primary", "banner", "avatar", "detail"] as const;
 

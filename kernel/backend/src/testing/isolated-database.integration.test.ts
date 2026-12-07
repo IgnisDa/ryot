@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";

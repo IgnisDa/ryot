@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import { CLIENT_API_VERSION } from "@ryot-app/contract/modules/plugins/manifest";
+import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginNotFoundError,
 	PluginRevisionClient,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 import type { HttpServerResponse } from "effect/http";

@@ -1,7 +1,7 @@
-import { sameDeclaration } from "@ryot-app/contract/modules/plugins/references";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { evaluateIntegrationProviderReadiness } from "@ryot-app/ryotql-recipes/integration-providers";
+import { sameDeclaration } from "@ryot-io/contract/modules/plugins/references";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { evaluateIntegrationProviderReadiness } from "@ryot-io/ryotql-recipes/integration-providers";
 import { Result } from "effect";
 
 import {

@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";

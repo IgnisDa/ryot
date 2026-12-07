@@ -1,15 +1,15 @@
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityBrowserLayout,
 	type EntityBrowserLayout as SavedViewLayout,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	PluginId,
 	type SandboxProviderId as ProviderId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { LocaleTag } from "@ryot-app/i18n/locale";
+} from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { LocaleTag } from "@ryot-io/i18n/locale";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
@@ -302,7 +302,7 @@ export class ClientStorage extends Context.Service<
 			value: JsonValue,
 		) => Effect.Effect<void, PluginStorageQuotaError | PluginStorageAccessError>;
 	}
->()("@ryot-app/kernel-client/persistence/storage/ClientStorage") {
+>()("@ryot-io/kernel-client/persistence/storage/ClientStorage") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.sync(() => makeStorage(browserStorage())),

@@ -1,4 +1,4 @@
-import { ENTITY_PRESENTATION_FIELD } from "@ryot-app/contract/modules/entities/presentation";
+import { ENTITY_PRESENTATION_FIELD } from "@ryot-io/contract/modules/entities/presentation";
 import type {
 	AggregateOutput,
 	CorrelatedQuerySet,
@@ -16,8 +16,8 @@ import type {
 	RyotQLDocumentWithSelections,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/language";
-import { isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/modules/ryotql/language";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 
 import {
 	canAccessCatalogTable,

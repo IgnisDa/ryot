@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/kernel-renderers",
+	"name": "@ryot-io/kernel-renderers",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -15,17 +15,17 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/ts-utils": "workspace:*"
+		"@ryot-io/ts-utils": "workspace:*"
 	},
 	"devDependencies": {
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/kernel-messages": "workspace:*",
-		"@ryot-app/plugin-client-contract": "workspace:*",
-		"@ryot-app/plugin-client-sdk": "workspace:*",
-		"@ryot-app/plugin-ui-sdk": "workspace:*",
-		"@ryot-app/ryotql": "workspace:*",
-		"@ryot-app/ryotql-recipes": "workspace:*",
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@testing-library/dom": "10.4.2",
 		"@types/react": "19.3.0",
 		"@voila.dev/effect-bun-test": "4.0.4",
@@ -35,6 +35,6 @@
 		"jsdom": "30.1.3",
 		"react": "19.3.1",
 		"vite": "8.3.5",
-		"@ryot-app/plugin-kit": "workspace:*"
+		"@ryot-io/plugin-kit": "workspace:*"
 	}
 }

@@ -1,6 +1,6 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { audibleFetchJson } from "../../../lib/vendors/audible";

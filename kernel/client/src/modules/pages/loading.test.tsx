@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { testText } from "@ryot-app/kernel-messages/testing";
-import { ScreenBarButton } from "@ryot-app/plugin-ui-sdk";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import { ScreenBarButton } from "@ryot-io/plugin-ui-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";

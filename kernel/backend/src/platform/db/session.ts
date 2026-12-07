@@ -1,5 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { sql } from "drizzle-orm";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import { Cause, Context, Effect, Layer, Pool, Schema } from "effect";
@@ -33,7 +33,7 @@ export const userWriteLockStatement = (userId: UserId) => (db: PgDrizzle.EffectP
 	db.execute(sql`select pg_advisory_xact_lock(hashtext(${`user-write:${userId}`}))`);
 
 export class DatabaseSession extends Context.Service<DatabaseSession>()(
-	"@ryot-app/kernel-backend/platform/db/session/DatabaseSession",
+	"@ryot-io/kernel-backend/platform/db/session/DatabaseSession",
 	{
 		make: Effect.gen(function* () {
 			const root = yield* PgDrizzle.makeWithDefaults();

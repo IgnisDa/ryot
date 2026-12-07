@@ -1,4 +1,4 @@
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Schema } from "effect";
 import { HttpApiMiddleware, HttpApiSchema, HttpApiSecurity } from "effect/http-api";
 
@@ -21,7 +21,7 @@ export type CurrentUserValue = {
 };
 
 export class CurrentUser extends Context.Service<CurrentUser, CurrentUserValue>()(
-	"@ryot-app/contract/auth-middleware/CurrentUser",
+	"@ryot-io/contract/auth-middleware/CurrentUser",
 ) {}
 
 export class AuthRateLimited extends Schema.TaggedError<
@@ -32,7 +32,7 @@ export class AuthRateLimited extends Schema.TaggedError<
 export class AuthorizationContext extends Context.Service<
 	AuthorizationContext,
 	AuthorizationContextValue
->()("@ryot-app/contract/auth-middleware/AuthorizationContext") {}
+>()("@ryot-io/contract/auth-middleware/AuthorizationContext") {}
 
 export class UserInitializing extends Schema.TaggedError<
 	UserInitializing,

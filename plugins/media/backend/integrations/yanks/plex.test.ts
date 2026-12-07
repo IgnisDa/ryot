@@ -1,10 +1,10 @@
 import { afterEach, expect } from "bun:test";
 
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { catalogMessage } from "../../../shared/messages.generated";

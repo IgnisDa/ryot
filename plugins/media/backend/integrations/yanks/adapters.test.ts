@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { genericImportChunkSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { objectContaining, stringMatching } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { genericImportChunkSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { objectContaining, stringMatching } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 

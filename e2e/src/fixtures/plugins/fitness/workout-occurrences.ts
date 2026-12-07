@@ -1,6 +1,6 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { WorkoutExercisePropertiesSchema } from "@ryot-app/fitness-plugin/workout-taxonomy";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { WorkoutExercisePropertiesSchema } from "@ryot-io/fitness-plugin/workout-taxonomy";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

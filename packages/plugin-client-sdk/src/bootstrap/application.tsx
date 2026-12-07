@@ -8,9 +8,9 @@ import {
 	KERNEL_SHORTCUTS,
 	type PluginBridgeBootstrapProof,
 	PluginBridgeInit,
-} from "@ryot-app/plugin-client-contract";
-import { useShortcut } from "@ryot-app/plugin-ui-sdk";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/plugin-client-contract";
+import { useShortcut } from "@ryot-io/plugin-ui-sdk";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Result, Schema } from "effect";
 import { type ComponentType, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";

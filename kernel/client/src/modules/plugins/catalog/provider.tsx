@@ -1,5 +1,5 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect, Fiber } from "effect";
 import {
 	createContext,

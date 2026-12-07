@@ -1,5 +1,5 @@
-import { navigationRecipe } from "@ryot-app/ryotql-recipes/navigation";
-import { randomUuid } from "@ryot-app/testing/random";
+import { navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

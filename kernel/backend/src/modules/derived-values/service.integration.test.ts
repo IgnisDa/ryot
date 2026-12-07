@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type FoldEventChange,
 	type FoldEventImage,
@@ -8,8 +8,8 @@ import {
 	type FoldRefresh,
 	type FoldRollupRow,
 	type FoldSubjectInput,
-} from "@ryot-app/contract/modules/events/folds";
-import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/events/folds";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -18,22 +18,22 @@ import {
 	PluginId,
 	type PluginPackageId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import {
 	defaultUserPreferences,
 	type UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { SANDBOX_LIMITS, sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/user-preferences";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { SANDBOX_LIMITS, sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
@@ -186,7 +186,7 @@ type Recorded = {
 };
 
 class InstalledFold extends Context.Service<InstalledFold, Ref.Ref<FoldRun>>()(
-	"@ryot-app/kernel-backend/modules/derived-values/service.integration.test/InstalledFold",
+	"@ryot-io/kernel-backend/modules/derived-values/service.integration.test/InstalledFold",
 ) {}
 
 const installedFoldCalls = Layer.unwrap(

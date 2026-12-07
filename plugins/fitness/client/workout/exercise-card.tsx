@@ -1,6 +1,6 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { AssetArtWell, useDisplayText, useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { Card, formatClock } from "@ryot-app/plugin-ui-sdk";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { AssetArtWell, useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { Card, formatClock } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { supersetColor } from "../../shared/superset-colors";

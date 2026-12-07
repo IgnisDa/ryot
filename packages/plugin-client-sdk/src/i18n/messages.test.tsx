@@ -1,9 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { localMessageBuilder, type TextArgument } from "@ryot-app/i18n/builder";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { localMessageBuilder, type TextArgument } from "@ryot-io/i18n/builder";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

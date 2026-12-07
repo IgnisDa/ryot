@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import type { QueryOwnerReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { PluginId, PluginRevisionId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { and, entitySchemaPredicate, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { QueryOwnerReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { PluginId, PluginRevisionId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { and, entitySchemaPredicate, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

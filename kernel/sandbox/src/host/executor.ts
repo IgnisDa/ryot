@@ -1,10 +1,10 @@
-import { SandboxRunError, TimeoutError, unknownToMessage } from "@ryot-app/contract/errors";
-import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonByteLength, stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { SandboxRunError, TimeoutError, unknownToMessage } from "@ryot-io/contract/errors";
+import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonByteLength, stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Cause, Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 import {
@@ -78,7 +78,7 @@ export const selectSandboxHostFunctions = (
 };
 
 export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
-	"@ryot-app/sandbox/host/executor/SandboxExecutor",
+	"@ryot-io/sandbox/host/executor/SandboxExecutor",
 	{
 		make: Effect.gen(function* () {
 			const supervisor = yield* SandboxSidecarSupervisor;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import { defineOperationRecipe, invokeOperationRecipe, operationJsonSchema } from "./operations";

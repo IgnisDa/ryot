@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { captureTestProcess } from "@ryot-app/testing/process";
+import { captureTestProcess } from "@ryot-io/testing/process";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

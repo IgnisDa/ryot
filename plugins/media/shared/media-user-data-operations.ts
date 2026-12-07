@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "./media-schema-slugs";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import type { Predicate, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLDocument as BoundDocument } from "@ryot-app/contract/modules/ryotql/language";
-import type { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+import type { Predicate, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLDocument as BoundDocument } from "@ryot-io/contract/modules/ryotql/language";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { Result, Schema } from "effect";
 
 import { dateAdd, filter, now, parameters, reportingTimeZone, sort } from "./authoring";

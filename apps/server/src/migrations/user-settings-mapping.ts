@@ -1,9 +1,9 @@
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { resolvePluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import { rememberedListSettingKey } from "@ryot-app/media-plugin/shared/remembered-lists";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import { rememberedListSettingKey } from "@ryot-io/media-plugin/shared/remembered-lists";
 import { sql } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
 

@@ -1,4 +1,4 @@
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { Effect } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";

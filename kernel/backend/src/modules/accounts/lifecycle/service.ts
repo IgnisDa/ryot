@@ -1,10 +1,10 @@
-import type { UserLifecycleOperationKind } from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserLifecycleOperationKind } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminInternalFailure,
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
-} from "@ryot-app/instance-contract/account-admin";
+} from "@ryot-io/instance-contract/account-admin";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -27,7 +27,7 @@ type Preparation = NonNullable<
 >;
 
 export class UserLifecycleService extends Context.Service<UserLifecycleService>()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/service/UserLifecycleService",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/service/UserLifecycleService",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

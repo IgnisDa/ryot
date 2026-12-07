@@ -1,20 +1,20 @@
 import { expect } from "bun:test";
 
-import { CompilerWorkerUnavailable } from "@ryot-app/compiler-worker/pool";
-import { badRequest } from "@ryot-app/contract/errors";
-import { PageAuthoringError, type PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
+import { badRequest } from "@ryot-io/contract/errors";
+import { PageAuthoringError, type PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	clientPluginCompilationFailure,
 	clientPluginCompilerDiagnostic,
-} from "@ryot-app/plugin-client-compiler/diagnostics";
-import { clientArtifactFile, pageClientArtifactMetadata } from "@ryot-app/plugin-client-contract";
-import { pageRecipe, pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/plugin-client-compiler/diagnostics";
+import { clientArtifactFile, pageClientArtifactMetadata } from "@ryot-io/plugin-client-contract";
+import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Deferred, Effect, Fiber, Layer, Ref, Result } from "effect";

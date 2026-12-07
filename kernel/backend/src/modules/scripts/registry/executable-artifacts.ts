@@ -1,9 +1,9 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
 
 import type { ScriptRunInput } from "#modules/scripts/authorization/capabilities";
@@ -18,7 +18,7 @@ class SandboxCompiledArtifactScriptId extends Context.Service<
 	SandboxCompiledArtifactScriptId,
 	SandboxScriptId
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/executable-artifacts/SandboxCompiledArtifactScriptId",
+	"@ryot-io/kernel-backend/modules/scripts/registry/executable-artifacts/SandboxCompiledArtifactScriptId",
 ) {}
 
 const missingArtifact = () =>
@@ -34,7 +34,7 @@ export class ExecutableArtifacts extends Context.Service<
 			principal: Pick<ScriptExecutionPrincipal, "scriptId" | "contentHash">,
 		) => Effect.Effect<CompiledArtifact, SandboxRunError>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/registry/executable-artifacts/ExecutableArtifacts", {
+>()("@ryot-io/kernel-backend/modules/scripts/registry/executable-artifacts/ExecutableArtifacts", {
 	make: Effect.gen(function* () {
 		const repository = yield* SandboxRepository;
 		const cache = yield* Cache.makeWith(

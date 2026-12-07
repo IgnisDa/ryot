@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import {
 	testMessage,

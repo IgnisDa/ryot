@@ -1,10 +1,10 @@
 import {
 	type ImportEntityRunResult,
 	ProviderEntityImportBacklogFull,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Clock, Duration, Effect, Match, Option, Result, Schema } from "effect";
 
 import { ProviderAddLoadError } from "#/modules/provider-add/service";

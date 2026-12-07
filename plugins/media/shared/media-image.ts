@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-io/plugin-kit/schema";
 
 export const mediaImagePurposes = [
 	"cover",

@@ -1,11 +1,11 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	type ImportIssuesPage,
 	importIssuesRecipe,
@@ -13,11 +13,11 @@ import {
 	type ImportRunList,
 	importRunRecipe,
 	manualImportRunsRecipe,
-} from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/ryotql-recipes/import-runs";
 import {
 	type ImportSourcesPage,
 	importSourcesRecipe,
-} from "@ryot-app/ryotql-recipes/import-sources";
+} from "@ryot-io/ryotql-recipes/import-sources";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -49,7 +49,7 @@ export class ImportsLoadError extends Schema.TaggedError<
 >()("ImportsLoadError", { cause: Schema.Unknown, stage: Schema.Literals(["run", "runs"]) }) {}
 
 export class ImportsService extends Context.Service<ImportsService>()(
-	"@ryot-app/kernel-client/modules/imports/service/ImportsService",
+	"@ryot-io/kernel-client/modules/imports/service/ImportsService",
 	{
 		make: Effect.sync(() => {
 			const loadRuns = Effect.fn("ImportsService.loadRuns")(function* (

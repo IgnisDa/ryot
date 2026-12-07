@@ -1,22 +1,22 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import type { PluginCron, PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { DbError } from "@ryot-io/contract/errors";
+import type { PluginCron, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginId,
 	PluginPackageId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -43,12 +43,12 @@ type ResolveActivePluginCron = PluginRuntimeResolver["Service"]["resolveActivePl
 class DispatchedRuns extends Context.Service<
 	DispatchedRuns,
 	Effect.Effect<ReadonlyArray<CapturedRun>>
->()("@ryot-app/kernel-backend/modules/scheduler/plugin-cron.test/DispatchedRuns") {}
+>()("@ryot-io/kernel-backend/modules/scheduler/plugin-cron.test/DispatchedRuns") {}
 
 class PluginCatalog extends Context.Service<
 	PluginCatalog,
 	{ readonly load: (plugin: PluginRegistryEntry) => Effect.Effect<void> }
->()("@ryot-app/kernel-backend/modules/scheduler/plugin-cron.test/PluginCatalog") {}
+>()("@ryot-io/kernel-backend/modules/scheduler/plugin-cron.test/PluginCatalog") {}
 
 const recordingWorkflowEngineLayer = (failingExecutionId?: string) =>
 	Layer.effectContext(
@@ -239,7 +239,7 @@ const makeLayer = (
 class SelectionGate extends Context.Service<
 	SelectionGate,
 	{ readonly release: Deferred.Deferred<void>; readonly selected: Deferred.Deferred<void> }
->()("@ryot-app/kernel-backend/modules/scheduler/plugin-cron.test/SelectionGate") {}
+>()("@ryot-io/kernel-backend/modules/scheduler/plugin-cron.test/SelectionGate") {}
 
 const gatedSelectionLayer = (plugins: ReadonlyArray<PluginRegistryEntry>) =>
 	Layer.unwrap(

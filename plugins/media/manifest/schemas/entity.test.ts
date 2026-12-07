@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 
 import {
 	mediaActivityDeclaredProperties,

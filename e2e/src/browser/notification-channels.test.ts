@@ -1,4 +1,4 @@
-import { type FakeHttpServer, startFakeHttpServer } from "@ryot-app/testing/fake-http-server";
+import { type FakeHttpServer, startFakeHttpServer } from "@ryot-io/testing/fake-http-server";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

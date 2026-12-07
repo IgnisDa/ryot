@@ -1,10 +1,10 @@
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	Join,
 	Predicate,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	and,
 	column,
@@ -19,7 +19,7 @@ import {
 	or,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Schema } from "effect";
 
 import type { FoldDeclarations } from "./fold-events";

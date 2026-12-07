@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { ExerciseOverrideUpdateInputSchema } from "../../shared/workout-editor-context-operations";
 import definition from "./exercise-override-update.sandbox";

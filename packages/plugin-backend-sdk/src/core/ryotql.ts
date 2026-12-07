@@ -1,5 +1,5 @@
-import { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { hostResultSchema } from "../wire";
 

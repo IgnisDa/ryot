@@ -1,5 +1,5 @@
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { renderSchemaAsset, useSchemaAssetUpload } from "@ryot-app/plugin-client-sdk/react";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { renderSchemaAsset, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -7,8 +7,8 @@ import {
 	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
-import type { CollectionHeaderResult } from "@ryot-app/ryotql-recipes/collections";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
+import type { CollectionHeaderResult } from "@ryot-io/ryotql-recipes/collections";
 
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";

@@ -1,4 +1,4 @@
-import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 
 import type { ManagedPluginInstallation } from "#/modules/plugins/management/service";
 

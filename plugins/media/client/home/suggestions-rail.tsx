@@ -1,5 +1,5 @@
-import { useEntitlement, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { useEntitlement, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import {
 	latestCompletionSuggestionsQuery,

@@ -1,5 +1,5 @@
-import { LifecycleCommand } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { LifecycleCommand } from "@ryot-io/plugin-backend-sdk/imports";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export const MediaImportResolutionActivityInput = Schema.Struct({
 	value: Schema.String,

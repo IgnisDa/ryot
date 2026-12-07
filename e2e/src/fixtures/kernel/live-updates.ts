@@ -3,7 +3,7 @@ import {
 	LIVE_UPDATES_CONNECTED_EVENT,
 	LiveUpdateFrame,
 	type PopulateEntitiesBody,
-} from "@ryot-app/contract/modules/live-updates/messages";
+} from "@ryot-io/contract/modules/live-updates/messages";
 import { Deferred, Duration, Effect, Fiber, Schema, Stream } from "effect";
 
 import type { ContractSession } from "./contract-client";

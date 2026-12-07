@@ -1,7 +1,7 @@
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import { definitionOwnerPluginId } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import { definitionOwnerPluginId } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "effect";
 
 import {

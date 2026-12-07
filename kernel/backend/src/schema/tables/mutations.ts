@@ -1,4 +1,4 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { index, jsonb, primaryKey, snakeCase, text } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";

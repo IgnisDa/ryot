@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { EntityBadRequest } from "@ryot-app/contract/modules/entities/schemas";
-import type { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
+import { EntityBadRequest } from "@ryot-io/contract/modules/entities/schemas";
+import type { CreateEventItem } from "@ryot-io/contract/modules/events/schemas";
 import {
 	type DefinitionOwner,
 	definitionOwner,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -16,14 +16,14 @@ import {
 	PluginId,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { DateTime, Effect, Layer, Schema } from "effect";

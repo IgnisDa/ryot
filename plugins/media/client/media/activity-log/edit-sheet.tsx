@@ -4,7 +4,7 @@ import {
 	useRyotQuery,
 	useRyotSchedule,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActionForm,
 	Button,
@@ -14,8 +14,8 @@ import {
 	Select,
 	StatusMessage,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";

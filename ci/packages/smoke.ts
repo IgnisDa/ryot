@@ -84,8 +84,8 @@ const runInstalls = (blocks: ReadonlyArray<Block>) => {
 		.filter(({ code, lang }) => lang === "sh" && code.includes("bun add"))
 		.map(({ code }) => code.replace(/^RYOT_VERSION=.*$/m, ""))
 		.join("\n");
-	if (!script.includes("@ryot-app/")) {
-		throw new Error("The docs no longer install @ryot-app packages; update ci/packages/smoke.ts.");
+	if (!script.includes("@ryot-io/")) {
+		throw new Error("The docs no longer install @ryot-io packages; update ci/packages/smoke.ts.");
 	}
 	run(["bash", "-euo", "pipefail", "-c", script]);
 };
@@ -94,7 +94,7 @@ take(
 	quickStart,
 	quickStart.flatMap(({ title }) => (title === undefined ? [] : [title])),
 );
-set("bunfig.toml", `[install.scopes]\n"@ryot-app" = "${registry}"\n`);
+set("bunfig.toml", `[install.scopes]\n"@ryot-io" = "${registry}"\n`);
 await write();
 runInstalls(quickStart);
 run(["bun", "run", "build"]);
@@ -129,9 +129,9 @@ edit(
 	"export default definePlugin({",
 	'export default definePlugin({\n  dependencies: { media: { packageId: PluginPackageId.make("ryot/media"), scope: "system" } },',
 );
-edit("manifest/plugin.ts", /^/, 'import { PluginPackageId } from "@ryot-app/plugin-kit/schema";\n');
+edit("manifest/plugin.ts", /^/, 'import { PluginPackageId } from "@ryot-io/plugin-kit/schema";\n');
 await write();
-run(["bun", "add", "--exact", `@ryot-app/media-plugin@${version}`]);
+run(["bun", "add", "--exact", `@ryot-io/media-plugin@${version}`]);
 run(["bun", "run", "build"]);
 
 run(["rm", "-rf", project]);

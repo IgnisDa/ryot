@@ -1,5 +1,5 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { sandboxHostEffect } from "@ryot-app/sandbox/host/invocation";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { sandboxHostEffect } from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
 import {

@@ -1,4 +1,4 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { type RefObject, useRef, useState } from "react";
 
 import type { MeasurementSummary } from "../../shared/measurement-recipes";

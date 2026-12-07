@@ -1,7 +1,7 @@
-import { type Text, useDisplayText } from "@ryot-app/plugin-client-sdk/react";
-import type { DisplayText } from "@ryot-app/plugin-kit/messages";
-import { Button, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { type Text, useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import type { DisplayText } from "@ryot-io/plugin-kit/messages";
+import { Button, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ReactNode } from "react";
 
 import { useMediaMessages } from "../messages";

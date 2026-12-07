@@ -1,4 +1,4 @@
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 
 export const ryotqlDocumentNodes = (value: unknown): readonly unknown[] => {
 	if (Array.isArray(value)) {

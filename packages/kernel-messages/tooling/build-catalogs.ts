@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { compileCatalogs } from "@ryot-app/i18n/compiler/build";
-import { generateCatalogModules } from "@ryot-app/i18n/compiler/codegen";
+import { compileCatalogs } from "@ryot-io/i18n/compiler/build";
+import { generateCatalogModules } from "@ryot-io/i18n/compiler/codegen";
 import { Effect, FileSystem, Path } from "effect";
 
 const program = Effect.gen(function* () {
@@ -23,7 +23,7 @@ const program = Effect.gen(function* () {
 		localeTypeName: "KernelLocale",
 		loaderName: "loadKernelCatalog",
 		descriptions: built.descriptions,
-		localeModule: (locale) => `@ryot-app/kernel-messages/locales/${locale}`,
+		localeModule: (locale) => `@ryot-io/kernel-messages/locales/${locale}`,
 	});
 	const localesRoot = path.join(outputRoot, "locales");
 	yield* fs.remove(localesRoot, { force: true, recursive: true });

@@ -1,4 +1,4 @@
-import { webRequest } from "@ryot-app/testing/web-request";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";

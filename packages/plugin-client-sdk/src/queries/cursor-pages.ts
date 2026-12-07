@@ -1,4 +1,4 @@
-import type { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
+import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
 import { Effect } from "effect";
 
 import { RyotClientError } from "../client/errors";

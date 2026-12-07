@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
 import { Capacitor } from "@capacitor/core";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

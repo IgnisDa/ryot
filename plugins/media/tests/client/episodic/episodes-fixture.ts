@@ -1,6 +1,6 @@
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import type { MediaActivityLogger } from "../../../client/media/activity-log/state";
 import type { MediaCursorPage } from "../../../client/media/cursor-page-state";

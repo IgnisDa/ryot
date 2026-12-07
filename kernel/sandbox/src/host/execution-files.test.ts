@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
@@ -10,7 +10,7 @@ import { ExecutionFileStore } from "./execution-files";
 import { makeSandboxHostConfigLayer } from "./host.test-support";
 
 class ArtifactRoot extends Context.Service<ArtifactRoot, string>()(
-	"@ryot-app/sandbox/host/execution-files.test/ArtifactRoot",
+	"@ryot-io/sandbox/host/execution-files.test/ArtifactRoot",
 ) {}
 
 const artifactStoreLayer = Layer.unwrap(

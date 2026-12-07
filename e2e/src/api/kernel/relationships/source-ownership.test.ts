@@ -1,12 +1,12 @@
 import {
 	definitionOwner,
 	type PluginIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	ascending,
@@ -19,10 +19,10 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result, Schema } from "effect";
 
 import {

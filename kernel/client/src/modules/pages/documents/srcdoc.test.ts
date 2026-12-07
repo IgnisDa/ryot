@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
+import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
 
 import { ServerOrigin } from "#/api/origin";
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
@@ -12,7 +12,7 @@ const document: ClientCompositionDocument = {
 	bootstrap: asset("bootstrap.js"),
 	stylesheets: [asset("page.css")],
 	modulepreloads: [asset("module.js")],
-	importMap: { imports: { "@ryot-app/plugin-client-sdk": asset("runtime.js") } },
+	importMap: { imports: { "@ryot-io/plugin-client-sdk": asset("runtime.js") } },
 	metadata: { format: 1, apiVersion: 1, bridgeVersion: 1, compilerVersion: 1, hash: "composition" },
 	preloads: [
 		{ as: "font", type: "font/woff2", href: asset("font.woff2") },
@@ -21,14 +21,14 @@ const document: ClientCompositionDocument = {
 	descriptor: {
 		application: "page",
 		analyticsSections: [],
-		entry: { binding: "Home", specifier: "@ryot-app/plugins/presentation/home" },
+		entry: { binding: "Home", specifier: "@ryot-io/plugins/presentation/home" },
 		automaticRegistry: [
 			{
 				layout: "grid",
 				entitySchemaSlug: "entity",
 				ownerPluginId: "presentation-id",
 				stylesheets: [asset("card.css")],
-				module: { binding: "card", specifier: "@ryot-app/plugins/presentation/card" },
+				module: { binding: "card", specifier: "@ryot-io/plugins/presentation/card" },
 			},
 		],
 	},
@@ -56,7 +56,7 @@ it("renders the import map, preload plan, metadata, descriptor, and bootstrap", 
 		html.indexOf('<link rel="modulepreload"'),
 	);
 	expect(html).toContain(
-		`<script type="importmap" id="ryot-client-importmap">{"imports":{"@ryot-app/plugin-client-sdk":"${asset("runtime.js")}"}}</script>`,
+		`<script type="importmap" id="ryot-client-importmap">{"imports":{"@ryot-io/plugin-client-sdk":"${asset("runtime.js")}"}}</script>`,
 	);
 	expect(html).toContain(`<link rel="modulepreload" href="${asset("module.js")}" />`);
 	expect(html).toContain(`<link rel="stylesheet" href="${asset("page.css")}" />`);

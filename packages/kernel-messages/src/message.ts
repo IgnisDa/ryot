@@ -1,5 +1,5 @@
-import { localMessageBuilder, messageBuilder } from "@ryot-app/i18n/builder";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
+import { localMessageBuilder, messageBuilder } from "@ryot-io/i18n/builder";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 
 import type { KernelCatalog } from "../dist/catalog";
 

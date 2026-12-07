@@ -1,4 +1,4 @@
-import { Text } from "@ryot-app/i18n/text";
+import { Text } from "@ryot-io/i18n/text";
 
 import { mediaActivityTimeLabel } from "../../../client/media/activity-timeline";
 import type { MediaSavedViewPresentationSubject } from "../../../client/media/entity-presentation";

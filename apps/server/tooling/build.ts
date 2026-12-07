@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, Layer, Schema } from "effect";
 
 import { buildSandboxSmokeFixtures } from "./build-sandbox-smoke-fixtures";
@@ -24,8 +24,8 @@ const build = Effect.gen(function* () {
 			define: { "process.env.RYOT_VERSION": version },
 			naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]" },
 			external: [
-				"@ryot-app/plugin-client-compiler/worker",
-				"@ryot-app/plugin-backend-compiler/worker",
+				"@ryot-io/plugin-client-compiler/worker",
+				"@ryot-io/plugin-backend-compiler/worker",
 			],
 			entrypoints: [
 				`${serverRoot}/src/main.ts`,
@@ -33,7 +33,7 @@ const build = Effect.gen(function* () {
 				`${serverRoot}/tooling/plugin-backend-compiler-worker.ts`,
 				`${serverRoot}/tooling/smoke-compiler-workers.ts`,
 				Bun.resolveSync(
-					"@ryot-app/kernel-backend/modules/plugins/packages/plugin-validation-worker",
+					"@ryot-io/kernel-backend/modules/plugins/packages/plugin-validation-worker",
 					serverRoot,
 				),
 			],

@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import type { ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { OperationRejectedError } from "@ryot-app/plugin-backend-sdk/operation";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, type Schema } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import type { ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
+import { OperationRejectedError } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, type Schema } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { catalogMessage } from "../../shared/messages.generated";

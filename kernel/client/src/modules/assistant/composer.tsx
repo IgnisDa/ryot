@@ -1,11 +1,11 @@
-import type { AssistantConversationId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { EntitlementNotice, IconButton, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { EntitlementNotice, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { type ReactNode, useId, useState } from "react";
 

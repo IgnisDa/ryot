@@ -1,4 +1,4 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import { Context, type Effect, Schema } from "effect";
 
 const DeferredCompletion = Schema.Struct({
@@ -21,4 +21,4 @@ export class DeferredCompletions extends Context.Service<
 			error: null | string,
 		) => Effect.Effect<void, DbError>;
 	}
->()("@ryot-app/kernel-backend/platform/jobs/completion/DeferredCompletions") {}
+>()("@ryot-io/kernel-backend/platform/jobs/completion/DeferredCompletions") {}

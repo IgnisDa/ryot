@@ -1,11 +1,11 @@
-import { Array as Arr } from "@ryot-app/plugin-kit/effect";
+import { Array as Arr } from "@ryot-io/plugin-kit/effect";
 import type {
 	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredSavedViewTableColumn,
-} from "@ryot-app/plugin-kit/manifest";
-import { entityBrowserDataSources } from "@ryot-app/plugin-kit/manifest";
-import type { ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/manifest";
+import { entityBrowserDataSources } from "@ryot-io/plugin-kit/manifest";
+import type { ScalarExpression } from "@ryot-io/plugin-kit/ryotql";
 import {
 	ascending,
 	castJson,
@@ -16,8 +16,8 @@ import {
 	jsonPath,
 	rows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../shared/messages.generated";
 

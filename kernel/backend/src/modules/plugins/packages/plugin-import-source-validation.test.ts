@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

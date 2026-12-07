@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type ManagedAssetLocator,
 	UploadBadRequest,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import {
@@ -121,7 +121,7 @@ class FakeUploadStore extends Context.Service<
 		readonly registrations: Effect.Effect<ReadonlyArray<string>>;
 		readonly deletedObjects: Effect.Effect<ReadonlyArray<ManagedAssetLocator>>;
 	}
->()("@ryot-app/kernel-backend/modules/assets/uploads/intents.integration.test/FakeUploadStore") {}
+>()("@ryot-io/kernel-backend/modules/assets/uploads/intents.integration.test/FakeUploadStore") {}
 
 const append = <A>(ref: Ref.Ref<ReadonlyArray<A>>, ...values: ReadonlyArray<A>) =>
 	Ref.update(ref, (all) => [...all, ...values]);

@@ -1,5 +1,5 @@
-import { badRequest, type DbError, internalError } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { badRequest, type DbError, internalError } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Deferred, Effect, Schema, type Scope } from "effect";
 import type { SecureRandom } from "effect/crypto";
 

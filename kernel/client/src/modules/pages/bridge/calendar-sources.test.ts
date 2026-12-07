@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { CalendarSourceNotFound } from "@ryot-app/contract/modules/calendar-sources/schemas";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { CALENDAR_KERNEL_RENDERER_DISPLAY_NAME } from "@ryot-app/contract/modules/saved-views/schemas";
+import { CalendarSourceNotFound } from "@ryot-io/contract/modules/calendar-sources/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { CALENDAR_KERNEL_RENDERER_DISPLAY_NAME } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	CalendarSourceSlug,
 	EntityId,
@@ -10,8 +10,8 @@ import {
 	PluginId,
 	PluginPackageId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

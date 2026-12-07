@@ -1,17 +1,17 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import type { CreateNotificationChannelBody } from "@ryot-app/contract/modules/notifications/schemas";
-import { NotificationChannelId } from "@ryot-app/contract/schema/brands";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { CreateNotificationChannelBody } from "@ryot-io/contract/modules/notifications/schemas";
+import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { notificationChannelsRecipe } from "@ryot-app/ryotql-recipes/notification-channels";
-import type { NotificationChannelsResult } from "@ryot-app/ryotql-recipes/notification-channels";
+} from "@ryot-io/plugin-client-sdk/react";
+import { notificationChannelsRecipe } from "@ryot-io/ryotql-recipes/notification-channels";
+import type { NotificationChannelsResult } from "@ryot-io/ryotql-recipes/notification-channels";
 import {
 	notificationOutcomeRecipe,
 	type NotificationOutcomeResult,
-} from "@ryot-app/ryotql-recipes/notification-delivery";
+} from "@ryot-io/ryotql-recipes/notification-delivery";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -47,7 +47,7 @@ export const notificationOutcomeQuery = createRyotQuery<
 );
 
 export class NotificationChannelsService extends Context.Service<NotificationChannelsService>()(
-	"@ryot-app/kernel-client/modules/notifications/service/NotificationChannelsService",
+	"@ryot-io/kernel-client/modules/notifications/service/NotificationChannelsService",
 	{
 		make: Effect.sync(() => {
 			const loadChannels = Effect.fn("NotificationChannelsService.loadChannels")(function* (

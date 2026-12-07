@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testText } from "@ryot-app/kernel-messages/testing";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it as effectIt } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

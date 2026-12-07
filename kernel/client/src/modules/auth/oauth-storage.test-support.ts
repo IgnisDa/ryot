@@ -2,7 +2,7 @@ import {
 	OAUTH_WEB_CLIENT_ID,
 	type PendingAuthorization,
 	type StoredTokenSet,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { type OAuthStorageAdapter, oauthStorageLayer } from "#/modules/auth/oauth-storage";
@@ -13,7 +13,7 @@ export class FakeOAuthStorage extends Context.Service<
 		readonly values: Effect.Effect<ReadonlyMap<string, string>>;
 		readonly seed: (key: string, value: string) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-client/modules/auth/oauth-storage.test-support/FakeOAuthStorage") {}
+>()("@ryot-io/kernel-client/modules/auth/oauth-storage.test-support/FakeOAuthStorage") {}
 
 export const fakeOAuthStorageLayer = (overrides: Partial<OAuthStorageAdapter> = {}) =>
 	Layer.unwrap(

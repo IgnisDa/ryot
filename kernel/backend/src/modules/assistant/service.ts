@@ -1,4 +1,4 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import {
 	type AnswerAssistantQuestionBody,
 	type AssistantApprovalDecision,
@@ -7,8 +7,8 @@ import {
 	type InterruptAssistantTurnBody,
 	type RenameAssistantConversationBody,
 	type SubmitAssistantTurnBody,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { AssistantConversationId, AssistantTurnId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { AssistantConversationId, AssistantTurnId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -222,7 +222,7 @@ export const makeAssistantService = Effect.fn(function* (
 });
 
 export class AssistantService extends Context.Service<AssistantService>()(
-	"@ryot-app/kernel-backend/modules/assistant/service/AssistantService",
+	"@ryot-io/kernel-backend/modules/assistant/service/AssistantService",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

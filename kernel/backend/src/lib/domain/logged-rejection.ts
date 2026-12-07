@@ -1,5 +1,5 @@
-import { internalError } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { internalError } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Cause, Effect } from "effect";
 
 /** Several causes share one coded rejection on the wire, so the specific cause goes only to the log. */

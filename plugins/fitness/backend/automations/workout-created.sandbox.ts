@@ -1,5 +1,5 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
 	name: "Workout created",

@@ -1,4 +1,4 @@
-import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
 	column,
@@ -8,8 +8,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

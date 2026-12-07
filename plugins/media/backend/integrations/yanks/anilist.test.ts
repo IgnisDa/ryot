@@ -1,13 +1,13 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
+import { selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 

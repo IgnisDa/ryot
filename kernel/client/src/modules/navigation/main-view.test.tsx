@@ -1,6 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import {
 	createMemoryHistory,
 	createRootRoute,

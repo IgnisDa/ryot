@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
-import { jsonByteLength } from "@ryot-app/ts-utils/json";
+import { assert } from "@ryot-io/testing/assert";
+import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { it } from "@voila.dev/effect-bun-test";
 import { Result } from "effect";
 
@@ -15,7 +15,7 @@ const sourceMetadata = {
 	optionalPluginConfigKeys: [],
 	requiredPluginConfigKeys: [],
 };
-const runtimeImports = ["@ryot-app/plugin-backend-sdk/fflate"];
+const runtimeImports = ["@ryot-io/plugin-backend-sdk/fflate"];
 
 const finalize = (name: string, imports: ReadonlyArray<string>) =>
 	finalizeCompiledManifest(
@@ -41,8 +41,8 @@ it("applies the manifest size cap after adding runtime imports", () => {
 
 it("rejects unsorted or duplicate runtime imports", () => {
 	for (const imports of [
-		["@ryot-app/plugin-backend-sdk/youtubei", "@ryot-app/plugin-backend-sdk/fflate"],
-		["@ryot-app/plugin-backend-sdk/fflate", "@ryot-app/plugin-backend-sdk/fflate"],
+		["@ryot-io/plugin-backend-sdk/youtubei", "@ryot-io/plugin-backend-sdk/fflate"],
+		["@ryot-io/plugin-backend-sdk/fflate", "@ryot-io/plugin-backend-sdk/fflate"],
 	]) {
 		const result = finalize("Entry", imports);
 		assert(Result.isFailure(result));

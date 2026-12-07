@@ -1,10 +1,10 @@
-import { calendarDaysBetween, localDateOf } from "@ryot-app/contract/modules/analytics/calendar";
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { formatDateLabel, formatDaysAgo } from "@ryot-app/plugin-ui-sdk/datetime";
+import { calendarDaysBetween, localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { formatDateLabel, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 import { DateTime } from "effect";
 
 const MINUTE_MS = 60_000;

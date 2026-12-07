@@ -1,6 +1,6 @@
-import { randomUuid } from "@ryot-app/testing/random";
-import { signInThroughWebsite, startWebsite } from "@ryot-app/website/test-harness";
-import { deliverPaddleEvent } from "@ryot-app/website/test-payments";
+import { randomUuid } from "@ryot-io/testing/random";
+import { signInThroughWebsite, startWebsite } from "@ryot-io/website/test-harness";
+import { deliverPaddleEvent } from "@ryot-io/website/test-payments";
 import { Effect } from "effect";
 
 import { createTestAuthClient, signInWithPassword } from "~/fixtures/kernel/auth";

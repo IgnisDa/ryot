@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { csvRecordEnds } from "@ryot-app/plugin-backend-sdk/csv";
+import { csvRecordEnds } from "@ryot-io/plugin-backend-sdk/csv";
 
 test("frames quoted newlines, escaped quotes, CRLF and partial UTF-8 without decoding a partial record", () => {
 	const encoder = new TextEncoder();

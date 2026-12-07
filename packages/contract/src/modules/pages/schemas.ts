@@ -1,4 +1,4 @@
-import { DisplayText, Message } from "@ryot-app/i18n/message";
+import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { CanonicalBase64 } from "../../schema/base64";

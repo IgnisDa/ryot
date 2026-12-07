@@ -1,10 +1,10 @@
-import { exerciseTargetsRecipe } from "@ryot-app/fitness-plugin/taxonomy-recipes";
-import { workoutExercisePickerRecipe } from "@ryot-app/fitness-plugin/workout-exercise-recipes";
+import { exerciseTargetsRecipe } from "@ryot-io/fitness-plugin/taxonomy-recipes";
+import { workoutExercisePickerRecipe } from "@ryot-io/fitness-plugin/workout-exercise-recipes";
 import {
 	workoutExercisePreviousValuesRecipe,
 	workoutHistoryRecipe,
 	workoutHistorySetsRecipe,
-} from "@ryot-app/fitness-plugin/workout-history-recipes";
+} from "@ryot-io/fitness-plugin/workout-history-recipes";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";

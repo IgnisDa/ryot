@@ -1,4 +1,4 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -20,7 +20,7 @@ export const pluginCatalogVersion = (userId: SQL) =>
 	)}))`;
 
 export class PluginCatalogVersions extends Context.Service<PluginCatalogVersions>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/version/PluginCatalogVersions",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/version/PluginCatalogVersions",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

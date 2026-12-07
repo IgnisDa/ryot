@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { validateDefinitionSet } from "@ryot-app/definitions/definition-set";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { validateDefinitionSet } from "@ryot-io/definitions/definition-set";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Result } from "effect";

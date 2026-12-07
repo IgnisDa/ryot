@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { evaluateImportSourceReadiness, importSourcesRecipe } from "./import-sources";

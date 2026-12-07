@@ -1,9 +1,9 @@
-import type { ContractProgram, ContractRequest } from "@ryot-app/contract/client";
+import type { ContractProgram, ContractRequest } from "@ryot-io/contract/client";
 import {
 	PUBLICATION_SESSION_HEADER,
 	PublicationRateLimited,
 	PublicationUnavailable,
-} from "@ryot-app/contract/modules/publications/schemas";
+} from "@ryot-io/contract/modules/publications/schemas";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -27,7 +27,7 @@ export const isPublicationVisitFailure = Schema.is(
 );
 
 export class PublicationsApi extends Context.Service<PublicationsApi>()(
-	"@ryot-app/kernel-client/api/publications/PublicationsApi",
+	"@ryot-io/kernel-client/api/publications/PublicationsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;
@@ -56,7 +56,7 @@ export class PublicationsApi extends Context.Service<PublicationsApi>()(
 }
 
 export class PublicationVisitsApi extends Context.Service<PublicationVisitsApi>()(
-	"@ryot-app/kernel-client/api/publications/PublicationVisitsApi",
+	"@ryot-io/kernel-client/api/publications/PublicationVisitsApi",
 	{
 		make: Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient;

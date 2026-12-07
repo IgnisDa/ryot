@@ -1,5 +1,5 @@
-import type { AuthoredSchemaText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type * as Authored from "@ryot-app/contract/modules/ryotql/authored";
+import type { AuthoredSchemaText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type * as Authored from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	Join,
 	NamedQuery,
@@ -8,21 +8,21 @@ import type {
 	RowsResult,
 	RyotQLDocument,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	type ExecutionRequest,
 	type PluginExecutionRequest,
 	QueryPage,
-} from "@ryot-app/contract/modules/ryotql/request";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { type AppSchema, mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
-import { type DisplayText, stampNamespace } from "@ryot-app/i18n/message";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/ryotql/request";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	bindDocument,
 	type BindingContext,
 	validateAuthoredDocument,
-} from "@ryot-app/ryotql/binding";
+} from "@ryot-io/ryotql/binding";
 import { Effect, Result, Schema } from "effect";
 
 export const rowsResult = (items: readonly unknown[], pageInfo: RowsResult["pageInfo"]) => ({

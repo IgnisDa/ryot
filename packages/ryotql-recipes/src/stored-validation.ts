@@ -1,22 +1,22 @@
 import {
 	NamedQuery as AuthoredQuery,
 	type RyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	OrderBy,
 	Predicate,
 	RowsOutput,
 	type RyotQLDocument as ExecutableDocument,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	authoredValidationBranches,
 	materializeValidationSample,
 	storedValidationContext,
 	validateAuthoredDocument,
-} from "@ryot-app/ryotql/binding";
-import type { RyotQLAccess } from "@ryot-app/ryotql/catalog";
-import { filterOperatorsFor, sampleFilterRule } from "@ryot-app/ryotql/filters";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/ryotql/binding";
+import type { RyotQLAccess } from "@ryot-io/ryotql/catalog";
+import { filterOperatorsFor, sampleFilterRule } from "@ryot-io/ryotql/filters";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Result, Schema } from "effect";
 
 import {

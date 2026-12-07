@@ -1,6 +1,6 @@
-import type { SandboxScratchManifest } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import type { SandboxScratchManifest } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import { normalizeMediaRecords, serializeMediaRecords } from "../imports/collection";
 import type { MediaIntegrationAdapterResult } from "../imports/schemas";

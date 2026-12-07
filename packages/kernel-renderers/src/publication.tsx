@@ -1,31 +1,31 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	BrowserInlineError,
 	type BrowserQueryInput,
 	EntityBrowserController,
 	EntityBrowserResults,
 	itemCountMessage,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { usePageContext, usePluginSearch } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { usePageContext, usePluginSearch } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
 	useRichText,
 	useRyotQuery,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { DescribeResponse } from "@ryot-app/plugin-kit/ryotql";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { queryFilterFields } from "@ryot-app/ryotql-recipes/filters";
-import { PublicationItemDetailField } from "@ryot-app/ryotql-recipes/publication-browse";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { DescribeResponse } from "@ryot-io/plugin-kit/ryotql";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
+import { PublicationItemDetailField } from "@ryot-io/ryotql-recipes/publication-browse";
 import {
 	decodeEntityBrowserResult,
 	decodeSavedViewCount,
 	EntityBrowserPageInput,
 	type EntityBrowserResult,
-} from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/saved-views";
 import { useState } from "react";
 
 import { PublicationItem, PublicationResults } from "./publication-item";

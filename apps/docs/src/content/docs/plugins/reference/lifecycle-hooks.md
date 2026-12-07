@@ -179,7 +179,7 @@ Return a decision for each item, matched by its identity:
 | `{ action: "reject", reason }`   | Reject the write; `reason` is a `catalogMessage(...)` (see [Messages](/plugins/reference/messages#backend-rejections)) |
 | `{ action: "transform", patch }` | Change the draft before it is written                                                                                  |
 
-`decideEachPolicyItem(input, decide)` from `@ryot-app/plugin-backend-sdk/automation` builds this
+`decideEachPolicyItem(input, decide)` from `@ryot-io/plugin-backend-sdk/automation` builds this
 output when each item is decided on its own: it calls `decide` in item order with the shared
 `automation` metadata and that item's `payload`. `setDraftProperties("event", set)` (or `"entity"`)
 is the transform decision that sets properties without removing any.

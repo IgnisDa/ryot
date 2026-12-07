@@ -1,11 +1,11 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	CalendarDate,
 	EntityId,
 	IsoTimestamp,
 	NonBlankString,
 	SubmissionEnvelope,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { MediaActivityDetails, MediaActivityDetailsPatch } from "./activity-details";
 import { MediaPosition } from "./consumption";

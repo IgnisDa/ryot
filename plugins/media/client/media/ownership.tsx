@@ -4,8 +4,8 @@ import {
 	type RyotSubmission,
 	type Text,
 	useRyotSubmission,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	ActionForm,
 	Button,
@@ -15,8 +15,8 @@ import {
 	MenuButton,
 	StatusMessage,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, useState } from "react";
 
 import { MediaCopyDetails, mediaCopyFields } from "../../shared/media-copy";

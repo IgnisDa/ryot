@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
 	EntitySchemaSlug,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
@@ -65,7 +65,7 @@ class PopulationFixture extends Context.Service<
 		readonly admissionTransactions: Effect.Effect<ReadonlyArray<boolean>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/population-trigger-live.integration.test/PopulationFixture",
+	"@ryot-io/kernel-backend/modules/entities/providers/population-trigger-live.integration.test/PopulationFixture",
 ) {}
 
 const triggerLayer = (

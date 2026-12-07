@@ -1,5 +1,5 @@
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import type { TestPluginScript } from "~/fixtures/kernel";

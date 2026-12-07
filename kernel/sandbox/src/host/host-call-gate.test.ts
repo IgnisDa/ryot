@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { hostFailure, hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { hostFailure, hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
 import {
 	type WorkflowDurableResult,
 	workflowHostRequestSchema,
 	workflowReplayJournalEntrySchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import {
 	Cause,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { Result } from "effect";
 
 import { catalogMessagesModule } from "./messages-module";
@@ -19,7 +19,7 @@ describe("catalogMessagesModule", () => {
 		);
 
 		expect(module).toStartWith(
-			'import { localBindingBuilder, localMessageBuilder, type NoArguments, type SelectArgument, type TextArgument } from "@ryot-app/plugin-kit/messages";',
+			'import { localBindingBuilder, localMessageBuilder, type NoArguments, type SelectArgument, type TextArgument } from "@ryot-io/plugin-kit/messages";',
 		);
 		expect(module).toContain(
 			'\treadonly "home.status": { readonly name: TextArgument; readonly status: SelectArgument<"done">; };',

@@ -4,13 +4,13 @@ import {
 	workoutEditorContextRecipe,
 	workoutEditorSaveRecipe,
 	workoutTimeCorrectionRecipe,
-} from "@ryot-app/fitness-plugin/contracts/operation-recipes";
+} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
 import {
 	encodeWorkoutEditorBaseline,
 	type WorkoutEditorBaseline,
 	workoutEditorEntityRecipe,
 	workoutEditorSetsRecipe,
-} from "@ryot-app/fitness-plugin/workout-editor-recipes";
+} from "@ryot-io/fitness-plugin/workout-editor-recipes";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

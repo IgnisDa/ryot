@@ -1,4 +1,4 @@
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect } from "effect";
 
 import type { ImportRunExecutionKind } from "./repository";
@@ -14,4 +14,4 @@ type ImportRunExecutionControllerValue = {
 export class ImportRunExecutionController extends Context.Service<
 	ImportRunExecutionController,
 	ImportRunExecutionControllerValue
->()("@ryot-app/kernel-backend/modules/imports/execution-controller/ImportRunExecutionController") {}
+>()("@ryot-io/kernel-backend/modules/imports/execution-controller/ImportRunExecutionController") {}

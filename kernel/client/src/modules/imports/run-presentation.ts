@@ -2,18 +2,18 @@ import type {
 	IngestionActivity,
 	IngestionBlockReason,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import type {
 	ImportRunFailureReason,
 	ImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { entitlementRequiredMessage } from "@ryot-app/plugin-ui-sdk";
-import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/contract/modules/imports/schemas";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { entitlementRequiredMessage } from "@ryot-io/plugin-ui-sdk";
+import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 import { Match } from "effect";
 
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";

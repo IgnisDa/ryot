@@ -1,11 +1,11 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	LocalMessage,
 	type Message,
 	stampNamespace,
 	stampTrustedNamespace,
 	TrustedLocalMessage,
-} from "@ryot-app/i18n/message";
+} from "@ryot-io/i18n/message";
 import { Result, Schema } from "effect";
 
 import {

@@ -1,4 +1,4 @@
-import { definePluginConfig } from "@ryot-app/plugin-kit/config";
+import { definePluginConfig } from "@ryot-io/plugin-kit/config";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 

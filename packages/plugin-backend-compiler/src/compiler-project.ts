@@ -1,7 +1,7 @@
 import {
 	type TypeScriptProjectConfiguration,
 	withTypeScriptProject,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { Effect, Schema } from "effect";
 import type * as ts from "typescript/unstable/ast";
 

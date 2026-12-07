@@ -1,8 +1,8 @@
 import type {
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SANDBOX_HOST_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SANDBOX_HOST_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -12,7 +12,7 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 
 import type { SandboxRunInput } from "./invocation";
 import type { SandboxPrincipal } from "./principal";

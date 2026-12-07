@@ -1,12 +1,12 @@
-import { type RatingScale, ratingScales } from "@ryot-app/contract/modules/events/rating-scale";
+import { type RatingScale, ratingScales } from "@ryot-io/contract/modules/events/rating-scale";
 import {
 	requireReviewContent,
 	ReviewContent,
 	type ReviewProperties,
-} from "@ryot-app/contract/modules/events/review";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/events/review";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Schema } from "effect";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 

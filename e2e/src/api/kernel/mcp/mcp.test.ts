@@ -9,8 +9,8 @@ import {
 	OAuthConsentDetails,
 	OAuthConsentDetailsRequest,
 	OAuthTokenResponse,
-} from "@ryot-app/contract/oauth";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import { getConnectedApps } from "~/fixtures/kernel/account";

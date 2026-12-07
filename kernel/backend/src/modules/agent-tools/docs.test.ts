@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -14,8 +14,8 @@ it.effect(
 		Effect.gen(function* () {
 			const names = agentDocsTopics.map(({ topic }) => topic);
 			expect(names.slice(0, 2)).toEqual(["execute", "pages"]);
-			expect(names).toContain("@ryot-app/plugin-client-sdk/react");
-			expect(names).toContain("@ryot-app/plugin-ui-sdk/charts");
+			expect(names).toContain("@ryot-io/plugin-client-sdk/react");
+			expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 			let paginated = false;
 			for (const { topic } of agentDocsTopics) {
 				const first = yield* readAgentDocs(agentDocsTopics, topic);

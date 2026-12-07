@@ -1,6 +1,6 @@
-import type { ExecutionMetadata } from "@ryot-app/plugin-backend-sdk/core";
-import type { SandboxScratchManifest } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { ExecutionMetadata } from "@ryot-io/plugin-backend-sdk/core";
+import type { SandboxScratchManifest } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { MediaSourceRecord } from "../imports/collection-schemas";
 import { mediaFilesystem } from "../imports/ingestion.test-support";

@@ -1,7 +1,7 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import type { PluginOperation } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AccessClass } from "@ryot-app/contract/oauth";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AccessClass } from "@ryot-io/contract/oauth";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
 
 export const userOperationAccessFailure = (input: {
 	readonly accessClass: AccessClass;

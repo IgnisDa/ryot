@@ -1,8 +1,8 @@
-import type { PluginCalendarSource } from "@ryot-app/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { EntitySchemaSlug, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
-import { column, eq, field, pluginId, table } from "@ryot-app/ryotql";
+import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import { column, eq, field, pluginId, table } from "@ryot-io/ryotql";
 
 import { revisionPackage } from "#modules/plugins/packages/revision.test-support";
 

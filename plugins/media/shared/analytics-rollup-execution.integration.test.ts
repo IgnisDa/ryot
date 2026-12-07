@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
 import {
 	and,
 	castBoolean,
@@ -31,16 +31,16 @@ import {
 	selectedField,
 	selectedMeasure,
 	sumOf,
-} from "@ryot-app/plugin-kit/ryotql";
-import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-io/plugin-kit/schema";
 import {
 	reportingArguments,
 	reportingGroupingExpression,
 	reportingParameterFields,
 	reportingWindow,
-} from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";

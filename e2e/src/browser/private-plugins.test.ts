@@ -1,4 +1,4 @@
-import { writePluginArchive } from "@ryot-app/plugin-archive";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
 import { Effect, Fiber, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

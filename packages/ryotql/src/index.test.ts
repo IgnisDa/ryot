@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Result, Schema } from "effect";
 
 import type { Recipe } from "./index";

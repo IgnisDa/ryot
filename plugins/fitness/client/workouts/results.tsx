@@ -1,5 +1,5 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { useDisplayText, useFormatters, useT } from "@ryot-app/plugin-client-sdk/react";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { useDisplayText, useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Card,
@@ -8,8 +8,8 @@ import {
 	metricDeltaDisplay,
 	SelectableItem,
 	useMetricFormat,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 

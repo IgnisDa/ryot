@@ -1,13 +1,13 @@
-import { integrationWebhookUrl } from "@ryot-app/contract/modules/integrations/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { integrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	ImportRunId,
 	IntegrationId,
 	IntegrationWebhookToken,
-} from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { integrationProvidersRecipe } from "@ryot-app/ryotql-recipes/integration-providers";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Schema } from "effect";
 
 import {

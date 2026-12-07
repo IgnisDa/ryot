@@ -1,4 +1,4 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type CreatePublicationBody,
 	type CreatePublicationLinkBody,
@@ -7,9 +7,9 @@ import {
 	PublicationsDisabled,
 	type PublicationStatusResponse,
 	type RepublishPublicationBody,
-} from "@ryot-app/contract/modules/publications/schemas";
-import type { PublicationId, PublicationLinkId } from "@ryot-app/contract/schema/brands";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/modules/publications/schemas";
+import type { PublicationId, PublicationLinkId } from "@ryot-io/contract/schema/brands";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { sql } from "drizzle-orm";
 import { Clock, Context, DateTime, Effect, Layer } from "effect";
 
@@ -29,7 +29,7 @@ const notFound = (publicationId: PublicationId) =>
 	new PublicationNotFound({ reason: { publicationId, code: "publication-not-found" } });
 
 export class PublicationsService extends Context.Service<PublicationsService>()(
-	"@ryot-app/kernel-backend/modules/publications/service/PublicationsService",
+	"@ryot-io/kernel-backend/modules/publications/service/PublicationsService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

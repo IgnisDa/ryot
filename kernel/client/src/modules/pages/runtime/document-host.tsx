@@ -1,5 +1,5 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import { Effect, Match, Schema } from "effect";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import { formatDaysAgo, resolveDateTimeInput, toDateTimeInput } from "./datetime";
 

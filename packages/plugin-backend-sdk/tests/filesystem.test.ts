@@ -7,8 +7,8 @@ import {
 	readNamedArtifact,
 	type SandboxFilesystemBinding,
 	writeScratchChunks,
-} from "@ryot-app/plugin-backend-sdk/filesystem";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 let activeBinding: undefined | SandboxFilesystemBinding;
 configureSandboxFilesystem(() => activeBinding);
@@ -29,7 +29,7 @@ test("rejects filesystem runtime replacement without installing a global bridge"
 	expect(() => configureSandboxFilesystem(() => undefined)).toThrow(
 		"Sandbox filesystem runtime is already configured",
 	);
-	expect(Object.hasOwn(globalThis, Symbol.for("@ryot-app/plugin-backend-sdk/filesystem"))).toBe(
+	expect(Object.hasOwn(globalThis, Symbol.for("@ryot-io/plugin-backend-sdk/filesystem"))).toBe(
 		false,
 	);
 });

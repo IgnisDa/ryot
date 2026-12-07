@@ -1,6 +1,6 @@
-import type { RyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Effect } from "@ryot-app/plugin-kit/effect";
+import type { RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { Effect } from "@ryot-io/plugin-kit/effect";
 
 export const createHomeSectionQuery = <Input, Data>(
 	read: (input: Input, client: RyotClient) => Effect.Effect<Data, RyotClientError>,

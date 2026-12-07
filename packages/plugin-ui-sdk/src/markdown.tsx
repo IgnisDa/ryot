@@ -1,6 +1,6 @@
-import { HttpUrl } from "@ryot-app/contract/schema/utils";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { HttpUrl } from "@ryot-io/contract/schema/utils";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Schema } from "effect";
 import type { Nodes, Root } from "mdast";
 import { directiveFromMarkdown } from "mdast-util-directive";

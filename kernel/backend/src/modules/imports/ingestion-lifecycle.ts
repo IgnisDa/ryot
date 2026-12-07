@@ -2,11 +2,11 @@ import type {
 	IngestionBatch,
 	IngestionScope,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import type {
 	ImportRunFailureReason,
 	ImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/schemas";
 import { Cause, Effect, Schema } from "effect";
 import { DurableClock, Workflow } from "effect/workflow";
 import { WorkflowInstance } from "effect/workflow/WorkflowEngine";

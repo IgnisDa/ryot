@@ -3,18 +3,18 @@ import { describe, expect, it } from "bun:test";
 import {
 	POLICY_SAFE_SANDBOX_CAPABILITIES,
 	SANDBOX_HOST_CAPABILITIES,
-} from "@ryot-app/contract/modules/scripts/wire";
+} from "@ryot-io/contract/modules/scripts/wire";
 import {
 	PluginConfigRevisionId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	automationRunSubject,
 	policyRunSubject,
-} from "@ryot-app/sandbox/host/run-input.test-support";
+} from "@ryot-io/sandbox/host/run-input.test-support";
 import { Effect } from "effect";
 
 import { isSandboxCapabilityAllowed, requireSandboxCapabilityInput } from "./capabilities";

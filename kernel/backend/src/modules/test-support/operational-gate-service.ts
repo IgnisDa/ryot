@@ -1,12 +1,12 @@
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	TestSupportBadRequest,
 	type TestSupportStartWorkflowLoadGateBody,
-} from "@ryot-app/contract/modules/test-support/schemas";
-import { AutomationExecutionId, type ImportRunId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { SandboxSidecarSupervisor } from "@ryot-app/sandbox/host/supervisor";
-import { sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/contract/modules/test-support/schemas";
+import { AutomationExecutionId, type ImportRunId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
+import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -29,7 +29,7 @@ type PressureRow = {
 };
 
 export class OperationalGateService extends Context.Service<OperationalGateService>()(
-	"@ryot-app/kernel-backend/modules/test-support/operational-gate-service/OperationalGateService",
+	"@ryot-io/kernel-backend/modules/test-support/operational-gate-service/OperationalGateService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,7 +1,7 @@
-import { usePluginParams, usePluginSearch } from "@ryot-app/plugin-client-sdk/plugin";
-import { useMessages, useRyot, useStampedMessages } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { usePluginParams, usePluginSearch } from "@ryot-io/plugin-client-sdk/plugin";
+import { useMessages, useRyot, useStampedMessages } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

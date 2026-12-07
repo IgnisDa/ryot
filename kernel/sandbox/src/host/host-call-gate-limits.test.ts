@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

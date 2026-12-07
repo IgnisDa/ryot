@@ -7,8 +7,8 @@ import {
 	useRyotSchedule,
 	useRyotSubmission,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { DestructiveConfirmation } from "@ryot-io/plugin-ui-sdk";
 import { useEffect } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

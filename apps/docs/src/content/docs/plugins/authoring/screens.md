@@ -58,14 +58,14 @@ the same way every Ryot screen does, on phones and desktops:
 The frame also takes `actions`, `menuActions` (collected into a **More actions** menu) and a `hero`
 image area.
 
-Build the content with components from `@ryot-app/plugin-ui-sdk`, such as `Button`,
+Build the content with components from `@ryot-io/plugin-ui-sdk`, such as `Button`,
 `StatusMessage`, `QueryStatus`, `Modal`, `Tabs` and `TextField`, and style it with Tailwind utility
 classes. Ryot's colors are available as classes such as `text-text`, `text-text-muted`, `bg-surface`
 and `border-border`, and they follow the user's light or dark theme.
 
 :::caution[Use the SDK's layout values]
 Your code runs in a frame, so CSS media queries measure the frame, not the device. Read
-`useRyotViewport()` from `@ryot-app/plugin-client-sdk/plugin`, which returns `compact` and the
+`useRyotViewport()` from `@ryot-io/plugin-client-sdk/plugin`, which returns `compact` and the
 safe-area insets that Ryot supplies.
 :::
 
@@ -108,12 +108,8 @@ To change data from a screen, call one of your plugin's operations with `createR
 [Backend code](/plugins/authoring/backend):
 
 ```tsx title="client/water-button.tsx"
-import {
-  createRyotMutation,
-  useMessages,
-  useRyotMutation,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { createRyotMutation, useMessages, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -146,10 +142,10 @@ export function WaterButton(props: { readonly plantId: string }) {
 ```
 
 If the operation refuses the request, the error carries the operation's own message. Show it with
-`formatError(t, error)` from `@ryot-app/plugin-client-sdk/react`.
+`formatError(t, error)` from `@ryot-io/plugin-client-sdk/react`.
 
 For entity types with an `editor`, you do not need an operation to create or edit them:
-`EntityEditorScreen` from `@ryot-app/plugin-client-sdk/entity-editor` renders Ryot's form and saves
+`EntityEditorScreen` from `@ryot-io/plugin-client-sdk/entity-editor` renders Ryot's form and saves
 it for you.
 
 ## Navigate

@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { ConnectedAppId, UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { DbError } from "@ryot-io/contract/errors";
+import { ConnectedAppId, UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Deferred, Effect, Layer } from "effect";

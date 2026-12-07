@@ -1,12 +1,12 @@
-import { UploadFailureReason } from "@ryot-app/contract/modules/assets/schemas";
-import { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { UploadFailureReason } from "@ryot-io/contract/modules/assets/schemas";
+import { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	coreSandboxHostContracts,
 	domainSandboxHostContracts,
 	type SandboxHostImplementationMap,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Result, Schema, SchemaIssue } from "effect";
 
 import type { BoundHostFunction, SandboxRunInput } from "./invocation";

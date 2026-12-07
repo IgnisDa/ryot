@@ -1,4 +1,4 @@
-import { webRequest } from "@ryot-app/testing/web-request";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

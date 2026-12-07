@@ -1,6 +1,6 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { FieldMessage, TextField } from "./text-field";
 

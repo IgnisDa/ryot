@@ -3,17 +3,17 @@ import { expect } from "bun:test";
 import type {
 	DeclarationReference,
 	EventSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	PluginId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import type { EntitySchemaSnapshot } from "@ryot-app/definitions/snapshot";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import type { EntitySchemaSnapshot } from "@ryot-io/definitions/snapshot";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Ref, Result } from "effect";
@@ -70,7 +70,7 @@ class DefinitionLookups extends Context.Service<
 		readonly eventReferences: Effect.Effect<ReadonlyArray<EventSchemaReference>>;
 		readonly entityReferences: Effect.Effect<ReadonlyArray<DeclarationReference>>;
 	}
->()("@ryot-app/kernel-backend/modules/collections/repository.integration.test/DefinitionLookups") {}
+>()("@ryot-io/kernel-backend/modules/collections/repository.integration.test/DefinitionLookups") {}
 
 const pluginCollectionRow = {
 	properties: {},
@@ -87,7 +87,7 @@ const pluginCollectionRow = {
 class CollectionQueries extends Context.Service<
 	CollectionQueries,
 	{ readonly entries: Effect.Effect<ReadonlyArray<CollectionQuery>> }
->()("@ryot-app/kernel-backend/modules/collections/repository.integration.test/CollectionQueries") {}
+>()("@ryot-io/kernel-backend/modules/collections/repository.integration.test/CollectionQueries") {}
 
 const collectionQueriesLayer = Layer.unwrap(
 	Effect.gen(function* () {

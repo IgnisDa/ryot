@@ -1,7 +1,7 @@
-import { executeRyotqlRecipe, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId, type JsonValue } from "@ryot-app/plugin-kit/schema";
+import { executeRyotqlRecipe, existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId, type JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {

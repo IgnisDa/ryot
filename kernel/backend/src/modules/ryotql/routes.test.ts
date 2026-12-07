@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import { AuthMiddleware, DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import type { AccessClass } from "@ryot-app/contract/oauth";
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { column, field, rows, table } from "@ryot-app/ryotql";
-import { reportingParameterFields } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import type { AccessClass } from "@ryot-io/contract/oauth";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { column, field, rows, table } from "@ryot-io/ryotql";
+import { reportingParameterFields } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
@@ -68,7 +68,7 @@ class RouteCredentials extends Context.Service<
 		readonly authenticated: Effect.Effect<ReadonlyArray<string>>;
 		readonly sendAs: (kind: CredentialKind, accessClass: AccessClass) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/ryotql/routes.test/RouteCredentials") {}
+>()("@ryot-io/kernel-backend/modules/ryotql/routes.test/RouteCredentials") {}
 
 const routesLayer = (entitlements: Entitlements) =>
 	Layer.unwrap(

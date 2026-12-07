@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import { Result } from "effect";
 
 import { reportingArguments, reportingParameters } from "./reporting-parameters";

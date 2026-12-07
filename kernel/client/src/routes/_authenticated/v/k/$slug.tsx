@@ -1,4 +1,4 @@
-import { savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { loadSavedView, SavedViewPage, savedViewRouteOptions } from "../-saved-view-page";

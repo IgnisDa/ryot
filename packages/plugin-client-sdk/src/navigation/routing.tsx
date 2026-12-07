@@ -1,23 +1,23 @@
-import { comparePluginRoutePaths } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type ClientPageContext,
 	kernelPagePaths,
 	type PluginEntityLocation,
 	type PluginLeadingIntent,
 	type PluginLogicalLocation,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import {
 	type HotkeyChord,
 	MotionScrollRoot,
 	restoreScrollTop,
 	useShortcut,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import { Effect, Fiber, Match, Result, Schema } from "effect";
 import {
 	type AnchorHTMLAttributes,

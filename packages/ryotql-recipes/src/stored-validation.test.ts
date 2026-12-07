@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type { Predicate, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { assert } from "@ryot-app/testing/assert";
+import type { Predicate, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { kernelPublicationPage } from "./publication-browse";

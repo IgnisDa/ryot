@@ -1,8 +1,8 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { type ContractProgram, makeContractClient } from "@ryot-app/contract/client";
-import { BROWSER_SESSION_HEADER } from "@ryot-app/contract/oauth";
-import { EntitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import { BROWSER_SESSION_HEADER } from "@ryot-io/contract/oauth";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -107,7 +107,7 @@ export const makeAuthenticatedApi = (
 });
 
 export class AuthenticatedApi extends Context.Service<AuthenticatedApi, AuthenticatedApiService>()(
-	"@ryot-app/kernel-client/api/authenticated/AuthenticatedApi",
+	"@ryot-io/kernel-client/api/authenticated/AuthenticatedApi",
 	{
 		make: Effect.gen(function* () {
 			return makeAuthenticatedApi(yield* OAuthTokenService, yield* HttpClient.HttpClient);

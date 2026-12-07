@@ -1,4 +1,4 @@
-import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
+import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
 
 import { MiB } from "../protocol/limits";
 import { sandboxHostPermit } from "./host-execution-policy";

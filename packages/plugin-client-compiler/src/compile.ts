@@ -1,8 +1,8 @@
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
-} from "@ryot-app/plugin-kit/messages-module";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/plugin-kit/messages-module";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Result } from "effect";
 
 import { resolveClientPluginCompilerDependencies } from "./dependencies";

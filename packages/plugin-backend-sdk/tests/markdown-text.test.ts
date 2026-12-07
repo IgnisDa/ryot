@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { escapeMarkdownText } from "@ryot-app/plugin-backend-sdk/markdown-text";
+import { escapeMarkdownText } from "@ryot-io/plugin-backend-sdk/markdown-text";
 
 test("escapes literal punctuation, indentation, and line breaks without runtime dependencies", () => {
 	expect(

@@ -1,5 +1,5 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, type Column, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -46,7 +46,7 @@ const scanLocators = (keys: string, from: SQL, column: SQL | Column, where: SQL)
 	where ${where}`;
 
 export class ManagedAssetReferencesRepository extends Context.Service<ManagedAssetReferencesRepository>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-asset-references-repository/ManagedAssetReferencesRepository",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-asset-references-repository/ManagedAssetReferencesRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

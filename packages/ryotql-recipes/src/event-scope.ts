@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -9,8 +9,8 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 const eventScope = table("eventScope", "entityEventScope");

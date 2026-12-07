@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -13,8 +13,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 const plugin = table("plugin", "plugin");
 const installation = table("pluginInstallation", "installation");

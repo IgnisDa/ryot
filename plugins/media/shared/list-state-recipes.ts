@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	castJson,
@@ -17,9 +17,9 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EventId } from "@ryot-app/plugin-kit/schema";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EventId } from "@ryot-io/plugin-kit/schema";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import type { Table } from "./entity-selections";
 import { ListStatePropertiesSchema } from "./list-state";

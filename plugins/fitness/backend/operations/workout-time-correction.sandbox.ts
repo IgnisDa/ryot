@@ -3,11 +3,11 @@ import {
 	executeRyotqlRecipe,
 	expectedEventFields,
 	updateEventChange,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
+import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { applyWorkoutTimes } from "../../shared/workout-editor-properties";

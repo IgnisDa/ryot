@@ -1,4 +1,4 @@
-import { I18nProvider } from "@ryot-app/i18n/react";
+import { I18nProvider } from "@ryot-io/i18n/react";
 import { type ReactNode, useSyncExternalStore } from "react";
 
 import type { PluginLocaleStore } from "./locale-store";

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { Text } from "@ryot-app/i18n/text";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { Text } from "@ryot-io/i18n/text";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Option, Redacted, Ref, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -46,7 +46,7 @@ const specifics = [apprise, discord, gotify, ntfy, pushBullet, pushover, pushSaf
 class RecordedFetches extends Context.Service<
 	RecordedFetches,
 	{ readonly requests: Effect.Effect<ReadonlyArray<CapturedRequest>> }
->()("@ryot-app/kernel-backend/modules/notifications/delivery.test/RecordedFetches") {}
+>()("@ryot-io/kernel-backend/modules/notifications/delivery.test/RecordedFetches") {}
 
 const successfulResponse: ResponseForRequest = ({ url }) => {
 	const { hostname } = new URL(url);
@@ -98,7 +98,7 @@ const recordingFetchLayer = (respond: ResponseForRequest = successfulResponse) =
 class RecordedMail extends Context.Service<
 	RecordedMail,
 	{ readonly sent: Effect.Effect<ReadonlyArray<CapturedMail>> }
->()("@ryot-app/kernel-backend/modules/notifications/delivery.test/RecordedMail") {}
+>()("@ryot-io/kernel-backend/modules/notifications/delivery.test/RecordedMail") {}
 
 const recordingMailerLayer = (
 	options: { accepted?: ReadonlyArray<string>; failure?: NotificationDeliveryError } = {},

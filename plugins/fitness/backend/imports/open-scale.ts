@@ -1,6 +1,6 @@
-import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { zonedWallClockToUtc } from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { measurementMetricKey } from "../../shared/measurement-metrics";
 import { catalogMessage } from "../../shared/messages.generated";

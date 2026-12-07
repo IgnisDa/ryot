@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

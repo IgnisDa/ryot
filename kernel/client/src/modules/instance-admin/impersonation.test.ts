@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { OAUTH_NATIVE_APPLICATION_IDS, type StoredTokenSet } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { OAUTH_NATIVE_APPLICATION_IDS, type StoredTokenSet } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Exit, Layer, Ref } from "effect";
 
@@ -56,7 +56,7 @@ class ImpersonationProbe extends Context.Service<
 		readonly authorization: unknown;
 		readonly events: Effect.Effect<ReadonlyArray<ImpersonationEvent>>;
 	}
->()("@ryot-app/kernel-client/modules/instance-admin/impersonation.test/ImpersonationProbe") {}
+>()("@ryot-io/kernel-client/modules/instance-admin/impersonation.test/ImpersonationProbe") {}
 
 const impersonationLayer = (
 	options: { readonly native?: boolean; readonly failure?: "admin" } = {},

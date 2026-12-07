@@ -1,17 +1,17 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import { ownerIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { resolvePluginDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { decodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import type { ExecutionRequest, ExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
-import { EntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { and, entitySchemaPredicate, or, table } from "@ryot-app/ryotql";
-import type { MembershipSource } from "@ryot-app/ryotql-recipes/controls";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import type { DbError } from "@ryot-io/contract/errors";
+import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import type { ExecutionRequest, ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { and, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
+import type { MembershipSource } from "@ryot-io/ryotql-recipes/controls";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { collectionMembershipSchema } from "#modules/collections/fields";
@@ -34,7 +34,7 @@ const unavailable = (kind: ExecutionSource["kind"]) =>
 	new RyotQLBadRequest({ reason: { kind, code: "source-unavailable" } });
 
 export class RyotQLSources extends Context.Service<RyotQLSources>()(
-	"@ryot-app/kernel-backend/modules/ryotql/sources/RyotQLSources",
+	"@ryot-io/kernel-backend/modules/ryotql/sources/RyotQLSources",
 	{
 		make: Effect.gen(function* () {
 			const savedViews = yield* SavedViewsRepository;

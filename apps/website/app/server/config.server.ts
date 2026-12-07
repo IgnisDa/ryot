@@ -1,6 +1,6 @@
 import { createPolar } from "@polar-sh/sdk/2026-04";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { memoize } from "@ryot-app/ts-utils/lodash";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { memoize } from "@ryot-io/ts-utils/lodash";
 import { Unkey } from "@unkey/api";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";

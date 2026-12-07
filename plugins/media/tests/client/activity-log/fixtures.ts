@@ -1,6 +1,6 @@
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { holdsLiteral, readsTableAlias, rowsPagination } from "../../ryotql-test-utils";
 import { episodicEpisode } from "../episodic/episodes-fixture";

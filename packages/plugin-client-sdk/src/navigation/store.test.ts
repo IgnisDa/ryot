@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	PluginEntityLocation,
 	type PluginLogicalLocation,
 	type PluginRouteLocation,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { createElement } from "react";
 
 import { createPluginNavigationStore } from "./store";

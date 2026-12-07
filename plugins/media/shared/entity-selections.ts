@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	column,
@@ -10,8 +10,8 @@ import {
 	selectedField,
 	type SelectedRow,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EnrichmentState } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EnrichmentState } from "@ryot-io/plugin-kit/schema";
 
 import { entitySchemaIs, sameSchemaOwner } from "./lifecycle-expressions";
 

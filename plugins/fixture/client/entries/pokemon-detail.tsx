@@ -1,7 +1,7 @@
-import { type EntityRendererProps, usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
-import { useMessages, useRyotQuery, useStampedMessages } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { type EntityRendererProps, usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
+import { useMessages, useRyotQuery, useStampedMessages } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

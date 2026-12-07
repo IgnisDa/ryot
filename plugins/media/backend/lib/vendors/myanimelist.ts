@@ -1,11 +1,11 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import type {
 	ProviderDetailsInput,
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";

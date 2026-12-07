@@ -1,15 +1,15 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	BACKGROUND_SUBMISSION_LIMITS,
 	type BackgroundSubmissionOutcome,
 	type PluginBackgroundOperationRequest,
-} from "@ryot-app/plugin-client-contract";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";

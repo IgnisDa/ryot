@@ -1,6 +1,6 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { IntegrationId } from "@ryot-app/contract/schema/brands";
-import { integrationRecipe } from "@ryot-app/ryotql-recipes/integrations";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import { integrationRecipe } from "@ryot-io/ryotql-recipes/integrations";
 import { Effect, Option } from "effect";
 
 import {

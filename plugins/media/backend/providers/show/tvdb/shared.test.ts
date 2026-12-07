@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { arrayContaining, stringMatching } from "@ryot-app/testing/matchers";
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { arrayContaining, stringMatching } from "@ryot-io/testing/matchers";
 
 import provider from "./provider.sandbox";
 

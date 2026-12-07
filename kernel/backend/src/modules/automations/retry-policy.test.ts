@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AutomationFailureKind } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { AutomationFailureKind } from "@ryot-io/contract/modules/automations/lifecycle";
 
 import { isRetryableAutomationFailure } from "./retry-policy";
 

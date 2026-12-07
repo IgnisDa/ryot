@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import { startWebsite } from "../support/harness";

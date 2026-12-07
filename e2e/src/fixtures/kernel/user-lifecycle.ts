@@ -1,7 +1,7 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import type { UserLifecycleOperation } from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { userLifecycleOperationRecipe } from "@ryot-app/ryotql-recipes/instance-admin";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { UserLifecycleOperation } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { userLifecycleOperationRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
 import { Effect, Option } from "effect";
 
 import { assertCompleted } from "~/support/assertions";

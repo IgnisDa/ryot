@@ -2,9 +2,9 @@ import {
 	PluginConflictError,
 	PluginNotFoundError,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { Context, Effect, Layer } from "effect";
 
 import { kernelScripts } from "#modules/definitions/builtin-scripts";
@@ -52,7 +52,7 @@ const toSystemPluginItem = (plugin: Pick<NormalizedPlugin, "manifest" | "content
 });
 
 export class PluginIngestionService extends Context.Service<PluginIngestionService>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-service/PluginIngestionService",
+	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-service/PluginIngestionService",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

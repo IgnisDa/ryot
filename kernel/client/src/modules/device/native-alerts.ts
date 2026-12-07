@@ -1,7 +1,7 @@
 import { ExceptionCode } from "@capacitor/core";
 import type { LocalNotificationsPlugin } from "@capacitor/local-notifications";
-import type { PluginDeviceRequest } from "@ryot-app/plugin-client-contract";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import type { PluginDeviceRequest } from "@ryot-io/plugin-client-contract";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Clock, DateTime, Effect } from "effect";
 
 import {

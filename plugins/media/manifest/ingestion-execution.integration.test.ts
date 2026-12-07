@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { hasValidExecutableDependencies } from "@ryot-app/contract/modules/plugins/execution";
-import { evaluateIngestionReadiness } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import { loadPluginSandboxScripts } from "@ryot-app/kernel-backend/modules/plugins/source.test-support";
-import { pluginLoadLayer } from "@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { hasValidExecutableDependencies } from "@ryot-io/contract/modules/plugins/execution";
+import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { loadPluginSandboxScripts } from "@ryot-io/kernel-backend/modules/plugins/source.test-support";
+import { pluginLoadLayer } from "@ryot-io/kernel-backend/modules/scripts/plugin-load.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

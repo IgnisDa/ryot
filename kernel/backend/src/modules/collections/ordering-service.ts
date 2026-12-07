@@ -1,10 +1,10 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	CollectionConflict,
 	CollectionNotFound,
 	type ReorderMembershipBody,
-} from "@ryot-app/contract/modules/collections/schemas";
-import { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/collections/schemas";
+import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -16,7 +16,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { CollectionsRepository } from "./repository";
 
 export class CollectionOrderingService extends Context.Service<CollectionOrderingService>()(
-	"@ryot-app/kernel-backend/modules/collections/ordering-service/CollectionOrderingService",
+	"@ryot-io/kernel-backend/modules/collections/ordering-service/CollectionOrderingService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

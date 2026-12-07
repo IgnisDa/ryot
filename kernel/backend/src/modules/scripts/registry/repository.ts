@@ -1,8 +1,8 @@
-import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
+import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -11,8 +11,8 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { WorkflowDurableCallRequest } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+} from "@ryot-io/contract/schema/brands";
+import type { WorkflowDurableCallRequest } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Cache, Context, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
@@ -47,7 +47,7 @@ export const isWorkflowCallTarget = (
 	(request.kind === "activity" && metadata.kind === "operation");
 
 export class SandboxRepository extends Context.Service<SandboxRepository>()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/repository/SandboxRepository",
+	"@ryot-io/kernel-backend/modules/scripts/registry/repository/SandboxRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { column, literal, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+import { column, literal, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { eventHistoryRecipe, eventIsAfter, eventOrderDescending, latestEventField } from "./events";

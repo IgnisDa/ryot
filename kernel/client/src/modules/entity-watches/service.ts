@@ -4,9 +4,9 @@ import {
 	MAX_INTEREST_ENTITY_IDS,
 	MAX_POPULATE_ENTITY_IDS,
 	type PopulateEntitiesBody,
-} from "@ryot-app/contract/modules/live-updates/messages";
-import type { EntityWatch, RyotClient } from "@ryot-app/plugin-client-sdk";
-import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
+} from "@ryot-io/contract/modules/live-updates/messages";
+import type { EntityWatch, RyotClient } from "@ryot-io/plugin-client-sdk";
+import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
 import type { Fiber } from "effect";
 import { Array as Arr, Context, Effect, FiberSet, Layer, PubSub, Stream } from "effect";
 
@@ -28,7 +28,7 @@ type Owner = {
 const ASK_DELAY_MS = 100;
 
 export class EntityWatchService extends Context.Service<EntityWatchService>()(
-	"@ryot-app/kernel-client/modules/entity-watches/service/EntityWatchService",
+	"@ryot-io/kernel-client/modules/entity-watches/service/EntityWatchService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* LiveUpdatesApi;

@@ -1,7 +1,7 @@
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { KernelPage } from "@ryot-app/plugin-client-contract";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { KernelPage } from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
 
 export const RyotNavigationTarget = Schema.Union([

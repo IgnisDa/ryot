@@ -6,11 +6,11 @@ import {
 	type WriteAccess,
 	writeAccessFromScopes,
 	writeAccessScopes,
-} from "@ryot-app/contract/oauth";
-import type { Message } from "@ryot-app/i18n/message";
-import { useRichText, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, FieldMessage, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/contract/oauth";
+import type { Message } from "@ryot-io/i18n/message";
+import { useRichText, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button, FieldMessage, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	column,
@@ -18,7 +18,7 @@ import {
 	selectedRows,
 	type SelectedSelection,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaEntityParameters } from "./query-parameters";
 

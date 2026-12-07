@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/compiler-worker",
+	"name": "@ryot-io/compiler-worker",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -41,7 +41,7 @@
 		"effect": "4.1.2"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

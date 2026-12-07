@@ -1,4 +1,4 @@
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { type RegisterableHotkey, useHotkey } from "@tanstack/react-hotkeys";
 import {
 	createContext,

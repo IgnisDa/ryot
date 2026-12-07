@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { canonicalGamePlatform, GamePlatform, knownGamePlatform } from "./game-platforms";
 

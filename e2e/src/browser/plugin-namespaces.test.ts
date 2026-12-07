@@ -1,5 +1,5 @@
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

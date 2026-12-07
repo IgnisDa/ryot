@@ -7,11 +7,11 @@ import {
 	AssistantToolCall,
 	AssistantTurnFailure,
 	type AssistantTurnStatus,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { generateId } from "better-auth";
 import { and, asc, eq, inArray, type InferInsertModel, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -60,7 +60,7 @@ const conversationTitle = (text: string) => {
 		: `${title.slice(0, derivedTitleLength - 1).trimEnd()}…`;
 };
 export class AssistantRepository extends Context.Service<AssistantRepository>()(
-	"@ryot-app/kernel-backend/modules/assistant/repository/AssistantRepository",
+	"@ryot-io/kernel-backend/modules/assistant/repository/AssistantRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,7 +1,7 @@
-import { deleteEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+import { deleteEventChange } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
 import { requireExerciseNote } from "./exercise-notes";

@@ -1,11 +1,11 @@
-import { PublicationDefinition } from "@ryot-app/contract/modules/publications/schemas";
+import { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
 import {
 	encodeEntitySourceReference,
 	type EntitySourceReference,
-} from "@ryot-app/contract/modules/ryotql/entity-source";
-import type { TableReference } from "@ryot-app/contract/modules/ryotql/language";
-import { PublicationId, PublicationLinkId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import type { TableReference } from "@ryot-io/contract/modules/ryotql/language";
+import { PublicationId, PublicationLinkId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	castText,
@@ -20,9 +20,9 @@ import {
 	selectedInclude,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import type { Recipe } from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import type { Recipe } from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

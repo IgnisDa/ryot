@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { applyPageEdits, readPageDraft } from "./page-files";

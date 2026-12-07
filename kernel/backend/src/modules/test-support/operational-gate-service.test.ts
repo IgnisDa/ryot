@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
-import { notFound } from "@ryot-app/contract/errors";
+import { notFound } from "@ryot-io/contract/errors";
 import {
 	EntitySchemaSlug,
 	ImportRunId,
 	PluginId,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { SandboxSidecarSupervisor } from "@ryot-app/sandbox/host/supervisor";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -96,7 +96,7 @@ class FakeWorkflowLoad extends Context.Service<
 		readonly polledExecutionIds: Effect.Effect<ReadonlyArray<string>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/test-support/operational-gate-service.test/FakeWorkflowLoad",
+	"@ryot-io/kernel-backend/modules/test-support/operational-gate-service.test/FakeWorkflowLoad",
 ) {}
 
 const workflowLoadLayer = () =>

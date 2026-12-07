@@ -1,9 +1,9 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { ProgressBar, Spinner } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { ProgressBar, Spinner } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 
 import { formatDateTime } from "#/modules/ui/date-time";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";

@@ -1,14 +1,14 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { stampNamespace } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { stampNamespace } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
 import type {
 	PluginDeviceOutcome,
 	PluginDeviceRequest,
 	PluginDeviceResult,
 	PluginHapticKind,
 	PluginNavigationTarget,
-} from "@ryot-app/plugin-client-contract";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/plugin-client-contract";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Context, Effect, Exit, Layer, Schema, Scope, Semaphore } from "effect";
 
 import type { ApiScope } from "#/api/scope";
@@ -60,10 +60,10 @@ export class DevicePlatform extends Context.Service<
 			delivered: (id: number) => void,
 		) => Effect.Effect<void, DevicePlatformError, Scope.Scope>;
 	}
->()("@ryot-app/kernel-client/modules/device/service/DevicePlatform") {}
+>()("@ryot-io/kernel-client/modules/device/service/DevicePlatform") {}
 
 export class DeviceService extends Context.Service<DeviceService>()(
-	"@ryot-app/kernel-client/modules/device/service/DeviceService",
+	"@ryot-io/kernel-client/modules/device/service/DeviceService",
 	{
 		make: Effect.gen(function* () {
 			const platform = yield* DevicePlatform;

@@ -3,9 +3,9 @@ import {
 	type AutomationPolicyResult,
 	decideEachPolicyItem,
 	defineAutomationPolicy,
-} from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoDateString } from "@ryot-io/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";

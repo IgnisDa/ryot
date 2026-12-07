@@ -1,11 +1,11 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Field, LoadMoreButton, RadioGroup, Select, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Field, LoadMoreButton, RadioGroup, Select, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 

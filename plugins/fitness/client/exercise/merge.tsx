@@ -1,4 +1,4 @@
-import { isOperationRejected } from "@ryot-app/plugin-client-sdk";
+import { isOperationRejected } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotMutation,
 	formatError,
@@ -7,8 +7,8 @@ import {
 	useRyotMutation,
 	useRyotSchedule,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";

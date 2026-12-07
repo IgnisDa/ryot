@@ -1,13 +1,13 @@
 import {
 	PluginPackageReference,
 	SavedViewReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginInstallationHealth,
 	type PluginRevisionClient,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { Message, stampNamespace } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { Message, stampNamespace } from "@ryot-io/i18n/message";
 import {
 	and,
 	ascending,
@@ -22,7 +22,7 @@ import {
 	selectedRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const user = table("user", "user");

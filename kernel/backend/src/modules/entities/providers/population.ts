@@ -1,17 +1,17 @@
-import { type DbError, mapDbErrorToSandbox, SandboxRunError } from "@ryot-app/contract/errors";
-import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { type DbError, mapDbErrorToSandbox, SandboxRunError } from "@ryot-io/contract/errors";
+import type { AutomationPopulationContext } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type EntityId,
 	EntitySchemaSlug,
 	type PluginId,
 	type SandboxProviderId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { EntityRelationshipDefinitions } from "@ryot-app/definitions/snapshot";
-import type { ProviderDetailsChildEntity } from "@ryot-app/plugin-backend-sdk/provider";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
+import type { ProviderDetailsChildEntity } from "@ryot-io/plugin-backend-sdk/provider";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { populationLifecycleCommand } from "#modules/automations/lifecycle/command";

@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export const KILOGRAMS_PER_POUND = 0.45359237;
 export const KILOMETERS_PER_MILE = 1.609344;

@@ -1,6 +1,6 @@
-import type { DiscoveryInput } from "@ryot-app/contract/schema/agent-tool";
-import type { Capability } from "@ryot-app/contract/schema/capability";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { DiscoveryInput } from "@ryot-io/contract/schema/agent-tool";
+import type { Capability } from "@ryot-io/contract/schema/capability";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 
 import { capabilitySignature } from "./declarations";
 import { discover, discoveryInstruction } from "./discovery";

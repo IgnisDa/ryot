@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

@@ -1,5 +1,5 @@
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
-import { randomUuid } from "@ryot-app/testing/random";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { fixtureCatalogs, manifestText } from "./manifest-text";
@@ -16,12 +16,12 @@ const labels = {
 };
 
 const homeSource = (packageId: string) => `
-import { countUnit, useMetricFormat } from "@ryot-app/plugin-ui-sdk";
-import { HourlyHistogram, PeriodTrendChart } from "@ryot-app/plugin-ui-sdk/charts";
-import { PluginPackageId, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { useLocalMessage } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { countUnit, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
+import { HourlyHistogram, PeriodTrendChart } from "@ryot-io/plugin-ui-sdk/charts";
+import { PluginPackageId, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useLocalMessage } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { useState } from "react";
 
 const packageId = PluginPackageId.make(${JSON.stringify(packageId)});

@@ -1,4 +1,4 @@
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Context, Effect, Layer } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -37,7 +37,7 @@ export const makeInstanceAdminSessionService = (
 export class InstanceAdminSessionService extends Context.Service<
 	InstanceAdminSessionService,
 	InstanceAdminSessionServiceShape
->()("@ryot-app/kernel-client/modules/instance-admin/session/InstanceAdminSessionService", {
+>()("@ryot-io/kernel-client/modules/instance-admin/session/InstanceAdminSessionService", {
 	make: Effect.sync(makeInstanceAdminSessionService),
 }) {
 	static readonly layer = Layer.effect(this, this.make);

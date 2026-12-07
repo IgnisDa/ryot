@@ -1,11 +1,11 @@
-import type { PluginRevisionClient } from "@ryot-app/contract/modules/plugins/schemas";
-import { createRyotHostQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
+import { createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginClientCatalog,
 	pluginClientCatalogEntry,
 	pluginClientCatalogRecipe,
 	type PluginClientCatalogRow,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Context, Effect, Fiber, Layer, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -31,7 +31,7 @@ const unavailableRevisionClient: PluginRevisionClient = {
 };
 
 export class PluginCatalogService extends Context.Service<PluginCatalogService>()(
-	"@ryot-app/kernel-client/modules/plugins/catalog/service/PluginCatalogService",
+	"@ryot-io/kernel-client/modules/plugins/catalog/service/PluginCatalogService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginsApi;

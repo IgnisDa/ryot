@@ -1,6 +1,6 @@
-import { BadRequest, badRequest } from "@ryot-app/contract/errors";
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { BadRequest, badRequest } from "@ryot-io/contract/errors";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, FileSystem, Layer, Path, PlatformError, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -39,7 +39,7 @@ const tooLarge = (maxBytes: number) =>
 	badRequest(kernelMessage("error.storage.upload-too-large", { maxBytes }));
 
 export class LocalStorageService extends Context.Service<LocalStorageService>()(
-	"@ryot-app/kernel-backend/platform/storage/local-storage/LocalStorageService",
+	"@ryot-io/kernel-backend/platform/storage/local-storage/LocalStorageService",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

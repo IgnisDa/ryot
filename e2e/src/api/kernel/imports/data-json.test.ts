@@ -1,10 +1,10 @@
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
 import {
 	dataJsonSource,
 	dataJsonSourceReference,
-} from "@ryot-app/contract/modules/imports/data-json";
-import { EntitySchemaSlug, ImportRunId } from "@ryot-app/contract/schema/brands";
-import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
+} from "@ryot-io/contract/modules/imports/data-json";
+import { EntitySchemaSlug, ImportRunId } from "@ryot-io/contract/schema/brands";
+import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import {
 	column,
 	document as queryDocument,
@@ -13,11 +13,11 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/ryotql";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Result } from "effect";
 import { Base64 } from "effect/encoding";
 

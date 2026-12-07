@@ -1,14 +1,14 @@
-import type { PluginLocaleCatalogs } from "@ryot-app/contract/modules/plugins/schemas";
+import type { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	catalogLocale,
 	type CatalogRegistry,
 	catalogRegistry,
 	type CompiledCatalog,
-} from "@ryot-app/i18n/catalog";
-import { fallbackChain, SOURCE_LOCALE } from "@ryot-app/i18n/locale";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { type KernelLocale, kernelLocales } from "@ryot-app/kernel-messages/catalog";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/i18n/catalog";
+import { fallbackChain, SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { type KernelLocale, kernelLocales } from "@ryot-io/kernel-messages/catalog";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Schedule, Schema } from "effect";
 
 import { resolveDeviceLocale } from "./device-locale";

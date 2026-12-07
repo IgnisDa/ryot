@@ -1,4 +1,4 @@
-import { useMessages } from "@ryot-app/plugin-client-sdk/react";
+import { useMessages } from "@ryot-io/plugin-client-sdk/react";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

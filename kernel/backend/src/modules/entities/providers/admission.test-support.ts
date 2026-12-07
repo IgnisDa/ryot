@@ -1,6 +1,6 @@
 import { BunCrypto } from "@effect/platform-bun";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 

@@ -1,5 +1,5 @@
-import { mountPluginPage, routeLocation } from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { mountPluginPage, routeLocation } from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { waitFor } from "@testing-library/dom";
 import type { ReactNode } from "react";
 

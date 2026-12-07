@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	AnalyticsReport,
 	AnalyticsSection,
@@ -6,15 +6,15 @@ import {
 	usePageContext,
 	usePluginLocation,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	ActiveScreenContext,
 	useEntitlement,
 	useRyot,
 	useT,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import {
 	analyticsSectionKey,
 	entitledReportingSelection,
@@ -22,9 +22,9 @@ import {
 	reportingSearchParams,
 	type ReportingSelection,
 	type TimeZone,
-} from "@ryot-app/plugin-kit/schema";
-import { EmptyState, QueryStatus, SegmentedControl } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-kit/schema";
+import { EmptyState, QueryStatus, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useContext } from "react";
 
 import { AnalyticsControls } from "./analytics-controls";

@@ -3,13 +3,13 @@ import {
 	AutomationRun,
 	type AutomationTriggerPayload,
 	type ScriptRun,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { inArray, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 

@@ -1,22 +1,22 @@
-import { CompilerWorkerUnavailable } from "@ryot-app/compiler-worker/pool";
-import { badRequest, SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { SandboxCompilationFailure } from "@ryot-app/contract/modules/scripts/schemas";
-import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import { AccessClass, type WriteAccess } from "@ryot-app/contract/oauth";
-import { SandboxScriptId, type UserId } from "@ryot-app/contract/schema/brands";
-import { Capability } from "@ryot-app/contract/schema/capability";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
+import { badRequest, SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
+import { SandboxCompilationFailure } from "@ryot-io/contract/modules/scripts/schemas";
+import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { AccessClass, type WriteAccess } from "@ryot-io/contract/oauth";
+import { SandboxScriptId, type UserId } from "@ryot-io/contract/schema/brands";
+import { Capability } from "@ryot-io/contract/schema/capability";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 
@@ -108,7 +108,7 @@ export class AgentWriteApprovals extends Context.Service<
 			write: AgentWrite,
 		) => Effect.Effect<null | "approve" | "decline">;
 	}
->()("@ryot-app/kernel-backend/modules/agent-tools/execution/AgentWriteApprovals") {}
+>()("@ryot-io/kernel-backend/modules/agent-tools/execution/AgentWriteApprovals") {}
 
 const writeAccessOf = (writes: AgentWrites): WriteAccess => {
 	if (writes._tag === "approve") {

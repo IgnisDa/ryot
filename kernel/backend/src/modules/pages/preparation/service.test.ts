@@ -4,16 +4,16 @@ import {
 	ClientPageDocumentStale,
 	ClientPagePreparationError,
 	PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntityId, PluginId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelPublicationRenderer } from "@ryot-app/kernel-renderers";
-import { pageDeclarationHash } from "@ryot-app/plugin-client-contract";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntityId, PluginId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
+import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -164,7 +164,7 @@ const savedViewReferenceKey = (reference: SavedViewReference) => JSON.stringify(
 class RecordedPrepareCalls extends Context.Service<
 	RecordedPrepareCalls,
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/pages/preparation/service.test/RecordedPrepareCalls") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/RecordedPrepareCalls") {}
 
 class AvailablePlugins extends Context.Service<
 	AvailablePlugins,
@@ -172,7 +172,7 @@ class AvailablePlugins extends Context.Service<
 		readonly revoke: Effect.Effect<void>;
 		readonly set: (plugins: readonly AvailablePlugin[]) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/pages/preparation/service.test/AvailablePlugins") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/AvailablePlugins") {}
 
 class PageSelections extends Context.Service<
 	PageSelections,
@@ -181,7 +181,7 @@ class PageSelections extends Context.Service<
 		readonly setHome: (reference: null | SavedViewReference) => Effect.Effect<void>;
 		readonly setView: (reference: SavedViewReference, view: SavedView) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/pages/preparation/service.test/PageSelections") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/PageSelections") {}
 
 const stored = (graph: ResolvedClientPageGraph) => ({
 	createdAt,
@@ -202,7 +202,7 @@ class ArtifactVisibility extends Context.Service<
 		readonly hide: (hash: string) => Effect.Effect<void>;
 		readonly setDeclaration: (definition: typeof pageDefinition) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/pages/preparation/service.test/ArtifactVisibility") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/ArtifactVisibility") {}
 
 const recordingDependenciesLayer = Layer.effectContext(
 	Effect.gen(function* () {

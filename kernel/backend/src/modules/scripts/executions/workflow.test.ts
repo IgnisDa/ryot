@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { KERNEL_ENTITY_IMPORT_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
+import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
+import { KERNEL_ENTITY_IMPORT_WORKFLOW } from "@ryot-io/contract/modules/plugins/execution";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -13,22 +13,22 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { fixtureManifest } from "@ryot-app/contract/testing";
+} from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import {
 	workflowDurableResultSchema,
 	workflowReplayEnvelopeSchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { stubRuntimeSandboxExecutor } from "@ryot-app/sandbox/host/executor.test-support";
-import { readPinnedJournal } from "@ryot-app/sandbox/host/pinned-journal.test-support";
-import { makeUserSubject } from "@ryot-app/sandbox/host/run-input.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { stubRuntimeSandboxExecutor } from "@ryot-io/sandbox/host/executor.test-support";
+import { readPinnedJournal } from "@ryot-io/sandbox/host/pinned-journal.test-support";
+import { makeUserSubject } from "@ryot-io/sandbox/host/run-input.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, type Exit, Layer, Ref, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -128,7 +128,7 @@ class WorkflowTestCalls extends Context.Service<
 		readonly record: (channel: string, value: unknown) => Effect.Effect<void>;
 		readonly entries: (channel: string) => Effect.Effect<ReadonlyArray<unknown>>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/workflow.test/WorkflowTestCalls") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/workflow.test/WorkflowTestCalls") {}
 
 const workflowTestCallsLayer = Layer.effect(
 	WorkflowTestCalls,
@@ -435,7 +435,7 @@ const decodeJsonValue = Schema.decodeUnknownEffect(Schema.fromJsonString(JsonVal
 class ActiveWorkflowScript extends Context.Service<
 	ActiveWorkflowScript,
 	{ readonly current: Effect.Effect<SandboxScriptId> }
->()("@ryot-app/kernel-backend/modules/scripts/executions/workflow.test/ActiveWorkflowScript") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/workflow.test/ActiveWorkflowScript") {}
 
 const hotSwapLayer = recordingLayer(
 	Effect.gen(function* () {
@@ -717,7 +717,7 @@ layer(
 class RestartingEngine extends Context.Service<
 	RestartingEngine,
 	{ readonly engineFor: (instance: WorkflowInstance["Service"]) => WorkflowEngine["Service"] }
->()("@ryot-app/kernel-backend/modules/scripts/executions/workflow.test/RestartingEngine") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/workflow.test/RestartingEngine") {}
 
 const interruptedScriptId = SandboxScriptId.make("operation-script");
 

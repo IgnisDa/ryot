@@ -1,5 +1,5 @@
-import { PublicationUnavailable } from "@ryot-app/contract/modules/publications/schemas";
-import { PublicationId, PublicationLinkId } from "@ryot-app/contract/schema/brands";
+import { PublicationUnavailable } from "@ryot-io/contract/modules/publications/schemas";
+import { PublicationId, PublicationLinkId } from "@ryot-io/contract/schema/brands";
 import { Clock, Context, DateTime, Duration, Effect, Layer, Schema } from "effect";
 
 import { makeOpaqueTickets } from "#platform/http/opaque-tickets";
@@ -12,7 +12,7 @@ const SessionValue = Schema.fromJsonString(
 );
 
 export class PublicationSessions extends Context.Service<PublicationSessions>()(
-	"@ryot-app/kernel-backend/modules/publications/sessions/PublicationSessions",
+	"@ryot-io/kernel-backend/modules/publications/sessions/PublicationSessions",
 	{
 		make: Effect.gen(function* () {
 			const values = yield* TransientValues;

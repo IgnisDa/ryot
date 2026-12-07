@@ -3,10 +3,10 @@ import {
 	executeRyotqlRecipe,
 	expectedEventFields,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Array, Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Array, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
@@ -21,8 +21,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import {
 	mediaActivityDeclaredProperties,

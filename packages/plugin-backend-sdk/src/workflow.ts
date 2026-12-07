@@ -1,13 +1,13 @@
-import type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
+import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import type {
 	PluginImportSource,
 	PluginIntegrationProvider,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import type { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { boundaryReasonOfError } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import type { SANDBOX_FAILURE_KINDS } from "@ryot-io/contract/modules/scripts/wire";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { Effect as RuntimeEffect, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 import { type DefinitionIdentity, SANDBOX_SCRIPT_DEFINITION } from "./driver";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { resolveReportingSelection, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { resolveReportingSelection, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import {
 	mediaAnalyticsHoursRecipe,

@@ -1,9 +1,9 @@
-import { httpFailureResponse, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
-import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Option } from "@ryot-app/plugin-kit/effect";
+import { httpFailureResponse, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { decodeHttpJson } from "@ryot-io/plugin-backend-sdk/http";
+import { decodeOffsetContinuation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";

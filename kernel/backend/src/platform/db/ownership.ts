@@ -1,9 +1,9 @@
 import { PgClient, PgConnection } from "@effect/sql-pg";
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import { Context, Duration, Effect, Layer, Stream } from "effect";
 
 export class DatabaseOwner extends Context.Service<DatabaseOwner>()(
-	"@ryot-app/kernel-backend/platform/db/ownership/DatabaseOwner",
+	"@ryot-io/kernel-backend/platform/db/ownership/DatabaseOwner",
 	{
 		make: Effect.gen(function* () {
 			const pg = yield* PgClient.PgClient;

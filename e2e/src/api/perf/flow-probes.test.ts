@@ -1,8 +1,8 @@
-import { EntityId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaReviewCreateRecipe } from "@ryot-app/media-plugin/contracts/operation-recipes";
-import { flatByLifecycleStateRecipe } from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import { entityReadRecipe } from "@ryot-app/ryotql-recipes/scripts";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EntityId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { mediaReviewCreateRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { flatByLifecycleStateRecipe } from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
+import { entityReadRecipe } from "@ryot-io/ryotql-recipes/scripts";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Duration, Effect, FileSystem, Schema } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";

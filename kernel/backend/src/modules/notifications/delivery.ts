@@ -1,6 +1,6 @@
-import type { NotificationChannelSpecifics } from "@ryot-app/contract/modules/notifications/schemas";
-import type { TextDirection } from "@ryot-app/i18n/locale";
-import type { Text } from "@ryot-app/i18n/text";
+import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
+import type { TextDirection } from "@ryot-io/i18n/locale";
+import type { Text } from "@ryot-io/i18n/text";
 import { Context, Duration, Effect, Layer, Match, Option, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
@@ -65,7 +65,7 @@ const textRequest = (input: { url: string; body: string; headers?: Record<string
 const originLessBaseUrl = (value: string) => value.replace(/\/+$/, "");
 
 export class NotificationMailer extends Context.Service<NotificationMailer>()(
-	"@ryot-app/kernel-backend/modules/notifications/delivery/NotificationMailer",
+	"@ryot-io/kernel-backend/modules/notifications/delivery/NotificationMailer",
 	{
 		make: Effect.succeed({
 			send: Effect.fn("NotificationMailer.send")(function* (input: NotificationMailerInput) {
@@ -96,7 +96,7 @@ export class NotificationMailer extends Context.Service<NotificationMailer>()(
 }
 
 export class NotificationDeliveryService extends Context.Service<NotificationDeliveryService>()(
-	"@ryot-app/kernel-backend/modules/notifications/delivery/NotificationDeliveryService",
+	"@ryot-io/kernel-backend/modules/notifications/delivery/NotificationDeliveryService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;
@@ -225,7 +225,7 @@ export class NotificationDeliveryService extends Context.Service<NotificationDel
 				const [{ render }, { default: GenericEmail }] = yield* Effect.promise(() =>
 					Promise.all([
 						import("@react-email/render"),
-						import("@ryot-app/email-templates/emails/generic"),
+						import("@ryot-io/email-templates/emails/generic"),
 					]),
 				);
 				const [html, text] = yield* Effect.tryPromise({

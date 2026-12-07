@@ -1,5 +1,5 @@
-import { ImpersonationAuthorization } from "@ryot-app/contract/oauth";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -9,7 +9,7 @@ import { InstanceAdminService } from "#/modules/instance-admin/service";
 const IMPERSONATION_HANDOFF_PATH = "/oauth/impersonate";
 
 export class InstanceAdminImpersonationService extends Context.Service<InstanceAdminImpersonationService>()(
-	"@ryot-app/kernel-client/modules/instance-admin/impersonation/InstanceAdminImpersonationService",
+	"@ryot-io/kernel-client/modules/instance-admin/impersonation/InstanceAdminImpersonationService",
 	{
 		make: Effect.gen(function* () {
 			const instanceAdmin = yield* InstanceAdminService;

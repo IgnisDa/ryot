@@ -1,4 +1,4 @@
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 import {
 	MediaImportResolutionActivityInput,

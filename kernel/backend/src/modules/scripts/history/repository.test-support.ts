@@ -16,9 +16,7 @@ type Repository = ScriptRunRepository["Service"];
 export class RecordedScriptRuns extends Context.Service<
 	RecordedScriptRuns,
 	Effect.Effect<ReadonlyArray<RecordedScriptRunCall>>
->()(
-	"@ryot-app/kernel-backend/modules/scripts/history/repository.test-support/RecordedScriptRuns",
-) {}
+>()("@ryot-io/kernel-backend/modules/scripts/history/repository.test-support/RecordedScriptRuns") {}
 
 /** Records the workflow runs a body starts and finishes, without a database. */
 export const recordedScriptRunsLayer = Layer.effectContext(

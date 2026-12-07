@@ -3,9 +3,9 @@ import { expect } from "bun:test";
 import type {
 	ImportRunFailureReason,
 	ImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
 
@@ -24,7 +24,7 @@ class FakeIntegrationUpdates extends Context.Service<
 	FakeIntegrationUpdates,
 	{ readonly updates: Effect.Effect<ReadonlyArray<Record<string, unknown>>> }
 >()(
-	"@ryot-app/kernel-backend/modules/integrations/worker.integration.test/FakeIntegrationUpdates",
+	"@ryot-io/kernel-backend/modules/integrations/worker.integration.test/FakeIntegrationUpdates",
 ) {}
 
 const makeWorkerLayer = (input: {

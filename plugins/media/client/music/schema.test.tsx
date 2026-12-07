@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
 
 import { musicRecipes } from "../../shared/music-recipes";
 import {

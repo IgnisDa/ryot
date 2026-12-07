@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AuthoredPluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { table } from "@ryot-app/ryotql";
+import type { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { table } from "@ryot-io/ryotql";
 
 import { libraryLinkExists } from "../shared/entity-selections";
 import { flatMediaSchemaSlugs } from "../shared/media-schema-slugs";

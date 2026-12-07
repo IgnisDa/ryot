@@ -1,7 +1,7 @@
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import type { FakeHttpServer } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import {

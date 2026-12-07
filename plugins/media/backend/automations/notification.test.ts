@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { englishRenderer, signalAutomationInput } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { CHANGE_SET_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
+import { englishRenderer, signalAutomationInput } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { englishCatalog } from "../../tests/english-catalog";

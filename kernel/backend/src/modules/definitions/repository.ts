@@ -1,13 +1,13 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type DeclarationReference,
 	definitionKey,
 	definitionOwnerPluginId,
 	type EntitySchemaReference,
 	type EventSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	type CalendarSourceDefinition,
 	type DefinitionKind,
@@ -21,8 +21,8 @@ import {
 	type RelationshipSchemaDefinition,
 	type SavedViewDefinition,
 	type SignalSchemaDefinition,
-} from "@ryot-app/definitions/snapshot";
-import type { RevisionDefinitions } from "@ryot-app/definitions/source";
+} from "@ryot-io/definitions/snapshot";
+import type { RevisionDefinitions } from "@ryot-io/definitions/source";
 import { and, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -258,7 +258,7 @@ const matches =
 const effective = { listed: false } as const;
 
 export class DefinitionRepository extends Context.Service<DefinitionRepository>()(
-	"@ryot-app/kernel-backend/modules/definitions/repository/DefinitionRepository",
+	"@ryot-io/kernel-backend/modules/definitions/repository/DefinitionRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,8 +1,8 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import type { AppPropertyDefinition } from "@ryot-io/contract/schema/property-schema";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";

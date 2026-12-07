@@ -1,6 +1,6 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ReusableCapabilityGrantStore } from "#modules/pages/bundles/reusable-capability-grants";
@@ -20,7 +20,7 @@ const reuseKey = (userId: UserId, artifactHash: string) =>
 	`ryot:client-artifacts:grant-user:${userId}:${artifactHash}`;
 
 export class ClientArtifactGrantService extends Context.Service<ClientArtifactGrantService>()(
-	"@ryot-app/kernel-backend/modules/pages/bundles/grant-service/ClientArtifactGrantService",
+	"@ryot-io/kernel-backend/modules/pages/bundles/grant-service/ClientArtifactGrantService",
 	{
 		make: Effect.gen(function* () {
 			const grants = yield* ReusableCapabilityGrantStore;

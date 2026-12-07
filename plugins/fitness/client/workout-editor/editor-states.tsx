@@ -1,5 +1,5 @@
-import { Button, Card, EmptyState, Skeleton } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { Button, Card, EmptyState, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import { useFitnessMessages } from "../messages";
 import type { WorkoutEditorContext, WorkoutEditorControllerSnapshot } from "./controller-types";

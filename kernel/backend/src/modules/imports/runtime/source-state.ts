@@ -1,6 +1,6 @@
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { configValuesSchema, integrationRecordSchema } from "@ryot-app/plugin-backend-sdk/core";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { configValuesSchema, integrationRecordSchema } from "@ryot-io/plugin-backend-sdk/core";
 import { Schema } from "effect";
 
 import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";

@@ -1,10 +1,7 @@
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import {
-	IngestionPayload,
-	type IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { IngestionPayload, type IngestionScope } from "@ryot-io/contract/modules/imports/ingestion";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
@@ -34,7 +31,7 @@ const encryptionPurpose = "ryot/ingestion/admitted-input";
 const AdmittedEnvelope = Schema.Struct({ rawBody: Schema.String, contentType: Schema.String });
 
 export class ImportSourceStateStore extends Context.Service<ImportSourceStateStore>()(
-	"@ryot-app/kernel-backend/modules/imports/runtime/source-state-store/ImportSourceStateStore",
+	"@ryot-io/kernel-backend/modules/imports/runtime/source-state-store/ImportSourceStateStore",
 	{
 		make: Effect.gen(function* () {
 			const captures = yield* IngestionCaptures;

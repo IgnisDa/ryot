@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { bindDocument, validateAuthoredDocument } from "@ryot-app/ryotql/binding";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Result } from "effect";
 
 import { mediaSavedViews } from "./saved-views";

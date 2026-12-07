@@ -1,14 +1,14 @@
 import {
 	PluginNotFoundError,
 	type PluginRevisionClient,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import type { PluginId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { PluginRepository } from "../packages/repository";
 
 export class PluginRevisionClients extends Context.Service<PluginRevisionClients>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/revision-client/PluginRevisionClients",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/revision-client/PluginRevisionClients",
 	{
 		make: Effect.gen(function* () {
 			const plugins = yield* PluginRepository;

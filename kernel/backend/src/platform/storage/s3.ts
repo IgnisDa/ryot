@@ -1,5 +1,5 @@
-import { BadRequest, badRequest } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { BadRequest, badRequest } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { S3Client } from "bun";
 import { Context, Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpBody, HttpClient, HttpClientRequest } from "effect/http";
@@ -32,7 +32,7 @@ const isMissingObjectError = (error: unknown) => {
 };
 
 export class S3Service extends Context.Service<S3Service>()(
-	"@ryot-app/kernel-backend/platform/storage/s3/S3Service",
+	"@ryot-io/kernel-backend/platform/storage/s3/S3Service",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

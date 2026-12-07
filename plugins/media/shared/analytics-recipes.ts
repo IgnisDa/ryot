@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { Message } from "@ryot-app/plugin-kit/messages";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	castBoolean,
@@ -44,9 +44,9 @@ import {
 	selectedRows,
 	sumOf,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
-import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-io/plugin-kit/schema";
 
 import { MediaActivityDetails } from "./activity-details";
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";

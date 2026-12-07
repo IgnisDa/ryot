@@ -3,8 +3,8 @@ import { describe, expect } from "bun:test";
 import {
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
-} from "@ryot-app/contract/modules/plugins/contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer, ManagedRuntime, Schedule } from "effect";
 

@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { ReminderInvalid } from "@ryot-app/contract/modules/reminders/schemas";
+import { DbError } from "@ryot-io/contract/errors";
+import { ReminderInvalid } from "@ryot-io/contract/modules/reminders/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
 	ReminderId,
 	SignalSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, DateTime, Deferred, Effect, Fiber, Layer, Ref } from "effect";
@@ -80,7 +80,7 @@ const notificationManifest = notificationDefinition.manifest;
 class WorkerEvidence extends Context.Service<
 	WorkerEvidence,
 	{ sends: Effect.Effect<number>; queuedRuns: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/reminders/worker.integration.test/WorkerEvidence") {}
+>()("@ryot-io/kernel-backend/modules/reminders/worker.integration.test/WorkerEvidence") {}
 
 const execution = Layer.effectContext(
 	Effect.gen(function* () {

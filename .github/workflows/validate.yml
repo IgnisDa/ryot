@@ -148,7 +148,7 @@ jobs:
       - name: Serve the Turbo cache from GitHub Actions
         if: github.event_name == 'pull_request'
         uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
-      - run: bun turbo --filter=@ryot-app/website test:e2e
+      - run: bun turbo --filter=@ryot-io/website test:e2e
 
   validate-docs:
     needs: plan
@@ -165,7 +165,7 @@ jobs:
       - name: Serve the Turbo cache from GitHub Actions
         if: github.event_name == 'pull_request'
         uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
-      - run: bun turbo --filter=@ryot-app/docs build
+      - run: bun turbo --filter=@ryot-io/docs build
 
   validate-packages:
     needs: plan

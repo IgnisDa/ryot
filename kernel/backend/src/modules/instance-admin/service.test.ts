@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
-} from "@ryot-app/instance-contract/account-admin";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/instance-contract/account-admin";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -37,7 +37,7 @@ class FakeInstanceAdminAuth extends Context.Service<
 		readonly lastDisabledUpdate: Effect.Effect<undefined | DisabledUpdate>;
 		readonly createdAccount: Effect.Effect<null | Record<string, unknown>>;
 	}
->()("@ryot-app/kernel-backend/modules/instance-admin/service.test/FakeInstanceAdminAuth") {}
+>()("@ryot-io/kernel-backend/modules/instance-admin/service.test/FakeInstanceAdminAuth") {}
 
 const failWith = (message: string | undefined) =>
 	message === undefined ? Effect.void : Effect.fail(new DbError({ message }));

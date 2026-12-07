@@ -1,13 +1,13 @@
 import {
 	uploadContentTypeExtensions,
 	uploadContentTypes,
-} from "@ryot-app/contract/modules/assets/upload-policy";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { ManagedAssetsRepository } from "@ryot-app/kernel-backend/modules/assets/storage/managed-assets-repository";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import { S3Service } from "@ryot-app/kernel-backend/platform/storage/s3";
-import { entity } from "@ryot-app/kernel-backend/schema/tables/entities";
-import { event } from "@ryot-app/kernel-backend/schema/tables/events";
+} from "@ryot-io/contract/modules/assets/upload-policy";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { ManagedAssetsRepository } from "@ryot-io/kernel-backend/modules/assets/storage/managed-assets-repository";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import { S3Service } from "@ryot-io/kernel-backend/platform/storage/s3";
+import { entity } from "@ryot-io/kernel-backend/schema/tables/entities";
+import { event } from "@ryot-io/kernel-backend/schema/tables/events";
 import { CryptoHasher } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { Clock, Effect, Stream } from "effect";

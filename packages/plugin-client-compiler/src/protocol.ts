@@ -1,9 +1,9 @@
-import { CanonicalBase64 } from "@ryot-app/contract/schema/base64";
+import { CanonicalBase64 } from "@ryot-io/contract/schema/base64";
 import {
 	ClientRuntimeArtifactFromBase64,
 	PageClientArtifactFromBase64,
 	PluginClientArtifactFromBase64,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
 
 import { PluginClientCompilerFailure } from "./diagnostics";

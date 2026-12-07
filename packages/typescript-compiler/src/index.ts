@@ -354,7 +354,7 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 	});
 
 export class TypeScriptSession extends Context.Service<TypeScriptSession, TypeScriptSessionShape>()(
-	"@ryot-app/typescript-compiler/TypeScriptSession",
+	"@ryot-io/typescript-compiler/TypeScriptSession",
 ) {
 	static readonly layer = Layer.effect(this, makeTypeScriptSession(false));
 	static readonly environmentLayer = Layer.effect(this, makeTypeScriptSession(true));

@@ -1,7 +1,7 @@
-import type { AssistantConversationStatus } from "@ryot-app/contract/modules/assistant/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { AssistantTranscriptTurn } from "@ryot-app/ryotql-recipes/assistant";
+import type { AssistantConversationStatus } from "@ryot-io/contract/modules/assistant/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { AssistantTranscriptTurn } from "@ryot-io/ryotql-recipes/assistant";
 import clsx from "clsx";
 import { useEffect, useId, useState } from "react";
 

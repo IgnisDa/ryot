@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import {
 	AutomationPluginAfterRun,
 	AutomationTrigger,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationHookSlug,
 	AutomationRunId,
@@ -13,9 +13,9 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

@@ -1,4 +1,4 @@
-import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-io/contract/event-stream";
 import { Duration, Effect, Match, Schema } from "effect";
 
 export type EventStreamFactory = (

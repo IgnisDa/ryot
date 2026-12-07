@@ -1,4 +1,4 @@
-import { rememberedSuggestions, uniqueIgnoringCase } from "@ryot-app/plugin-kit/schema";
+import { rememberedSuggestions, uniqueIgnoringCase } from "@ryot-io/plugin-kit/schema";
 
 import type { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 

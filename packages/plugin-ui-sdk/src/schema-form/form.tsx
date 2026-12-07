@@ -1,6 +1,6 @@
-import { type ValidationIssue, validationIssueMessage } from "@ryot-app/contract/errors";
-import { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
+import { type ValidationIssue, validationIssueMessage } from "@ryot-io/contract/errors";
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
 	type AppSchema,
@@ -8,13 +8,13 @@ import {
 	isAppSchemaPathEffectivelyRequired,
 	isAppSchemaPathHidden,
 	type PropertyValidationIssue,
-} from "@ryot-app/contract/schema/property-schema";
-import { hasPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/property-schema";
+import { hasPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useForm } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";

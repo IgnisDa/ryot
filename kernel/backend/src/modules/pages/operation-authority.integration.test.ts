@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

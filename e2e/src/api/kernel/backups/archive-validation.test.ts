@@ -1,4 +1,4 @@
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect, Schema } from "effect";
 import { unzipSync, zipSync } from "fflate";
 

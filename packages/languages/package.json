@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/languages",
+	"name": "@ryot-io/languages",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -36,7 +36,7 @@
 		"iso-639-3": "3.0.1"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"bun-types": "1.4.4"
 	}
 }

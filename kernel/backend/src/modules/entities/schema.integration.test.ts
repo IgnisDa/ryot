@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Exit, Result } from "effect";

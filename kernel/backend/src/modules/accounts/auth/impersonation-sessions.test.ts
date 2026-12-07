@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Clock, Context, DateTime, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
@@ -28,7 +28,7 @@ class ImpersonationSessionState extends Context.Service<
 		readonly setSession: (session: null | SessionRecord) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/impersonation-sessions.test/ImpersonationSessionState",
+	"@ryot-io/kernel-backend/modules/accounts/auth/impersonation-sessions.test/ImpersonationSessionState",
 ) {}
 
 const makeLayer = () =>

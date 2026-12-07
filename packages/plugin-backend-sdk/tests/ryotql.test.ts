@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 import {
 	column,
 	document,
@@ -14,7 +14,7 @@ import {
 	field,
 	rows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 const rowsResponse = {
 	data: {

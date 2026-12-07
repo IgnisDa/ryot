@@ -1,4 +1,4 @@
-import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { DateTime, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { mediaAudioChannels, type MediaCopyDetails } from "../../../shared/media-copy";
 

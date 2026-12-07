@@ -1,4 +1,4 @@
-import { IMPERSONATION_SESSION_TTL_SECONDS } from "@ryot-app/contract/oauth";
+import { IMPERSONATION_SESSION_TTL_SECONDS } from "@ryot-io/contract/oauth";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";

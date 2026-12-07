@@ -1,13 +1,13 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useSchemaAssetUpload } from "@ryot-app/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Cause, Effect, Match } from "effect";
 import { useReducer, useState } from "react";
 

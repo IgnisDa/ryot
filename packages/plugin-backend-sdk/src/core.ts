@@ -4,23 +4,23 @@ export { EntitlementRequiredError } from "./core/entitlements";
 export { sandboxHostCapabilitySchema } from "./core/capabilities";
 export { MANAGED_ASSET_VERIFY_SANDBOX_LIMITS } from "./core/limits";
 export { executionStartedAt, ExecutionMetadataError } from "./core/execution";
-export type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
+export type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 export { verifyManagedAssets, ManagedAssetForbiddenError } from "./core/assets";
 export { readAllPages, PaginationError, continuationCursor } from "./core/pages";
 export type { SandboxManifest, ExecutionMetadata } from "./core/script-manifest";
 export type { IntegrationRecord, ListIntegrationsOptions } from "./core/integrations";
 export { sandboxManifestSchema, executionMetadataSchema } from "./core/script-manifest";
 export type { SignalChange, RelationshipUpsert, GlobalRelationship } from "./core/changes";
-export type { ChangeSetEntityReference } from "@ryot-app/contract/modules/changes/references";
+export type { ChangeSetEntityReference } from "@ryot-io/contract/modules/changes/references";
+export {
+	executeRyotqlRecipe,
+	RyotqlRecipeDecodeError,
+} from "@ryot-io/plugin-backend-sdk/ryotql-execution";
 export {
 	executeRyotqlArgsSchema,
 	executeRyotqlDataSchema,
 	executeRyotqlResultSchema,
 } from "./core/ryotql";
-export {
-	executeRyotqlRecipe,
-	RyotqlRecipeDecodeError,
-} from "@ryot-app/plugin-backend-sdk/ryotql-execution";
 export type {
 	PolicyHost,
 	ScriptHost,
@@ -37,11 +37,11 @@ export type {
 	EventUpdate,
 	EventDelete,
 	EventChange,
-} from "@ryot-app/contract/modules/events/mutations";
+} from "@ryot-io/contract/modules/events/mutations";
 export {
 	CHANGE_SET_LIMITS,
 	ChangesOutput as changesOutputSchema,
-} from "@ryot-app/contract/modules/changes/change-set";
+} from "@ryot-io/contract/modules/changes/change-set";
 export {
 	httpCallArgsSchema,
 	httpFailureResponse,

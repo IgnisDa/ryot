@@ -1,6 +1,6 @@
-import type { TableReference } from "@ryot-app/contract/modules/ryotql/authored";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { column, selectedField } from "@ryot-app/ryotql";
+import type { TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { column, selectedField } from "@ryot-io/ryotql";
 import { Schema } from "effect";
 
 export const entityIdentitySelection = (entity: TableReference) => ({

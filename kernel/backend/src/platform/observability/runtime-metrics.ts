@@ -1,5 +1,5 @@
-import type { SandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
-import { observeMetric } from "@ryot-app/ts-utils/metrics";
+import type { SandboxMetricKind } from "@ryot-io/sandbox/host/metrics";
+import { observeMetric } from "@ryot-io/ts-utils/metrics";
 import { Effect, Metric } from "effect";
 
 // Effect metrics carry no dedicated unit field; `OtlpMetrics` reads the OTLP unit from a `unit`

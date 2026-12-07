@@ -1,21 +1,21 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	ProviderEntityBadRequest,
 	ProviderEntityImportBacklogFull,
 	ProviderEntityNotFound,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Cause, Context, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
@@ -92,7 +92,7 @@ type SubmitInput = Parameters<Admission["submit"]>[0];
 class FakeAdmission extends Context.Service<
 	FakeAdmission,
 	{ readonly submitted: Effect.Effect<ReadonlyArray<SubmitInput>> }
->()("@ryot-app/kernel-backend/modules/entities/providers/service.integration.test/FakeAdmission") {}
+>()("@ryot-io/kernel-backend/modules/entities/providers/service.integration.test/FakeAdmission") {}
 
 const serviceLayerOver = <E>(
 	database: Layer.Layer<DatabaseSession, E>,

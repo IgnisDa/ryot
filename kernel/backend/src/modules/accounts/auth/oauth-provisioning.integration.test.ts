@@ -9,9 +9,9 @@ import {
 	OAUTH_NATIVE_LOGOUT_CALLBACK_URIS,
 	OAUTH_SCOPES,
 	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/oauth";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Option, Ref } from "effect";
 
@@ -187,7 +187,7 @@ class FakeAuthRepository extends Context.Service<
 		readonly links: Effect.Effect<ReadonlyMap<string, InternalOAuthClientResource>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/FakeAuthRepository",
+	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/FakeAuthRepository",
 ) {}
 
 const fakeAuthRepositoryLayer = Layer.effectContext(
@@ -244,14 +244,14 @@ class FirstOriginProvisioning extends Context.Service<
 	FirstOriginProvisioning,
 	OAuthProvisioningService["Service"]
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/FirstOriginProvisioning",
+	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/FirstOriginProvisioning",
 ) {}
 
 class SecondOriginProvisioning extends Context.Service<
 	SecondOriginProvisioning,
 	OAuthProvisioningService["Service"]
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/SecondOriginProvisioning",
+	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/SecondOriginProvisioning",
 ) {}
 
 const reprovisioningLayer = Layer.mergeAll(

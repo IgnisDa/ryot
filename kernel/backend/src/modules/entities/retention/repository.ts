@@ -1,6 +1,6 @@
-import type { PluginRelationshipRetention } from "@ryot-app/contract/modules/plugins/manifest";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+import type { PluginRelationshipRetention } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
 import { and, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -63,7 +63,7 @@ type RetentionCatalog = {
 };
 
 export class EntityRetentionRepository extends Context.Service<EntityRetentionRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/retention/repository/EntityRetentionRepository",
+	"@ryot-io/kernel-backend/modules/entities/retention/repository/EntityRetentionRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

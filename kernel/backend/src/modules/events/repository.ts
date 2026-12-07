@@ -1,24 +1,21 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type AutomationEventDraft,
 	AutomationEventSnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type {
-	EventWritePrecondition,
-	ListedEvent,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { EventWritePrecondition, ListedEvent } from "@ryot-io/contract/modules/events/schemas";
 import {
 	EntityId,
 	EventId,
 	EventSchemaSlug,
 	PluginId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Message } from "@ryot-app/i18n/message";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Message } from "@ryot-io/i18n/message";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, asc, eq, getTableColumns, gt, inArray, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
@@ -189,7 +186,7 @@ const eventSourceSelection = {
 };
 
 export class EventsRepository extends Context.Service<EventsRepository>()(
-	"@ryot-app/kernel-backend/modules/events/repository/EventsRepository",
+	"@ryot-io/kernel-backend/modules/events/repository/EventsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { SavedViewId } from "@ryot-app/contract/schema/brands";
+import { SavedViewId } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import {

@@ -1,5 +1,5 @@
-import { Field, Select } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { Field, Select } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ComponentProps } from "react";
 
 import type { MediaCopy, MediaText } from "../messages";

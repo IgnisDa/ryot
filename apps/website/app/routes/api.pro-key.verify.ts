@@ -1,4 +1,4 @@
-import { ProKeyVerification } from "@ryot-app/instance-contract/pro-key";
+import { ProKeyVerification } from "@ryot-io/instance-contract/pro-key";
 import { Effect, Schema } from "effect";
 
 import { getProKeyVerifier } from "~/server/config.server";

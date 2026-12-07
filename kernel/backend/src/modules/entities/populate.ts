@@ -1,10 +1,10 @@
-import type { PopulateEntitiesBody } from "@ryot-app/contract/modules/live-updates/messages";
-import type { SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
+import type { PopulateEntitiesBody } from "@ryot-io/contract/modules/live-updates/messages";
+import type { SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	entityWatchRecipe,
 	type EntityWatchResult,
 	loadEntityWatches,
-} from "@ryot-app/ryotql-recipes/entities";
+} from "@ryot-io/ryotql-recipes/entities";
 import { Array as Arr, Context, DateTime, Effect, Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -54,7 +54,7 @@ const refreshAttempt = (populatedAt: string, now: DateTime.Utc) =>
  * entity; everything else costs nothing.
  */
 export class EntityPopulation extends Context.Service<EntityPopulation>()(
-	"@ryot-app/kernel-backend/modules/entities/populate/EntityPopulation",
+	"@ryot-io/kernel-backend/modules/entities/populate/EntityPopulation",
 	{
 		make: Effect.gen(function* () {
 			const ryotql = yield* RyotQLService;

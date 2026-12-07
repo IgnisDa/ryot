@@ -5,7 +5,7 @@ export {
 	LocalMessage,
 	isCalendarDate,
 	EntityReferenceParam,
-} from "@ryot-app/i18n/message";
+} from "@ryot-io/i18n/message";
 export {
 	type NoArguments,
 	type SelectCodes,
@@ -18,4 +18,4 @@ export {
 	type SelectArgument,
 	type CalendarDateArgument,
 	type ZonedDateTimeArgument,
-} from "@ryot-app/i18n/builder";
+} from "@ryot-io/i18n/builder";

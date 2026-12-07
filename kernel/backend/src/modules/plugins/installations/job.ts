@@ -1,6 +1,6 @@
-import type { InternalError } from "@ryot-app/contract/errors";
-import { PluginUserBootstrapEntity } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
+import type { InternalError } from "@ryot-io/contract/errors";
+import { PluginUserBootstrapEntity } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer, Result, Schedule, Schema } from "effect";
 
 import { asUnexpected, unexpected } from "#lib/domain/logged-rejection";
@@ -105,7 +105,7 @@ type PluginInstallationJobOperationsValue = {
 export class PluginInstallationJobOperations extends Context.Service<
 	PluginInstallationJobOperations,
 	PluginInstallationJobOperationsValue
->()("@ryot-app/kernel-backend/modules/plugins/installations/job/PluginInstallationJobOperations") {}
+>()("@ryot-io/kernel-backend/modules/plugins/installations/job/PluginInstallationJobOperations") {}
 
 export const PluginInstallationJobOperationsLive = Layer.effect(
 	PluginInstallationJobOperations,
@@ -390,7 +390,7 @@ export const PluginInstallationJobLive = registerSandboxJobHandler(
 );
 
 export class PluginInstallationLifecycleDispatcher extends Context.Service<PluginInstallationLifecycleDispatcher>()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/job/PluginInstallationLifecycleDispatcher",
+	"@ryot-io/kernel-backend/modules/plugins/installations/job/PluginInstallationLifecycleDispatcher",
 	{
 		make: Effect.succeed({
 			dispatch: (_input: PluginInstallationPayload): Effect.Effect<void, InternalError> =>

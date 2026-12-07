@@ -1,6 +1,6 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useNavigate } from "@tanstack/react-router";
 
 import { resolveRememberedWorkspace } from "#/modules/navigation/workspace-state";

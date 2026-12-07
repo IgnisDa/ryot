@@ -2,7 +2,7 @@ import type {
 	GenericImportChunk,
 	GenericImportFailure,
 	GenericImportWriteItem,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 
 import { consumptionBasisFor } from "../../shared/consumption";
 import { consumptionEventSlugs } from "../../shared/consumption-projection";

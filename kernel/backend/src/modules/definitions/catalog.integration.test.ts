@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { fixtureManifest, testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

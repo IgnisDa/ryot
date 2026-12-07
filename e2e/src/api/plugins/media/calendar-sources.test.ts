@@ -3,8 +3,8 @@ import {
 	calendarOccurrencesPageRecipe,
 	calendarSourcesRecipe,
 	calendarWindowArguments,
-} from "@ryot-app/ryotql-recipes/calendar";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql-recipes/calendar";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result } from "effect";
 
 import {

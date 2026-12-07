@@ -1,5 +1,5 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { Text } from "@ryot-app/i18n/text";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { Text } from "@ryot-io/i18n/text";
 
 export type SchemaAssetUploadOutcome =
 	| { readonly message: Text; readonly kind: "failed" }

@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { Text } from "@ryot-app/i18n/text";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { Text } from "@ryot-io/i18n/text";
 import type {
 	PluginDeviceRequest,
 	PluginHapticKind,
 	PluginNavigationTarget,
-} from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 

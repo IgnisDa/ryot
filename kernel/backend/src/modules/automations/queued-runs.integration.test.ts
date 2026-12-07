@@ -1,24 +1,24 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
+import { DbError } from "@ryot-io/contract/errors";
+import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationRun,
 	AutomationSignalPayload,
 	AutomationTriggerPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { AutomationHookSlug, PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { AutomationHookSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import {
 	makeRecordingTracer,
 	maxBindParameter,
 	recordedStatements,
-} from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Effect, Layer, Schema, type Tracer } from "effect";

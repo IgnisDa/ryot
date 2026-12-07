@@ -1,4 +1,4 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
+import { Result } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -18,8 +18,8 @@ import {
 	selectedRows,
 	table,
 	type TableReference,
-} from "@ryot-app/plugin-kit/ryotql";
-import { type PluginIdentityReference, staticChoices } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { type PluginIdentityReference, staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { entityId } from "./entity-selections";
 import {

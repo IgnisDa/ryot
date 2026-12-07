@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { anyOf } from "@ryot-app/testing/matchers";
+import { anyOf } from "@ryot-io/testing/matchers";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { adaptImdbCsv } from "./imdb";

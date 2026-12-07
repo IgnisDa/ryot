@@ -1,8 +1,8 @@
-import { ASSISTANT_DEFAULT_MODEL_LIMITS } from "@ryot-app/contract/modules/assistant/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Card, Field, Notice, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
+import { ASSISTANT_DEFAULT_MODEL_LIMITS } from "@ryot-io/contract/modules/assistant/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Card, Field, Notice, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
 import { Effect } from "effect";
 import { useState } from "react";
 

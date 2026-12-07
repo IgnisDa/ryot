@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { ImpersonationAuthorization } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";

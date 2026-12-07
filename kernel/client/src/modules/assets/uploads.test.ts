@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer } from "effect";
 

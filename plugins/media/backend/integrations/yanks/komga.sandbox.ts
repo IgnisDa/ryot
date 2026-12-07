@@ -1,10 +1,10 @@
-import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { load } from "@ryot-io/plugin-backend-sdk/cheerio";
+import { executionStartedAt, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import { importEntityRefIdentifier } from "../../imports/groups";

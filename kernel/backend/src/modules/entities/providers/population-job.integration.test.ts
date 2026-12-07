@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -10,12 +10,12 @@ import {
 	PluginId,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import type { EntityRelationshipDefinitions } from "@ryot-app/definitions/snapshot";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, DateTime, Effect, Layer, Ref, Schema } from "effect";
 
@@ -136,7 +136,7 @@ class FakePopulationWrites extends Context.Service<
 		readonly recorded: Effect.Effect<ReadonlyArray<string>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/population-job.integration.test/FakePopulationWrites",
+	"@ryot-io/kernel-backend/modules/entities/providers/population-job.integration.test/FakePopulationWrites",
 ) {}
 
 const commitLabels = ({ changes }: RecordedCommit, rootExternalId: string) => [

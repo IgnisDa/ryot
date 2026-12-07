@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
 
-import { notFound, SandboxRunError } from "@ryot-app/contract/errors";
+import { notFound, SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { jsonByteLength } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Workflow } from "effect/workflow";
@@ -75,7 +75,7 @@ class SandboxExecutorCalls extends Context.Service<
 		readonly events: Effect.Effect<ReadonlyArray<string>>;
 		readonly executions: Effect.Effect<ReadonlyArray<WorkflowExecution>>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/service.test/SandboxExecutorCalls") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/service.test/SandboxExecutorCalls") {}
 
 const engineLayer =
 	(poll?: WorkflowEngine["Service"]["poll"]) =>
@@ -476,7 +476,7 @@ class RevisionPins extends Context.Service<
 		readonly expectedRevisions: Effect.Effect<ReadonlyArray<ExpectedRevision>>;
 		readonly activate: (revision: typeof originalRevision) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/service.test/RevisionPins") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/service.test/RevisionPins") {}
 
 const revisionPinRepository = Layer.unwrap(
 	Effect.gen(function* () {

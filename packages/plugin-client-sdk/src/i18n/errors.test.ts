@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { BadRequest, validationFailed } from "@ryot-app/contract/errors";
-import type { Message } from "@ryot-app/i18n/message";
-import { Text } from "@ryot-app/i18n/text";
+import { BadRequest, validationFailed } from "@ryot-io/contract/errors";
+import type { Message } from "@ryot-io/i18n/message";
+import { Text } from "@ryot-io/i18n/text";
 
 import {
 	ChangesConflict,

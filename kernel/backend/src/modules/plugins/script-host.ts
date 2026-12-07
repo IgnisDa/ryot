@@ -1,7 +1,7 @@
-import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
-import { sandboxHostEffect, sandboxHostFailure } from "@ryot-app/sandbox/host/invocation";
+import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
+import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
 import {

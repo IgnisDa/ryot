@@ -1,13 +1,13 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DbError } from "@ryot-app/contract/errors";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	dataJsonIntegrationSettingsSchema,
 	dataJsonSource,
-} from "@ryot-app/contract/modules/imports/data-json";
+} from "@ryot-io/contract/modules/imports/data-json";
 import {
 	ImportConflictError,
 	type ImportRunFailureReason,
-} from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/schemas";
 import {
 	type CreateIntegrationBody,
 	INTEGRATION_LIMITS,
@@ -18,17 +18,17 @@ import {
 	IntegrationRequestError,
 	type IntegrationRequestFailureReason,
 	type UpdateIntegrationBody,
-} from "@ryot-app/contract/modules/integrations/schemas";
+} from "@ryot-io/contract/modules/integrations/schemas";
 import type {
 	ImportRunId,
 	IntegrationId,
 	IntegrationWebhookToken,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequiredReason, isEntitled } from "@ryot-app/contract/schema/entitlement";
-import { retainPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequiredReason, isEntitled } from "@ryot-io/contract/schema/entitlement";
+import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -135,7 +135,7 @@ export const validateProgressThresholds = (
 };
 
 export class IntegrationsService extends Context.Service<IntegrationsService>()(
-	"@ryot-app/kernel-backend/modules/integrations/service/IntegrationsService",
+	"@ryot-io/kernel-backend/modules/integrations/service/IntegrationsService",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

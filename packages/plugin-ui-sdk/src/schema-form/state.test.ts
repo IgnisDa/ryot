@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { imagesField } from "@ryot-app/contract/schema/core";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { formattersFor } from "@ryot-app/i18n/formatters";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testKernelText as t } from "@ryot-app/kernel-messages/testing";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { imagesField } from "@ryot-io/contract/schema/core";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { formattersFor } from "@ryot-io/i18n/formatters";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testKernelText as t } from "@ryot-io/kernel-messages/testing";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import {
 	describeSchemaFormFields,

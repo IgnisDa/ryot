@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { driveWorkflowReplay, makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { driveWorkflowReplay, makeWorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/testing";
 import {
 	defineOperationReference,
 	defineWorkflow,
 	Effect,
-} from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect as RuntimeEffect } from "effect";
 

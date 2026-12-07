@@ -1,5 +1,5 @@
 import { BunRuntime } from "@effect/platform-bun";
-import { runTests } from "@ryot-app/testing/runner";
+import { runTests } from "@ryot-io/testing/runner";
 import { Effect } from "effect";
 
 BunRuntime.runMain(

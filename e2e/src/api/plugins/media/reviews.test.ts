@@ -1,13 +1,13 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	mediaReviewCreateRecipe,
 	mediaReviewDeleteRecipe,
 	mediaReviewUpdateRecipe,
-} from "@ryot-app/media-plugin/contracts/operation-recipes";
-import { MediaEventSnapshot } from "@ryot-app/media-plugin/shared/media-activity-operations";
-import type { MediaReviewUpdateInput } from "@ryot-app/media-plugin/shared/media-review-operations";
-import { movieRecipes } from "@ryot-app/media-plugin/shared/movie-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { MediaEventSnapshot } from "@ryot-io/media-plugin/shared/media-activity-operations";
+import type { MediaReviewUpdateInput } from "@ryot-io/media-plugin/shared/media-review-operations";
+import { movieRecipes } from "@ryot-io/media-plugin/shared/movie-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import {

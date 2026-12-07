@@ -1,7 +1,7 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { isEntitled } from "@ryot-app/contract/schema/entitlement";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { isEntitled } from "@ryot-io/contract/schema/entitlement";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Effect, Stream } from "effect";
 import { useEffect, useMemo } from "react";

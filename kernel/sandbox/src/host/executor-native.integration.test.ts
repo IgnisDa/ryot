@@ -1,17 +1,17 @@
 import { expect } from "bun:test";
 
 import { BunCrypto, BunServices } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	anyOf,
 	arrayContaining,
 	objectContaining,
 	stringContaining,
-} from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path, Schema } from "effect";
 
@@ -49,13 +49,13 @@ type NativeServiceControlValue = {
 };
 
 class NativeServiceTempRoot extends Context.Service<NativeServiceTempRoot, string>()(
-	"@ryot-app/sandbox/host/executor-native.integration.test/NativeServiceTempRoot",
+	"@ryot-io/sandbox/host/executor-native.integration.test/NativeServiceTempRoot",
 ) {}
 
 class NativeServiceControl extends Context.Service<
 	NativeServiceControl,
 	NativeServiceControlValue
->()("@ryot-app/sandbox/host/executor-native.integration.test/NativeServiceControl") {}
+>()("@ryot-io/sandbox/host/executor-native.integration.test/NativeServiceControl") {}
 
 const withRecoveryCleanup = <A, E, R>(
 	_executionIds: ReadonlyArray<string>,
@@ -118,8 +118,8 @@ const nativeServiceLayer = Layer.unwrap(
 ).pipe(Layer.provideMerge(BunServices.layer));
 
 const hostDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Native service host call",
@@ -133,9 +133,9 @@ export default defineOperation({
 `;
 
 const artifactDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default defineOperation({
   name: "Native service artifact read",
@@ -150,8 +150,8 @@ export default defineOperation({
 `;
 
 const repeatedHostCallsDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Native service repeated host calls",
@@ -171,8 +171,8 @@ export default defineOperation({
 `;
 
 const blockedDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Native service cancelled run",
@@ -188,8 +188,8 @@ export default defineOperation({
 `;
 
 const neighbourDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Native service neighbour",
@@ -201,8 +201,8 @@ export default defineOperation({
 `;
 
 const capsDefinitionSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Native service payload caps",
@@ -227,9 +227,9 @@ const encodeContext = Schema.encodeEffect(
 const encodedBytes = (value: string) => new TextEncoder().encode(value).byteLength;
 
 const grantedInlineDefinitionSource = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readArtifact, readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readArtifact, readNamedArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Native service granted inline",
@@ -250,7 +250,7 @@ export default defineOperation({
 `;
 
 const ambientAuthorityModule = (manifestJson: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 const reachable = [];
 for (const name of ["Deno", "Bun", "process", "require", "fetch", "Request", "Response", "Blob", "File", "MessageChannel", "MessagePort", "BroadcastChannel", "SharedArrayBuffer", "Atomics", "WebAssembly", "Worker", "SharedWorker", "importScripts"]) {
   if (name in globalThis) reachable.push("global:" + name);
@@ -280,9 +280,9 @@ export default {
 `;
 
 const activityScratchSource = `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default defineOperation({
   name: "Native service activity scratch",
@@ -817,7 +817,7 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 								javascript,
 								manifest: {
 									...compiled.manifest,
-									runtimeImports: ["@ryot-app/plugin-backend-sdk/youtubei"],
+									runtimeImports: ["@ryot-io/plugin-backend-sdk/youtubei"],
 								},
 							},
 							fullExecutionId,

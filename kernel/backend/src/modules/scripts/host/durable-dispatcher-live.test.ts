@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
+import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -11,15 +11,15 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import type { SandboxInlineProgress } from "@ryot-app/sandbox/host/inline-progress";
-import { makeSandboxShortWait } from "@ryot-app/sandbox/host/short-wait";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import type { SandboxInlineProgress } from "@ryot-io/sandbox/host/inline-progress";
+import { makeSandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import type { Scope } from "effect";
 import {
@@ -204,7 +204,7 @@ class RecordedHostCalls extends Context.Service<
 		readonly activities: Effect.Effect<ReadonlyArray<string>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/RecordedHostCalls",
+	"@ryot-io/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/RecordedHostCalls",
 ) {}
 
 const hostCallLayer = (authority?: SandboxExecutionAuthority["Service"]) =>
@@ -334,7 +334,7 @@ class RecordedImportHostInputs extends Context.Service<
 	RecordedImportHostInputs,
 	{ readonly inputs: Effect.Effect<ReadonlyArray<unknown>> }
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/RecordedImportHostInputs",
+	"@ryot-io/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/RecordedImportHostInputs",
 ) {}
 
 const importHostDispatchLayer = Layer.unwrap(
@@ -470,7 +470,7 @@ class HttpDispatchHarness extends Context.Service<
 		readonly clockDurations: Effect.Effect<ReadonlyArray<number>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/HttpDispatchHarness",
+	"@ryot-io/kernel-backend/modules/scripts/host/durable-dispatcher-live.test/HttpDispatchHarness",
 ) {}
 
 const httpExecutionId = "sandbox-http-parent";

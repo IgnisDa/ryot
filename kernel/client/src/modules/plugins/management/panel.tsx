@@ -1,15 +1,15 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	DestructiveConfirmation,
 	entitlementActionLabel,
 	Eyebrow,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useRef, useState } from "react";
 

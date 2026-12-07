@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import { BackupConflict } from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId } from "@ryot-app/contract/schema/brands";
-import type { BackupRunItem } from "@ryot-app/ryotql-recipes/backups";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId } from "@ryot-io/contract/schema/brands";
+import type { BackupRunItem } from "@ryot-io/ryotql-recipes/backups";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

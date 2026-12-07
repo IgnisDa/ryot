@@ -1,5 +1,5 @@
-import type { PluginLocaleCatalogs } from "@ryot-app/contract/modules/plugins/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -36,7 +36,7 @@ const PluginMessageCatalogSourceLive = Layer.effect(
 );
 
 export class PluginMessageCatalogs extends Context.Service<PluginMessageCatalogs>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/messages/PluginMessageCatalogs",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/messages/PluginMessageCatalogs",
 	{
 		make: Effect.gen(function* () {
 			const source = yield* MessageCatalogSource;

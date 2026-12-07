@@ -1,32 +1,32 @@
-import { BadRequest, DbError, NotFound, ValidationFailed } from "@ryot-app/contract/errors";
-import { ChangeSet, type CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-import { PolicyRejected, PolicyUnavailable } from "@ryot-app/contract/modules/changes/policies";
+import { BadRequest, DbError, NotFound, ValidationFailed } from "@ryot-io/contract/errors";
+import { ChangeSet, type CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { PolicyRejected, PolicyUnavailable } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EntityBadRequest,
 	EntityNotFound,
 	EntityStale,
-} from "@ryot-app/contract/modules/entities/schemas";
-import { EntityUserDataBadRequest } from "@ryot-app/contract/modules/entity-user-data/schemas";
+} from "@ryot-io/contract/modules/entities/schemas";
+import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import {
 	CreateEventsResponse,
 	EventBadRequest,
 	EventCreateItemError,
 	type EventCreateItemOutcome,
 	EventStale,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/events/schemas";
 import {
 	NotificationAdmissionConflictError,
 	NotificationAdmissionUnavailableError,
-} from "@ryot-app/contract/modules/notifications/schemas";
+} from "@ryot-io/contract/modules/notifications/schemas";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -36,9 +36,9 @@ import {
 	type SandboxProviderId,
 	SignalSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/schema/brands";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Context, DateTime, Effect, Function, Layer, Ref, Result, Schema } from "effect";
 import { zip } from "effect/Array";
 
@@ -620,7 +620,7 @@ const keyedIdentity = (
 };
 
 export class ChangeSets extends Context.Service<ChangeSets>()(
-	"@ryot-app/kernel-backend/modules/changes/service/ChangeSets",
+	"@ryot-io/kernel-backend/modules/changes/service/ChangeSets",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

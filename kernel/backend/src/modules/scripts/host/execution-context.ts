@@ -1,9 +1,9 @@
 import type {
 	AutomationPopulationContext,
 	ExecutionLane,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
-import type { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
+import type { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
 import { Clock, DateTime, Effect } from "effect";
 
 import { principalLifecycleCommand } from "#modules/automations/lifecycle/command";

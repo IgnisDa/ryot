@@ -1,7 +1,7 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { fitnessMeasurementReadingsRecipe } from "@ryot-app/fitness-plugin/analytics-recipes";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { fitnessMeasurementReadingsRecipe } from "@ryot-io/fitness-plugin/analytics-recipes";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

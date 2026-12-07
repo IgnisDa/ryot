@@ -3,11 +3,11 @@ import {
 	reportingExecution,
 	type ReportingSelection,
 	type ResolvedReportingSelection,
-} from "@ryot-app/contract/modules/analytics/reporting";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/analytics/reporting";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Recipe } from "@ryot-io/ryotql";
 import * as Effect from "effect/Effect";
 
 import { consistencySelection } from "../analytics/reporting";

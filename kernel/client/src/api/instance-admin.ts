@@ -1,7 +1,7 @@
-import type { ContractRequest, ContractSuccess } from "@ryot-app/contract/client";
-import type { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/ryotql";
+import type { ContractRequest, ContractSuccess } from "@ryot-io/contract/client";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Recipe } from "@ryot-io/ryotql";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { AdminApi } from "#/api/admin";
@@ -13,7 +13,7 @@ export class InstanceAdminQueryError extends Schema.TaggedError<
 >()("InstanceAdminQueryError", { cause: Schema.Unknown }) {}
 
 export class InstanceAdminApi extends Context.Service<InstanceAdminApi>()(
-	"@ryot-app/kernel-client/api/instance-admin/InstanceAdminApi",
+	"@ryot-io/kernel-client/api/instance-admin/InstanceAdminApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AdminApi;

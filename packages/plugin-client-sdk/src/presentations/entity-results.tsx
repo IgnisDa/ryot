@@ -1,11 +1,11 @@
-import type { EntityPresentationPayload } from "@ryot-app/contract/modules/entities/presentation";
-import type { EntitySyncState } from "@ryot-app/contract/modules/entities/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
+import type { EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	Eyebrow,
@@ -13,7 +13,7 @@ import {
 	resultsLayoutClasses,
 	SelectableItem,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import {
 	EntityArtWell,
 	entityArtworkClassName,
@@ -21,9 +21,9 @@ import {
 	isTitleProvisional,
 	SettleHighlight,
 	SyncPip,
-} from "@ryot-app/plugin-ui-sdk/sync";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/plugin-ui-sdk/sync";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

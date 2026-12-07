@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	add,
 	and,
@@ -18,8 +18,8 @@ import {
 	type Recipe,
 	sum,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+} from "@ryot-io/plugin-kit/ryotql";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { visualNovelRecipes } from "./visual-novel-recipes";
 

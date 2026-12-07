@@ -1,4 +1,4 @@
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export const compareNullableText = (left: null | string, right: null | string) => {
 	if (left === right) {

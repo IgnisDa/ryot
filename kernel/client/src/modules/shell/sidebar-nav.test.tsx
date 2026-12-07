@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalogEntry } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalogEntry } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import axe from "axe-core";

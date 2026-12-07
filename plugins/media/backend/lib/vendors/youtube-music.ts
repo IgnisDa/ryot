@@ -1,12 +1,12 @@
-import { withApprovedDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
-import type { ProviderSearchResultItem } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import type { Innertube, YoutubeiHost, YTMusic } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { withApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
+import type { ProviderSearchResultItem } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import type { Innertube, YoutubeiHost, YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
 import {
 	createYoutubeHistoryClient as createSdkYoutubeHistoryClient,
 	createYoutubeMusicClient as createSdkYoutubeMusicClient,
-} from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../failures";
 

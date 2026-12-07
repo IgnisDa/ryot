@@ -1,19 +1,19 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	PluginProviderOperation,
 	providerOperationScriptSlug,
-} from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
 	type PluginPackageId,
 	pluginPackageSegments,
 	type SandboxProviderId,
 	type SandboxScriptId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { readPluginArchive } from "@ryot-app/plugin-archive";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { readPluginArchive } from "@ryot-io/plugin-archive";
 import type {
 	providerAssetsResultSchema,
 	ProviderDetailsResult,
@@ -22,8 +22,8 @@ import type {
 	ProviderSearchOptionsResult,
 	ProviderSearchResult,
 	ProviderTranslateResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Record } from "effect";
 
 import { requirePresent } from "~/support/assertions";
@@ -512,8 +512,8 @@ export function providerSandboxSource(input: {
 			: `translationInputs: ${sourceLiteral(input.translationInputs)},`,
 	].join("\n  ");
 	const source = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineProvider, providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineProvider, providerOperationContracts } from "@ryot-io/plugin-backend-sdk/provider";
 
 ${operations.map(({ declarations }) => declarations).join("\n")}
 

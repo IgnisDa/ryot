@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { SubmissionExpired } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SubmissionExpired } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";

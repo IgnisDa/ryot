@@ -4,8 +4,8 @@ import {
 	ingestionArtifactsSchema,
 	LifecycleCommand,
 	sortedRunMergeInputFields,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSourceInput } from "./collection-schemas";
 import { MediaImportAdapterBatch, MediaIntegrationAdapterResult } from "./schemas";

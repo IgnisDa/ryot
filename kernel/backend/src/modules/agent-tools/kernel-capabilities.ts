@@ -1,40 +1,40 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	badRequest,
 	notFound,
 	schemaValidationFailed,
 	validationFailed,
-} from "@ryot-app/contract/errors";
-import { PageIdBody } from "@ryot-app/contract/modules/pages/schemas";
-import type { PluginOperationJsonSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import { ExecutionRequest, RequestValues } from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/errors";
+import { PageIdBody } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import { ExecutionRequest, RequestValues } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	CreateSavedViewBody,
 	UpdateSavedViewBody,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { DiscoveryInput, toAgentJsonSchema } from "@ryot-app/contract/schema/agent-tool";
-import { appSchemaJsonSchema } from "@ryot-app/contract/schema/app-schema-json-schema";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { type Capability, kernelCapabilityId } from "@ryot-app/contract/schema/capability";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { DiscoveryInput, toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
+import { appSchemaJsonSchema } from "@ryot-io/contract/schema/app-schema-json-schema";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { type Capability, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	allCollectionsRecipe,
 	collectionArguments,
 	collectionMembersRecipe,
-} from "@ryot-app/ryotql-recipes/collections";
-import { pageRecipe, pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
+} from "@ryot-io/ryotql-recipes/collections";
+import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
 import {
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
-} from "@ryot-app/ryotql-recipes/saved-view-records";
-import { type QueryPaging, queryPaging } from "@ryot-app/ryotql/paging";
+} from "@ryot-io/ryotql-recipes/saved-view-records";
+import { type QueryPaging, queryPaging } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -205,7 +205,7 @@ const define = <S extends Schema.Codec<unknown, unknown>>(definition: {
 });
 
 export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
-	"@ryot-app/kernel-backend/modules/agent-tools/kernel-capabilities/KernelCapabilities",
+	"@ryot-io/kernel-backend/modules/agent-tools/kernel-capabilities/KernelCapabilities",
 	{
 		make: Effect.gen(function* () {
 			const pages = yield* PageAuthoringService;

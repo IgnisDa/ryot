@@ -1,5 +1,5 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
@@ -10,7 +10,7 @@ import { ManagedAssetsRepository } from "./managed-assets-repository";
 import { ObjectStorageService } from "./object-storage";
 
 export class ManagedAssetCollector extends Context.Service<ManagedAssetCollector>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-asset-collector/ManagedAssetCollector",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-asset-collector/ManagedAssetCollector",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,15 +1,15 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type PluginConfigSchema,
 	PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclarationReference,
 	definitionOwnerPluginId,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
 	PluginId,
@@ -17,12 +17,12 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import type { PluginClientImport } from "@ryot-app/plugin-client-contract";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import type { PluginClientImport } from "@ryot-io/plugin-client-contract";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
@@ -181,7 +181,7 @@ const byPackageAndSlug = <Entry extends { readonly packageId: PluginPackageId }>
 	);
 
 export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/runtime-resolver/PluginRuntimeResolver",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/runtime-resolver/PluginRuntimeResolver",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

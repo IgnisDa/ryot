@@ -1,7 +1,7 @@
-import type { WriteAccess } from "@ryot-app/contract/oauth";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import type { WriteAccess } from "@ryot-io/contract/oauth";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	CopyField,
@@ -10,8 +10,8 @@ import {
 	Notice,
 	SegmentedControl,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { type RefObject, type SubmitEvent, useId, useRef, useState } from "react";
 

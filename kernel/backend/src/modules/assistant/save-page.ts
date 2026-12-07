@@ -1,10 +1,10 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import {
 	AssistantError,
 	SaveAssistantPageBody,
 	SaveAssistantPageResult,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
@@ -127,7 +127,7 @@ export const makeAssistantSavePage = Effect.fn(function* ({
 });
 
 export class AssistantSavePage extends Context.Service<AssistantSavePage>()(
-	"@ryot-app/kernel-backend/modules/assistant/save-page/AssistantSavePage",
+	"@ryot-io/kernel-backend/modules/assistant/save-page/AssistantSavePage",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

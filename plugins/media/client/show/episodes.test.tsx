@@ -1,12 +1,12 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { type RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createTestPluginStorage } from "@ryot-app/plugin-client-sdk/testing";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import { type RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createTestPluginStorage } from "@ryot-io/plugin-client-sdk/testing";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";

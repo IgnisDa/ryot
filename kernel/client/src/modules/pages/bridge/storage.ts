@@ -1,11 +1,11 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	PLUGIN_STORAGE_VALUE_MAX_BYTES,
 	type PluginStorageOutcome,
 	type PluginStorageRequest,
-} from "@ryot-app/plugin-client-contract";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ApiScope } from "#/api/scope";
@@ -16,7 +16,7 @@ import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 const encodeValue = Schema.encodeEffect(Schema.fromJsonString(JsonValue));
 
 export class PluginStorage extends Context.Service<PluginStorage>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/storage/PluginStorage",
+	"@ryot-io/kernel-client/modules/pages/bridge/storage/PluginStorage",
 	{
 		make: Effect.gen(function* () {
 			const storage = yield* ClientStorage;

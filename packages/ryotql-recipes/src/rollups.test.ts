@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { foldRollupSlots } from "@ryot-app/contract/modules/events/folds";
-import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
+import { foldRollupSlots } from "@ryot-io/contract/modules/events/folds";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
 
 import { rollupSource } from "./rollups";
 

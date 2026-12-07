@@ -1,7 +1,7 @@
 import {
 	consumptionBasisRules,
 	defaultConsumptionBasisRule,
-} from "@ryot-app/media-plugin/shared/consumption";
+} from "@ryot-io/media-plugin/shared/consumption";
 
 import { buildAbortOnRowsSql, quoteSqlString } from "./shared";
 

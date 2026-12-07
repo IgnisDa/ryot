@@ -1,4 +1,4 @@
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import type { UserSandboxRunInput } from "#modules/scripts/authorization/capabilities";

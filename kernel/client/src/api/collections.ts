@@ -1,11 +1,11 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-app/contract/client";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { ContractRequest } from "@ryot-io/contract/client";
 import {
 	CollectionBadRequest,
 	CollectionConflict,
 	CollectionNotFound,
-} from "@ryot-app/contract/modules/collections/schemas";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/modules/collections/schemas";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
@@ -34,7 +34,7 @@ export const classifyCollectionFailure = (
 };
 
 export class CollectionsApi extends Context.Service<CollectionsApi>()(
-	"@ryot-app/kernel-client/api/collections/CollectionsApi",
+	"@ryot-io/kernel-client/api/collections/CollectionsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import { countMuscleSets } from "../../shared/fitness-metrics";
 import { testFitnessText } from "../../tests/client/test-text";

@@ -1,5 +1,5 @@
-import { exerciseDetailsRecipe } from "@ryot-app/fitness-plugin/exercise-details-recipes";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
+import { exerciseDetailsRecipe } from "@ryot-io/fitness-plugin/exercise-details-recipes";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient, getEntity, pollUntil } from "~/fixtures/kernel";

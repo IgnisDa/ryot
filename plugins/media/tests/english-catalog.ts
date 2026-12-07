@@ -1,4 +1,4 @@
-import { compilePluginCatalog } from "@ryot-app/plugin-kit/testing";
+import { compilePluginCatalog } from "@ryot-io/plugin-kit/testing";
 import { Effect } from "effect";
 
 export const englishCatalog = await Effect.runPromise(

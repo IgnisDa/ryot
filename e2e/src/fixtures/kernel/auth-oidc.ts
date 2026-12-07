@@ -1,5 +1,5 @@
-import { acquireInChildScope } from "@ryot-app/testing/resource-scope";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { acquireInChildScope } from "@ryot-io/testing/resource-scope";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 import {

@@ -6,9 +6,9 @@ import {
 	PluginId,
 	PluginPackageId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { testText } from "@ryot-app/kernel-messages/testing";
+} from "@ryot-io/contract/schema/brands";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import {
 	type EntityWatch,
 	type PluginBridgeNavigate,
@@ -16,8 +16,8 @@ import {
 	type PluginLeadingIntent,
 	type PluginLogicalLocation,
 	type PluginRouteLocation,
-} from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Match } from "effect";

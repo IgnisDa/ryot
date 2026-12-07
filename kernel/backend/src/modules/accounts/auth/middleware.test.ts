@@ -7,21 +7,21 @@ import {
 	DemoOperationProtected,
 	UserInitializing,
 	WriteAccessDenied,
-} from "@ryot-app/contract/auth-middleware";
-import { EntitiesGroup } from "@ryot-app/contract/modules/entities/contract";
-import { PluginsGroup } from "@ryot-app/contract/modules/plugins/contract";
-import { RyotQLGroup } from "@ryot-app/contract/modules/ryotql/contract";
+} from "@ryot-io/contract/auth-middleware";
+import { EntitiesGroup } from "@ryot-io/contract/modules/entities/contract";
+import { PluginsGroup } from "@ryot-io/contract/modules/plugins/contract";
+import { RyotQLGroup } from "@ryot-io/contract/modules/ryotql/contract";
 import {
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
 	OAUTH_NATIVE_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
 	type WriteAccess,
-} from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { verifyBearerToken } from "better-auth/oauth2";
 import { Effect, Exit, Redacted } from "effect";

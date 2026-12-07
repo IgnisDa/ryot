@@ -3,12 +3,12 @@ import {
 	ratingScales,
 	threePointRatings,
 	toScale,
-} from "@ryot-app/contract/modules/events/rating-scale";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/events/rating-scale";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useMemo } from "react";
 
 export type MetricUnit =

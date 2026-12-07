@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest, manifestCatalogs } from "@ryot-app/contract/testing";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import {
 	CLIENT_API_VERSION,
 	clientArtifactMetadata,
 	clientDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { ascending, column, document, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-client-contract";
+import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";

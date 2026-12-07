@@ -1,4 +1,4 @@
-import { timezoneUploadInputSchema, uploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
+import { timezoneUploadInputSchema, uploadInputSchema } from "@ryot-io/plugin-kit/import-inputs";
 
 import { catalogMessage } from "../../shared/messages.generated";
 

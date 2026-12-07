@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

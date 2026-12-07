@@ -1,19 +1,19 @@
-import { configFromAppSchema } from "@ryot-app/config";
-import { DbError } from "@ryot-app/contract/errors";
+import { configFromAppSchema } from "@ryot-io/config";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	PLUGIN_CONFIG_MAX_BYTES,
 	pluginConfigEnvironmentKey,
-} from "@ryot-app/contract/modules/plugins/plugin-config";
-import { type PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/modules/plugins/plugin-config";
+import { type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	parseAppSchemaProperties,
 	parseAppSchemaPropertiesSafe,
-} from "@ryot-app/contract/schema/property-values";
-import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/property-values";
+import { exceedsJsonBytes } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { generateId } from "better-auth";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
@@ -294,7 +294,7 @@ export const validateRestoredProperties = Effect.fn(function* (
 });
 
 export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions>()(
-	"@ryot-app/kernel-backend/modules/plugins/configuration/revisions/PluginConfigRevisions",
+	"@ryot-io/kernel-backend/modules/plugins/configuration/revisions/PluginConfigRevisions",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

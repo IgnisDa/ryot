@@ -1,9 +1,9 @@
-import type { EntitySettleReason, ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
+import type { EntitySettleReason, ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	type EntityRendererProps,
 	usePluginLocation,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
@@ -12,10 +12,10 @@ import {
 	type Text,
 	useEntitySettle,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { tabId, type TabOption, Tabs } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { tabId, type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";

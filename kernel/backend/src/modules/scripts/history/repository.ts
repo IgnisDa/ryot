@@ -1,11 +1,11 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type AutomationRunSkipReason,
 	ScriptRun,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, asc, eq, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 
@@ -77,7 +77,7 @@ const immutableFields = (
 });
 
 export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
-	"@ryot-app/kernel-backend/modules/scripts/history/repository/ScriptRunRepository",
+	"@ryot-io/kernel-backend/modules/scripts/history/repository/ScriptRunRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

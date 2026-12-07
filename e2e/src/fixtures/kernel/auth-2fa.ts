@@ -1,4 +1,4 @@
-import { hmacDigest } from "@ryot-app/ts-utils/crypto";
+import { hmacDigest } from "@ryot-io/ts-utils/crypto";
 import { Effect, Schema } from "effect";
 import { base32 } from "rfc4648";
 

@@ -2,10 +2,10 @@ import {
 	collectManagedAssetLocators,
 	createRyotQuery,
 	useDisplayText,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
-import { formatDuration } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import { formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";

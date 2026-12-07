@@ -3,10 +3,10 @@ import { expect } from "bun:test";
 import {
 	AssistantError,
 	type AssistantToolCall,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { AssistantToolCallId, UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { AssistantToolCallId, UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

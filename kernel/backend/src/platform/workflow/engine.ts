@@ -1,6 +1,6 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { DbError } from "@ryot-io/contract/errors";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {
 	Context,
 	DateTime,

@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { badRequest } from "@ryot-app/contract/errors";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { badRequest } from "@ryot-io/contract/errors";
 import {
 	ASSISTANT_DEFAULT_MODEL_LIMITS,
 	AssistantError,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";

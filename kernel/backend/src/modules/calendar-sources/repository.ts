@@ -1,4 +1,4 @@
-import type { CalendarSourceSlug, PluginId, UserId } from "@ryot-app/contract/schema/brands";
+import type { CalendarSourceSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -13,7 +13,7 @@ type CalendarSourceIdentity = {
 };
 
 export class CalendarSourcesRepository extends Context.Service<CalendarSourcesRepository>()(
-	"@ryot-app/kernel-backend/modules/calendar-sources/repository/CalendarSourcesRepository",
+	"@ryot-io/kernel-backend/modules/calendar-sources/repository/CalendarSourcesRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,13 +1,13 @@
 import { afterEach, expect } from "bun:test";
 
-import { testText } from "@ryot-app/kernel-messages/testing";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import {
 	disposePluginBridges,
 	mountPluginPage,
 	routeLocation,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";

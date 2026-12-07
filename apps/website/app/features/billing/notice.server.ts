@@ -1,5 +1,5 @@
-import type { PurchaseCompleteEmailProps } from "@ryot-app/email-templates/emails/purchase-complete";
-import { createSha256Hasher } from "@ryot-app/ts-utils/crypto";
+import type { PurchaseCompleteEmailProps } from "@ryot-io/email-templates/emails/purchase-complete";
+import { createSha256Hasher } from "@ryot-io/ts-utils/crypto";
 import { Effect, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 

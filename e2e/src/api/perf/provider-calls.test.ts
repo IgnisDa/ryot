@@ -1,4 +1,4 @@
-import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

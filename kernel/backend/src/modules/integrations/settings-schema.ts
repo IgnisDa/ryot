@@ -1,6 +1,6 @@
-import { dataJsonIntegrationSettingsSchema } from "@ryot-app/contract/modules/imports/data-json";
-import { INTEGRATION_LIMITS } from "@ryot-app/contract/modules/integrations/schemas";
-import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
+import { dataJsonIntegrationSettingsSchema } from "@ryot-io/contract/modules/imports/data-json";
+import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
+import { exceedsJsonBytes } from "@ryot-io/ts-utils/json";
 
 export const resolveIntegrationSettingsSchema = <Lot, Schema>(
 	integration: { readonly lot: Lot; readonly provider: string; readonly packageKey: null | string },

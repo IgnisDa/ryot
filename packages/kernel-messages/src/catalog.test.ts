@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { catalogRegistry } from "@ryot-app/i18n/catalog";
-import { format } from "@ryot-app/i18n/format";
-import { KERNEL_NAMESPACE, unavailableMessage } from "@ryot-app/i18n/message";
+import { catalogRegistry } from "@ryot-io/i18n/catalog";
+import { format } from "@ryot-io/i18n/format";
+import { KERNEL_NAMESPACE, unavailableMessage } from "@ryot-io/i18n/message";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

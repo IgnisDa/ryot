@@ -1,7 +1,7 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { FOLD_LIMITS } from "@ryot-app/plugin-backend-sdk/folds";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { FOLD_LIMITS } from "@ryot-io/plugin-backend-sdk/folds";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";

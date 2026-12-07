@@ -1,4 +1,4 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -9,7 +9,7 @@ import * as schema from "#schema/tables/auth";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 
 export class SessionCreationGate extends Context.Service<SessionCreationGate>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/session-gate/SessionCreationGate",
+	"@ryot-io/kernel-backend/modules/accounts/auth/session-gate/SessionCreationGate",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

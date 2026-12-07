@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { NamedQuery, Predicate } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowItem } from "@ryot-app/contract/modules/ryotql/language";
+import type { NamedQuery, Predicate } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowItem } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	and,
 	ascending,
@@ -23,10 +23,10 @@ import {
 	rows,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { cursorPageContents } from "@ryot-app/ryotql/fixture.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { cursorPageContents } from "@ryot-io/ryotql/fixture.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

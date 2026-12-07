@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { FoldInput, FoldOutput } from "@ryot-app/plugin-backend-sdk/folds";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EventId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import { FoldInput, FoldOutput } from "@ryot-io/plugin-backend-sdk/folds";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { EventId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import type { ExerciseKind } from "../shared/exercise-kinds";

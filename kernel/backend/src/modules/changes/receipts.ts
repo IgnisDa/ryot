@@ -1,14 +1,14 @@
-import type { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
+import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
 import type {
 	ClearEntityUserDataResponse,
 	MergeEntityUserDataResponse,
-} from "@ryot-app/contract/modules/entity-user-data/schemas";
+} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import {
 	CreateEventsResponse,
 	type EventCreateItemOutcome,
-} from "@ryot-app/contract/modules/events/schemas";
-import { EntityId, RelationshipId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/events/schemas";
+import { EntityId, RelationshipId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import type { LifecyclePlan } from "#modules/automations/lifecycle/planning";

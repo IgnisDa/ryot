@@ -2,7 +2,7 @@ import {
 	createTypeScriptProject,
 	type TypeScriptProjectConfiguration,
 	typeScriptProjectErrors,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { Effect } from "effect";
 
 import { clientPluginCompilerDiagnostic } from "./diagnostics";

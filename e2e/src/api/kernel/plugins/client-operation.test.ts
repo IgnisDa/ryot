@@ -1,4 +1,4 @@
-import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
+import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { badRequest, internalError } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { badRequest, internalError } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber } from "effect";
 import { SecureRandom } from "effect/crypto";

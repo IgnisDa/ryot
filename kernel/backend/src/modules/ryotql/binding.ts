@@ -1,16 +1,16 @@
 import {
 	type PluginIdentityReference,
 	pluginPackageKey,
-} from "@ryot-app/contract/modules/plugins/references";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
+} from "@ryot-io/contract/modules/plugins/references";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import {
 	mapPluginIdentityReferences,
 	type RowSelection,
 	type RyotQLDocument,
 	type RyotQLDocumentWithSelections,
-} from "@ryot-app/contract/modules/ryotql/language";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/ryotql/language";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
 import type { UserPlugin } from "#modules/definitions/catalog";

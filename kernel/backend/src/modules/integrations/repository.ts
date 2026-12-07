@@ -1,17 +1,17 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	IntegrationExtraSettings,
 	IntegrationProvider,
 	IntegrationProviderSettings,
 	IntegrationSnapshot,
-} from "@ryot-app/contract/modules/integrations/schemas";
-import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
+} from "@ryot-io/contract/modules/integrations/schemas";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
 import {
 	type ImportRunId,
 	IntegrationId,
 	IntegrationWebhookToken,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -101,7 +101,7 @@ const ownedIntegrationWhere = (input: { userId: UserId; integrationId: Integrati
 	and(eq(schema.integration.id, input.integrationId), eq(schema.integration.userId, input.userId));
 
 export class IntegrationsRepository extends Context.Service<IntegrationsRepository>()(
-	"@ryot-app/kernel-backend/modules/integrations/repository/IntegrationsRepository",
+	"@ryot-io/kernel-backend/modules/integrations/repository/IntegrationsRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

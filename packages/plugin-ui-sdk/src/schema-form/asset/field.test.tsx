@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { testText } from "@ryot-app/kernel-messages/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

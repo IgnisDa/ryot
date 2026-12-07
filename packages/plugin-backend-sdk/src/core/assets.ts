@@ -1,5 +1,5 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { hostResultSchema } from "../wire";
 import { MANAGED_ASSET_VERIFY_SANDBOX_LIMITS } from "./limits";

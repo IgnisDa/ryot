@@ -1,4 +1,4 @@
-import { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	and,
 	ascending,
@@ -15,8 +15,8 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Effect, Result } from "effect";
 
 import {

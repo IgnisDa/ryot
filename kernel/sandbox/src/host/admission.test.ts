@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Option, Result, Scope } from "effect";
 import { TestClock } from "effect/testing";

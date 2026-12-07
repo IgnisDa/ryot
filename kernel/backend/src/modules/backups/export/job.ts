@@ -1,6 +1,6 @@
-import { InternalError } from "@ryot-app/contract/errors";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { InternalError } from "@ryot-io/contract/errors";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, FileSystem, Layer, Result, Schema, Stream } from "effect";
 
@@ -69,7 +69,7 @@ type ExportBackupOperationsValue = {
 export class ExportBackupOperations extends Context.Service<
 	ExportBackupOperations,
 	ExportBackupOperationsValue
->()("@ryot-app/kernel-backend/modules/backups/export/job/ExportBackupOperations") {}
+>()("@ryot-io/kernel-backend/modules/backups/export/job/ExportBackupOperations") {}
 
 export const ExportBackupOperationsLive = Layer.effect(
 	ExportBackupOperations,

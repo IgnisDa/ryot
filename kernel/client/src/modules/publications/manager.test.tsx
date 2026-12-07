@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

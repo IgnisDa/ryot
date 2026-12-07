@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { DbError } from "@ryot-io/contract/errors";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
 
 import { postMigrationStatements } from "#platform/db/post-migration";

@@ -1,5 +1,5 @@
-import type { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
-import { usePluginSearch } from "@ryot-app/plugin-client-sdk/plugin";
+import type { usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePluginSearch } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
 	createRyotQuery,
@@ -9,9 +9,9 @@ import {
 	useRyot,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { Button, Modal, RadioGroup, StatusMessage, useValueChange } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { Button, Modal, RadioGroup, StatusMessage, useValueChange } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";

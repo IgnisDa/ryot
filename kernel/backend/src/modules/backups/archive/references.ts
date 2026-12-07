@@ -1,26 +1,26 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	type DefinitionOwner,
 	definitionOwner,
 	type PluginIdentityReference,
 	pluginPackageKey,
 	type PluginPackageReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	mapPluginIdentityReferences,
 	pluginIdentityReferences,
 	type RyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { decodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	EntityBrowserSavedViewSettings,
 	mapEntityBrowserAddActionSchema,
 	ResultsTableSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isEntityBrowserRenderer } from "@ryot-app/definitions/saved-views";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isEntityBrowserRenderer } from "@ryot-io/definitions/saved-views";
 import {
 	type DisplayText,
 	isNestedMessage,
@@ -28,9 +28,9 @@ import {
 	type Message,
 	type MessageParam,
 	unavailableMessage,
-} from "@ryot-app/i18n/message";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/i18n/message";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import {

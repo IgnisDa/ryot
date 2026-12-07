@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-backend-compiler",
+	"name": "@ryot-io/plugin-backend-compiler",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -75,23 +75,23 @@
 		"test": "ryot-test --timeout=20000",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",
-		"build": "bun build src/compiler-worker.ts --outdir dist --entry-naming plugin-backend-compiler-worker.js --target bun --sourcemap --external @ryot-app/vite-compiler"
+		"build": "bun build src/compiler-worker.ts --outdir dist --entry-naming plugin-backend-compiler-worker.js --target bun --sourcemap --external @ryot-io/vite-compiler"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",
-		"@ryot-app/compiler-worker": "workspace:*",
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/plugin-backend-sdk": "workspace:*",
-		"@ryot-app/plugin-kit": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
-		"@ryot-app/typescript-compiler": "workspace:*",
-		"@ryot-app/vite-compiler": "workspace:*",
+		"@ryot-io/compiler-worker": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/typescript-compiler": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
 		"effect": "4.1.2",
 		"typescript": "7.0.2"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

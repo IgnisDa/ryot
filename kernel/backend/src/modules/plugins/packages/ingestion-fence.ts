@@ -76,7 +76,7 @@ export const lockPluginIngestionForUser = (session: DatabaseSession["Service"], 
 		.pipe(Effect.asVoid);
 
 export class PluginIngestionFence extends Context.Service<PluginIngestionFence>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-fence/PluginIngestionFence",
+	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-fence/PluginIngestionFence",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

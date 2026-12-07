@@ -1,14 +1,14 @@
 import type {
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import type { EntityId, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { EntityPickerEntitiesPage } from "@ryot-app/ryotql-recipes/entity-picker";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import type { EntityId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
+import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { EntityPickerEntitiesPage } from "@ryot-io/ryotql-recipes/entity-picker";
 import type { Effect } from "effect";
 import { useEffect, useState } from "react";
 

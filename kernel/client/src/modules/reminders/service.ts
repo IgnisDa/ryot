@@ -1,26 +1,26 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
+import type { ContractRequest } from "@ryot-io/contract/client";
 import type {
 	ReminderCommandResult,
 	ReminderDeliveryConfiguration,
-} from "@ryot-app/contract/modules/reminders/schemas";
-import type { NotificationSubscriptionId } from "@ryot-app/contract/schema/brands";
-import { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/reminders/schemas";
+import type { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
+import { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	reminderDeliveriesRecipe,
 	type ReminderDeliveriesResult,
-} from "@ryot-app/ryotql-recipes/notification-delivery";
+} from "@ryot-io/ryotql-recipes/notification-delivery";
 import {
 	reminderReadinessRecipe,
 	type ReminderReadinessResult,
 	remindersRecipe,
 	type RemindersResult,
-} from "@ryot-app/ryotql-recipes/reminders";
+} from "@ryot-io/ryotql-recipes/reminders";
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";

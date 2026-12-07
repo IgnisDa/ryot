@@ -1,14 +1,14 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type ManagedAssetLocator,
 	UploadBadRequest,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 import {
 	isUploadContentType,
 	uploadContentTypeExtensions,
-} from "@ryot-app/contract/modules/assets/upload-policy";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/modules/assets/upload-policy";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { CryptoHasher } from "bun";
 import { Clock, Context, DateTime, Effect, Layer, Stream } from "effect";
 
@@ -75,7 +75,7 @@ const storedMetadataMatches = (
 			metadata.contentType.split(";", 1)[0]?.trim().toLowerCase());
 
 export class ManagedAssetsService extends Context.Service<ManagedAssetsService>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-assets/ManagedAssetsService",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-assets/ManagedAssetsService",
 	{
 		make: Effect.gen(function* () {
 			const s3Service = yield* S3Service;

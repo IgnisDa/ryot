@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";

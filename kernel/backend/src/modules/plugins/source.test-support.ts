@@ -1,20 +1,17 @@
-import type {
-	PluginClientEntry,
-	PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
+import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
 import {
 	compiledPluginModules,
 	derivePluginSandboxScripts,
-} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
+} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { CATALOG_MESSAGES_MODULE } from "@ryot-app/plugin-kit/messages-module";
-import { compilePluginCatalog } from "@ryot-app/plugin-kit/testing";
+} from "@ryot-io/plugin-client-contract";
+import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
+import { compilePluginCatalog } from "@ryot-io/plugin-kit/testing";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 
 import type { PluginSource } from "./packages/types";

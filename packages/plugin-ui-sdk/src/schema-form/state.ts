@@ -1,4 +1,4 @@
-import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppArrayPropertyValidation,
 	type AppChoice,
@@ -9,19 +9,19 @@ import {
 	isAppSchemaPathEffectivelyRequired,
 	isAppSchemaPathHidden,
 	type PropertyValidationIssue,
-} from "@ryot-app/contract/schema/property-schema";
-import { hasPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
+} from "@ryot-io/contract/schema/property-schema";
+import { hasPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import {
 	decodeAppSchemaPropertyValues,
 	parseAppSchemaPropertiesSafe,
-} from "@ryot-app/contract/schema/property-values";
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/property-values";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result } from "effect";
 
 export type SchemaFormMode = "edit" | "create";

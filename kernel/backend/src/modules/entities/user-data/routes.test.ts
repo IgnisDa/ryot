@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import { AuthMiddleware, DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { PolicyRejected, PolicyUnavailable } from "@ryot-app/contract/modules/changes/policies";
-import { EntityUserDataBadRequest } from "@ryot-app/contract/modules/entity-user-data/schemas";
-import { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
-import type { AccessClass } from "@ryot-app/contract/oauth";
-import { EntityId, EventId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { PolicyRejected, PolicyUnavailable } from "@ryot-io/contract/modules/changes/policies";
+import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
+import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
+import type { AccessClass } from "@ryot-io/contract/oauth";
+import { EntityId, EventId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
@@ -37,7 +37,7 @@ class RouteCaller extends Context.Service<
 		readonly recordedCommands: Effect.Effect<ReadonlyArray<RecordedCommand>>;
 		readonly sendAs: (userId: UserId, accessClass: AccessClass) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/entities/user-data/routes.test/RouteCaller") {}
+>()("@ryot-io/kernel-backend/modules/entities/user-data/routes.test/RouteCaller") {}
 
 const credential = (userId: UserId, accessClass: AccessClass) => ({
 	authorization: {

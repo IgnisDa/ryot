@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 
 import { schemaReviewRows } from "./review-rows";
 

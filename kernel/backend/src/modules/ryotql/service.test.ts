@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { DbError } from "@ryot-app/contract/errors";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import {
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import {
 	aggregate,
 	and,
@@ -66,14 +66,14 @@ import {
 	sum,
 	table,
 	titleCase,
-} from "@ryot-app/ryotql";
-import { allCollectionsRecipe } from "@ryot-app/ryotql-recipes/collections";
-import { navigationRecipe } from "@ryot-app/ryotql-recipes/navigation";
-import { pluginClientCatalogRecipe } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { allCollectionsRecipe } from "@ryot-io/ryotql-recipes/collections";
+import { navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
+import { pluginClientCatalogRecipe } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
@@ -102,7 +102,7 @@ const encodeCursor = (value: unknown) =>
 class RecordedStatements extends Context.Service<
 	RecordedStatements,
 	{ readonly statements: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/ryotql/service.test/RecordedStatements") {}
+>()("@ryot-io/kernel-backend/modules/ryotql/service.test/RecordedStatements") {}
 
 const emptyCatalog = (userId: string): UserCatalog => ({
 	userId,

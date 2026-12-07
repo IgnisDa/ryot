@@ -1,16 +1,16 @@
 import { describe, expect } from "bun:test";
 
-import { CollectionBadRequest } from "@ryot-app/contract/modules/collections/schemas";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
+import { CollectionBadRequest } from "@ryot-io/contract/modules/collections/schemas";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type {
 	ImportEntityRunResult,
 	SearchProviderEntitiesResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	ClientPagePreparationError,
 	type ClientPageTarget,
 	type PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
+} from "@ryot-io/contract/modules/pages/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -20,8 +20,8 @@ import {
 	RelationshipSchemaSlug,
 	SandboxProviderId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 // oxlint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
 	CLIENT_API_VERSION,
@@ -31,13 +31,13 @@ import {
 	type PluginBridgeCatalog,
 	PluginBridgeLocale,
 	PluginBridgeLocation,
-} from "@ryot-app/plugin-client-contract";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf, anything, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf, anything, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

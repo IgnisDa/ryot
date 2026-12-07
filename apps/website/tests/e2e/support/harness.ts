@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { postgresTestSetup } from "@ryot-app/testing/postgres-container";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { waitForHttpProcess } from "@ryot-app/testing/process-readiness";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { Effect } from "effect";

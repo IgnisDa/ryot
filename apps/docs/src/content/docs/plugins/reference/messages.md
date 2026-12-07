@@ -60,7 +60,7 @@ unit.
   `check`, `test` and `build` depend on.
 - The path is reserved: `ryot plugin build` never sends that file to the compilers. They receive the
   compiled English catalog and generate the same builder from it with `catalogMessagesModule` from
-  `@ryot-app/plugin-kit/messages-module`, which decodes the catalog and applies the catalog limits
+  `@ryot-io/plugin-kit/messages-module`, which decodes the catalog and applies the catalog limits
   first.
 - The builder is therefore bounded by the catalog limits and does not count toward the client or
   sandbox source limits, and a plugin cannot put code in that file.
@@ -85,11 +85,11 @@ reference its own catalog.
 
 - A calendar date renders the same day in every time zone.
 - A zoned instant renders in its own zone rather than the reader's.
-- `isCalendarDate` comes from `@ryot-app/plugin-kit/messages`.
+- `isCalendarDate` comes from `@ryot-io/plugin-kit/messages`.
 
 ### Select codes
 
-`SelectCodes<Catalog, Key, Argument>` from `@ryot-app/plugin-client-sdk` is the code union of a
+`SelectCodes<Catalog, Key, Argument>` from `@ryot-io/plugin-client-sdk` is the code union of a
 `select` argument, with `Catalog` from the generated module, so client code that passes codes around
 never repeats them.
 
@@ -133,7 +133,7 @@ rejects with `{ action: "reject", reason: catalogMessage("…") }`.
 - Names and provider-supplied values are string parameters.
 - Operation outputs that the plugin's own client renders also carry `LocalMessage`s.
 
-`@ryot-app/plugin-kit/messages` exports the `Message`, `LocalMessage` and `DisplayText` schemas and
+`@ryot-io/plugin-kit/messages` exports the `Message`, `LocalMessage` and `DisplayText` schemas and
 the `isMessage` predicate. Names the kernel serves, such as an entity schema's `name` selected
 through a recipe, are stamped `Message`s: select them with the `Message` schema and render them,
 rather than keying copy by slug.
@@ -145,7 +145,7 @@ rather than keying copy by slug.
 | Render the plugin's own messages                              | `useMessages(PLUGIN_PACKAGE_ID, catalogMessage)`                                                      |
 | Render a `LocalMessage` the backend returned                  | `useLocalMessage(PLUGIN_PACKAGE_ID)`                                                                  |
 | Pass text the host renders (`DisplayText`)                    | `useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage)`, or user-authored text such as an item's name |
-| Render an operation rejection or a contract error's reason    | `formatError(t, error, fallback?)` from `@ryot-app/plugin-client-sdk/react`                           |
+| Render an operation rejection or a contract error's reason    | `formatError(t, error, fallback?)` from `@ryot-io/plugin-client-sdk/react`                            |
 | Render an entity schema's served name from its owner and slug | `useEntitySchemaName()`                                                                               |
 
 - `useMessages` returns a builder that renders text in the viewer's locale and also accepts the
@@ -168,16 +168,16 @@ re-checks their limits before the kernel serves them.
 
 ## Testing messages
 
-| Test                     | Helper                                                                                                                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compile the catalog      | `compilePluginCatalog(packageRoot)` from `@ryot-app/plugin-kit/testing`                                                                                                       |
-| Backend rendering        | `englishRenderer(catalog)` from `@ryot-app/plugin-backend-sdk/testing`                                                                                                        |
-| Notification automations | `signalAutomationInput({ signalSchemaSlug, properties, ... })` from `@ryot-app/plugin-backend-sdk/testing` builds the input a signal emission hands a notification automation |
-| Client rendering         | `testPluginText` from the client SDK testing module                                                                                                                           |
+| Test                     | Helper                                                                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compile the catalog      | `compilePluginCatalog(packageRoot)` from `@ryot-io/plugin-kit/testing`                                                                                                       |
+| Backend rendering        | `englishRenderer(catalog)` from `@ryot-io/plugin-backend-sdk/testing`                                                                                                        |
+| Notification automations | `signalAutomationInput({ signalSchemaSlug, properties, ... })` from `@ryot-io/plugin-backend-sdk/testing` builds the input a signal emission hands a notification automation |
+| Client rendering         | `testPluginText` from the client SDK testing module                                                                                                                          |
 
 ## Languages
 
-`@ryot-app/plugin-kit/languages` exposes the shared language catalog:
+`@ryot-io/plugin-kit/languages` exposes the shared language catalog:
 
 | Export                     | Purpose                                                     |
 | -------------------------- | ----------------------------------------------------------- |

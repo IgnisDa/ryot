@@ -1,6 +1,6 @@
-import { isJsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { isJsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 const collectSecretPaths = (
 	definition: AppPropertyDefinition<unknown>,

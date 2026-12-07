@@ -1,13 +1,13 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	buildDefinitionSnapshot,
 	type DefinitionSnapshot,
 	definitionSourceFromSnapshot,
-} from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
@@ -31,7 +31,7 @@ const asInvalidBackup = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	effect.pipe(Effect.mapError((error) => archiveError("invalid_entry", unknownToMessage(error))));
 
 export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/backup-restore/PluginBackupRestore",
+	"@ryot-io/kernel-backend/modules/plugins/packages/backup-restore/PluginBackupRestore",
 	{
 		make: Effect.gen(function* () {
 			const plugins = yield* PluginRepository;

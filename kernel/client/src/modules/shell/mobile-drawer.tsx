@@ -1,11 +1,11 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Modal, ModalClose, useValueChange } from "@ryot-app/plugin-ui-sdk";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Modal, ModalClose, useValueChange } from "@ryot-io/plugin-ui-sdk";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect } from "effect";
 import { type RefObject, useState } from "react";
 import { flushSync } from "react-dom";

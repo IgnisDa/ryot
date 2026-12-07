@@ -2,9 +2,9 @@ import {
 	DataEntityRecord,
 	DataEventRecord,
 	DataRelationshipRecord,
-} from "@ryot-app/contract/modules/data-records/records";
-import { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/contract/modules/data-records/records";
+import { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Effect, Schema, SchemaParser } from "effect";
 
 export const maximumDocumentBytes = 32 * 1024 * 1024;

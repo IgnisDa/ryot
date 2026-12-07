@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import type { IngestionCapture, IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import type { IngestionCapture, IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 

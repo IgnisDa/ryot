@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { arrayContaining, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -13,17 +13,17 @@ import {
 } from "./compiler.test-support";
 
 const approvedDependencyImports = [
-	"@ryot-app/plugin-kit/effect",
-	"@ryot-app/plugin-backend-sdk/cheerio",
-	"@ryot-app/plugin-backend-sdk/fflate",
-	"@ryot-app/plugin-backend-sdk/youtubei",
-	"@ryot-app/plugin-backend-sdk/papaparse",
-	"@ryot-app/plugin-backend-sdk/fast-xml-parser",
+	"@ryot-io/plugin-kit/effect",
+	"@ryot-io/plugin-backend-sdk/cheerio",
+	"@ryot-io/plugin-backend-sdk/fflate",
+	"@ryot-io/plugin-backend-sdk/youtubei",
+	"@ryot-io/plugin-backend-sdk/papaparse",
+	"@ryot-io/plugin-backend-sdk/fast-xml-parser",
 ] as const;
 
 const automationSource = `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 
 export default defineAutomation({
   name: "Automation",
@@ -37,8 +37,8 @@ export default defineAutomation({
 `;
 
 const workflowSource = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineWorkflow({
   name: "Workflow",
@@ -71,7 +71,7 @@ layer(SandboxCompiler.layer)((test) => {
 					executableDependencies: [],
 					requiredPluginConfigKeys: [],
 					optionalPluginConfigKeys: [],
-					runtimeImports: ["@ryot-app/plugin-kit/effect", "effect"],
+					runtimeImports: ["@ryot-io/plugin-kit/effect", "effect"],
 				});
 				expect(compiled.javascript).toContain("export {");
 				expect(compiled.javascript).toContain("sourceMappingURL=data:application/json;base64,");
@@ -196,7 +196,7 @@ layer(SandboxCompiler.layer)((test) => {
 					"zod",
 					"npm:zod@4.4.3",
 					"deno:npm:zod@4.4.3",
-					"@ryot-app/plugin-backend-sdk/testing",
+					"@ryot-io/plugin-backend-sdk/testing",
 					"https://example.com/module.ts",
 					"node:fs",
 					"bun:test",
@@ -223,7 +223,7 @@ layer(SandboxCompiler.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const failure = yield* compileFailure(
-					`${validSource}\nconst dependency = "@ryot-app/plugin-backend-sdk/cheerio";\nvoid import(dependency);`,
+					`${validSource}\nconst dependency = "@ryot-io/plugin-backend-sdk/cheerio";\nvoid import(dependency);`,
 				);
 
 				expect(failure.diagnostics).toEqual<unknown>([

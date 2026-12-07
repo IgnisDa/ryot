@@ -1,4 +1,4 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
 	boolean,

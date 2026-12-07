@@ -1,6 +1,6 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { calendarDaysBetween, localDateOf, type TimeZone } from "@ryot-app/plugin-kit/schema";
-import { formatClock, formatDuration } from "@ryot-app/plugin-ui-sdk";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { calendarDaysBetween, localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
+import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import {
 	bestWeightRepThresholds,

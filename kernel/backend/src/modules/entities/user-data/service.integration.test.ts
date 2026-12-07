@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	EntityUserDataBadRequest,
 	EntityUserDataNotFound,
-} from "@ryot-app/contract/modules/entity-user-data/schemas";
+} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import {
 	definitionOwner,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
+} from "@ryot-io/contract/modules/plugins/references";
+import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -21,15 +21,15 @@ import {
 	RelationshipId,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-app/definitions/snapshot";
-import { makeUserSubject } from "@ryot-app/sandbox/host/run-input.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-io/definitions/snapshot";
+import { makeUserSubject } from "@ryot-io/sandbox/host/run-input.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 

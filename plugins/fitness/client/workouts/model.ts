@@ -1,5 +1,5 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { DateTime } from "@ryot-app/plugin-kit/effect";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { DateTime } from "@ryot-io/plugin-kit/effect";
 import {
 	addCalendarDays,
 	calendarPeriod,
@@ -7,14 +7,14 @@ import {
 	type ReportingCalendar,
 	startOfCalendarUnit,
 	type TimeZone,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 import {
 	formatDuration,
 	type MetricDelta,
 	metricDelta,
 	type metricDeltaDisplay,
 	type MetricDeltaTone,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 
 import { elapsedWorkoutSeconds } from "../../shared/fitness-metrics";
 import type {

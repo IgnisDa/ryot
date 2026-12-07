@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { PublicationUnavailable } from "@ryot-app/contract/modules/publications/schemas";
-import { PluginExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PublicationUnavailable } from "@ryot-io/contract/modules/publications/schemas";
+import { PluginExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Duration, Effect, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";

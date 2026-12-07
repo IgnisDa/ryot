@@ -1,6 +1,6 @@
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { DisplayText } from "@ryot-app/i18n/message";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { DisplayText } from "@ryot-io/i18n/message";
 import {
 	ascending,
 	column,
@@ -10,7 +10,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const collection = table("entity", "collection");

@@ -1,5 +1,5 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { encodeUnknownJson } from "@ryot-app/ts-utils/json";
+import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
 import { Effect, FileSystem, Path } from "effect";
 import { ChildProcess } from "effect/process";
 import sharp from "sharp";

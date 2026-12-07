@@ -4,7 +4,7 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";

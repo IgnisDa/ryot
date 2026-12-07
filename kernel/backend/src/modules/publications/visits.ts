@@ -1,15 +1,15 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { PublicationPrincipalValue } from "@ryot-app/contract/modules/publications/contract";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { PublicationPrincipalValue } from "@ryot-io/contract/modules/publications/contract";
 import {
 	PublicationDocumentStale,
 	PublicationUnavailable,
 	type PublicationUnavailableCode,
 	type PublicationVisitorPage,
-} from "@ryot-app/contract/modules/publications/schemas";
-import type { VisitorRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { type PublicationId, UserId } from "@ryot-app/contract/schema/brands";
-import { decodeSavedViewCount } from "@ryot-app/ryotql-recipes/saved-views";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/modules/publications/schemas";
+import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { type PublicationId, UserId } from "@ryot-io/contract/schema/brands";
+import { decodeSavedViewCount } from "@ryot-io/ryotql-recipes/saved-views";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Clock, Context, Duration, Effect, Layer, Result } from "effect";
 
 import { managedAssetLocators } from "#modules/assets/storage/locators";
@@ -42,7 +42,7 @@ const assetKey = (
 	`publication-assets:${principal.sessionKey}:${revision}:${sha256Hex(`${locator.type}:${locator.key}`)}`;
 
 export class PublicationVisitsService extends Context.Service<PublicationVisitsService>()(
-	"@ryot-app/kernel-backend/modules/publications/visits/PublicationVisitsService",
+	"@ryot-io/kernel-backend/modules/publications/visits/PublicationVisitsService",
 	{
 		make: Effect.gen(function* () {
 			const pages = yield* PagesService;

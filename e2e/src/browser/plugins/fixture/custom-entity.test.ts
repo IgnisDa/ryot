@@ -1,8 +1,8 @@
 import { networkInterfaces } from "node:os";
 
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

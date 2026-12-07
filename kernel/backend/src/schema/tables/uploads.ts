@@ -1,4 +1,4 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, snakeCase, text } from "drizzle-orm/pg-core";
 

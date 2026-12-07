@@ -1,5 +1,5 @@
-import type { PluginPageSearchUpdate } from "@ryot-app/plugin-client-contract";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import type { PluginPageSearchUpdate } from "@ryot-io/plugin-client-contract";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import type { UseNavigateResult } from "@tanstack/react-router";
 
 const searchString = (value: string) => (value.startsWith("?") ? value.slice(1) : value);

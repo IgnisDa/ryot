@@ -1,5 +1,5 @@
-import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
+import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
@@ -24,8 +24,8 @@ describe("Interactive folds", () => {
 					requiredPluginConfigKeys: [],
 				},
 				source: `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
 export default defineFold({
   slug: "fold", name: "Failing fold", value: Schema.Null, events: ["entry"], subject: { item: [] },
   load: () => Effect.die("Cannot derive state"),

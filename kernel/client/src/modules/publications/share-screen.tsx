@@ -1,22 +1,22 @@
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { PublicationMode } from "@ryot-app/contract/modules/publications/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PublicationMode } from "@ryot-io/contract/modules/publications/schemas";
 import {
 	encodeEntitySourceReference,
 	type EntitySourceReference,
-} from "@ryot-app/contract/modules/ryotql/entity-source";
-import { type EntityId, PublicationId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import { type EntityId, PublicationId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	SharePublicationOutcome,
 	SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
-import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Dialog, EntitlementNotice, Notice, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
-import type { PublicationSummary } from "@ryot-app/ryotql-recipes/publications";
+} from "@ryot-io/plugin-client-contract";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Dialog, EntitlementNotice, Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type SubmitEvent, useState } from "react";

@@ -3,11 +3,11 @@ import {
 	useDisplayText,
 	useRyotSchedule,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { localDateOf, UTC } from "@ryot-app/plugin-kit/schema";
-import { Badge, Button, MenuButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import { localDateOf, UTC } from "@ryot-io/plugin-kit/schema";
+import { Badge, Button, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { RefObject } from "react";
 

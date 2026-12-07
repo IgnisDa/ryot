@@ -1,17 +1,17 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	resolveSelfOwner,
 	resolveSelfReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	mapRowSourceQueryReferences,
 	type RowSourcePrecision,
 	type RowSourceQuery,
-} from "@ryot-app/contract/modules/ryotql/row-source";
-import type { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
-import { signalScheduleReadSchemaSlugs } from "@ryot-app/ryotql-recipes/signal-schedules";
+} from "@ryot-io/contract/modules/ryotql/row-source";
+import type { SavedViewSubject } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import { signalScheduleReadSchemaSlugs } from "@ryot-io/ryotql-recipes/signal-schedules";
 import { Array as Arr, Result } from "effect";
 
 import { signalScheduleIssue } from "./row-source-validation";

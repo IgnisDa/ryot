@@ -1,5 +1,5 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import type { UserLifecycleOperation } from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { UserLifecycleOperation } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
 import { Effect, Match, Option, Schedule, Schema } from "effect";
 
 import type { AdminApiError } from "#/api/admin";

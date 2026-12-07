@@ -1,10 +1,10 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { dieOnDbError } from "@ryot-app/contract/errors";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
 import {
 	PublicationMiddleware,
 	PublicationPrincipal,
-} from "@ryot-app/contract/modules/publications/contract";
+} from "@ryot-io/contract/modules/publications/contract";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";

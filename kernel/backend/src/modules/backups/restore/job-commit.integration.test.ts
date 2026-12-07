@@ -2,12 +2,12 @@ import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 
 import { BunCrypto, BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { CryptoHasher } from "bun";
 import { eq } from "drizzle-orm";
@@ -54,7 +54,7 @@ class RestoreDatabaseHarness extends Context.Service<
 		readonly configure: (scenario: Scenario) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/backups/restore/job-commit.integration.test/RestoreDatabaseHarness",
+	"@ryot-io/kernel-backend/modules/backups/restore/job-commit.integration.test/RestoreDatabaseHarness",
 ) {}
 
 const profile = {

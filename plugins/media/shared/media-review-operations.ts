@@ -1,9 +1,9 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	requireReviewContent,
 	ReviewContent,
 	SubmissionEnvelope,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { MediaPosition, mediaPositionError } from "./consumption";
 import { MediaEventSnapshot } from "./media-activity-operations";

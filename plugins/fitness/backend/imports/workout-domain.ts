@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { type ExerciseKind, exerciseKinds } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";

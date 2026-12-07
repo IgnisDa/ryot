@@ -2,9 +2,9 @@ import {
 	executeRyotqlRecipe,
 	existingEntity,
 	expectedRelationshipProperties,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -17,8 +17,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { mediaCopyRelationship } from "../../shared/media-copy";
 import { mediaCopiesRecipe } from "../../shared/media-copy-recipes";

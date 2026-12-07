@@ -1,5 +1,5 @@
-import { type BrowserSessionProfile, StoredTokenSet } from "@ryot-app/contract/oauth";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import { type BrowserSessionProfile, StoredTokenSet } from "@ryot-io/contract/oauth";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Schema, Semaphore } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";

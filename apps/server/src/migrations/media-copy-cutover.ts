@@ -1,5 +1,5 @@
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import { PLUGIN_PACKAGE_ID } from "@ryot-io/media-plugin/shared/plugin-identity";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 

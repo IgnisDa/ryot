@@ -1,7 +1,7 @@
 import type {
 	PluginIdentityReference,
 	QueryOwnerReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import type {
 	AggregateMeasure,
 	AggregateOrdering,
@@ -27,7 +27,7 @@ import type {
 	RyotQLDocument,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	AggregateOrderBy,
 	ColumnExpression,
@@ -39,12 +39,12 @@ import type {
 	RowsResult,
 	TableReference as BoundTableReference,
 	WildcardSelection,
-} from "@ryot-app/contract/modules/ryotql/language";
-import { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
-import type { AppSchemaInput } from "@ryot-app/contract/schema/app-schema-inference";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/ryotql/language";
+import { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
+import type { AppSchemaInput } from "@ryot-io/contract/schema/app-schema-inference";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
 type CastExpression = Extract<ScalarExpression, { type: "cast" }>;

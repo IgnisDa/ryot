@@ -1,16 +1,16 @@
 import type {
 	AssistantToolName,
 	AssistantTurnFailure,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	AssistantTranscriptStep,
 	AssistantTranscriptTurn,
-} from "@ryot-app/ryotql-recipes/assistant";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql-recipes/assistant";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 export const ASSISTANT_NAME = Text("Ryo");
 

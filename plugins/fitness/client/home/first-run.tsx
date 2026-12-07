@@ -1,7 +1,7 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { type Text, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { ProgressBar } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { type Text, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { ProgressBar } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import { fitnessRoute } from "../../shared/workout-editor-routes";

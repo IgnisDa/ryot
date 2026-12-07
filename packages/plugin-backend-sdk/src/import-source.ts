@@ -1,13 +1,13 @@
-import { csvRecordEnds } from "@ryot-app/plugin-backend-sdk/csv";
+import { csvRecordEnds } from "@ryot-io/plugin-backend-sdk/csv";
 import {
 	readGzipRange,
 	readZipEntryRange,
 	type ZipEntry,
-} from "@ryot-app/plugin-backend-sdk/fflate";
-import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { IMPORT_RECORD_MAX_BYTES, ImportPipelineError } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { concatBytes, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-backend-sdk/fflate";
+import { readArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { IMPORT_RECORD_MAX_BYTES, ImportPipelineError } from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { concatBytes, utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 
 export type ImportFrame = { readonly end: number; readonly start: number };
 

@@ -1,21 +1,21 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
 	Menu,
 	type MenuItem,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { type SchemaFormValues, useSchemaForm } from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { type SchemaFormValues, useSchemaForm } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";

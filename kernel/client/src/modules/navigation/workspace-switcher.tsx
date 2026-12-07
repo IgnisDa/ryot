@@ -1,17 +1,17 @@
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { KERNEL_SHORTCUTS } from "@ryot-app/plugin-client-contract";
-import { Menu, type MenuItem, ShortcutHint } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
+import { Menu, type MenuItem, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import clsx from "clsx";
 
 import { visibleWorkspaces, type WorkspaceTarget } from "#/modules/navigation/workspace-state";

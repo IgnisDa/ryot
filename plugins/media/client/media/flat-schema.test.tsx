@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { type RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { ManagedAssetProvider } from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { type RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, getByText, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

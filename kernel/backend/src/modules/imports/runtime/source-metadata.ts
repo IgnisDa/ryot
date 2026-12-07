@@ -2,17 +2,17 @@ import {
 	type CreateImportRunBody,
 	importInternalPropertyNames,
 	isImportUploadTokenField,
-} from "@ryot-app/contract/modules/imports/schemas";
-import { evaluateIngestionReadiness } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/imports/schemas";
+import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
 	type AppSchema,
 	getOrderedAppSchemaFieldEntries,
-} from "@ryot-app/contract/schema/property-schema";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
+} from "@ryot-io/contract/schema/property-schema";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
 import { Effect, Schema } from "effect";
 
 import type { UploadSource } from "#modules/plugins/catalog/sources";

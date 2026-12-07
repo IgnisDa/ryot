@@ -1,18 +1,18 @@
 import type {
 	ChangeSet,
 	ChangeSetEntityUpdate,
-} from "@ryot-app/contract/modules/changes/change-set";
+} from "@ryot-io/contract/modules/changes/change-set";
 import type {
 	ChangeSetEntityReference,
 	ChangeSetGlobalEntityReference,
-} from "@ryot-app/contract/modules/changes/references";
+} from "@ryot-io/contract/modules/changes/references";
 import type {
 	EventCreate,
 	EventDelete,
 	EventUpdate,
-} from "@ryot-app/contract/modules/events/mutations";
-import type { EventWritePrecondition } from "@ryot-app/contract/modules/events/schemas";
-import { EntityId, type EventId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/events/mutations";
+import type { EventWritePrecondition } from "@ryot-io/contract/modules/events/schemas";
+import { EntityId, type EventId } from "@ryot-io/contract/schema/brands";
 
 export type SignalChange = NonNullable<ChangeSet["signals"]>[number];
 export type RelationshipUpsert = NonNullable<

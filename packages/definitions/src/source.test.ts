@@ -1,16 +1,16 @@
 import { expect, it } from "bun:test";
 
-import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
+import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { column, document, field, pluginId, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { column, document, field, pluginId, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 
 import { revisionDefinitions } from "./source";
 

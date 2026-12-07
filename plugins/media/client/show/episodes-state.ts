@@ -1,6 +1,6 @@
-import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import type {

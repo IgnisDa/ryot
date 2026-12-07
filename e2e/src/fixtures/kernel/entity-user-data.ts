@@ -1,5 +1,5 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import {
 	aggregate,
 	and,
@@ -10,9 +10,9 @@ import {
 	literal,
 	measure,
 	table,
-} from "@ryot-app/ryotql";
-import { eventHistoryRecipe } from "@ryot-app/ryotql-recipes/events";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql";
+import { eventHistoryRecipe } from "@ryot-io/ryotql-recipes/events";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect } from "effect";
 
 import { requirePresent } from "~/support/assertions";

@@ -2,8 +2,8 @@ import {
 	type ManagedAssetLocator,
 	RyotClientError,
 	type TemporaryUploadToken,
-} from "@ryot-app/plugin-client-sdk";
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
 	createRyotQuery,
@@ -18,10 +18,10 @@ import {
 	useRyotTheme,
 	useStampedMessages,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 

@@ -2,7 +2,7 @@ import {
 	calendarOccurrencesPageRecipe,
 	calendarSourcesRecipe,
 	calendarWindowArguments,
-} from "@ryot-app/ryotql-recipes/calendar";
+} from "@ryot-io/ryotql-recipes/calendar";
 import { Effect, Result } from "effect";
 
 import {

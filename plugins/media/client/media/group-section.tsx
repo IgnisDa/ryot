@@ -1,7 +1,7 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { SelectedQuery } from "@ryot-app/plugin-kit/ryotql";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { SelectedQuery } from "@ryot-io/plugin-kit/ryotql";
 
 import type { mediaGroupQuery, MediaOverviewRows } from "../../shared/media-recipes";
 import { useMediaCopy } from "../messages";

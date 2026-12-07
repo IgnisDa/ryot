@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testKernelText, testText } from "@ryot-app/kernel-messages/testing";
+import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 
 import {
 	canCancelImportRun,

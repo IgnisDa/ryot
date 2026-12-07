@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DbError } from "@ryot-app/contract/errors";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { SavedViewBadRequest } from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId, PluginPackageId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { SavedViewBadRequest } from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId, PluginPackageId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -89,7 +89,7 @@ class ReorderEvents extends Context.Service<
 	ReorderEvents,
 	{ readonly events: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/saved-views/reorder-persistence.integration.test/ReorderEvents",
+	"@ryot-io/kernel-backend/modules/saved-views/reorder-persistence.integration.test/ReorderEvents",
 ) {}
 
 const database = recordingDatabaseLayer().pipe(

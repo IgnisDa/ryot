@@ -1,22 +1,22 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import type {
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	ProviderEntityBadRequest,
 	ProviderEntityNotFound,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	type AppSchema,
 	materializeAppSchemaChoices,
-} from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
+} from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
 import {
 	providerSearchOptionsResultSchema,
 	providerSearchResultSchema,
-} from "@ryot-app/plugin-backend-sdk/provider";
+} from "@ryot-io/plugin-backend-sdk/provider";
 import { generateId } from "better-auth";
 import { Clock, Context, Duration, Effect, Layer, Result, Schema } from "effect";
 
@@ -43,7 +43,7 @@ const decodeCachedSources = (value: null | string) => {
 };
 
 export class ProviderEntitySearchService extends Context.Service<ProviderEntitySearchService>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/search-service/ProviderEntitySearchService",
+	"@ryot-io/kernel-backend/modules/entities/providers/search-service/ProviderEntitySearchService",
 	{
 		make: Effect.gen(function* () {
 			const optionsCache = new Map<

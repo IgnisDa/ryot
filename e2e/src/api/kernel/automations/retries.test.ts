@@ -1,8 +1,8 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { AutomationHookSlug, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { AutomationHookSlug, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Duration, Effect } from "effect";
 
 import {
@@ -56,8 +56,8 @@ const automationScript = (
 });
 
 const claimedRetryableSource = (slug: string) => `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
@@ -85,8 +85,8 @@ export default defineAutomation({
 `;
 
 const alwaysRetryableFailureSource = (slug: string) => `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
@@ -101,8 +101,8 @@ export default defineAutomation({
 `;
 
 const terminalFailureSource = (slug: string) => `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},

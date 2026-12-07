@@ -1,23 +1,23 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	episodicEarlierUnwatchedRecipe,
 	mediaActivityLogContextRecipe,
 	showSeasonChoicesRecipe,
 	showSeasonEpisodeChoicesRecipe,
-} from "@ryot-app/media-plugin/shared/activity-log-recipes";
-import type { MediaPosition } from "@ryot-app/media-plugin/shared/consumption";
+} from "@ryot-io/media-plugin/shared/activity-log-recipes";
+import type { MediaPosition } from "@ryot-io/media-plugin/shared/consumption";
 import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
-} from "@ryot-app/media-plugin/shared/lifecycle-expressions";
+} from "@ryot-io/media-plugin/shared/lifecycle-expressions";
 import {
 	type MediaActivityEntry,
 	type MediaActivityPatch,
 	type MediaActivityWhen,
 	MediaEventSnapshot,
-} from "@ryot-app/media-plugin/shared/media-activity-operations";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/media-plugin/shared/media-activity-operations";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect, Schema } from "effect";
 
 import {

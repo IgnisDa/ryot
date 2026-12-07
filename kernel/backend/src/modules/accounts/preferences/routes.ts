@@ -1,6 +1,6 @@
-import { AuthorizationContext, CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { dieOnDbError } from "@ryot-app/contract/errors";
+import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

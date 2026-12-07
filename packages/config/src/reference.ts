@@ -1,10 +1,10 @@
-import type { PluginMetadata } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
+import type { PluginMetadata } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import {
 	type AppSchema,
 	type AppSchemaFields,
 	isAppPropertyRequired,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 
 import type { ConfigDefinition, ConfigEnvironmentKeyResolver, ConfigNode } from "./index";
 

@@ -2,9 +2,9 @@ import {
 	useFormatters,
 	usePluginIdentity,
 	usePluginUserSettings,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, ChipRadioGroup, DurationField, Field, TagInput } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, ChipRadioGroup, DurationField, Field, TagInput } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useState } from "react";
 
 import {

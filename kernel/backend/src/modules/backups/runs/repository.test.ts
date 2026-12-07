@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { BackupConflict } from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import type { SQLWrapper } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -46,7 +46,7 @@ type UpdatePredicate = { sql: string; params: unknown[] };
 class FakeBackupRunsDatabase extends Context.Service<
 	FakeBackupRunsDatabase,
 	{ readonly updatePredicates: Effect.Effect<ReadonlyArray<UpdatePredicate>> }
->()("@ryot-app/kernel-backend/modules/backups/runs/repository.test/FakeBackupRunsDatabase") {}
+>()("@ryot-io/kernel-backend/modules/backups/runs/repository.test/FakeBackupRunsDatabase") {}
 
 const dialect = new PgDialect();
 

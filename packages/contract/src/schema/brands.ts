@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { HttpUrl } from "./utils";
 
-export { UserId } from "@ryot-app/instance-contract/user";
+export { UserId } from "@ryot-io/instance-contract/user";
 
 export const EventId = Schema.String.pipe(Schema.brand("EventId"));
 

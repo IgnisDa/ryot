@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

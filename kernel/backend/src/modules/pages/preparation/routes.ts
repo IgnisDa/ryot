@@ -1,7 +1,7 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { dieOnDbError } from "@ryot-app/contract/errors";
-import { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
+import { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

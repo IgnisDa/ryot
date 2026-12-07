@@ -5,7 +5,7 @@ import type {
 	NamedQuery,
 	Predicate,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	aggregate,
 	and,
@@ -32,9 +32,9 @@ import {
 	rows,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { validateAuthoredFixture } from "@ryot-app/ryotql/fixture.test-support";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/ryotql";
+import { validateAuthoredFixture } from "@ryot-io/ryotql/fixture.test-support";
+import { assert } from "@ryot-io/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { deferredJoins, planQuery, planScopes } from "./planner";

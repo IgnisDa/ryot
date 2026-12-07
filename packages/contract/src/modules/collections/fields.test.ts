@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
+import { assert } from "@ryot-io/testing/assert";
 import { Result, Schema } from "effect";
 
 import { AppSchema } from "../../schema/property-schema";

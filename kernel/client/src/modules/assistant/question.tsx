@@ -1,9 +1,9 @@
-import type { AssistantConversationId } from "@ryot-app/contract/schema/brands";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Checkbox, Notice, Radio, TextField } from "@ryot-app/plugin-ui-sdk";
-import type { AssistantTranscriptEntry } from "@ryot-app/ryotql-recipes/assistant";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Checkbox, Notice, Radio, TextField } from "@ryot-io/plugin-ui-sdk";
+import type { AssistantTranscriptEntry } from "@ryot-io/ryotql-recipes/assistant";
 import { Effect } from "effect";
 import { useState } from "react";
 

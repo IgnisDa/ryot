@@ -1,9 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { promiseRejection } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { promiseRejection } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 import { forwardRef, memo } from "react";

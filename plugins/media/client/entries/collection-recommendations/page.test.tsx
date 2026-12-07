@@ -1,17 +1,17 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { RowsResult } from "@ryot-app/contract/modules/ryotql/language";
-import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
+import type { RowsResult } from "@ryot-io/contract/modules/ryotql/language";
+import type { ClientPageContext } from "@ryot-io/plugin-client-contract";
 import {
 	disposePluginBridges,
 	mountPluginPage,
 	pluginContributor,
 	routeLocation,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { Entitlement } from "@ryot-app/plugin-kit/schema";
-import { PluginId } from "@ryot-app/plugin-kit/schema";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { Entitlement } from "@ryot-io/plugin-kit/schema";
+import { PluginId } from "@ryot-io/plugin-kit/schema";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

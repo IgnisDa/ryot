@@ -1,5 +1,5 @@
-import type { EntityWatch } from "@ryot-app/plugin-client-contract";
-import { SETTLE_RING_DURATION_MS } from "@ryot-app/plugin-ui-sdk/sync";
+import type { EntityWatch } from "@ryot-io/plugin-client-contract";
+import { SETTLE_RING_DURATION_MS } from "@ryot-io/plugin-ui-sdk/sync";
 import * as Effect from "effect/Effect";
 import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 

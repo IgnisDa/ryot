@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
-import { useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import type { CopyFieldAction } from "@ryot-app/plugin-ui-sdk";
+import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import type { CopyFieldAction } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 
 class ShareError extends Schema.TaggedError<ShareError, { readonly brand: unique symbol }>()(

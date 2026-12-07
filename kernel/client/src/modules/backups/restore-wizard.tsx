@@ -1,7 +1,7 @@
-import type { BackupRunIdResponse } from "@ryot-app/contract/modules/backups/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotHostMutation, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
+import type { BackupRunIdResponse } from "@ryot-io/contract/modules/backups/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotHostMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Cause, Effect, Match } from "effect";
 import { useState } from "react";
 

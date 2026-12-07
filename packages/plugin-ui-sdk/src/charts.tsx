@@ -2,15 +2,15 @@ import {
 	addCalendarDays,
 	calendarDaysBetween,
 	isCalendarDate,
-} from "@ryot-app/contract/modules/analytics/calendar";
-import { type TimeZone, UTC } from "@ryot-app/contract/schema/time-zone";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { WeekDay } from "@ryot-app/i18n/locale";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/analytics/calendar";
+import { type TimeZone, UTC } from "@ryot-io/contract/schema/time-zone";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { WeekDay } from "@ryot-io/i18n/locale";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { areaY, barY, defineChart, dot, lineY } from "@tanstack/charts";
 import { serializeChartSvg } from "@tanstack/charts/export";
 import { decorative } from "@tanstack/charts/mark/decorative";

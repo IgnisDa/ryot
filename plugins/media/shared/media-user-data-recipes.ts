@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -10,13 +10,13 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	type PluginIdentityReference,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 

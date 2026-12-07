@@ -1,7 +1,7 @@
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Dialog, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 export function CollectionLoadDialog(props: {
 	readonly title: Text;

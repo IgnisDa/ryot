@@ -3,14 +3,14 @@ import { afterEach, describe, expect } from "bun:test";
 import type {
 	LiveUpdateFrame,
 	PopulateEntitiesBody,
-} from "@ryot-app/contract/modules/live-updates/messages";
+} from "@ryot-io/contract/modules/live-updates/messages";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
 	EntityId,
-} from "@ryot-app/contract/schema/brands";
-import type { EntityUpdate } from "@ryot-app/plugin-client-sdk";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import type { EntityUpdate } from "@ryot-io/plugin-client-sdk";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer, ManagedRuntime, Stream } from "effect";
 

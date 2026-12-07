@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { automationRunSubject } from "@ryot-app/sandbox/host/run-input.test-support";
+import { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { automationRunSubject } from "@ryot-io/sandbox/host/run-input.test-support";
 import { Effect } from "effect";
 
 import { requireSandboxCapabilityInput } from "#modules/scripts/authorization/capabilities";

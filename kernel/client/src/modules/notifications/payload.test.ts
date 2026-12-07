@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { notificationChannelKinds } from "@ryot-app/contract/modules/notifications/types";
-import type { SchemaFormValues } from "@ryot-app/plugin-ui-sdk/schema-form";
+import { notificationChannelKinds } from "@ryot-io/contract/modules/notifications/types";
+import type { SchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Result } from "effect";
 
 import { createNotificationChannelBody, initialNotificationChannelFormValues } from "./payload";

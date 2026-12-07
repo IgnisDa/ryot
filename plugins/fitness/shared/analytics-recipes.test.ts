@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { resolveReportingSelection, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { bindRecipe, recipeResponse } from "@ryot-app/ryotql-recipes/test-utils";
-import { validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { resolveReportingSelection, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { bindRecipe, recipeResponse } from "@ryot-io/ryotql-recipes/test-utils";
+import { validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
 import {
 	fitnessAnalyticsTotalsRecipe,

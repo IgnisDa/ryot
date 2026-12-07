@@ -5,16 +5,16 @@ import {
 	IMPERSONATION_HANDOFF_TTL_SECONDS,
 	OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
-import type { ImpersonationAuthorization } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
+} from "@ryot-io/contract/oauth";
+import type { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import {
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
-} from "@ryot-app/instance-contract/account-admin";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/instance-contract/account-admin";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Clock, Context, Effect, Exit, Layer, Option, Ref } from "effect";
 
@@ -69,7 +69,7 @@ class HandoffTestState extends Context.Service<
 		readonly setLifecycleActive: (active: boolean) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/impersonation-handoffs.integration.test/HandoffTestState",
+	"@ryot-io/kernel-backend/modules/accounts/auth/impersonation-handoffs.integration.test/HandoffTestState",
 ) {}
 
 const makeLayer = () =>

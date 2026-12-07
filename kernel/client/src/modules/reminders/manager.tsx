@@ -1,14 +1,14 @@
-import { ReminderConflict, type ReminderState } from "@ryot-app/contract/modules/reminders/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { ReminderConflict, type ReminderState } from "@ryot-io/contract/modules/reminders/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -19,9 +19,9 @@ import {
 	SegmentedControl,
 	Skeleton,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { RemindersResult } from "@ryot-app/ryotql-recipes/reminders";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
 import { Link } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 
 import { makePreferenceDraft, preferencePayload } from "#/modules/settings/preference-draft";
 

@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { relationshipEnds } from "@ryot-app/contract/modules/relationships/orientation";
+import { DbError } from "@ryot-io/contract/errors";
+import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -8,8 +8,8 @@ import {
 	RelationshipKey,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { generateId } from "better-auth";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -224,7 +224,7 @@ const relationshipReconciliationLockKey = (input: RelationshipReconciliationList
 	]);
 
 export class RelationshipsRepository extends Context.Service<RelationshipsRepository>()(
-	"@ryot-app/kernel-backend/modules/relationships/repository/RelationshipsRepository",
+	"@ryot-io/kernel-backend/modules/relationships/repository/RelationshipsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

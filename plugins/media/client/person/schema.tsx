@@ -1,4 +1,4 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 
 import type { MediaSummaryOf } from "../../shared/media-recipes";
 import { personRecipes } from "../../shared/person-recipes";

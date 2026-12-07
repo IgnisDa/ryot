@@ -1,4 +1,4 @@
-import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated-database";
+import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import { Effect, Layer } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

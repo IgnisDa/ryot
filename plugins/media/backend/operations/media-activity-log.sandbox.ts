@@ -4,9 +4,9 @@ import {
 	executeRyotqlRecipe,
 	existingEntity,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -20,8 +20,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, rememberValues } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntityId, rememberValues } from "@ryot-io/plugin-kit/schema";
 
 import {
 	mediaActivityDetailKeys,

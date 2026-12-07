@@ -1,13 +1,13 @@
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	renderSchemaAsset,
 	useRyotMutation,
 	useSchemaAssetUpload,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Badge, Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	type SchemaAssetUpload,
 	SchemaForm,
@@ -15,7 +15,7 @@ import {
 	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect, Match, Result } from "effect";
 import { useReducer, useState } from "react";
 

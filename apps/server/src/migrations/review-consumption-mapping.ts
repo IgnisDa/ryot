@@ -1,4 +1,4 @@
-import { mediaReviewConsumptionSlugs } from "@ryot-app/media-plugin/shared/media-review-operations";
+import { mediaReviewConsumptionSlugs } from "@ryot-io/media-plugin/shared/media-review-operations";
 
 import {
 	buildAnomalyReportSql,

@@ -1,19 +1,19 @@
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { type ItemSelection, SelectableItem } from "@ryot-app/plugin-ui-sdk";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { type ItemSelection, SelectableItem } from "@ryot-io/plugin-ui-sdk";
 import {
 	fieldSyncState,
 	isTitleProvisional,
 	SettleHighlight,
 	SyncPip,
-} from "@ryot-app/plugin-ui-sdk/sync";
-import { DataTable, type DataTableColumn, displayValueText } from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk/sync";
+import { DataTable, type DataTableColumn, displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import type {
 	EntityBrowserPageInput,
 	EntityBrowserResult,
-} from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/saved-views";
 import type { ReactNode } from "react";
 
 import { useDisplayText } from "../i18n/messages";

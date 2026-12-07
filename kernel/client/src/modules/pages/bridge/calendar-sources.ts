@@ -1,10 +1,10 @@
-import { CalendarSourceNotFound } from "@ryot-app/contract/modules/calendar-sources/schemas";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { CALENDAR_KERNEL_RENDERER_DISPLAY_NAME } from "@ryot-app/contract/modules/saved-views/schemas";
+import { CalendarSourceNotFound } from "@ryot-io/contract/modules/calendar-sources/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { CALENDAR_KERNEL_RENDERER_DISPLAY_NAME } from "@ryot-io/contract/modules/saved-views/schemas";
 import type {
 	PluginCalendarSourceVisibilityOutcome,
 	PluginCalendarSourceVisibilityRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -19,7 +19,7 @@ const isCalendarPage = (identity: PreparedClientPage["identity"]) =>
 	identity.rendererName === CALENDAR_KERNEL_RENDERER_DISPLAY_NAME;
 
 export class PluginCalendarSources extends Context.Service<PluginCalendarSources>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/calendar-sources/PluginCalendarSources",
+	"@ryot-io/kernel-client/modules/pages/bridge/calendar-sources/PluginCalendarSources",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* CalendarSourcesApi;

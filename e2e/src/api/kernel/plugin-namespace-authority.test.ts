@@ -1,11 +1,11 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import {
 	AutomationHookSlug,
 	EntityId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { genericImportSealInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/contract/schema/brands";
+import { genericImportSealInputSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	ascending,
 	column,
@@ -15,9 +15,9 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { arrayContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 import { Deferred, Effect, Result, Schema } from "effect";
 
 import {

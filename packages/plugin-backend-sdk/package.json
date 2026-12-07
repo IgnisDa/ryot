@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-backend-sdk",
+	"name": "@ryot-io/plugin-backend-sdk",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -139,11 +139,11 @@
 	},
 	"dependencies": {
 		"@nodable/entities": "3.1.0",
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/ryotql": "workspace:*",
-		"@ryot-app/ryotql-recipes": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"@types/hast": "3.0.4",
 		"@types/mdast": "4.0.4",
 		"@types/papaparse": "5.5.2",
@@ -160,12 +160,12 @@
 		"micromark-extension-directive": "4.0.0",
 		"papaparse": "5.7.0",
 		"youtubei.js": "18.3.0",
-		"@ryot-app/languages": "workspace:*",
-		"@ryot-app/plugin-kit": "workspace:*"
+		"@ryot-io/languages": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {
 		"bun-types": "1.4.4",
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4"
 	}
 }

@@ -1,11 +1,11 @@
-import type { DbError, SandboxRunError } from "@ryot-app/contract/errors";
+import type { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import type {
 	IngestionPins,
 	IngestionPlan,
 	IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import type { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import { Context, type Effect } from "effect";
 
 import type { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
@@ -39,4 +39,4 @@ type ImportWorkflowPinningValue = {
 export class ImportWorkflowPinning extends Context.Service<
 	ImportWorkflowPinning,
 	ImportWorkflowPinningValue
->()("@ryot-app/kernel-backend/modules/imports/workflow-pinning/ImportWorkflowPinning") {}
+>()("@ryot-io/kernel-backend/modules/imports/workflow-pinning/ImportWorkflowPinning") {}

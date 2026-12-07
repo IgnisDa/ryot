@@ -1,9 +1,9 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { ApiKeyId, ConnectedAppId, UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import type { ApiKeyId, ConnectedAppId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	UserPreferences,
 	type UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
+} from "@ryot-io/contract/schema/user-preferences";
 import { and, asc, eq, inArray, isNotNull, isNull, like, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -59,7 +59,7 @@ type OAuthTokenTable = typeof schema.oauthAccessToken | typeof schema.oauthRefre
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = "reset-password:";
 
 export class AuthRepository extends Context.Service<AuthRepository>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/repository/AuthRepository",
+	"@ryot-io/kernel-backend/modules/accounts/auth/repository/AuthRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

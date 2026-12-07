@@ -3,12 +3,12 @@ import { describe, expect } from "bun:test";
 import {
 	EntityEnrichmentRefused,
 	EntityNotFound,
-} from "@ryot-app/contract/modules/entities/schemas";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { EntityId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import type { PluginEnrichmentRequest } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/entities/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import type { PluginEnrichmentRequest } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

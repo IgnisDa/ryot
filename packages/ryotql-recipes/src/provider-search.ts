@@ -1,11 +1,11 @@
 import {
 	type EntitySchemaReference,
 	ownerIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { Message } from "@ryot-app/i18n/message";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { Message } from "@ryot-io/i18n/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	and,
 	ascending,
@@ -18,7 +18,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 export const providerSearchRecipe = (input: { readonly schema: EntitySchemaReference }) => {

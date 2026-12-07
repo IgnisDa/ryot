@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { makeSandboxCompilerSupervisor } from "@ryot-app/plugin-backend-compiler/supervisor";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { makeSandboxCompilerSupervisor } from "@ryot-io/plugin-backend-compiler/supervisor";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Path } from "effect";
 
@@ -28,9 +28,9 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					Bun.build({
 						target: "bun",
 						outdir: outputDirectory,
-						external: ["@ryot-app/vite-compiler"],
+						external: ["@ryot-io/vite-compiler"],
 						entrypoints: [
-							Bun.resolveSync("@ryot-app/plugin-backend-compiler/worker", import.meta.url),
+							Bun.resolveSync("@ryot-io/plugin-backend-compiler/worker", import.meta.url),
 						],
 					}),
 				);

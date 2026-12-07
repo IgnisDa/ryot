@@ -1,6 +1,6 @@
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { and, castDate, conditional, gte, isNull, lt, or } from "@ryot-app/ryotql";
-import { dateAdd } from "@ryot-app/ryotql/authoring";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import { and, castDate, conditional, gte, isNull, lt, or } from "@ryot-io/ryotql";
+import { dateAdd } from "@ryot-io/ryotql/authoring";
 
 type Bounds = { readonly end: ScalarExpression; readonly start: ScalarExpression };
 

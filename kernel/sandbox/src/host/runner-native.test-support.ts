@@ -1,9 +1,9 @@
 import { BunServices } from "@effect/platform-bun";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { integrationTestLayer } from "@ryot-app/testing/integration-test";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { integrationTestLayer } from "@ryot-io/testing/integration-test";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, Layer, Result, Schema } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";
@@ -78,10 +78,10 @@ export const defineNativeScript = (
 	const kind = options.kind ?? "operation";
 	const schemas = `input: ${options.input ?? "Schema.Struct({})"}, output: ${options.output ?? "Schema.Unknown"},`;
 	return `
-${kind === "workflow" ? 'import { Effect } from "@ryot-app/plugin-backend-sdk/workflow";\nimport { Schema } from "@ryot-app/plugin-kit/effect";' : 'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";'}
-${kind === "operation" ? 'import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";\nimport { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";' : ""}
-${kind === "workflow" ? 'import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";' : ""}
-${kind === "automation" ? 'import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";' : ""}
+${kind === "workflow" ? 'import { Effect } from "@ryot-io/plugin-backend-sdk/workflow";\nimport { Schema } from "@ryot-io/plugin-kit/effect";' : 'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";'}
+${kind === "operation" ? 'import type { ExecutionMetadata, ScriptHost } from "@ryot-io/plugin-backend-sdk/core";\nimport { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";' : ""}
+${kind === "workflow" ? 'import { defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";' : ""}
+${kind === "automation" ? 'import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";' : ""}
 ${options.imports ?? ""}
 ${options.topLevel ?? ""}
 ${kind === "operation" ? `const nativeSchemas = { ${schemas} };\nconst nativeRun: (input: typeof nativeSchemas.input.Type, host: ScriptHost, execution: ExecutionMetadata) => Effect.Effect<typeof nativeSchemas.output.Type, unknown> = ${run};` : ""}

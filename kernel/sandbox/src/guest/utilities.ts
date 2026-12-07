@@ -1,5 +1,5 @@
-import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import type { SandboxExecutionError } from "@ryot-app/contract/modules/scripts/schemas";
+import { boundaryReasonOfError } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import type { SandboxExecutionError } from "@ryot-io/contract/modules/scripts/schemas";
 
 import { SANDBOX_LIMITS, SANDBOX_LOG_TRUNCATION_MARKER } from "../protocol/limits";
 import {
@@ -198,7 +198,7 @@ const authoredPath = (source: string, specifier: string) => {
 		startsWith(path, "external/") ||
 		startsWith(path, "runtime/") ||
 		startsWith(path, "bootstrap/") ||
-		startsWith(path, "@ryot-app/") ||
+		startsWith(path, "@ryot-io/") ||
 		testRegExp(/^[a-f0-9]{64}\.js$/, path) ||
 		testRegExp(/^[a-z][a-z0-9+.-]*:/i, path)
 	) {

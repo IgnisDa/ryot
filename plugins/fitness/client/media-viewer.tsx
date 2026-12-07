@@ -1,8 +1,8 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 
 import type { WorkoutSetAssetLocator } from "../shared/workout-set";
 import { MediaPreview } from "./media-preview";

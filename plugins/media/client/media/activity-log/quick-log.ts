@@ -1,4 +1,4 @@
-import { useBackgroundSubmission, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { useBackgroundSubmission, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 
 import { activityLogContextQuery, logActivitySubmission } from "./queries";
 

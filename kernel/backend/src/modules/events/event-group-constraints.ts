@@ -1,7 +1,7 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { AutomationEventDraft } from "@ryot-app/contract/modules/automations/lifecycle";
-import { EventBadRequest, EventStale } from "@ryot-app/contract/modules/events/schemas";
-import { PluginEventGroup } from "@ryot-app/contract/modules/plugins/event-groups";
+import { DbError } from "@ryot-io/contract/errors";
+import type { AutomationEventDraft } from "@ryot-io/contract/modules/automations/lifecycle";
+import { EventBadRequest, EventStale } from "@ryot-io/contract/modules/events/schemas";
+import { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -9,9 +9,9 @@ import {
 	EventSchemaSlug,
 	PluginId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Schema } from "effect";
 
@@ -133,7 +133,7 @@ const matchingRows = (left: SQL, right: SQL, dependent: PluginEventGroup["depend
 		and ${sameProperties(sql`${left}.properties`, sql`${right}.properties`, dependent.matchProperties)}`;
 
 export class EventGroupConstraints extends Context.Service<EventGroupConstraints>()(
-	"@ryot-app/kernel-backend/modules/events/event-group-constraints/EventGroupConstraints",
+	"@ryot-io/kernel-backend/modules/events/event-group-constraints/EventGroupConstraints",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

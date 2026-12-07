@@ -1,6 +1,6 @@
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
-import { randomUuid } from "@ryot-app/testing/random";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

@@ -1,7 +1,7 @@
-import { messageReasonOf, ValidationFailed, type ValidationIssue } from "@ryot-app/contract/errors";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { messageReasonOf, ValidationFailed, type ValidationIssue } from "@ryot-io/contract/errors";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Predicate } from "effect";
 
 import { isOperationRejected } from "../client/errors";

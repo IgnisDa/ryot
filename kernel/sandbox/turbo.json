@@ -8,7 +8,7 @@
 		},
 		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"test:integration": {
-			"dependsOn": ["$TURBO_EXTENDS$", "build", "@ryot-app/fixture-plugin#build"]
+			"dependsOn": ["$TURBO_EXTENDS$", "build", "@ryot-io/fixture-plugin#build"]
 		}
 	}
 }

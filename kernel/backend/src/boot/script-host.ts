@@ -1,4 +1,4 @@
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
 import { Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";

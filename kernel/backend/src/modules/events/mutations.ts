@@ -1,13 +1,13 @@
-import { DbError, unknownToDbError } from "@ryot-app/contract/errors";
-import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
+import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
+import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationEntityDraft,
 	AutomationEventDraft,
 	AutomationEventSnapshot,
 	LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
-import { EventDelete, EventUpdate } from "@ryot-app/contract/modules/events/mutations";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
+import { EventDelete, EventUpdate } from "@ryot-io/contract/modules/events/mutations";
 import {
 	CreateEventItem,
 	EventBadRequest,
@@ -15,15 +15,15 @@ import {
 	EventNotFound,
 	EventStale,
 	type EventWritePrecondition,
-} from "@ryot-app/contract/modules/events/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/events/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
@@ -309,7 +309,7 @@ export const matchesExpectedFields = (
 	expected.absentProperties.every((key) => !Object.hasOwn(before.properties, key));
 
 export class EventMutations extends Context.Service<EventMutations>()(
-	"@ryot-app/kernel-backend/modules/events/mutations/EventMutations",
+	"@ryot-io/kernel-backend/modules/events/mutations/EventMutations",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,10 +1,10 @@
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
 import type {
 	ClientPageOperationTarget,
 	PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { type Message, stampNamespace } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	BACKGROUND_SUBMISSION_LIMITS,
 	type BackgroundSubmissionFailureClass,
@@ -12,11 +12,11 @@ import {
 	mayHaveApplied,
 	type PluginBackgroundOperationRequest,
 	type PluginOperationRequest,
-} from "@ryot-app/plugin-client-contract";
-import { entitlementRequiredMessage } from "@ryot-app/plugin-ui-sdk";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/plugin-client-contract";
+import { entitlementRequiredMessage } from "@ryot-io/plugin-ui-sdk";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Cause, Clock, Context, Effect, Exit, type Fiber, Layer } from "effect";
 
 import type { ApiScope } from "#/api/scope";
@@ -163,7 +163,7 @@ export type BackgroundSubmissionTray = {
 };
 
 export class BackgroundSubmissionService extends Context.Service<BackgroundSubmissionService>()(
-	"@ryot-app/kernel-client/modules/background-submissions/service/BackgroundSubmissionService",
+	"@ryot-io/kernel-client/modules/background-submissions/service/BackgroundSubmissionService",
 	{
 		make: Effect.gen(function* () {
 			const operations = yield* PluginOperationsService;

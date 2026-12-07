@@ -1,5 +1,5 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { getTmdbAccessToken, resolveTmdbImdbId, searchTmdbTitles } from "../../../lib/vendors/tmdb";
 import { getTmdbShowDetails } from "./details";

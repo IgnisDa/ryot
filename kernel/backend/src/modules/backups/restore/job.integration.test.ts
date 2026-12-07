@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { BackupBadRequest } from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { derivedFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { derivedFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { CryptoHasher } from "bun";
 import { sql } from "drizzle-orm";
@@ -88,7 +88,7 @@ class FakeRestoreDependencies extends Context.Service<
 		readonly stagedObjects: Effect.Effect<ReadonlySet<string>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/backups/restore/job.integration.test/FakeRestoreDependencies",
+	"@ryot-io/kernel-backend/modules/backups/restore/job.integration.test/FakeRestoreDependencies",
 ) {}
 
 const makeLayer = (
@@ -690,9 +690,7 @@ layer(
 class FakeRestoreOperations extends Context.Service<
 	FakeRestoreOperations,
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
->()(
-	"@ryot-app/kernel-backend/modules/backups/restore/job.integration.test/FakeRestoreOperations",
-) {}
+>()("@ryot-io/kernel-backend/modules/backups/restore/job.integration.test/FakeRestoreOperations") {}
 
 const recordingOperationsLayer = Layer.unwrap(
 	Effect.gen(function* () {

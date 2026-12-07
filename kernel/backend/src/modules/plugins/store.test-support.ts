@@ -1,4 +1,4 @@
-import type { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
+import type { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";

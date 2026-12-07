@@ -1,4 +1,4 @@
-import { navigationRecipe } from "@ryot-app/ryotql-recipes/navigation";
+import { navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { KernelRyotClient } from "#/api/ryot-client";
@@ -9,7 +9,7 @@ class NavigationLoadError extends Schema.TaggedError<
 >()("NavigationLoadError", { cause: Schema.Unknown }) {}
 
 export class NavigationService extends Context.Service<NavigationService>()(
-	"@ryot-app/kernel-client/modules/navigation/service/NavigationService",
+	"@ryot-io/kernel-client/modules/navigation/service/NavigationService",
 	{
 		make: Effect.sync(() => ({
 			load: Effect.fn("NavigationService.load")((ryot: KernelRyotClient) =>

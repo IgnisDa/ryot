@@ -1,12 +1,12 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import { and, column, document, eq, field, isNull, literal, rows, table } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/schema/brands";
+import { and, column, document, eq, field, isNull, literal, rows, table } from "@ryot-io/ryotql";
 import { DateTime, Effect, Schema } from "effect";
 
 import { requireObjectRecord, requirePresent, requireString } from "~/support/assertions";

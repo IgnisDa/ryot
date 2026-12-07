@@ -3,7 +3,7 @@ import {
 	PluginIosLiveActivityListResult,
 	type PluginIosLiveActivityRequest,
 	PluginIosLiveActivityResult,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Effect, Layer, Schema } from "effect";
 
 import {

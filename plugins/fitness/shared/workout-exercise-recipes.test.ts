@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { arrayContaining } from "@ryot-app/testing/matchers";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 
 import {
 	workoutExerciseCollectionOptionsRecipe,

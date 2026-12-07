@@ -1,5 +1,5 @@
-import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Option } from "@ryot-app/plugin-kit/effect";
+import { zonedWallClockToUtc } from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 
 import type { ImportMediaEvent } from "./schemas";
 

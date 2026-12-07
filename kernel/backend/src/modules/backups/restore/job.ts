@@ -1,12 +1,12 @@
-import { BadRequest } from "@ryot-app/contract/errors";
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import { BadRequest } from "@ryot-io/contract/errors";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	BackupBadRequest,
 	BackupConflict,
 	BackupRunFailure,
 	type BackupRunFailure as BackupRunFailureValue,
-} from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId, PluginId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { generateId } from "better-auth";
 import { Context, Effect, FileSystem, Layer, Result, Schedule, Schema } from "effect";
 
@@ -111,7 +111,7 @@ type RestoreBackupOperationsValue = {
 export class RestoreBackupOperations extends Context.Service<
 	RestoreBackupOperations,
 	RestoreBackupOperationsValue
->()("@ryot-app/kernel-backend/modules/backups/restore/job/RestoreBackupOperations") {}
+>()("@ryot-io/kernel-backend/modules/backups/restore/job/RestoreBackupOperations") {}
 
 export const RestoreBackupOperationsLive = Layer.effect(
 	RestoreBackupOperations,

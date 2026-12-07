@@ -9,12 +9,12 @@ import {
 	AssistantToolCall,
 	AssistantToolName,
 	type AssistantTurnFailure,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { ExecuteInput } from "@ryot-app/contract/schema/agent-tool";
-import { AssistantToolCallId, type UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { ExecuteInput } from "@ryot-io/contract/schema/agent-tool";
+import { AssistantToolCallId, type UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Option, Result, Schema, Stream } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
@@ -839,7 +839,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 });
 
 export class AssistantTurnRuntime extends Context.Service<AssistantTurnRuntime>()(
-	"@ryot-app/kernel-backend/modules/assistant/turn-runtime/AssistantTurnRuntime",
+	"@ryot-io/kernel-backend/modules/assistant/turn-runtime/AssistantTurnRuntime",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

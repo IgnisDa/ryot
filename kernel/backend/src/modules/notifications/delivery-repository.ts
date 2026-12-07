@@ -1,15 +1,15 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	NotificationChannelOutcome,
 	NotificationDeliveryReason,
-} from "@ryot-app/contract/modules/notifications/delivery";
+} from "@ryot-io/contract/modules/notifications/delivery";
 import {
 	NotificationAdmissionConflictError,
 	NotificationAdmissionUnavailableError,
-} from "@ryot-app/contract/modules/notifications/schemas";
-import { unavailableMessage } from "@ryot-app/i18n/message";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/notifications/schemas";
+import { unavailableMessage } from "@ryot-io/i18n/message";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, asc, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -43,7 +43,7 @@ const outcomeReason = (status: NotificationChannelOutcome): null | NotificationD
 };
 
 export class NotificationDeliveryRepository extends Context.Service<NotificationDeliveryRepository>()(
-	"@ryot-app/kernel-backend/modules/notifications/delivery-repository/NotificationDeliveryRepository",
+	"@ryot-io/kernel-backend/modules/notifications/delivery-repository/NotificationDeliveryRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

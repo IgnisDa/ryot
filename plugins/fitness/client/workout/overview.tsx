@@ -1,12 +1,12 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	type Text,
 	useFormatters,
 	useHostScreen,
 	useRyot,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, Card, formatDuration } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, Card, formatDuration } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 

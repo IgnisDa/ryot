@@ -1,7 +1,7 @@
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { LocalMessage } from "@ryot-app/i18n/message";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { LocalMessage } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import {

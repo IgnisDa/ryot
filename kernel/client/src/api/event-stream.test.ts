@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-io/contract/event-stream";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Duration, Effect, Exit, Fiber, Option, Queue } from "effect";
 import { TestClock } from "effect/testing";

@@ -1,11 +1,11 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { animeRecipes } from "@ryot-app/media-plugin/shared/anime-recipes";
-import { flatByLifecycleStateRecipe } from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import type { ListStateProperties } from "@ryot-app/media-plugin/shared/list-state";
-import { listStateSnapshotsRecipe } from "@ryot-app/media-plugin/shared/list-state-recipes";
-import { mangaRecipes } from "@ryot-app/media-plugin/shared/manga-recipes";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { animeRecipes } from "@ryot-io/media-plugin/shared/anime-recipes";
+import { flatByLifecycleStateRecipe } from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
+import type { ListStateProperties } from "@ryot-io/media-plugin/shared/list-state";
+import { listStateSnapshotsRecipe } from "@ryot-io/media-plugin/shared/list-state-recipes";
+import { mangaRecipes } from "@ryot-io/media-plugin/shared/manga-recipes";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

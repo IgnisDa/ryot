@@ -1,4 +1,4 @@
-import { createUuid } from "@ryot-app/plugin-client-sdk/plugin";
+import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	type Formatters,
@@ -8,7 +8,7 @@ import {
 	useFormatters,
 	useRyotInfiniteQuery,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -24,8 +24,8 @@ import {
 	ReorderableList,
 	Skeleton,
 	usePrefersReducedMotion,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 

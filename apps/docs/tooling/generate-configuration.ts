@@ -1,14 +1,14 @@
-import { buildConfigReference } from "@ryot-app/config/reference";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
-import { emptyCatalogRegistry, registerCatalog } from "@ryot-app/i18n/catalog";
-import { formatDisplayText, formatForModel } from "@ryot-app/i18n/format";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
-import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-app/i18n/message";
-import { appConfigDefinition } from "@ryot-app/kernel-backend/platform/config/definition";
-import { loadKernelCatalog } from "@ryot-app/kernel-messages/catalog";
-import { readPluginArchive } from "@ryot-app/plugin-archive";
-import { readShippedPlugins } from "@ryot-app/server/tooling/shipped-plugins";
+import { buildConfigReference } from "@ryot-io/config/reference";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
+import { formatDisplayText, formatForModel } from "@ryot-io/i18n/format";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-io/i18n/message";
+import { appConfigDefinition } from "@ryot-io/kernel-backend/platform/config/definition";
+import { loadKernelCatalog } from "@ryot-io/kernel-messages/catalog";
+import { readPluginArchive } from "@ryot-io/plugin-archive";
+import { readShippedPlugins } from "@ryot-io/server/tooling/shipped-plugins";
 import { Effect, Schema } from "effect";
 
 await Effect.runPromise(

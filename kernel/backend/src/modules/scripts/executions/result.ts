@@ -1,9 +1,9 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	stampBoundaryReason,
 	StampedSandboxBoundaryReason,
-} from "@ryot-app/contract/modules/scripts/boundary-reason";
-import { SandboxExecutionError } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/scripts/boundary-reason";
+import { SandboxExecutionError } from "@ryot-io/contract/modules/scripts/schemas";
 import { Schema } from "effect";
 
 import { principalMessageNamespace } from "#modules/scripts/authorization/principal";

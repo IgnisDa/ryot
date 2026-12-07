@@ -1,5 +1,5 @@
-import { deflateSync, inflateSync } from "@ryot-app/plugin-kit/compression";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 
 const decodedByteLimit = 128 * 1024;
 const CompressedBytesSchema = Schema.Uint8ArrayFromBase64.check(

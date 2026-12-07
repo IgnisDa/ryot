@@ -1,15 +1,15 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	type EntityId,
 	type EntitySchemaSlug,
 	type SandboxProviderId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -80,4 +80,4 @@ export const userPopulationRequest = Effect.fnUntraced(function* (
 export class EntityPopulationTrigger extends Context.Service<
 	EntityPopulationTrigger,
 	{ request: (input: PopulationRequest) => Effect.Effect<boolean, SandboxRunError> }
->()("@ryot-app/kernel-backend/modules/entities/population-trigger/EntityPopulationTrigger") {}
+>()("@ryot-io/kernel-backend/modules/entities/population-trigger/EntityPopulationTrigger") {}

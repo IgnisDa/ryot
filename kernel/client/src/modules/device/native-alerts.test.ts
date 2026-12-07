@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { Text } from "@ryot-app/i18n/text";
-import type { PluginDeviceRequest } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { Text } from "@ryot-io/i18n/text";
+import type { PluginDeviceRequest } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { DateTime, Effect } from "effect";
 

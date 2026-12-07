@@ -1,13 +1,13 @@
-import type { QueryOwnerReference } from "@ryot-app/contract/modules/plugins/references";
+import type { QueryOwnerReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	OrderBy,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { SavedViewDisplayKind } from "@ryot-app/contract/modules/saved-views/schemas";
-import { and, column, contains, document } from "@ryot-app/ryotql";
-import { filter, parameters, sort } from "@ryot-app/ryotql/authoring";
-import type { RowsQuery } from "@ryot-app/ryotql/filters";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { SavedViewDisplayKind } from "@ryot-io/contract/modules/saved-views/schemas";
+import { and, column, contains, document } from "@ryot-io/ryotql";
+import { filter, parameters, sort } from "@ryot-io/ryotql/authoring";
+import type { RowsQuery } from "@ryot-io/ryotql/filters";
 
 import { librarySearchQuery } from "./library-search";
 

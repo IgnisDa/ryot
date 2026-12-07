@@ -1,8 +1,8 @@
 import type {
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SANDBOX_HOST_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SANDBOX_HOST_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -11,9 +11,9 @@ import {
 	type SandboxProviderId,
 	SandboxScriptId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { makeUserSubject } from "@ryot-app/sandbox/host/run-input.test-support";
+} from "@ryot-io/contract/schema/brands";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { makeUserSubject } from "@ryot-io/sandbox/host/run-input.test-support";
 
 import type { ScriptRunInput } from "./capabilities";
 import type {

@@ -38,7 +38,7 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 				.filter((workspace) => workspace.integration)
 				.map(({ name }) => `--filter=${name}`);
 	const runIntegration = integration.length > 0;
-	const runE2e = !dispatchOnly && (imageChanged || workspaces.has("@ryot-app/e2e"));
+	const runE2e = !dispatchOnly && (imageChanged || workspaces.has("@ryot-io/e2e"));
 	const runKubernetes = !dispatchOnly && (imageChanged || changed(kubernetesPaths));
 	const runPackages =
 		!dispatchOnly &&
@@ -53,14 +53,14 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 				runIntegration ||
 				runE2e ||
 				runKubernetes ||
-				workspaces.has("@ryot-app/kernel-client") ||
+				workspaces.has("@ryot-io/kernel-client") ||
 				changed(previewPaths),
 			"integration-filters": integration.join(" "),
 			"run-e2e": runE2e,
 			"run-kubernetes": runKubernetes,
 			"run-packages": runPackages,
-			"run-docs": !dispatchOnly && workspaces.has("@ryot-app/docs"),
-			"run-website": !dispatchOnly && workspaces.has("@ryot-app/website"),
+			"run-docs": !dispatchOnly && workspaces.has("@ryot-io/docs"),
+			"run-website": !dispatchOnly && workspaces.has("@ryot-io/website"),
 		},
 	};
 }

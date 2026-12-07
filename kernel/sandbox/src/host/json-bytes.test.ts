@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

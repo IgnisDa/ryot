@@ -1,13 +1,10 @@
 import { expect } from "bun:test";
 
-import {
-	PluginConflictError,
-	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotClient } from "@ryot-app/plugin-client-sdk";
-import { createTestRyotAdapter } from "@ryot-app/plugin-client-sdk/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginConflictError, PluginRequestError } from "@ryot-io/contract/modules/plugins/schemas";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotClient } from "@ryot-io/plugin-client-sdk";
+import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -20,7 +17,7 @@ import { managedInstallation } from "#/modules/plugins/management/service.test-f
 class Commands extends Context.Service<
 	Commands,
 	{ readonly calls: Effect.Effect<readonly unknown[]> }
->()("@ryot-app/kernel-client/modules/plugins/management/service.test/Commands") {}
+>()("@ryot-io/kernel-client/modules/plugins/management/service.test/Commands") {}
 
 const invalidArchiveIssues = ["manifest-invalid", "entry-count-exceeded", "malformed-zip"] as const;
 

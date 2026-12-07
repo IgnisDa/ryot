@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { AuthMiddleware, DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { CalendarSourceNotFound } from "@ryot-app/contract/modules/calendar-sources/schemas";
-import type { AccessClass } from "@ryot-app/contract/oauth";
-import { CalendarSourceSlug, PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { CalendarSourceNotFound } from "@ryot-io/contract/modules/calendar-sources/schemas";
+import type { AccessClass } from "@ryot-io/contract/oauth";
+import { CalendarSourceSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
@@ -35,7 +35,7 @@ const client = HttpApiTest.groups(AppContract, ["calendarSources"]);
 class RouteCaller extends Context.Service<
 	RouteCaller,
 	{ readonly sendAs: (userId: UserId, accessClass: AccessClass) => Effect.Effect<void> }
->()("@ryot-app/kernel-backend/modules/calendar-sources/routes.integration.test/RouteCaller") {}
+>()("@ryot-io/kernel-backend/modules/calendar-sources/routes.integration.test/RouteCaller") {}
 
 const credential = (userId: UserId, accessClass: AccessClass) => ({
 	authorization: {

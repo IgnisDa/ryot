@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

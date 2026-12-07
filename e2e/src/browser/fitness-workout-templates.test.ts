@@ -1,5 +1,5 @@
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

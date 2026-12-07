@@ -3,13 +3,13 @@ export { readCursorPages } from "./queries/cursor-pages";
 export { RyotNavigationTarget } from "./client/navigation-target";
 export { type RyotClient, createRyotClient } from "./client/client";
 export type { EntitySettle, EntitySettleReason } from "./refresh/settle";
-export type { PluginUserPreferences } from "@ryot-app/plugin-client-contract";
-export type { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-export type { EntityWatch, RyotClientErrorReason } from "@ryot-app/plugin-client-contract";
+export type { PluginUserPreferences } from "@ryot-io/plugin-client-contract";
+export type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+export type { EntityWatch, RyotClientErrorReason } from "@ryot-io/plugin-client-contract";
 export type {
 	ManagedAssetLocator,
 	TemporaryUploadToken,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 
 export {
 	ChangesConflict,

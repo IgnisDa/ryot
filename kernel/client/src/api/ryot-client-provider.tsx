@@ -1,5 +1,5 @@
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { makeRyotRuntime, type RyotRuntime } from "@ryot-app/plugin-client-sdk/runtime";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { makeRyotRuntime, type RyotRuntime } from "@ryot-io/plugin-client-sdk/runtime";
 import { Context, Effect } from "effect";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 

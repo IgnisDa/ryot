@@ -1,9 +1,9 @@
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import {
 	TypeScriptProjectError,
 	typeScriptRequest,
 	withTypeScriptProject,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { Effect, FileSystem } from "effect";
 import {
 	isExportDeclaration,
@@ -20,7 +20,7 @@ import {
 import { clientTypeScriptProject } from "./semantic-check";
 
 const sdkPackage = (specifier: string) =>
-	["@ryot-app/plugin-kit", "@ryot-app/plugin-client-sdk", "@ryot-app/plugin-ui-sdk"].some(
+	["@ryot-io/plugin-kit", "@ryot-io/plugin-client-sdk", "@ryot-io/plugin-ui-sdk"].some(
 		(name) => specifier === name || specifier.startsWith(`${name}/`),
 	);
 

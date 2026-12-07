@@ -46,7 +46,7 @@ export type PublicationPrincipalValue = {
 export class PublicationPrincipal extends Context.Service<
 	PublicationPrincipal,
 	PublicationPrincipalValue
->()("@ryot-app/contract/modules/publications/contract/PublicationPrincipal") {}
+>()("@ryot-io/contract/modules/publications/contract/PublicationPrincipal") {}
 
 export class PublicationMiddleware extends HttpApiMiddleware.Service<
 	PublicationMiddleware,

@@ -1,4 +1,4 @@
-import type { AggregateResult, RyotQLResult } from "@ryot-app/contract/modules/ryotql/language";
+import type { AggregateResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	aggregate,
 	and,
@@ -19,8 +19,8 @@ import {
 	measureAscending,
 	measureDescending,
 	table,
-} from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

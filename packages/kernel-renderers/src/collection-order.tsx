@@ -1,6 +1,6 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { type RyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { usePluginScreenSurface } from "@ryot-app/plugin-client-sdk/plugin";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { usePluginScreenSurface } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
 	createRyotQuery,
@@ -13,22 +13,22 @@ import {
 	useRyotSchedule,
 	useRyotSubmission,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import {
 	Button,
 	Eyebrow,
 	IconButton,
 	ReorderableList,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	collectionArguments,
 	collectionMembersRecipe,
 	type CollectionMembersResult,
-} from "@ryot-app/ryotql-recipes/collections";
+} from "@ryot-io/ryotql-recipes/collections";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 

@@ -1,10 +1,10 @@
-import { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppChoice } from "@ryot-app/contract/schema/property-schema";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Effect, Schema, SchemaGetter, SchemaTransformation } from "@ryot-app/plugin-kit/effect";
+import { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppChoice } from "@ryot-io/contract/schema/property-schema";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Effect, Schema, SchemaGetter, SchemaTransformation } from "@ryot-io/plugin-kit/effect";
 
 import type { ScriptHost } from "./core/script-host";
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";

@@ -1,10 +1,10 @@
-import { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
+import { zipEntrySchema } from "@ryot-io/plugin-backend-sdk/fflate";
 import {
 	defineExecutableAlternatives,
 	defineOperationReference,
-} from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { MediaSourceInput, MediaSourceResult } from "./collection-schemas";
 import { MediaIntegrationArtifactResult } from "./process";

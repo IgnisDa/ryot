@@ -1,6 +1,6 @@
-import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { DeclarationReference } from "@ryot-app/contract/modules/plugins/references";
-import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { DeclarationReference } from "@ryot-io/contract/modules/plugins/references";
+import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 

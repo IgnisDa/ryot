@@ -92,7 +92,7 @@ impl ModuleLoader for PayloadLoader {
 fn read_json(path: &Path) -> Value {
     let text = std::fs::read_to_string(path).unwrap_or_else(|error| {
         panic!(
-            "{}: {error}; run the @ryot-app/sandbox runtime build to generate the sandbox runtime payload",
+            "{}: {error}; run the @ryot-io/sandbox runtime build to generate the sandbox runtime payload",
             path.display()
         )
     });

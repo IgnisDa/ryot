@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {

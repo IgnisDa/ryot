@@ -1,16 +1,16 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import {
 	type DownloadResolutionResponse,
 	type ManagedAssetLocator,
 	UploadBadRequest,
 	UploadInternalError,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import type {
 	PluginAssetBridgeErrorReason,
 	PluginAssetOutcome,
 	PluginManagedAssetResolution,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -49,7 +49,7 @@ export const mapManagedAssetResolutions = (
 	}));
 
 export class ManagedAssetsService extends Context.Service<ManagedAssetsService>()(
-	"@ryot-app/kernel-client/modules/assets/managed-assets/ManagedAssetsService",
+	"@ryot-io/kernel-client/modules/assets/managed-assets/ManagedAssetsService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* UploadsApi;

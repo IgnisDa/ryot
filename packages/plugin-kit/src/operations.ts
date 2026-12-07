@@ -1,5 +1,5 @@
-import { PluginOperationJsonSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Effect, Result, Schema, type SchemaRepresentation } from "effect";
 
 export interface OperationRecipe<Input, InputEncoded, Output, OutputEncoded> {

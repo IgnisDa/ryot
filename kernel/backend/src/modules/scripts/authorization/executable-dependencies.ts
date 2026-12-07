@@ -1,5 +1,5 @@
-import type { SandboxScriptMetadata } from "@ryot-app/contract/modules/scripts/schemas";
-import type { WorkflowDurableCallRequest } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import type { SandboxScriptMetadata } from "@ryot-io/contract/modules/scripts/schemas";
+import type { WorkflowDurableCallRequest } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 
 export const isDeclaredExecutableCall = (
 	metadata: SandboxScriptMetadata,

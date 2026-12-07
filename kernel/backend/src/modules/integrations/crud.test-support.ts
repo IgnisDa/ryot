@@ -1,4 +1,4 @@
-import { partialFake } from "@ryot-app/testing/fakes";
+import { partialFake } from "@ryot-io/testing/fakes";
 import { Effect, Layer } from "effect";
 
 import { IngestionCaptures } from "#modules/imports/capture-service";

@@ -1,12 +1,12 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { CreateEventsResponse } from "@ryot-app/contract/modules/events/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { CreateEventsResponse } from "@ryot-io/contract/modules/events/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	AutomationHookSlug,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { Clock, Effect, Schema } from "effect";
 
 import {
@@ -103,8 +103,8 @@ import {
   defineAutomationPolicy,
   type AutomationPolicyInput,
   type AutomationPolicyResult,
-} from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 const decide = Effect.fn(function* (automation: AutomationPolicyInput["automation"]): Effect.fn.Return<AutomationPolicyResult, Error> {
   const payload = automation.payload;
@@ -148,8 +148,8 @@ const afterSource = (input: {
 	readonly slug: string;
 	readonly body: string;
 }) => `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   slug: ${JSON.stringify(input.slug)},

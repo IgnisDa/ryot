@@ -1,27 +1,27 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type AutomationRelationshipChangePayload,
 	type AutomationRelationshipRequestPayload,
 	AutomationRelationshipSnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	definitionOwner,
 	definitionOwnerPluginId,
 	type EntitySchemaReference,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type CreateRelationshipBody,
 	RelationshipBadRequest,
 	RelationshipNotFound,
 	RelationshipScope,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import type { RelationshipSchemaDefinition } from "@ryot-app/definitions/snapshot";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { RelationshipSchemaDefinition } from "@ryot-io/definitions/snapshot";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
 import type { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";

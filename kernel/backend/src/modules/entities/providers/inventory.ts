@@ -1,7 +1,7 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { providerInventoryCoverageSchema } from "@ryot-app/plugin-backend-sdk/provider";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { providerInventoryCoverageSchema } from "@ryot-io/plugin-backend-sdk/provider";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
 export const PROVIDER_INVENTORY_MAX_PAGES = 200;

@@ -2,52 +2,52 @@ import {
 	type DataEntityRecord,
 	DataRecordProperties,
 	DataRecordTimestamp,
-} from "@ryot-app/contract/modules/data-records/records";
-import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
-import { NotificationOutcome } from "@ryot-app/contract/modules/notifications/delivery";
+} from "@ryot-io/contract/modules/data-records/records";
+import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
+import { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
 import {
 	ClientPageCompositionIdentity,
 	PageDefinition,
 	PageOrigin,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	CreatePublicationBody,
 	PublicationDefinition,
-} from "@ryot-app/contract/modules/publications/schemas";
+} from "@ryot-io/contract/modules/publications/schemas";
 import {
 	ReminderReason,
 	ReminderScheduleEvidence,
 	ReminderState,
-} from "@ryot-app/contract/modules/reminders/schemas";
-import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/reminders/schemas";
+import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityBrowserPluginRouteAddAction,
 	EntityBrowserSavedViewSettings,
 	KernelSavedViewRendererName,
 	ResultsTableSavedViewSettings,
 	SavedViewTableColumn,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { UserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { MessageKey, MessageValueParam } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { MessageKey, MessageValueParam } from "@ryot-io/i18n/message";
 import {
 	clientArtifactFileFields,
 	ClientRuntimeArtifactMetadata,
 	PageClientArtifactMetadata,
 	PluginClientArtifactFromBase64,
 	PluginClientArtifactMetadata,
-} from "@ryot-app/plugin-client-contract";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-client-contract";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
 
 import {

@@ -6,7 +6,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { PluginRepository } from "./repository";
 
 export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollector>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/script-garbage-collector/ScriptGarbageCollector",
+	"@ryot-io/kernel-backend/modules/plugins/packages/script-garbage-collector/ScriptGarbageCollector",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

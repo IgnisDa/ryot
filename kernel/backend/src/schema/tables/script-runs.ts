@@ -1,5 +1,5 @@
-import type { ScriptRun } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { ScriptRun } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
 	boolean,

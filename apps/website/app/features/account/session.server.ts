@@ -1,4 +1,4 @@
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { createCookie, redirectDocument } from "react-router";

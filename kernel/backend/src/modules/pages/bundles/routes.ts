@@ -1,6 +1,6 @@
-import { AppContract } from "@ryot-app/contract/contract";
-import { dieOnDbError } from "@ryot-app/contract/errors";
-import { PageBundleFileNotFound } from "@ryot-app/contract/modules/pages/schemas";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
+import { PageBundleFileNotFound } from "@ryot-io/contract/modules/pages/schemas";
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";

@@ -3,9 +3,9 @@ import { describe, expect } from "bun:test";
 import {
 	mapAppSchemaText,
 	PropertyValidationError,
-} from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

@@ -1,4 +1,4 @@
-import type { CreditRoleCode } from "@ryot-app/media-plugin/shared/credit-roles";
+import type { CreditRoleCode } from "@ryot-io/media-plugin/shared/credit-roles";
 
 import { quoteSqlString } from "./shared";
 

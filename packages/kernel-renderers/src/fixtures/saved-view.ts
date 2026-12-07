@@ -1,12 +1,12 @@
-import { EntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
-import { FilterField } from "@ryot-app/contract/modules/filters/schemas";
-import { controlTargets } from "@ryot-app/contract/modules/ryotql/authored";
-import type { DescribeResponse } from "@ryot-app/contract/modules/ryotql/request";
-import type { PluginBridgeCatalog } from "@ryot-app/plugin-client-contract";
-import { mountPluginPage, testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import { ascending, column, document, field, jsonPath, rows, table } from "@ryot-app/ryotql";
-import { collectionsFilterField } from "@ryot-app/ryotql-recipes/filters";
-import { requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
+import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
+import { FilterField } from "@ryot-io/contract/modules/filters/schemas";
+import { controlTargets } from "@ryot-io/contract/modules/ryotql/authored";
+import type { DescribeResponse } from "@ryot-io/contract/modules/ryotql/request";
+import type { PluginBridgeCatalog } from "@ryot-io/plugin-client-contract";
+import { mountPluginPage, testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { ascending, column, document, field, jsonPath, rows, table } from "@ryot-io/ryotql";
+import { collectionsFilterField } from "@ryot-io/ryotql-recipes/filters";
+import { requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
 import { Result, Schema } from "effect";
 
 const entity = table("entity", "entity");

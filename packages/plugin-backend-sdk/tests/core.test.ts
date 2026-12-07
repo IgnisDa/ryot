@@ -7,11 +7,11 @@ import {
 	httpFailureResponse,
 	logArgsSchema,
 	spanArgsSchema,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";

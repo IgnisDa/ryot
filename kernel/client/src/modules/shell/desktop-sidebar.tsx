@@ -1,8 +1,8 @@
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 

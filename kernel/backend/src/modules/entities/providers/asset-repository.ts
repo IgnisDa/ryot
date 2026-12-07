@@ -1,4 +1,4 @@
-import type { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
+import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 
@@ -26,7 +26,7 @@ const declared = sql`(entity.provider_id, entity.entity_schema_plugin_id, entity
 )`;
 
 export class ProviderAssetRepository extends Context.Service<ProviderAssetRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/asset-repository/ProviderAssetRepository",
+	"@ryot-io/kernel-backend/modules/entities/providers/asset-repository/ProviderAssetRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

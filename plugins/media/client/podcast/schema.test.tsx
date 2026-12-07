@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { podcastRecipes } from "../../shared/podcast-recipes";

@@ -1,5 +1,5 @@
-import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Effect, Layer } from "effect";
 
 import { ExecutableArtifacts } from "../registry/executable-artifacts";

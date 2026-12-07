@@ -1,20 +1,20 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import {
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { ConfigProvider, Context, Effect, Layer, Redacted, Ref, Result } from "effect";
@@ -52,7 +52,7 @@ class PluginEnvironment extends Context.Service<
 	PluginEnvironment,
 	{ readonly use: (values: Readonly<Record<string, string>>) => Effect.Effect<void> }
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/revisions.integration.test/PluginEnvironment",
+	"@ryot-io/kernel-backend/modules/plugins/packages/revisions.integration.test/PluginEnvironment",
 ) {}
 
 const pluginEnvironmentLayer = Layer.effectContext(

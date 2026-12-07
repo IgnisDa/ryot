@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { KERNEL_NAMESPACE, type MessageParam } from "@ryot-app/i18n/message";
+import { KERNEL_NAMESPACE, type MessageParam } from "@ryot-io/i18n/message";
 
 import { fixtureManifest, manifestCatalogs } from "../../testing";
 import type { AuthoredSchemaText } from "./manifest-text";

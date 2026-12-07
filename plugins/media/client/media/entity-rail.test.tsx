@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { testText } from "@ryot-app/kernel-messages/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { fireEvent } from "@testing-library/dom";
 
 import { catalogMessage } from "../../shared/messages.generated";

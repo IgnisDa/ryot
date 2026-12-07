@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect, Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { Effect, Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { animeRecipes } from "../../shared/anime-recipes";
 import {

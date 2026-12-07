@@ -1,8 +1,8 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { formatError } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Field, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { formatError } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Cause, Effect } from "effect";
 import { useState } from "react";
 

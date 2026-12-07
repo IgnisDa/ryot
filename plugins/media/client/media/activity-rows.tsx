@@ -1,4 +1,4 @@
-import { type Text, useDisplayText, useUserPreferences } from "@ryot-app/plugin-client-sdk/react";
+import { type Text, useDisplayText, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import {
 	RatingValue,
 	StatStrip,
@@ -6,8 +6,8 @@ import {
 	TimelineEntry,
 	TimelineGroup,
 	type TimelineMarker,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 

@@ -6,5 +6,5 @@ import type { ClientRuntime } from "#/runtime";
 export type KernelHostServices = { readonly scope: ApiScope; readonly runtime: ClientRuntime };
 
 export const KernelHostServices = Context.Service<KernelHostServices>(
-	"@ryot-app/kernel-client/KernelHostServices",
+	"@ryot-io/kernel-client/KernelHostServices",
 );

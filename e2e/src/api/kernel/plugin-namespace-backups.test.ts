@@ -1,9 +1,9 @@
-import { mapPluginIdentityReferences } from "@ryot-app/contract/modules/ryotql/authored";
+import { mapPluginIdentityReferences } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	EntitySchemaSlug,
 	pluginPackageSegments,
 	SignalSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
 	column,
@@ -14,8 +14,8 @@ import {
 	pluginId,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect, Result } from "effect";
 
 import {

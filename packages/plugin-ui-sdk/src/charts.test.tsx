@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { testFormatters, testText } from "@ryot-app/kernel-messages/testing";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { testFormatters, testText } from "@ryot-io/kernel-messages/testing";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 import {

@@ -1,5 +1,5 @@
-import { MAX_POPULATE_ENTITY_IDS } from "@ryot-app/contract/modules/live-updates/messages";
-import { randomUuid } from "@ryot-app/testing/random";
+import { MAX_POPULATE_ENTITY_IDS } from "@ryot-io/contract/modules/live-updates/messages";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient, populateEntities } from "~/fixtures/kernel";

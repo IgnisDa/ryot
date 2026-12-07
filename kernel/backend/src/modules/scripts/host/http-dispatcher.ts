@@ -1,13 +1,13 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	type WorkflowDurableCallRequest,
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import type { SandboxShortWait } from "@ryot-app/sandbox/host/short-wait";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import type { SandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
 import { Clock, Context, Duration, Effect, Exit, Layer, Schema, Scope } from "effect";
 import { HttpClient } from "effect/http";
 import { DurableClock } from "effect/workflow";
@@ -590,7 +590,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 export class SandboxHttpDispatcher extends Context.Service<
 	SandboxHttpDispatcher,
 	SandboxHttpDispatcherValue
->()("@ryot-app/kernel-backend/modules/scripts/host/http-dispatcher/SandboxHttpDispatcher", {
+>()("@ryot-io/kernel-backend/modules/scripts/host/http-dispatcher/SandboxHttpDispatcher", {
 	make: makeSandboxHttpDispatcher,
 }) {
 	static readonly layer = Layer.effect(this, this.make);

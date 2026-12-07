@@ -1,4 +1,4 @@
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 
 type FieldText = { readonly hint: ManifestText; readonly label: ManifestText };
 

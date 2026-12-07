@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import dotenv from "dotenv";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
@@ -80,7 +80,7 @@ const program = Effect.gen(function* () {
 	const watchRenderers = fs.watch(rendererSourceRoot, { recursive: true }).pipe(
 		Stream.filter((event) => !event.path.endsWith(".generated.ts")),
 		Stream.debounce("500 millis"),
-		Stream.runForEach(() => runCommand(turboBuild("@ryot-app/kernel-renderers"))),
+		Stream.runForEach(() => runCommand(turboBuild("@ryot-io/kernel-renderers"))),
 	);
 
 	const runServer = Effect.gen(function* () {

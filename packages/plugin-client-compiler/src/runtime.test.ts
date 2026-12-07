@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import type { ClientRuntimeArtifact } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { ViteBuildService } from "@ryot-app/vite-compiler";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import type { ClientRuntimeArtifact } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { ViteBuildService } from "@ryot-io/vite-compiler";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
@@ -251,7 +251,7 @@ it.layer(compilerPlatformLayer)("buildClientRuntime", (test) => {
 						/^text\/javascript/,
 					);
 				}
-				const compressionEntry = first.entries["@ryot-app/plugin-kit/compression"];
+				const compressionEntry = first.entries["@ryot-io/plugin-kit/compression"];
 				assertDefined(compressionEntry);
 				const compressionFile = first.artifact.files.find(({ name }) => name === compressionEntry);
 				assertDefined(compressionFile);
@@ -285,13 +285,13 @@ it.layer(compilerPlatformLayer)("buildClientRuntime", (test) => {
 					first.artifact.files.map(({ name, contents }) => [name, text(contents)]),
 				);
 				const reactChunks = reachableChunks(reactEntry, fileContents);
-				const markdownEntry = first.entries["@ryot-app/plugin-ui-sdk/markdown"];
+				const markdownEntry = first.entries["@ryot-io/plugin-ui-sdk/markdown"];
 				assertDefined(markdownEntry);
 				expect(fileContents.get(markdownEntry)).toContain("MarkdownContent");
 				expect(fileContents.get(markdownEntry)).toContain("markdownPlainText");
 				const markdownChunks = reachableChunks(markdownEntry, fileContents);
 				expect([...reactChunks].some((name) => markdownChunks.has(name))).toBe(true);
-				const sdkReactEntry = first.entries["@ryot-app/plugin-client-sdk/react"];
+				const sdkReactEntry = first.entries["@ryot-io/plugin-client-sdk/react"];
 				assertDefined(sdkReactEntry);
 				const sdkChunks = reachableChunks(sdkReactEntry, fileContents);
 				expect([...reactChunks].some((name) => sdkChunks.has(name))).toBe(true);

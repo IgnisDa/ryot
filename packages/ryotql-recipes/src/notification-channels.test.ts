@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { notificationChannelsRecipe } from "./notification-channels";

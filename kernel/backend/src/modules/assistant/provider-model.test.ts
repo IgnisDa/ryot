@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { AgentToolDescriptor } from "@ryot-app/contract/schema/agent-tool";
-import { AssistantToolCallId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
+import { AssistantToolCallId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Logger, Schema, Stream } from "effect";
 import { Prompt } from "effect/ai";

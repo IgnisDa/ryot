@@ -4,9 +4,9 @@ import {
 	CollectionBadRequest,
 	CollectionNotFound,
 	type CollectionResponse,
-} from "@ryot-app/contract/modules/collections/schemas";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/collections/schemas";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect } from "effect";

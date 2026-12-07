@@ -1,5 +1,5 @@
-import { IngestionPlan } from "@ryot-app/contract/modules/imports/ingestion";
-import { Entitlement } from "@ryot-app/contract/schema/entitlement";
+import { IngestionPlan } from "@ryot-io/contract/modules/imports/ingestion";
+import { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import { Schema } from "effect";
 
 import { ImportSourceState } from "./source-state";

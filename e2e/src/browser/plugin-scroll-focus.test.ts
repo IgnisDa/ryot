@@ -1,6 +1,6 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
@@ -53,7 +53,7 @@ export default function Other() {
 }
 `,
 					"client/app.tsx": `
-import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import { LongScreen } from "./long-screen";
 
 export default function App() {
@@ -62,8 +62,8 @@ export default function App() {
 }
 `,
 					"client/long-screen.tsx": `
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 
 const packageId = ${yield* encodeString(manifest.metadata.packageId)};
 

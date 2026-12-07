@@ -4,13 +4,13 @@ import {
 	genericImportSealReference,
 	genericImportWorkflowInputSchema,
 	genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	defineOperationReference,
 	defineWorkflow,
 	Effect,
-} from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 

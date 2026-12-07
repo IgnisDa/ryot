@@ -2,17 +2,17 @@ import {
 	type BackupAccountDataCategory,
 	BackupBadRequest,
 	BackupConflict,
-} from "@ryot-app/contract/modules/backups/schemas";
+} from "@ryot-io/contract/modules/backups/schemas";
 import {
 	builtinSavedViewReference,
 	definitionOwner,
 	type SignalSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { mapPluginIdentityReferences } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId, SignalSchemaSlug, type UserId } from "@ryot-app/contract/schema/brands";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import type { SavedViewDefinition } from "@ryot-app/definitions/snapshot";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/plugins/references";
+import { mapPluginIdentityReferences } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId, SignalSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import type { SavedViewDefinition } from "@ryot-io/definitions/snapshot";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { AuthRepository, type PortableUserProfile } from "#modules/accounts/auth/repository";
@@ -210,7 +210,7 @@ export const classifyAccountCleanliness = (
 };
 
 export class BackupAccountCleanliness extends Context.Service<BackupAccountCleanliness>()(
-	"@ryot-app/kernel-backend/modules/backups/restore/account-cleanliness/BackupAccountCleanliness",
+	"@ryot-io/kernel-backend/modules/backups/restore/account-cleanliness/BackupAccountCleanliness",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;

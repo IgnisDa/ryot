@@ -2,13 +2,13 @@ import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import type { PluginCalendarSource } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import { decodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
+import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import type {
 	AuthoredResultsTableSavedViewSettings,
 	ListedSavedView,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	BackupRunId,
 	EntityId,
@@ -20,23 +20,23 @@ import {
 	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import {
 	CLIENT_API_VERSION,
 	clientArtifactMetadata,
 	clientDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { column, document, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { column, document, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, FileSystem, Layer, Ref, Result } from "effect";
 
@@ -244,7 +244,7 @@ class FakeExportReads extends Context.Service<
 		readonly embeddedDependencyIds: Effect.Effect<ReadonlyArray<string>>;
 		readonly eventPageRequests: Effect.Effect<ReadonlyArray<string | undefined>>;
 	}
->()("@ryot-app/kernel-backend/modules/backups/export/snapshot.integration.test/FakeExportReads") {}
+>()("@ryot-io/kernel-backend/modules/backups/export/snapshot.integration.test/FakeExportReads") {}
 
 const makeExportReads = Effect.gen(function* () {
 	const privateReads = yield* Ref.make(0);

@@ -1,14 +1,14 @@
-import type { IngestionReadiness } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
+import type { IngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import {
 	type DeclarationReference,
 	sameDeclaration,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { type RyotQueryResult, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { evaluateImportSourceReadiness } from "@ryot-app/ryotql-recipes/import-sources";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { type RyotQueryResult, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { evaluateImportSourceReadiness } from "@ryot-io/ryotql-recipes/import-sources";
 import { Result } from "effect";
 import type { ReactNode } from "react";
 

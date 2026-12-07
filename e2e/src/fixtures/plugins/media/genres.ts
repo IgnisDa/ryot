@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import { Effect } from "effect";
 
 import { listAdminSystemPlugins } from "~/fixtures/kernel/admin-system-plugins";

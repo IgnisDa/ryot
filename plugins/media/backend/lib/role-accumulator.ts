@@ -1,4 +1,4 @@
-import type { ProviderDetailsRelatedEntity } from "@ryot-app/plugin-backend-sdk/provider";
+import type { ProviderDetailsRelatedEntity } from "@ryot-io/plugin-backend-sdk/provider";
 
 import type { CreditRoleCode } from "../../shared/credit-roles";
 

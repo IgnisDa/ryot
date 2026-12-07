@@ -1,4 +1,4 @@
-import type { AssistantMessage } from "@ryot-app/contract/modules/assistant/schemas";
+import type { AssistantMessage } from "@ryot-io/contract/modules/assistant/schemas";
 
 type PromptMeasurement = { readonly tokens: number; readonly characters: number };
 

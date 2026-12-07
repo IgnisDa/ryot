@@ -1,8 +1,8 @@
-import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { genericImportWorkflowInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { isTerminalImportRunStatus } from "@ryot-io/contract/modules/imports/schemas";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { genericImportWorkflowInputSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Effect, Schema } from "effect";
 
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";

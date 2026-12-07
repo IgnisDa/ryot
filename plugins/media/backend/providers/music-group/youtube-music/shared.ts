@@ -3,14 +3,14 @@ import {
 	type ProviderDetailsRelatedEntity,
 	type ProviderRelatedInput,
 	type ProviderRelatedResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import {
 	MusicPlaylistShelfContinuation,
 	type YTMusic,
 	YTNodes,
-} from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import type { UnknownRecord } from "../../../lib/records";

@@ -9,12 +9,12 @@ import {
 	usePluginStorage,
 	useRyotInfiniteQuery,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { markdownPlainText } from "@ryot-app/plugin-ui-sdk/markdown";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
+import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useEffect, useState } from "react";
 

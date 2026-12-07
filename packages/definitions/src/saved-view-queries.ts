@@ -1,13 +1,13 @@
-import { ownerIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { NamedQuery, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { entityBrowserFields } from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
+import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { NamedQuery, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
 import {
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
 	type SavedViewRenderer,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { and, column, entitySchemaPredicate, or, table } from "@ryot-app/ryotql";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { and, column, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Result, Schema } from "effect";
 
 export const deriveSavedViewQueries = (

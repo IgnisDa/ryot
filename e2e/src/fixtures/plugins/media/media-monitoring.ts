@@ -2,7 +2,7 @@ import {
 	mediaMonitoringDisableRecipe,
 	mediaMonitoringEnableRecipe,
 	mediaMonitoringStatusRecipe,
-} from "@ryot-app/media-plugin/contracts/operation-recipes";
+} from "@ryot-io/media-plugin/contracts/operation-recipes";
 import {
 	aggregate,
 	and,
@@ -13,7 +13,7 @@ import {
 	literal,
 	measure,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Duration, Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

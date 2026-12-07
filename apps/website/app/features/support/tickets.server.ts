@@ -1,4 +1,4 @@
-import TicketNotificationEmail from "@ryot-app/email-templates/emails/ticket-notification";
+import TicketNotificationEmail from "@ryot-io/email-templates/emails/ticket-notification";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { data, redirect } from "react-router";

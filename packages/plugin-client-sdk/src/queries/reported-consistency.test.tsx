@@ -1,14 +1,14 @@
 import { afterEach, expect } from "bun:test";
 
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-app/ryotql";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-io/ryotql";
 import {
 	reportingArguments,
 	reportingParameterFields,
-} from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { rowsResponse } from "@ryot-app/ryotql-recipes/test-utils";
+} from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { rowsResponse } from "@ryot-io/ryotql-recipes/test-utils";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";

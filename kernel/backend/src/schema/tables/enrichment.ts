@@ -1,4 +1,4 @@
-import type { SandboxFailureKind } from "@ryot-app/contract/errors";
+import type { SandboxFailureKind } from "@ryot-io/contract/errors";
 import { sql } from "drizzle-orm";
 import {
 	check,

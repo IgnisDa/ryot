@@ -1,9 +1,9 @@
 import type {
 	AuthoredSavedViewExpressionColumn,
 	EntityBrowserSummary,
-} from "@ryot-app/plugin-kit/manifest";
-import type { ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
-import { column, property, propertyJson, table, titleCase } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/manifest";
+import type { ScalarExpression } from "@ryot-io/plugin-kit/ryotql";
+import { column, property, propertyJson, table, titleCase } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "../shared/messages.generated";
 

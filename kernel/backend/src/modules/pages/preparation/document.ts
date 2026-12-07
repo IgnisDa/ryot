@@ -2,9 +2,9 @@ import type {
 	ClientArtifactFileReference,
 	ClientCompositionDocument,
 	ClientPageCompositionManifest,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";

@@ -1,5 +1,5 @@
-import type { ManifestText } from "@ryot-app/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
+import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { catalogMessage } from "../../shared/messages.generated";

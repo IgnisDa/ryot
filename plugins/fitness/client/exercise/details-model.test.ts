@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { exerciseRecord } from "../../tests/client/exercise-fixtures";

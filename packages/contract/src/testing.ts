@@ -1,4 +1,4 @@
-import type { CompiledMessage } from "@ryot-app/i18n/catalog";
+import type { CompiledMessage } from "@ryot-io/i18n/catalog";
 
 import type { SandboxExecutionMetadata } from "./modules/plugins/execution-metadata";
 import {

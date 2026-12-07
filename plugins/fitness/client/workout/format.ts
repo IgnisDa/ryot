@@ -1,5 +1,5 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { formatDuration } from "@ryot-app/plugin-ui-sdk";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { displayMeasure } from "../../shared/workout-units";

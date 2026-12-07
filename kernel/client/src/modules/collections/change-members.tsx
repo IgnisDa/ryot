@@ -1,20 +1,20 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	ChangeCollectionMembersOutcome,
 	ChangeCollectionMembersRequest,
-} from "@ryot-app/plugin-client-contract";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-contract";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DestructiveConfirmation,
 	Dialog,
 	Notice,
 	ProgressBar,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { CollectionHeaderResult } from "@ryot-app/ryotql-recipes/collections";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { CollectionHeaderResult } from "@ryot-io/ryotql-recipes/collections";
 import { useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";

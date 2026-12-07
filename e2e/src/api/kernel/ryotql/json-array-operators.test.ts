@@ -16,8 +16,8 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { anyOf } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { anyOf } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import {

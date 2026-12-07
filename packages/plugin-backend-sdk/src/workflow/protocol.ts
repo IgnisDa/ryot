@@ -1,10 +1,10 @@
-import { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
-import { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import type { Effect as RuntimeEffect } from "@ryot-app/plugin-kit/effect";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
+import { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import { SANDBOX_FAILURE_KINDS } from "@ryot-io/contract/modules/scripts/wire";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import type { Effect as RuntimeEffect } from "@ryot-io/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { sandboxHostCapabilitySchema } from "../core/capabilities";
 import { type SandboxHostError, sandboxHostErrorSchema } from "../wire";

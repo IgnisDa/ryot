@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { EntityId, EventId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { EntityId, EventId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

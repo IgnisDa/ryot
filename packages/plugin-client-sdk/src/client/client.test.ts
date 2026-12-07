@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	column,
 	defineRecipe,
@@ -11,10 +11,10 @@ import {
 	selectedRows,
 	selectRecipe,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { bindDocument, validateAuthoredDocument } from "@ryot-app/ryotql/binding";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Result, Schema } from "effect";
 

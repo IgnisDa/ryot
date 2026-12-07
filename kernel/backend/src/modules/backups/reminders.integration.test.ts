@@ -6,11 +6,11 @@ import {
 	BackupRunId,
 	EntityId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, FileSystem, Layer, Stream } from "effect";

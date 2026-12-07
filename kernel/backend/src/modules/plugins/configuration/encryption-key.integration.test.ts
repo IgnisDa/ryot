@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Deferred, Effect, Layer, Redacted, Schema } from "effect";
@@ -35,7 +35,7 @@ class RestartedConfigRevisions extends Context.Service<
 	RestartedConfigRevisions,
 	PluginConfigRevisions["Service"]
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/configuration/encryption-key.integration.test/RestartedConfigRevisions",
+	"@ryot-io/kernel-backend/modules/plugins/configuration/encryption-key.integration.test/RestartedConfigRevisions",
 ) {}
 
 const restartedConfigRevisionsLayer = Layer.effect(

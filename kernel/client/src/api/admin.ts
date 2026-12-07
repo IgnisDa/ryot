@@ -1,8 +1,5 @@
-import { type ContractProgram, makeContractClient } from "@ryot-app/contract/client";
-import {
-	ADMIN_ACCESS_TOKEN_HEADER,
-	AuthUnauthorized,
-} from "@ryot-app/instance-contract/admin-auth";
+import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import { ADMIN_ACCESS_TOKEN_HEADER, AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -50,7 +47,7 @@ export const makeAdminApi = (
 });
 
 export class AdminApi extends Context.Service<AdminApi, AdminApiService>()(
-	"@ryot-app/kernel-client/api/admin/AdminApi",
+	"@ryot-io/kernel-client/api/admin/AdminApi",
 	{
 		make: Effect.gen(function* () {
 			return makeAdminApi(yield* HttpClient.HttpClient, yield* FileDownloads);

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { toWorkoutWriteItem } from "./workout";
 

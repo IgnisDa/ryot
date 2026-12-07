@@ -1,8 +1,8 @@
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/language";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/language";
 import type {
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 
 const projectedKeys = (query: NamedQuery) =>
 	new Set(

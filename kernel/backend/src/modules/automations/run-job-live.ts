@@ -1,32 +1,32 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationAfterPayload,
 	AutomationInput,
 	type AutomationRun,
 	type AutomationTrigger,
 	ExecutionLane,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
-import type { PluginHook } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { type ChangeSet, ChangesOutput } from "@ryot-io/contract/modules/changes/change-set";
+import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionOwner,
 	definitionOwnerPluginId,
-} from "@ryot-app/contract/modules/plugins/references";
-import { StampedSandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
+} from "@ryot-io/contract/modules/plugins/references";
+import { StampedSandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
 import {
 	SandboxExecutionSubject,
 	SandboxScriptManifest,
 	type SandboxScriptManifest as SandboxScriptManifestType,
-} from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	AutomationExecutionId,
 	type AutomationRunId,
 	SandboxScriptId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -219,7 +219,7 @@ export class AutomationRunOperations extends Context.Service<
 			input: { executionId: string } & PreparedAutomationAttempt,
 		) => Effect.Effect<ScriptCallResult<ChangesOutput>>;
 	}
->()("@ryot-app/kernel-backend/modules/automations/run-job-live/AutomationRunOperations") {}
+>()("@ryot-io/kernel-backend/modules/automations/run-job-live/AutomationRunOperations") {}
 
 const missing = () =>
 	new AutomationPreparationError({

@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	clientDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Result } from "effect";

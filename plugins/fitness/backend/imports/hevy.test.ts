@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";

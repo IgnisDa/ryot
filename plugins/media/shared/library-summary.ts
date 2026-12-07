@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	ascending,
 	castDate,
@@ -22,7 +22,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import { libraryLinkOf, type Table } from "./entity-selections";
 import {

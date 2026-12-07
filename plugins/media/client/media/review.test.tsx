@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import {
 	fireEvent,
 	getByLabelText,

@@ -1,12 +1,12 @@
-import { type ManagedAssetLocator, RyotClientError } from "@ryot-app/plugin-client-sdk";
+import { type ManagedAssetLocator, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	ManagedAssetProvider,
 	nextPageCursor,
 	PaginationError,
 	type RyotQuery,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import type { MediaCursorPage, MediaCursorPageFailure } from "./cursor-page-state";

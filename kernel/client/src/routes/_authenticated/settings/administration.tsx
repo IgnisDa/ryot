@@ -1,8 +1,8 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createRyotHostQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Effect } from "effect";
 

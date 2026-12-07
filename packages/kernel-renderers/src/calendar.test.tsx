@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import type { ClientPageContext, PluginUserPreferences } from "@ryot-app/plugin-client-contract";
-import { deviceTimeZone } from "@ryot-app/plugin-client-sdk/plugin";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import type { ClientPageContext, PluginUserPreferences } from "@ryot-io/plugin-client-contract";
+import { deviceTimeZone } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -10,12 +10,12 @@ import {
 	routeLocation,
 	testBridgeLocale,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { castDate, castJson, column, field, jsonPath, literal, table } from "@ryot-app/ryotql";
-import { requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
-import { stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { castDate, castJson, column, field, jsonPath, literal, table } from "@ryot-io/ryotql";
+import { requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
+import { stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";

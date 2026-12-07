@@ -1,9 +1,9 @@
-import type { CatalogDiagnostic, CompiledCatalog } from "@ryot-app/i18n/catalog";
+import type { CatalogDiagnostic, CompiledCatalog } from "@ryot-io/i18n/catalog";
 import {
 	type ArgumentKind,
 	type MessageArgumentKinds,
 	messageArgumentKinds,
-} from "@ryot-app/i18n/compiler/arguments";
+} from "@ryot-io/i18n/compiler/arguments";
 import {
 	isCalendarDate,
 	isNestedMessage,
@@ -11,8 +11,8 @@ import {
 	KERNEL_NAMESPACE,
 	type Message,
 	type MessageParam,
-} from "@ryot-app/i18n/message";
-import { catalog as kernelCatalog } from "@ryot-app/kernel-messages/locales/en";
+} from "@ryot-io/i18n/message";
+import { catalog as kernelCatalog } from "@ryot-io/kernel-messages/locales/en";
 import { Result } from "effect";
 
 import { manifestKernelMessages, manifestTexts, type ManifestTextSource } from "./manifest";

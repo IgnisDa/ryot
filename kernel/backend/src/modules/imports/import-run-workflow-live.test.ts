@@ -2,12 +2,12 @@ import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 import { Workflow } from "effect/workflow";

@@ -1,14 +1,14 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DbError } from "@ryot-app/contract/errors";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	BackupBadRequest,
 	BackupConflict,
 	BackupInternalError,
 	BackupNotFound,
 	type CreateRestoreBody,
-} from "@ryot-app/contract/modules/backups/schemas";
-import type { BackupRunId } from "@ryot-app/contract/schema/brands";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/backups/schemas";
+import type { BackupRunId } from "@ryot-io/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import type { Schema } from "effect";
 import { Cause, Context, DateTime, Effect, Layer } from "effect";
 
@@ -52,7 +52,7 @@ const storageFailure = <A, E, R>(
 	);
 
 export class BackupsService extends Context.Service<BackupsService>()(
-	"@ryot-app/kernel-backend/modules/backups/service/BackupsService",
+	"@ryot-io/kernel-backend/modules/backups/service/BackupsService",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

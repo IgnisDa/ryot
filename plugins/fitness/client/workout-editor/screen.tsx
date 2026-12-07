@@ -3,7 +3,7 @@ import {
 	type PluginNavigationTarget,
 	usePluginScreenSurface,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
@@ -11,10 +11,10 @@ import {
 	useDisplayText,
 	useRyotQuery,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { MotionList } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { MotionList } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { WorkoutEditorOccurrence } from "../../shared/workout-editor-draft";

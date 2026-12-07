@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import type { ValidationIssue } from "@ryot-app/contract/errors";
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { imagesField, managedAssetItemSchema } from "@ryot-app/contract/schema/core";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ValidationIssue } from "@ryot-io/contract/errors";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { imagesField, managedAssetItemSchema } from "@ryot-io/contract/schema/core";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

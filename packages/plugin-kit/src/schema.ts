@@ -1,39 +1,39 @@
 export { staticChoices } from "./choices";
-export { jsonValueEquals } from "@ryot-app/ts-utils/json";
-export { compareCodeUnits } from "@ryot-app/ts-utils/order";
-export { strictStruct } from "@ryot-app/contract/schema/utils";
-export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
+export { jsonValueEquals } from "@ryot-io/ts-utils/json";
+export { compareCodeUnits } from "@ryot-io/ts-utils/order";
+export { strictStruct } from "@ryot-io/contract/schema/utils";
+export { roundHalfUp } from "@ryot-io/contract/schema/numeric-normalization";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
-export type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
-export { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
-export type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
-export { isEntitled, type Entitlement } from "@ryot-app/contract/schema/entitlement";
-export { UTC, TimeZone, isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
-export { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-export type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-export { EntitySyncState, EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+export type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
+export { DataRecordEntry } from "@ryot-io/contract/modules/data-records/records";
+export type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
+export { isEntitled, type Entitlement } from "@ryot-io/contract/schema/entitlement";
+export { UTC, TimeZone, isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
+export { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+export type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+export { EntitySyncState, EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 export {
 	JsonValue,
 	isJsonObject,
 	type JsonObject,
 	type JsonPrimitive,
-} from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/schema/json";
 export {
 	rememberValues,
 	uniqueIgnoringCase,
 	rememberedSuggestions,
-} from "@ryot-app/contract/schema/suggestions";
+} from "@ryot-io/contract/schema/suggestions";
 export type {
 	AppSchema,
 	AppPropertyDefinition,
 	AppNumberPropertyValidation,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 export {
 	AssetLocator,
 	S3AssetLocator,
 	LocalAssetLocator,
 	RemoteAssetLocator,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 
 export {
 	localDateOf,
@@ -43,7 +43,7 @@ export {
 	type CalendarUnit,
 	calendarDaysBetween,
 	startOfCalendarUnit,
-} from "@ryot-app/contract/modules/analytics/calendar";
+} from "@ryot-io/contract/modules/analytics/calendar";
 
 export {
 	EventId,
@@ -55,7 +55,7 @@ export {
 	EntitySchemaSlug,
 	SignalSchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 
 export {
 	ReviewRating,
@@ -66,7 +66,7 @@ export {
 	requireReviewContent,
 	reviewPropertyFields,
 	reviewPropertiesPatch,
-} from "@ryot-app/contract/modules/events/review";
+} from "@ryot-io/contract/modules/events/review";
 
 export {
 	CalendarDate,
@@ -92,4 +92,4 @@ export {
 	resolveReportingSelection,
 	entitledReportingSelection,
 	type ResolvedReportingSelection,
-} from "@ryot-app/contract/modules/analytics/reporting";
+} from "@ryot-io/contract/modules/analytics/reporting";

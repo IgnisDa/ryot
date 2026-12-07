@@ -1,8 +1,8 @@
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { fixturePlugin } from "@ryot-app/fixture-plugin";
-import { readPluginArchive } from "@ryot-app/plugin-archive";
-import { isPluginSourceFile } from "@ryot-app/plugin-client-contract";
-import { CATALOG_MESSAGES_MODULE } from "@ryot-app/plugin-kit/messages-module";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { fixturePlugin } from "@ryot-io/fixture-plugin";
+import { readPluginArchive } from "@ryot-io/plugin-archive";
+import { isPluginSourceFile } from "@ryot-io/plugin-client-contract";
+import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "./auth";
@@ -44,7 +44,7 @@ export const fixtureClientPluginPackage = (
 		const file = Bun.file(archiveUrl);
 		if (!(yield* Effect.promise(() => file.exists()))) {
 			return yield* Effect.die(
-				new Error(`Build @ryot-app/fixture-plugin before this suite: ${archiveUrl.pathname}`),
+				new Error(`Build @ryot-io/fixture-plugin before this suite: ${archiveUrl.pathname}`),
 			);
 		}
 		const archive = yield* Effect.promise(() => file.bytes());
@@ -108,7 +108,7 @@ export const fixtureClientPluginPackage = (
 				...files,
 				[homeEntry]: new TextEncoder().encode(revisionHome),
 				"shared/plugin-identity.ts": new TextEncoder().encode(
-					`import { PluginPackageId } from "@ryot-app/plugin-kit/schema";\nexport const PLUGIN_PACKAGE_ID = PluginPackageId.make(${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(packageId)});`,
+					`import { PluginPackageId } from "@ryot-io/plugin-kit/schema";\nexport const PLUGIN_PACKAGE_ID = PluginPackageId.make(${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(packageId)});`,
 				),
 				...(presentationEvaluationSignal && presentationBytes
 					? {

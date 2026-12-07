@@ -1,5 +1,5 @@
-import { reminderDeliveriesRecipe } from "@ryot-app/ryotql-recipes/notification-delivery";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import { reminderDeliveriesRecipe } from "@ryot-io/ryotql-recipes/notification-delivery";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { DateTime, Deferred, Effect } from "effect";
 import getPort from "get-port";
 

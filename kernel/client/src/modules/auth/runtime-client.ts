@@ -10,7 +10,7 @@ import {
 	OAUTH_NATIVE_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
 	type PendingAuthorization,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -78,7 +78,7 @@ export const makeRuntimeOAuthClient = Effect.fnUntraced(function* (
 export class RuntimeOAuthClientService extends Context.Service<
 	RuntimeOAuthClientService,
 	Effect.Success<ReturnType<typeof makeRuntimeOAuthClient>>
->()("@ryot-app/kernel-client/modules/auth/runtime-client/RuntimeOAuthClientService") {
+>()("@ryot-io/kernel-client/modules/auth/runtime-client/RuntimeOAuthClientService") {
 	static readonly layer = Layer.effect(
 		this,
 		makeRuntimeOAuthClient({

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { ImportRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -32,7 +32,7 @@ type RunControl = Effect.Success<ReturnType<ImportsRepository["Service"]["getRun
 class FakeCancellation extends Context.Service<
 	FakeCancellation,
 	{ readonly events: Effect.Effect<ReadonlyArray<unknown>> }
->()("@ryot-app/kernel-backend/modules/imports/cancellation-service.test/FakeCancellation") {}
+>()("@ryot-io/kernel-backend/modules/imports/cancellation-service.test/FakeCancellation") {}
 
 const makeLayer = (run: RunControl) =>
 	ImportRunCancellationService.layer.pipe(

@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Ref } from "effect";
 

@@ -4,10 +4,10 @@ import {
 	type EventChange,
 	existingEntity,
 	updateEventChange,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { compareCodeUnits, EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { compareCodeUnits, EntityId, EventId, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetails } from "../../shared/activity-details";
 import { mergeConsumedOn } from "../../shared/consumed-on";

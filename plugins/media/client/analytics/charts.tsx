@@ -1,16 +1,16 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type RyotQueryResult,
 	useFormatters,
 	useRyotQuery,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	type Reported,
 	REPORTING_BUCKET_LIMIT,
 	type ReportingPeriod,
 	selectionForPeriod,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 import {
 	ChartCard,
 	type MetricFormat,
@@ -19,14 +19,14 @@ import {
 	Select,
 	useMetricFormat,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import {
 	CalendarHeatmap,
 	type ChartView,
 	HourlyHistogram,
 	PeriodTrendChart,
-} from "@ryot-app/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk/charts";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useCallback, useMemo, useState } from "react";
 
 import { consumptionMeasureUnits } from "../../shared/consumption-allocation";

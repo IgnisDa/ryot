@@ -1,5 +1,5 @@
-import { stampExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
-import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-app/plugin-client-contract";
+import { stampExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -7,7 +7,7 @@ import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
 
 export class PluginQueriesService extends Context.Service<PluginQueriesService>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/queries/PluginQueriesService",
+	"@ryot-io/kernel-client/modules/pages/bridge/queries/PluginQueriesService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* RyotQLApi;

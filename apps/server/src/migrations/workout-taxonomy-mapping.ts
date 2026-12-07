@@ -1,4 +1,4 @@
-import { exerciseKinds } from "@ryot-app/fitness-plugin/exercise-kinds";
+import { exerciseKinds } from "@ryot-io/fitness-plugin/exercise-kinds";
 
 import { legacyEquipmentExternalIdSql } from "./exercise-taxonomy-mapping";
 import type { QualifiedSchema } from "./migration-resolution";

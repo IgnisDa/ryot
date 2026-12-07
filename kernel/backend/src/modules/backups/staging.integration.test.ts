@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { count, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Deferred, Duration, Effect, Layer, Queue, Schema } from "effect";
@@ -19,7 +19,7 @@ const Payload = Schema.Struct({ value: Schema.String });
 type Completed = { readonly error: null | string; readonly target: DeferredCompletion };
 
 class CompletionRecords extends Context.Service<CompletionRecords, Queue.Queue<Completed>>()(
-	"@ryot-app/kernel-backend/platform/jobs/worker.integration.test/CompletionRecords",
+	"@ryot-io/kernel-backend/platform/jobs/worker.integration.test/CompletionRecords",
 ) {}
 
 const completionsLayer = Layer.effect(

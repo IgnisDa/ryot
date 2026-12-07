@@ -1,4 +1,4 @@
-import { OAUTH_NATIVE_APPLICATION_IDS } from "@ryot-app/contract/oauth";
+import { OAUTH_NATIVE_APPLICATION_IDS } from "@ryot-io/contract/oauth";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export type DeepLinkNavigator = {
@@ -53,7 +53,7 @@ export const makeDeepLinkClaims = () => {
 export class DeepLinkClaims extends Context.Service<
 	DeepLinkClaims,
 	ReturnType<typeof makeDeepLinkClaims>
->()("@ryot-app/kernel-client/modules/navigation/deep-link/DeepLinkClaims") {
+>()("@ryot-io/kernel-client/modules/navigation/deep-link/DeepLinkClaims") {
 	static readonly layer = Layer.sync(this, makeDeepLinkClaims);
 }
 

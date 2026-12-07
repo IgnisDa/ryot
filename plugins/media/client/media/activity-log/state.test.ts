@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
-import { toDateTimeInput } from "@ryot-app/plugin-ui-sdk/datetime";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

@@ -1,22 +1,22 @@
-import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	CLIENT_BRIDGE_BOOTSTRAP,
 	PluginBridgeBootstrapProof,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import type {
 	PageShortcutKey,
 	PluginOperationOutcome,
 	PluginOperationRequest,
 	PluginRyotQLOutcome,
 	PluginRyotQLRequest,
-} from "@ryot-app/plugin-client-contract";
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { Button, ScreenFrame, StatusMessage, useShortcut } from "@ryot-app/plugin-ui-sdk";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/plugin-client-contract";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { Button, ScreenFrame, StatusMessage, useShortcut } from "@ryot-io/plugin-ui-sdk";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import clsx from "clsx";
 import { Effect, Result, Schema } from "effect";
 import {

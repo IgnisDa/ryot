@@ -1,5 +1,5 @@
-import { isEntitlementRequired, isOperationRejected } from "@ryot-app/plugin-client-sdk";
-import { createUuid } from "@ryot-app/plugin-client-sdk/plugin";
+import { isEntitlementRequired, isOperationRejected } from "@ryot-io/plugin-client-sdk";
+import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	formatError,
 	type Text,
@@ -7,8 +7,8 @@ import {
 	useRyot,
 	useRyotSchedule,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Schema, SecureRandom } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Schema, SecureRandom } from "@ryot-io/plugin-kit/effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Catalog } from "../../shared/messages.generated";

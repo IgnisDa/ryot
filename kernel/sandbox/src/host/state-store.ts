@@ -45,7 +45,7 @@ export class SandboxStateStore extends Context.Service<
 			apply: SandboxStateApply<A>,
 		) => Effect.Effect<A, SandboxStateStoreUnavailable>;
 	}
->()("@ryot-app/sandbox/host/state-store/SandboxStateStore") {
+>()("@ryot-io/sandbox/host/state-store/SandboxStateStore") {
 	static readonly memoryLayer = Layer.sync(this, () => {
 		const entries = new Map<string, { readonly value: string; readonly expiresAtMs?: number }>();
 		const live = (keys: ReadonlyArray<string>, nowMs: number) =>

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import definition from "./workout-editor-context.sandbox";
 

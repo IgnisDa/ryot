@@ -1,17 +1,17 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type AutomationEntityChangePayload,
 	AutomationEntityDraft,
 	AutomationEntitySnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { EntityBadRequest, type ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { EntityBadRequest, type ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Effect, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";

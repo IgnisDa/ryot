@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { configureApprovedDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
-import type { YoutubeiHost } from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
+import type { YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {

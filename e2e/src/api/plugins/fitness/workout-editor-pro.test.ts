@@ -1,7 +1,7 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { workoutEditorLinksRecipe } from "@ryot-app/fitness-plugin/workout-editor-recipes";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { workoutEditorLinksRecipe } from "@ryot-io/fitness-plugin/workout-editor-recipes";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";

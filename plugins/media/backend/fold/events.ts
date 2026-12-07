@@ -1,5 +1,5 @@
-import type { FoldEventImage } from "@ryot-app/plugin-backend-sdk/folds";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import type { FoldEventImage } from "@ryot-io/plugin-backend-sdk/folds";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 

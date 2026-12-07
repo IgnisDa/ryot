@@ -1,11 +1,11 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { PluginId } from "@ryot-app/contract/schema/brands";
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { StatusMessage, useValueChange } from "@ryot-app/plugin-ui-sdk";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { StatusMessage, useValueChange } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 import {
 	Component,

@@ -4,25 +4,25 @@ import {
 	CLIENT_API_VERSION,
 	type PluginConfigSchema,
 	type PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { builtinSavedViewId, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { builtinSavedViewId, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	Predicate,
 	RyotQLDocument,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowItem, RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	NotificationSubscriptionId,
 	PluginPackageId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { fixtureManifest, testPluginPackageId } from "@ryot-app/contract/testing";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import {
 	aggregate,
 	and,
@@ -55,21 +55,21 @@ import {
 	startsWith,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
+} from "@ryot-io/ryotql";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
 import {
 	instanceAdminUsersRecipe,
 	migrationReportRecipe,
-} from "@ryot-app/ryotql-recipes/instance-admin";
-import { oauthConnectionStatusRecipe } from "@ryot-app/ryotql-recipes/oauth-connections";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-app/ryotql-recipes/user-settings";
-import type { RyotQLAudience } from "@ryot-app/ryotql/catalog";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql-recipes/instance-admin";
+import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
+import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option, Result } from "effect";

@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	ProviderEntityBadRequest,
 	ProviderEntityNotFound,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import { SandboxProviderId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import { SandboxProviderId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Predicate, Ref } from "effect";
 
@@ -114,7 +114,7 @@ class FakeProviderSearch extends Context.Service<
 		readonly respondWith: (execute: Execute) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/search-service.integration.test/FakeProviderSearch",
+	"@ryot-io/kernel-backend/modules/entities/providers/search-service.integration.test/FakeProviderSearch",
 ) {}
 
 const defaultExecute: Execute = (run) =>

@@ -100,7 +100,7 @@ const nativeFilePorts: Parameters<typeof makeNativeFileDownload>[1] = {
 export class FileDownloads extends Context.Service<
 	FileDownloads,
 	{ readonly download: (request: FileDownloadRequest) => Effect.Effect<void, FileDownloadError> }
->()("@ryot-app/kernel-client/modules/downloads/file/FileDownloads", {
+>()("@ryot-io/kernel-client/modules/downloads/file/FileDownloads", {
 	make: Effect.gen(function* () {
 		const downloadNativeFile = makeNativeFileDownload(
 			yield* SecureRandom.SecureRandom,

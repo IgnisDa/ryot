@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { KERNEL_ENTITY_IMPORT_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { KERNEL_ENTITY_IMPORT_WORKFLOW } from "@ryot-io/contract/modules/plugins/execution";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";

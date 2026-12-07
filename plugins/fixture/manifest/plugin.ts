@@ -5,8 +5,8 @@ import {
 	managedAssetItemSchema,
 	stringArrayField,
 	stringField,
-} from "@ryot-app/plugin-kit/manifest";
-import { castNumber, column, jsonPath, table } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/manifest";
+import { castNumber, column, jsonPath, table } from "@ryot-io/plugin-kit/ryotql";
 
 import { movePresentationSource, pokemonPresentationSource } from "../shared/entity-presentations";
 import { catalogMessage } from "../shared/messages.generated";

@@ -2,15 +2,15 @@ import {
 	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 	SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
 	SANDBOX_SDK_IMPORTS,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { buildSandboxEsm, buildSandboxEsmPackage } from "@ryot-app/vite-compiler";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { buildSandboxEsm, buildSandboxEsmPackage } from "@ryot-io/vite-compiler";
 import type {
 	CompilerWorkspaceOptions,
 	SandboxEsmBuildResult,
 	SandboxEsmPackageEntry,
 	ViteCompilerError,
 	ViteDiagnostic,
-} from "@ryot-app/vite-compiler";
+} from "@ryot-io/vite-compiler";
 import { Effect } from "effect";
 
 import {

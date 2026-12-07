@@ -1,10 +1,10 @@
-import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
+import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import {
 	PluginArchiveError,
 	type PluginArchivePackage,
 	writePluginArchive,
-} from "@ryot-app/plugin-archive";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/plugin-archive";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";

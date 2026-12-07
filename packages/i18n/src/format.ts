@@ -1,5 +1,5 @@
 import { type MessageFormatElement, SKELETON_TYPE, TYPE } from "@formatjs/icu-messageformat-parser";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { DateTime, Option, Result } from "effect";
 import IntlMessageFormat, { type Formatters as MessageFormatters } from "intl-messageformat";
 

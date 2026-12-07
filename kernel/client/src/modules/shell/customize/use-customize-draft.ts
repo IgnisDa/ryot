@@ -1,7 +1,7 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useState } from "react";

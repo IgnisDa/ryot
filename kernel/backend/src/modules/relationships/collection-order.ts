@@ -1,10 +1,10 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	CollectionNotFound,
 	collectionRankStep,
 	type ReorderMembershipBody,
-} from "@ryot-app/contract/modules/collections/schemas";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/collections/schemas";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 

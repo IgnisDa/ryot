@@ -1,8 +1,8 @@
 import {
 	genericImportActivityReference,
 	importActivityOperation,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { applyMediaSegment } from "../imports/application-segment";
 import { MediaApplicationInput, MediaApplicationOutput } from "../imports/process";

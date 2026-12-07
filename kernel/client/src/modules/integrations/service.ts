@@ -1,24 +1,24 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import { integrationWebhookUrl } from "@ryot-app/contract/modules/integrations/schemas";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import { integrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
 import type {
 	CreateIntegrationBody,
 	UpdateIntegrationBody,
-} from "@ryot-app/contract/modules/integrations/schemas";
-import { IntegrationId } from "@ryot-app/contract/schema/brands";
-import { isEntitled } from "@ryot-app/contract/schema/entitlement";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-app/plugin-client-sdk/react";
-import { integrationImportRunsRecipe } from "@ryot-app/ryotql-recipes/import-runs";
-import type { ImportRunList } from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/contract/modules/integrations/schemas";
+import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import { isEntitled } from "@ryot-io/contract/schema/entitlement";
+import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
+import { integrationImportRunsRecipe } from "@ryot-io/ryotql-recipes/import-runs";
+import type { ImportRunList } from "@ryot-io/ryotql-recipes/import-runs";
 import {
 	type IntegrationProvidersPage,
 	integrationProvidersRecipe,
-} from "@ryot-app/ryotql-recipes/integration-providers";
+} from "@ryot-io/ryotql-recipes/integration-providers";
 import {
 	type IntegrationDetail,
 	type IntegrationList,
 	integrationRecipe,
 	integrationsRecipe,
-} from "@ryot-app/ryotql-recipes/integrations";
+} from "@ryot-io/ryotql-recipes/integrations";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -50,7 +50,7 @@ class IntegrationsLoadError extends Schema.TaggedError<
 >()("IntegrationsLoadError", { cause: Schema.Unknown, stage: Schema.Literals(["list", "runs"]) }) {}
 
 export class IntegrationsService extends Context.Service<IntegrationsService>()(
-	"@ryot-app/kernel-client/modules/integrations/service/IntegrationsService",
+	"@ryot-io/kernel-client/modules/integrations/service/IntegrationsService",
 	{
 		make: Effect.gen(function* () {
 			const publicApi = yield* PublicApi;

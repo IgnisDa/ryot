@@ -121,7 +121,7 @@ writes.
 ## Folds
 
 A fold derives values from its subjects' events after each write that changes them. Define it with
-`defineFold` from `@ryot-app/plugin-backend-sdk/folds`; `ryot plugin build` writes what it declares
+`defineFold` from `@ryot-io/plugin-backend-sdk/folds`; `ryot plugin build` writes what it declares
 onto each subject's entity schema as its `fold`, where RyotQL reads its rollups.
 
 - `subject` maps each entity schema the fold folds to every property of the plugin's entities the
@@ -141,7 +141,7 @@ A fold is read-only. One run folds up to `FOLD_LIMITS.runSubjects` subjects. It 
 per subject.
 
 ```ts title="backend/exercise-records.sandbox.ts"
-import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
+import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
 
 export default defineFold({
   name: "Fold exercise records",
@@ -177,14 +177,14 @@ IDs to new ones.
 - Incremental results must equal a full replay of the same history, so keep in `value` what an
   update needs to resume.
 - Read history with `foldSubjectEventPredicate(event, { subjects, eventSchemaSlugs, folds })` and
-  `foldEventImageSelection(event, entity)` from `@ryot-app/plugin-kit/ryotql`. They route and shape
+  `foldEventImageSelection(event, entity)` from `@ryot-io/plugin-kit/ryotql`. They route and shape
   events as the kernel does (ISO UTC timestamps). Use them in a static recipe with the subject list
   and bounds as parameters. A read over several subjects also selects
   `foldEventSubjectSelection(event, folds)`, and `foldSubjectRows(subjectEntityIds, rows)` from
   the same module groups its rows under each subject they belong to.
 - Do not page one query over every subject: each page would scan every subject's events again. Count
   each replaying subject's events in one query, then pass the counts to `readFoldSubjects` from
-  `@ryot-app/plugin-backend-sdk/folds`. It reads together the subjects whose rows share a page, and
+  `@ryot-io/plugin-backend-sdk/folds`. It reads together the subjects whose rows share a page, and
   alone each with more than a page.
 
 ### Time-dependent results
@@ -199,7 +199,7 @@ A fold can store rows for aggregation alongside its projected events, so reports
 instead of reading every event's history. Declare each rollup in `fold.rollups`:
 
 ```ts
-import type { PluginFoldRollup } from "@ryot-app/plugin-kit/schema";
+import type { PluginFoldRollup } from "@ryot-io/plugin-kit/schema";
 
 const activity = {
   slug: "activity",
@@ -223,7 +223,7 @@ const activity = {
   identically, with the same script, and the fold must fold an event schema with a `projection`.
 - A projected event output carries at most one row per rollup in `rollups`, built with
   `foldRollupRow(declaration, { bucket, dimensions, measures })` from
-  `@ryot-app/plugin-backend-sdk/folds`. Every declared name is required; dimensions are text of at
+  `@ryot-io/plugin-backend-sdk/folds`. Every declared name is required; dimensions are text of at
   most `FOLD_LIMITS.rollupDimensionLength` UTF-16 code units or `null`, `number` measures are finite
   or `null`, and `count` measures are non-negative integers.
 - `bucket` places the row on a reporting day: `{ date }` counts on that date, `{ instant }` on its day
@@ -232,7 +232,7 @@ const activity = {
 - Rows follow their event's projection: a replay replaces the subject's rows, an output without a
   rollup it returned before drops that row, and a deleted event loses its rows.
 
-Read them with `rollupSource(declaration, alias, reference)` from `@ryot-app/plugin-kit/ryotql`. Its
+Read them with `rollupSource(declaration, alias, reference)` from `@ryot-io/plugin-kit/ryotql`. Its
 `table` is the `rollup` table, `where` selects the declaration's rows, `dimension(name)` and
 `measure(name)` are the stored values, `day` is the reporting day at UTC midnight (null when
 undated) and `at` the instant (null unless timed). `entity(name, alias)` left-joins the entity an
@@ -286,7 +286,7 @@ seconds, or the response's `Retry-After` when it is shorter than 30 seconds.
   for a `GET` with side effects.
 - Retries happen inside one host call, so they do not count toward the execution's `httpCall`
   limit. Scripts should not add their own retry loops.
-- `httpCallJson(host, label, method, url, options?)` from `@ryot-app/plugin-backend-sdk/http` calls a
+- `httpCallJson(host, label, method, url, options?)` from `@ryot-io/plugin-backend-sdk/http` calls a
   JSON endpoint and decodes its body; `decodeHttpJson(body, label)` decodes a response the script
   checked first. An invalid body fails with `HttpJsonError`, naming `label`.
 
@@ -380,7 +380,7 @@ Runtime pinning, checkpoint persistence and private call recovery are described 
 ### Executable references
 
 Create executable references with `defineOperationReference` and `defineWorkflowReference` from
-`@ryot-app/plugin-backend-sdk/workflow`.
+`@ryot-io/plugin-backend-sdk/workflow`.
 
 - `defineExecutableAlternatives({ id, stage, references })` and `selectExecutable(alternatives, key)`
   constrain selection to registered targets.

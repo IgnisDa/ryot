@@ -1,10 +1,10 @@
 import {
 	MigrationReportDetail,
 	MigrationReportLevel,
-} from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { UserLifecycleOperation } from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { UserLifecycleOperation } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	ascending,
 	column,
@@ -23,8 +23,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Option, Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

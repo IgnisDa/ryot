@@ -1,7 +1,7 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { consumptionBasisFor } from "@ryot-app/media-plugin/shared/consumption";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { consumptionBasisFor } from "@ryot-io/media-plugin/shared/consumption";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Clock, Effect } from "effect";
 
 import { analyticsFixtureSelection } from "~/fixtures/kernel/analytics-location";

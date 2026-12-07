@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -32,7 +32,7 @@ class FakeAutoDisableClaims extends Context.Service<
 	FakeAutoDisableClaims,
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/integrations/disable-claim.integration.test/FakeAutoDisableClaims",
+	"@ryot-io/kernel-backend/modules/integrations/disable-claim.integration.test/FakeAutoDisableClaims",
 ) {}
 
 const makeLayer = (

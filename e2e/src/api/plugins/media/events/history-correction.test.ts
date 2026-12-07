@@ -1,5 +1,5 @@
-import { mediaActivityLogContextRecipe } from "@ryot-app/media-plugin/shared/activity-log-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+import { mediaActivityLogContextRecipe } from "@ryot-io/media-plugin/shared/activity-log-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";

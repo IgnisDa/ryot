@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { JsonElementsJoin, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowItem, RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { PluginId, PluginRevisionId, UserId } from "@ryot-app/contract/schema/brands";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { JsonElementsJoin, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	ascending,
@@ -33,9 +33,9 @@ import {
 	rows,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

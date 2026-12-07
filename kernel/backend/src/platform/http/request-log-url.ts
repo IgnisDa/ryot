@@ -1,5 +1,5 @@
-import { AppContract } from "@ryot-app/contract/contract";
-import { LogRouteTemplate } from "@ryot-app/contract/http-annotations";
+import { AppContract } from "@ryot-io/contract/contract";
+import { LogRouteTemplate } from "@ryot-io/contract/http-annotations";
 import { Context, Effect, Layer } from "effect";
 import type { HttpServerRequest } from "effect/http";
 import { HttpApi } from "effect/http-api";
@@ -34,7 +34,7 @@ const matchesRouteTemplate = (pathname: string, template: string) => {
 export class RequestLogUrl extends Context.Service<
 	RequestLogUrl,
 	{ readonly resolve: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<string> }
->()("@ryot-app/kernel-backend/platform/http/request-log-url/RequestLogUrl") {
+>()("@ryot-io/kernel-backend/platform/http/request-log-url/RequestLogUrl") {
 	static readonly layer = Layer.succeed(
 		this,
 		this.of({

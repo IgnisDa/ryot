@@ -1,11 +1,11 @@
 import { describe, expect } from "bun:test";
 
-import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import type { WorkflowDurableCallRequest } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { WorkflowDurableCallRequest } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -156,7 +156,7 @@ class PinDatabase extends Context.Service<
 		readonly respondWith: (rows: PinRows) => Effect.Effect<void>;
 		readonly conditions: Effect.Effect<ReadonlyArray<SQLCondition>>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/registry/repository.test/PinDatabase") {}
+>()("@ryot-io/kernel-backend/modules/scripts/registry/repository.test/PinDatabase") {}
 
 const pinDatabaseLayer = (rows: PinRows) =>
 	Layer.unwrap(

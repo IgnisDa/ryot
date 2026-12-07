@@ -1,6 +1,6 @@
-import { httpFailureResponse } from "@ryot-app/plugin-backend-sdk/core";
-import { numberValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { httpFailureResponse } from "@ryot-io/plugin-backend-sdk/core";
+import { numberValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { recordsValue } from "../../lib/records";
 import { tmdbGet, type TmdbHost } from "../../lib/vendors/tmdb";

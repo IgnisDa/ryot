@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { PluginOperationRejected } from "@ryot-app/contract/modules/plugins/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { unavailableMessage } from "@ryot-app/i18n/message";
+import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { unavailableMessage } from "@ryot-io/i18n/message";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

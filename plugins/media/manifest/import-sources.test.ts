@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { assert } from "@ryot-app/testing/assert";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { assert } from "@ryot-io/testing/assert";
 
 import { mediaImportSources } from "../backend/imports/sources";
 import { catalogMessage } from "../shared/messages.generated";

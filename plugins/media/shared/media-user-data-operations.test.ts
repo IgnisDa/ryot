@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { MediaUserDataInput } from "./media-user-data-operations";

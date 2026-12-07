@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 
 const digest = (value: unknown) =>
 	Array.from(sha256(new TextEncoder().encode(stableStringify(value))), (byte) =>

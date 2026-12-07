@@ -1,9 +1,9 @@
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { UpdatePluginInstallationBody } from "@ryot-app/contract/modules/plugins/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { UpdatePluginInstallationBody } from "@ryot-io/contract/modules/plugins/schemas";
 import type {
 	ReorderSavedViewsBody,
 	UpdateSavedViewBody,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 
 import type {
 	CustomizeDraft,

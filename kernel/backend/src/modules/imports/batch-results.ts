@@ -5,15 +5,15 @@ import {
 	type IngestionIssue,
 	type IngestionReason,
 	type IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import type {
 	genericImportApplyResultSchema,
 	GenericImportFailure,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	genericImportChunkSchema,
 	genericImportItemIntents,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "effect";
 
 import { IdempotencyKeys } from "#modules/mutations/idempotency";

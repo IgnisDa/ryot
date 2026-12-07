@@ -1,5 +1,5 @@
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Context, Deferred, Effect, FileSystem, Layer, Queue } from "effect";
 
 import {
@@ -36,7 +36,7 @@ type RunFrame = typeof SidecarRunFrame.Type;
 type CallFrame = typeof SidecarHostCallFrame.Type;
 
 export class NativeMemoryEvidence extends Context.Service<NativeMemoryEvidence>()(
-	"@ryot-app/sandbox/host/native-memory-disposal.test-support/NativeMemoryEvidence",
+	"@ryot-io/sandbox/host/native-memory-disposal.test-support/NativeMemoryEvidence",
 	{
 		make: Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;

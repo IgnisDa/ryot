@@ -1,9 +1,9 @@
-import { commonMessageKeyIssues } from "@ryot-app/contract/modules/plugins/common-messages";
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { CompiledCatalog, decodeCompiledCatalog } from "@ryot-app/i18n/catalog";
-import { LocaleTag, SOURCE_LOCALE } from "@ryot-app/i18n/locale";
+import { commonMessageKeyIssues } from "@ryot-io/contract/modules/plugins/common-messages";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { CompiledCatalog, decodeCompiledCatalog } from "@ryot-io/i18n/catalog";
+import { LocaleTag, SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import {
 	clientArtifactFileFields,
 	clientArtifactMetadata,
@@ -13,13 +13,13 @@ import {
 	PluginClientArtifact,
 	type PluginClientArtifact as PluginClientArtifactType,
 	PluginClientArtifactMetadata,
-} from "@ryot-app/plugin-client-contract";
-import { bytesEqual, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { decodeExecutableText, encodeExecutableText } from "@ryot-app/ts-utils/executable-text";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+} from "@ryot-io/plugin-client-contract";
+import { bytesEqual, utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { decodeExecutableText, encodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Effect, Result, Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate } from "fflate";
 

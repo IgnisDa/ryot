@@ -1,5 +1,5 @@
-import { SubmissionExpired } from "@ryot-app/contract/errors";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { SubmissionExpired } from "@ryot-io/contract/errors";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { DateTime, Duration, Effect } from "effect";
 
 const submissionWindow = Duration.days(7);

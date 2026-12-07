@@ -1,7 +1,7 @@
-import { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
-import { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { encodeJsonString } from "@ryot-app/ts-utils/json";
+import { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
+import { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { encodeJsonString } from "@ryot-io/ts-utils/json";
 import { Effect, Schema, Stream } from "effect";
 
 const encodeIssue = Schema.encodeEffect(Schema.fromJsonString(IngestionIssue));

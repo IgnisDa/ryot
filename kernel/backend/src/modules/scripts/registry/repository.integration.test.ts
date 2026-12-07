@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { SandboxExecutionSubject } from "@ryot-app/contract/modules/scripts/schemas";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -12,13 +12,13 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";

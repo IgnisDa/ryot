@@ -27,7 +27,7 @@ const decodeBase64Url = (value: string) => {
 };
 
 export class HmacSigner extends Context.Service<HmacSigner>()(
-	"@ryot-app/kernel-backend/platform/storage/hmac-signer/HmacSigner",
+	"@ryot-io/kernel-backend/platform/storage/hmac-signer/HmacSigner",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

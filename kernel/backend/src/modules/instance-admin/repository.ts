@@ -1,4 +1,4 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -6,7 +6,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/auth";
 
 export class InstanceAdminRepository extends Context.Service<InstanceAdminRepository>()(
-	"@ryot-app/kernel-backend/modules/instance-admin/repository/InstanceAdminRepository",
+	"@ryot-io/kernel-backend/modules/instance-admin/repository/InstanceAdminRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

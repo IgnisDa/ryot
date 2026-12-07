@@ -1,13 +1,13 @@
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DefinitionSetChange,
 	DefinitionSetPlugin,
 	DefinitionSetScope,
 	validateDefinitionSet,
-} from "@ryot-app/definitions/definition-set";
-import { DefinitionSource } from "@ryot-app/definitions/snapshot";
-import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
-import { encodeUnknownJson } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/definitions/definition-set";
+import { DefinitionSource } from "@ryot-io/definitions/snapshot";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
+import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { checkPluginSource } from "./pipeline";

@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginId, PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

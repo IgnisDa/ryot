@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";

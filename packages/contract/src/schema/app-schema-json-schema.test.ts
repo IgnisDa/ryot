@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { DisplayText } from "@ryot-app/i18n/message";
+import type { DisplayText } from "@ryot-io/i18n/message";
 
 import { appSchemaJsonSchema } from "./app-schema-json-schema";
 

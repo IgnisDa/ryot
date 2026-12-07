@@ -24,7 +24,7 @@ export const root = new URL("../..", import.meta.url).pathname;
 
 export const workspaceDependencies = (manifest: Manifest) =>
 	Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }).filter((name) =>
-		name.startsWith("@ryot-app/"),
+		name.startsWith("@ryot-io/"),
 	);
 
 const directories = rootPackage.workspaces

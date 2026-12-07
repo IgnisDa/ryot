@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { ChangesConflict, OperationRejected, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ChangesConflict, OperationRejected, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

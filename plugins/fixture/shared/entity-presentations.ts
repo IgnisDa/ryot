@@ -1,5 +1,5 @@
-import type { Result } from "@ryot-app/plugin-kit/effect";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import type { Result } from "@ryot-io/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	castNumber,
 	castText,
@@ -9,8 +9,8 @@ import {
 	selectedField,
 	selectedRowsSource,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-io/plugin-kit/schema";
 
 const AssetLocator = Schema.Union([LocalAssetLocator, RemoteAssetLocator, S3AssetLocator]);
 const nullableString = Schema.NullOr(Schema.String);

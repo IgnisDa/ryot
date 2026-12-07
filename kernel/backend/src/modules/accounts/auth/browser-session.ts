@@ -13,9 +13,9 @@ import {
 	OAuthTokenResponse,
 	WebOAuthClientId,
 	WriteAccess,
-} from "@ryot-app/contract/oauth";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/oauth";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { parseCookies } from "better-auth/cookies";
 import { Clock, Effect, Result, Schema } from "effect";
 

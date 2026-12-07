@@ -1,7 +1,7 @@
-import type { ContractPayload, ContractRequest } from "@ryot-app/contract/client";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { fixturePlugin } from "@ryot-app/fixture-plugin";
+import type { ContractPayload, ContractRequest } from "@ryot-io/contract/client";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import {
 	and,
 	ascending,
@@ -16,9 +16,9 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { filter, parameters } from "@ryot-app/ryotql/authoring";
-import { slugify } from "@ryot-app/ts-utils/slug";
+} from "@ryot-io/ryotql";
+import { filter, parameters } from "@ryot-io/ryotql/authoring";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";
@@ -249,17 +249,17 @@ export const createResultsTableSavedView = (
 };
 
 export const collectionWorkflowRendererSource = `
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityResults, usePageContext } from "@ryot-app/plugin-client-sdk/plugin";
-import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
-import { createRyotMutation, createRyotQuery, nextPageCursor, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-app/plugin-kit/ryotql";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import PokemonPicker from "@ryot-app/plugins/fixture/pokemon-picker";
-import WorkoutRowPresentation from "@ryot-app/plugins/fitness/workout-row";
-import ShowProgress from "@ryot-app/plugins/media/show-progress";
-import ShowRowPresentation from "@ryot-app/plugins/media/show-row";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityResults, usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { createRyotMutation, createRyotQuery, nextPageCursor, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import PokemonPicker from "@ryot-io/plugins/fixture/pokemon-picker";
+import WorkoutRowPresentation from "@ryot-io/plugins/fitness/workout-row";
+import ShowProgress from "@ryot-io/plugins/media/show-progress";
+import ShowRowPresentation from "@ryot-io/plugins/media/show-row";
 
 const Settings = Schema.Struct({ collectionId: Schema.String, pageSize: Schema.Number });
 const Greeting = Schema.Struct({ greeting: Schema.String });

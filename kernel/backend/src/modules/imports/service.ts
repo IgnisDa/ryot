@@ -1,26 +1,26 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { DbError } from "@ryot-app/contract/errors";
-import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
-import type { IngestionPins, IngestionPlan } from "@ryot-app/contract/modules/imports/ingestion";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { DbError } from "@ryot-io/contract/errors";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
+import type { IngestionPins, IngestionPlan } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	type CreateImportRunBody,
 	ImportConflictError,
 	ImportNotFoundError,
 	ImportRequestError,
 	isTerminalImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
-import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
-import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunSource } from "@ryot-io/contract/modules/imports/types";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
+import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import {
 	AutomationExecutionId,
 	ImportRunId,
 	type IntegrationId,
 	type SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Exit, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -79,7 +79,7 @@ type DispatchImportRunInput = {
 };
 
 export class ImportsService extends Context.Service<ImportsService>()(
-	"@ryot-app/kernel-backend/modules/imports/service/ImportsService",
+	"@ryot-io/kernel-backend/modules/imports/service/ImportsService",
 	{
 		make: Effect.gen(function* () {
 			const engine = yield* WorkflowEngine;

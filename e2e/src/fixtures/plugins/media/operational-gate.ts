@@ -1,5 +1,5 @@
-import type { EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { UserId } from "@ryot-app/contract/schema/brands";
+import type { EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import { getApiClient } from "~/fixtures/kernel/contract-client";

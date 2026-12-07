@@ -1,7 +1,7 @@
-import { savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { randomUuid } from "@ryot-app/testing/random";
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

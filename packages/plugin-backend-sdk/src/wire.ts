@@ -1,7 +1,7 @@
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 
 export const asRecord = (value: unknown) => (isObjectRecord(value) ? value : null);
 

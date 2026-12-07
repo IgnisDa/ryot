@@ -1,4 +1,4 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 
 import type { MediaPosition } from "../../shared/consumption";
 import type { MediaText } from "../messages";

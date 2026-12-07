@@ -1,5 +1,5 @@
-import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { Dialog } from "@ryot-app/plugin-ui-sdk";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { Dialog } from "@ryot-io/plugin-ui-sdk";
 import type { ComponentProps } from "react";
 
 export function EditorSheet(

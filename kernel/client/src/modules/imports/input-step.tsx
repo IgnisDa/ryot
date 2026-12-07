@@ -1,15 +1,15 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { renderSchemaAsset } from "@ryot-app/plugin-client-sdk/react";
-import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { renderSchemaAsset } from "@ryot-io/plugin-client-sdk/react";
+import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
 	SchemaForm,
 	type SchemaFormApi,
 	schemaFormIcons,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { useState } from "react";
 
 import type { ImportWizardSource } from "#/modules/imports/source-selection";

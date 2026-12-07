@@ -1,4 +1,4 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 
 import { makeJobKind } from "#platform/jobs/queue";

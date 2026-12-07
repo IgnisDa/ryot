@@ -1,7 +1,7 @@
-import type { EntityBrowserLayout } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { ItemSelection } from "@ryot-app/plugin-ui-sdk";
-import type { EntityBrowserResultItem } from "@ryot-app/ryotql-recipes/saved-views";
+import type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { ItemSelection } from "@ryot-io/plugin-ui-sdk";
+import type { EntityBrowserResultItem } from "@ryot-io/ryotql-recipes/saved-views";
 
 import { ManagedAssetProvider } from "../assets/provider";
 import { EntityResults } from "../presentations/entity-results";

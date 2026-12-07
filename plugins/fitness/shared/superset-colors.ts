@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export const supersetColors = ["blue", "purple", "teal", "orange", "crimson"] as const;
 

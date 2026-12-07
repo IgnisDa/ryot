@@ -1,17 +1,17 @@
-import { SignalCatalogState } from "@ryot-app/contract/modules/automations/schemas";
+import { SignalCatalogState } from "@ryot-io/contract/modules/automations/schemas";
 import {
 	PluginEntityUserStatePolicy,
 	PluginSignalAudiencePolicy,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
 	SandboxProviderId,
 	SignalSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { Message } from "@ryot-io/i18n/message";
 import {
 	and,
 	ascending,
@@ -24,7 +24,7 @@ import {
 	selectedInclude,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const entity = table("entitySchema", "entity");

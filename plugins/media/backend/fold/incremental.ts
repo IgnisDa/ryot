@@ -1,6 +1,6 @@
-import { foldChangeImages, type FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+import { foldChangeImages, type FoldEventChange } from "@ryot-io/plugin-backend-sdk/folds";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { recordsPlatforms } from "../../shared/activity-details";
 import { isPositional } from "../../shared/media-schema-slugs";

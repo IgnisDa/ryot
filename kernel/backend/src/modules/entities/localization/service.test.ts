@@ -1,20 +1,20 @@
 import { expect } from "bun:test";
 
-import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
 	SandboxScriptId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import type { SQLWrapper } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -82,7 +82,7 @@ class TranslationEffects extends Context.Service<
 		readonly admissions: Effect.Effect<ReadonlyArray<EnrichmentRequestInput>>;
 		readonly installationOwners: Effect.Effect<ReadonlyArray<ReadonlyArray<unknown>>>;
 	}
->()("@ryot-app/kernel-backend/modules/entities/localization/service.test/TranslationEffects") {}
+>()("@ryot-io/kernel-backend/modules/entities/localization/service.test/TranslationEffects") {}
 
 const pinnedPayload = Effect.flatMap(TranslationEffects, (effects) => effects.pinnedPayload);
 

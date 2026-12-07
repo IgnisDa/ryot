@@ -1,4 +1,4 @@
-import { mediaPlugin } from "@ryot-app/media-plugin";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import { Effect } from "effect";
 
 import { listAdminSystemPlugins } from "~/fixtures/kernel/admin-system-plugins";

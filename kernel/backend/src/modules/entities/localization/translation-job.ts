@@ -1,5 +1,5 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import { providerTranslateResultSchema } from "@ryot-app/plugin-backend-sdk/provider";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { providerTranslateResultSchema } from "@ryot-io/plugin-backend-sdk/provider";
 import { DateTime, Effect, Result, Schema } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";

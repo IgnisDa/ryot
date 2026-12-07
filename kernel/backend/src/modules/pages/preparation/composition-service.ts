@@ -1,5 +1,5 @@
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
@@ -10,7 +10,7 @@ import type { ResolvedClientPageGraph } from "./graph";
 import { PagesRepository } from "./repository";
 
 export class ClientPageCompositionService extends Context.Service<ClientPageCompositionService>()(
-	"@ryot-app/kernel-backend/modules/pages/preparation/composition-service/ClientPageCompositionService",
+	"@ryot-io/kernel-backend/modules/pages/preparation/composition-service/ClientPageCompositionService",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* PagesRepository;

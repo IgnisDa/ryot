@@ -1,5 +1,5 @@
-import { reviewPropertyFields } from "@ryot-app/contract/modules/events/review";
-import { kernelMessage, kernelText } from "@ryot-app/kernel-messages/message";
+import { reviewPropertyFields } from "@ryot-io/contract/modules/events/review";
+import { kernelMessage, kernelText } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -14,9 +14,9 @@ import {
 	rows,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/ryotql";
-import { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result } from "effect";
 
 import { deriveSavedViewQueries } from "./saved-view-queries";

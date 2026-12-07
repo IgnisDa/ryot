@@ -1,7 +1,7 @@
 import { availableParallelism } from "node:os";
 
 import { BunRuntime } from "@effect/platform-bun";
-import { runTests } from "@ryot-app/testing/runner";
+import { runTests } from "@ryot-io/testing/runner";
 import { Config, Effect, Option, Result } from "effect";
 
 import setup from "./global-setup";

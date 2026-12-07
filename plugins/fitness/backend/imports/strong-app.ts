@@ -1,5 +1,5 @@
-import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Duration, Option, Result } from "@ryot-app/plugin-kit/effect";
+import { zonedWallClockToUtc } from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Duration, Option, Result } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { milesToKilometers, poundsToKilograms } from "../../shared/workout-units";

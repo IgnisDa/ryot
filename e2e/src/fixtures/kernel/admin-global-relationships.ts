@@ -1,5 +1,5 @@
-import type { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import type { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	ascending,
@@ -10,8 +10,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";

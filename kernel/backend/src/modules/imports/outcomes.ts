@@ -1,11 +1,11 @@
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import type {
 	IngestionOutcome,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export const ingestionItemIdentity = (
 	runId: LifecycleCommand["causation"]["importRunId"],

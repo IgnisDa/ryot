@@ -1,27 +1,23 @@
-import { ClientPageCodeContributor } from "@ryot-app/contract/modules/pages/schemas";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { QueryExecution } from "@ryot-app/contract/modules/ryotql/language";
+import { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	type PluginPackageId,
-} from "@ryot-app/contract/schema/brands";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import type { CatalogShape, LocalMessageBuilder } from "@ryot-app/i18n/builder";
-import {
-	catalogRegistry,
-	type CompiledCatalog,
-	type CompiledMessage,
-} from "@ryot-app/i18n/catalog";
-import { format } from "@ryot-app/i18n/format";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { I18nProvider } from "@ryot-app/i18n/react";
-import { catalog as kernelSourceCatalog } from "@ryot-app/kernel-messages/locales/en";
-import { testKernelRegistry } from "@ryot-app/kernel-messages/testing";
+} from "@ryot-io/contract/schema/brands";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import type { CatalogShape, LocalMessageBuilder } from "@ryot-io/i18n/builder";
+import { catalogRegistry, type CompiledCatalog, type CompiledMessage } from "@ryot-io/i18n/catalog";
+import { format } from "@ryot-io/i18n/format";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { I18nProvider } from "@ryot-io/i18n/react";
+import { catalog as kernelSourceCatalog } from "@ryot-io/kernel-messages/locales/en";
+import { testKernelRegistry } from "@ryot-io/kernel-messages/testing";
 import {
 	type BackgroundSubmissionOutcome,
 	CLIENT_API_VERSION,
@@ -46,8 +42,8 @@ import {
 	type PluginRouteLocation,
 	type PluginRyotQLOutcome,
 	type PluginUserPreferences,
-} from "@ryot-app/plugin-client-contract";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/plugin-client-contract";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import * as Clock from "effect/Clock";
 import { SecureRandom } from "effect/crypto";
 import type * as Duration from "effect/Duration";

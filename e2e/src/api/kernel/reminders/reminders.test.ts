@@ -1,4 +1,4 @@
-import { reminderReadinessRecipe } from "@ryot-app/ryotql-recipes/reminders";
+import { reminderReadinessRecipe } from "@ryot-io/ryotql-recipes/reminders";
 import { DateTime, Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

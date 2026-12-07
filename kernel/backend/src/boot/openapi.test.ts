@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { AppContract } from "@ryot-app/contract/contract";
+import { AppContract } from "@ryot-io/contract/contract";
 import { OpenApi } from "effect/http-api";
 
 const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;

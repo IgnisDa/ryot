@@ -1,26 +1,26 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { PublicationStatusResponse } from "@ryot-app/contract/modules/publications/schemas";
-import type { EntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { PublicationId } from "@ryot-app/contract/schema/brands";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PublicationStatusResponse } from "@ryot-io/contract/modules/publications/schemas";
+import type { EntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { pageRecipe, pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
+} from "@ryot-io/plugin-client-sdk/react";
+import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
 import {
 	publicationSourceArguments,
 	publicationsRecipe,
 	type PublicationsResult,
 	type PublicationSummary,
 	sourcePublicationsRecipe,
-} from "@ryot-app/ryotql-recipes/publications";
+} from "@ryot-io/ryotql-recipes/publications";
 import {
 	type SavedViewRecord,
 	savedViewRecordRecipe,
 	savedViewReferenceArguments,
-} from "@ryot-app/ryotql-recipes/saved-view-records";
+} from "@ryot-io/ryotql-recipes/saved-view-records";
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";

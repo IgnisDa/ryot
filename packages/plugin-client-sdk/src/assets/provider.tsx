@@ -1,4 +1,4 @@
-import type { AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	createContext,
 	type ReactNode,

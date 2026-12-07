@@ -1,7 +1,7 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isAppPropertyRequired } from "@ryot-app/contract/schema/property-schema";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isAppPropertyRequired } from "@ryot-io/contract/schema/property-schema";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 const SchemaEvolutionIssue = Schema.Struct({

@@ -1,5 +1,5 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

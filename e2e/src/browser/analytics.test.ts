@@ -1,4 +1,4 @@
-import { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
+import { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

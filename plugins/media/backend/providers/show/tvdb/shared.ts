@@ -1,7 +1,7 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import type { ProviderTranslateInput } from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
 import {

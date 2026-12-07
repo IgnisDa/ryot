@@ -1,12 +1,12 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { NotificationOutcome } from "@ryot-app/contract/modules/notifications/delivery";
-import type { ReminderReason } from "@ryot-app/contract/modules/reminders/schemas";
+import { DbError } from "@ryot-io/contract/errors";
+import type { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
+import type { ReminderReason } from "@ryot-io/contract/modules/reminders/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { KernelSignals } from "#modules/automations/kernel-signals";
@@ -29,7 +29,7 @@ type ReminderRecord = NonNullable<
 const RECONCILE_DELAY_MS = 60_000;
 
 export class ReminderWorker extends Context.Service<ReminderWorker>()(
-	"@ryot-app/kernel-backend/modules/reminders/worker/ReminderWorker",
+	"@ryot-io/kernel-backend/modules/reminders/worker/ReminderWorker",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

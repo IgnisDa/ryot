@@ -1,5 +1,5 @@
-import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { canonicalLanguageCode } from "@ryot-io/plugin-kit/languages";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { canonicalTmdbLanguageCode } from "./vendors/tmdb-language";
 

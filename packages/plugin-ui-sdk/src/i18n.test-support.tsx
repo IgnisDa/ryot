@@ -1,5 +1,5 @@
-import { I18nProvider } from "@ryot-app/i18n/react";
-import { testKernelRegistry } from "@ryot-app/kernel-messages/testing";
+import { I18nProvider } from "@ryot-io/i18n/react";
+import { testKernelRegistry } from "@ryot-io/kernel-messages/testing";
 import { render as renderDom, type RenderOptions, type RenderResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 

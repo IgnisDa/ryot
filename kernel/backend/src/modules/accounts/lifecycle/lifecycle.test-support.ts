@@ -1,4 +1,4 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import { UserLifecycleRepository } from "./repository";

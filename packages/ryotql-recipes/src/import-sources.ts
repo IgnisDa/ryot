@@ -1,15 +1,15 @@
-import { SourcePlan } from "@ryot-app/contract/modules/plugins/execution";
-import { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
+import { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
+import { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
 import {
 	evaluateIngestionReadiness,
 	IngestionReadinessMetadata,
-} from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import { PluginImportSource } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { HttpUrl } from "@ryot-app/contract/schema/utils";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { HttpUrl } from "@ryot-io/contract/schema/utils";
+import { Message } from "@ryot-io/i18n/message";
 import {
 	ascending,
 	column,
@@ -19,7 +19,7 @@ import {
 	type SelectedRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const source = table("importSource", "source");

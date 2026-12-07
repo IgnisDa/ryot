@@ -1,7 +1,7 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { Button, MotionList, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { Button, MotionList, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { useFitnessMessages } from "../messages";

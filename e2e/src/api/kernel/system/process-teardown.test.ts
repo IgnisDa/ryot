@@ -1,5 +1,5 @@
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { stopTestProcess } from "@ryot-app/testing/process";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { stopTestProcess } from "@ryot-io/testing/process";
 import { Effect } from "effect";
 
 import { describe, expect, it } from "~/support/effect-test";

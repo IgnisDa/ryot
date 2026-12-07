@@ -1,7 +1,7 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect } from "effect";
 
 import {

@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	add,
 	and,
@@ -24,7 +24,7 @@ import {
 	type SelectedRowsSource,
 	selectedRowsSource,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import { providerArtworkFor, providerArtworkOrder } from "./artwork-recipes";
 import { syncedEntityIdentitySelection, type Table } from "./entity-selections";

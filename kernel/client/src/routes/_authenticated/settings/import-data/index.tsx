@@ -1,11 +1,11 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type RyotQueryResult,
 	useRyotInfiniteQuery,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { ImportRunList } from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { ImportRunList } from "@ryot-io/ryotql-recipes/import-runs";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ImportDataView, type ImportRunListState } from "#/modules/imports/import-data-view";

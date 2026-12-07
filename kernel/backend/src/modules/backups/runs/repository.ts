@@ -1,11 +1,11 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	BackupConflict,
 	type BackupRunArtifactProvider,
 	type BackupRunFailure,
 	type BackupRunKind,
-} from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, inArray, isNotNull, lte, notInArray } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -51,7 +51,7 @@ const boundedProgress = (progress: number) =>
 	Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.trunc(progress))) : 0;
 
 export class BackupsRepository extends Context.Service<BackupsRepository>()(
-	"@ryot-app/kernel-backend/modules/backups/runs/repository/BackupsRepository",
+	"@ryot-io/kernel-backend/modules/backups/runs/repository/BackupsRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

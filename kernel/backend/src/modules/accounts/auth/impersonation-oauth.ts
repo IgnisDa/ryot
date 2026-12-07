@@ -1,5 +1,5 @@
 import type { OAuthProviderExtension } from "@better-auth/oauth-provider";
-import { OAUTH_IMPERSONATION_CLIENT_IDS } from "@ryot-app/contract/oauth";
+import { OAUTH_IMPERSONATION_CLIENT_IDS } from "@ryot-io/contract/oauth";
 import { APIError } from "better-auth/api";
 import { Effect, Option, Schema } from "effect";
 

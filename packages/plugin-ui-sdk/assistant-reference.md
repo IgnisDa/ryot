@@ -16,10 +16,10 @@ helpers for entity cards instead of reconstructing plugin-specific fields.
 ### Compact aggregate presentation
 
 ```tsx
-import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { useDisplayText } from "@ryot-app/plugin-client-sdk/react";
-import { countUnit, MetricGrid } from "@ryot-app/plugin-ui-sdk";
-import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import { countUnit, MetricGrid } from "@ryot-io/plugin-ui-sdk";
+import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
 
 export default function AggregatePresentation() {
   const { compact } = useRyotViewport();

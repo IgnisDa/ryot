@@ -1,4 +1,4 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {

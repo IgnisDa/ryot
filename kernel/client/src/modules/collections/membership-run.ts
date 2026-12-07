@@ -1,6 +1,6 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";
 

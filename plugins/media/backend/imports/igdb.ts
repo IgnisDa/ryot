@@ -1,4 +1,4 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";

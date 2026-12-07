@@ -4,9 +4,9 @@ import {
 	type Message,
 	type MessageParam,
 	unavailableMessage,
-} from "@ryot-app/i18n/message";
-import { entityMessageNamesRecipe } from "@ryot-app/ryotql-recipes/entity-message";
-import { MAX_ROOT_PAGE_SIZE } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/i18n/message";
+import { entityMessageNamesRecipe } from "@ryot-io/ryotql-recipes/entity-message";
+import { MAX_ROOT_PAGE_SIZE } from "@ryot-io/ryotql/validator";
 import { Array as Arr, Effect } from "effect";
 
 import { RyotQLService } from "#modules/ryotql/service";

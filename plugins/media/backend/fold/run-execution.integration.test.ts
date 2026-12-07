@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { stampExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
-import { PluginRevisionId } from "@ryot-app/contract/schema/brands";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { FoldInput } from "@ryot-app/plugin-backend-sdk/folds";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { stampExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { FoldInput } from "@ryot-io/plugin-backend-sdk/folds";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 

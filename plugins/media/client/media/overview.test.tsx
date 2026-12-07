@@ -1,8 +1,8 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import type { ReactNode } from "react";

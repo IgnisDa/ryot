@@ -1,9 +1,9 @@
-import type { PluginEntityUserStatePolicy } from "@ryot-app/plugin-kit/manifest";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/plugin-kit/manifest";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { mediaCopyRelationship } from "../shared/media-copy";
 

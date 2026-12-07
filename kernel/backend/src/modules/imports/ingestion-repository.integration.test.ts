@@ -1,20 +1,20 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	IngestionBatch,
 	IngestionCapture,
 	IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { genericImportChunkOperationIds } from "@ryot-app/plugin-backend-sdk/imports";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { genericImportChunkOperationIds } from "@ryot-io/plugin-backend-sdk/imports";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { DateTime, Effect, Layer, type Tracer } from "effect";

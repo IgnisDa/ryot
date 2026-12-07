@@ -1,6 +1,6 @@
-import { EntityId, RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EntityId, RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Exit } from "effect";
 
 import {

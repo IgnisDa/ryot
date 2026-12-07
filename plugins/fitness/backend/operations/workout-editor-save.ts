@@ -15,11 +15,11 @@ import {
 	type ScriptHost,
 	updateEventChange,
 	verifyManagedAssets,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { reject, StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
-import { Array, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, EventId, isEntitled, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { reject, StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
+import { Array, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
+import { EntityId, EventId, isEntitled, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { userFitnessLibraryRecipe } from "../../shared/library-recipes";

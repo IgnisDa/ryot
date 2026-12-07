@@ -1,21 +1,21 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { ProviderRelatedInputs } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { ProviderRelatedInputs } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { ProviderDetailsRelatedEntityGroup } from "@ryot-app/plugin-backend-sdk/provider";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { ProviderDetailsRelatedEntityGroup } from "@ryot-io/plugin-backend-sdk/provider";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, MutableRef, Option, Redacted, Ref, Stream } from "effect";
 
@@ -18,7 +18,7 @@ class FakeS3Server extends Context.Service<
 		readonly requests: Effect.Effect<number>;
 		readonly objects: Effect.Effect<ReadonlyMap<string, Uint8Array>>;
 	}
->()("@ryot-app/kernel-backend/platform/storage/s3.test/FakeS3Server") {}
+>()("@ryot-io/kernel-backend/platform/storage/s3.test/FakeS3Server") {}
 
 const fakeS3Layer = Layer.unwrap(
 	Effect.gen(function* () {

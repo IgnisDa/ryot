@@ -1,26 +1,26 @@
-import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-io/contract/modules/imports/ingestion";
 import type {
 	IngestionActivity,
 	IngestionBatch,
 	IngestionIssue,
 	IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	ImportConflictError,
 	type ImportRunFailureReason,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { IntegrationSnapshot } from "@ryot-app/contract/modules/integrations/schemas";
-import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { IntegrationSnapshot } from "@ryot-io/contract/modules/integrations/schemas";
+import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import {
 	genericImportChunkSchema,
 	integrationConfirmationWorkflowInputSchema,
 	integrationConfirmationWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -61,7 +61,7 @@ export class IntegrationConfirmationError extends Schema.TaggedError<
 >()("IntegrationConfirmationError", { message: Schema.String }) {}
 
 export class IntegrationIngestion extends Context.Service<IntegrationIngestion>()(
-	"@ryot-app/kernel-backend/modules/imports/integration-ingestion/IntegrationIngestion",
+	"@ryot-io/kernel-backend/modules/imports/integration-ingestion/IntegrationIngestion",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ImportsRepository;

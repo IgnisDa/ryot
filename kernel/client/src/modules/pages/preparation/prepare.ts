@@ -2,7 +2,7 @@ import {
 	ClientPagePreparationError,
 	type ClientPageTarget,
 	type PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
+} from "@ryot-io/contract/modules/pages/schemas";
 import { Effect, Schema } from "effect";
 
 import { PagesApi } from "#/api/pages";

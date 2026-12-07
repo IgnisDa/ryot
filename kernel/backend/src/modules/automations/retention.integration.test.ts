@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -68,7 +68,7 @@ type Collection = NonNullable<Parameters<ScriptGarbageCollector["Service"]["coll
 class ScriptCollections extends Context.Service<
 	ScriptCollections,
 	Effect.Effect<ReadonlyArray<Collection>>
->()("@ryot-app/kernel-backend/modules/automations/retention.integration.test/ScriptCollections") {}
+>()("@ryot-io/kernel-backend/modules/automations/retention.integration.test/ScriptCollections") {}
 
 const recordingCollectorLayer = Layer.effectContext(
 	Effect.gen(function* () {

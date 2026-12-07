@@ -1,9 +1,9 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { DbError } from "@ryot-app/contract/errors";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	decodeCollectionFields,
 	type KeyedCollectionField,
-} from "@ryot-app/contract/modules/collections/fields";
+} from "@ryot-io/contract/modules/collections/fields";
 import {
 	CollectionBadRequest,
 	CollectionNotFound,
@@ -12,13 +12,13 @@ import {
 	type DeleteCollectionBody,
 	type DeleteMembershipBody,
 	type UpdateCollectionBody,
-} from "@ryot-app/contract/modules/collections/schemas";
-import type { EntityBadRequest, EntityNotFound } from "@ryot-app/contract/modules/entities/schemas";
-import type { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
-import { type EntityId, EventSchemaSlug, type UserId } from "@ryot-app/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/collections/schemas";
+import type { EntityBadRequest, EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
+import type { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
+import { type EntityId, EventSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer } from "effect";
 
 import type { Changes, EntityReference, RelationshipEvent } from "#modules/changes/changes";
@@ -132,7 +132,7 @@ const membershipEvent = (input: {
 });
 
 export class CollectionsService extends Context.Service<CollectionsService>()(
-	"@ryot-app/kernel-backend/modules/collections/service/CollectionsService",
+	"@ryot-io/kernel-backend/modules/collections/service/CollectionsService",
 	{
 		make: Effect.gen(function* () {
 			const changes = yield* ChangeSets;

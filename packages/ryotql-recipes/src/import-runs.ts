@@ -1,7 +1,7 @@
-import { IngestionIssue, IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
-import { ListedImportRun } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { IngestionIssue, IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
+import { ListedImportRun } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	ascending,
 	column,
@@ -14,8 +14,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

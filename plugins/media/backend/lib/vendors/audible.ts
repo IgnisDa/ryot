@@ -1,5 +1,5 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Option } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 
 import { fetchVendorJson } from "./http";
 

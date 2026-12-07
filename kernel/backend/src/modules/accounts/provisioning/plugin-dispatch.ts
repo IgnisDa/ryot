@@ -1,5 +1,5 @@
-import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
+import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -139,7 +139,7 @@ export const makePluginUserBootstrapDispatcher = (
 	});
 
 export class PluginUserBootstrapDispatcher extends Context.Service<PluginUserBootstrapDispatcher>()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/plugin-dispatch/PluginUserBootstrapDispatcher",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/plugin-dispatch/PluginUserBootstrapDispatcher",
 	{
 		make: Effect.gen(function* () {
 			const context =

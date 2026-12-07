@@ -3,17 +3,17 @@ import {
 	SandboxFailureKind,
 	SandboxRunError,
 	unknownToMessage,
-} from "@ryot-app/contract/errors";
-import { ChangeSet, OutputWithChanges } from "@ryot-app/contract/modules/changes/change-set";
-import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
-import { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
+} from "@ryot-io/contract/errors";
+import { ChangeSet, OutputWithChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-io/contract/modules/plugins/execution";
+import { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
 import {
 	type SandboxExecutionPayload,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import {
 	type WorkflowDurableCallRequest,
 	workflowDurableCallRequestSchema,
@@ -23,13 +23,13 @@ import {
 	workflowReplayEnvelopeSchema,
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { sandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
-import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
-import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { sandboxMetricKind } from "@ryot-io/sandbox/host/metrics";
+import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-io/sandbox/protocol/limits";
+import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Cause, Context, DateTime, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -225,7 +225,7 @@ const pinningOwnership = (payload: ScriptExecutionWorkflowPayloadValue) => {
 };
 
 export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinning>()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/workflow/SandboxWorkflowPinning",
+	"@ryot-io/kernel-backend/modules/scripts/executions/workflow/SandboxWorkflowPinning",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

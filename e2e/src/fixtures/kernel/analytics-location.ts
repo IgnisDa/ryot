@@ -3,8 +3,8 @@ import {
 	parseReportingSearch,
 	reportingSearchParams,
 	type ReportingSelection,
-} from "@ryot-app/contract/modules/analytics/reporting";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/analytics/reporting";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 
 export const analyticsSection = (pluginId: string, slug: string) =>
 	analyticsSectionKey({ slug, ownerPluginId: pluginId });

@@ -1,11 +1,11 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Clock, Context, Effect, Layer } from "effect";
 
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { AuthRepository } from "./repository";
 
 export class ImpersonationSessions extends Context.Service<ImpersonationSessions>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/impersonation-sessions/ImpersonationSessions",
+	"@ryot-io/kernel-backend/modules/accounts/auth/impersonation-sessions/ImpersonationSessions",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* AuthRepository;

@@ -1,7 +1,7 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { DefinitionSetPlugin } from "@ryot-app/definitions/definition-set";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
 
 import { buildHttpRateLimitLookups } from "../catalog/http-rate-limits";
 

@@ -1,10 +1,10 @@
-import { stampExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
+import { stampExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import {
 	createRyotClient,
 	type RyotClientAdapter,
 	RyotClientError,
-} from "@ryot-app/plugin-client-sdk";
+} from "@ryot-io/plugin-client-sdk";
 import { Effect } from "effect";
 
 import { classifyCollectionFailure, CollectionsApi } from "#/api/collections";

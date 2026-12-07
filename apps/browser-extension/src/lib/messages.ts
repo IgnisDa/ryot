@@ -1,4 +1,4 @@
-import { MetadataLookupResult } from "@ryot-app/media-plugin/contracts/operations";
+import { MetadataLookupResult } from "@ryot-io/media-plugin/contracts/operations";
 import { Effect, Schema } from "effect";
 
 import { ExtensionStatus } from "./extension-types";

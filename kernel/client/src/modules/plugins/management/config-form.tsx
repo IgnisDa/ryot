@@ -1,14 +1,14 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Text } from "@ryot-app/i18n/text";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Text } from "@ryot-io/i18n/text";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
 	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import type { ReactNode } from "react";
 
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";

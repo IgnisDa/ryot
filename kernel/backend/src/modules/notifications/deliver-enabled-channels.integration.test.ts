@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	NotificationAdmissionConflictError,
 	NotificationAdmissionUnavailableError,
-} from "@ryot-app/contract/modules/notifications/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { unavailableMessage } from "@ryot-app/i18n/message";
-import { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/notifications/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { unavailableMessage } from "@ryot-io/i18n/message";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
@@ -73,7 +73,7 @@ class DeliveryEvidence extends Context.Service<
 		readonly texts: Effect.Effect<ReadonlyArray<NotificationText>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/notifications/deliver-enabled-channels.integration.test/DeliveryEvidence",
+	"@ryot-io/kernel-backend/modules/notifications/deliver-enabled-channels.integration.test/DeliveryEvidence",
 ) {}
 
 const recordingTransports = Layer.effectContext(

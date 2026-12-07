@@ -1,4 +1,4 @@
-import { KERNEL_NAMESPACE, Message, MessageKey, stampNamespace } from "@ryot-app/i18n/message";
+import { KERNEL_NAMESPACE, Message, MessageKey, stampNamespace } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { type AppSchema, appSchemaCodec, mapAppSchemaText } from "../../schema/property-schema";

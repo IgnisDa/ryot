@@ -1,7 +1,7 @@
-import type { AuthoredSchemaText } from "@ryot-app/plugin-kit/manifest";
-import { imagesField, videosField } from "@ryot-app/plugin-kit/manifest";
-import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { staticChoices } from "@ryot-app/plugin-kit/schema";
+import type { AuthoredSchemaText } from "@ryot-io/plugin-kit/manifest";
+import { imagesField, videosField } from "@ryot-io/plugin-kit/manifest";
+import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import {
 	exerciseForces,

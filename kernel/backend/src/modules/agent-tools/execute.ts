@@ -1,6 +1,6 @@
-import type { Capability } from "@ryot-app/contract/schema/capability";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { Capability } from "@ryot-io/contract/schema/capability";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { type Effect, Schema } from "effect";
 
 import type { AuthService } from "#modules/accounts/auth/service";
@@ -68,6 +68,6 @@ export default defineAssistantProgram({
   },
 });
 ${capabilityDeclarations(capabilities)}
-import { defineAssistantProgram } from "@ryot-app/plugin-backend-sdk/agent";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineAssistantProgram } from "@ryot-io/plugin-backend-sdk/agent";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 `;

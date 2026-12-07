@@ -1,7 +1,7 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import type { SandboxPrincipal } from "@ryot-app/sandbox/host/principal";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import type { SandboxPrincipal } from "@ryot-io/sandbox/host/principal";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Layer, Schema } from "effect";
 
 import { PageOperationAuthorization } from "#modules/pages/operation-authority";

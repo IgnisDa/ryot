@@ -1,6 +1,6 @@
-import { AppContract } from "@ryot-app/contract/contract";
-import { DbError } from "@ryot-app/contract/errors";
-import { InstanceAdminInternalFailure } from "@ryot-app/instance-contract/account-admin";
+import { AppContract } from "@ryot-io/contract/contract";
+import { DbError } from "@ryot-io/contract/errors";
+import { InstanceAdminInternalFailure } from "@ryot-io/instance-contract/account-admin";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

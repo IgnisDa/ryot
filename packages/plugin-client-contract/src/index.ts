@@ -1,4 +1,4 @@
-import { CLIENT_API_VERSION } from "@ryot-app/contract/modules/plugins/manifest";
+import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 
 export * from "./navigation";
 

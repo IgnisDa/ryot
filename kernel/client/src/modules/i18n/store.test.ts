@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";

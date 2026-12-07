@@ -1,8 +1,8 @@
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { writePluginArchive } from "@ryot-app/plugin-archive";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
-import { integrationProvidersRecipe } from "@ryot-app/ryotql-recipes/integration-providers";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
+import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect, Schema } from "effect";
 import { unzipSync, zipSync } from "fflate";
 

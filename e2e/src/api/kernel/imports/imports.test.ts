@@ -1,8 +1,8 @@
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import type { DeclarationReference } from "@ryot-app/contract/modules/plugins/references";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import type { DeclarationReference } from "@ryot-io/contract/modules/plugins/references";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

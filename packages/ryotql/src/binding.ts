@@ -1,23 +1,23 @@
-import * as Authored from "@ryot-app/contract/modules/ryotql/authored";
+import * as Authored from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	type AggregateOrderBy,
 	RyotQLDocument,
 	type TableReference,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	argumentIssuesMessage,
 	bindArguments,
 	validateParameterSchema,
-} from "@ryot-app/contract/modules/ryotql/parameters";
-import type { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/modules/ryotql/parameters";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type AppPropertyDefinition,
 	type AppSchemaFields,
 	isMissingAppSchemaRequiredValue,
-} from "@ryot-app/contract/schema/property-schema";
-import { isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/property-schema";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Brand, Result, Schema } from "effect";
 
 import { queryPaging } from "./paging";

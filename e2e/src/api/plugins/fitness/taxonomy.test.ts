@@ -1,13 +1,13 @@
-import { fitnessPlugin } from "@ryot-app/fitness-plugin";
-import { exerciseListRecipe } from "@ryot-app/fitness-plugin/query-recipes";
+import { fitnessPlugin } from "@ryot-io/fitness-plugin";
+import { exerciseListRecipe } from "@ryot-io/fitness-plugin/query-recipes";
 import {
 	equipmentListRecipe,
 	exerciseEquipmentRecipe,
 	exerciseTargetsRecipe,
 	targetListRecipe,
-} from "@ryot-app/fitness-plugin/taxonomy-recipes";
-import { arrayContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/fitness-plugin/taxonomy-recipes";
+import { arrayContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

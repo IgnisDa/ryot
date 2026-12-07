@@ -1,21 +1,21 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-io/contract/errors";
 import {
 	CreateEventsResponse,
 	type EventCreateFailureReason,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/events/schemas";
 import {
 	INGESTION_CAPTURE_MAX_BYTES,
 	type IngestionReason,
 	type IngestionScope,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunFailureStage } from "@ryot-app/contract/modules/imports/types";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunFailureStage } from "@ryot-io/contract/modules/imports/types";
 import {
 	type DefinitionOwner,
 	definitionOwner,
 	definitionOwnerPluginId,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -26,20 +26,20 @@ import {
 	RelationshipSchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { definitionLookup, DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { definitionLookup, DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import {
 	genericImportChunkOperationIds,
 	genericImportChunkSchema,
 	type GenericImportEntityReference,
 	genericImportItemIntents,
 	type GenericImportWriteItem,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { providerResolveResultSchema } from "@ryot-app/plugin-backend-sdk/provider";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { providerResolveResultSchema } from "@ryot-io/plugin-backend-sdk/provider";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer, Option, Ref, Schema, type Scope } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -1564,7 +1564,7 @@ export class GenericImportChunks extends Context.Service<
 		readonly apply: GenericImportChunkRun;
 		readonly install: (run: GenericImportChunkRun) => Effect.Effect<void, never, Scope.Scope>;
 	}
->()("@ryot-app/kernel-backend/modules/imports/generic-import-workflow/GenericImportChunks") {
+>()("@ryot-io/kernel-backend/modules/imports/generic-import-workflow/GenericImportChunks") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.gen(function* () {

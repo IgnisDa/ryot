@@ -3,10 +3,10 @@ import { describe, expect } from "bun:test";
 import {
 	AutomationPopulationContext,
 	AutomationRelationshipChangePayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { AutomationExecutionId, UserId } from "@ryot-app/contract/schema/brands";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { AutomationExecutionId, UserId } from "@ryot-io/contract/schema/brands";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

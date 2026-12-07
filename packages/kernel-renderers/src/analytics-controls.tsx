@@ -1,21 +1,21 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { PluginUserPreferences } from "@ryot-app/plugin-client-sdk";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
 import {
 	PluginLink,
 	reportingRangeOptions,
 	usePeriodCaption,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import { useEntitlement, useRyotSchedule, useT } from "@ryot-app/plugin-client-sdk/react";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import { useEntitlement, useRyotSchedule, useT } from "@ryot-io/plugin-client-sdk/react";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	ReportingGrouping,
 	reportingRangeValue,
 	ReportingSelection,
 	resolveReportingSelection,
 	type TimeZone,
-} from "@ryot-app/plugin-kit/schema";
-import { Button, entitlementActionLabel, Select, TextField } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-kit/schema";
+import { Button, entitlementActionLabel, Select, TextField } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useId, useState } from "react";
 
 const groupings = ["auto", "day", "week", "month", "year"] as const;

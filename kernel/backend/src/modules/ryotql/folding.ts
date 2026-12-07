@@ -2,8 +2,8 @@ import {
 	languageMapper,
 	type Predicate,
 	type ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/language";
-import type { ExpandedNamedQuery, ExpandedRowsOutput } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/contract/modules/ryotql/language";
+import type { ExpandedNamedQuery, ExpandedRowsOutput } from "@ryot-io/ryotql/validator";
 import { Function } from "effect";
 
 export type RowsQuery = Omit<ExpandedNamedQuery, "output"> & {

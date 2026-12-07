@@ -1,4 +1,4 @@
-import type { TextDirection } from "@ryot-app/i18n/locale";
+import type { TextDirection } from "@ryot-io/i18n/locale";
 import type { ReactNode } from "react";
 import {
 	Body,

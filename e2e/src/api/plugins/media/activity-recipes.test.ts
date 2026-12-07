@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { mediaActivityRecipe } from "@ryot-app/media-plugin/shared/activity-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { mediaActivityRecipe } from "@ryot-io/media-plugin/shared/activity-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

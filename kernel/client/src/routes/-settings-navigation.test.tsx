@@ -1,12 +1,12 @@
 import { describe, expect } from "bun:test";
 
-import type { TwoFactorStatus } from "@ryot-app/contract/modules/account/schemas";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { UserPreferencesPatch } from "@ryot-app/contract/schema/user-preferences";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

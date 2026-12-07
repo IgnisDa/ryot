@@ -1,4 +1,4 @@
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect } from "effect";
 
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";

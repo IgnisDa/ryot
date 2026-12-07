@@ -1,8 +1,8 @@
 import type {
 	EntityEditorSaveRequest,
 	EntityEditorSubmission,
-} from "@ryot-app/contract/modules/entities/editor";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/contract/modules/entities/editor";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 
 export const retryableEntityEditorSaveRequest = (
 	previous: undefined | EntityEditorSaveRequest,

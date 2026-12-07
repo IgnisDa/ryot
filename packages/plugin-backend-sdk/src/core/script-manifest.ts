@@ -1,16 +1,16 @@
 import {
 	AutomationAfterInputProjection,
 	AutomationPolicyInputProjection,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	PluginProviderOperation,
 	ProviderEntityInputs,
 	ProviderRelatedInputs,
-} from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { nonEmptyString } from "./primitives";
 

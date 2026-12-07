@@ -1,9 +1,9 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Card, SegmentedControl, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { Sparkline } from "@ryot-app/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Card, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Sparkline } from "@ryot-io/plugin-ui-sdk/charts";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";

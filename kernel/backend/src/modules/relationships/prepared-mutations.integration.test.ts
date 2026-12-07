@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
-import type { AutomationPolicyOutput } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { AutomationPolicyOutput } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	definitionOwner,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { EntityId, RelationshipSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { EntityId, RelationshipSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

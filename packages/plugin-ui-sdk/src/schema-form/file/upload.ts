@@ -1,6 +1,6 @@
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 export type SchemaFilePicker = (options: {
 	readonly allowedFileExtensions: readonly string[];

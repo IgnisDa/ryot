@@ -1,11 +1,11 @@
 import {
 	type SavedViewReference,
 	savedViewReferenceKey,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type ListedSavedView,
 	SavedViewBadRequest,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import { Effect } from "effect";
 
 export type SavedViewReorderPlan = ReadonlyArray<

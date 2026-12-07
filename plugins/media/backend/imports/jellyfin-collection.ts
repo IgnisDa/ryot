@@ -1,4 +1,4 @@
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";

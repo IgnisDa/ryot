@@ -1,4 +1,4 @@
-import type { Text } from "@ryot-app/i18n/text";
+import type { Text } from "@ryot-io/i18n/text";
 
 export type SchemaOAuthConnect = (request: {
 	readonly field: string;

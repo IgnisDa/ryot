@@ -1,6 +1,6 @@
-import { ReviewProperties } from "@ryot-app/contract/modules/events/review";
-import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { ReviewProperties } from "@ryot-io/contract/modules/events/review";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	column,
@@ -13,8 +13,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

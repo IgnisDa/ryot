@@ -1,10 +1,10 @@
 import {
 	ASSISTANT_DEFAULT_MODEL_LIMITS,
 	assistantModelLimitsValid,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { isLoopbackOrigin } from "@ryot-app/contract/oauth";
-import { planSlots } from "@ryot-app/sandbox/host/memory-plan";
-import { MiB } from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { isLoopbackOrigin } from "@ryot-io/contract/oauth";
+import { planSlots } from "@ryot-io/sandbox/host/memory-plan";
+import { MiB } from "@ryot-io/sandbox/protocol/limits";
 import type { LogLevel } from "effect";
 import {
 	Config,
@@ -383,7 +383,7 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 	});
 
 export class AppConfig extends Context.Service<AppConfig>()(
-	"@ryot-app/kernel-backend/platform/config/service/AppConfig",
+	"@ryot-io/kernel-backend/platform/config/service/AppConfig",
 	{
 		make: Effect.gen(function* () {
 			const system = yield* SystemConfigSource;

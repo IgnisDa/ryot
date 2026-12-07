@@ -1,9 +1,9 @@
-import type { ProvisionUserBody } from "@ryot-app/instance-contract/account-admin";
+import type { ProvisionUserBody } from "@ryot-io/instance-contract/account-admin";
 import {
 	type InstanceAdminClient,
 	makeInstanceAdminClient,
-} from "@ryot-app/instance-contract/client";
-import type { UserId } from "@ryot-app/instance-contract/user";
+} from "@ryot-io/instance-contract/client";
+import type { UserId } from "@ryot-io/instance-contract/user";
 import { Effect } from "effect";
 
 import { getServerVariables } from "~/server/config.server";

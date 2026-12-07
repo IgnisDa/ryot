@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { PageAuthoringError, type PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { SavedViewBadRequest } from "@ryot-app/contract/modules/saved-views/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { pageClientArtifactMetadata, pageDeclarationHash } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { PageAuthoringError, type PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { SavedViewBadRequest } from "@ryot-io/contract/modules/saved-views/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { pageClientArtifactMetadata, pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

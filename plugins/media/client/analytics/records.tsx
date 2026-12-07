@@ -1,11 +1,11 @@
-import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Card,
@@ -14,13 +14,13 @@ import {
 	PagedReport,
 	percentUnit,
 	useMetricFormat,
-} from "@ryot-app/plugin-ui-sdk";
-import { formatReportingDateTime } from "@ryot-app/plugin-ui-sdk/charts";
+} from "@ryot-io/plugin-ui-sdk";
+import { formatReportingDateTime } from "@ryot-io/plugin-ui-sdk/charts";
 import {
 	DataTable,
 	type DataTableColumn,
 	dataTableHeaderCellClassName,
-} from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { gameCompletionExtentMessage } from "../../shared/video-game";

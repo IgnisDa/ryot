@@ -1,7 +1,7 @@
-import { type ContractProgram, makeContractClient } from "@ryot-app/contract/client";
-import { IntegrationWebhookToken, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { metadataLookupRecipe } from "@ryot-app/media-plugin/contracts/operation-recipes";
-import { invokeOperationRecipe } from "@ryot-app/plugin-kit/operations";
+import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import { IntegrationWebhookToken, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { metadataLookupRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { invokeOperationRecipe } from "@ryot-io/plugin-kit/operations";
 import { Effect } from "effect";
 
 const resolveConnection = (integrationUrl: string) => {

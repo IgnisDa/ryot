@@ -1,10 +1,10 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 
@@ -69,7 +69,7 @@ const ImportItemResult = Schema.Literals(["created", "updated", "unchanged"]);
 export type ImportItemResult = typeof ImportItemResult.Type;
 
 export class IdempotencyKeys extends Context.Service<IdempotencyKeys>()(
-	"@ryot-app/kernel-backend/modules/mutations/idempotency/IdempotencyKeys",
+	"@ryot-io/kernel-backend/modules/mutations/idempotency/IdempotencyKeys",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

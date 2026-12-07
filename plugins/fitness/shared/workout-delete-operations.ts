@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
 export const workoutDeleteOperationSlug = "workout-delete";
 export const workoutTemplateDeleteOperationSlug = "workout-template-delete";

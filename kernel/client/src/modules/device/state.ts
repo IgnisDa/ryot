@@ -1,6 +1,6 @@
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { Message } from "@ryot-app/i18n/message";
-import { PluginNavigationTarget } from "@ryot-app/plugin-client-contract";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { Message } from "@ryot-io/i18n/message";
+import { PluginNavigationTarget } from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
 
 export const MAX_NATIVE_ALERT_ID = 2147483647;

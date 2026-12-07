@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { NonNegativeInt } from "./fitness-primitives";
 import type { WorkoutEditorDisplay, WorkoutEditorLocalPreferences } from "./workout-editor-draft";

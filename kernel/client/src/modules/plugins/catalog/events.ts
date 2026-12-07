@@ -2,7 +2,7 @@ import {
 	decodePluginCatalogConnectedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
-} from "@ryot-app/contract/modules/plugins/contract";
+} from "@ryot-io/contract/modules/plugins/contract";
 import { Context, Duration, Effect, Layer, Result, Schedule } from "effect";
 
 import { requestAuthorization } from "#/api/authenticated";
@@ -77,7 +77,7 @@ export class PluginCatalogEventsService extends Context.Service<
 			listeners: PluginCatalogListeners,
 		) => Effect.Effect<never>;
 	}
->()("@ryot-app/kernel-client/modules/plugins/catalog/events/PluginCatalogEventsService") {
+>()("@ryot-io/kernel-client/modules/plugins/catalog/events/PluginCatalogEventsService") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.gen(function* () {

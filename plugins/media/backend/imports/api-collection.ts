@@ -1,6 +1,6 @@
-import { readImportCapture, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { readImportCapture, writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { toMediaSandboxError } from "../lib/failures";

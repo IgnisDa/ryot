@@ -1,5 +1,5 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import type { Text } from "@ryot-app/i18n/text";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { Text } from "@ryot-io/i18n/text";
 import type {
 	AddToCollectionOutcome,
 	AddToCollectionRequest,
@@ -15,7 +15,7 @@ import type {
 	PluginBridgePickEntityScreen,
 	SharePublicationOutcome,
 	SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Effect } from "effect";
 import {
 	createContext,

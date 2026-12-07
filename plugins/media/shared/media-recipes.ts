@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { Message } from "@ryot-app/plugin-kit/messages";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
@@ -39,14 +39,14 @@ import {
 	selectedRowsSource,
 	type SelectedSelection,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	compareCodeUnits,
 	EntityId,
 	EntitySchemaSlug,
 	EventId,
 	type PluginIdentityReference,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { ConsumedOnSelection } from "./consumed-on";
 import { MediaPosition } from "./consumption";

@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -12,7 +12,7 @@ const REMINDER_BATCH_SIZE = 50;
 export const REMINDER_PAGE_LIMIT = 10;
 
 export class RemindersRepository extends Context.Service<RemindersRepository>()(
-	"@ryot-app/kernel-backend/modules/reminders/repository/RemindersRepository",
+	"@ryot-io/kernel-backend/modules/reminders/repository/RemindersRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

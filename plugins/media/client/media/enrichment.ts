@@ -1,4 +1,4 @@
-import { useRequestEntityEnrichment } from "@ryot-app/plugin-client-sdk/react";
+import { useRequestEntityEnrichment } from "@ryot-io/plugin-client-sdk/react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 

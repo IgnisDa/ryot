@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { EntityWatch } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { EntityWatch } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber } from "effect";

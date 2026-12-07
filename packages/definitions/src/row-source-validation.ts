@@ -1,22 +1,22 @@
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
-import { documentReadsClock, documentTables } from "@ryot-app/contract/modules/ryotql/authored";
-import type { FieldSelection, NamedQuery } from "@ryot-app/contract/modules/ryotql/language";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
+import { documentReadsClock, documentTables } from "@ryot-io/contract/modules/ryotql/authored";
+import type { FieldSelection, NamedQuery } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	rowSourceDocument,
 	type RowSourceQuery,
-} from "@ryot-app/contract/modules/ryotql/row-source";
-import type { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/ryotql/row-source";
+import type { SavedViewSubject } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	authoredValidationBranches,
 	storedValidationContext,
 	validateAuthoredDocument,
-} from "@ryot-app/ryotql/binding";
-import { dataChangeTables } from "@ryot-app/ryotql/catalog";
+} from "@ryot-io/ryotql/binding";
+import { dataChangeTables } from "@ryot-io/ryotql/catalog";
 import {
 	queryExpressionKind,
 	savedViewDataSourceAccess,
 	validateRyotQLDocument,
-} from "@ryot-app/ryotql/validator";
+} from "@ryot-io/ryotql/validator";
 import { Result } from "effect";
 
 import type { SignalScheduleDefinition } from "./signal-schedules";

@@ -1,4 +1,4 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	localDay,
 	useDisplayText,
@@ -7,8 +7,8 @@ import {
 	useRyotQuery,
 	useRyotSchedule,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { DisplayText } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import {
 	ActionForm,
 	Button,
@@ -23,8 +23,8 @@ import {
 	Stepper,
 	Switch,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type RefObject, useMemo, useState } from "react";
 

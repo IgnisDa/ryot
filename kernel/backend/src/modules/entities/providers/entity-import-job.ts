@@ -1,6 +1,6 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
 import { Cause, Clock, Duration, Effect, type Exit, Option, Schema } from "effect";
 

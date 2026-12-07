@@ -1,7 +1,7 @@
 import type {
 	OAuthConnectionClient,
 	OAuthConnectionStatus,
-} from "@ryot-app/contract/modules/oauth-connections/schemas";
+} from "@ryot-io/contract/modules/oauth-connections/schemas";
 import { sql } from "drizzle-orm";
 import {
 	check,

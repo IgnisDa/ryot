@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	clientArtifactFile,
 	clientArtifactMetadata,
 	clientRuntimeArtifactMetadata,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 
 import { clientArtifactMatches } from "./repository";
 

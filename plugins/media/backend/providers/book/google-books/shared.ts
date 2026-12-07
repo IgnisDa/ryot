@@ -1,8 +1,8 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { strictStruct } from "@ryot-app/plugin-kit/schema";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineProviderOperation, searchPageDetails } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";

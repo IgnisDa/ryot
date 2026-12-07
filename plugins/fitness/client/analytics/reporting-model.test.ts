@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, resolveReportingSelection, TimeZone } from "@ryot-app/plugin-kit/schema";
+import { PluginId, resolveReportingSelection, TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { testFitnessText } from "../../tests/client/test-text";
 import { countUnits } from "../messages";

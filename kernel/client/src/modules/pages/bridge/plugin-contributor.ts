@@ -1,4 +1,4 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 
 export const invalidRequest = { outcome: "failure", reason: "invalid-request" } as const;
 

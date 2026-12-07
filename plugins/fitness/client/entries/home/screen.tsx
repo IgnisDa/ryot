@@ -1,14 +1,14 @@
-import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
 	useFormatters,
 	useRyot,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import type { ReportingCalendar } from "@ryot-app/plugin-kit/schema";
-import { Button } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo } from "react";
 

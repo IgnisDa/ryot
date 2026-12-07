@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntitySchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
+import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	castDate,
@@ -21,8 +21,8 @@ import {
 	or,
 	pluginId,
 	table,
-} from "@ryot-app/ryotql";
-import { objectContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { Result } from "effect";
 
 import {

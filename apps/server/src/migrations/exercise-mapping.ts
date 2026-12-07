@@ -1,5 +1,5 @@
-import { exerciseKinds } from "@ryot-app/fitness-plugin/exercise-kinds";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import { exerciseKinds } from "@ryot-io/fitness-plugin/exercise-kinds";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 

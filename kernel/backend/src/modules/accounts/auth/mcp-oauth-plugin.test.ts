@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
 import { oauthProvider } from "@better-auth/oauth-provider";
-import { getMcpOAuthResource, getOAuthResource } from "@ryot-app/contract/oauth";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { getMcpOAuthResource, getOAuthResource } from "@ryot-io/contract/oauth";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";

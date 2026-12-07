@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
-import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-app/contract/modules/plugins/user-settings";
-import type { PluginRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+import { DbError } from "@ryot-io/contract/errors";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
+import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
+import type { PluginRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SANDBOX_HOST_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SANDBOX_HOST_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -20,16 +20,16 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-app/definitions/snapshot";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-io/definitions/snapshot";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Ref, Result } from "effect";
@@ -270,7 +270,7 @@ class HostFunctionCalls extends Context.Service<
 		readonly oauthTokenInvalidations: Effect.Effect<ReadonlyArray<unknown>>;
 		readonly integrationLookups: Effect.Effect<ReadonlyArray<GetForUserInput>>;
 	}
->()("@ryot-app/kernel-backend/boot/script-host.integration.test/HostFunctionCalls") {}
+>()("@ryot-io/kernel-backend/boot/script-host.integration.test/HostFunctionCalls") {}
 
 const append = <A>(ref: Ref.Ref<ReadonlyArray<A>>, value: A) =>
 	Ref.update(ref, (all) => [...all, value]);

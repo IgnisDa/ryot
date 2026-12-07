@@ -1,6 +1,6 @@
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	createReport,
@@ -11,7 +11,7 @@ import {
 	type ReportSnapshot,
 	StatusMessage,
 	useReportReady,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 

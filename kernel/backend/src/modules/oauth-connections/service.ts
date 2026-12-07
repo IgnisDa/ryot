@@ -1,4 +1,4 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type CreateOAuthConnectionBody,
 	OAUTH_CONNECTION_RETURN_PATH,
@@ -6,8 +6,8 @@ import {
 	type OAuthConnectionClient,
 	OAuthConnectionNotFoundError,
 	OAuthConnectionRequestError,
-} from "@ryot-app/contract/modules/oauth-connections/schemas";
-import { PluginOAuthProvider } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/oauth-connections/schemas";
+import { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type ImportRunId,
 	type IntegrationId,
@@ -16,9 +16,9 @@ import {
 	pluginPackageIdFromSegments,
 	pluginPackageSegments,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, DateTime, Duration, Effect, Layer, Option, Result, Schema } from "effect";
 
 import { type IntegrationSource, SourceCatalog } from "#modules/plugins/catalog/sources";
@@ -96,7 +96,7 @@ const oauthConnectionFields = (schema: AppSchema<unknown>) =>
 	);
 
 export class OAuthConnectionsService extends Context.Service<OAuthConnectionsService>()(
-	"@ryot-app/kernel-backend/modules/oauth-connections/service/OAuthConnectionsService",
+	"@ryot-io/kernel-backend/modules/oauth-connections/service/OAuthConnectionsService",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

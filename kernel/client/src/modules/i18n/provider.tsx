@@ -1,6 +1,6 @@
-import { textDirection } from "@ryot-app/i18n/locale";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { I18nProvider } from "@ryot-app/i18n/react";
+import { textDirection } from "@ryot-io/i18n/locale";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { I18nProvider } from "@ryot-io/i18n/react";
 import { createContext, type ReactNode, useContext, useEffect, useSyncExternalStore } from "react";
 
 import type { I18nSnapshot, I18nStore } from "#/modules/i18n/store";

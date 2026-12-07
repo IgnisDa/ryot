@@ -1,7 +1,7 @@
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { EntitySchemaSlug, ImportRunId } from "@ryot-app/contract/schema/brands";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { EntitySchemaSlug, ImportRunId } from "@ryot-io/contract/schema/brands";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import getPort from "get-port";
 
@@ -49,9 +49,9 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const checkConfig = defineOperationReference({
   output: Schema.Null,
@@ -143,8 +143,8 @@ export default defineWorkflow({
 `;
 
 const configActivitySource = (activityScriptSlug: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "E2E durable import config check",
@@ -163,9 +163,9 @@ export default defineOperation({
 `;
 
 const readSourceActivity = (activityScriptSlug: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 const sourceSchema = Schema.Struct({ expectedValue: Schema.String, gateUrl: Schema.String });
 export default defineOperation({

@@ -1,26 +1,26 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	CollectionConflict,
 	CollectionNotFound,
 	type ReorderMembershipBody,
-} from "@ryot-app/contract/modules/collections/schemas";
+} from "@ryot-io/contract/modules/collections/schemas";
 import {
 	EntityId,
 	PluginId,
 	RelationshipId,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Exit, Layer } from "effect";

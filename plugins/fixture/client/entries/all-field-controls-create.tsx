@@ -1,5 +1,5 @@
-import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
-import { usePluginSearch } from "@ryot-app/plugin-client-sdk/plugin";
+import { EntityEditorScreen } from "@ryot-io/plugin-client-sdk/entity-editor";
+import { usePluginSearch } from "@ryot-io/plugin-client-sdk/plugin";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 

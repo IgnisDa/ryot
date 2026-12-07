@@ -1,12 +1,12 @@
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { DisplayText } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { DisplayText } from "@ryot-io/i18n/message";
 import { generateId } from "better-auth";
 import { type SQL, sql } from "drizzle-orm";
 import {

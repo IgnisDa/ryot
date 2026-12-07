@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { catalogRegistry } from "@ryot-app/i18n/catalog";
-import { I18nProvider } from "@ryot-app/i18n/react";
-import { catalog as germanCatalog } from "@ryot-app/kernel-messages/locales/de";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
+import { catalogRegistry } from "@ryot-io/i18n/catalog";
+import { I18nProvider } from "@ryot-io/i18n/react";
+import { catalog as germanCatalog } from "@ryot-io/kernel-messages/locales/de";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import {

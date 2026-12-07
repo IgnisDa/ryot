@@ -1,6 +1,6 @@
-import type { PluginOperationJsonSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import type { Capability } from "@ryot-app/contract/schema/capability";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import type { Capability } from "@ryot-io/contract/schema/capability";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { JsonSchema, SchemaAST, SchemaRepresentation } from "effect";
 
 type PrintedType = {

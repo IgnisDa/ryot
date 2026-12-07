@@ -1,6 +1,6 @@
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

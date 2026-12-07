@@ -1,4 +1,4 @@
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 
 import type { PluginClientCompilerPackageInput } from "./input";
 
@@ -14,7 +14,7 @@ export const CLIENT_COMPILER_WARM_UP_INPUT = {
 		"client/styles.css": encoder.encode(".warm-up-logo { display: block; }"),
 		"client/logo.svg": encoder.encode('<svg xmlns="http://www.w3.org/2000/svg" />'),
 		"client/index.tsx": encoder.encode(`import "./styles.css";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 import logo from "./logo.svg";
 export default function Page() {

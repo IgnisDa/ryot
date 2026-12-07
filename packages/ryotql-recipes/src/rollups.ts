@@ -1,6 +1,6 @@
-import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import { and, column, eq, join, literal, pluginId, table } from "@ryot-app/ryotql";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import { and, column, eq, join, literal, pluginId, table } from "@ryot-io/ryotql";
 
 type Names<Entries extends PluginFoldRollup["measures" | "dimensions"]> = Entries[number]["name"];
 

@@ -1,14 +1,14 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { badRequest } from "@ryot-app/contract/errors";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { badRequest } from "@ryot-io/contract/errors";
 import {
 	ASSISTANT_DEFAULT_MODEL_LIMITS,
 	AssistantError,
 	assistantModelLimitsValid,
 	type AssistantProviderMetadata,
 	ConfigureAssistantProviderBody,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Option, Redacted, Result, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -38,7 +38,7 @@ const validateAssistantProviderUrl = (baseUrl: string) => {
 };
 
 export class AssistantProviderConfiguration extends Context.Service<AssistantProviderConfiguration>()(
-	"@ryot-app/kernel-backend/modules/assistant/provider-configuration/AssistantProviderConfiguration",
+	"@ryot-io/kernel-backend/modules/assistant/provider-configuration/AssistantProviderConfiguration",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* AssistantProviderRepository;

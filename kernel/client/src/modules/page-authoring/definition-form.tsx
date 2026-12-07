@@ -1,10 +1,10 @@
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, Card, Field, RowGroup, TextArea, TextField } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { pickBrowserUploadFile } from "@ryot-app/plugin-ui-sdk/schema-form";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button, Card, Field, RowGroup, TextArea, TextField } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { pickBrowserUploadFile } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { useState } from "react";

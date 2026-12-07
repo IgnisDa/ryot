@@ -1,4 +1,4 @@
-import { parameters } from "@ryot-app/plugin-kit/ryotql";
+import { parameters } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "./messages.generated";
 

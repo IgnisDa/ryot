@@ -1,17 +1,17 @@
-import type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	ManageCollectionReviewsOutcome,
 	ManageCollectionReviewsRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -19,7 +19,7 @@ import {
 	LoadMoreButton,
 	RatingValue,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import { useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";

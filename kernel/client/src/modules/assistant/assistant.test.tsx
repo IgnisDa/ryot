@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import type {
 	AnswerAssistantQuestionBody,
 	AssistantToolCall,
@@ -8,8 +8,8 @@ import type {
 	InterruptAssistantTurnBody,
 	SaveAssistantPageBody,
 	SubmitAssistantTurnBody,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { AssistantError } from "@ryot-app/contract/modules/assistant/schemas";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
 import {
 	AssistantConversationId,
 	AssistantToolCallId,
@@ -17,16 +17,16 @@ import {
 	PluginId,
 	PluginPackageId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import { CapabilityId } from "@ryot-app/contract/schema/capability";
-import { testKernelText, testText } from "@ryot-app/kernel-messages/testing";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
+} from "@ryot-io/contract/schema/brands";
+import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import type {
 	AssistantCallRecord,
 	AssistantTranscriptTurn,
-} from "@ryot-app/ryotql-recipes/assistant";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql-recipes/assistant";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

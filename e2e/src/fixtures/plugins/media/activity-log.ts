@@ -1,12 +1,12 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	mediaActivityLogRecipe,
 	mediaActivityUpdateRecipe,
-} from "@ryot-app/media-plugin/contracts/operation-recipes";
+} from "@ryot-io/media-plugin/contracts/operation-recipes";
 import type {
 	MediaActivityLogInput,
 	MediaActivityUpdateInput,
-} from "@ryot-app/media-plugin/shared/media-activity-operations";
+} from "@ryot-io/media-plugin/shared/media-activity-operations";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

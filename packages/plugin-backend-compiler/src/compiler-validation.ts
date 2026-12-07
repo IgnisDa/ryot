@@ -1,10 +1,10 @@
-import type { SandboxSourceExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
-import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
+import type { SandboxSourceExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
+import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { SandboxManifest } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	type TypeScriptProjectDiagnostics,
 	typeScriptProjectErrors,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { Effect } from "effect";
 import * as ts from "typescript/unstable/ast";
 

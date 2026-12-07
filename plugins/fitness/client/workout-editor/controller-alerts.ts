@@ -1,5 +1,5 @@
-import type { PluginDeviceRequest, PluginDeviceResult } from "@ryot-app/plugin-client-sdk/plugin";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { PluginDeviceRequest, PluginDeviceResult } from "@ryot-io/plugin-client-sdk/plugin";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";

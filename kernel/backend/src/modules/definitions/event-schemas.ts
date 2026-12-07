@@ -1,6 +1,6 @@
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug, EventSchemaSlug, type UserId } from "@ryot-app/contract/schema/brands";
-import type { EventSchemaDefinition } from "@ryot-app/definitions/snapshot";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug, EventSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
+import type { EventSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { Context, Effect, Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -27,7 +27,7 @@ const toListed = (entitySchemaSlug: string, event: EventSchemaDefinition) => ({
 });
 
 export class EventSchemaReader extends Context.Service<EventSchemaReader>()(
-	"@ryot-app/kernel-backend/modules/definitions/event-schemas/EventSchemaReader",
+	"@ryot-io/kernel-backend/modules/definitions/event-schemas/EventSchemaReader",
 	{
 		make: Effect.gen(function* () {
 			const definitions = yield* DefinitionRepository;

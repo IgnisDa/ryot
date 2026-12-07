@@ -8,11 +8,11 @@ import type {
 	Predicate,
 	ScalarExpression,
 	TableReference,
-} from "@ryot-app/contract/modules/ryotql/language";
-import { resolveCatalogField } from "@ryot-app/ryotql/catalog";
-import { type KindResolver, scalarExpressionKind } from "@ryot-app/ryotql/expression-kind";
-import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-app/ryotql/validator";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/ryotql/language";
+import { resolveCatalogField } from "@ryot-io/ryotql/catalog";
+import { type KindResolver, scalarExpressionKind } from "@ryot-io/ryotql/expression-kind";
+import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-io/ryotql/validator";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Function } from "effect";
 
 import {

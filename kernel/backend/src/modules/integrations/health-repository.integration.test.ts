@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { DateTime, Effect, Layer } from "effect";
 

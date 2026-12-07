@@ -1,14 +1,14 @@
-import type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
-import type { PluginEventGroup } from "@ryot-app/contract/modules/plugins/event-groups";
-import type { PluginEntityUserStatePolicy } from "@ryot-app/contract/modules/plugins/manifest";
+import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
+import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredAppSchema,
 	ManifestText,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/modules/plugins/manifest-text";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Layer, Schema } from "effect";
 
 import {

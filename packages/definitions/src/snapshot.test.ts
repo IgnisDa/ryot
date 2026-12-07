@@ -1,11 +1,11 @@
 import { expect, it } from "bun:test";
 
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { column, document, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { column, document, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { kernelDefinitionSource } from "./kernel-definitions";
 import {

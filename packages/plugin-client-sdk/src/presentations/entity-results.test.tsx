@@ -1,9 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { EntityPresentationPayload } from "@ryot-app/contract/modules/entities/presentation";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import type { EntityWatch } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import type { EntityWatch } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";

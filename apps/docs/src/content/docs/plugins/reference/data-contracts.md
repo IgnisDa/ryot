@@ -12,7 +12,7 @@ covers the schemas you declare in the manifest and the change sets your scripts 
 ## Configuration schema
 
 `configSchema` is strict top-level `AppSchema` data. `definePluginConfig(packageId, fields)` from
-`@ryot-app/plugin-kit/config` builds it from `stringField` and `integerField` entries; its `schema`
+`@ryot-io/plugin-kit/config` builds it from `stringField` and `integerField` entries; its `schema`
 is the manifest's `configSchema`.
 
 | Supported                                                  | Not supported                   |
@@ -131,7 +131,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 - Inline documents are stamped where they enter the kernel: by the sandbox host with the run's
   plugin, and by the kernel client bridge with the requesting document's plugin.
 - Shared recipe factories that accept parameter schemas constrain them with `AuthoredAppSchema`
-  (from `@ryot-app/plugin-kit/schema`).
+  (from `@ryot-io/plugin-kit/schema`).
 - Tests that bind or execute a plugin document directly stamp it first with `stampRyotQLDocument`.
 
 ## Entity schema contracts
@@ -213,7 +213,7 @@ export default defineOperation({
 
 ### Input and output schemas
 
-The build generates each document with `operationJsonSchema` from `@ryot-app/plugin-kit/operations`,
+The build generates each document with `operationJsonSchema` from `@ryot-io/plugin-kit/operations`,
 from the definition's own schemas.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
@@ -241,12 +241,12 @@ after the run ends; every operation returns its writes this way. The kernel comm
 runs event policies over them, and answers `{ result, committed }`, where `committed` carries the root
 entity ID and each written event ID by item identity.
 
-| Outcome                                                         | HTTP status            |
-| --------------------------------------------------------------- | ---------------------- |
-| `reject(message)` from `@ryot-app/plugin-backend-sdk/operation` | 422, with the message  |
-| A policy rejection of the changes                               | 422                    |
-| A stale baseline                                                | 409 `changes-conflict` |
-| Any other invalid or unauthorized change set                    | 502                    |
+| Outcome                                                        | HTTP status            |
+| -------------------------------------------------------------- | ---------------------- |
+| `reject(message)` from `@ryot-io/plugin-backend-sdk/operation` | 422, with the message  |
+| A policy rejection of the changes                              | 422                    |
+| A stale baseline                                               | 409 `changes-conflict` |
+| Any other invalid or unauthorized change set                   | 502                    |
 
 - Refuse a request that cannot succeed as submitted with `reject(message)`; outputs are
   success-only.
@@ -261,7 +261,7 @@ a refusal with `OperationRejected` (`isOperationRejected`).
 ## Change sets
 
 Scripts never write directly. They return a change set that the kernel commits atomically after the
-run. `@ryot-app/plugin-backend-sdk/core` exports the `ChangeSet` type, `CHANGE_SET_LIMITS` and the
+run. `@ryot-io/plugin-backend-sdk/core` exports the `ChangeSet` type, `CHANGE_SET_LIMITS` and the
 item types, plus these helpers:
 
 | Group      | Helpers                                                                                                                      |
@@ -302,7 +302,7 @@ for how the kernel commits them.
 ### Signal notifications
 
 A signal notification automation builds its `run` and trigger `targets` with
-`signalNotification(signals)` from `@ryot-app/plugin-backend-sdk/automation`. Each signal schema
+`signalNotification(signals)` from `@ryot-io/plugin-backend-sdk/automation`. Each signal schema
 slug names a properties schema and a `notify` formatter. The targets are the emits of exactly those
 signals, and `run` returns the formatted message as a change-set notification; undecodable
 properties fail with `SignalNotificationError`. The trigger's `inputProjection` stays a literal
@@ -329,7 +329,7 @@ export default defineAutomation({
 
 ## Review content
 
-`@ryot-app/plugin-kit/schema` exposes shared review helpers:
+`@ryot-io/plugin-kit/schema` exposes shared review helpers:
 
 | Export                  | Purpose                                                    |
 | ----------------------- | ---------------------------------------------------------- |

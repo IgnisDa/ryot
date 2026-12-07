@@ -1,8 +1,8 @@
-import { PUBLICATION_SESSION_HEADER } from "@ryot-app/contract/modules/publications/schemas";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
-import { webRequest } from "@ryot-app/testing/web-request";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { PUBLICATION_SESSION_HEADER } from "@ryot-io/contract/modules/publications/schemas";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import { webRequest } from "@ryot-io/testing/web-request";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Schema } from "effect";
 
 import {

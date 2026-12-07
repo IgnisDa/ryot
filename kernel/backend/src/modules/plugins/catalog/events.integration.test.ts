@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { encodePluginCatalogInvalidatedMessage } from "@ryot-app/contract/modules/plugins/contract";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { encodePluginCatalogInvalidatedMessage } from "@ryot-io/contract/modules/plugins/contract";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Duration, Effect, Fiber, Layer, Option, Queue, Stream } from "effect";
 import { TestClock } from "effect/testing";
@@ -113,7 +113,7 @@ const invalidatedFrame = "event: catalog-invalidated\ndata:\n\n";
 class VersionReads extends Context.Service<
 	VersionReads,
 	{ readonly started: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> }
->()("@ryot-app/kernel-backend/modules/plugins/catalog/events.integration.test/VersionReads") {}
+>()("@ryot-io/kernel-backend/modules/plugins/catalog/events.integration.test/VersionReads") {}
 
 const gatedHubLayer = PluginCatalogHub.layer.pipe(
 	Layer.provideMerge(

@@ -1,5 +1,5 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { trendingLatestMediaRecipe } from "../../shared/discovery-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

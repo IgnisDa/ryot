@@ -1,7 +1,7 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { BackupRunId, type UserId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { BackupRunId, type UserId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 

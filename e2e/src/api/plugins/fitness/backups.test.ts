@@ -1,6 +1,6 @@
-import { EventSchemaSlug, RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EventSchemaSlug, RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

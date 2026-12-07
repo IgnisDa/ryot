@@ -1,8 +1,8 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AnalyticsSectionProps } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AnalyticsSectionProps } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -11,12 +11,12 @@ import {
 	routeLocation,
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { PluginId, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, useState } from "react";

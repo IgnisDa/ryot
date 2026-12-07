@@ -1,7 +1,7 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Schema } from "effect";
 
 const isManagedAssetLocator = Schema.is(ManagedAssetLocator);

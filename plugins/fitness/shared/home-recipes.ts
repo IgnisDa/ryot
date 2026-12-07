@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -39,8 +39,8 @@ import {
 	selectedMeasure,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { projectionProperty } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";

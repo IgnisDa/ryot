@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { entityBrowserFields } from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
-import { castNumber, column, count, jsonPath, table } from "@ryot-app/ryotql";
+import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
+import { castNumber, column, count, jsonPath, table } from "@ryot-io/ryotql";
 import { Result } from "effect";
 
 import { kernelPublicationPage, publicationBrowse } from "./publication-browse";

@@ -4,13 +4,13 @@ import type {
 	Filter,
 	QueryFilterField,
 	ValueFilterField,
-} from "@ryot-app/contract/modules/filters/schemas";
+} from "@ryot-io/contract/modules/filters/schemas";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	PluginId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	castBoolean,
@@ -40,9 +40,9 @@ import {
 	relationshipSchemaPredicate,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { compileFilter, filterOperatorsFor, outputFilterTargets } from "@ryot-app/ryotql/filters";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/ryotql";
+import { compileFilter, filterOperatorsFor, outputFilterTargets } from "@ryot-io/ryotql/filters";
+import { assert } from "@ryot-io/testing/assert";
 import { DateTime, Effect, Result } from "effect";
 import { TestClock } from "effect/testing";
 

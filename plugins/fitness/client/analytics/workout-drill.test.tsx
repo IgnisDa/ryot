@@ -7,11 +7,11 @@ import {
 	pluginContributor,
 	routeLocation,
 	savedViewPageContext,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { PluginId, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, type ComponentType, useState } from "react";

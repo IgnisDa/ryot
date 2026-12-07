@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Option, Redacted } from "effect";
 import { IpNetwork } from "effect/net";

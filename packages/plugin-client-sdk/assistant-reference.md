@@ -9,11 +9,11 @@ Use an entry such as `client/page.tsx` exporting a React component as default, w
 props. The host mounts it with the SDK providers; do not call bootstrap or create a React root.
 Keep source files under `client/**` and environment-neutral helpers under `shared/**`.
 Only the supported author imports listed below are available; package exports alone do not grant
-compiler access. Use `@ryot-app/plugin-kit/effect` for Effect and Schema and the other
-`@ryot-app/plugin-kit/*` entries listed below for environment-neutral code. Shared files may import
+compiler access. Use `@ryot-io/plugin-kit/effect` for Effect and Schema and the other
+`@ryot-io/plugin-kit/*` entries listed below for environment-neutral code. Shared files may import
 only those entries and relative shared files.
 Plugin component imports require a declared dependency and the public
-`@ryot-app/plugins/<dependency-alias>/<export>` path; discover real exports before using them.
+`@ryot-io/plugins/<dependency-alias>/<export>` path; discover real exports before using them.
 
 Prefer a dependency's declared query over writing your own: find them with `search`, add the
 result's `dependency` reference to `pluginDependencies` under an alias, and map a local name to the
@@ -30,7 +30,7 @@ and parameter metadata. Do not send inline documents, saved-view queries or refe
 page from a page.
 Decode responses with source-owned schemas or recipe decoders, and derive types from schemas.
 
-Use `EntityResults` from `@ryot-app/plugin-client-sdk/plugin` for entity cards. Request a rows output
+Use `EntityResults` from `@ryot-io/plugin-client-sdk/plugin` for entity cards. Request a rows output
 with `presentation: { entityId: "id", scope: "entity" }`, or `"owner"` when the page intentionally
 includes owner enrichment. Pass decoded presentation envelopes and entity references to the
 component. The shared backend resolves the owning plugin's declaration; `prepare` renders captured
@@ -49,10 +49,10 @@ This component expects a declared query named `summary` whose aggregate output s
 `total` (for example a count aggregate). Keep its decoder beside its query recipe.
 
 ```tsx
-import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { createRyotQuery, useDisplayText, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { countUnit, MetricGrid, QueryStatus } from "@ryot-app/plugin-ui-sdk";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { createRyotQuery, useDisplayText, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { countUnit, MetricGrid, QueryStatus } from "@ryot-io/plugin-ui-sdk";
 
 const SummaryResponse = Schema.Struct({
   data: Schema.Struct({

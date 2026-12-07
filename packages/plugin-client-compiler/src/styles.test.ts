@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { TypeScriptSession } from "@ryot-app/typescript-compiler";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { TypeScriptSession } from "@ryot-io/typescript-compiler";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -96,7 +96,7 @@ layer(TypeScriptSession.layer)((test) => {
 				expect(yield* diagnose({ [script]: 'import "react";' })).toEqual(
 					shared ? [["RYOT_CLIENT_IMPORT", script]] : [],
 				);
-				expect(yield* diagnose({ [script]: 'import "@ryot-app/plugin-kit/effect";' })).toEqual([]);
+				expect(yield* diagnose({ [script]: 'import "@ryot-io/plugin-kit/effect";' })).toEqual([]);
 				expect(yield* diagnose({ [script]: 'import "../../client/value";' })).toEqual(
 					shared ? [["RYOT_CLIENT_IMPORT", script]] : [],
 				);

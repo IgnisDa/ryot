@@ -1,16 +1,16 @@
-import { PageAuthoringError, PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { isPluginSharedSource } from "@ryot-app/contract/modules/plugins/shared-file-policy";
-import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-app/plugin-client-compiler/limits";
+import { PageAuthoringError, PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
+import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
 import {
 	CLIENT_API_VERSION,
 	pageDeclarationHash,
 	pluginClientAssetMimeType,
 	pluginClientFileExtension,
-} from "@ryot-app/plugin-client-contract";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+} from "@ryot-io/plugin-client-contract";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Effect, Schema } from "effect";
 
 export const definitionInvalid = (message: string) =>

@@ -4,9 +4,9 @@ import {
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
 	type StoredTokenSet,
-} from "@ryot-app/contract/oauth";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/oauth";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Queue } from "effect";
 
@@ -54,7 +54,7 @@ type PendingRequest = {
 class Endpoint extends Context.Service<
 	Endpoint,
 	{ readonly next: Effect.Effect<PendingRequest> }
->()("@ryot-app/kernel-client/modules/auth/authorization.test/Endpoint") {}
+>()("@ryot-io/kernel-client/modules/auth/authorization.test/Endpoint") {}
 
 const authorizationLayer = Layer.unwrap(
 	Effect.gen(function* () {

@@ -1,9 +1,9 @@
 import { afterEach, expect } from "bun:test";
 
-import { writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import anilist from "./anilist.sandbox";

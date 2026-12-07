@@ -1,6 +1,6 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { getTmdbAccessToken } from "../../lib/vendors/tmdb";
 import { tvdbGet } from "../../lib/vendors/tvdb";

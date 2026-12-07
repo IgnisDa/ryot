@@ -1,5 +1,5 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

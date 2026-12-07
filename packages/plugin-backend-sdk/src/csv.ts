@@ -1,4 +1,4 @@
-import { parse } from "@ryot-app/plugin-backend-sdk/papaparse";
+import { parse } from "@ryot-io/plugin-backend-sdk/papaparse";
 
 export const parseCsvText = (text: string, delimiter = "") => {
 	const normalized = text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");

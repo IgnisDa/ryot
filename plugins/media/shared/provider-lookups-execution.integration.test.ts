@@ -1,22 +1,22 @@
 import { expect, it } from "bun:test";
 
-import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
-import { makeAppConfigLayer } from "@ryot-app/kernel-backend/testing/effect";
-import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated-database";
-import { seedPluginRevision } from "@ryot-app/kernel-backend/testing/plugin-revision";
-import { entityPickerMaterializedRecipe } from "@ryot-app/ryotql-recipes/entity-picker";
-import { loadCompleteRows } from "@ryot-app/ryotql-recipes/paging";
-import { providerEntityLinksRecipe } from "@ryot-app/ryotql-recipes/provider-entity-links";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
+import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
+import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
+import { seedPluginRevision } from "@ryot-io/kernel-backend/testing/plugin-revision";
+import { entityPickerMaterializedRecipe } from "@ryot-io/ryotql-recipes/entity-picker";
+import { loadCompleteRows } from "@ryot-io/ryotql-recipes/paging";
+import { providerEntityLinksRecipe } from "@ryot-io/ryotql-recipes/provider-entity-links";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import {
 	MAX_ROOT_PAGE_SIZE,
 	savedViewDataSourceAccess,
 	validateRyotQLDocument,
-} from "@ryot-app/ryotql/validator";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/ryotql/validator";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 

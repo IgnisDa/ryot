@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import type { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema, Stream } from "effect";
 

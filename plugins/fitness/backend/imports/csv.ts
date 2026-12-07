@@ -1,4 +1,4 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
+import { Result } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 

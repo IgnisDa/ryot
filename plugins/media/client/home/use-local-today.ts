@@ -2,8 +2,8 @@ import {
 	usePageRefreshRequest,
 	useRyotSchedule,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { addCalendarDays, localDateOf, startOfLocalDay, UTC } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import { addCalendarDays, localDateOf, startOfLocalDay, UTC } from "@ryot-io/plugin-kit/schema";
 import { useEffect, useState } from "react";
 
 export const useLocalToday = () => {

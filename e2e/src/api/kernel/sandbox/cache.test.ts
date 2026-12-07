@@ -1,6 +1,6 @@
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {
@@ -24,8 +24,8 @@ import {
 import { describe, expect, it } from "~/support/effect-test";
 
 const providerCacheSource = (input: { key: string; slug: string; value: string }) => `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 export default defineProvider({
   slug: ${JSON.stringify(input.slug)},

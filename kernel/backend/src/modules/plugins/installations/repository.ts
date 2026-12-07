@@ -1,7 +1,7 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { DbError } from "@ryot-io/contract/errors";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -99,7 +99,7 @@ const installationState = {
 };
 
 export class PluginInstallationRepository extends Context.Service<PluginInstallationRepository>()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/repository/PluginInstallationRepository",
+	"@ryot-io/kernel-backend/modules/plugins/installations/repository/PluginInstallationRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

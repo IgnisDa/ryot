@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/language";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/language";
 import { Result } from "effect";
 
 import {

@@ -1,14 +1,14 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { EventUpdate } from "@ryot-app/contract/modules/events/mutations";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { EventUpdate } from "@ryot-io/contract/modules/events/mutations";
 import type {
 	CreateEventItem,
 	CreateEventsResponse,
 	EventWritePrecondition,
-} from "@ryot-app/contract/modules/events/schemas";
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId, EventId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/events/schemas";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId, EventId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
 import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";

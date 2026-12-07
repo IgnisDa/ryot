@@ -1,12 +1,12 @@
 import { BunServices } from "@effect/platform-bun";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import type { WorkflowDurableResult } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
-import { SandboxStateStore } from "@ryot-app/sandbox/host/state-store";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { WorkflowDurableResult } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { slotPlan } from "@ryot-io/sandbox/host/host.test-support";
+import { SandboxStateStore } from "@ryot-io/sandbox/host/state-store";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, FileSystem, Layer, Ref } from "effect";
 import { Reactivity } from "effect/reactivity";
 
@@ -66,7 +66,7 @@ export class RealSandboxScripts extends Context.Service<
 		}>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/real-sandbox.test-support/RealSandboxScripts",
+	"@ryot-io/kernel-backend/modules/scripts/executions/real-sandbox.test-support/RealSandboxScripts",
 ) {}
 
 export const realSandboxLayer = (

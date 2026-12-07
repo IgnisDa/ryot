@@ -1,13 +1,13 @@
 import {
 	AutomationConflictError,
 	AutomationNotFoundError,
-} from "@ryot-app/contract/modules/automations/schemas";
+} from "@ryot-io/contract/modules/automations/schemas";
 import {
 	definitionOwner,
 	type SignalSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { NotificationSubscriptionId, UserId } from "@ryot-app/contract/schema/brands";
-import { SignalSchemaSlug as SignalSchemaSlugBrand } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { NotificationSubscriptionId, UserId } from "@ryot-io/contract/schema/brands";
+import { SignalSchemaSlug as SignalSchemaSlugBrand } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -16,7 +16,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { AutomationsRepository, type StoredNotificationSubscription } from "./repository";
 
 export class NotificationSubscriptionsService extends Context.Service<NotificationSubscriptionsService>()(
-	"@ryot-app/kernel-backend/modules/automations/notification-subscriptions-service/NotificationSubscriptionsService",
+	"@ryot-io/kernel-backend/modules/automations/notification-subscriptions-service/NotificationSubscriptionsService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

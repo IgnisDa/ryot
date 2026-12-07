@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
@@ -21,8 +21,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import type { Table } from "./entity-selections";
 import { sameSchemaOwner } from "./lifecycle-expressions";

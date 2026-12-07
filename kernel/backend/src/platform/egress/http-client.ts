@@ -26,7 +26,7 @@ export class EgressDenied extends Schema.TaggedError<
 const ALLOWED_PROTOCOLS: ReadonlySet<string> = new Set(["http:", "https:"]);
 
 export const RequirePublicHttps = Context.Reference<boolean>(
-	"@ryot-app/kernel-backend/platform/egress/http-client/RequirePublicHttps",
+	"@ryot-io/kernel-backend/platform/egress/http-client/RequirePublicHttps",
 	{ defaultValue: () => false },
 );
 

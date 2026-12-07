@@ -1,21 +1,21 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
+import type { ContractRequest } from "@ryot-io/contract/client";
 import {
 	hasCollectionFieldChoices,
 	hasCollectionFieldSuggestions,
-} from "@ryot-app/contract/modules/collections/fields";
+} from "@ryot-io/contract/modules/collections/fields";
 import {
 	CollectionBadRequest,
 	CollectionNotFound,
-} from "@ryot-app/contract/modules/collections/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/collections/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	createRyotHostMutation,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Checkbox,
@@ -26,8 +26,8 @@ import {
 	Select,
 	TextArea,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import type { CollectionHeaderResult } from "@ryot-app/ryotql-recipes/collections";
+} from "@ryot-io/plugin-ui-sdk";
+import type { CollectionHeaderResult } from "@ryot-io/ryotql-recipes/collections";
 import { useRouter } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";

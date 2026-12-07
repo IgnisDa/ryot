@@ -1,15 +1,15 @@
-import { integrationCommonSchema } from "@ryot-app/contract/modules/integrations/schemas";
-import { integrationLots } from "@ryot-app/contract/modules/integrations/types";
-import { SourcePlan } from "@ryot-app/contract/modules/plugins/execution";
+import { integrationCommonSchema } from "@ryot-io/contract/modules/integrations/schemas";
+import { integrationLots } from "@ryot-io/contract/modules/integrations/types";
+import { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import {
 	evaluateIngestionReadiness,
 	IngestionReadinessMetadata,
-} from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { Entitlement } from "@ryot-app/contract/schema/entitlement";
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { Message } from "@ryot-io/i18n/message";
 import {
 	ascending,
 	column,
@@ -19,7 +19,7 @@ import {
 	type SelectedRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const provider = table("integrationProvider", "provider");

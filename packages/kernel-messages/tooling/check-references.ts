@@ -1,6 +1,6 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { checkCatalogReferences } from "@ryot-app/i18n/compiler/build";
-import { isReferenceSource } from "@ryot-app/i18n/compiler/references";
+import { checkCatalogReferences } from "@ryot-io/i18n/compiler/build";
+import { isReferenceSource } from "@ryot-io/i18n/compiler/references";
 import { Effect, FileSystem, Path } from "effect";
 
 import { catalog } from "../dist/locales/en.mjs";

@@ -1,4 +1,4 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
 import type { Effect } from "effect";
 import { Context } from "effect";
 
@@ -14,4 +14,4 @@ export class ExecutionFileStaging extends Context.Service<
 			SandboxRunError
 		>;
 	}
->()("@ryot-app/sandbox/host/execution-file-staging/ExecutionFileStaging") {}
+>()("@ryot-io/sandbox/host/execution-file-staging/ExecutionFileStaging") {}

@@ -1,6 +1,6 @@
-import { SavedViewId } from "@ryot-app/contract/schema/brands";
-import { pageRecipe, pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
-import { randomUuid } from "@ryot-app/testing/random";
+import { SavedViewId } from "@ryot-io/contract/schema/brands";
+import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Fiber, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
@@ -13,7 +13,7 @@ import { getFrontendUrl } from "~/support/harness-target";
 
 const source = (
 	text: string,
-) => `import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+) => `import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 export default function Page() { return <PluginScreenFrame title="Authored page"><h2>${text}</h2></PluginScreenFrame>; }`;
 
 it.live(

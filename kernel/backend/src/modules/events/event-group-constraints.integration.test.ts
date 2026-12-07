@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
-import type { PluginEventGroup } from "@ryot-app/contract/modules/plugins/event-groups";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventId,
 	EventSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { type SQL, sql } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer } from "effect";

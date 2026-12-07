@@ -1,5 +1,5 @@
-import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -154,15 +154,15 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 			],
 			files: {
 				[chunkEntry]: `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({ name: "Sidecar recovery chunks", slug: ${literals.chunkSlug}, input: Schema.Struct({}), output: sandboxScratchManifestSchema,
   run: () => Effect.map(writeScratchChunks(${literals.chunks}), (output) => ({ output })),
 });`,
 				[providerEntry]: `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 export default defineProvider({ slug: ${literals.providerSlug}, entitySchema: ${literals.entitySchemaSlug}, name: { key: "sidecar.provider" }, information: { source: "e2e" }, operations: {
   resolve: () => Effect.succeed({ externalId: ${literals.suffix} }),
   details: (input, host, execution) => Effect.gen(function* () {
@@ -177,9 +177,9 @@ export default defineProvider({ slug: ${literals.providerSlug}, entitySchema: ${
 import {
   genericImportApplyReference, genericImportCaptureReference, genericImportSealReference,
   genericImportWorkflowInputSchema, genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 const chunks = defineOperationReference({ operationSlug: ${literals.chunkSlug}, input: Schema.Struct({}), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
 export default defineWorkflow({ name: "Sidecar recovery import", slug: ${literals.workflowScriptSlug}, input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {

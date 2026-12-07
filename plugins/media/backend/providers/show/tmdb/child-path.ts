@@ -1,4 +1,4 @@
-import { asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 
 const nonNegativeInteger = (value: unknown) =>
 	typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;

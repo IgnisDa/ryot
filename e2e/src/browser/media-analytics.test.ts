@@ -1,9 +1,9 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import {
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsRecordsRecipe,
-} from "@ryot-app/media-plugin/shared/analytics-recipes";
+} from "@ryot-io/media-plugin/shared/analytics-recipes";
 import { Clock, Effect, Option } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

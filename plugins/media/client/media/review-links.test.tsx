@@ -1,10 +1,10 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByLabelText, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, createRef } from "react";

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	aggregate,
 	and,
@@ -16,10 +16,10 @@ import {
 	measure,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { derivedFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { derivedFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -35,7 +35,7 @@ const LINKS = 20000;
 class ExecutedStatements extends Context.Service<
 	ExecutedStatements,
 	{ readonly plan: (matching: (statement: string) => boolean) => Effect.Effect<string, unknown> }
->()("@ryot-app/kernel-backend/modules/ryotql/fold-tables.integration.test/ExecutedStatements") {}
+>()("@ryot-io/kernel-backend/modules/ryotql/fold-tables.integration.test/ExecutedStatements") {}
 
 const explainingDatabaseLayer = Layer.unwrap(
 	Effect.gen(function* () {

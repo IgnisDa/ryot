@@ -1,17 +1,17 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { EntityEditorSaveSubmission } from "@ryot-app/contract/modules/entities/editor";
-import type { PluginEntityEditorRelationship } from "@ryot-app/contract/modules/plugins/manifest";
-import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { retainPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
-import type { Message } from "@ryot-app/i18n/message";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { EntityEditorSaveSubmission } from "@ryot-io/contract/modules/entities/editor";
+import type { PluginEntityEditorRelationship } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import type { Message } from "@ryot-io/i18n/message";
 import {
 	initialSchemaFormValues,
 	type SchemaFormMode,
 	type SchemaFormValues,
 	toSchemaFormPayload,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Schema } from "effect";
 
 export type EditorProperties = Readonly<Record<string, unknown>>;

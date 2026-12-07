@@ -1,10 +1,10 @@
 import {
 	AutomationBatchChangePayload,
 	type AutomationTrigger,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { jsonByteLength, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { jsonByteLength, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Schema } from "effect";
 
 import { lifecycleTrigger } from "./command";

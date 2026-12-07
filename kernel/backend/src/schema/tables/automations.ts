@@ -1,6 +1,6 @@
-import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { AutomationRuleMetadata } from "@ryot-app/contract/modules/automations/schemas";
-import { NotificationSubscriptionId } from "@ryot-app/contract/schema/brands";
+import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { AutomationRuleMetadata } from "@ryot-io/contract/modules/automations/schemas";
+import { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import {

@@ -1,19 +1,19 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { CommitConflictCode } from "@ryot-app/contract/modules/changes/change-set";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import { MAX_INTEREST_ENTITY_IDS } from "@ryot-app/contract/modules/live-updates/messages";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { CommitConflictCode } from "@ryot-io/contract/modules/changes/change-set";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import { MAX_INTEREST_ENTITY_IDS } from "@ryot-io/contract/modules/live-updates/messages";
 import {
 	EntitySchemaReference,
 	SavedViewReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginDescribeRequest,
 	PluginExecutionRequest,
 	VisitorDescribeRequest,
 	VisitorRequest,
-} from "@ryot-app/contract/modules/ryotql/request";
-import { EntityId, type PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { DisplayText, Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/ryotql/request";
+import { EntityId, type PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import {
 	type AddToCollectionRequest,
 	type ChangeCollectionMembersRequest,
@@ -77,8 +77,8 @@ import {
 	type RyotClientErrorReason,
 	type RyotClientPlainErrorReason,
 	type SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/plugin-client-contract";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Match, Result, Schema } from "effect";
 
 import type {

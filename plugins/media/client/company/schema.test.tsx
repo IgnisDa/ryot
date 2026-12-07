@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { companyRecipes } from "../../shared/company-recipes";
 import { decodeCreatorOverviewOf } from "../../tests/client/creator/overview-fixture";

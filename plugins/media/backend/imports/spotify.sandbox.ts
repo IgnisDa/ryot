@@ -1,5 +1,5 @@
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {

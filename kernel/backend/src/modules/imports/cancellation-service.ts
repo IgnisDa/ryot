@@ -1,16 +1,16 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	ImportConflictError,
 	ImportNotFoundError,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { ImportRunExecutionController } from "./execution-controller";
 import { ImportsRepository } from "./repository";
 
 export class ImportRunCancellationService extends Context.Service<ImportRunCancellationService>()(
-	"@ryot-app/kernel-backend/modules/imports/cancellation-service/ImportRunCancellationService",
+	"@ryot-io/kernel-backend/modules/imports/cancellation-service/ImportRunCancellationService",
 	{
 		make: Effect.gen(function* () {
 			const controller = yield* ImportRunExecutionController;

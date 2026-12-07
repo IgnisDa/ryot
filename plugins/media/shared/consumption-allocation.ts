@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { CalendarDate } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { CalendarDate } from "@ryot-io/plugin-kit/schema";
 
 import { ConsumptionBasis, MediaPosition, MediaPositionUnit, SourceProgress } from "./consumption";
 

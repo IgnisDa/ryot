@@ -1,5 +1,5 @@
-import { DbError, unknownToMessage } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import { DbError, unknownToMessage } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	FOLD_LIMITS,
 	FoldAbsorbed,
@@ -8,19 +8,19 @@ import {
 	foldRollupSlots,
 	type FoldSubjectInput,
 	type FoldSubjectOutput,
-} from "@ryot-app/contract/modules/events/folds";
+} from "@ryot-io/contract/modules/events/folds";
 import {
 	type PluginProjectionKeys,
 	projectionKeyValues,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { AutomationExecutionId, EntityId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { AutomationExecutionId, EntityId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -231,7 +231,7 @@ const applyChanges = (
 	);
 
 export class Folds extends Context.Service<Folds>()(
-	"@ryot-app/kernel-backend/modules/derived-values/service/Folds",
+	"@ryot-io/kernel-backend/modules/derived-values/service/Folds",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

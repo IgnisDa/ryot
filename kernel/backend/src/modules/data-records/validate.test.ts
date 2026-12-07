@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
 import {
 	EntitySchemaSlug,
 	PluginId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	buildDefinitionSnapshot,
 	definitionSourceFromSnapshot,
-} from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/definitions/snapshot";
 
 import { validateRecords } from "./validate";
 

@@ -1,5 +1,5 @@
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -13,8 +13,8 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

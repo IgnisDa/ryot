@@ -1,6 +1,6 @@
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

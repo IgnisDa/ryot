@@ -1,20 +1,20 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
-import { SandboxHostFunctions } from "@ryot-app/sandbox/host/host-functions";
-import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
+import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
+import { slotPlan } from "@ryot-io/sandbox/host/host.test-support";
 import {
 	automationRunSubject,
 	policyRunSubject,
-} from "@ryot-app/sandbox/host/run-input.test-support";
-import { SandboxStateStore } from "@ryot-app/sandbox/host/state-store";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/sandbox/host/run-input.test-support";
+import { SandboxStateStore } from "@ryot-io/sandbox/host/state-store";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer, Redacted } from "effect";

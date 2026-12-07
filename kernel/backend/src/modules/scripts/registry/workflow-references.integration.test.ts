@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -39,7 +39,7 @@ class RegistrationDatabase extends Context.Service<
 		readonly references: Effect.Effect<ReadonlyArray<Record<string, unknown>>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/workflow-references.integration.test/RegistrationDatabase",
+	"@ryot-io/kernel-backend/modules/scripts/registry/workflow-references.integration.test/RegistrationDatabase",
 ) {}
 
 const makeRegisterLayer = (options: {

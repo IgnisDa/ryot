@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type { BrowseField } from "@ryot-app/contract/modules/filters/browse";
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import type { BrowseField } from "@ryot-io/contract/modules/filters/browse";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
 	column,
@@ -11,8 +11,8 @@ import {
 	jsonPath,
 	literal,
 	table,
-} from "@ryot-app/ryotql";
-import { compileSort } from "@ryot-app/ryotql/sort";
+} from "@ryot-io/ryotql";
+import { compileSort } from "@ryot-io/ryotql/sort";
 import { it as effectIt } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 

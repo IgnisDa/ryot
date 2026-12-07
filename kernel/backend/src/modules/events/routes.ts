@@ -1,13 +1,13 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import type { PolicyFailure } from "@ryot-app/contract/modules/changes/policies";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import type { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EventBadRequest,
 	EventNotFound,
 	EventsInternalError,
 	EventStale,
-} from "@ryot-app/contract/modules/events/schemas";
-import { EventId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/events/schemas";
+import { EventId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

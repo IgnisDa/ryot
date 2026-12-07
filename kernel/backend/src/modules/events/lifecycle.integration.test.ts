@@ -1,15 +1,15 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationEventDraft,
 	AutomationEventSnapshot,
 	AutomationPolicyOutput,
 	AutomationRequestPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { EventUpdate } from "@ryot-app/contract/modules/events/mutations";
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { EventUpdate } from "@ryot-io/contract/modules/events/mutations";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -18,11 +18,11 @@ import {
 	EventSchemaSlug,
 	ImportRunId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Redacted, Ref, Schema } from "effect";
@@ -158,7 +158,7 @@ class LifecycleDatabase extends Context.Service<
 		readonly planTransactions: Effect.Effect<ReadonlyArray<string>>;
 		readonly failChangePlanning: (fail: boolean) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/events/lifecycle.integration.test/LifecycleDatabase") {}
+>()("@ryot-io/kernel-backend/modules/events/lifecycle.integration.test/LifecycleDatabase") {}
 
 const isolatedDatabase = Effect.gen(function* () {
 	const { url } = yield* IsolatedDatabase;

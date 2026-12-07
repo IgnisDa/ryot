@@ -6,7 +6,7 @@ import { getServerVariables } from "./config.server";
 const TurnstileResponse = Schema.Struct({ success: Schema.Boolean });
 
 export class Turnstile extends Context.Service<Turnstile>()(
-	"@ryot-app/website/app/server/turnstile.server/Turnstile",
+	"@ryot-io/website/app/server/turnstile.server/Turnstile",
 	{
 		make: Effect.gen(function* () {
 			const client = yield* HttpClient.HttpClient;

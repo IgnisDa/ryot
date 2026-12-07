@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Path } from "effect";
 

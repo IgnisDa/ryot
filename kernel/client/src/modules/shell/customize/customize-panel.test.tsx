@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import axe from "axe-core";

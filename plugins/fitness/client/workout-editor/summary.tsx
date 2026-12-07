@@ -1,5 +1,5 @@
-import { type Text, useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { formatClock, StatStrip } from "@ryot-app/plugin-ui-sdk";
+import { type Text, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { formatClock, StatStrip } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { includedWorkoutOccurrences } from "../../shared/workout-editor-transformations";

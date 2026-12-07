@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -17,7 +17,7 @@ class FakeServerDependencies extends Context.Service<
 		readonly healthChecks: Effect.Effect<number>;
 		readonly savedSelections: Effect.Effect<ReadonlyArray<string>>;
 	}
->()("@ryot-app/kernel-client/modules/server/service.test/FakeServerDependencies") {}
+>()("@ryot-io/kernel-client/modules/server/service.test/FakeServerDependencies") {}
 
 const serverLayer = Layer.unwrap(
 	Effect.gen(function* () {

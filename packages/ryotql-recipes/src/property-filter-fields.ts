@@ -1,9 +1,9 @@
-import type { ValueFilterField } from "@ryot-app/contract/modules/filters/schemas";
+import type { ValueFilterField } from "@ryot-io/contract/modules/filters/schemas";
 import type {
 	AppChoices,
 	AppPropertyDefinition,
 	AppSchema,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 import { Result } from "effect";
 
 type PropertyFilterFieldChoice = { readonly field: string; readonly property: string };

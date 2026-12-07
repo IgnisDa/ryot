@@ -1,4 +1,4 @@
-import { acquireInChildScope, makeTestResourceScope } from "@ryot-app/testing/resource-scope";
+import { acquireInChildScope, makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect } from "effect";
 import getPort from "get-port";
 

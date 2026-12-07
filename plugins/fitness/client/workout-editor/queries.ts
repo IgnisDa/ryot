@@ -1,7 +1,7 @@
-import { readCursorPages, type RyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { readCursorPages, type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { exerciseEquipmentRecipe, exerciseTargetsRecipe } from "../../shared/taxonomy-recipes";

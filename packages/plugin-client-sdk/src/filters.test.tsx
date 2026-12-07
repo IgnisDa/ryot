@@ -1,9 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Text } from "@ryot-app/i18n/text";
-import { testKernelText, testText } from "@ryot-app/kernel-messages/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Text } from "@ryot-io/i18n/text";
+import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

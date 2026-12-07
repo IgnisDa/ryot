@@ -1,4 +1,4 @@
-import { pluginPackageIdFromSegments } from "@ryot-app/contract/schema/brands";
+import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ClientPagePending } from "#/modules/pages/loading";

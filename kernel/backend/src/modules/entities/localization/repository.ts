@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -20,7 +20,7 @@ export type TranslationOverlayInput = {
 };
 
 export class TranslationsRepository extends Context.Service<TranslationsRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/localization/repository/TranslationsRepository",
+	"@ryot-io/kernel-backend/modules/entities/localization/repository/TranslationsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

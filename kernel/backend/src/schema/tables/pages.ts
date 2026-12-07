@@ -1,4 +1,4 @@
-import type { PageDefinition, PageOrigin } from "@ryot-app/contract/modules/pages/schemas";
+import type { PageDefinition, PageOrigin } from "@ryot-io/contract/modules/pages/schemas";
 import { generateId } from "better-auth";
 import { boolean, integer, jsonb, snakeCase, text, unique } from "drizzle-orm/pg-core";
 

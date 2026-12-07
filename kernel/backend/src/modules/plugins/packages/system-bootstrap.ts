@@ -1,8 +1,8 @@
-import { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import type { PluginArchiveCompiledScript } from "@ryot-app/plugin-archive";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import type { PluginArchiveCompiledScript } from "@ryot-io/plugin-archive";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { kernelScripts } from "#modules/definitions/builtin-scripts";
@@ -18,7 +18,7 @@ import { SystemPlugins } from "./system";
 const digest = sha256Hex;
 
 export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/system-bootstrap/SystemPluginBootstrap",
+	"@ryot-io/kernel-backend/modules/plugins/packages/system-bootstrap/SystemPluginBootstrap",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* PluginRepository;

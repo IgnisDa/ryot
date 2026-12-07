@@ -1,6 +1,6 @@
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { measurementSummaryRecipe } from "@ryot-app/fitness-plugin/measurement-recipes";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { measurementSummaryRecipe } from "@ryot-io/fitness-plugin/measurement-recipes";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import {

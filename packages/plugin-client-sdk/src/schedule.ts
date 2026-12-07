@@ -21,7 +21,7 @@ export type RyotSchedule = {
 };
 
 export class RyotScheduleService extends Context.Service<RyotScheduleService, RyotSchedule>()(
-	"@ryot-app/plugin-client-sdk/schedule/RyotScheduleService",
+	"@ryot-io/plugin-client-sdk/schedule/RyotScheduleService",
 ) {
 	static readonly layer = Layer.effect(
 		this,

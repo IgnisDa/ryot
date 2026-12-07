@@ -1,10 +1,10 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import type { PolicyFailure } from "@ryot-app/contract/modules/changes/policies";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import type { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EntityUserDataBadRequest,
 	EntityUserDataNotFound,
-} from "@ryot-app/contract/modules/entity-user-data/schemas";
+} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

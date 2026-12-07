@@ -1,4 +1,4 @@
-import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	defineEntityPresentation,
 	deviceTimeZone,
@@ -7,7 +7,7 @@ import {
 	type EntityReference,
 	PluginLink,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	collectManagedAssetLocators,
 	type Formatters,
@@ -15,17 +15,17 @@ import {
 	useAssetUrl,
 	useEntitySchemaName,
 	useFormatters,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Eyebrow } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Eyebrow } from "@ryot-io/plugin-ui-sdk";
 import {
 	EntityArtWell,
 	entityArtworkClassName,
 	fieldSyncState,
 	isTitleProvisional,
 	SyncPip,
-} from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
 import {

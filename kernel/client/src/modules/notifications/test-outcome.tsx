@@ -1,8 +1,8 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { RUN_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 

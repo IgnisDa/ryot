@@ -1,6 +1,6 @@
-import type { AutomationPolicyInput } from "@ryot-app/plugin-backend-sdk/automation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
+import type { AutomationPolicyInput } from "@ryot-io/plugin-backend-sdk/automation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoDateString } from "@ryot-io/plugin-kit/ryotql";
 
 type Automation = AutomationPolicyInput["automation"];
 type EventDraft = Extract<

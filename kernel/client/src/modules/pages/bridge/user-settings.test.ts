@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import type { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { pluginInstallationUserSettingsRecipe } from "@ryot-app/ryotql-recipes/plugin-user-settings";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { pluginInstallationUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

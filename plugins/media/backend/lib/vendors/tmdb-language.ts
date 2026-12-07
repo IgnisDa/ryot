@@ -1,4 +1,4 @@
-import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
+import { canonicalLanguageCode } from "@ryot-io/plugin-kit/languages";
 
 const tmdbLanguageAliases = new Map([
 	["cn", "yue"],

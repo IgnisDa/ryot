@@ -1,5 +1,5 @@
-import type { Result } from "@ryot-app/plugin-kit/effect";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import type { Result } from "@ryot-io/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	castDate,
@@ -15,8 +15,8 @@ import {
 	selectedRowsSource,
 	table,
 	titleCase,
-} from "@ryot-app/plugin-kit/ryotql";
-import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-io/plugin-kit/schema";
 
 type Table = Parameters<typeof column>[0];
 

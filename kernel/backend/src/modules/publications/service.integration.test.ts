@@ -1,15 +1,10 @@
 import { expect } from "bun:test";
 
-import { ClientPagePreparationError } from "@ryot-app/contract/modules/pages/schemas";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import {
-	EntityId,
-	type PublicationId,
-	SavedViewId,
-	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
+import { ClientPagePreparationError } from "@ryot-io/contract/modules/pages/schemas";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId, type PublicationId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import {
 	ascending,
 	column,
@@ -20,9 +15,9 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { kernelPublicationPage } from "@ryot-app/ryotql-recipes/publication-browse";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/ryotql";
+import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Ref } from "effect";

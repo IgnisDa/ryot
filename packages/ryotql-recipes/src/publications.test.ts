@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 
 import {
 	publicationSourceArguments,

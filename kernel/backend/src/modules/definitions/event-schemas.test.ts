@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	PluginId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

@@ -1,4 +1,4 @@
-import { useDisplayText } from "@ryot-app/plugin-client-sdk/react";
+import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
 import type { ReactNode } from "react";
 
 import type { AiringScheduleList } from "../../shared/anime";

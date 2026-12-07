@@ -5,7 +5,7 @@ import type {
 	ChangeCollectionMembersRequest,
 	EditCollectionOutcome,
 	EditCollectionRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 
 import { AddToCollection } from "#/modules/collections/add-to-collection";
 import { ChangeCollectionMembers } from "#/modules/collections/change-members";

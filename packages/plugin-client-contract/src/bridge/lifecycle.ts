@@ -1,11 +1,11 @@
-import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import { EntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { NamespaceCatalog } from "@ryot-app/i18n/catalog";
-import { LocaleTag, TextDirection } from "@ryot-app/i18n/locale";
-import { Message, MessageNamespace } from "@ryot-app/i18n/message";
+import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import { EntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { NamespaceCatalog } from "@ryot-io/i18n/catalog";
+import { LocaleTag, TextDirection } from "@ryot-io/i18n/locale";
+import { Message, MessageNamespace } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { ClientCompositionMetadata, clientVersionFields } from "../artifact";

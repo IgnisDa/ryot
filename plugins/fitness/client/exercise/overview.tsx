@@ -4,10 +4,10 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import type { AssetLocator } from "@ryot-app/plugin-kit/schema";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import type { AssetLocator } from "@ryot-io/plugin-kit/schema";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 

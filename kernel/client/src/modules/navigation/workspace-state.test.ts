@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
 import { testMessage } from "#/modules/i18n/provider.test-support";
 import {

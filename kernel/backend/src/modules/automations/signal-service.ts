@@ -4,19 +4,19 @@ import {
 	notFound,
 	schemaValidationFailed,
 	validationFailed,
-} from "@ryot-app/contract/errors";
-import { AutomationSignalPayload } from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/errors";
+import { AutomationSignalPayload } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	definitionKey,
 	type SignalSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type EntityId,
 	RelationshipSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/brands";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -41,7 +41,7 @@ export type EmitSignalInput = {
 };
 
 export class SignalEmissionService extends Context.Service<SignalEmissionService>()(
-	"@ryot-app/kernel-backend/modules/automations/signal-service/SignalEmissionService",
+	"@ryot-io/kernel-backend/modules/automations/signal-service/SignalEmissionService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

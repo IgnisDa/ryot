@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/vite-compiler",
+	"name": "@ryot-io/vite-compiler",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -46,13 +46,13 @@
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",
-		"@ryot-app/ts-utils": "workspace:*",
-		"@ryot-app/typescript-compiler": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/typescript-compiler": "workspace:*",
 		"effect": "4.1.2",
 		"vite": "8.3.5"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

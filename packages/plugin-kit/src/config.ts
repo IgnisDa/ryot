@@ -1,1 +1,1 @@
-export { stringField, integerField, definePluginConfig } from "@ryot-app/config";
+export { stringField, integerField, definePluginConfig } from "@ryot-io/config";

@@ -1,7 +1,7 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { and, column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
 import { requireObjectRecord, requirePresent } from "~/support/assertions";

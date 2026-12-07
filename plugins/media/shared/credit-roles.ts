@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 /** Roles that providers derive rather than name; stored as codes and labelled through the catalog. */
 export const creditRoleCodes = [

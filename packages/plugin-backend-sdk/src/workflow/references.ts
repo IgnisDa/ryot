@@ -1,4 +1,4 @@
-import type { Schema } from "@ryot-app/plugin-kit/effect";
+import type { Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxWorkflowReference } from "../core/script-host";
 

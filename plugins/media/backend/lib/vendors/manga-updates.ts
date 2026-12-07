@@ -1,7 +1,7 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { exerciseOccurrence, liveDraft, startTime } from "../../tests/client/draft-fixtures";

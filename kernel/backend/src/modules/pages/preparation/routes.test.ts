@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import { AuthMiddleware } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
+import { AuthMiddleware } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
 import {
 	type ClientCompositionDocument,
 	ClientPageDocumentStale,
 	type PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
@@ -68,7 +68,7 @@ const document: ClientCompositionDocument = {
 		application: "page",
 		automaticRegistry: [],
 		analyticsSections: [],
-		entry: { binding: "default", specifier: "@ryot-app/kernel-renderers/fixture" },
+		entry: { binding: "default", specifier: "@ryot-io/kernel-renderers/fixture" },
 	},
 };
 
@@ -80,7 +80,7 @@ class RouteCredentials extends Context.Service<
 		readonly requests: Effect.Effect<ReadonlyArray<string>>;
 		readonly sendToken: (token: string) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/pages/preparation/routes.test/RouteCredentials") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/routes.test/RouteCredentials") {}
 
 const routesLayer = Layer.unwrap(
 	Effect.gen(function* () {

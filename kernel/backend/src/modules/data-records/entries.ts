@@ -1,8 +1,8 @@
-import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
-import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { IMPORT_RECORD_MAX_BYTES } from "@ryot-app/plugin-backend-sdk/imports";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+import { DataRecordEntry } from "@ryot-io/contract/modules/data-records/records";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
+import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { IMPORT_RECORD_MAX_BYTES } from "@ryot-io/plugin-backend-sdk/imports";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Effect, Schema } from "effect";
 
 import { mapReferences } from "./references";

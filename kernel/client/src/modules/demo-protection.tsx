@@ -1,6 +1,6 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useSyncExternalStore } from "react";
 
 import type { AuthSessionStore } from "#/modules/auth/service";

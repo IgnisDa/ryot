@@ -1,14 +1,14 @@
-import type { DbError, SandboxFailureKind } from "@ryot-app/contract/errors";
+import type { DbError, SandboxFailureKind } from "@ryot-io/contract/errors";
 import type {
 	AutomationPopulationContext,
 	ExecutionLane,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	type ChangeSet,
 	CommitConflictCode,
 	type CommittedChanges,
-} from "@ryot-app/contract/modules/changes/change-set";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/changes/change-set";
+import { Message } from "@ryot-io/i18n/message";
 import { Context, type Effect, Schema } from "effect";
 
 import type { CommitReceipt } from "#modules/mutations/idempotency";
@@ -111,4 +111,4 @@ export class ScriptChanges extends Context.Service<
 			input: ScriptChangesInput & { readonly receipt: CommitReceipt<CommittedChanges, A> },
 		) => Effect.Effect<A, DbError | ScriptChangesRejected>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/script-changes/ScriptChanges") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/script-changes/ScriptChanges") {}

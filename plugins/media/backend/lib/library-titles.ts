@@ -1,6 +1,6 @@
-import type { ChangeSet, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import type { ChangeSet, ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -12,8 +12,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 

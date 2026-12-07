@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import type { ClientPageCompositionIdentity } from "@ryot-app/contract/modules/pages/schemas";
-import { assert } from "@ryot-app/testing/assert";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
+import { assert } from "@ryot-io/testing/assert";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Exit, Layer, Ref } from "effect";
 
@@ -38,7 +38,7 @@ class DescribedArtifacts extends Context.Service<
 	DescribedArtifacts,
 	{ readonly hashes: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/pages/preparation/composition-service.test/DescribedArtifacts",
+	"@ryot-io/kernel-backend/modules/pages/preparation/composition-service.test/DescribedArtifacts",
 ) {}
 
 class FakeCompositionRepository extends Context.Service<
@@ -48,7 +48,7 @@ class FakeCompositionRepository extends Context.Service<
 		readonly replaceRow: (row: CompositionRow) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/pages/preparation/composition-service.test/FakeCompositionRepository",
+	"@ryot-io/kernel-backend/modules/pages/preparation/composition-service.test/FakeCompositionRepository",
 ) {}
 
 const fakeRepositoryLayer = Layer.effectContext(

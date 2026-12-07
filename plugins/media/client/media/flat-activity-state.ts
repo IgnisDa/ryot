@@ -1,6 +1,6 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import type {
 	MediaFlatActivityEvent,

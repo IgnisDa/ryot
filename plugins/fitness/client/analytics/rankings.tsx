@@ -1,9 +1,9 @@
-import { usePeriodCaption } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	useDisplayText,
 	useReportedPages,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -12,15 +12,15 @@ import {
 	ReportText,
 	SegmentedControl,
 	useMetricFormat,
-} from "@ryot-app/plugin-ui-sdk";
-import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
+} from "@ryot-io/plugin-ui-sdk";
+import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
 import {
 	DataTable,
 	type DataTableColumn,
 	dataTableHeaderCellClassName,
 	dataTableNumericHeaderCellClassName,
 	metricColumn,
-} from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";

@@ -3,19 +3,19 @@ import { describe, expect } from "bun:test";
 import {
 	AutomationRun,
 	AutomationTriggerPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	AutomationRunId,
 	AutomationTriggerId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";

@@ -1,4 +1,4 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 
 // Upper bound on decoded JavaScript memory per JSON byte across a whole decode path, measured by
 // the "bounds pathological decode paths with the JSON graph factor" test.

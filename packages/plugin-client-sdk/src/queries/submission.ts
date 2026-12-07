@@ -1,4 +1,4 @@
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 
 export type RyotSubmission<Input> = {
 	readonly input: Input;

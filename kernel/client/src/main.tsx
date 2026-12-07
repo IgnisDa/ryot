@@ -1,6 +1,6 @@
-import { loadKernelCatalog } from "@ryot-app/kernel-messages/catalog";
-import { catalog as sourceCatalog } from "@ryot-app/kernel-messages/locales/en";
-import { useFocusedFieldVisibility } from "@ryot-app/plugin-ui-sdk";
+import { loadKernelCatalog } from "@ryot-io/kernel-messages/catalog";
+import { catalog as sourceCatalog } from "@ryot-io/kernel-messages/locales/en";
+import { useFocusedFieldVisibility } from "@ryot-io/plugin-ui-sdk";
 import { RouterProvider } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect } from "react";

@@ -1,4 +1,4 @@
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
 import type { PluginId } from "../../schema/brands";

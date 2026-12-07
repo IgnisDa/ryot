@@ -1,26 +1,23 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { DbError } from "@ryot-app/contract/errors";
-import type {
-	IngestionIssue,
-	IngestionOutcome,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { IngestionIssue, IngestionOutcome } from "@ryot-io/contract/modules/imports/ingestion";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntitySchemaSlug,
 	ImportRunId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

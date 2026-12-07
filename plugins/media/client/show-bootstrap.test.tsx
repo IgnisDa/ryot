@@ -7,16 +7,16 @@ import {
 	CLIENT_COMPILER_VERSION,
 	type PluginBridgeInit,
 	PluginBridgeRyotQLRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import {
 	createTestRyotClock,
 	pluginContributor,
 	startTestPluginBridge,
 	testBridgeLocale,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { DateTime, Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { bindTestRequest, requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";

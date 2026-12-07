@@ -1,9 +1,9 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { type SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeTestResourceScope } from "@ryot-app/testing/resource-scope";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { type SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Duration, Effect } from "effect";
 import getPort from "get-port";
 

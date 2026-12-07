@@ -1,29 +1,29 @@
 import { expect, test } from "bun:test";
 
-import { apiKeysRecipe } from "@ryot-app/ryotql-recipes/api-keys";
-import { backupRunRecipe, backupRunsRecipe } from "@ryot-app/ryotql-recipes/backups";
-import { connectedAppsRecipe } from "@ryot-app/ryotql-recipes/connected-apps";
+import { apiKeysRecipe } from "@ryot-io/ryotql-recipes/api-keys";
+import { backupRunRecipe, backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
+import { connectedAppsRecipe } from "@ryot-io/ryotql-recipes/connected-apps";
 import {
 	activeSignalSchemasRecipe,
 	entityDefinitionsRecipe,
 	relationshipDefinitionsRecipe,
-} from "@ryot-app/ryotql-recipes/definitions";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
+} from "@ryot-io/ryotql-recipes/definitions";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
 import {
 	instanceAdminUsersRecipe,
 	migrationReportRecipe,
 	userLifecycleOperationRecipe,
-} from "@ryot-app/ryotql-recipes/instance-admin";
-import { integrationProvidersRecipe } from "@ryot-app/ryotql-recipes/integration-providers";
-import { integrationRecipe } from "@ryot-app/ryotql-recipes/integrations";
-import { oauthConnectionStatusRecipe } from "@ryot-app/ryotql-recipes/oauth-connections";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
+} from "@ryot-io/ryotql-recipes/instance-admin";
+import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
+import { integrationRecipe } from "@ryot-io/ryotql-recipes/integrations";
+import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import {
 	passkeyCountRecipe,
 	twoFactorStatusRecipe,
 	userSettingsRecipe,
-} from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/ryotql-recipes/user-settings";
 import { Result } from "effect";
 
 const userAccess = { type: "user", audience: "kernel", accessClass: "standard" } as const;

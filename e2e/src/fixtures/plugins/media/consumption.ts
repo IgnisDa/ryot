@@ -1,8 +1,8 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { mediaAnalyticsSummaryRecipe } from "@ryot-app/media-plugin/shared/analytics-recipes";
-import type { Recipe } from "@ryot-app/ryotql";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { mediaAnalyticsSummaryRecipe } from "@ryot-io/media-plugin/shared/analytics-recipes";
+import type { Recipe } from "@ryot-io/ryotql";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

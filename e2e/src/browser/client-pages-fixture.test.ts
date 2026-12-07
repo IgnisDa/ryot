@@ -1,4 +1,4 @@
-import { fixturePlugin } from "@ryot-app/fixture-plugin";
+import { fixturePlugin } from "@ryot-io/fixture-plugin";
 
 import { collectionWorkflowRendererSource } from "~/fixtures/kernel";
 import { describe, expect, it } from "~/support/effect-test";

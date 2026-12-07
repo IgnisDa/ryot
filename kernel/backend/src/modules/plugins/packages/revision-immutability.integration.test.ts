@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Result } from "effect";

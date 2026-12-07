@@ -1,7 +1,7 @@
-import { EntityId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

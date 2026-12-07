@@ -1,4 +1,4 @@
-import type { ContractPayload, ContractSuccess, RequestHeaders } from "@ryot-app/contract/client";
+import type { ContractPayload, ContractSuccess, RequestHeaders } from "@ryot-io/contract/client";
 import {
 	getOAuthEndpoint,
 	getOAuthResource,
@@ -11,9 +11,9 @@ import {
 	OAUTH_NATIVE_LOGOUT_CALLBACK_URIS,
 	OAUTH_TOKEN_PATH,
 	OAuthTokenResponse,
-} from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Clock, Effect, Schema } from "effect";
 
 import { requirePresent } from "~/support/assertions";

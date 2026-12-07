@@ -3,15 +3,15 @@ import { describe, expect, it } from "bun:test";
 import type {
 	AssistantMessagePart,
 	AssistantToolCall,
-} from "@ryot-app/contract/modules/assistant/schemas";
+} from "@ryot-io/contract/modules/assistant/schemas";
 import {
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
-} from "@ryot-app/contract/schema/brands";
-import { CapabilityId } from "@ryot-app/contract/schema/capability";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
+} from "@ryot-io/contract/schema/brands";
+import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 
 import {
 	type AssistantCallRecord,

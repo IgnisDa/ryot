@@ -1,6 +1,6 @@
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import type { AppSchema } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import type { AppSchema } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { servedProviderName } from "../served-names";
 import { artworkSummaryFixture, decodeMediaSummaryResult } from "../summary-fixture";

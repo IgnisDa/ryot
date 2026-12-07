@@ -1,7 +1,7 @@
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { reportingArguments } from "@ryot-app/plugin-kit/ryotql";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import {
 	type HomePersonalBest,

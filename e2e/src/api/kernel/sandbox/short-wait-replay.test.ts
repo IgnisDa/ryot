@@ -1,6 +1,6 @@
-import { type SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { type SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {
@@ -18,8 +18,8 @@ import { runFileOnIsolatedServer } from "~/support/isolated-harness";
 runFileOnIsolatedServer("Sandbox Short Wait Replay");
 
 const workflowSource = (input: { name: string; slug: string; steps: number }) => `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 export default defineWorkflow({ name: ${JSON.stringify(input.name)}, slug: ${JSON.stringify(input.slug)}, input: Schema.Struct({}), output: Schema.Struct({ completed: Schema.Int }),
   checkpoint: Schema.Int,
   run: (_input, step, checkpoint) => {
@@ -35,8 +35,8 @@ const httpScriptSource = (input: {
 	slug: string;
 	requestCount: number;
 }) => `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},

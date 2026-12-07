@@ -2,13 +2,13 @@ import {
 	type DeclarationReference,
 	definitionKey,
 	type PluginPackageReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
 export type CatalogEntryGroup = { readonly key: string; readonly heading: string };
 

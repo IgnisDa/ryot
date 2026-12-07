@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { catalog as sourceCatalog } from "@ryot-app/kernel-messages/locales/en";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { catalog as sourceCatalog } from "@ryot-io/kernel-messages/locales/en";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { act, render, screen } from "@testing-library/react";
 import { Effect } from "effect";
 

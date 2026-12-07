@@ -4,7 +4,7 @@ import {
 	PluginId,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 import { DomainLifecycleCommand } from "#modules/entities/write-context";

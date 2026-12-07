@@ -17,7 +17,7 @@ const browserEnvironment = (serverUrl: string) => ({
 });
 
 export class AnalyticsService extends Context.Service<AnalyticsService>()(
-	"@ryot-app/kernel-client/modules/analytics/service/AnalyticsService",
+	"@ryot-io/kernel-client/modules/analytics/service/AnalyticsService",
 	{
 		make: Effect.map(HttpClient.HttpClient, (http) => ({
 			send: (options: {

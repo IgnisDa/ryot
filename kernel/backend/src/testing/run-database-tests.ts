@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 import { BunRuntime } from "@effect/platform-bun";
-import { postgresTestSetup } from "@ryot-app/testing/postgres-container";
-import { runPackageTests } from "@ryot-app/testing/run-package-tests";
-import { testWorkers } from "@ryot-app/testing/runner";
+import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
+import { runPackageTests } from "@ryot-io/testing/run-package-tests";
+import { testWorkers } from "@ryot-io/testing/runner";
 import { Effect, Schema } from "effect";
 
 import {
@@ -22,7 +22,7 @@ BunRuntime.runMain(
 				yield* Effect.promise(() => Bun.file("package.json").text()),
 			);
 			const adminUrl = yield* postgresTestSetup({
-				label: name.replace(/^@ryot-app\//, ""),
+				label: name.replace(/^@ryot-io\//, ""),
 				maxConnections: testDatabaseMaxConnections(workers),
 			});
 			const database = yield* prepareTestDatabaseRun({ workers, adminUrl });

@@ -1,18 +1,18 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	ManagedAssetLocator,
 	UploadBadRequest,
 	type UploadFailureReason,
 	type UploadIntentInput,
 	UploadProvider,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 import {
 	isUploadContentType,
 	type UploadContentType,
 	uploadContentTypeExtensions,
 	uploadMaxBytes,
-} from "@ryot-app/contract/modules/assets/upload-policy";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/assets/upload-policy";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { generateId } from "better-auth";
 import { CryptoHasher } from "bun";
 import { Clock, Context, DateTime, Duration, Effect, Layer, Schema, Stream } from "effect";
@@ -145,7 +145,7 @@ const resolveFileName = (name: string) => {
 };
 
 export class UploadIntentsService extends Context.Service<UploadIntentsService>()(
-	"@ryot-app/kernel-backend/modules/assets/uploads/intents/UploadIntentsService",
+	"@ryot-io/kernel-backend/modules/assets/uploads/intents/UploadIntentsService",
 	{
 		make: Effect.gen(function* () {
 			const intents = yield* UploadIntentsRepository;

@@ -6,7 +6,7 @@ import {
 	collectSecretProperties,
 	collectTranslatableProperties,
 	isAppPropertyRequired,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 
 import {
 	fixtureExamplePropertiesSchema,

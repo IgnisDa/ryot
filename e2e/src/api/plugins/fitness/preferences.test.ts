@@ -1,4 +1,4 @@
-import { and, column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
+import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
 import {

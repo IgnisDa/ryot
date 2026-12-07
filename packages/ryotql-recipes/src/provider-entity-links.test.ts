@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { providerEntityLinksRecipe } from "./provider-entity-links";

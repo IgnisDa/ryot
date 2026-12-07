@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { bindDocument, validateAuthoredDocument } from "@ryot-app/ryotql/binding";
-import { validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
+import { validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
 import {
 	flatCollectionAddedEventRow,

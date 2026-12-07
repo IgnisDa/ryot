@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
 import { testMediaCopy, testMediaText } from "../../tests/client/test-text";

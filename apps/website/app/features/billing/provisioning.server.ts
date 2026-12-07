@@ -1,5 +1,5 @@
-import type { PurchaseCompleteEmailProps } from "@ryot-app/email-templates/emails/purchase-complete";
-import { UserId } from "@ryot-app/instance-contract/user";
+import type { PurchaseCompleteEmailProps } from "@ryot-io/email-templates/emails/purchase-complete";
+import { UserId } from "@ryot-io/instance-contract/user";
 import type { Dayjs } from "dayjs";
 import { Effect } from "effect";
 import type { HttpClient } from "effect/http";

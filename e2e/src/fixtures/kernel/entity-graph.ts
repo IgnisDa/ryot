@@ -1,6 +1,6 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { EntityId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { EntityId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

@@ -1,7 +1,7 @@
-import { SandboxRunError, TimeoutError, unknownToMessage } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { SidecarRecoverySuspended } from "@ryot-app/sandbox/host/supervisor";
+import { SandboxRunError, TimeoutError, unknownToMessage } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { SidecarRecoverySuspended } from "@ryot-io/sandbox/host/supervisor";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
@@ -81,7 +81,7 @@ type Run = <A>(call: ScriptCall, output: Schema.Decoder<A>) => Effect.Effect<Scr
  * another script waits for one.
  */
 export class ScriptCalls extends Context.Service<ScriptCalls, { readonly run: Run }>()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/calls/ScriptCalls",
+	"@ryot-io/kernel-backend/modules/scripts/executions/calls/ScriptCalls",
 ) {
 	static readonly layer = Layer.effect(
 		this,

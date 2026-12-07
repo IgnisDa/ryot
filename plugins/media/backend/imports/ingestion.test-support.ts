@@ -1,12 +1,12 @@
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	ImportRunId,
 	IntegrationId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { installSandboxTestFilesystem } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/schema/brands";
+import { installSandboxTestFilesystem } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { type MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 

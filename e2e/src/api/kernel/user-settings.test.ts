@@ -1,6 +1,6 @@
-import { API_KEY_MAX_EXPIRY_DAYS } from "@ryot-app/contract/modules/account/schemas";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { API_KEY_MAX_EXPIRY_DAYS } from "@ryot-io/contract/modules/account/schemas";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Clock, Effect, Schema } from "effect";
 
 import {

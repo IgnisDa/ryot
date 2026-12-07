@@ -1,17 +1,17 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	builtinSavedViewReference,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { IncludeResult, RowItem } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { IncludeResult, RowItem } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	workoutDetailRecipe,
 	workoutTemplateDetailRecipe,
 	workoutTemplateListRecipe,
-} from "@ryot-app/fitness-plugin/query-recipes";
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/fitness-plugin/shared/plugin-identity";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/fitness-plugin/query-recipes";
+import { PLUGIN_PACKAGE_ID } from "@ryot-io/fitness-plugin/shared/plugin-identity";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

@@ -1,21 +1,21 @@
 import { expect } from "bun:test";
 
-import { encodePluginCatalogInvalidatedMessage } from "@ryot-app/contract/modules/plugins/contract";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginConflictError } from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
+import { encodePluginCatalogInvalidatedMessage } from "@ryot-io/contract/modules/plugins/contract";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginConflictError } from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
 
@@ -190,7 +190,7 @@ class IngestionFakeState extends Context.Service<
 		readonly published: Ref.Ref<ReadonlyArray<PublishedMessage>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-service.integration.test/IngestionFakeState",
+	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-service.integration.test/IngestionFakeState",
 ) {}
 
 class FakeIngestionDependencies extends Context.Service<
@@ -217,7 +217,7 @@ class FakeIngestionDependencies extends Context.Service<
 		};
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-service.integration.test/FakeIngestionDependencies",
+	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-service.integration.test/FakeIngestionDependencies",
 ) {}
 
 const append = <A>(ref: Ref.Ref<ReadonlyArray<A>>, value: A) =>

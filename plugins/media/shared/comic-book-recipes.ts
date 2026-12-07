@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { propertyText, selectedField } from "@ryot-app/plugin-kit/ryotql";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { propertyText, selectedField } from "@ryot-io/plugin-kit/ryotql";
 
 import { ComicBookFormat } from "./comic-book-format";
 import type { Table } from "./entity-selections";

@@ -1,8 +1,8 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-app/contract/modules/ryotql/contract";
-import { EntitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
@@ -28,7 +28,7 @@ export const classifyRyotQLFailure = (error: unknown) =>
 		: "transport";
 
 export class RyotQLApi extends Context.Service<RyotQLApi>()(
-	"@ryot-app/kernel-client/api/ryotql/RyotQLApi",
+	"@ryot-io/kernel-client/api/ryotql/RyotQLApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

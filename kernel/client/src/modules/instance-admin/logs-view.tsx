@@ -1,10 +1,10 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
 

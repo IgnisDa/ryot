@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntitySchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { providerSearchRecipe } from "./provider-search";

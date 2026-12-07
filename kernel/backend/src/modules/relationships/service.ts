@@ -15,7 +15,7 @@ import { makePreparedRelationshipMutations } from "./prepared-mutations";
 import { RelationshipsRepository } from "./repository";
 
 export class RelationshipsService extends Context.Service<RelationshipsService>()(
-	"@ryot-app/kernel-backend/modules/relationships/service/RelationshipsService",
+	"@ryot-io/kernel-backend/modules/relationships/service/RelationshipsService",
 	{
 		make: Effect.gen(function* () {
 			const dependencies = {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {

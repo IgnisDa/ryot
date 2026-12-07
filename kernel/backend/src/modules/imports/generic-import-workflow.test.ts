@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
 
-import { EntityBadRequest } from "@ryot-app/contract/modules/entities/schemas";
+import { EntityBadRequest } from "@ryot-io/contract/modules/entities/schemas";
 import type {
 	IngestionBatch,
 	IngestionIssue,
 	IngestionOutcome,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import type { GenericImportChunk } from "@ryot-app/plugin-backend-sdk/imports";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import type { GenericImportChunk } from "@ryot-io/plugin-backend-sdk/imports";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 import { Workflow } from "effect/workflow";

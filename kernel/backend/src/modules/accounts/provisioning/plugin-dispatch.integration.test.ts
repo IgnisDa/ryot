@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -629,7 +629,7 @@ class BootstrapCommits extends Context.Service<
 		readonly committed: Effect.Effect<ReadonlyArray<ScriptChangesInput>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/plugin-dispatch.integration.test/BootstrapCommits",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/plugin-dispatch.integration.test/BootstrapCommits",
 ) {}
 
 const installedBootstrap = Effect.gen(function* () {

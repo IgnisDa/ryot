@@ -1,9 +1,9 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { IntegrationId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import type { Recipe } from "@ryot-app/ryotql";
-import { integrationRecipe, integrationsRecipe } from "@ryot-app/ryotql-recipes/integrations";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import type { Recipe } from "@ryot-io/ryotql";
+import { integrationRecipe, integrationsRecipe } from "@ryot-io/ryotql-recipes/integrations";
 import { Effect, Option } from "effect";
 
 import { requirePresent } from "~/support/assertions";

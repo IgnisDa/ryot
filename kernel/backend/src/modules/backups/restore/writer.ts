@@ -1,21 +1,21 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { BackupBadRequest } from "@ryot-app/contract/modules/backups/schemas";
-import { INTEGRATION_LIMITS } from "@ryot-app/contract/modules/integrations/schemas";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
+import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
 import {
 	builtinSavedViewReference,
 	definitionKey,
 	definitionOwner,
 	identityTupleKey,
 	pluginPackageKey,
-} from "@ryot-app/contract/modules/plugins/references";
-import { resolvePluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
-import { bindPublicationArguments } from "@ryot-app/contract/modules/publications/bindings";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/plugins/references";
+import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
+import { bindPublicationArguments } from "@ryot-io/contract/modules/publications/bindings";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityBrowserSavedViewSettings,
 	type SavedViewRenderer,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	AssistantConversationId,
 	AssistantMessageId,
@@ -32,27 +32,27 @@ import {
 	SavedViewId,
 	SignalSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { deriveSavedViewQueries } from "@ryot-app/definitions/saved-view-queries";
+} from "@ryot-io/contract/schema/brands";
+import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { deriveSavedViewQueries } from "@ryot-io/definitions/saved-view-queries";
 import {
 	isEntityBrowserRenderer,
 	validateSavedViewDefinition,
-} from "@ryot-app/definitions/saved-views";
+} from "@ryot-io/definitions/saved-views";
 import {
 	buildDefinitionSnapshot,
 	type DefinitionSnapshot,
 	definitionSourceFromSnapshot,
-} from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
-import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { encodeUnknownJson, jsonValueEquals } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
+import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -1139,7 +1139,7 @@ type RestoreRecordBatchContext = {
 };
 
 export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
-	"@ryot-app/kernel-backend/modules/backups/restore/writer/BackupRestoreWriter",
+	"@ryot-io/kernel-backend/modules/backups/restore/writer/BackupRestoreWriter",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

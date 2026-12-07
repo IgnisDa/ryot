@@ -1,6 +1,6 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { normalizePlainDescription } from "../../../lib/plain-description";

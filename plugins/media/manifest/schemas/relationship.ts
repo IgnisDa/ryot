@@ -1,6 +1,6 @@
-import type { ManifestText, PluginRelationshipSchema } from "@ryot-app/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { staticChoices } from "@ryot-app/plugin-kit/schema";
+import type { ManifestText, PluginRelationshipSchema } from "@ryot-io/plugin-kit/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { librarySummaryPropertiesSchema } from "../../shared/library-summary";

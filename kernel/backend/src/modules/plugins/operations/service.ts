@@ -1,11 +1,11 @@
-import { WriteAccessDenied } from "@ryot-app/contract/auth-middleware";
-import type { BadRequest, NotFound } from "@ryot-app/contract/errors";
-import { DbError } from "@ryot-app/contract/errors";
+import { WriteAccessDenied } from "@ryot-io/contract/auth-middleware";
+import type { BadRequest, NotFound } from "@ryot-io/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type CommittedChanges,
 	OutputWithChanges,
-} from "@ryot-app/contract/modules/changes/change-set";
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
+} from "@ryot-io/contract/modules/changes/change-set";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -13,7 +13,7 @@ import {
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
+} from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	AutomationExecutionId,
 	type IntegrationId,
@@ -21,11 +21,11 @@ import {
 	type PluginPackageId,
 	type SandboxScriptId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
@@ -110,11 +110,11 @@ export class IntegrationOperationScopeResolver extends Context.Service<
 		) => Effect.Effect<IntegrationOperationScope, DbError | NotFound | BadRequest>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/operations/service/IntegrationOperationScopeResolver",
+	"@ryot-io/kernel-backend/modules/plugins/operations/service/IntegrationOperationScopeResolver",
 ) {}
 
 export class OperationsService extends Context.Service<OperationsService>()(
-	"@ryot-app/kernel-backend/modules/plugins/operations/service/OperationsService",
+	"@ryot-io/kernel-backend/modules/plugins/operations/service/OperationsService",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

@@ -1,5 +1,5 @@
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { SandboxManifest } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	PLUGIN_KIT_EFFECT_IMPORT,
 	PLUGIN_KIT_IMPORTS,
@@ -9,12 +9,12 @@ import {
 	SANDBOX_SDK_PROVIDER_IMPORT,
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_WORKFLOW_IMPORT,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { posixPath } from "@ryot-app/ts-utils/path";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { posixPath } from "@ryot-io/ts-utils/path";
 import {
 	inspectTypeScriptReferences,
 	type TypeScriptReference,
-} from "@ryot-app/typescript-compiler/typescript-references";
+} from "@ryot-io/typescript-compiler/typescript-references";
 import { Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 
@@ -35,10 +35,10 @@ const sharedAllowedImports = new Set<string>(PLUGIN_KIT_IMPORTS);
 const definitionHelpers = {
 	defineProvider: { kind: "provider", module: SANDBOX_SDK_PROVIDER_IMPORT },
 	defineWorkflow: { kind: "workflow", module: SANDBOX_SDK_WORKFLOW_IMPORT },
-	defineFold: { kind: "fold", module: "@ryot-app/plugin-backend-sdk/folds" },
+	defineFold: { kind: "fold", module: "@ryot-io/plugin-backend-sdk/folds" },
 	defineAutomation: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
 	defineAutomationPolicy: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
-	defineOperation: { kind: "operation", module: "@ryot-app/plugin-backend-sdk/operation" },
+	defineOperation: { kind: "operation", module: "@ryot-io/plugin-backend-sdk/operation" },
 	defineAssistantProgram: { kind: "assistant-program", module: SANDBOX_ASSISTANT_PROGRAM_IMPORT },
 } as const satisfies Record<
 	string,
@@ -312,7 +312,7 @@ const inspectImports = (
 						node.moduleSpecifier ?? node,
 						"RYOT_IMPORT",
 						shared
-							? `Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-app/plugin-kit entry point or another shared source`
+							? `Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-io/plugin-kit entry point or another shared source`
 							: `Import "${specifier}" is not allowed; use an approved ${SANDBOX_SDK_ROOT_IMPORT} entry point`,
 					),
 				);

@@ -1,32 +1,32 @@
 import { describe, expect } from "bun:test";
 
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { ContractSuccess } from "@ryot-app/contract/client";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	UploadBadRequest,
 	type UploadIntentResponse,
 	UploadInternalError,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 import {
 	CollectionBadRequest,
 	CollectionConflict,
 	CollectionResponse,
 	MembershipResponse,
 	ReorderMembershipResponse,
-} from "@ryot-app/contract/modules/collections/schemas";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-app/contract/modules/ryotql/contract";
+} from "@ryot-io/contract/modules/collections/schemas";
+import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	RelationshipId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import type { PluginThemeSnapshot } from "@ryot-app/plugin-client-contract";
-import type { Recipe } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { promiseRejection } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import type { PluginThemeSnapshot } from "@ryot-io/plugin-client-contract";
+import type { Recipe } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { promiseRejection } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime, Result } from "effect";
 

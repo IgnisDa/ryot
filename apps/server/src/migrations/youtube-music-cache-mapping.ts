@@ -1,8 +1,8 @@
 import {
 	encodePersistentClaimEnvelope,
 	sandboxPersistentCacheKey,
-} from "@ryot-app/kernel-backend/modules/scripts/host/runtime-host-functions";
-import { TransientValues } from "@ryot-app/kernel-backend/platform/transient-values";
+} from "@ryot-io/kernel-backend/modules/scripts/host/runtime-host-functions";
+import { TransientValues } from "@ryot-io/kernel-backend/platform/transient-values";
 import { Duration, Effect, Schema } from "effect";
 
 import { buildReportSql, quoteSqlString, withReservedConnection } from "./shared";

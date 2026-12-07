@@ -3,9 +3,9 @@ import {
 	executionStartedAt,
 	httpFailureResponse,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";

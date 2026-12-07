@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunCrypto, BunRuntime, BunServices } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -9,31 +9,31 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { ScriptExecutionPrincipal } from "@ryot-app/kernel-backend/modules/scripts/authorization/principal";
-import { SandboxHostConfigLive } from "@ryot-app/kernel-backend/modules/scripts/host/sandbox-host-live";
-import { appConfigDefinition } from "@ryot-app/kernel-backend/platform/config/definition";
-import { AppConfig } from "@ryot-app/kernel-backend/platform/config/service";
-import { ServerRun } from "@ryot-app/kernel-backend/platform/server-run";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
-import { SandboxSidecarAdmission } from "@ryot-app/sandbox/host/admission";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { SandboxSidecarClient } from "@ryot-app/sandbox/host/client";
-import { SandboxHostCallScope } from "@ryot-app/sandbox/host/config";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { ExecutionFiles } from "@ryot-app/sandbox/host/file-access";
-import { SandboxHostCallGate } from "@ryot-app/sandbox/host/host-call-gate";
-import { SandboxHostFunctions } from "@ryot-app/sandbox/host/host-functions";
-import { unusedSandboxHostFunctions } from "@ryot-app/sandbox/host/host.test-support";
-import type { SandboxRunInput } from "@ryot-app/sandbox/host/invocation";
-import type { SandboxPrincipal } from "@ryot-app/sandbox/host/principal";
-import { SandboxSidecarQuarantine } from "@ryot-app/sandbox/host/quarantine";
+} from "@ryot-io/contract/schema/brands";
+import { ScriptExecutionPrincipal } from "@ryot-io/kernel-backend/modules/scripts/authorization/principal";
+import { SandboxHostConfigLive } from "@ryot-io/kernel-backend/modules/scripts/host/sandbox-host-live";
+import { appConfigDefinition } from "@ryot-io/kernel-backend/platform/config/definition";
+import { AppConfig } from "@ryot-io/kernel-backend/platform/config/service";
+import { ServerRun } from "@ryot-io/kernel-backend/platform/server-run";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SandboxSidecarAdmission } from "@ryot-io/sandbox/host/admission";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { SandboxSidecarClient } from "@ryot-io/sandbox/host/client";
+import { SandboxHostCallScope } from "@ryot-io/sandbox/host/config";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { ExecutionFiles } from "@ryot-io/sandbox/host/file-access";
+import { SandboxHostCallGate } from "@ryot-io/sandbox/host/host-call-gate";
+import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
+import { unusedSandboxHostFunctions } from "@ryot-io/sandbox/host/host.test-support";
+import type { SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
+import type { SandboxPrincipal } from "@ryot-io/sandbox/host/principal";
+import { SandboxSidecarQuarantine } from "@ryot-io/sandbox/host/quarantine";
 import {
 	SandboxRecoveryStore,
 	SandboxRecoveryStoreError,
-} from "@ryot-app/sandbox/host/recovery-store";
-import { SandboxSidecarSupervisor } from "@ryot-app/sandbox/host/supervisor";
+} from "@ryot-io/sandbox/host/recovery-store";
+import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
 import { ConfigProvider, Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 

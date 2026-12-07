@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	fixtureManifest,
 	fixturePluginIdentity,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
-import { column, document, field, rows, schemaOwnerPredicate, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/contract/testing";
+import { column, document, field, rows, schemaOwnerPredicate, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 
 import {
 	buildValidatedDefinitionSnapshot,

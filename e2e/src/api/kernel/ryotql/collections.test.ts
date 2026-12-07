@@ -1,5 +1,5 @@
-import { allCollectionsRecipe } from "@ryot-app/ryotql-recipes/collections";
-import { arrayContaining } from "@ryot-app/testing/matchers";
+import { allCollectionsRecipe } from "@ryot-io/ryotql-recipes/collections";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import {

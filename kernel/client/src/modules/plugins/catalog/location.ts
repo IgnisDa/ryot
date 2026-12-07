@@ -1,13 +1,13 @@
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	kernelPagePaths,
 	type PluginBridgeNavigate,
 	type PluginNavigationTarget,
 	type PluginRouteLocation,
-} from "@ryot-app/plugin-client-contract";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/plugin-client-contract";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Match } from "effect";
 
 type PluginNavigationRequest = { readonly href: string; readonly replace: boolean };

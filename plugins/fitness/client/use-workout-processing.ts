@@ -1,5 +1,5 @@
-import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { workoutProcessingRecipe } from "../shared/processing-recipes";

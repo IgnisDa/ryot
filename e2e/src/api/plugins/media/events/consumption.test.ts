@@ -1,7 +1,7 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { ConsumptionBasis, MediaPosition } from "@ryot-app/media-plugin/shared/consumption";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { ConsumptionBasis, MediaPosition } from "@ryot-io/media-plugin/shared/consumption";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import { createAuthenticatedClient, listEventSchemas } from "~/fixtures/kernel";

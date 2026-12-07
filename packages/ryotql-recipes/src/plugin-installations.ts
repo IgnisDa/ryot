@@ -1,13 +1,13 @@
-import { PluginConfigSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
+import { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginInstallationHealth,
 	PluginInstallationIncompatibilityReason,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { Message } from "@ryot-io/i18n/message";
 import {
 	and,
 	ascending,
@@ -21,7 +21,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const plugin = table("plugin", "plugin");

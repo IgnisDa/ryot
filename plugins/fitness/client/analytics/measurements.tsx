@@ -1,12 +1,12 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { ReportingCalendar } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Checkbox,
@@ -20,9 +20,9 @@ import {
 	Skeleton,
 	useMetricFormat,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
-import { formatReportingDateTime, PeriodTrendChart } from "@ryot-app/plugin-ui-sdk/charts";
-import { DataTable } from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk";
+import { formatReportingDateTime, PeriodTrendChart } from "@ryot-io/plugin-ui-sdk/charts";
+import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { type RefObject, useMemo, useRef, useState } from "react";
 
 import { formatValue } from "../measurements/model";

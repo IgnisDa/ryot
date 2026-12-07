@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/ci",
+	"name": "@ryot-io/ci",
 	"private": true,
 	"type": "module",
 	"scripts": {

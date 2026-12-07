@@ -1,9 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import {
-	type AuthoredAppSchema,
-	jsonValueEquals,
-	staticChoices,
-} from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { type AuthoredAppSchema, jsonValueEquals, staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { ConsumedOn } from "./consumed-on";
 import { consumptionEventSlugs } from "./consumption-projection";

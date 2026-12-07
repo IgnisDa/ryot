@@ -1,10 +1,10 @@
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { collectionsFilterField, type QueryFilterField } from "@ryot-app/plugin-client-sdk/filters";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { collectionsFilterField, type QueryFilterField } from "@ryot-io/plugin-client-sdk/filters";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import type { FitnessText } from "../messages";
 

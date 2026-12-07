@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { browseConsistencyIssue, browseIssue } from "@ryot-app/ryotql-recipes/browse-validation";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 
 import { declaredManifest } from "../tests/declared-manifest";
 

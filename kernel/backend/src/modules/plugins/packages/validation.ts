@@ -1,25 +1,25 @@
 import {
 	importInternalPropertyNames,
 	isImportUploadTokenField,
-} from "@ryot-app/contract/modules/imports/schemas";
-import { integrationCommonPropertyNames } from "@ryot-app/contract/modules/integrations/schemas";
-import { pluginEventGroupIssue } from "@ryot-app/contract/modules/plugins/event-groups";
+} from "@ryot-io/contract/modules/imports/schemas";
+import { integrationCommonPropertyNames } from "@ryot-io/contract/modules/integrations/schemas";
+import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	PluginManifest,
 	type PluginManifest as PluginManifestValue,
 	type PluginProjection,
 	type PluginScript,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { duplicateStoredScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
-import { PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import type { SignalSchemaDefinition } from "@ryot-app/definitions/snapshot";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
+import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
 
 import { parseLabeledPropertySchemaInput } from "#modules/definitions/properties/runtime";

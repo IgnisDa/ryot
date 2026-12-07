@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest, manifestCatalogs } from "@ryot-app/contract/testing";
-import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
+import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import {
 	CLIENT_API_VERSION,
 	clientArtifactMetadata,
 	clientDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
@@ -58,7 +58,7 @@ class FakeBackupRepository extends Context.Service<
 	FakeBackupRepository,
 	{ readonly persists: Effect.Effect<number> }
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/backup-restore.integration.test/FakeBackupRepository",
+	"@ryot-io/kernel-backend/modules/plugins/packages/backup-restore.integration.test/FakeBackupRepository",
 ) {}
 
 const makeLayer = (input?: { readonly definitions?: DefinitionSnapshot }) => {

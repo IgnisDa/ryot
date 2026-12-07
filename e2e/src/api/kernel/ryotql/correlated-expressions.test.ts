@@ -1,4 +1,4 @@
-import type { RowItem } from "@ryot-app/contract/modules/ryotql/language";
+import type { RowItem } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	add,
 	and,
@@ -28,9 +28,9 @@ import {
 	subtract,
 	sum,
 	table,
-} from "@ryot-app/ryotql";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

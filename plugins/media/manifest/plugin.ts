@@ -4,7 +4,7 @@ import {
 	definePlugin,
 	type ManifestText,
 	type PluginEntityEditor,
-} from "@ryot-app/plugin-kit/manifest";
+} from "@ryot-io/plugin-kit/manifest";
 
 import {
 	isMediaChildEntitySchemaSlug,

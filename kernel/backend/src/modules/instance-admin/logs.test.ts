@@ -2,10 +2,10 @@ import { expect } from "bun:test";
 import { gzipSync } from "node:zlib";
 
 import { BunServices } from "@effect/platform-bun";
-import { ServerLogsNotFound } from "@ryot-app/contract/modules/instance-admin/logs";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ServerLogsNotFound } from "@ryot-io/contract/modules/instance-admin/logs";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Option, Path, Stream } from "effect";
 import { unzipSync } from "fflate";

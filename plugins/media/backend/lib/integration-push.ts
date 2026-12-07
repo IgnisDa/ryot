@@ -1,14 +1,14 @@
-import type { AutomationContext } from "@ryot-app/plugin-backend-sdk/automation";
+import type { AutomationContext } from "@ryot-io/plugin-backend-sdk/automation";
 import {
 	executeRyotqlRecipe,
 	type IntegrationRecord,
 	type ListIntegrationsOptions,
 	readAllPages,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { EntityReadResult } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { asArray, asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { EntityReadResult } from "@ryot-io/plugin-kit/ryotql";
 
 import { providerSlugRecipe } from "../../shared/provider-recipes";
 import { fetchEntity } from "./host-reads";

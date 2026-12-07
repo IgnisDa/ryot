@@ -1,7 +1,7 @@
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import {
 	type EpisodicByLifecycleStateResult,

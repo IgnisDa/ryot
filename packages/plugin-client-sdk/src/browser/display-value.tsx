@@ -1,9 +1,9 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { RatingValue } from "@ryot-app/plugin-ui-sdk";
-import { EntityArtWell, type FieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
-import { displayValueText } from "@ryot-app/plugin-ui-sdk/table";
-import type { EntityBrowserResult } from "@ryot-app/ryotql-recipes/saved-views";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { RatingValue } from "@ryot-io/plugin-ui-sdk";
+import { EntityArtWell, type FieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
+import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
+import type { EntityBrowserResult } from "@ryot-io/ryotql-recipes/saved-views";
 
 import { useAssetUrl } from "../assets/provider";
 import { useUserPreferences } from "../queries/account";

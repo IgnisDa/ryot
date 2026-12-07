@@ -1,4 +1,4 @@
-import { Email } from "@ryot-app/instance-contract/user";
+import { Email } from "@ryot-io/instance-contract/user";
 import { Schema } from "effect";
 
 import { NotificationChannelId } from "../../schema/brands";

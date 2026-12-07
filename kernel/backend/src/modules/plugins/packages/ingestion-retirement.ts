@@ -1,6 +1,6 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { PluginInstallationUnavailableReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import { PluginId, type PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { PluginInstallationUnavailableReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import { PluginId, type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect } from "effect";
 
 import type { PluginCatalogInvalidator } from "../catalog/events";
@@ -25,7 +25,7 @@ export class PluginIngestionRetirement extends Context.Service<
 		}) => Effect.Effect<void, DbError>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-retirement/PluginIngestionRetirement",
+	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-retirement/PluginIngestionRetirement",
 ) {}
 
 export const quarantinePackageConflicts = Effect.fn("quarantinePackageConflicts")(function* (

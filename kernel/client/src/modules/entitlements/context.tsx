@@ -2,7 +2,7 @@ import {
 	type Entitlement,
 	type Entitlements,
 	isEntitled,
-} from "@ryot-app/contract/schema/entitlement";
+} from "@ryot-io/contract/schema/entitlement";
 import { createContext, type ReactNode, useContext } from "react";
 
 const EntitlementsContext = createContext<Entitlements>([]);

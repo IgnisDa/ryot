@@ -1,9 +1,9 @@
-import type { NotificationChannelKind } from "@ryot-app/contract/modules/notifications/types";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { notificationChannelName } from "#/modules/notifications/channel-catalog";
 import { formatRelativeTime } from "#/modules/ui/date-time";

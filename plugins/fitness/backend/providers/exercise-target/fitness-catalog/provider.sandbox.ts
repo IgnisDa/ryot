@@ -1,4 +1,4 @@
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 import { catalogMessage } from "../../../../shared/messages.generated";
 import { exerciseTargetCatalog } from "../../../../shared/taxonomy";

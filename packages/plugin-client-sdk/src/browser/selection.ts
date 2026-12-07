@@ -1,5 +1,5 @@
-import { useValueChange } from "@ryot-app/plugin-ui-sdk";
-import type { EntityIdsResult } from "@ryot-app/ryotql-recipes/browse";
+import { useValueChange } from "@ryot-io/plugin-ui-sdk";
+import type { EntityIdsResult } from "@ryot-io/ryotql-recipes/browse";
 import { Effect } from "effect";
 import { useState } from "react";
 

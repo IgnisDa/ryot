@@ -1,6 +1,6 @@
-import type { BackupRunIdResponse } from "@ryot-app/contract/modules/backups/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { BackupRunIdResponse } from "@ryot-io/contract/modules/backups/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	createRyotHostMutation,
 	createRyotQuery,
@@ -8,13 +8,13 @@ import {
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
-} from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { DestructiveConfirmation, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	type BackupRunItem,
 	type BackupRunsPage,
 	backupRunsRecipe,
-} from "@ryot-app/ryotql-recipes/backups";
+} from "@ryot-io/ryotql-recipes/backups";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";

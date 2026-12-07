@@ -1,4 +1,4 @@
-import { PublicationId } from "@ryot-app/contract/schema/brands";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
 import { Clock, Effect, Layer, Schema } from "effect";
 
 import { ClientArtifactGrantAuthority } from "#modules/pages/bundles/grant-authority";

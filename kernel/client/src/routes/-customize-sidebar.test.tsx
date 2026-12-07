@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

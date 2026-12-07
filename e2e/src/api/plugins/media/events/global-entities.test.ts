@@ -1,5 +1,5 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import {

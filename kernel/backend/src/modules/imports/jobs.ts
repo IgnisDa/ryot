@@ -1,5 +1,5 @@
-import { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
-import { ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
+import { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
+import { ImportRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 export const ImportRunJobData = Schema.Struct({

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

@@ -24,7 +24,7 @@ describe("catalog code generation", () => {
 			]),
 		});
 		expect(modules.index).toContain(
-			'import type { NoArguments, NumberArgument, SelectArgument } from "@ryot-app/i18n/builder";',
+			'import type { NoArguments, NumberArgument, SelectArgument } from "@ryot-io/i18n/builder";',
 		);
 		expect(modules.index).toContain(
 			'\t/** Shown on cards */\n\treadonly "item.count": { readonly count: NumberArgument; readonly status: SelectArgument<"done" | "open">; };',
@@ -45,14 +45,14 @@ describe("catalog code generation", () => {
 			descriptions: new Map(),
 			builderName: "catalogMessage",
 			bindingBuilderName: "catalogRowText",
-			builderModule: "@ryot-app/plugin-kit/messages",
+			builderModule: "@ryot-io/plugin-kit/messages",
 			arguments: new Map([
 				["item.plain", {}],
 				["item.count", { count: { kind: "number" } }],
 			]),
 		});
 		expect(module).toStartWith(
-			'import { localBindingBuilder, localMessageBuilder, type NoArguments, type NumberArgument } from "@ryot-app/plugin-kit/messages";',
+			'import { localBindingBuilder, localMessageBuilder, type NoArguments, type NumberArgument } from "@ryot-io/plugin-kit/messages";',
 		);
 		expect(module).toContain('\treadonly "item.count": { readonly count: NumberArgument; };');
 		expect(module).toContain("export const catalogMessage = localMessageBuilder<Catalog>();");

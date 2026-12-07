@@ -1,8 +1,8 @@
-import { format } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { catalog as sourceCatalog } from "@ryot-app/kernel-messages/locales/en";
-import type { PluginBridgeCatalog } from "@ryot-app/plugin-client-contract";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
+import { format } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { catalog as sourceCatalog } from "@ryot-io/kernel-messages/locales/en";
+import type { PluginBridgeCatalog } from "@ryot-io/plugin-client-contract";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";
 

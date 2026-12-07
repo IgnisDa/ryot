@@ -1,4 +1,4 @@
-import type { PluginLeadingIntent } from "@ryot-app/plugin-client-contract";
+import type { PluginLeadingIntent } from "@ryot-io/plugin-client-contract";
 
 export type EdgeResolution = {
 	readonly owner: EdgeOwner;

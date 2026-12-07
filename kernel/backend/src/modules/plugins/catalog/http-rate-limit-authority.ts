@@ -1,4 +1,4 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { PluginRepository } from "../packages/repository";
@@ -41,7 +41,7 @@ const requestOrigin = (
 };
 
 export class PluginHttpRateLimitAuthority extends Context.Service<PluginHttpRateLimitAuthority>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/http-rate-limit-authority/PluginHttpRateLimitAuthority",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/http-rate-limit-authority/PluginHttpRateLimitAuthority",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* PluginRepository;

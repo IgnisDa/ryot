@@ -1,9 +1,9 @@
 import {
 	defineProviderOperation,
 	type ProviderRelatedResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";

@@ -1,4 +1,4 @@
-import type { KernelShortcut } from "@ryot-app/plugin-client-contract";
+import type { KernelShortcut } from "@ryot-io/plugin-client-contract";
 import { createContext, type RefObject, useContext } from "react";
 
 import type { EdgeResolution } from "#/modules/navigation/edge-intent";

@@ -1,5 +1,5 @@
-import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 const EntityReferenceSnapshot = Schema.Struct({

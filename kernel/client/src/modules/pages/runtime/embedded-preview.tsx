@@ -1,11 +1,11 @@
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotHostQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 

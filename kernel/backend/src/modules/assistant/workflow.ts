@@ -1,8 +1,8 @@
 import {
 	AssistantApprovalDecision,
 	AssistantTurnFailure,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 import { DurableDeferred, Workflow } from "effect/workflow";
 

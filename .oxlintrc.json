@@ -162,7 +162,7 @@
 		],
 		"no-restricted-properties": [
 			"error",
-			{ "property": "toSorted", "message": "Use sortBy from @ryot-app/ts-utils instead." },
+			{ "property": "toSorted", "message": "Use sortBy from @ryot-io/ts-utils instead." },
 			{
 				"property": "make",
 				"object": "Activity",
@@ -171,53 +171,53 @@
 			{
 				"object": "Intl",
 				"property": "DateTimeFormat",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "NumberFormat",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "RelativeTimeFormat",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "ListFormat",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "PluralRules",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "DisplayNames",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"object": "Intl",
 				"property": "Collator",
-				"message": "Order text people read with formatters.compareText from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Order text people read with formatters.compareText from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"property": "localeCompare",
-				"message": "Order machine values with compareCodeUnits from @ryot-app/ts-utils/order, and text people read with formatters.compareText from @ryot-app/i18n."
+				"message": "Order machine values with compareCodeUnits from @ryot-io/ts-utils/order, and text people read with formatters.compareText from @ryot-io/i18n."
 			},
 			{
 				"property": "toLocaleString",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"property": "toLocaleDateString",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			},
 			{
 				"property": "toLocaleTimeString",
-				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
+				"message": "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)."
 			}
 		]
 	},
@@ -273,7 +273,7 @@
 			"rules": {
 				"no-restricted-properties": [
 					"error",
-					{ "property": "toSorted", "message": "Use sortBy from @ryot-app/ts-utils instead." },
+					{ "property": "toSorted", "message": "Use sortBy from @ryot-io/ts-utils instead." },
 					{
 						"property": "make",
 						"object": "Activity",

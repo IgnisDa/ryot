@@ -1,4 +1,4 @@
-import type { CreateEventsResponse } from "@ryot-app/contract/modules/events/schemas";
+import type { CreateEventsResponse } from "@ryot-io/contract/modules/events/schemas";
 import {
 	column,
 	defineRecipe,
@@ -6,9 +6,9 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { arrayContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 import { Effect, Result, Schema, Struct } from "effect";
 
 import {

@@ -3,16 +3,16 @@ import {
 	type PluginInspection,
 	PluginNotFoundError,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginInstallationsPage,
 	pluginInstallationsRecipe,
-} from "@ryot-app/ryotql-recipes/plugin-installations";
+} from "@ryot-io/ryotql-recipes/plugin-installations";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
@@ -142,7 +142,7 @@ export const errorDetail = (t: (message: Message) => Text, error: null | Error) 
 	error instanceof PluginManagementError ? t(error.detail) : error?.message;
 
 export class PluginManagementService extends Context.Service<PluginManagementService>()(
-	"@ryot-app/kernel-client/modules/plugins/management/service/PluginManagementService",
+	"@ryot-io/kernel-client/modules/plugins/management/service/PluginManagementService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginInstallationsApi;

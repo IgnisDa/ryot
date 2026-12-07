@@ -1,15 +1,15 @@
-import { badRequest, notFound, SandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import { badRequest, notFound, SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	type EnqueueSandboxBody,
 	type SandboxExecutionGrants,
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SandboxScriptId, type UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SandboxScriptId, type UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Workflow } from "effect/workflow";
@@ -114,7 +114,7 @@ const scriptExecutionPayload = Effect.fnUntraced(function* (input: ScriptExecuti
 });
 
 export class ScriptExecutionService extends Context.Service<ScriptExecutionService>()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/service/ScriptExecutionService",
+	"@ryot-io/kernel-backend/modules/scripts/executions/service/ScriptExecutionService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

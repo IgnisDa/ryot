@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import type { NamedQuery, RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import type { NamedQuery, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { AppPropertyDefinition } from "@ryot-io/contract/schema/property-schema";
 import { Result } from "effect";
 
 import { importQueryDocuments } from "./imports";

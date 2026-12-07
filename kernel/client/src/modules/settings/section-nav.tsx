@@ -1,6 +1,6 @@
-import { useT } from "@ryot-app/i18n/react";
-import { Eyebrow } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useT } from "@ryot-io/i18n/react";
+import { Eyebrow } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import { activateLink } from "#/modules/navigation/link-activation";

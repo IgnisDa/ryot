@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import type { DownloadFileOptions } from "@capacitor/file-transfer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber } from "effect";
 import { SecureRandom } from "effect/crypto";

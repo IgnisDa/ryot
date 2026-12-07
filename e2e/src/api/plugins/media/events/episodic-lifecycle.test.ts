@@ -1,4 +1,4 @@
-import { randomUuid } from "@ryot-app/testing/random";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import {

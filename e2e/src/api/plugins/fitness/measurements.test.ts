@@ -1,7 +1,7 @@
-import { builtinSavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { measurementSummaryRecipe } from "@ryot-app/fitness-plugin/measurement-recipes";
-import { arrayContaining, objectContaining, stringMatching } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { measurementSummaryRecipe } from "@ryot-io/fitness-plugin/measurement-recipes";
+import { arrayContaining, objectContaining, stringMatching } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import {

@@ -1,15 +1,15 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { decodeSandboxHostArguments } from "@ryot-app/sandbox/host/bridge-adapter";
-import { sandboxDurableHostDispatchStrategy } from "@ryot-app/sandbox/host/host-execution-policy";
-import { recordSandboxHostCall } from "@ryot-app/sandbox/host/metrics";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { decodeSandboxHostArguments } from "@ryot-io/sandbox/host/bridge-adapter";
+import { sandboxDurableHostDispatchStrategy } from "@ryot-io/sandbox/host/host-execution-policy";
+import { recordSandboxHostCall } from "@ryot-io/sandbox/host/metrics";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { Effect, Layer, Schema } from "effect";
 
 import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";

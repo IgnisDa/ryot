@@ -1,5 +1,5 @@
-import { isMessage, Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { isMessage, Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Effect, PlatformError, Predicate, Schema, SchemaIssue } from "effect";
 
 import { StampedSandboxBoundaryReason } from "./modules/scripts/boundary-reason";

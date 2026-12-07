@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -38,7 +38,7 @@ import {
 	type SelectedSelection,
 	sum,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 export type Predicate = Parameters<typeof conditional>[0];
 export type TableReference = Parameters<typeof column>[0];

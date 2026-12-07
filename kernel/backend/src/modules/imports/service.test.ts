@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { dataJsonSourceReference } from "@ryot-app/contract/modules/imports/data-json";
-import { ImportRunId, PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { dataJsonSourceReference } from "@ryot-io/contract/modules/imports/data-json";
+import { ImportRunId, PluginId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Exit, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";

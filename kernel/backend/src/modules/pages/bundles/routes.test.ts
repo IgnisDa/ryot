@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { PageBundlesGroup } from "@ryot-app/contract/modules/pages/contract";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PageBundlesGroup } from "@ryot-io/contract/modules/pages/contract";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Result } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
@@ -21,7 +21,7 @@ const otherToken = "y".repeat(43);
 class FakeClientArtifactStore extends Context.Service<
 	FakeClientArtifactStore,
 	{ readonly reads: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/pages/bundles/routes.test/FakeClientArtifactStore") {}
+>()("@ryot-io/kernel-backend/modules/pages/bundles/routes.test/FakeClientArtifactStore") {}
 
 const servicesLayer = Layer.effectContext(
 	Effect.gen(function* () {

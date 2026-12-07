@@ -1,4 +1,4 @@
-import type { IncludeResult, RowItem } from "@ryot-app/contract/modules/ryotql/language";
+import type { IncludeResult, RowItem } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	column,
 	document,
@@ -10,8 +10,8 @@ import {
 	rows,
 	star,
 	table,
-} from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

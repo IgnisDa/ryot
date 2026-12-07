@@ -1,9 +1,9 @@
-import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { executionStartedAt } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";

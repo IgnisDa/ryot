@@ -1,4 +1,4 @@
-import { isChangesConflict, RyotClientError } from "@ryot-app/plugin-client-sdk";
+import { isChangesConflict, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotMutation,
 	formatError,
@@ -9,10 +9,10 @@ import {
 	useRyotSchedule,
 	useRyotSubmission,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
-import { DestructiveConfirmation, MenuButton } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
+import { DestructiveConfirmation, MenuButton } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";

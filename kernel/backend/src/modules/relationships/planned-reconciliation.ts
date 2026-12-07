@@ -1,14 +1,14 @@
 import type {
 	AutomationRelationshipRequestPayload,
 	AutomationRelationshipSnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 import { zip } from "effect/Array";
 

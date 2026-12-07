@@ -1,4 +1,4 @@
-import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutSetAssetLocator } from "../../shared/workout-set";

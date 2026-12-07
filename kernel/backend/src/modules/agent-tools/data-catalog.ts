@@ -1,19 +1,19 @@
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { DiscoveryInput } from "@ryot-app/contract/schema/agent-tool";
-import { capabilityOwner, KERNEL_CAPABILITY_OWNER } from "@ryot-app/contract/schema/capability";
-import { type AppSchema, mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
-import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { DisplayText, Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { DiscoveryInput } from "@ryot-io/contract/schema/agent-tool";
+import { capabilityOwner, KERNEL_CAPABILITY_OWNER } from "@ryot-io/contract/schema/capability";
+import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
 import {
 	canAccessCatalogTable,
 	catalogTables,
 	getCatalogTable,
 	resolveCatalogField,
-} from "@ryot-app/ryotql/catalog";
-import { savedViewDataSourceAccess } from "@ryot-app/ryotql/validator";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/ryotql/catalog";
+import { savedViewDataSourceAccess } from "@ryot-io/ryotql/validator";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 
 import { definitionText } from "#modules/definitions/text";
 import { renderValueMessages } from "#platform/messages";

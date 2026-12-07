@@ -1,10 +1,10 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
-} from "@ryot-app/ryotql-recipes/plugin-user-settings";
+} from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";

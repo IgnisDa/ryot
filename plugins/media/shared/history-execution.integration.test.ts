@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
-import { makeAppConfigLayer } from "@ryot-app/kernel-backend/testing/effect";
-import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated-database";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
+import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
+import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import {
 	and,
 	column,
@@ -16,9 +16,9 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/plugin-kit/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result, Schema } from "effect";
 

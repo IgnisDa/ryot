@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { ScalarExpression, TableReference } from "@ryot-app/contract/modules/ryotql/authored";
-import { ScalarExpression as ExecutableScalarExpression } from "@ryot-app/contract/modules/ryotql/language";
+import type { ScalarExpression, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import { ScalarExpression as ExecutableScalarExpression } from "@ryot-io/contract/modules/ryotql/language";
 import { it } from "@voila.dev/effect-bun-test";
 import { Result, Schema } from "effect";
 

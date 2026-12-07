@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoDateString } from "@ryot-io/plugin-kit/ryotql";
 
 import { MediaPosition } from "./consumption";
 

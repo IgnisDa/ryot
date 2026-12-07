@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { configureApprovedDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
+import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import {
 	createYoutubeHistoryClient,
 	createYoutubeMusicClient,
 	type YoutubeiHost,
-} from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { promiseRejection } from "@ryot-app/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { promiseRejection } from "@ryot-io/testing/effect-assertions";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 
 let approvedDependencyRuntimeCalls = 0;
 

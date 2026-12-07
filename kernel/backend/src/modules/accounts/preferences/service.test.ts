@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { badRequest } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { badRequest } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import {
 	defaultUserPreferences,
 	type UserPreferences,
 	type UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/user-preferences";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -40,7 +40,7 @@ class FakeAuthSettings extends Context.Service<
 			ReadonlyArray<{ userId: UserId; preferences: UserPreferencesPatch }>
 		>;
 	}
->()("@ryot-app/kernel-backend/modules/accounts/preferences/service.test/FakeAuthSettings") {}
+>()("@ryot-io/kernel-backend/modules/accounts/preferences/service.test/FakeAuthSettings") {}
 
 const serviceLayer = () =>
 	Layer.provideMerge(

@@ -1,17 +1,17 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredAppSchema,
 	ManifestText,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { PLUGIN_PACKAGE_ID_PATTERN, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import type { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { PLUGIN_PACKAGE_ID_PATTERN, type PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import type { Message } from "@ryot-io/i18n/message";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import {

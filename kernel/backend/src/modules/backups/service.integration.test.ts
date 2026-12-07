@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Stream } from "effect";
 
@@ -67,7 +67,7 @@ class FakeBackupRuns extends Context.Service<
 		readonly requestedUserIds: Effect.Effect<ReadonlyArray<UserId>>;
 		readonly setRunStatus: (status: "pending" | "running") => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/backups/service.integration.test/FakeBackupRuns") {}
+>()("@ryot-io/kernel-backend/modules/backups/service.integration.test/FakeBackupRuns") {}
 
 const mockUploads = Layer.mock(ObjectStorageService);
 const mockRepository = Layer.mock(BackupsRepository);

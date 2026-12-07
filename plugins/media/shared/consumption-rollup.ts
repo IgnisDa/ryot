@@ -1,4 +1,4 @@
-import type { PluginFoldRollup } from "@ryot-app/plugin-kit/schema";
+import type { PluginFoldRollup } from "@ryot-io/plugin-kit/schema";
 
 import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import type { ConsumptionContribution } from "./consumption-projection";

@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 const url = "https://api.example.com";

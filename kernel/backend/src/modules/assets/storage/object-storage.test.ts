@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { BadRequest } from "@ryot-app/contract/errors";
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { BadRequest } from "@ryot-io/contract/errors";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Stream } from "effect";
 
@@ -19,7 +19,7 @@ const mockS3 = Layer.mock(S3Service);
 class FakeS3 extends Context.Service<
 	FakeS3,
 	{ readonly deletedKeys: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/assets/storage/object-storage.test/FakeS3") {}
+>()("@ryot-io/kernel-backend/modules/assets/storage/object-storage.test/FakeS3") {}
 
 const makeSelectionLayer = (isS3Configured: boolean) =>
 	ObjectStorageService.layer.pipe(

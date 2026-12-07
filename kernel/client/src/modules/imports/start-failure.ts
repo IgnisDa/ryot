@@ -1,10 +1,10 @@
 import {
 	ImportRequestError,
 	type ImportRequestFailureReason,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Match } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";

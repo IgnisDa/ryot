@@ -1,12 +1,12 @@
 import {
 	type NotificationChannelKind,
 	notificationChannelKinds,
-} from "@ryot-app/contract/modules/notifications/types";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { DisplayText, Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/notifications/types";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import type { CatalogEntry, CatalogEntryGroup } from "#/modules/ui/catalog/selection";
 

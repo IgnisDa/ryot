@@ -1,9 +1,9 @@
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { ActiveScreenContext } from "@ryot-app/plugin-client-sdk/react";
-import { ScreenBarButton, ScreenFrame, useFollowEnd } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { ActiveScreenContext } from "@ryot-io/plugin-client-sdk/react";
+import { ScreenBarButton, ScreenFrame, useFollowEnd } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import clsx from "clsx";
 import { type ComponentProps, type ReactNode, useRef } from "react";

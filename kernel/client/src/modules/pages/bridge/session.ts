@@ -1,9 +1,9 @@
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import type { ClientPageCodeContributor } from "@ryot-app/contract/modules/pages/schemas";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-app/i18n/catalog";
-import { textDirection } from "@ryot-app/i18n/locale";
-import { type DisplayText, KERNEL_NAMESPACE, messageNamespaces } from "@ryot-app/i18n/message";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-io/i18n/catalog";
+import { textDirection } from "@ryot-io/i18n/locale";
+import { type DisplayText, KERNEL_NAMESPACE, messageNamespaces } from "@ryot-io/i18n/message";
 import {
 	type AddToCollectionOutcome,
 	type AddToCollectionRequest,
@@ -91,9 +91,9 @@ import {
 	type PluginUserSettingsRequest,
 	type SharePublicationOutcome,
 	type SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
-import type { EntityWatchSubscription } from "@ryot-app/plugin-client-sdk";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/plugin-client-contract";
+import type { EntityWatchSubscription } from "@ryot-io/plugin-client-sdk";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Cause, Effect, Fiber, Match, Option, Result, Schema } from "effect";
 
 import type {

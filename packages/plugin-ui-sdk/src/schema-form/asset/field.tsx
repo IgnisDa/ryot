@@ -1,7 +1,7 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import * as Effect from "effect/Effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 

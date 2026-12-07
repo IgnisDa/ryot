@@ -1,7 +1,7 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { badRequest, notFound, schemaValidationFailed } from "@ryot-app/contract/errors";
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
-import type { AuthorizationContext, WriteAccess } from "@ryot-app/contract/oauth";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { badRequest, notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
+import type { AuthorizationContext, WriteAccess } from "@ryot-io/contract/oauth";
 import {
 	type AgentToolDescriptor,
 	AgentToolName,
@@ -13,11 +13,11 @@ import {
 	PageReadInput,
 	PageWriteInput,
 	ReadDocsInput,
-} from "@ryot-app/contract/schema/agent-tool";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/agent-tool";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
@@ -150,7 +150,7 @@ export const agentToolHints = (tool: AgentToolDescriptor, writeAccess: WriteAcce
 });
 
 export class AgentToolsService extends Context.Service<AgentToolsService>()(
-	"@ryot-app/kernel-backend/modules/agent-tools/service/AgentToolsService",
+	"@ryot-io/kernel-backend/modules/agent-tools/service/AgentToolsService",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

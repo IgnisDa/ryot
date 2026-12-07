@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
 import { podcastEpisodesRecipe, podcastRecipes } from "./podcast-recipes";
 import { showRecipes, showSeasonEpisodesRecipe, showSeasonsRecipe } from "./show-recipes";

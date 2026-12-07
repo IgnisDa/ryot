@@ -1,21 +1,21 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type ImportEntityBody,
 	type ImportEntityRunResult,
 	ProviderEntityBadRequest,
 	ProviderEntityImportBacklogFull,
 	ProviderEntityNotFound,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	PluginId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, DateTime, Effect, Layer, Redacted } from "effect";
 
@@ -41,7 +41,7 @@ import { PROVIDER_IMPORT_USER_BACKLOG_LIMIT, ProviderImportAdmission } from "./a
 import { entityImportIdentity, readEntityImport } from "./entity-import-job";
 
 export class EntityImportService extends Context.Service<EntityImportService>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/service/EntityImportService",
+	"@ryot-io/kernel-backend/modules/entities/providers/service/EntityImportService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

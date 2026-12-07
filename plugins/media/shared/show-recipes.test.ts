@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { artworkSummaryFixture } from "../tests/client/summary-fixture";
 import { mediaGalleryRecipe } from "./artwork-recipes";

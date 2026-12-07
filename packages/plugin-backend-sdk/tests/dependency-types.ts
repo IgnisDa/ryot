@@ -1,10 +1,10 @@
-import { type CheerioAPI, load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { XMLParser } from "@ryot-app/plugin-backend-sdk/fast-xml-parser";
-import { strFromU8, type Unzipped, unzipSync } from "@ryot-app/plugin-backend-sdk/fflate";
-import { parse, type ParseResult } from "@ryot-app/plugin-backend-sdk/papaparse";
-import type { Innertube } from "@ryot-app/plugin-backend-sdk/youtubei";
-import { YTNodes } from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { type CheerioAPI, load } from "@ryot-io/plugin-backend-sdk/cheerio";
+import { XMLParser } from "@ryot-io/plugin-backend-sdk/fast-xml-parser";
+import { strFromU8, type Unzipped, unzipSync } from "@ryot-io/plugin-backend-sdk/fflate";
+import { parse, type ParseResult } from "@ryot-io/plugin-backend-sdk/papaparse";
+import type { Innertube } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { YTNodes } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 const schema = Schema.Struct({ value: Schema.String });
 const effectValue: Effect.Effect<string, Schema.SchemaError> = Schema.decodeEffect(schema)({

@@ -1,16 +1,16 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	definitionKey,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { slugify } from "@ryot-app/ts-utils/slug";
+} from "@ryot-io/contract/schema/brands";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import { generateId } from "better-auth";
 import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -255,7 +255,7 @@ const entityValues = (input: InsertEntityInput) => ({
 });
 
 export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/repository/EntitiesRepository",
+	"@ryot-io/kernel-backend/modules/entities/repository/EntitiesRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

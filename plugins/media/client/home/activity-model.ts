@@ -1,11 +1,11 @@
-import type { Formatters, Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters, Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	addCalendarDays,
 	calendarDaysBetween,
 	type ReportingCalendar,
 	startOfCalendarUnit,
 	startOfLocalDay,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 const ACTIVITY_WEEKS = 52;
 

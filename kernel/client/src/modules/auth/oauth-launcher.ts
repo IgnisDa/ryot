@@ -1,5 +1,5 @@
 import { Browser } from "@capacitor/browser";
-import { buildOAuthAuthorizationUrl, type PendingAuthorization } from "@ryot-app/contract/oauth";
+import { buildOAuthAuthorizationUrl, type PendingAuthorization } from "@ryot-io/contract/oauth";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 
 import { browserServerOrigin, type ServerOrigin } from "#/api/origin";
@@ -43,7 +43,7 @@ const launch = (plan: OAuthLaunchPlan, authorizationUrl = plan.authorizationUrl)
 		: Effect.sync(() => window.location.assign(authorizationUrl));
 
 export class OAuthLauncher extends Context.Service<OAuthLauncher>()(
-	"@ryot-app/kernel-client/modules/auth/oauth-launcher/OAuthLauncher",
+	"@ryot-io/kernel-client/modules/auth/oauth-launcher/OAuthLauncher",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PublicApi;

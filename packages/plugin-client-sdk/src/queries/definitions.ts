@@ -1,10 +1,10 @@
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type PluginExecutionRequest,
 	RequestValues,
-} from "@ryot-app/contract/modules/ryotql/request";
-import type { EntityWatch } from "@ryot-app/plugin-client-contract";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/ryotql/request";
+import type { EntityWatch } from "@ryot-io/plugin-client-contract";
+import type { Recipe } from "@ryot-io/ryotql";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
@@ -20,8 +20,8 @@ import type { RyotSchedule } from "../schedule";
 
 const staleTime = 30 * 1_000;
 export const idleTTL = 5 * 60 * 1_000;
-const queryTypeId = Symbol("@ryot-app/plugin-client-sdk/react/query");
-const mutationTypeId = Symbol("@ryot-app/plugin-client-sdk/react/mutation");
+const queryTypeId = Symbol("@ryot-io/plugin-client-sdk/react/query");
+const mutationTypeId = Symbol("@ryot-io/plugin-client-sdk/react/mutation");
 
 export type RyotHostServices = Context.Context<never>;
 

@@ -1,14 +1,14 @@
-import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import { isJsonValue, JsonValue } from "@ryot-app/contract/schema/json";
-import { hostFailure } from "@ryot-app/plugin-backend-sdk/wire";
+import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { isJsonValue, JsonValue } from "@ryot-io/contract/schema/json";
+import { hostFailure } from "@ryot-io/plugin-backend-sdk/wire";
 import {
 	workflowDurableResultSchema,
 	type WorkflowHostRequest,
 	workflowHostRequestSchema,
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
 import type { Scope, Tracer } from "effect";
 import { Clock, Context, Deferred, Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { Base64 } from "effect/encoding";
@@ -785,7 +785,7 @@ const fileControl: GateAction = (state, options, frame, frameArgs) =>
 	});
 
 export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
-	"@ryot-app/sandbox/host/host-call-gate/SandboxHostCallGate",
+	"@ryot-io/sandbox/host/host-call-gate/SandboxHostCallGate",
 	{
 		make: Effect.gen(function* () {
 			const { plan } = yield* SandboxHostConfig;

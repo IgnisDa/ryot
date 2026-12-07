@@ -9,7 +9,7 @@ import {
 	OAUTH_READ_SCOPE,
 	OAUTH_REFRESH_TOKEN_TTL_SECONDS,
 	OAUTH_SCOPES,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 
 export const oauthPolicy = {
 	firstPartyScopes: OAUTH_SCOPES,

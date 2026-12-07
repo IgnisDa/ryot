@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";

@@ -8,12 +8,12 @@ import {
 	OAUTH_USERINFO_PATH,
 	OAUTH_WEB_CLIENT_ID,
 	OAuthUserInfoResponse,
-} from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Clock, Effect, Schema } from "effect";
 
 import {

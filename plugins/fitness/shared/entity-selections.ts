@@ -1,11 +1,11 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	castNumber,
 	column,
 	jsonPath,
 	propertyDate,
 	selectedField,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 type Table = Parameters<typeof column>[0];
 

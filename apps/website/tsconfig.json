@@ -19,8 +19,8 @@
 		"types": ["@react-router/node", "vite/client", "bun-types"],
 		"paths": {
 			"~/*": ["./app/*"],
-			"@ryot-app/ts-utils/*": ["../../packages/ts-utils/src/*"],
-			"@ryot-app/email-templates/*": ["../../packages/email-templates/*"]
+			"@ryot-io/ts-utils/*": ["../../packages/ts-utils/src/*"],
+			"@ryot-io/email-templates/*": ["../../packages/email-templates/*"]
 		}
 	}
 }

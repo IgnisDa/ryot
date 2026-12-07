@@ -1,16 +1,16 @@
 import { describe, expect } from "bun:test";
 
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntitySchemaSlug,
 	PluginId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { assert } from "@ryot-app/testing/assert";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { assert } from "@ryot-io/testing/assert";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, type Tracer } from "effect";
@@ -61,7 +61,7 @@ class AdmissionProviders extends Context.Service<
 		>
 	>
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/admission.integration.test/AdmissionProviders",
+	"@ryot-io/kernel-backend/modules/entities/providers/admission.integration.test/AdmissionProviders",
 ) {}
 const fixturesLayer = Layer.effect(
 	AdmissionProviders,

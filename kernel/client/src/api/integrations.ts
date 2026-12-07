@@ -1,11 +1,11 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
+import type { ContractRequest } from "@ryot-io/contract/client";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthenticatedApi } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 export class IntegrationsApi extends Context.Service<IntegrationsApi>()(
-	"@ryot-app/kernel-client/api/integrations/IntegrationsApi",
+	"@ryot-io/kernel-client/api/integrations/IntegrationsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

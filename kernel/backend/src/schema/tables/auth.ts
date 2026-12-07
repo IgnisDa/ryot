@@ -1,7 +1,7 @@
 import {
 	defaultUserPreferences,
 	type UserPreferences,
-} from "@ryot-app/contract/schema/user-preferences";
+} from "@ryot-io/contract/schema/user-preferences";
 import { sql } from "drizzle-orm";
 import {
 	boolean,

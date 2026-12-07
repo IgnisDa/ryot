@@ -1,5 +1,5 @@
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { PluginClientImport } from "@ryot-app/plugin-client-contract";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { PluginClientImport } from "@ryot-io/plugin-client-contract";
 import { sql } from "drizzle-orm";
 import {
 	bytea,

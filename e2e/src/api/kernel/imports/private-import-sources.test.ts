@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { importSourcesRecipe } from "@ryot-app/ryotql-recipes/import-sources";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

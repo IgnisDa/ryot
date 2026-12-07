@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { compilePluginSandboxSourceEntries } from "@ryot-app/plugin-backend-compiler/plugins";
-import { hostFailure, hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
-import type { WorkflowReplayJournalEntry } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-backend-compiler/plugins";
+import { hostFailure, hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
+import type { WorkflowReplayJournalEntry } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 import { Base64 } from "effect/encoding";
@@ -47,13 +47,13 @@ const cachedRequest = (index: number, key: string) => ({
 
 const uncheckedDefinition = (compiled: RunnerCompiled, run: string) => ({
 	...compiled,
-	javascript: `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+	javascript: `import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 export default { definitionType: "ryot:sandbox-script", manifest: { kind: "operation", name: "Native runner", slug: "native-runner" }, input: Schema.Struct({ value: Schema.Unknown }), output: Schema.Number, run: ${run} };`,
 });
 
 const runtimeDefinition = (compiled: RunnerCompiled, run: string, topLevel = "") => ({
 	...compiled,
-	javascript: `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+	javascript: `import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 ${topLevel}
 export default { definitionType: "ryot:sandbox-script", manifest: { kind: "${compiled.manifest.kind}", name: "Native runner", slug: "native-runner" }, input: Schema.Unknown, output: Schema.Unknown, run: ${run} };`,
 });
@@ -64,8 +64,8 @@ layer(runnerNativeLayer, { excludeTestServices: true })((test) => {
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(`
-import { defineOperationReference, defineWorkflow, defineWorkflowReference, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow, defineWorkflowReference, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 const activity = defineOperationReference({ operationSlug: "root-activity", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
 const child = defineWorkflowReference({ workflowSlug: "root-child", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
 export default defineWorkflow({
@@ -326,7 +326,7 @@ export default defineWorkflow({
   yield* Effect.sleep("1 millis");
   return { before, after: yield* Clock.currentTimeMillis, elapsed: (yield* Clock.monotonicTimeNanos) > start };
 })`,
-							{ imports: 'import { Clock } from "@ryot-app/plugin-kit/effect";' },
+							{ imports: 'import { Clock } from "@ryot-io/plugin-kit/effect";' },
 						),
 					);
 					expect((yield* runNative(clock, {})).response).toMatchObject({
@@ -345,7 +345,7 @@ export default defineWorkflow({
 							{
 								output: "Schema.String",
 								imports:
-									'import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";',
+									'import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
 							},
 						),
 					);
@@ -380,7 +380,7 @@ export default defineWorkflow({
 						{
 							output: "Schema.String",
 							imports:
-								'import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";',
+								'import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
 						},
 					),
 				);
@@ -408,7 +408,7 @@ export default defineWorkflow({
 						"() => readArtifactRange(0, 4).pipe(Effect.map((range) => range.bytes.length))",
 						{
 							imports:
-								'import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";',
+								'import { readArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";',
 						},
 					),
 				);
@@ -540,8 +540,8 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(`
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 export default defineWorkflow({ name: "Checkpoint", slug: "checkpoint", input: Schema.Null, output: Schema.Int,
   checkpoint: Schema.Struct({ next: Schema.Int }),
   run: (_input, step, checkpoint) => checkpoint === null ? step.save({ next: 4 }) : Effect.succeed({ output: checkpoint.next })
@@ -625,8 +625,8 @@ export default defineWorkflow({ name: "Checkpoint", slug: "checkpoint", input: S
 						});
 					}
 					const provider = yield* compileTestScript(`
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 export default defineProvider({
   slug: "native-provider", entitySchema: "record", name: { key: "test.native" }, information: { source: "native" },
   operations: {
@@ -743,7 +743,7 @@ export default defineProvider({
 						'() => Effect.succeed({ stored: canonicalLanguageCode("fre"), vendor: languageCodeForIso6393("fr"), name: languageName("fr") })',
 						{
 							imports:
-								'import { canonicalLanguageCode, languageCodeForIso6393, languageName } from "@ryot-app/plugin-kit/languages";',
+								'import { canonicalLanguageCode, languageCodeForIso6393, languageName } from "@ryot-io/plugin-kit/languages";',
 						},
 					),
 				);
@@ -763,9 +763,9 @@ export default defineProvider({
 					defineNativeScript(
 						'() => Effect.succeed(Effect === Reflect.get(PluginRuntime, "Effect") && sdkTable === pluginTable && sdkParameterFields === pluginParameterFields && typeof reportingGroupingExpression === "function" && typeof librarySearchQuery === "function")',
 						{
-							imports: `import * as PluginRuntime from "@ryot-app/plugin-kit/effect";
-import { table as sdkTable, reportingParameterFields as sdkParameterFields } from "@ryot-app/plugin-kit/ryotql";
-import { table as pluginTable, reportingParameterFields as pluginParameterFields, reportingGroupingExpression, librarySearchQuery } from "@ryot-app/plugin-kit/ryotql";`,
+							imports: `import * as PluginRuntime from "@ryot-io/plugin-kit/effect";
+import { table as sdkTable, reportingParameterFields as sdkParameterFields } from "@ryot-io/plugin-kit/ryotql";
+import { table as pluginTable, reportingParameterFields as pluginParameterFields, reportingGroupingExpression, librarySearchQuery } from "@ryot-io/plugin-kit/ryotql";`,
 						},
 					),
 				);
@@ -808,8 +808,8 @@ import { table as pluginTable, reportingParameterFields as pluginParameterFields
 		() =>
 			Effect.gen(function* () {
 				const compiled =
-					yield* compileTestScript(`import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+					yield* compileTestScript(`import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Authored defect",
@@ -902,8 +902,8 @@ export default defineOperation({
   if (depth > 0) return failAuthored(depth - 1);
   throw new Error("nested authored defect");
 };`,
-						[entry]: `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+						[entry]: `import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { failAuthored } from "../helpers/failure";
 export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plugin-defect", input: Schema.Struct({}), output: Schema.Null, run: () => Effect.sync(failAuthored) });`,
 					},

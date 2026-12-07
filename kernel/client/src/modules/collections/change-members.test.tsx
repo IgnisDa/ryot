@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import type {
 	ChangeCollectionMembersOutcome,
 	ChangeCollectionMembersRequest,
-} from "@ryot-app/plugin-client-contract";
-import { type RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { createTestRyotClock } from "@ryot-app/plugin-client-sdk/testing";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/plugin-client-contract";
+import { type RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

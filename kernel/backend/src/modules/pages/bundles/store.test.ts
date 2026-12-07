@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
-} from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -45,7 +45,7 @@ const image = ImageClientArtifacts.of({
 class FakeClientArtifactsRepository extends Context.Service<
 	FakeClientArtifactsRepository,
 	{ readonly databaseReads: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/pages/bundles/store.test/FakeClientArtifactsRepository") {}
+>()("@ryot-io/kernel-backend/modules/pages/bundles/store.test/FakeClientArtifactsRepository") {}
 
 const fakeRepositoryLayer = Layer.effectContext(
 	Effect.gen(function* () {

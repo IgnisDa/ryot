@@ -1,4 +1,4 @@
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect, Layer } from "effect";
 
 import { type LoadedPluginCatalog, PluginCatalogService } from "#/modules/plugins/catalog/service";

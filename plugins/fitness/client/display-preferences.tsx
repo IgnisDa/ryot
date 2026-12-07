@@ -1,5 +1,5 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import { useFitnessMessages } from "./messages";

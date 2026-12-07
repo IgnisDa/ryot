@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { CreateImportRunBody } from "@ryot-app/contract/modules/imports/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { CreateImportRunBody } from "@ryot-io/contract/modules/imports/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

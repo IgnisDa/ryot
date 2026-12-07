@@ -1,28 +1,28 @@
 import type {
 	ClientCompositionDocument,
 	PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
+} from "@ryot-io/contract/modules/pages/schemas";
 import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
 	SavedViewId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { catalog as sourceCatalog } from "@ryot-app/kernel-messages/locales/en";
+} from "@ryot-io/contract/schema/brands";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { catalog as sourceCatalog } from "@ryot-io/kernel-messages/locales/en";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	type PluginBridgeCatalog,
-} from "@ryot-app/plugin-client-contract";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import type { UserSettingsResult } from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/plugin-client-contract";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect, Layer } from "effect";
 
 import type { AccountApi } from "#/api/account";
@@ -486,7 +486,7 @@ export const clientCompositionDocument = (
 		application: "page",
 		automaticRegistry: [],
 		analyticsSections: [],
-		entry: { binding: "default", specifier: "@ryot-app/kernel-renderers/fixture" },
+		entry: { binding: "default", specifier: "@ryot-io/kernel-renderers/fixture" },
 	},
 	metadata: {
 		hash,

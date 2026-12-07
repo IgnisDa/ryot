@@ -5,11 +5,11 @@ import {
 	ObservabilityProvidedLive,
 	RuntimeServerLive,
 	SchemaMigrationLive,
-} from "@ryot-app/kernel-backend/boot/layers";
-import { InternalOAuthProvisioningLive } from "@ryot-app/kernel-backend/modules/accounts/auth/layer";
-import { SystemPluginIngestionLive } from "@ryot-app/kernel-backend/modules/plugins/layer";
-import { RYOT_VERSION } from "@ryot-app/kernel-backend/platform/build-info";
-import { DatabaseOwner } from "@ryot-app/kernel-backend/platform/db/ownership";
+} from "@ryot-io/kernel-backend/boot/layers";
+import { InternalOAuthProvisioningLive } from "@ryot-io/kernel-backend/modules/accounts/auth/layer";
+import { SystemPluginIngestionLive } from "@ryot-io/kernel-backend/modules/plugins/layer";
+import { RYOT_VERSION } from "@ryot-io/kernel-backend/platform/build-info";
+import { DatabaseOwner } from "@ryot-io/kernel-backend/platform/db/ownership";
 import { Config, ConfigProvider, Effect, Layer } from "effect";
 
 import { GamePlaythroughCutoverLive } from "./migrations/game-playthrough-cutover";

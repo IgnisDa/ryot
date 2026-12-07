@@ -1,8 +1,8 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
-import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
+import type { FakeHttpServer } from "@ryot-io/testing/fake-http-server";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

@@ -1,13 +1,13 @@
 export { loadStylesheet } from "./stylesheets";
+export { createUuid } from "@ryot-io/ts-utils/uuid";
 export { AnalyticsReport } from "./analytics/export";
-export { createUuid } from "@ryot-app/ts-utils/uuid";
-export { systemRegion } from "@ryot-app/i18n/formatters";
+export { systemRegion } from "@ryot-io/i18n/formatters";
 export { usePageContext } from "./bootstrap/page-context";
-export { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-export type { EntityBrowserLayout } from "@ryot-app/contract/modules/saved-views/schemas";
-export { EntityPresentationPayload } from "@ryot-app/contract/modules/entities/presentation";
+export { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+export type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
+export { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
 export { periodCaption, usePeriodCaption, reportingRangeOptions } from "./analytics/reporting";
-export { IosLiveActivityValue, IosLiveActivityContent } from "@ryot-app/plugin-client-contract";
+export { IosLiveActivityValue, IosLiveActivityContent } from "@ryot-io/plugin-client-contract";
 export {
 	bootstrapClientPage,
 	bootstrapClientPlugin,
@@ -26,7 +26,7 @@ export type {
 	PluginIosLiveActivityResult,
 	PluginIosLiveActivityRequest,
 	PluginIosLiveActivityListResult,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 export {
 	EntityResults,
 	type EntityReference,

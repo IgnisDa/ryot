@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

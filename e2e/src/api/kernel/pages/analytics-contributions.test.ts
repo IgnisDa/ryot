@@ -1,6 +1,6 @@
-import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
-import { writePluginArchive } from "@ryot-app/plugin-archive";
-import { webRequest } from "@ryot-app/testing/web-request";
+import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 import { unzipSync, zipSync } from "fflate";
 

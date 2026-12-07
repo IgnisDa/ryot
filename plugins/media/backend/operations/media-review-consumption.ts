@@ -2,9 +2,9 @@ import {
 	executeRyotqlRecipe,
 	readAllPages,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -19,7 +19,7 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaReviewConsumptionSlugs } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";

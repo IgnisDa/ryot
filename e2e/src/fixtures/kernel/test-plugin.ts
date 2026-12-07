@@ -1,15 +1,15 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import {
 	PluginConfigRevisionId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
-} from "@ryot-app/contract/schema/brands";
-import type { PluginArchivePackage } from "@ryot-app/plugin-archive";
-import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/contract/schema/brands";
+import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import {
 	ascending,
 	column,
@@ -19,10 +19,10 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { randomUuid } from "@ryot-app/testing/random";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { randomUuid } from "@ryot-io/testing/random";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

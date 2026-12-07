@@ -1,6 +1,6 @@
 import { RegistryProvider } from "@effect/atom-react";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { OverlayBackProvider, useFocusedFieldVisibility } from "@ryot-app/plugin-ui-sdk";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { OverlayBackProvider, useFocusedFieldVisibility } from "@ryot-io/plugin-ui-sdk";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

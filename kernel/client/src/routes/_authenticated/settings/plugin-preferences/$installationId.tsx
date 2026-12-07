@@ -1,5 +1,5 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	formatError,
 	renderSchemaAsset,
@@ -7,8 +7,8 @@ import {
 	useRyotQuery,
 	useSchemaAssetUpload,
 	validationIssuesOf,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -16,8 +16,8 @@ import {
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
-import type { PluginUserSettingsPage } from "@ryot-app/ryotql-recipes/plugin-user-settings";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
+import type { PluginUserSettingsPage } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { createFileRoute, useBlocker } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useRef, useState } from "react";

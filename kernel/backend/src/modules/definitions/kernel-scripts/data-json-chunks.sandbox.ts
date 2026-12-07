@@ -1,13 +1,13 @@
-import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { sandboxScratchManifestSchema } from "@ryot-io/plugin-backend-sdk/filesystem";
 import {
 	type GenericImportFailure,
 	type GenericImportWriteItem,
 	importRecordReader,
 	writeImportCapture,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { DataRecordEntry } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { DataRecordEntry } from "@ryot-io/plugin-kit/schema";
 
 import { DataJsonChunksInput } from "./data-json.sandbox";
 

@@ -1,4 +1,4 @@
-import { booleanField, defineConfig, group, integerField, stringField } from "@ryot-app/config";
+import { booleanField, defineConfig, group, integerField, stringField } from "@ryot-io/config";
 
 const scheduler = group(
 	{ label: "Scheduler", description: "Scheduler settings" },

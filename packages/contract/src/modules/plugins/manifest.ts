@@ -1,6 +1,6 @@
-import type { Message } from "@ryot-app/i18n/message";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+import type { Message } from "@ryot-io/i18n/message";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
 import { PluginPackageId, SignalSchemaSlug } from "../../schema/brands";

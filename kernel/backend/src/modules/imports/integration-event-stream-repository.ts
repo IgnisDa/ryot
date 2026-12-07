@@ -1,6 +1,6 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { EntityId, EventSchemaSlug, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import { EntityId, EventSchemaSlug, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -29,7 +29,7 @@ const predicate = (key: IntegrationEventStreamKey) =>
 	);
 
 export class IntegrationEventStreamRepository extends Context.Service<IntegrationEventStreamRepository>()(
-	"@ryot-app/kernel-backend/modules/imports/integration-event-stream-repository/IntegrationEventStreamRepository",
+	"@ryot-io/kernel-backend/modules/imports/integration-event-stream-repository/IntegrationEventStreamRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

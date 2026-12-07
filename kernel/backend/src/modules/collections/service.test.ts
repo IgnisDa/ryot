@@ -1,22 +1,22 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type CollectionField,
 	decodeCollectionFields,
-} from "@ryot-app/contract/modules/collections/fields";
+} from "@ryot-io/contract/modules/collections/fields";
 import {
 	CollectionBadRequest,
 	CollectionNotFound,
 	type CreateMembershipBody,
-} from "@ryot-app/contract/modules/collections/schemas";
+} from "@ryot-io/contract/modules/collections/schemas";
 import {
 	EntityBadRequest,
 	EntityNotFound,
 	type ListedEntity,
-} from "@ryot-app/contract/modules/entities/schemas";
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
-import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/entities/schemas";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -30,13 +30,13 @@ import {
 	RelationshipSchemaSlug,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Result } from "effect";
 
@@ -198,7 +198,7 @@ class CollectionCalls extends Context.Service<
 		readonly relationshipInputs: Effect.Effect<ReadonlyArray<RelationshipWrite>>;
 		readonly lifecycleCommands: Effect.Effect<Readonly<Record<string, DomainLifecycleCommand>>>;
 	}
->()("@ryot-app/kernel-backend/modules/collections/service.test/CollectionCalls") {}
+>()("@ryot-io/kernel-backend/modules/collections/service.test/CollectionCalls") {}
 
 const membershipExecutionId = "membership-execution-id";
 

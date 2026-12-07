@@ -1,4 +1,4 @@
-import { inMemoryRyotql, type StoredTables } from "@ryot-app/ryotql-recipes/test-utils";
+import { inMemoryRyotql, type StoredTables } from "@ryot-io/ryotql-recipes/test-utils";
 
 export const measurementTables: StoredTables = {
 	eventScope: [

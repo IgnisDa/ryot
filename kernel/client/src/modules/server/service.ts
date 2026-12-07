@@ -6,7 +6,7 @@ import { isNativePlatform } from "#/modules/navigation/native-navigation";
 import { ClientStorage } from "#/persistence/storage";
 
 export class ServerService extends Context.Service<ServerService>()(
-	"@ryot-app/kernel-client/modules/server/service/ServerService",
+	"@ryot-io/kernel-client/modules/server/service/ServerService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PublicApi;

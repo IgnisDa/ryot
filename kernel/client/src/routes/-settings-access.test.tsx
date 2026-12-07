@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { ApiKeyId, ConnectedAppId } from "@ryot-app/contract/schema/brands";
-import type { ApiKeyItem } from "@ryot-app/ryotql-recipes/api-keys";
-import type { ConnectedAppItem } from "@ryot-app/ryotql-recipes/connected-apps";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
+import type { ApiKeyItem } from "@ryot-io/ryotql-recipes/api-keys";
+import type { ConnectedAppItem } from "@ryot-io/ryotql-recipes/connected-apps";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

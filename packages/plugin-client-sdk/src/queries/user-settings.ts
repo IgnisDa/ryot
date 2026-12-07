@@ -1,5 +1,5 @@
-import type { PluginId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 
 import { createRyotQuery } from "./definitions";
 import { useRyotQuery } from "./hooks";

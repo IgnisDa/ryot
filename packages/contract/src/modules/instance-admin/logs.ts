@@ -1,4 +1,4 @@
-import { AdminMiddleware } from "@ryot-app/instance-contract/admin-auth";
+import { AdminMiddleware } from "@ryot-io/instance-contract/admin-auth";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 

@@ -1,6 +1,6 @@
-import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { Deferred, Effect, Fiber } from "effect";
 
 import {

@@ -2,8 +2,8 @@ import type {
 	ParameterExpression,
 	Predicate,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	column,
@@ -17,7 +17,7 @@ import {
 	schemaOwnerPredicate,
 	selectedField,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

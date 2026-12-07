@@ -1,4 +1,4 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-io/contract/errors";
 import { Clock, Console, Effect, Schema } from "effect";
 import getPort from "get-port";
 

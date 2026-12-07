@@ -1,22 +1,22 @@
-import { usePeriodCaption } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	type RyotQueryResult,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	REPORTING_BUCKET_LIMIT,
 	type ReportingPeriod,
 	selectionForPeriod,
-} from "@ryot-app/plugin-kit/schema";
-import { ChartCard, QueryStatus, Select } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-kit/schema";
+import { ChartCard, QueryStatus, Select } from "@ryot-io/plugin-ui-sdk";
 import {
 	CalendarHeatmap,
 	type ChartView,
 	HourlyHistogram,
 	PeriodTrendChart,
-} from "@ryot-app/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk/charts";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useCallback, useState } from "react";
 
 import { useCountUnits, useFitnessMessages } from "../messages";

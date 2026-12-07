@@ -1,4 +1,4 @@
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 
 export const staticChoices = <const Value extends string>(
 	values: readonly Value[],

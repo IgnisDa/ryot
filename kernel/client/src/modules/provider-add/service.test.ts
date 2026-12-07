@@ -1,22 +1,22 @@
 import { describe, expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import type { ContractSuccess } from "@ryot-app/contract/client";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	EntityEditorRefused,
 	type EntityEditorSaveRequest,
-} from "@ryot-app/contract/modules/entities/editor";
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/modules/entities/editor";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createTestRyotAdapter } from "@ryot-app/plugin-client-sdk/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -52,7 +52,7 @@ type ContractCall = { readonly request: unknown; readonly method: EntityProvider
 class FakeEntityProvidersApi extends Context.Service<
 	FakeEntityProvidersApi,
 	{ readonly calls: Effect.Effect<ReadonlyArray<ContractCall>> }
->()("@ryot-app/kernel-client/modules/provider-add/service.test/FakeEntityProvidersApi") {}
+>()("@ryot-io/kernel-client/modules/provider-add/service.test/FakeEntityProvidersApi") {}
 
 const createRequest: EntityEditorSaveRequest = {
 	idempotencyKey: "create-1",

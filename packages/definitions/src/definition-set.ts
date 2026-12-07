@@ -1,19 +1,19 @@
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type PluginIdentityReference,
 	PluginPackageReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	mapPluginIdentityReferences,
 	pluginIdentityReferences,
 	type RyotQLDocument,
 	stampRyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import type { ControlSchema } from "@ryot-app/ryotql-recipes/controls";
-import { presentationDocument } from "@ryot-app/ryotql-recipes/presentations";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import type { ControlSchema } from "@ryot-io/ryotql-recipes/controls";
+import { presentationDocument } from "@ryot-io/ryotql-recipes/presentations";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { Result, Schema } from "effect";
 
 import { buildDefinitionSnapshot, type DefinitionSource } from "./snapshot";

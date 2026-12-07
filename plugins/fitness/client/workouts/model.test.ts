@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
-import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { metricDeltaDisplay, metricFormat } from "@ryot-app/plugin-ui-sdk";
-import { stringMatching } from "@ryot-app/testing/matchers";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { metricDeltaDisplay, metricFormat } from "@ryot-io/plugin-ui-sdk";
+import { stringMatching } from "@ryot-io/testing/matchers";
 
 import type { WorkoutListItem, WorkoutSummary } from "../../shared/workout-list-recipes";
 import { testFitnessText } from "../../tests/client/test-text";

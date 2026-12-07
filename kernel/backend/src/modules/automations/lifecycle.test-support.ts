@@ -2,7 +2,7 @@ import {
 	AutomationPolicyBatchInput,
 	type AutomationPolicyOutput,
 	AutomationTrigger,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	AutomationTriggerId,
@@ -14,8 +14,8 @@ import {
 	SandboxScriptId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Layer, Schema } from "effect";
 
 import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";

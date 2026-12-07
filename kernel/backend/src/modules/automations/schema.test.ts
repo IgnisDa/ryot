@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { arrayContaining } from "@ryot-app/testing/matchers";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 import { it } from "@voila.dev/effect-bun-test";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 

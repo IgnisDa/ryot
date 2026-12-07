@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/sandbox",
+	"name": "@ryot-io/sandbox",
 	"private": true,
 	"exports": {
 		"./host/admission": "./src/host/admission.ts",
@@ -46,16 +46,16 @@
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/plugin-backend-compiler": "workspace:*",
-		"@ryot-app/plugin-backend-sdk": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
-		"@ryot-app/vite-compiler": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/plugin-backend-compiler": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
 		"effect": "4.1.2",
-		"@ryot-app/plugin-kit": "workspace:*"
+		"@ryot-io/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

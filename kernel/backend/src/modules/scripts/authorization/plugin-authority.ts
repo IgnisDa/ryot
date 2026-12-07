@@ -1,6 +1,6 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { SandboxScriptKind } from "@ryot-app/contract/modules/scripts/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { SandboxScriptKind } from "@ryot-io/contract/modules/scripts/schemas";
 import { Schema } from "effect";
 
 import { PluginSchemaScope, ScriptPluginRevision } from "./principal";

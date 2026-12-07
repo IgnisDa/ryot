@@ -1,11 +1,11 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { apiKeysRecipe } from "@ryot-app/ryotql-recipes/api-keys";
-import { connectedAppsRecipe } from "@ryot-app/ryotql-recipes/connected-apps";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { apiKeysRecipe } from "@ryot-io/ryotql-recipes/api-keys";
+import { connectedAppsRecipe } from "@ryot-io/ryotql-recipes/connected-apps";
 import {
 	passkeyCountRecipe,
 	twoFactorStatusRecipe,
 	userSettingsRecipe,
-} from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/ryotql-recipes/user-settings";
 
 import type { Client } from "./auth";
 import { executeRyotQLRecipe } from "./ryotql";

@@ -1,8 +1,8 @@
 import {
 	pluginLoadLayer,
 	verifyPluginSandboxScriptsLoad,
-} from "@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/kernel-backend/modules/scripts/plugin-load.test-support";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

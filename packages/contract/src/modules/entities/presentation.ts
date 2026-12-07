@@ -1,4 +1,4 @@
-import { WeekDay } from "@ryot-app/i18n/locale";
+import { WeekDay } from "@ryot-io/i18n/locale";
 import { Schema } from "effect";
 
 import { JsonValue } from "../../schema/json";

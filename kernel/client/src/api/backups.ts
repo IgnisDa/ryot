@@ -1,5 +1,5 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import type { BackupRunId } from "@ryot-app/contract/schema/brands";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import type { BackupRunId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
@@ -10,7 +10,7 @@ import { FileDownloads } from "#/modules/downloads/file";
 export const backupArchiveFileName = (runId: BackupRunId) => `ryot-backup-${runId}.zip`;
 
 export class BackupsApi extends Context.Service<BackupsApi>()(
-	"@ryot-app/kernel-client/api/backups/BackupsApi",
+	"@ryot-io/kernel-client/api/backups/BackupsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

@@ -1,45 +1,45 @@
-import { EntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	fitnessAnalyticsTotalsRecipe,
 	fitnessAnalyticsTrendRecipe,
 	fitnessAnalyticsWorkoutsRecipe,
 	fitnessWorkoutStartsByHourRecipe,
 	historicalFitnessRankingRecipe,
-} from "@ryot-app/fitness-plugin/analytics-recipes";
-import { LocaleTag } from "@ryot-app/i18n/locale";
-import { mediaActivityRecipe } from "@ryot-app/media-plugin/shared/activity-recipes";
+} from "@ryot-io/fitness-plugin/analytics-recipes";
+import { LocaleTag } from "@ryot-io/i18n/locale";
+import { mediaActivityRecipe } from "@ryot-io/media-plugin/shared/activity-recipes";
 import {
 	mediaAnalyticsHoursRecipe,
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsRecordsRecipe,
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
-} from "@ryot-app/media-plugin/shared/analytics-recipes";
+} from "@ryot-io/media-plugin/shared/analytics-recipes";
 import {
 	latestCompletionSuggestionsRecipe,
 	trendingLatestMediaRecipe,
-} from "@ryot-app/media-plugin/shared/discovery-recipes";
+} from "@ryot-io/media-plugin/shared/discovery-recipes";
 import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
-} from "@ryot-app/media-plugin/shared/lifecycle-expressions";
+} from "@ryot-io/media-plugin/shared/lifecycle-expressions";
 import {
 	episodicByLifecycleStateRecipe,
 	flatByLifecycleStateRecipe,
 	libraryMediaCountRecipe,
-} from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import { movieRecipes } from "@ryot-app/media-plugin/shared/movie-recipes";
-import { showRecipes } from "@ryot-app/media-plugin/shared/show-recipes";
-import { upcomingRecipe } from "@ryot-app/media-plugin/shared/upcoming-recipes";
+} from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
+import { movieRecipes } from "@ryot-io/media-plugin/shared/movie-recipes";
+import { showRecipes } from "@ryot-io/media-plugin/shared/show-recipes";
+import { upcomingRecipe } from "@ryot-io/media-plugin/shared/upcoming-recipes";
 import {
 	calendarOccurrencesPageRecipe,
 	calendarSourcesRecipe,
 	calendarWindowArguments,
-} from "@ryot-app/ryotql-recipes/calendar";
-import { pluginClientCatalogRecipe } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { savedViewRecordsRecipe } from "@ryot-app/ryotql-recipes/saved-view-records";
-import { decodeSavedViewIds } from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/calendar";
+import { pluginClientCatalogRecipe } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { savedViewRecordsRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
+import { decodeSavedViewIds } from "@ryot-io/ryotql-recipes/saved-views";
 import { Clock, DateTime, Duration, Effect, Result, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 

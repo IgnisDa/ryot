@@ -1,24 +1,24 @@
 import type {
 	EntityEditorSaveOutput,
 	EntityEditorSaveRequest,
-} from "@ryot-app/contract/modules/entities/editor";
+} from "@ryot-io/contract/modules/entities/editor";
 import type {
 	ImportEntityBody,
 	SearchProviderEntitiesBody,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	entityPickerEntitiesRecipe,
 	entityPickerMaterializedRecipe,
 	entityPickerSchemaRecipe,
-} from "@ryot-app/ryotql-recipes/entity-picker";
-import { loadCompleteRows } from "@ryot-app/ryotql-recipes/paging";
-import { providerEntityLinksRecipe } from "@ryot-app/ryotql-recipes/provider-entity-links";
-import { providerSearchRecipe } from "@ryot-app/ryotql-recipes/provider-search";
-import type { ProviderSearchResult } from "@ryot-app/ryotql-recipes/provider-search";
+} from "@ryot-io/ryotql-recipes/entity-picker";
+import { loadCompleteRows } from "@ryot-io/ryotql-recipes/paging";
+import { providerEntityLinksRecipe } from "@ryot-io/ryotql-recipes/provider-entity-links";
+import { providerSearchRecipe } from "@ryot-io/ryotql-recipes/provider-search";
+import type { ProviderSearchResult } from "@ryot-io/ryotql-recipes/provider-search";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { isDemoOperationProtectedError } from "#/api/authenticated";
@@ -53,7 +53,7 @@ const query = <A, E>(stage: ProviderAddLoadError["stage"], effect: Effect.Effect
 	effect.pipe(Effect.mapError((cause) => new ProviderAddLoadError({ cause, stage })));
 
 export class ProviderAddService extends Context.Service<ProviderAddService>()(
-	"@ryot-app/kernel-client/modules/provider-add/service/ProviderAddService",
+	"@ryot-io/kernel-client/modules/provider-add/service/ProviderAddService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* EntityProvidersApi;

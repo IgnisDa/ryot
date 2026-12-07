@@ -1,12 +1,12 @@
-import { randomUuid } from "@ryot-app/testing/random";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, FileSystem, Path } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { shippedPluginTestProviders } from "~/fixtures/kernel/sandbox-provider";
 
 const providerSource = (input: { slug: string; exerciseName: string }) => `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 import { getExerciseDetails } from "../free-exercise-db/shared";
 

@@ -1,6 +1,6 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import { stampedBoundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import { stampedBoundaryReasonOfError } from "@ryot-io/contract/modules/scripts/boundary-reason";
 import { Schema } from "effect";
 
 import { IngestionPayloadError } from "#modules/assets/storage/ingestion-payloads";

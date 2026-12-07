@@ -3,7 +3,7 @@ import type {
 	UserLifecycleOperationKind,
 	UserLifecycleOperationStatus,
 	UserResetResult,
-} from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
+} from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
 import { sql } from "drizzle-orm";
 import { index, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
@@ -9,13 +9,13 @@ import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { TypeScriptSession } from "@ryot-app/typescript-compiler";
-import { ViteBuildService } from "@ryot-app/vite-compiler";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/plugin-client-contract";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { TypeScriptSession } from "@ryot-io/typescript-compiler";
+import { ViteBuildService } from "@ryot-io/vite-compiler";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 
@@ -81,7 +81,7 @@ it.layer(emittedLayer("export const activity = () => null;"))(
 						},
 						files: {
 							"client/activity.tsx": bytes(`
-import type { AnalyticsSectionProps } from "@ryot-app/plugin-client-sdk/plugin";
+import type { AnalyticsSectionProps } from "@ryot-io/plugin-client-sdk/plugin";
 export default function Activity({ selection, timeZone, reference }: AnalyticsSectionProps) {
   return <p>{reference.pluginId}: {selection.range.kind} ({timeZone})</p>;
 }`),
@@ -282,7 +282,7 @@ it.layer(emittedLayer('export * from "./missing.js";'))("emitted missing referen
 
 it.layer(
 	emittedLayer(
-		'import { deflateSync, inflateSync } from "@ryot-app/plugin-kit/compression"; export { deflateSync, inflateSync };',
+		'import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression"; export { deflateSync, inflateSync };',
 	),
 )("shared compression shim", (test) => {
 	test.effect(
@@ -295,7 +295,7 @@ it.layer(
 					publicExports: { home: { kind: "component", entry: "client/home.tsx" } },
 					files: {
 						"shared/compression.ts": bytes(`
-import { deflateSync, inflateSync } from "@ryot-app/plugin-kit/compression";
+import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression";
 
 export const compress = [deflateSync, inflateSync];
 `),
@@ -305,7 +305,7 @@ export const compress = [deflateSync, inflateSync];
 					},
 				});
 				expect(text(requiredFile(artifact, "module.js").contents)).toContain(
-					"@ryot-app/plugin-kit/compression",
+					"@ryot-io/plugin-kit/compression",
 				);
 			}),
 		testTimeout,
@@ -474,7 +474,7 @@ it.layer(emittedLayer("export default {};"))("authored AST import policy", (test
 		{
 			path: "shared/value.ts",
 			source:
-				'import {\n PluginId\n} from "@ryot-app/plugin-client-sdk/plugin"; export { PluginId };',
+				'import {\n PluginId\n} from "@ryot-io/plugin-client-sdk/plugin"; export { PluginId };',
 		},
 		{
 			path: "client/value.ts",
@@ -598,33 +598,31 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 		{
 			declared: true,
 			path: "shared/value.ts",
-			source: 'import card from "@ryot-app/plugins/sample/card"; export { card };',
+			source: 'import card from "@ryot-io/plugins/sample/card"; export { card };',
 			message:
-				'Import "@ryot-app/plugins/sample/card" is not allowed; plugin shared sources may only import Ryot plugin kit entry points',
+				'Import "@ryot-io/plugins/sample/card" is not allowed; plugin shared sources may only import Ryot plugin kit entry points',
 		},
-		...[
-			"@ryot-app/plugins/sample",
-			"@ryot-app/plugins/sample/a/b",
-			"@ryot-app/plugins/Sample/x",
-		].map((specifier) => ({
-			declared: true,
-			path: "client/value.ts",
-			source: `import card from "${specifier}"; export { card };`,
-			message: `Public plugin import "${specifier}" is not present in the authorized export map`,
-		})),
+		...["@ryot-io/plugins/sample", "@ryot-io/plugins/sample/a/b", "@ryot-io/plugins/Sample/x"].map(
+			(specifier) => ({
+				declared: true,
+				path: "client/value.ts",
+				source: `import card from "${specifier}"; export { card };`,
+				message: `Public plugin import "${specifier}" is not present in the authorized export map`,
+			}),
+		),
 		{
 			declared: false,
 			path: "client/value.ts",
-			source: 'import card from "@ryot-app/plugins/constructor/x"; export { card };',
+			source: 'import card from "@ryot-io/plugins/constructor/x"; export { card };',
 			message:
-				'Public plugin import "@ryot-app/plugins/constructor/x" is not present in the authorized export map',
+				'Public plugin import "@ryot-io/plugins/constructor/x" is not present in the authorized export map',
 		},
 		{
 			declared: false,
 			path: "client/value.ts",
-			source: 'export type Value = import("@ryot-app/plugins/undeclared/x").T;',
+			source: 'export type Value = import("@ryot-io/plugins/undeclared/x").T;',
 			message:
-				'Public plugin import "@ryot-app/plugins/undeclared/x" is not present in the authorized export map',
+				'Public plugin import "@ryot-io/plugins/undeclared/x" is not present in the authorized export map',
 		},
 	])(
 		"rejects plugin import $source in $path before Vite",
@@ -700,14 +698,14 @@ it.layer(compilerPlatformLayer)("authored AST syntax", (test) => {
 						"shared/value.ts": bytes(`
 import {
  Option
-} from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-kit/effect";
 export const value = Option.getOrElse(Option.some("ast-policy"), () => "");
 `),
 						"client/home.tsx": bytes(`
 import {
  createElement
 } from "react";
-import { PluginId } from "@ryot-app/plugin-kit/schema";
+import { PluginId } from "@ryot-io/plugin-kit/schema";
 import { value } from "../shared/value";
 // import("not-a-module") and import.meta.glob("./*.ts") are inert.
 const text = 'import("also-inert") new URL("../../outside.svg", import.meta.url)';
@@ -784,14 +782,14 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 							'import { label } from "../shared/label"; export default function Zulu() { return <p>{label}</p>; }',
 						),
 						"shared/label.ts": bytes(
-							'import { Option } from "@ryot-app/plugin-kit/effect"; export const label = Option.getOrElse(Option.some("neutral shared"), () => "");',
+							'import { Option } from "@ryot-io/plugin-kit/effect"; export const label = Option.getOrElse(Option.some("neutral shared"), () => "");',
 						),
 						"client/alpha.tsx": bytes(`
 import "./plugin.css";
 import { useState } from "react";
-import { MarkdownContent } from "@ryot-app/plugin-ui-sdk/markdown";
-import Card from "@ryot-app/plugins/sample/item-card";
-import "@ryot-app/plugin-client-sdk/plugin";
+import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
+import Card from "@ryot-io/plugins/sample/item-card";
+import "@ryot-io/plugin-client-sdk/plugin";
 import { label } from "../shared/label";
 
 export default function Alpha() {
@@ -829,12 +827,12 @@ export default function Alpha() {
 					arrayContaining([
 						"react",
 						"react/jsx-runtime",
-						"@ryot-app/plugin-client-sdk/plugin",
-						"@ryot-app/plugin-ui-sdk/markdown",
-						`@ryot-app/plugins/system/${dependencyPackageId}/item-card`,
+						"@ryot-io/plugin-client-sdk/plugin",
+						"@ryot-io/plugin-ui-sdk/markdown",
+						`@ryot-io/plugins/system/${dependencyPackageId}/item-card`,
 					]),
 				);
-				expect(imports).toContain("@ryot-app/plugin-kit/effect");
+				expect(imports).toContain("@ryot-io/plugin-kit/effect");
 				expect(imports).not.toContain("effect");
 				expect(javascript).toMatch(/export\{[^}]+as alpha,[^}]+as zulu\}/);
 				expect(javascript).toMatch(/import\{["']?item-card["']? ?as \w+\}from/);
@@ -993,7 +991,7 @@ export default function Alpha() {
 					...emittedInput,
 					files: {
 						"client/home.tsx": bytes(
-							'import Card from "@ryot-app/plugins/whiskey/card"; export default function Home() { return <Card label="@ryot-app/plugins/whiskey/card" />; }',
+							'import Card from "@ryot-io/plugins/whiskey/card"; export default function Home() { return <Card label="@ryot-io/plugins/whiskey/card" />; }',
 						),
 					},
 				};
@@ -1010,16 +1008,16 @@ export default function Alpha() {
 				});
 				const firstJavascript = text(requiredFile(first.artifact, "module.js").contents);
 				const secondJavascript = text(requiredFile(second.artifact, "module.js").contents);
-				expect(firstJavascript).toContain(`@ryot-app/plugins/system/${packageId}/card`);
+				expect(firstJavascript).toContain(`@ryot-io/plugins/system/${packageId}/card`);
 				expect(first.artifact.imports).toEqual([
 					{ exportName: "card", reference: { packageId, scope: "system" } },
 				]);
 				expect(second.artifact.imports).toEqual([
 					{ exportName: "card", reference: { scope: "user", packageId: dependencyPackageId } },
 				]);
-				expect(secondJavascript).toContain(`@ryot-app/plugins/user/${dependencyPackageId}/card`);
-				expect(firstJavascript).toContain("@ryot-app/plugins/whiskey/card");
-				expect(secondJavascript).toContain("@ryot-app/plugins/whiskey/card");
+				expect(secondJavascript).toContain(`@ryot-io/plugins/user/${dependencyPackageId}/card`);
+				expect(firstJavascript).toContain("@ryot-io/plugins/whiskey/card");
+				expect(secondJavascript).toContain("@ryot-io/plugins/whiskey/card");
 				expect(first.artifact.hash).not.toBe(second.artifact.hash);
 				const failure = yield* compileClientPluginModule(input).pipe(Effect.flip);
 				expect(failure.diagnostics[0]?.code).toBe("RYOT_CLIENT_IMPORT");

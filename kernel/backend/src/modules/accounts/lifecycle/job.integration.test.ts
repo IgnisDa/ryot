@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Duration, Effect, Layer, Ref } from "effect";
@@ -53,7 +53,7 @@ class RecordedJobOperations extends Context.Service<
 		readonly failures: Effect.Effect<ReadonlyArray<unknown>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedJobOperations",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedJobOperations",
 ) {}
 
 const scriptedOperationsLayer = (
@@ -329,7 +329,7 @@ class RecordedObjectDeletions extends Context.Service<
 	RecordedObjectDeletions,
 	{ readonly deleted: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedObjectDeletions",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedObjectDeletions",
 ) {}
 
 const flakyObjectStorageLayer = Layer.unwrap(
@@ -416,7 +416,7 @@ class RecordedResetIdentity extends Context.Service<
 	RecordedResetIdentity,
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedResetIdentity",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedResetIdentity",
 ) {}
 
 const resetIdentityLayer = Layer.unwrap(
@@ -505,7 +505,7 @@ class RecordedCompletionTransaction extends Context.Service<
 	RecordedCompletionTransaction,
 	{ readonly usedTransaction: Effect.Effect<boolean> }
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedCompletionTransaction",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/job.integration.test/RecordedCompletionTransaction",
 ) {}
 
 const transactionProbeLayer = Layer.unwrap(

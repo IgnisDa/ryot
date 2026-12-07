@@ -1,7 +1,7 @@
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import type { DisplayText } from "@ryot-app/i18n/message";
-import type { NavigationData, NavigationView } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import type { NavigationData, NavigationView } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
 import { sortWorkspaces } from "#/modules/navigation/workspace-state";
 

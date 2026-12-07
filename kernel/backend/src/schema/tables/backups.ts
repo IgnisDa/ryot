@@ -3,7 +3,7 @@ import type {
 	BackupRunFailure,
 	BackupRunKind,
 	BackupRunStatus,
-} from "@ryot-app/contract/modules/backups/schemas";
+} from "@ryot-io/contract/modules/backups/schemas";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import {

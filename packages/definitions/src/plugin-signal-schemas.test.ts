@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { fixtureManifest, fixturePluginIdentity } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { fixtureManifest, fixturePluginIdentity } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 

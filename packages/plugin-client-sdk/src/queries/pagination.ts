@@ -1,5 +1,5 @@
-import type { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";

@@ -1,4 +1,4 @@
-import type { SandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
+import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
 
 import type * as Filesystem from "./filesystem";
 import type * as Http from "./http";
@@ -12,25 +12,25 @@ type SandboxSdkIntrinsicMapping = {
 };
 
 type SandboxSdkIntrinsicSources = {
-	readonly "@ryot-app/plugin-backend-sdk/http": typeof Http;
-	readonly "@ryot-app/plugin-backend-sdk/imports": typeof Imports;
-	readonly "@ryot-app/plugin-backend-sdk/youtubei": typeof Youtubei;
-	readonly "@ryot-app/plugin-backend-sdk/filesystem": typeof Filesystem;
+	readonly "@ryot-io/plugin-backend-sdk/http": typeof Http;
+	readonly "@ryot-io/plugin-backend-sdk/imports": typeof Imports;
+	readonly "@ryot-io/plugin-backend-sdk/youtubei": typeof Youtubei;
+	readonly "@ryot-io/plugin-backend-sdk/filesystem": typeof Filesystem;
 };
 
 export const SANDBOX_SDK_INTRINSICS = {
-	"@ryot-app/plugin-backend-sdk/http": { httpCallJson: "httpCall" },
-	"@ryot-app/plugin-backend-sdk/youtubei": {
+	"@ryot-io/plugin-backend-sdk/http": { httpCallJson: "httpCall" },
+	"@ryot-io/plugin-backend-sdk/youtubei": {
 		createYoutubeMusicClient: "httpCall",
 		createYoutubeHistoryClient: "httpCall",
 	},
-	"@ryot-app/plugin-backend-sdk/filesystem": {
+	"@ryot-io/plugin-backend-sdk/filesystem": {
 		writeScratchChunks: "scratch",
 		readArtifact: "artifact-read",
 		readArtifactRange: "artifact-read",
 		readNamedArtifact: "artifact-read",
 	},
-	"@ryot-app/plugin-backend-sdk/imports": {
+	"@ryot-io/plugin-backend-sdk/imports": {
 		writeImportCapture: "scratch",
 		readImportCapture: "artifact-read",
 		importRecordReader: "artifact-read",

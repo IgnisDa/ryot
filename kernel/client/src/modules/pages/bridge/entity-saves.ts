@@ -1,6 +1,6 @@
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import type { PluginEntitySaveOutcome } from "@ryot-app/plugin-client-contract";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginEntitySaveOutcome } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
 import { isDemoOperationProtectedError } from "#/api/authenticated";
@@ -10,7 +10,7 @@ import type { ApiScope } from "#/api/scope";
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 
 export class PluginEntitySaves extends Context.Service<PluginEntitySaves>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/entity-saves/PluginEntitySaves",
+	"@ryot-io/kernel-client/modules/pages/bridge/entity-saves/PluginEntitySaves",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* EntitiesApi;

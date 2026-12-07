@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { sandboxRuntimeInputs } from "@ryot-app/plugin-backend-compiler/runtime-build/inputs";
-import { buildSandboxRuntimePayload } from "@ryot-app/plugin-backend-compiler/runtime-build/payload";
-import { walkSourceFiles } from "@ryot-app/plugin-backend-compiler/runtime-build/source-tree";
-import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
-import { canonicalFileRecordHash } from "@ryot-app/ts-utils/crypto";
-import { buildSandboxEsm, ViteBuildService } from "@ryot-app/vite-compiler";
+import { sandboxRuntimeInputs } from "@ryot-io/plugin-backend-compiler/runtime-build/inputs";
+import { buildSandboxRuntimePayload } from "@ryot-io/plugin-backend-compiler/runtime-build/payload";
+import { walkSourceFiles } from "@ryot-io/plugin-backend-compiler/runtime-build/source-tree";
+import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-io/plugin-backend-sdk/runtime-registry";
+import { canonicalFileRecordHash } from "@ryot-io/ts-utils/crypto";
+import { buildSandboxEsm, ViteBuildService } from "@ryot-io/vite-compiler";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
 
 class RunnerGenerationError extends Schema.TaggedError<
@@ -47,34 +47,34 @@ const compileTrustedRunner = (sandboxDirectory: string) =>
 			})),
 			aliases: [
 				{
-					find: "@ryot-app/plugin-backend-sdk/core",
-					replacement: Bun.resolveSync("@ryot-app/plugin-backend-sdk/core", import.meta.dir),
+					find: "@ryot-io/plugin-backend-sdk/core",
+					replacement: Bun.resolveSync("@ryot-io/plugin-backend-sdk/core", import.meta.dir),
 				},
 				{
-					find: "@ryot-app/plugin-backend-sdk/provider",
-					replacement: Bun.resolveSync("@ryot-app/plugin-backend-sdk/provider", import.meta.dir),
+					find: "@ryot-io/plugin-backend-sdk/provider",
+					replacement: Bun.resolveSync("@ryot-io/plugin-backend-sdk/provider", import.meta.dir),
 				},
 				{
-					find: "@ryot-app/plugin-backend-sdk/workflow/protocol",
+					find: "@ryot-io/plugin-backend-sdk/workflow/protocol",
 					replacement: Bun.resolveSync(
-						"@ryot-app/plugin-backend-sdk/workflow/protocol",
+						"@ryot-io/plugin-backend-sdk/workflow/protocol",
 						import.meta.dir,
 					),
 				},
 				{
-					find: "@ryot-app/plugin-backend-compiler/limits",
-					replacement: Bun.resolveSync("@ryot-app/plugin-backend-compiler/limits", import.meta.dir),
+					find: "@ryot-io/plugin-backend-compiler/limits",
+					replacement: Bun.resolveSync("@ryot-io/plugin-backend-compiler/limits", import.meta.dir),
 				},
 				{
-					find: "@ryot-app/ts-utils/bytes",
-					replacement: Bun.resolveSync("@ryot-app/ts-utils/bytes", import.meta.dir),
+					find: "@ryot-io/ts-utils/bytes",
+					replacement: Bun.resolveSync("@ryot-io/ts-utils/bytes", import.meta.dir),
 				},
 				{
-					find: "@ryot-app/ts-utils/json",
-					replacement: Bun.resolveSync("@ryot-app/ts-utils/json", import.meta.dir),
+					find: "@ryot-io/ts-utils/json",
+					replacement: Bun.resolveSync("@ryot-io/ts-utils/json", import.meta.dir),
 				},
 				{
-					find: /^@ryot-app\/contract\/(.+)$/,
+					find: /^@ryot-io\/contract\/(.+)$/,
 					replacement: `${path.resolve(sandboxDirectory, "../..", "packages/contract/src")}/$1`,
 				},
 			],

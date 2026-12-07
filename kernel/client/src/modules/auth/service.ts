@@ -1,5 +1,5 @@
 import { Browser } from "@capacitor/browser";
-import type { AccessClass, ImpersonationSession } from "@ryot-app/contract/oauth";
+import type { AccessClass, ImpersonationSession } from "@ryot-io/contract/oauth";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -45,7 +45,7 @@ const isLostAuthorization = (error: OAuthTokenError) =>
 	error.reason === "invalid-grant" || error.reason === "missing-authorization";
 
 export class AuthService extends Context.Service<AuthService>()(
-	"@ryot-app/kernel-client/modules/auth/service/AuthService",
+	"@ryot-io/kernel-client/modules/auth/service/AuthService",
 	{
 		make: Effect.gen(function* () {
 			const storage = yield* ClientStorage;

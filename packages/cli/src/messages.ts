@@ -1,15 +1,15 @@
-import { commonMessageKeyIssues } from "@ryot-app/contract/modules/plugins/common-messages";
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { checkCatalogReferences, compileCatalogs } from "@ryot-app/i18n/compiler/build";
-import { isReferenceSource } from "@ryot-app/i18n/compiler/references";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
+import { commonMessageKeyIssues } from "@ryot-io/contract/modules/plugins/common-messages";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { checkCatalogReferences, compileCatalogs } from "@ryot-io/i18n/compiler/build";
+import { isReferenceSource } from "@ryot-io/i18n/compiler/references";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import {
 	CATALOG_MESSAGE_BUILDER,
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
 	CATALOG_ROW_TEXT_BUILDER,
 	catalogMessagesModule,
-} from "@ryot-app/plugin-kit/messages-module";
+} from "@ryot-io/plugin-kit/messages-module";
 import { Effect, FileSystem, Option, Path, Result, Schema, Stream } from "effect";
 
 const REFERENCE_GLOBS = ["*.ts", "{backend,client,manifest,shared}/**/*.{ts,tsx}"];

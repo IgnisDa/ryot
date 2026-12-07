@@ -1,5 +1,5 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -20,8 +20,8 @@ export const installTestIntegrationProvider = (
 	const workflowScriptSlug = `workflow.e2e-integration-${suffix}`;
 	const name = "E2E integration sink";
 	const source = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: ${JSON.stringify(name)},
@@ -36,9 +36,9 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineExecutableAlternatives, defineOperationReference, defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineExecutableAlternatives, defineOperationReference, defineWorkflow, Effect, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const adapters = defineExecutableAlternatives({
   id: "integration-adapter",

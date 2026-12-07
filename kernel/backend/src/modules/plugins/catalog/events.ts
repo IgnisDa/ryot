@@ -1,12 +1,12 @@
-import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-io/contract/event-stream";
 import {
 	decodePluginCatalogInvalidatedMessage,
 	encodePluginCatalogConnectedMessage,
 	encodePluginCatalogInvalidatedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
-} from "@ryot-app/contract/modules/plugins/contract";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/contract";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, FiberSet, Layer, Queue, Result, Stream } from "effect";
 
 import { Broadcast, broadcastStatement } from "#platform/broadcast";
@@ -27,7 +27,7 @@ type PluginCatalogInvalidatorValue = {
 export class PluginCatalogInvalidator extends Context.Service<
 	PluginCatalogInvalidator,
 	PluginCatalogInvalidatorValue
->()("@ryot-app/kernel-backend/modules/plugins/catalog/events/PluginCatalogInvalidator", {
+>()("@ryot-io/kernel-backend/modules/plugins/catalog/events/PluginCatalogInvalidator", {
 	make: Effect.succeed({ all: Effect.void, user: (_userId: UserId) => Effect.void }),
 }) {
 	static readonly layer = Layer.effect(this, this.make);
@@ -39,7 +39,7 @@ export const userCatalogTransaction =
 		database.transaction(work.pipe(Effect.tap(() => invalidator.user(userId))));
 
 export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/events/PluginCatalogHub",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/events/PluginCatalogHub",
 	{
 		make: Effect.gen(function* () {
 			const versions = yield* PluginCatalogVersions;
@@ -132,7 +132,7 @@ export const PluginCatalogInvalidatorLive = Layer.effect(
 );
 
 export class PluginInvalidationSubscriber extends Context.Service<PluginInvalidationSubscriber>()(
-	"@ryot-app/kernel-backend/modules/plugins/catalog/events/PluginInvalidationSubscriber",
+	"@ryot-io/kernel-backend/modules/plugins/catalog/events/PluginInvalidationSubscriber",
 	{
 		make: Effect.gen(function* () {
 			const broadcast = yield* Broadcast;

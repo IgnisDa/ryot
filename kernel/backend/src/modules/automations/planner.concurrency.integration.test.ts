@@ -4,14 +4,14 @@ import {
 	AutomationExecutionId,
 	AutomationTriggerId,
 	SignalSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, Deferred, Effect, Fiber, Layer, type Tracer } from "effect";
@@ -61,7 +61,7 @@ class PlannerSchema extends Context.Service<
 	PlannerSchema,
 	Effect.Success<typeof makePlannerSchema>
 >()(
-	"@ryot-app/kernel-backend/modules/automations/planner.concurrency.integration.test/PlannerSchema",
+	"@ryot-io/kernel-backend/modules/automations/planner.concurrency.integration.test/PlannerSchema",
 ) {}
 
 const plannerSchemaLayer = Layer.effect(PlannerSchema, makePlannerSchema).pipe(

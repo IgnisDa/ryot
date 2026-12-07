@@ -1,11 +1,11 @@
 import { expect, it } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import { CHANGE_SET_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
 import definition from "./exercise-merge.sandbox";
 

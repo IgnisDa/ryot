@@ -19,7 +19,7 @@ export class DownloadTicketInvalid extends Schema.TaggedError<
 >()("DownloadTicketInvalid", {}) {}
 
 export class DownloadTickets extends Context.Service<DownloadTickets>()(
-	"@ryot-app/kernel-backend/platform/storage/download-tickets/DownloadTickets",
+	"@ryot-io/kernel-backend/platform/storage/download-tickets/DownloadTickets",
 	{
 		make: Effect.gen(function* () {
 			const signer = yield* HmacSigner;

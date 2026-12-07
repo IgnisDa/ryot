@@ -1,19 +1,19 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { DbError } from "@ryot-app/contract/errors";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	ClientPageDocumentStale,
 	ClientPagePreparationError,
 	type ClientPageTarget,
 	type ClientRendererDefinition,
 	type PreparedClientPage,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { builtinSavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { PublicationPageReference } from "@ryot-app/contract/modules/publications/schemas";
-import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
-import { kernelPublicationRenderer } from "@ryot-app/kernel-renderers";
-import { pageDeclarationHash } from "@ryot-app/plugin-client-contract";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PublicationPageReference } from "@ryot-io/contract/modules/publications/schemas";
+import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-io/contract/schema/brands";
+import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
+import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -73,7 +73,7 @@ const pageContext = (page: PageAuthority & { readonly stage: "draft" | "publishe
 });
 
 export class PagesService extends Context.Service<PagesService>()(
-	"@ryot-app/kernel-backend/modules/pages/preparation/service/PagesService",
+	"@ryot-io/kernel-backend/modules/pages/preparation/service/PagesService",
 	{
 		make: Effect.gen(function* () {
 			const entities = yield* EntitiesRepository;

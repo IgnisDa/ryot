@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { entityBrowserFields } from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { Result } from "effect";
 
 import { deriveSavedViewQueries } from "./saved-view-queries";

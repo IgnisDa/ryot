@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { ReminderConflict } from "@ryot-app/contract/modules/reminders/schemas";
-import { EntityId, ReminderId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ReminderConflict } from "@ryot-io/contract/modules/reminders/schemas";
+import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

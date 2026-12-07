@@ -3,16 +3,16 @@ import {
 	reviewProperties,
 	reviewPropertiesPatch,
 	reviewPropertyKeys,
-} from "@ryot-app/contract/modules/events/review";
-import type { EventWritePrecondition } from "@ryot-app/contract/modules/events/schemas";
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import type { EntityId, EventId } from "@ryot-app/contract/schema/brands";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/events/review";
+import type { EventWritePrecondition } from "@ryot-io/contract/modules/events/schemas";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import type { EntityId, EventId } from "@ryot-io/contract/schema/brands";
+import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	collectionReviewsRecipe,
 	type CollectionReviewsResult,
-} from "@ryot-app/ryotql-recipes/collection-reviews";
+} from "@ryot-io/ryotql-recipes/collection-reviews";
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";

@@ -1,5 +1,5 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { numberValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { numberValue } from "@ryot-io/plugin-backend-sdk/wire";
 
 import { malMediaDetails, searchMal } from "../../../lib/vendors/myanimelist";
 

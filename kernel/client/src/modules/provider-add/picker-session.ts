@@ -1,7 +1,7 @@
 import type {
 	PickEntityOutcome,
 	PluginBridgePickEntityScreen,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
 

@@ -1,5 +1,5 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { collectionReviewsRecipe } from "@ryot-app/ryotql-recipes/collection-reviews";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { collectionReviewsRecipe } from "@ryot-io/ryotql-recipes/collection-reviews";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

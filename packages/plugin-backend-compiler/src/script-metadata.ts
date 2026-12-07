@@ -1,4 +1,4 @@
-import type { PluginScript } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
 
 export type PluginScriptMetadata = PluginScript extends infer Script
 	? Script extends { readonly entry: string }

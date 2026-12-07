@@ -1,12 +1,12 @@
 import { expect, it } from "bun:test";
 
-import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
 	SavedViewRenderer,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	column,
@@ -19,8 +19,8 @@ import {
 	pluginId,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { executableFixture } from "@ryot-app/ryotql/fixture.test-support";
+} from "@ryot-io/ryotql";
+import { executableFixture } from "@ryot-io/ryotql/fixture.test-support";
 import { Result, Schema } from "effect";
 
 import {

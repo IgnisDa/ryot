@@ -1,4 +1,4 @@
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 class WorkoutSoundError extends Schema.TaggedError<
 	WorkoutSoundError,

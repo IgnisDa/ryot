@@ -1,5 +1,5 @@
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Result } from "effect";
 
 const fail = (message: string) => Result.fail(new Error(message));

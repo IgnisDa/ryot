@@ -1,4 +1,4 @@
-import { type entityPageContext, pluginContributor } from "@ryot-app/plugin-client-sdk/testing";
+import { type entityPageContext, pluginContributor } from "@ryot-io/plugin-client-sdk/testing";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 

@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testText } from "@ryot-app/kernel-messages/testing";
+import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testText } from "@ryot-io/kernel-messages/testing";
 // oxlint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
 	type AddToCollectionOutcome,
@@ -20,14 +20,14 @@ import {
 	type PluginIosLiveActivityOutcome,
 	type PluginLogicalLocation,
 	type PluginOperationRequest,
-} from "@ryot-app/plugin-client-contract";
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-contract";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import {
 	createTestRyotClock,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer, ManagedRuntime } from "effect";

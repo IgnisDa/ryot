@@ -1,11 +1,11 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventId,
 	EventSchemaSlug,
 	type PluginId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	column,
@@ -18,12 +18,12 @@ import {
 	rows,
 	selectedAggregate,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	foldStatusMeasures,
 	projectionProcessingState,
-} from "@ryot-app/ryotql-recipes/projection-status";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql-recipes/projection-status";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

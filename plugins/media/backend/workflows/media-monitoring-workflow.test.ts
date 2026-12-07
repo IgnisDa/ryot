@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { driveWorkflowReplay } from "@ryot-app/plugin-backend-sdk/testing";
-import type { WorkflowReplayEnvelope } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { driveWorkflowReplay } from "@ryot-io/plugin-backend-sdk/testing";
+import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { fixtureManifest } from "@ryot-app/contract/testing";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { oauthRevisionPackage } from "../packages/revision.test-support";

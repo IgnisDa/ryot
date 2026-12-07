@@ -1,10 +1,10 @@
-import { INTEGRATION_LIMITS } from "@ryot-app/contract/modules/integrations/schemas";
-import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-app/contract/modules/oauth-connections/schemas";
-import { PLUGIN_CONFIG_MAX_BYTES } from "@ryot-app/contract/modules/plugins/plugin-config";
-import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-app/contract/modules/plugins/user-settings";
-import type { SandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import type { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
+import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
+import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-io/contract/modules/oauth-connections/schemas";
+import { PLUGIN_CONFIG_MAX_BYTES } from "@ryot-io/contract/modules/plugins/plugin-config";
+import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
+import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import type { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
 
 import { KiB, MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import { SANDBOX_JSON_GRAPH_FACTOR } from "./json-bytes";

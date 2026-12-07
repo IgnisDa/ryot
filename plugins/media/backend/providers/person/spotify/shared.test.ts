@@ -4,9 +4,9 @@ import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
 import type { SpotifyHost } from "../../../lib/vendors/spotify";

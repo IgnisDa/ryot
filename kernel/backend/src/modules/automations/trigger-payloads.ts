@@ -1,4 +1,4 @@
-import type { AutomationTriggerId } from "@ryot-app/contract/schema/brands";
+import type { AutomationTriggerId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
@@ -6,7 +6,7 @@ import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 export class AutomationTriggerPayloads extends Context.Service<AutomationTriggerPayloads>()(
-	"@ryot-app/kernel-backend/modules/automations/trigger-payloads/AutomationTriggerPayloads",
+	"@ryot-io/kernel-backend/modules/automations/trigger-payloads/AutomationTriggerPayloads",
 	{
 		make: Effect.gen(function* () {
 			const triggers = yield* AutomationTriggerRepository;

@@ -2,14 +2,11 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { CreateBucketCommand, PutBucketCorsCommand, S3Client } from "@aws-sdk/client-s3";
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import {
-	startPostgresContainer,
-	stopPostgresContainer,
-} from "@ryot-app/testing/postgres-container";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { waitForHttpProcess } from "@ryot-app/testing/process-readiness";
-import { acquireInChildScope } from "@ryot-app/testing/resource-scope";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { startPostgresContainer, stopPostgresContainer } from "@ryot-io/testing/postgres-container";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
+import { acquireInChildScope } from "@ryot-io/testing/resource-scope";
 import { Effect } from "effect";
 import { GenericContainer, Wait } from "testcontainers";
 

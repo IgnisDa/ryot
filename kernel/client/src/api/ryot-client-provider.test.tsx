@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import type { RyotSchedule } from "@ryot-app/plugin-client-sdk/schedule";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import type { RyotSchedule } from "@ryot-io/plugin-client-sdk/schedule";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

@@ -1,17 +1,17 @@
 import { expect } from "bun:test";
 
-import { SandboxProviderId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { stubRuntimeSandboxExecutor } from "@ryot-app/sandbox/host/executor.test-support";
-import { readPinnedJournal } from "@ryot-app/sandbox/host/pinned-journal.test-support";
-import { makeSandboxShortWait } from "@ryot-app/sandbox/host/short-wait";
-import { SidecarRecoverySuspended } from "@ryot-app/sandbox/host/supervisor";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxProviderId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { stubRuntimeSandboxExecutor } from "@ryot-io/sandbox/host/executor.test-support";
+import { readPinnedJournal } from "@ryot-io/sandbox/host/pinned-journal.test-support";
+import { makeSandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
+import { SidecarRecoverySuspended } from "@ryot-io/sandbox/host/supervisor";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -59,7 +59,7 @@ class RecordedRuns extends Context.Service<
 		readonly recovered: Effect.Effect<ReadonlyArray<string>>;
 		readonly runs: Effect.Effect<ReadonlyArray<RuntimeRunInput>>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/replay.integration.test/RecordedRuns") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/replay.integration.test/RecordedRuns") {}
 
 const runtimeSandboxLayer = (
 	respond: (input: RuntimeRunInput) => Effect.Effect<Omit<RuntimeRunResult, "recovery">>,
@@ -101,7 +101,7 @@ class RecordedSettlements extends Context.Service<
 	RecordedSettlements,
 	{ readonly settlements: Effect.Effect<ReadonlyArray<InlineSettlement>> }
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/replay.integration.test/RecordedSettlements",
+	"@ryot-io/kernel-backend/modules/scripts/executions/replay.integration.test/RecordedSettlements",
 ) {}
 
 const settlingDispatcherLayer = Layer.unwrap(
@@ -150,7 +150,7 @@ const hotSwapArtifactsLayer = compiledArtifactsLayer(hotSwapRepositoryLayer);
 class ActiveScript extends Context.Service<
 	ActiveScript,
 	{ readonly activate: (id: typeof historicalScriptId) => Effect.Effect<void> }
->()("@ryot-app/kernel-backend/modules/scripts/executions/replay.integration.test/ActiveScript") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/replay.integration.test/ActiveScript") {}
 
 const hotSwapResolverLayer = Layer.unwrap(
 	Effect.gen(function* () {

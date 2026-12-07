@@ -1,5 +1,5 @@
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { workflowHostRequestSchema } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { workflowHostRequestSchema } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { Schema } from "effect";
 
 // The host keeps HTTP continuation state opaque; the host functions that produce it validate it

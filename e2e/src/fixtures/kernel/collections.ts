@@ -1,5 +1,5 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { requireObjectRecord, requirePresent } from "~/support/assertions";

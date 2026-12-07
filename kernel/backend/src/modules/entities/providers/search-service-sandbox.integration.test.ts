@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { ProviderEntityBadRequest } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { ProviderEntityBadRequest } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
@@ -35,8 +35,8 @@ const user = {
 } satisfies CurrentUserValue;
 
 const providerSource = (call: string) => `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 export default defineProvider({
   slug: "failing.provider",

@@ -3,8 +3,8 @@ import {
 	restoreScrollTop,
 	type ViewChange,
 	type ViewEntry,
-} from "@ryot-app/plugin-ui-sdk";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-ui-sdk";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import {
 	type AnyRouter,
 	type ParsedLocation,

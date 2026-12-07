@@ -1,6 +1,6 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { parseDateTime } from "./dates";

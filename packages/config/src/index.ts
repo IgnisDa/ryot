@@ -1,6 +1,6 @@
-import type { AuthoredSchemaText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { AuthoredSchemaText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	type AppBooleanProperty,
 	type AppChoice,
@@ -12,11 +12,11 @@ import {
 	type AppSchemaFields,
 	type AppStringProperty,
 	isAppPropertyRequired,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 import type { Option } from "effect";
 import { Config, Effect, Redacted, Schema, SchemaIssue } from "effect";
 
-const ConfigValueType: unique symbol = Symbol.for("@ryot-app/config/ConfigValue");
+const ConfigValueType: unique symbol = Symbol.for("@ryot-io/config/ConfigValue");
 
 type Validation = { readonly required?: true | undefined };
 

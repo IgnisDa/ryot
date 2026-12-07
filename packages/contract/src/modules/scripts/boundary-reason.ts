@@ -1,5 +1,5 @@
-import { LocalMessage, Message, stampNamespace } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { LocalMessage, Message, stampNamespace } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Option, Schema } from "effect";
 
 import { PluginId } from "../../schema/brands";

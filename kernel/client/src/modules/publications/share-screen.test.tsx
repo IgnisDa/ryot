@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId, PublicationId, PublicationLinkId } from "@ryot-app/contract/schema/brands";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId, PublicationId, PublicationLinkId } from "@ryot-io/contract/schema/brands";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

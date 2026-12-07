@@ -1,13 +1,13 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { ClientPageCompositionIdentity } from "@ryot-app/contract/modules/pages/schemas";
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
-import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
-import { kernelPublicationPage } from "@ryot-app/ryotql-recipes/publication-browse";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";

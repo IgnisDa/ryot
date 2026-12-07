@@ -1,35 +1,35 @@
-import type { BadRequest, DbError } from "@ryot-app/contract/errors";
-import type { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
+import type { BadRequest, DbError } from "@ryot-io/contract/errors";
+import type { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-text-issues";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type PluginConflictError,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { formatCatalogDiagnostic } from "@ryot-app/i18n/catalog";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { formatCatalogDiagnostic } from "@ryot-io/i18n/catalog";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import {
 	compiledScriptKey,
 	decodePluginCatalogs,
 	PLUGIN_ARCHIVE_LIMITS,
 	type PluginArchiveCompiledScript,
 	type PluginArchiveError,
-} from "@ryot-app/plugin-archive";
-import { declaredScriptMetadata } from "@ryot-app/plugin-backend-compiler/script-metadata";
-import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-archive";
+import { declaredScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
+import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	isPluginClientArtifactContentType,
 	PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { decodeExecutableText, encodeExecutableText } from "@ryot-app/ts-utils/executable-text";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
-import { auditSandboxEsmOutput } from "@ryot-app/vite-compiler/sandbox-audit";
+} from "@ryot-io/plugin-client-contract";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { decodeExecutableText, encodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
+import { auditSandboxEsmOutput } from "@ryot-io/vite-compiler/sandbox-audit";
 import { Effect, Match, Result, Schema } from "effect";
 
 import type { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";

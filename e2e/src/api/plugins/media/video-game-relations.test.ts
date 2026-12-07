@@ -1,5 +1,5 @@
-import { videoGameRecipes } from "@ryot-app/media-plugin/shared/video-game-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+import { videoGameRecipes } from "@ryot-io/media-plugin/shared/video-game-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

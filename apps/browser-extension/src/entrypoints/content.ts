@@ -1,5 +1,5 @@
-import type { MetadataLookupResult } from "@ryot-app/media-plugin/contracts/operations";
-import { debounce, throttle } from "@ryot-app/ts-utils/lodash";
+import type { MetadataLookupResult } from "@ryot-io/media-plugin/contracts/operations";
+import { debounce, throttle } from "@ryot-io/ts-utils/lodash";
 import { Effect, Fiber } from "effect";
 
 import { storage } from "#imports";

@@ -1,6 +1,6 @@
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { hostResultSchema } from "../wire";
 import { nonEmptyString } from "./primitives";

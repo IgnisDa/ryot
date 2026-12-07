@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import {
 	Context,
@@ -27,7 +27,7 @@ import { filterLogger, ObservabilityLive } from "./observability";
 class RecordedLogLevels extends Context.Service<
 	RecordedLogLevels,
 	{ readonly levels: Effect.Effect<ReadonlyArray<LogLevel.LogLevel>> }
->()("@ryot-app/kernel-backend/platform/observability/observability.test/RecordedLogLevels") {}
+>()("@ryot-io/kernel-backend/platform/observability/observability.test/RecordedLogLevels") {}
 
 const filteredRecordingLoggerLayer = (minimumLevel: LogLevel.LogLevel) =>
 	Layer.unwrap(

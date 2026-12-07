@@ -2,8 +2,8 @@ import {
 	Entitlement,
 	entitlementRequiredReason,
 	Entitlements,
-} from "@ryot-app/contract/schema/entitlement";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/schema/entitlement";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { hostResultSchema } from "../wire";
 

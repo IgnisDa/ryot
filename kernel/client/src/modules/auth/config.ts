@@ -1,4 +1,4 @@
-import type { SystemConfigResponse } from "@ryot-app/contract/modules/system/contract";
+import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
 
 // WebAuthn relying party IDs must be domain names, so IP-address servers cannot offer passkeys.
 const isIpAddressHost = (hostname: string) =>

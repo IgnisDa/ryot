@@ -3,9 +3,9 @@ import type {
 	IngestionRun,
 	IngestionScope,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import { isTerminalImportRunStatus } from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -32,7 +32,7 @@ const retirementPolicy = (
 		: { kind: "removal" });
 
 export class IngestionExecution extends Context.Service<IngestionExecution>()(
-	"@ryot-app/kernel-backend/modules/imports/execution-service/IngestionExecution",
+	"@ryot-io/kernel-backend/modules/imports/execution-service/IngestionExecution",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ImportsRepository;

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { ProviderEntityBadRequest } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
+import { ProviderEntityBadRequest } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";

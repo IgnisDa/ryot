@@ -1,4 +1,4 @@
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/authored";
 
 export type QueryPaging = { readonly limit: number; readonly maxLimit: number };
 

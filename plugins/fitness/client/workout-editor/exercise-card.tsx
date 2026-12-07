@@ -1,5 +1,5 @@
-import { createUuid, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { AssetArtWell, useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import { createUuid, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { AssetArtWell, useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -8,8 +8,8 @@ import {
 	IconButton,
 	MenuButton,
 	Notice,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
 

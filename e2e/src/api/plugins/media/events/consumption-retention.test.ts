@@ -1,8 +1,8 @@
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { EntityId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { randomUuid } from "@ryot-app/testing/random";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { EntityId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { randomUuid } from "@ryot-io/testing/random";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import {

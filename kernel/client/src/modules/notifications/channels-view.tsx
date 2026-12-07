@@ -1,6 +1,6 @@
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	DestructiveConfirmation,
@@ -9,9 +9,9 @@ import {
 	LoadMoreButton,
 	StatusMessage,
 	Switch,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { NotificationChannelSummary } from "@ryot-app/ryotql-recipes/notification-channels";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { NotificationChannelSummary } from "@ryot-io/ryotql-recipes/notification-channels";
 import clsx from "clsx";
 import { useRef, useState } from "react";
 

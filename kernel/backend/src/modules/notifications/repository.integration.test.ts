@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import type { NotificationChannelSpecifics } from "@ryot-app/contract/modules/notifications/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

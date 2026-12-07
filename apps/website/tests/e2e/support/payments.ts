@@ -1,6 +1,6 @@
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
-import { hmacDigest } from "@ryot-app/ts-utils/crypto";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
+import { hmacDigest } from "@ryot-io/ts-utils/crypto";
 import { Clock, DateTime, Effect, Schema } from "effect";
 
 import { findPaymentPlan } from "../../../app/features/billing/catalog";

@@ -1,14 +1,14 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { NotificationChannelOutcome } from "@ryot-app/contract/modules/notifications/delivery";
-import type { NotificationChannelKind } from "@ryot-app/contract/modules/notifications/types";
-import { NotificationChannelId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import type { NotificationChannelOutcome } from "@ryot-io/contract/modules/notifications/delivery";
+import type { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
+import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import {
 	defaultUserPreferences,
 	resolveInterfaceLocale,
-} from "@ryot-app/contract/schema/user-preferences";
-import { textDirection } from "@ryot-app/i18n/locale";
-import { messageNamespaces } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/user-preferences";
+import { textDirection } from "@ryot-io/i18n/locale";
+import { messageNamespaces } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { generateId } from "better-auth";
 import { DateTime, Effect, Schedule } from "effect";
 

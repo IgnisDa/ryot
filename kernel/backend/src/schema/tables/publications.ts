@@ -1,5 +1,5 @@
-import type { PublicationDefinition } from "@ryot-app/contract/modules/publications/schemas";
-import { PublicationId, PublicationLinkId } from "@ryot-app/contract/schema/brands";
+import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
+import { PublicationId, PublicationLinkId } from "@ryot-io/contract/schema/brands";
 import { generateId } from "better-auth";
 import { boolean, foreignKey, index, integer, jsonb, snakeCase, text } from "drizzle-orm/pg-core";
 

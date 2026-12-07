@@ -1,14 +1,14 @@
-import { EntityId, EventId, SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import { entitlementRequired } from "@ryot-app/contract/schema/entitlement";
+import { EntityId, EventId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import {
 	type WorkoutEditorBaseline,
 	workoutEditorEntityRecipe,
 	workoutEditorMembershipRecipe,
 	workoutEditorSetsRecipe,
-} from "@ryot-app/fitness-plugin/workout-editor-recipes";
-import { workoutCardsRecipe } from "@ryot-app/fitness-plugin/workout-list-recipes";
-import { anyOf, arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/fitness-plugin/workout-editor-recipes";
+import { workoutCardsRecipe } from "@ryot-io/fitness-plugin/workout-list-recipes";
+import { anyOf, arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect, Struct } from "effect";
 
 import {

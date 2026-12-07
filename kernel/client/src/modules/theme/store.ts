@@ -1,5 +1,5 @@
-import type { PluginThemeSnapshot } from "@ryot-app/plugin-client-contract";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import type { PluginThemeSnapshot } from "@ryot-io/plugin-client-contract";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 
 import {
 	applyThemePreference,

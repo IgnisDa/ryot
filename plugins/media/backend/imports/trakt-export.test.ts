@@ -1,7 +1,7 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { catalogMessage } from "../../shared/messages.generated";

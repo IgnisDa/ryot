@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const MediaMonitoringInputFields = {
 	entityIds: Schema.Array(Schema.String).pipe(

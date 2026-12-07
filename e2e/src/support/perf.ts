@@ -1,5 +1,5 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Cause, Config, Duration, Effect, FileSystem, Predicate, Schedule, Schema } from "effect";
 import { HttpClient } from "effect/http";
 

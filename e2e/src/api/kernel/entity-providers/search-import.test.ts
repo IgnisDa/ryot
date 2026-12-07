@@ -1,5 +1,5 @@
-import { EventSchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { EventSchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

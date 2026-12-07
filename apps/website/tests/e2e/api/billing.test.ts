@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import PurchaseCompleteEmail from "@ryot-app/email-templates/emails/purchase-complete";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { webRequest } from "@ryot-app/testing/web-request";
+import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import { signInThroughWebsite, startWebsite } from "../support/harness";

@@ -1,3 +1,3 @@
-import { runBackendCompilerWorker } from "@ryot-app/plugin-backend-compiler/worker";
+import { runBackendCompilerWorker } from "@ryot-io/plugin-backend-compiler/worker";
 
 runBackendCompilerWorker();

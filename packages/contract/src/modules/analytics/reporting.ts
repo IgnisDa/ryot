@@ -1,4 +1,4 @@
-import type { WeekDay } from "@ryot-app/i18n/locale";
+import type { WeekDay } from "@ryot-io/i18n/locale";
 import { Array, DateTime, Option, Order, Record, Result, Schema } from "effect";
 
 import { type Entitlement, type Entitlements, isEntitled } from "../../schema/entitlement";

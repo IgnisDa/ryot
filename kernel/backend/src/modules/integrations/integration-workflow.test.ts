@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { IngestionIssue, IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId, IntegrationId } from "@ryot-app/contract/schema/brands";
-import { unavailableMessage } from "@ryot-app/i18n/message";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { IngestionIssue, IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
+import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId, IntegrationId } from "@ryot-io/contract/schema/brands";
+import { unavailableMessage } from "@ryot-io/i18n/message";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";

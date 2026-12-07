@@ -1,13 +1,13 @@
 import {
 	PublicationBadRequest,
 	PublicationsDisabled,
-} from "@ryot-app/contract/modules/publications/schemas";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/contract/modules/publications/schemas";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -19,10 +19,10 @@ import {
 	Row,
 	RowGroup,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { PublicationSummary } from "@ryot-app/ryotql-recipes/publications";
+} from "@ryot-io/plugin-ui-sdk";
+import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
 import { Effect, Schema } from "effect";
 import { type SubmitEvent, useRef, useState } from "react";
 

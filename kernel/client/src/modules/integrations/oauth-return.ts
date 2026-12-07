@@ -1,10 +1,10 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	OAUTH_CONNECTION_RETURN_PATH,
 	OAuthConnectionReturnFragment,
-} from "@ryot-app/contract/modules/oauth-connections/schemas";
-import type { OAuthConnectionId } from "@ryot-app/contract/schema/brands";
-import { createRyotHostMutation } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/contract/modules/oauth-connections/schemas";
+import type { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
+import { createRyotHostMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -48,7 +48,7 @@ export const makeOAuthReturnCapture = (closeWindow: () => void) => {
 export class OAuthReturnCapture extends Context.Service<
 	OAuthReturnCapture,
 	ReturnType<typeof makeOAuthReturnCapture>
->()("@ryot-app/kernel-client/modules/integrations/oauth-return/OAuthReturnCapture") {
+>()("@ryot-io/kernel-client/modules/integrations/oauth-return/OAuthReturnCapture") {
 	static readonly layer = Layer.sync(this, () => makeOAuthReturnCapture(() => window.close()));
 }
 

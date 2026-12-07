@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect } from "effect";
 
 export type SandboxPluginScriptResolverValue = {
@@ -21,5 +21,5 @@ export class SandboxPluginScriptResolver extends Context.Service<
 	SandboxPluginScriptResolver,
 	SandboxPluginScriptResolverValue
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/plugin-script-resolver/SandboxPluginScriptResolver",
+	"@ryot-io/kernel-backend/modules/scripts/registry/plugin-script-resolver/SandboxPluginScriptResolver",
 ) {}

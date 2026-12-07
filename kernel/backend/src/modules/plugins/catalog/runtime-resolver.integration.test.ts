@@ -4,9 +4,9 @@ import {
 	CLIENT_API_VERSION,
 	type PluginClientEntry,
 	type PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
 	PluginId,
@@ -14,19 +14,19 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
-import { definitionLookup } from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import { definitionLookup } from "@ryot-io/definitions/snapshot";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientImport,
 	pluginExportSpecifier,
-} from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { makeRecordingTracer } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { makeRecordingTracer } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Result, type Tracer } from "effect";

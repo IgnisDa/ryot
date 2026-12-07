@@ -1,6 +1,6 @@
-import type { ReportingPeriod } from "@ryot-app/contract/modules/analytics/reporting";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { and, castDate, gte, literal, lt } from "@ryot-app/ryotql";
+import type { ReportingPeriod } from "@ryot-io/contract/modules/analytics/reporting";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import { and, castDate, gte, literal, lt } from "@ryot-io/ryotql";
 
 export const withinPeriod = (
 	at: ScalarExpression,

@@ -1,5 +1,5 @@
-import type { AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	builtinSavedViewId,
 	definitionKey,
@@ -7,26 +7,26 @@ import {
 	pluginPackageKey,
 	type SavedViewReference,
 	savedViewReferenceKey,
-} from "@ryot-app/contract/modules/plugins/references";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/plugins/references";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	type BackupRunId,
 	EntityId,
 	EventId,
 	type PublicationId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
+} from "@ryot-io/contract/schema/brands";
+import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import {
 	type ClientArtifact,
 	PageClientArtifact,
 	PluginClientArtifact,
-} from "@ryot-app/plugin-client-contract";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Context, Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import {
@@ -413,7 +413,7 @@ const transientEvidenceSchemas = (context: {
 };
 
 export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>()(
-	"@ryot-app/kernel-backend/modules/backups/export/snapshot/BackupExportSnapshot",
+	"@ryot-io/kernel-backend/modules/backups/export/snapshot/BackupExportSnapshot",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;

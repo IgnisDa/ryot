@@ -1,4 +1,4 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
 import { Context, type Effect } from "effect";
 
 import type { BoundHostFunction, SandboxRunInput } from "./invocation";
@@ -10,4 +10,4 @@ export class SandboxHostFunctions extends Context.Service<
 			input: SandboxRunInput,
 		) => Effect.Effect<Readonly<Record<string, BoundHostFunction>>, SandboxRunError>;
 	}
->()("@ryot-app/sandbox/host/host-functions/SandboxHostFunctions") {}
+>()("@ryot-io/sandbox/host/host-functions/SandboxHostFunctions") {}

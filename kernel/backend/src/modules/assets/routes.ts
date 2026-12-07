@@ -1,7 +1,7 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { BadRequest } from "@ryot-app/contract/errors";
-import { UploadBadRequest, UploadInternalError } from "@ryot-app/contract/modules/assets/schemas";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { BadRequest } from "@ryot-io/contract/errors";
+import { UploadBadRequest, UploadInternalError } from "@ryot-io/contract/modules/assets/schemas";
 import { Effect, FileSystem } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";

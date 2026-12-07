@@ -1,6 +1,6 @@
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
-import { signInThroughWebsite, startWebsite } from "@ryot-app/website/test-harness";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
+import { signInThroughWebsite, startWebsite } from "@ryot-io/website/test-harness";
 import { Effect } from "effect";
 
 import { assert, expect, it } from "~/support/effect-test";

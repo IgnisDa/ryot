@@ -1,4 +1,4 @@
-import type { SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
+import type { SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import type { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";

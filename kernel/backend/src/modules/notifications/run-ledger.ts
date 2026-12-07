@@ -1,11 +1,11 @@
-import type { NotificationDeliveryReason } from "@ryot-app/contract/modules/notifications/delivery";
+import type { NotificationDeliveryReason } from "@ryot-io/contract/modules/notifications/delivery";
 import { Context, Effect, Layer } from "effect";
 
 import { NotificationDeliveryRepository } from "./delivery-repository";
 import { summarizeNotification } from "./ledger";
 
 export class NotificationRunLedger extends Context.Service<NotificationRunLedger>()(
-	"@ryot-app/kernel-backend/modules/notifications/run-ledger/NotificationRunLedger",
+	"@ryot-io/kernel-backend/modules/notifications/run-ledger/NotificationRunLedger",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* NotificationDeliveryRepository;

@@ -1,4 +1,4 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import clsx from "clsx";
 
 import { useMediaMessages } from "../messages";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
 
 import { buildSearchPayload } from "#/modules/provider-add/search-controller";
 

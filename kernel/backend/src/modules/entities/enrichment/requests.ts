@@ -1,5 +1,5 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Cause, Context, Effect, Layer } from "effect";
 
 import { publishEntityUpdated } from "#modules/live-updates/publish";
@@ -24,7 +24,7 @@ export const enrichmentRequestIdentity = (id: string) => ({
 const terminalStates: ReadonlySet<string> = new Set(["failed", "succeeded", "cancelled"]);
 
 export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
-	"@ryot-app/kernel-backend/modules/entities/enrichment/requests/EnrichmentRequests",
+	"@ryot-io/kernel-backend/modules/entities/enrichment/requests/EnrichmentRequests",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* EnrichmentRequestsRepository;

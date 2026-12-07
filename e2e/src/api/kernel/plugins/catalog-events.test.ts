@@ -1,6 +1,6 @@
-import { fixturePlugin } from "@ryot-app/fixture-plugin";
-import { pluginClientCatalogRecipe } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { randomUuid } from "@ryot-app/testing/random";
+import { fixturePlugin } from "@ryot-io/fixture-plugin";
+import { pluginClientCatalogRecipe } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

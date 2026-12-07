@@ -1,5 +1,5 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
 
 import {

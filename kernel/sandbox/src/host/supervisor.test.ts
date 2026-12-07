@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import {
 	Clock,
@@ -138,12 +138,12 @@ type HarnessService = {
 };
 
 class SupervisorTestHarness extends Context.Service<SupervisorTestHarness, HarnessService>()(
-	"@ryot-app/sandbox/host/supervisor.test/SupervisorTestHarness",
+	"@ryot-io/sandbox/host/supervisor.test/SupervisorTestHarness",
 ) {}
 
 const userId = UserId.make("gate-user");
 const moduleSource = "export default async () => null;";
-const dataRuntimeImports = ["@ryot-app/plugin-backend-sdk/fflate"];
+const dataRuntimeImports = ["@ryot-io/plugin-backend-sdk/fflate"];
 
 const makeRecordingHarness = Effect.gen(function* () {
 	const connections: Array<RecordedConnection> = [];
@@ -1466,7 +1466,7 @@ supervisorTest("bounds all tiers, grants, and recovery with global admission", (
 			const data = yield* awaitConnection(harness, "user/data");
 			const grantedRun = yield* Queue.take(data.nextRun);
 			const fullFiber = yield* startRun(supervisor, harness, [], {
-				principal: makePrincipal(["@ryot-app/plugin-backend-sdk/youtubei"], "system-full"),
+				principal: makePrincipal(["@ryot-io/plugin-backend-sdk/youtubei"], "system-full"),
 			}).pipe(Effect.forkScoped({ startImmediately: true }));
 			const full = yield* awaitConnection(harness, "system/full");
 			const fullRun = yield* Queue.take(full.nextRun);
@@ -1811,7 +1811,7 @@ supervisorTest("reclaims an idle lazy process when a slot's bytes do not fit", (
 				expect(data.finalized).toBe(false);
 
 				const fullFiber = yield* startRun(supervisor, harness, [
-					"@ryot-app/plugin-backend-sdk/youtubei",
+					"@ryot-io/plugin-backend-sdk/youtubei",
 				]).pipe(Effect.forkScoped({ startImmediately: true }));
 				const full = yield* awaitConnection(harness, "user/full");
 				expect(data.finalized).toBe(true);

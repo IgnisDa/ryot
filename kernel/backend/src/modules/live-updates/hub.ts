@@ -1,10 +1,10 @@
-import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-io/contract/event-stream";
 import {
 	LIVE_UPDATES_CONNECTED_EVENT,
 	type LiveUpdateFrame,
-} from "@ryot-app/contract/modules/live-updates/messages";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/live-updates/messages";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import {
 	Clock,
 	Context,
@@ -49,7 +49,7 @@ type LiveStream = {
 };
 
 export class LiveUpdates extends Context.Service<LiveUpdates>()(
-	"@ryot-app/kernel-backend/modules/live-updates/hub/LiveUpdates",
+	"@ryot-io/kernel-backend/modules/live-updates/hub/LiveUpdates",
 	{
 		make: Effect.gen(function* () {
 			const broadcast = yield* Broadcast;

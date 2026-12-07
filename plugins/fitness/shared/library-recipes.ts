@@ -1,4 +1,4 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
+import { Result } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -13,8 +13,8 @@ import {
 	selectedField,
 	selectedRow,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 const entityFitnessLibrary = table("entity", "fitnessLibrary");
 

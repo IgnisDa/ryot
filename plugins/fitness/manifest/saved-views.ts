@@ -1,11 +1,11 @@
-import { Array as Arr } from "@ryot-app/plugin-kit/effect";
+import { Array as Arr } from "@ryot-io/plugin-kit/effect";
 import type {
 	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
 	ManifestText,
-} from "@ryot-app/plugin-kit/manifest";
-import { entityBrowserDataSources } from "@ryot-app/plugin-kit/manifest";
-import type { OrderBy } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/manifest";
+import { entityBrowserDataSources } from "@ryot-io/plugin-kit/manifest";
+import type { OrderBy } from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
@@ -15,8 +15,8 @@ import {
 	field,
 	rows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import { fitnessLibraryLinkExists, fitnessLibraryMembership } from "../shared/library-recipes";
 import { catalogMessage } from "../shared/messages.generated";

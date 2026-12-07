@@ -1,17 +1,17 @@
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { PluginInspection } from "@ryot-app/contract/modules/plugins/schemas";
-import { registerCatalog } from "@ryot-app/i18n/catalog";
-import { type Message, stampNamespace } from "@ryot-app/i18n/message";
-import { I18nProvider, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginInspection } from "@ryot-io/contract/modules/plugins/schemas";
+import { registerCatalog } from "@ryot-io/i18n/catalog";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
+import { I18nProvider, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	pickBrowserUploadFile,
 	SchemaFileField,
 	schemaFormIcons,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect, Match } from "effect";
 import { type ReactNode, useMemo, useState } from "react";
 

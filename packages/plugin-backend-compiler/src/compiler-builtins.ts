@@ -1,10 +1,10 @@
-import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
+import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
-} from "@ryot-app/plugin-kit/messages-module";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-kit/messages-module";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Effect, Result } from "effect";
 
 import { bundleSandboxPackage } from "./compiler-bundle";

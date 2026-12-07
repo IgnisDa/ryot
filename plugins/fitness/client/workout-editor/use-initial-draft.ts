@@ -1,12 +1,12 @@
-import type { RyotClient, RyotSchedule } from "@ryot-app/plugin-client-sdk";
+import type { RyotClient, RyotSchedule } from "@ryot-io/plugin-client-sdk";
 import {
 	type Text,
 	useLocalMessage,
 	useRyot,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

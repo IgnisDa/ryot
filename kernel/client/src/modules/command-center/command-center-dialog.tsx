@@ -1,8 +1,8 @@
-import type { AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { HttpUrl } from "@ryot-app/contract/schema/utils";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { ManagedAssetProvider, useAssetUrl } from "@ryot-app/plugin-client-sdk/react";
+import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { HttpUrl } from "@ryot-io/contract/schema/utils";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { ManagedAssetProvider, useAssetUrl } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActionSearch,
 	ActionSearchInput,
@@ -10,9 +10,9 @@ import {
 	ChipRadioGroup,
 	Modal,
 	ModalClose,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { EntityArtWell } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Schema } from "effect";
 import { useMemo, useRef } from "react";

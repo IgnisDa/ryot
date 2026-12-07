@@ -1,14 +1,14 @@
-import { uniqueIgnoringCase } from "@ryot-app/contract/schema/suggestions";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import { uniqueIgnoringCase } from "@ryot-io/contract/schema/suggestions";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import {
 	canonicalGamePlatform,
 	knownGamePlatform,
-} from "@ryot-app/media-plugin/shared/game-platforms";
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity";
+} from "@ryot-io/media-plugin/shared/game-platforms";
+import { PLUGIN_PACKAGE_ID } from "@ryot-io/media-plugin/shared/plugin-identity";
 import {
 	consumedOnSettingKeys,
 	platformSettingKeys,
-} from "@ryot-app/media-plugin/shared/remembered-lists";
+} from "@ryot-io/media-plugin/shared/remembered-lists";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 

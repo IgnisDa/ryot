@@ -1,10 +1,10 @@
-import type { AssistantConversationId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { ActivityTrayEntry } from "@ryot-app/plugin-ui-sdk";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
 
 import { ASSISTANT_NAME } from "./presentation";
 import { activityQuery } from "./service";

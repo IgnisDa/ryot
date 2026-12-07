@@ -1,4 +1,4 @@
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 import type { AppPropertyDefinition, AppSchema } from "./property-schema";
 

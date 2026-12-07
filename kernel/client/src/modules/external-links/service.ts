@@ -1,5 +1,5 @@
-import { type ExternalLinkOutcome, ExternalLinkRequest } from "@ryot-app/plugin-client-contract";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
+import { type ExternalLinkOutcome, ExternalLinkRequest } from "@ryot-io/plugin-client-contract";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 type ExternalLinkWindow = {
@@ -17,10 +17,10 @@ export class ExternalLinkPlatform extends Context.Service<
 		readonly openBlank: () => null | ExternalLinkWindow;
 		readonly openNative: (url: string) => Effect.Effect<void, RyotClientError>;
 	}
->()("@ryot-app/kernel-client/modules/external-links/service/ExternalLinkPlatform") {}
+>()("@ryot-io/kernel-client/modules/external-links/service/ExternalLinkPlatform") {}
 
 export class ExternalLinks extends Context.Service<ExternalLinks>()(
-	"@ryot-app/kernel-client/modules/external-links/service/ExternalLinks",
+	"@ryot-io/kernel-client/modules/external-links/service/ExternalLinks",
 	{
 		make: Effect.gen(function* () {
 			const platform = yield* ExternalLinkPlatform;

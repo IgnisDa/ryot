@@ -1,4 +1,4 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
+import type { ContractRequest } from "@ryot-io/contract/client";
 import { Context, Effect, Layer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
@@ -14,7 +14,7 @@ export type UploadByteTransfer = {
 };
 
 export class UploadsApi extends Context.Service<UploadsApi>()(
-	"@ryot-app/kernel-client/api/uploads/UploadsApi",
+	"@ryot-io/kernel-client/api/uploads/UploadsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

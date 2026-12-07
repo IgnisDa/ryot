@@ -1,7 +1,7 @@
-import { assert } from "@ryot-app/testing/assert";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { assert } from "@ryot-io/testing/assert";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Context, Effect, Layer, Queue, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -98,7 +98,7 @@ export class NativeRecoveryEvidence extends Context.Service<
 			readonly frame: Event | SidecarInboundFrame;
 		}>;
 	}
->()("@ryot-app/sandbox/host/recovery-native.test-support/NativeRecoveryEvidence") {}
+>()("@ryot-io/sandbox/host/recovery-native.test-support/NativeRecoveryEvidence") {}
 
 const recordingClient = recordingSidecarClient(
 	Effect.map(NativeRecoveryEvidence, (evidence) => ({

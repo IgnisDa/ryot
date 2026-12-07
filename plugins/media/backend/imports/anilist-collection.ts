@@ -3,10 +3,10 @@ import {
 	importByteReader,
 	importSourceBytes,
 	jsonArrayFrames,
-} from "@ryot-app/plugin-backend-sdk/import-source";
-import { ImportPipelineError, importRecordReader } from "@ryot-app/plugin-backend-sdk/imports";
-import { reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/import-source";
+import { ImportPipelineError, importRecordReader } from "@ryot-io/plugin-backend-sdk/imports";
+import { reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { adaptAnilistExport } from "./anilist";

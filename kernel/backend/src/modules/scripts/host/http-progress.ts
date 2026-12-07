@@ -1,7 +1,7 @@
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { httpCallResponseSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { workflowHostRequestSchema } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { httpCallResponseSchema } from "@ryot-io/plugin-backend-sdk/core";
+import { workflowHostRequestSchema } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { Schema } from "effect";
 
 import { HttpRateLimitPolicyDeclaration } from "#modules/plugins/catalog/http-rate-limits";

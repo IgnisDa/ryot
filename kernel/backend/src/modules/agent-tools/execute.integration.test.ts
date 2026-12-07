@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { badRequest } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { type Capability, CapabilityId } from "@ryot-app/contract/schema/capability";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { badRequest } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { type Capability, CapabilityId } from "@ryot-io/contract/schema/capability";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Exit, Layer } from "effect";
 

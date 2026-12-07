@@ -1,9 +1,9 @@
-import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
-import { formatDuration } from "@ryot-app/plugin-ui-sdk";
-import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
+import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import type {

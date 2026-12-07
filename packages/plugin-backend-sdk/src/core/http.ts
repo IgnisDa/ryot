@@ -1,5 +1,5 @@
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 export const httpCallOptionsSchema = strictStruct({
 	body: Schema.optional(Schema.String),

@@ -1,7 +1,7 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { SchemaAssetUpload } from "@ryot-app/plugin-ui-sdk/schema-form";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { SchemaAssetUpload } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
 import { useState } from "react";
 

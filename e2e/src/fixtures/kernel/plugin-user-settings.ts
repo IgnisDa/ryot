@@ -1,5 +1,5 @@
-import type { ContractPathParams, ContractPayload } from "@ryot-app/contract/client";
-import { pluginUserSettingsRecipe } from "@ryot-app/ryotql-recipes/plugin-user-settings";
+import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import { pluginUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";
@@ -38,9 +38,9 @@ export const preferencePluginUserSettingsSchema = {
 const encoder = new TextEncoder();
 
 const userSettingsOperationSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},

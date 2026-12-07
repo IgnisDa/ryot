@@ -1,7 +1,7 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { SignalSchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import { NotificationSubscriptionId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
 import {
 	column,
 	defineRecipe,
@@ -9,13 +9,13 @@ import {
 	selectedAggregate,
 	selectedMeasure,
 	table,
-} from "@ryot-app/ryotql";
-import { activeSignalSchemasRecipe } from "@ryot-app/ryotql-recipes/definitions";
+} from "@ryot-io/ryotql";
+import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import {
 	notificationSubscriptionRecipe,
 	notificationSubscriptionsRecipe,
-} from "@ryot-app/ryotql-recipes/notification-subscriptions";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql-recipes/notification-subscriptions";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Effect, Result, Schema } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";
@@ -25,7 +25,7 @@ import { getApiClient } from "./contract-client";
 import { pollUntil } from "./polling";
 import { collectRyotQLRecipeItems, executeAdminRyotQLRecipe, executeRyotQLRecipe } from "./ryotql";
 
-export type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
+export type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 
 export type AutomationTriggerFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationTriggers">,

@@ -1,25 +1,25 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type ClearEntityUserDataResponse,
 	EntityUserDataBadRequest,
 	EntityUserDataNotFound,
 	type MergeEntityUserDataBody,
 	type MergeEntityUserDataResponse,
-} from "@ryot-app/contract/modules/entity-user-data/schemas";
-import type { PluginEntityUserStatePolicy } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/entity-user-data/schemas";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	definitionOwner,
 	definitionOwnerPluginId,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import type {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer } from "effect";
 
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
@@ -158,7 +158,7 @@ const assertState = (before: unknown, after: unknown) =>
 	jsonValueEquals(before, after) ? Effect.void : Effect.fail(stateConflict());
 
 export class EntityUserDataService extends Context.Service<EntityUserDataService>()(
-	"@ryot-app/kernel-backend/modules/entities/user-data/service/EntityUserDataService",
+	"@ryot-io/kernel-backend/modules/entities/user-data/service/EntityUserDataService",
 	{
 		make: Effect.gen(function* () {
 			const admission = yield* AccountAdmission.make;

@@ -1,5 +1,5 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 
 import { fetchVendorJson } from "./http";
 

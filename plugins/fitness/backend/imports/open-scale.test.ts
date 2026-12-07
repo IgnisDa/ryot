@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { adaptOpenScaleRow } from "./open-scale";

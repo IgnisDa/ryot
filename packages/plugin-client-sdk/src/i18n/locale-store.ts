@@ -1,6 +1,6 @@
-import { catalogLocale, type CatalogRegistry, catalogRegistry } from "@ryot-app/i18n/catalog";
-import type { PluginBridgeLocale } from "@ryot-app/plugin-client-contract";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import { catalogLocale, type CatalogRegistry, catalogRegistry } from "@ryot-io/i18n/catalog";
+import type { PluginBridgeLocale } from "@ryot-io/plugin-client-contract";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 
 export type PluginLocaleStore = {
 	readonly getSnapshot: () => PluginLocaleSnapshot;

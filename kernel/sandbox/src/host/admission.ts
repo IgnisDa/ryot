@@ -1,5 +1,5 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { Clock, Context, Deferred, Effect, Layer, Schema } from "effect";
 import type { Scope } from "effect";
 
@@ -40,13 +40,13 @@ export class SandboxAdmissionLease extends Context.Service<
 			input: typeof laneSchema.Type,
 		) => Effect.Effect<void, SandboxRunError, Scope.Scope>;
 	}
->()("@ryot-app/sandbox/host/admission/SandboxAdmissionLease") {}
+>()("@ryot-io/sandbox/host/admission/SandboxAdmissionLease") {}
 
 const limitError = (message: string) =>
 	new SandboxRunError({ message, kind: "resource-unavailable" });
 
 export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmission>()(
-	"@ryot-app/sandbox/host/admission/SandboxSidecarAdmission",
+	"@ryot-io/sandbox/host/admission/SandboxSidecarAdmission",
 	{
 		make: Effect.gen(function* () {
 			const { plan } = yield* SandboxHostConfig;

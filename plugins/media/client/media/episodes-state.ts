@@ -1,7 +1,7 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { localDateOf, type TimeZone } from "@ryot-app/plugin-kit/schema";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import type { EntitySyncFields } from "../../shared/entity-selections";
 import type { EpisodeLifecycleState } from "../../shared/lifecycle-expressions";

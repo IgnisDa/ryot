@@ -7,11 +7,11 @@ import {
 	OAuthConsentDetails,
 	OAuthConsentDetailsRequest,
 	REPORTING_TIME_ZONE_HEADER,
-} from "@ryot-app/contract/oauth";
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/oauth";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { WebAuthnAbortService } from "@simplewebauthn/browser";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
@@ -264,7 +264,7 @@ const request = <A>(operation: () => Promise<AuthResponse<A>>, fallback: Message
 	);
 
 export class HostedAuthService extends Context.Service<HostedAuthService>()(
-	"@ryot-app/kernel-client/modules/auth/hosted-service/HostedAuthService",
+	"@ryot-io/kernel-client/modules/auth/hosted-service/HostedAuthService",
 	{
 		make: Effect.sync(() => {
 			let hosted: undefined | ReturnType<typeof makeHostedClient>;

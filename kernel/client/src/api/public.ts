@@ -1,5 +1,5 @@
-import { type ContractProgram, makeContractClient } from "@ryot-app/contract/client";
-import type { SystemConfigResponse } from "@ryot-app/contract/modules/system/contract";
+import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -42,7 +42,7 @@ export class PublicApi extends Context.Service<
 			origin: ServerOrigin,
 		) => Effect.Effect<SystemConfigResponse, PublicApiError>;
 	}
->()("@ryot-app/kernel-client/api/public/PublicApi", {
+>()("@ryot-io/kernel-client/api/public/PublicApi", {
 	make: Effect.map(HttpClient.HttpClient, makePublicApi),
 }) {
 	static readonly layer = Layer.effect(this, this.make);

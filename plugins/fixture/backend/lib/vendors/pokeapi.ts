@@ -1,8 +1,8 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import type { ProviderSearchInput } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 const INDEX_LIMIT = 10_000;
 export const API_BASE_URL = "https://pokeapi.co/api/v2";

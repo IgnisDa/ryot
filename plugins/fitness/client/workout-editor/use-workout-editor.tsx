@@ -3,19 +3,19 @@ import {
 	type RyotClient,
 	RyotClientError,
 	type RyotSchedule,
-} from "@ryot-app/plugin-client-sdk";
+} from "@ryot-io/plugin-client-sdk";
 import {
 	type PluginNavigationTarget,
 	usePluginScreenSurface,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	useFormatters,
 	usePageRefresh,
 	useRyot,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Semaphore } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Semaphore } from "@ryot-io/plugin-kit/effect";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

@@ -1,5 +1,5 @@
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { assert } from "@ryot-app/testing/assert";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { assert } from "@ryot-io/testing/assert";
 
 /** Hundreds of stored saved views, which take the validation worker about a second to validate. */
 export const heavyDefinitionBaseline = () => {

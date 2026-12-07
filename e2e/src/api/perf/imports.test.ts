@@ -1,4 +1,4 @@
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

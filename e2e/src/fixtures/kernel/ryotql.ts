@@ -1,14 +1,14 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { RowItem, RowsResult, RyotQLResult } from "@ryot-app/contract/modules/ryotql/language";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { RowItem, RowsResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	ExecutionRequest,
 	PluginExecutionRequest,
 	stampExecutionSource,
-} from "@ryot-app/contract/modules/ryotql/request";
-import type { PluginId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/ryotql/request";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Recipe } from "@ryot-io/ryotql";
 import { Effect, Schema } from "effect";
 
 import { requireString } from "~/support/assertions";

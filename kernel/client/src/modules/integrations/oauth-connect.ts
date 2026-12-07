@@ -4,21 +4,21 @@ import {
 	OAuthConnectionNotFoundError,
 	OAuthConnectionRequestError,
 	type OAuthConnectionStatus,
-} from "@ryot-app/contract/modules/oauth-connections/schemas";
-import type { DeclarationReference } from "@ryot-app/contract/modules/plugins/references";
-import type { IntegrationId, OAuthConnectionId } from "@ryot-app/contract/schema/brands";
-import { EntitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/contract/modules/oauth-connections/schemas";
+import type { DeclarationReference } from "@ryot-io/contract/modules/plugins/references";
+import type { IntegrationId, OAuthConnectionId } from "@ryot-io/contract/schema/brands";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import type {
 	SchemaOAuthConnect,
 	SchemaOAuthConnectOutcome,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
-import { oauthConnectionStatusRecipe } from "@ryot-app/ryotql-recipes/oauth-connections";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
+import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
 import { useRouteContext } from "@tanstack/react-router";
 import {
 	Context,
@@ -105,7 +105,7 @@ export class OAuthConnectPlatform extends Context.Service<
 			readonly onFinished: (handler: () => void) => Effect.Effect<() => void, OAuthConnectFailed>;
 		};
 	}
->()("@ryot-app/kernel-client/modules/integrations/oauth-connect/OAuthConnectPlatform") {
+>()("@ryot-io/kernel-client/modules/integrations/oauth-connect/OAuthConnectPlatform") {
 	static readonly layer = Layer.succeed(this, {
 		openPopup: () => window.open("about:blank", "_blank", "popup,width=520,height=720"),
 		onWake: (handler) => {
@@ -217,7 +217,7 @@ const awaitAbort = (signal: AbortSignal) =>
 	});
 
 export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
-	"@ryot-app/kernel-client/modules/integrations/oauth-connect/OAuthConnectService",
+	"@ryot-io/kernel-client/modules/integrations/oauth-connect/OAuthConnectService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* OAuthConnectionsApi;

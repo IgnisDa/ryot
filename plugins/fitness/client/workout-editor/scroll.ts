@@ -1,4 +1,4 @@
-import { editableSelector, revealOffset, usePrefersReducedMotion } from "@ryot-app/plugin-ui-sdk";
+import { editableSelector, revealOffset, usePrefersReducedMotion } from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 
 export function useEditorScroll(input: {

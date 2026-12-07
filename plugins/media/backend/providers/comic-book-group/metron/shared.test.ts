@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { comicBookFormatMessage, comicBookFormats } from "../../../../shared/comic-book-format";
 import { mediaFailureMessage } from "../../../lib/error-message";

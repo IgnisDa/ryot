@@ -1,5 +1,5 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "effect";
 
 export const selectProviderInputProperties = Effect.fnUntraced(function* (

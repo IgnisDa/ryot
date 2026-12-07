@@ -1,4 +1,4 @@
-import { CompiledCatalog, NamespaceCatalog } from "@ryot-app/i18n/catalog";
+import { CompiledCatalog, NamespaceCatalog } from "@ryot-io/i18n/catalog";
 import { Schema } from "effect";
 
 import { contractErrorFields } from "../../errors";

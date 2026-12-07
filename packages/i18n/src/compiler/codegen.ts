@@ -1,5 +1,5 @@
-import { encodeJsonString, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { encodeJsonString, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 import type { CompiledCatalog } from "../catalog";
 import type { ArgumentKind, MessageArgumentKinds } from "./arguments";
@@ -104,8 +104,8 @@ export const generateCatalogModules = (input: {
 	const index = [
 		...(argumentImports.length === 0
 			? []
-			: [`import type { ${argumentImports.join(", ")} } from "@ryot-app/i18n/builder";`]),
-		`import type { CompiledCatalog } from "@ryot-app/i18n/catalog";`,
+			: [`import type { ${argumentImports.join(", ")} } from "@ryot-io/i18n/builder";`]),
+		`import type { CompiledCatalog } from "@ryot-io/i18n/catalog";`,
 		`import { Effect } from "effect";`,
 		"",
 		generateCatalogType({
@@ -128,7 +128,7 @@ export const generateCatalogModules = (input: {
 	return {
 		index,
 		localeDeclaration:
-			'import type { CompiledCatalog } from "@ryot-app/i18n/catalog";\n\nexport declare const catalog: CompiledCatalog;\n',
+			'import type { CompiledCatalog } from "@ryot-io/i18n/catalog";\n\nexport declare const catalog: CompiledCatalog;\n',
 		locales: [...input.catalogs].map(([locale, catalog]) => ({
 			locale,
 			content: `export const catalog = ${stableStringify(catalog)};\n`,

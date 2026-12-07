@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/website",
+	"name": "@ryot-io/website",
 	"private": true,
 	"type": "module",
 	"sideEffects": false,
@@ -24,9 +24,9 @@
 		"@react-router/fs-routes": "8.5.1",
 		"@react-router/node": "8.5.1",
 		"@react-router/express": "8.5.1",
-		"@ryot-app/email-templates": "workspace:*",
-		"@ryot-app/instance-contract": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/email-templates": "workspace:*",
+		"@ryot-io/instance-contract": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"@tanstack/react-query": "5.105.3",
 		"@tanstack/react-query-devtools": "5.105.3",
 		"@unkey/api": "2.5.6",
@@ -52,7 +52,7 @@
 	"devDependencies": {
 		"@mdx-js/rollup": "3.1.1",
 		"@react-router/dev": "8.5.1",
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@types/compression": "1.8.1",
 		"@types/express": "5.0.6",
 		"@types/mailparser": "3.9.0",

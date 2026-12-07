@@ -1,7 +1,7 @@
-import { normalizeAnilistDescription } from "@ryot-app/media-plugin/backend/lib/anilist-description";
-import { normalizePlainDescription } from "@ryot-app/media-plugin/backend/lib/plain-description";
-import { normalizeRichDescription } from "@ryot-app/media-plugin/backend/lib/rich-description";
-import { normalizeVndbDescription } from "@ryot-app/media-plugin/backend/lib/vndb-description";
+import { normalizeAnilistDescription } from "@ryot-io/media-plugin/backend/lib/anilist-description";
+import { normalizePlainDescription } from "@ryot-io/media-plugin/backend/lib/plain-description";
+import { normalizeRichDescription } from "@ryot-io/media-plugin/backend/lib/rich-description";
+import { normalizeVndbDescription } from "@ryot-io/media-plugin/backend/lib/vndb-description";
 import { Clock, Effect, Exit, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

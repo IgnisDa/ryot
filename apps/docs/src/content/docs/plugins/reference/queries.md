@@ -49,12 +49,12 @@ export const declaredQueries = {
 
 ## Recipe helpers
 
-Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. It exports query
+Shared recipes import their builders from `@ryot-io/plugin-kit/ryotql`. It exports query
 builders and helpers, not application recipes.
 
 | Helper                                                                              | Purpose                                                                                                                                                                                                                                                                                |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Query builders, `defineRecipe`                                                      | Everything `@ryot-app/ryotql` exports                                                                                                                                                                                                                                                  |
+| Query builders, `defineRecipe`                                                      | Everything `@ryot-io/ryotql` exports                                                                                                                                                                                                                                                   |
 | `IsoDateString`                                                                     | Date codec                                                                                                                                                                                                                                                                             |
 | Event expressions                                                                   | `eventIsAfter`, `latestEventField`, `eventOrderAscending`, `eventOrderDescending`                                                                                                                                                                                                      |
 | `withinPeriod`                                                                      | A half-open reporting-period predicate that is empty for all time                                                                                                                                                                                                                      |
@@ -82,7 +82,7 @@ builders and helpers, not application recipes.
   fold has not settled, keyed with its `pluginId`, and one row with a null `entityId` while a rebuild of
   that plugin's folds has not reached every entity. That row is `failed` once the rebuild has given up,
   and stays until the next rebuild of the plugin.
-- Shared reporting recipes import the neutral helpers from `@ryot-app/plugin-kit/schema` and take the
+- Shared reporting recipes import the neutral helpers from `@ryot-io/plugin-kit/schema` and take the
   `ResolvedReportingSelection` that the client query resolved with the supplied clock during
   execution.
 - Colocate result schemas, decoders and types with their recipes. Consumers never parse generic row
@@ -90,13 +90,13 @@ builders and helpers, not application recipes.
 
 ## Operation recipes
 
-`@ryot-app/plugin-kit/operations` provides an Effect-based typed operation invoker.
+`@ryot-io/plugin-kit/operations` provides an Effect-based typed operation invoker.
 
 - `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
 - `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.
 
 ```ts title="backend/contracts/operation-recipes.ts"
-import { defineOperationRecipe } from "@ryot-app/plugin-kit/operations";
+import { defineOperationRecipe } from "@ryot-io/plugin-kit/operations";
 
 export const deleteNoteRecipe = defineOperationRecipe({
   packageId: PLUGIN_PACKAGE_ID,

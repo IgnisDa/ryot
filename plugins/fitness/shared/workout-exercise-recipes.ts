@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
@@ -25,13 +25,13 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	EntityId,
 	JsonValue,
 	type PluginIdentityReference,
 	staticChoices,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import {
 	exerciseForces,

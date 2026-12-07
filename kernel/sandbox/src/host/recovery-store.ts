@@ -1,4 +1,4 @@
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { boundedStateAccess, SandboxStateStore, type SandboxStateUpdate } from "./state-store";
@@ -88,7 +88,7 @@ const inspect = (
 };
 
 export class SandboxRecoveryStore extends Context.Service<SandboxRecoveryStore>()(
-	"@ryot-app/sandbox/host/recovery-store/SandboxRecoveryStore",
+	"@ryot-io/sandbox/host/recovery-store/SandboxRecoveryStore",
 	{
 		make: Effect.gen(function* () {
 			const store = yield* SandboxStateStore;

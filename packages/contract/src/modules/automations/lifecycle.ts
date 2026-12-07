@@ -1,4 +1,4 @@
-import { LocalMessage } from "@ryot-app/i18n/message";
+import { LocalMessage } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import {

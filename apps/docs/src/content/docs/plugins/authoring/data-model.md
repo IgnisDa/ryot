@@ -57,7 +57,7 @@ Each field has a `type` and a `label`, plus an optional `hint` that forms show u
 | `enum`, `enum-array` | One or several of a fixed list of `choices`                               |
 | `array`              | A list of any other type, set by `items`                                  |
 | `object`             | A group of nested `properties`                                            |
-| Images and video     | Spread `managedAssetItemSchema` from `@ryot-app/plugin-kit/manifest`      |
+| Images and video     | Spread `managedAssetItemSchema` from `@ryot-io/plugin-kit/manifest`       |
 
 Add `validation` for rules such as `{ required: true }` or `{ minimum: 0 }`. The
 `all-field-controls` schema in the [fixture plugin](https://github.com/IgnisDa/ryot/blob/main/plugins/fixture/manifest/all-field-controls.ts) shows every field
@@ -128,7 +128,7 @@ Add `browse.fields` to an entity schema to give every list of those entities ext
 sorts. Each field reads a value with a RyotQL expression:
 
 ```ts
-import { castNumber, column, jsonPath, table } from "@ryot-app/plugin-kit/ryotql";
+import { castNumber, column, jsonPath, table } from "@ryot-io/plugin-kit/ryotql";
 
 browse: {
 	fields: [

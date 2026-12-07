@@ -4,7 +4,7 @@ import {
 	fixtureManifest,
 	fixturePluginIdentity,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
+} from "@ryot-io/contract/testing";
 
 import { validateSystemPluginDeployment } from "./system-set";
 

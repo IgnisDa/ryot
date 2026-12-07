@@ -2,16 +2,16 @@ import {
 	executeRyotqlRecipe,
 	readAllPages,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
+} from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineFold,
 	type FoldEventChange,
 	type FoldRun,
 	type FoldValueResult,
 	readFoldSubjects,
-} from "@ryot-app/plugin-backend-sdk/folds";
-import { Array, Effect } from "@ryot-app/plugin-kit/effect";
-import { foldSubjectRows, type Recipe } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-backend-sdk/folds";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
+import { foldSubjectRows, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { consumptionEventSlugs } from "../shared/consumption-projection";
 import { consumptionRollup } from "../shared/consumption-rollup";

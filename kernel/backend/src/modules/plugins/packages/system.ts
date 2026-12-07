@@ -1,4 +1,4 @@
-import { type PluginArchivePackage, readPluginArchive } from "@ryot-app/plugin-archive";
+import { type PluginArchivePackage, readPluginArchive } from "@ryot-io/plugin-archive";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
 import { AppConfig } from "#platform/config/service";
@@ -43,7 +43,7 @@ export const discoverSystemPlugins = Effect.fn("discoverSystemPlugins")(function
 });
 
 export class SystemPlugins extends Context.Service<SystemPlugins>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/system/SystemPlugins",
+	"@ryot-io/kernel-backend/modules/plugins/packages/system/SystemPlugins",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

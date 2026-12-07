@@ -1,8 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { useFormatters, useLocale, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useFormatters, useLocale, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 import { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";

@@ -1,5 +1,5 @@
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Base64 } from "effect/encoding";
 
 import { SANDBOX_LIMITS } from "./limits";

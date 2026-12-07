@@ -2,7 +2,7 @@ import {
 	type ClientArtifact,
 	type ClientRuntimeArtifact,
 	ClientRuntimeArtifactFromBase64,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { AppConfig } from "#platform/config/service";
@@ -111,7 +111,7 @@ export const parseClientImageManifest = (manifest: typeof ClientImageManifestJso
 	});
 
 export class ImageClientArtifacts extends Context.Service<ImageClientArtifacts>()(
-	"@ryot-app/kernel-backend/modules/pages/bundles/image-artifacts/ImageClientArtifacts",
+	"@ryot-io/kernel-backend/modules/pages/bundles/image-artifacts/ImageClientArtifacts",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

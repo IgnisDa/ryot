@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { AutomationSignalPayload } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { AutomationSignalPayload } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";

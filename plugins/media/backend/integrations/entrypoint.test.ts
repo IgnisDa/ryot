@@ -6,20 +6,20 @@ import {
 	genericImportCaptureReference,
 	genericImportChunkSchema,
 	genericImportSealReference,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	defineSandboxTestHost,
 	makeWorkflowReplayHost,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
+} from "@ryot-io/plugin-backend-sdk/testing";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 

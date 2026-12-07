@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { PLUGIN_STORAGE_VALUE_MAX_BYTES } from "@ryot-app/plugin-client-contract";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PLUGIN_STORAGE_VALUE_MAX_BYTES } from "@ryot-io/plugin-client-contract";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

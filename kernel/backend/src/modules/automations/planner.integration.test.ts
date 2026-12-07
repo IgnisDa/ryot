@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
+import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	AutomationEntityChangePayload,
 	AutomationEventChangePayload,
@@ -8,9 +8,9 @@ import {
 	AutomationRequestPayload,
 	AutomationTrigger,
 	DEFAULT_AUTOMATION_RETRY_POLICY,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-import { type PluginHookTarget, PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { type PluginHookTarget, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	AutomationHookSlug,
 	type AutomationRunId,
@@ -18,16 +18,16 @@ import {
 	PluginId,
 	type PluginPackageId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Ref, Schema, type Tracer } from "effect";
@@ -109,7 +109,7 @@ const plannerLayer = (maxRuns = 100, batchMaxItems = 200) =>
 class LargerBudgetPlanner extends Context.Service<
 	LargerBudgetPlanner,
 	LifecyclePlanner["Service"]
->()("@ryot-app/kernel-backend/modules/automations/planner.integration.test/LargerBudgetPlanner") {}
+>()("@ryot-io/kernel-backend/modules/automations/planner.integration.test/LargerBudgetPlanner") {}
 
 const largerBudgetPlannerLayer = Layer.effect(
 	LargerBudgetPlanner,
@@ -2004,9 +2004,7 @@ const preparationPackage = (version: string) => {
 class RecordedScriptChanges extends Context.Service<
 	RecordedScriptChanges,
 	{ readonly commits: Effect.Effect<ReadonlyArray<ScriptChangesInput>> }
->()(
-	"@ryot-app/kernel-backend/modules/automations/planner.integration.test/RecordedScriptChanges",
-) {}
+>()("@ryot-io/kernel-backend/modules/automations/planner.integration.test/RecordedScriptChanges") {}
 
 const recordedScriptChanges = Layer.effectContext(
 	Effect.gen(function* () {
@@ -2042,7 +2040,7 @@ class ScriptedSandbox extends Context.Service<
 		readonly executions: Effect.Effect<ReadonlyArray<string>>;
 		readonly next: (result: SandboxExecutionResult) => Effect.Effect<void>;
 	}
->()("@ryot-app/kernel-backend/modules/automations/planner.integration.test/ScriptedSandbox") {}
+>()("@ryot-io/kernel-backend/modules/automations/planner.integration.test/ScriptedSandbox") {}
 
 const scriptedSandbox = Layer.effectContext(
 	Effect.gen(function* () {
@@ -2319,7 +2317,7 @@ describe("after hook queueing", () => {
 class RecordedPolicyCalls extends Context.Service<
 	RecordedPolicyCalls,
 	{ readonly calls: Effect.Effect<ReadonlyArray<AutomationPolicyBatchInput>> }
->()("@ryot-app/kernel-backend/modules/automations/planner.integration.test/RecordedPolicyCalls") {}
+>()("@ryot-io/kernel-backend/modules/automations/planner.integration.test/RecordedPolicyCalls") {}
 
 const recordedPolicies = Layer.unwrap(
 	Effect.gen(function* () {

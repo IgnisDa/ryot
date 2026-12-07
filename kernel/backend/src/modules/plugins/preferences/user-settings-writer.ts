@@ -1,17 +1,14 @@
-import { badRequest, DbError, validationFailed } from "@ryot-app/contract/errors";
-import {
-	PluginNotFoundError,
-	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
+import { badRequest, DbError, validationFailed } from "@ryot-io/contract/errors";
+import { PluginNotFoundError, PluginRequestError } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	PLUGIN_USER_SETTINGS_MAX_BYTES,
 	resolvePluginUserSettings,
-} from "@ryot-app/contract/modules/plugins/user-settings";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { retainPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/plugins/user-settings";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -43,7 +40,7 @@ export class PluginUserSettingsPatchError extends Schema.TaggedError<
 >()("PluginUserSettingsPatchError", { message: Schema.String }) {}
 
 export class PluginUserSettingsWriter extends Context.Service<PluginUserSettingsWriter>()(
-	"@ryot-app/kernel-backend/modules/plugins/preferences/user-settings-writer/PluginUserSettingsWriter",
+	"@ryot-io/kernel-backend/modules/plugins/preferences/user-settings-writer/PluginUserSettingsWriter",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

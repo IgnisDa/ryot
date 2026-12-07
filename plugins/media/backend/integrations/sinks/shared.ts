@@ -1,5 +1,5 @@
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";

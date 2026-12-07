@@ -1,5 +1,5 @@
-import { LocaleTag } from "@ryot-app/i18n/locale";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+import { LocaleTag } from "@ryot-io/i18n/locale";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 

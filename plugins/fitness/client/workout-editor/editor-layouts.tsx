@@ -1,5 +1,5 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActionDock,
 	Badge,
@@ -8,8 +8,8 @@ import {
 	type MenuItem,
 	RowGroup,
 	ScreenBarButton,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";

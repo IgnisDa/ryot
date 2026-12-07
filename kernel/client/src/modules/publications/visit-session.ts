@@ -1,9 +1,9 @@
 import {
 	PublicationUnavailable,
 	type PublicationUnavailableCode,
-} from "@ryot-app/contract/modules/publications/schemas";
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/contract/modules/publications/schemas";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-io/plugin-client-contract";
 import { Clock, Effect, Option, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";

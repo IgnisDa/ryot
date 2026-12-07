@@ -1,6 +1,6 @@
-import { fitnessAnalyticsTotalsRecipe } from "@ryot-app/fitness-plugin/analytics-recipes";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { randomUuid } from "@ryot-app/testing/random";
+import { fitnessAnalyticsTotalsRecipe } from "@ryot-io/fitness-plugin/analytics-recipes";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { analyticsFixtureSelection } from "~/fixtures/kernel/analytics-location";

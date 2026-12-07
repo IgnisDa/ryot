@@ -1,21 +1,21 @@
 import { describe, expect } from "bun:test";
 
-import { AuthRateLimited, DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
+import { AuthRateLimited, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import type {
 	ContractPathParams,
 	ContractPayload,
 	ContractSuccess,
-} from "@ryot-app/contract/client";
+} from "@ryot-io/contract/client";
 import {
 	PluginConflictError,
 	PluginInvocationError,
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { EntityId, EventId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { EntityId, EventId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -40,7 +40,7 @@ type InvokeRequest = {
 class FakePluginsApi extends Context.Service<
 	FakePluginsApi,
 	{ readonly requests: Effect.Effect<ReadonlyArray<InvokeRequest>> }
->()("@ryot-app/kernel-client/modules/pages/bridge/operations.test/FakePluginsApi") {}
+>()("@ryot-io/kernel-client/modules/pages/bridge/operations.test/FakePluginsApi") {}
 
 const operationsLayer = (reply: () => InvokeResult) =>
 	Layer.unwrap(

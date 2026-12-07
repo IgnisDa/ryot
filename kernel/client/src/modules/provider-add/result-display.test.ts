@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { SearchProviderEntitiesResponse } from "@ryot-app/contract/modules/entity-providers/schemas";
+import type { SearchProviderEntitiesResponse } from "@ryot-io/contract/modules/entity-providers/schemas";
 
 import { describeProviderSearchResultItem } from "#/modules/provider-add/result-display";
 

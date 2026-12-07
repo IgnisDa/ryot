@@ -1,10 +1,10 @@
 import { BunCrypto } from "@effect/platform-bun";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
-import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 

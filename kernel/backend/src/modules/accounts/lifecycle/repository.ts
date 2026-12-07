@@ -1,12 +1,12 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import { DbError } from "@ryot-io/contract/errors";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type {
 	UserLifecycleOperation,
 	UserLifecycleOperationFailure,
 	UserLifecycleOperationKind,
 	UserResetResult,
-} from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { and, desc, eq, inArray, isNotNull, notExists, or } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -69,7 +69,7 @@ const toInternal = (row: OperationRow) =>
 const activeStatus = inArray(lifecycleSchema.userLifecycleOperation.status, ["pending", "running"]);
 
 export class UserLifecycleRepository extends Context.Service<UserLifecycleRepository>()(
-	"@ryot-app/kernel-backend/modules/accounts/lifecycle/repository/UserLifecycleRepository",
+	"@ryot-io/kernel-backend/modules/accounts/lifecycle/repository/UserLifecycleRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

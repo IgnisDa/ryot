@@ -1,17 +1,17 @@
-import type { EntityBrowserLayout } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { DisplayText, Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	MenuButton,
 	type MenuItem,
 	ScreenBarButton,
 	ScreenFrame,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Match } from "effect";
 import { type ComponentProps, type ReactNode, type Ref, useRef } from "react";
 import { createPortal } from "react-dom";

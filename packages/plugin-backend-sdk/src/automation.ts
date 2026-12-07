@@ -5,14 +5,14 @@ import {
 	AutomationPolicyInput as automationPolicyInputSchema,
 	AutomationPolicyOutput as automationPolicyResultSchema,
 	type AutomationRetryPolicy,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { type ChangeSet, ChangesOutput } from "@ryot-io/contract/modules/changes/change-set";
 import type {
 	PluginHook,
 	PluginIntegrationProvider,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
 import {

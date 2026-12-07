@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
-import { StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { EntitlementRequiredError } from "@ryot-io/plugin-backend-sdk/core";
+import { StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 
 import { WorkoutEditorSaveInputSchema } from "../../shared/workout-editor-operations";
 import {

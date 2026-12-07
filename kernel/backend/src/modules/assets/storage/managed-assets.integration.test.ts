@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { CryptoHasher } from "bun";
 import type { FileSystem } from "effect";
@@ -72,21 +72,21 @@ class FakeLifecycleOperation extends Context.Service<
 	FakeLifecycleOperation,
 	{ readonly activate: Effect.Effect<void> }
 >()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeLifecycleOperation",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeLifecycleOperation",
 ) {}
 
 class FakeS3Presigner extends Context.Service<
 	FakeS3Presigner,
 	{ readonly presigned: Effect.Effect<ReadonlyArray<PresignedDownload>> }
 >()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeS3Presigner",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeS3Presigner",
 ) {}
 
 class FakeObjectStorage extends Context.Service<
 	FakeObjectStorage,
 	{ readonly deletes: Effect.Effect<number>; readonly stored: Effect.Effect<null | Uint8Array> }
 >()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeObjectStorage",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-assets.integration.test/FakeObjectStorage",
 ) {}
 
 const inMemoryObjectStorageLayer = Layer.unwrap(

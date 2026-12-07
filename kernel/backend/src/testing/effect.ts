@@ -1,7 +1,7 @@
 import { BunCrypto } from "@effect/platform-bun";
-import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
-import type { SlotPlan } from "@ryot-app/sandbox/host/memory-plan";
-import { derivedFake, partialFake } from "@ryot-app/testing/fakes";
+import { slotPlan } from "@ryot-io/sandbox/host/host.test-support";
+import type { SlotPlan } from "@ryot-io/sandbox/host/memory-plan";
+import { derivedFake, partialFake } from "@ryot-io/testing/fakes";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { ConfigProvider, Context, Effect, Layer, Option, Redacted } from "effect";
 import { Workflow } from "effect/workflow";

@@ -1,6 +1,6 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -24,7 +24,7 @@ export const mutationUserIds = (command: LifecycleCommand, scopeUserId: null | U
 const admittedAccounts = writeState((_: WriteTransaction) => new Set<string>());
 
 export class AccountAdmission extends Context.Service<AccountAdmission>()(
-	"@ryot-app/kernel-backend/modules/mutations/account-admission/AccountAdmission",
+	"@ryot-io/kernel-backend/modules/mutations/account-admission/AccountAdmission",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

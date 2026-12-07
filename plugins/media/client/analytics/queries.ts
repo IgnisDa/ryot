@@ -2,8 +2,8 @@ import {
 	createConsistencyQuery,
 	createReportedPageQuery,
 	createReportedQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { reportingArguments } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-client-sdk/react";
+import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 
 import {
 	mediaAnalyticsHoursRecipe,

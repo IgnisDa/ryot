@@ -2,30 +2,27 @@ import {
 	type AuthoredEntitySchemaBrowse,
 	type EntitySchemaBrowse,
 	resolveBrowseField,
-} from "@ryot-app/contract/modules/filters/browse";
-import { sourcePlanConfigKeys } from "@ryot-app/contract/modules/plugins/execution";
-import type { PluginManifest, PluginProjection } from "@ryot-app/contract/modules/plugins/manifest";
-import {
-	type ManifestText,
-	stampAppSchema,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
+} from "@ryot-io/contract/modules/filters/browse";
+import { sourcePlanConfigKeys } from "@ryot-io/contract/modules/plugins/execution";
+import type { PluginManifest, PluginProjection } from "@ryot-io/contract/modules/plugins/manifest";
+import { type ManifestText, stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
 	resolveSelfOwner,
 	resolveSelfReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { resolvePluginDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import { mapRowSourceQueryReferences } from "@ryot-app/contract/modules/ryotql/row-source";
+} from "@ryot-io/contract/modules/plugins/references";
+import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import { mapRowSourceQueryReferences } from "@ryot-io/contract/modules/ryotql/row-source";
 import {
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredResultsTableSavedViewSettings,
 	mapEntityBrowserAddActionSchema,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { stampNamespace } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { stampNamespace } from "@ryot-io/i18n/message";
 import { Array as Arr, Result, Schema } from "effect";
 
 import { deriveSavedViewQueries } from "./saved-view-queries";

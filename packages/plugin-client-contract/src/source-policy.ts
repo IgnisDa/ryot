@@ -1,4 +1,4 @@
-import { isPluginSharedSource } from "@ryot-app/contract/modules/plugins/shared-file-policy";
+import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
 
 export const PLUGIN_CLIENT_ARTIFACT_CONTENT_TYPES = [
 	"text/html; charset=utf-8",

@@ -1,10 +1,10 @@
-import { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	SandboxExecutionError,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { workflowHostRequestSchema } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { workflowHostRequestSchema } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { Result, Schema } from "effect";
 
 import { isBoolean, regExpExec, uncurry } from "../guest/primordials";

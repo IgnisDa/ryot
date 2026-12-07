@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../../../shared/taxonomy";
 import { getTaxonomyDetails, resolveTaxonomyEntry, searchTaxonomyCatalog } from "../../taxonomy";

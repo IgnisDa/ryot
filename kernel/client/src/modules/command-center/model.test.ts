@@ -1,25 +1,25 @@
 import { describe, expect } from "bun:test";
 
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import type { SavedViewDisplayValue } from "@ryot-app/contract/modules/saved-views/schemas";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import type { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
 	SavedViewId,
-} from "@ryot-app/contract/schema/brands";
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import { displayValueText } from "@ryot-app/plugin-ui-sdk/table";
-import { ascending, column, document, field, rows, table } from "@ryot-app/ryotql";
-import { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import type { SavedViewRecord } from "@ryot-app/ryotql-recipes/saved-view-records";
-import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-app/ryotql-recipes/saved-views";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
+import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
+import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
+import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Result } from "effect";
 import { TestClock } from "effect/testing";

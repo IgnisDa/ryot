@@ -1,4 +1,4 @@
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 type OptionValue = string | number | boolean | undefined | ReadonlyArray<string>;
 

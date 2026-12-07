@@ -2,9 +2,9 @@ import { PgClient } from "@effect/sql-pg/PgClient";
 import {
 	MigrationReportDetail,
 	MigrationReportLevel,
-} from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { mapDatabaseErrors } from "@ryot-app/kernel-backend/platform/db/errors";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+} from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { mapDatabaseErrors } from "@ryot-io/kernel-backend/platform/db/errors";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { sql } from "drizzle-orm";
 import { Effect, Match, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";

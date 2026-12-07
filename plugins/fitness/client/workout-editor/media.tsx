@@ -1,12 +1,12 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { Button, EmptyState, IconButton, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { Button, EmptyState, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useRef, useState } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";

@@ -1,5 +1,5 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 
 export const defaultResultByteBudget = 65_536;
 export const minimumResultByteBudget = 64;

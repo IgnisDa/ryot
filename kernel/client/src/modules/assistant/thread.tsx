@@ -1,16 +1,16 @@
-import { AssistantConversationTitle } from "@ryot-app/contract/modules/assistant/schemas";
-import type { AssistantConversationId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { AssistantConversationTitle } from "@ryot-io/contract/modules/assistant/schemas";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DestructiveConfirmation,
@@ -22,12 +22,12 @@ import {
 	Notice,
 	StatusMessage,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import {
 	type AssistantTranscriptTurn,
 	isActiveAssistantTurn,
 	projectAssistantTurn,
-} from "@ryot-app/ryotql-recipes/assistant";
+} from "@ryot-io/ryotql-recipes/assistant";
 import { Link } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 import { type ReactNode, useMemo, useRef, useState } from "react";

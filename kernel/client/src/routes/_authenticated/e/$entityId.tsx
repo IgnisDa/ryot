@@ -1,6 +1,6 @@
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 

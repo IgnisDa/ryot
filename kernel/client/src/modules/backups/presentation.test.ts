@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { BackupConflict } from "@ryot-app/contract/modules/backups/schemas";
-import { testKernelText } from "@ryot-app/kernel-messages/testing";
+import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
 
 import { backupRunFailureNotice } from "./presentation";
 import { backupRestoreFailure } from "./restore-failure";

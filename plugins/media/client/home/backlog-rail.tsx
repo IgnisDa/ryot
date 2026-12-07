@@ -1,4 +1,4 @@
-import type { RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
+import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 
 import { useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";

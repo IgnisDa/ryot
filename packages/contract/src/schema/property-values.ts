@@ -1,6 +1,6 @@
-import { Email } from "@ryot-app/instance-contract/user";
-import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { Email } from "@ryot-io/instance-contract/user";
+import { exceedsJsonBytes } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, Result, Schema, SchemaGetter } from "effect";
 
 import { roundHalfUp } from "./numeric-normalization";

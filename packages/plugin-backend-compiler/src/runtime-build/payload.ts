@@ -1,7 +1,7 @@
-import { canonicalFileSetHash, sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { buildSandboxEsm } from "@ryot-app/vite-compiler";
+import { canonicalFileSetHash, sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { buildSandboxEsm } from "@ryot-io/vite-compiler";
 import { Effect } from "effect";
 
 import {

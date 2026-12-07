@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { mediaCopiesRecipe } from "@ryot-app/media-plugin/shared/media-copy-recipes";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { mediaCopiesRecipe } from "@ryot-io/media-plugin/shared/media-copy-recipes";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { Effect } from "effect";
 
 import {

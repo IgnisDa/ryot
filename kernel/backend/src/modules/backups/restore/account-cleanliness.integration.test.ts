@@ -7,18 +7,18 @@ import {
 	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import type { SavedViewDefinition } from "@ryot-app/definitions/snapshot";
-import { materializeSavedView } from "@ryot-app/definitions/source";
-import { column, document, field, pluginId, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import type { SavedViewDefinition } from "@ryot-io/definitions/snapshot";
+import { materializeSavedView } from "@ryot-io/definitions/source";
+import { column, document, field, pluginId, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

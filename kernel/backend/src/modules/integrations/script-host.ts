@@ -1,10 +1,10 @@
-import { INTEGRATION_LIMITS } from "@ryot-app/contract/modules/integrations/schemas";
-import { IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
+import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
+import { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	sandboxHostEffect,
 	sandboxHostFailure,
 	toSandboxJsonValue,
-} from "@ryot-app/sandbox/host/invocation";
+} from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
 import {

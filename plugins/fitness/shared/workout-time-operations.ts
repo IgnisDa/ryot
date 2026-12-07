@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, IsoTimestamp, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, IsoTimestamp, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
 import { WorkoutActiveDurationChangeSchema } from "./workout-editor-operations";
 

@@ -1,13 +1,13 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	EntityEnrichmentRefused,
 	EntityNotFound,
 	type RequestEntityEnrichmentBody,
 	type RequestEntityEnrichmentResult,
-} from "@ryot-app/contract/modules/entities/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/entities/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer } from "effect";
 
@@ -26,7 +26,7 @@ const refused = (code: EntityEnrichmentRefused["reason"]["code"]) =>
 	new EntityEnrichmentRefused({ reason: { code } });
 
 export class EntityEnrichmentService extends Context.Service<EntityEnrichmentService>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/enrichment/EntityEnrichmentService",
+	"@ryot-io/kernel-backend/modules/entities/providers/enrichment/EntityEnrichmentService",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* EntitiesRepository;

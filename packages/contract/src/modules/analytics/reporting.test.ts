@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { WeekDay } from "@ryot-app/i18n/locale";
+import type { WeekDay } from "@ryot-io/i18n/locale";
 
 import { TimeZone } from "../../schema/time-zone";
 import {

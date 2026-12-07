@@ -1,7 +1,7 @@
 import { afterEach, expect } from "bun:test";
 
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -9,12 +9,12 @@ import {
 	pluginContributor,
 	routeLocation,
 	savedViewPageContext,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { recipeResponse, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { recipeResponse, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

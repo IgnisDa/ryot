@@ -1,6 +1,6 @@
-import { KernelSavedViewRendererName } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { AccessClass } from "@ryot-app/contract/oauth";
-import type { WeekDay } from "@ryot-app/i18n/locale";
+import { KernelSavedViewRendererName } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { AccessClass } from "@ryot-io/contract/oauth";
+import type { WeekDay } from "@ryot-io/i18n/locale";
 import {
 	type CatalogField,
 	type CatalogTable,
@@ -11,7 +11,7 @@ import {
 	type RyotQLAudience,
 	SOURCE_ENTITY_TABLE_PREFIX,
 	sourceEntityTable,
-} from "@ryot-app/ryotql/catalog";
+} from "@ryot-io/ryotql/catalog";
 import { sql } from "drizzle-orm";
 
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";

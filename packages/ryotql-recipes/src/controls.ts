@@ -1,14 +1,14 @@
 import {
 	BROWSE_SUBJECT_ALIAS,
 	type EntitySchemaBrowse,
-} from "@ryot-app/contract/modules/filters/browse";
-import type { FilterField } from "@ryot-app/contract/modules/filters/schemas";
+} from "@ryot-io/contract/modules/filters/browse";
+import type { FilterField } from "@ryot-io/contract/modules/filters/schemas";
 import {
 	definitionOwner,
 	ownerIdentityReference,
 	type PluginPackageReference,
 	type QueryOwnerReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import type {
 	Controls,
 	NamedQuery,
@@ -17,10 +17,10 @@ import type {
 	Predicate,
 	RyotQLDocument,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { controlTargets, mapScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { controlTargets, mapScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	castBoolean,
 	castDate,
@@ -30,15 +30,15 @@ import {
 	entitySchemaPredicate,
 	literal,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	compileFilter,
 	type FilterTarget,
 	outputFilterTargets,
 	queryAliases,
-} from "@ryot-app/ryotql/filters";
-import { compileSort, type SortTarget } from "@ryot-app/ryotql/sort";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql/filters";
+import { compileSort, type SortTarget } from "@ryot-io/ryotql/sort";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Result } from "effect";
 
 import { nameSortTarget, reservedBrowseFieldKeys } from "./browse";

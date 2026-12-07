@@ -1,9 +1,9 @@
-import { emptyCatalogRegistry, registerCatalog } from "@ryot-app/i18n/catalog";
-import { format } from "@ryot-app/i18n/format";
-import { formattersFor } from "@ryot-app/i18n/formatters";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
-import { KERNEL_NAMESPACE, type Message } from "@ryot-app/i18n/message";
-import { Text } from "@ryot-app/i18n/text";
+import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
+import { format } from "@ryot-io/i18n/format";
+import { formattersFor } from "@ryot-io/i18n/formatters";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { KERNEL_NAMESPACE, type Message } from "@ryot-io/i18n/message";
+import { Text } from "@ryot-io/i18n/text";
 
 import { catalog } from "../dist/locales/en.mjs";
 

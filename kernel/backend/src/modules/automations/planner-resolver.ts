@@ -1,22 +1,22 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationRequestPayload,
 	AutomationTrigger,
 	AutomationTriggerPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import type {
 	PluginHook,
 	PluginHookTarget,
 	PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type DefinitionOwner,
 	definitionOwner,
 	definitionOwnerPluginId,
-} from "@ryot-app/contract/modules/plugins/references";
-import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/plugins/references";
+import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -169,7 +169,7 @@ const checkHookScript = (plugin: PlannerPlugin, hook: PluginHook) => {
 };
 
 export class AutomationPlannerResolver extends Context.Service<AutomationPlannerResolver>()(
-	"@ryot-app/kernel-backend/modules/automations/planner-resolver/AutomationPlannerResolver",
+	"@ryot-io/kernel-backend/modules/automations/planner-resolver/AutomationPlannerResolver",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,16 +1,13 @@
-import { EntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
-import type { BrowseSort } from "@ryot-app/contract/modules/filters/sort";
+import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
+import type { BrowseSort } from "@ryot-io/contract/modules/filters/sort";
 import {
 	definitionOwner,
 	ownerIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type {
-	OutputControlField,
-	TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { OutputControlField, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -24,8 +21,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import type { SortTarget } from "@ryot-app/ryotql/sort";
+} from "@ryot-io/ryotql";
+import type { SortTarget } from "@ryot-io/ryotql/sort";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import { collectionsFilterField } from "./filters";

@@ -1,11 +1,11 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
-import { DefinitionOwner, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
+import { DefinitionOwner, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Result, Schema, Struct } from "effect";
 
@@ -181,7 +181,7 @@ const preparedPins = writeState(
 );
 
 export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
-	"@ryot-app/kernel-backend/modules/entities/write-context/DomainWriteChecks",
+	"@ryot-io/kernel-backend/modules/entities/write-context/DomainWriteChecks",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

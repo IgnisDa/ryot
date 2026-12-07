@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import { Result } from "effect";
 
 import { propertyFilterFields } from "./property-filter-fields";

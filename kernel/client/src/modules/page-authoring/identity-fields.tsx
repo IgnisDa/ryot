@@ -1,7 +1,7 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Field, TextField } from "@ryot-app/plugin-ui-sdk";
-import { slugify } from "@ryot-app/ts-utils/slug";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Field, TextField } from "@ryot-io/plugin-ui-sdk";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import { useState } from "react";
 
 export const usePageIdentity = (initialName = "") => {

@@ -3,13 +3,13 @@ import { expect } from "bun:test";
 import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest, testPluginPackageId } from "@ryot-app/contract/testing";
-import { pluginExportSpecifier } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
+import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -810,9 +810,9 @@ it.effect(
 				application: "page",
 				analyticsSections: [],
 				automaticRegistry: [],
-				entry: { binding: "page", specifier: "@ryot-app/kernel-renderers/renderer" },
+				entry: { binding: "page", specifier: "@ryot-io/kernel-renderers/renderer" },
 			});
-			expect(manifest.imports["@ryot-app/kernel-renderers/renderer"]).toEqual({
+			expect(manifest.imports["@ryot-io/kernel-renderers/renderer"]).toEqual({
 				file: "module.js",
 				artifactHash: "renderer-hash",
 			});

@@ -1,14 +1,14 @@
-import { badRequest } from "@ryot-app/contract/errors";
+import { badRequest } from "@ryot-io/contract/errors";
 import {
 	AuthorizationContext,
 	getMcpOAuthResource,
 	getMcpResourceMetadataUrl,
 	getOAuthIssuer,
-} from "@ryot-app/contract/oauth";
-import { approvalSubject, type ApprovalTarget } from "@ryot-app/contract/schema/approval";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { encodeJsonOrDie, stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/oauth";
+import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { encodeJsonOrDie, stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, Deferred, Effect, Layer, Option, Schedule, Schema, ScopedCache } from "effect";
 import { McpProtocol, McpSchema, McpServer } from "effect/ai";
@@ -34,7 +34,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { MessageRegistry } from "#platform/messages";
 
 const RequestHeaders = Context.Reference<Headers.Headers>(
-	"@ryot-app/kernel-backend/modules/mcp/RequestHeaders",
+	"@ryot-io/kernel-backend/modules/mcp/RequestHeaders",
 	{ defaultValue: () => Headers.empty },
 );
 
@@ -295,7 +295,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 });
 
 export class McpService extends Context.Service<McpService>()(
-	"@ryot-app/kernel-backend/modules/mcp/service/McpService",
+	"@ryot-io/kernel-backend/modules/mcp/service/McpService",
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;

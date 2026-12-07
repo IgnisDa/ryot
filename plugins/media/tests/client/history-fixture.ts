@@ -1,5 +1,5 @@
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RyotQLDocument as ExecutableDocument } from "@ryot-app/contract/modules/ryotql/language";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLDocument as ExecutableDocument } from "@ryot-io/contract/modules/ryotql/language";
 
 export const historyRow = (
 	document: Pick<RyotQLDocument | ExecutableDocument, "queries">,

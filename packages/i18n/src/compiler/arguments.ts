@@ -1,4 +1,4 @@
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Result } from "effect";
 
 import { type CompiledMessage, dateTimeArgumentKind } from "../catalog";

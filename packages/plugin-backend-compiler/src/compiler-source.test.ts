@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -11,17 +11,17 @@ import { compilePluginSandboxSourceEntries } from "./compiler-plugins";
 const ENTRY = "backend/entry.sandbox.ts";
 const STANDALONE = "script.ts";
 const disallowedSandboxImport = (specifier: string) =>
-	`Import "${specifier}" is not allowed; use an approved @ryot-app/plugin-backend-sdk/core entry point`;
+	`Import "${specifier}" is not allowed; use an approved @ryot-io/plugin-backend-sdk/core entry point`;
 const disallowedSharedImport = (specifier: string) =>
-	`Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-app/plugin-kit entry point or another shared source`;
+	`Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-io/plugin-kit entry point or another shared source`;
 const definitionCallMessage =
 	"The default export must be a direct operation, workflow, automation, automation policy, provider, or fold definition call";
 const workflowEffectMessage =
-	"Workflow code must use the deterministic Effect from @ryot-app/plugin-backend-sdk/workflow, not Effect, Clock, Semaphore or SecureRandom from @ryot-app/plugin-kit/effect";
+	"Workflow code must use the deterministic Effect from @ryot-io/plugin-backend-sdk/workflow, not Effect, Clock, Semaphore or SecureRandom from @ryot-io/plugin-kit/effect";
 
 const scriptLines = [
-	'import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";',
-	'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";',
+	'import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";',
+	'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
 	'const slug = "entry";',
 	'export default defineOperation({ slug, name: "Entry", input: Schema.Struct({}), output: Schema.Unknown, run: () => Effect.succeed({ output: null }) });',
 ];
@@ -58,8 +58,8 @@ const bothPathDiagnostics = (source: string) =>
 
 const sharedEntry = (specifier: string) =>
 	[
-		'import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";',
-		'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";',
+		'import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";',
+		'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
 		`import { label } from "${specifier}";`,
 		'export default defineOperation({ slug: "entry", name: "Entry", input: Schema.Struct({}), output: Schema.Unknown, run: () => Effect.succeed({ output: label }) });',
 	].join("\n");
@@ -77,14 +77,14 @@ const sharedTargets = {
 
 const workflowEntry = (specifier: string) =>
 	[
-		'import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";',
-		'import { Schema } from "@ryot-app/plugin-kit/effect";',
+		'import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";',
+		'import { Schema } from "@ryot-io/plugin-kit/effect";',
 		`import { label } from "${specifier}";`,
 		'export default defineWorkflow({ slug: "flow", name: "Flow", input: Schema.Struct({}), output: Schema.String, run: () => Effect.succeed({ output: typeof label }) });',
 	].join("\n");
 
 const effectModule =
-	'import { Effect } from "@ryot-app/plugin-kit/effect";\nexport const label = typeof Effect.void;';
+	'import { Effect } from "@ryot-io/plugin-kit/effect";\nexport const label = typeof Effect.void;';
 const dateModule = "export const label = () => Date.now();";
 
 it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
@@ -134,14 +134,14 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 		{
 			label: "approved import type expression",
 			message: "Import type expressions are not allowed",
-			token: 'import("@ryot-app/plugin-kit/effect").Effect.Effect<void>',
-			prefix: 'type Loaded = import("@ryot-app/plugin-kit/effect").Effect.Effect<void>;',
+			token: 'import("@ryot-io/plugin-kit/effect").Effect.Effect<void>',
+			prefix: 'type Loaded = import("@ryot-io/plugin-kit/effect").Effect.Effect<void>;',
 		},
 		{
 			label: "approved typeof import type expression",
 			message: "Import type expressions are not allowed",
-			token: 'typeof import("@ryot-app/plugin-kit/effect")',
-			prefix: 'type Loaded = typeof import("@ryot-app/plugin-kit/effect");',
+			token: 'typeof import("@ryot-io/plugin-kit/effect")',
+			prefix: 'type Loaded = typeof import("@ryot-io/plugin-kit/effect");',
 		},
 		{
 			label: "require import assignment",
@@ -158,22 +158,21 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 		{
 			label: "approved literal dynamic import",
 			message: "Dynamic imports are not allowed",
-			token: 'import("@ryot-app/plugin-kit/effect")',
-			prefix: 'void import("@ryot-app/plugin-kit/effect");',
+			token: 'import("@ryot-io/plugin-kit/effect")',
+			prefix: 'void import("@ryot-io/plugin-kit/effect");',
 		},
 		{
 			label: "private workflow protocol",
-			token: '"@ryot-app/plugin-backend-sdk/workflow/protocol"',
-			message: disallowedSandboxImport("@ryot-app/plugin-backend-sdk/workflow/protocol"),
+			token: '"@ryot-io/plugin-backend-sdk/workflow/protocol"',
+			message: disallowedSandboxImport("@ryot-io/plugin-backend-sdk/workflow/protocol"),
 			prefix:
-				'import type { WorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/workflow/protocol";',
+				'import type { WorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/workflow/protocol";',
 		},
 		{
 			label: "SDK-internal runtime",
-			token: '"@ryot-app/plugin-backend-sdk/ryotql-execution"',
-			message: disallowedSandboxImport("@ryot-app/plugin-backend-sdk/ryotql-execution"),
-			prefix:
-				'import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql-execution";',
+			token: '"@ryot-io/plugin-backend-sdk/ryotql-execution"',
+			message: disallowedSandboxImport("@ryot-io/plugin-backend-sdk/ryotql-execution"),
+			prefix: 'import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/ryotql-execution";',
 		},
 		{
 			token: '"zod"',
@@ -225,7 +224,7 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 		"keeps the assistant program import out of plugin sources",
 		() =>
 			Effect.gen(function* () {
-				const specifier = "@ryot-app/plugin-backend-sdk/agent";
+				const specifier = "@ryot-io/plugin-backend-sdk/agent";
 				const source = `import { defineAssistantProgram } from "${specifier}";\nvoid defineAssistantProgram;\n${script}`;
 				expect(yield* packageDiagnostics({ [ENTRY]: source })).toEqual<unknown>([
 					diagnostic(
@@ -261,9 +260,9 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			Effect.gen(function* () {
 				const rest = [
 					'import type { ZodType } from "zod";',
-					'type Loaded = import("@ryot-app/plugin-kit/effect").Effect.Effect<void>;',
+					'type Loaded = import("@ryot-io/plugin-kit/effect").Effect.Effect<void>;',
 					'import fs = require("node:fs");',
-					'void import("@ryot-app/plugin-kit/effect");',
+					'void import("@ryot-io/plugin-kit/effect");',
 					'export * from "zod";',
 					script,
 				].join("\n");
@@ -291,13 +290,13 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 						"RYOT_IMPORT",
 						file,
 						"Import type expressions are not allowed",
-						at(source, 'import("@ryot-app/plugin-kit/effect").Effect.Effect<void>'),
+						at(source, 'import("@ryot-io/plugin-kit/effect").Effect.Effect<void>'),
 					),
 					diagnostic(
 						"RYOT_IMPORT",
 						file,
 						"Dynamic imports are not allowed",
-						at(source, 'import("@ryot-app/plugin-kit/effect")', source.indexOf("void import")),
+						at(source, 'import("@ryot-io/plugin-kit/effect")', source.indexOf("void import")),
 					),
 				];
 				const { packaged, standalone } = yield* bothPathDiagnostics(source);
@@ -363,8 +362,8 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 				const definition =
 					'{ slug: "provider.related", name: { key: "test.provider" }, entitySchema: "record", information: { source: "Test" }, operations: { details: () => Effect.die("unused"), [OP]: () => Effect.die("unused") } }';
 				const source = [
-					'import { Effect } from "@ryot-app/plugin-kit/effect";',
-					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";',
+					'import { Effect } from "@ryot-io/plugin-kit/effect";',
+					'import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";',
 					'const OP = "related";',
 					`export default defineProvider(${definition});`,
 				].join("\n");
@@ -487,8 +486,8 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			label: "re-exported",
 			token: scriptLines[3] ?? "",
 			source: [
-				'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";',
-				'export { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";',
+				'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
+				'export { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";',
 				scriptLines[2],
 				scriptLines[3],
 			].join("\n"),
@@ -497,8 +496,8 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			label: "namespace-imported",
 			token: (scriptLines[3] ?? "").replace("defineOperation(", "sdk.defineOperation("),
 			source: [
-				'import * as sdk from "@ryot-app/plugin-backend-sdk/operation";',
-				'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";',
+				'import * as sdk from "@ryot-io/plugin-backend-sdk/operation";',
+				'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
 				scriptLines[2],
 				(scriptLines[3] ?? "").replace("defineOperation(", "sdk.defineOperation("),
 			].join("\n"),
@@ -624,7 +623,7 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 						"RYOT_WORKFLOW_DETERMINISM",
 						reached,
 						workflowEffectMessage,
-						at(effectModule, '"@ryot-app/plugin-kit/effect"'),
+						at(effectModule, '"@ryot-io/plugin-kit/effect"'),
 					),
 				]);
 			}),

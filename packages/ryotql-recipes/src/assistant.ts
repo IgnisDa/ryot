@@ -8,17 +8,17 @@ import {
 	type AssistantToolName,
 	AssistantTurnFailure,
 	AssistantTurnStatus,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
 import {
 	AssistantConversationId,
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -35,9 +35,9 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

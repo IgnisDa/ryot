@@ -3,4 +3,4 @@ export {
 	canonicalLanguageCode,
 	languageCodeForIso6393,
 	canonicalLanguagePattern,
-} from "@ryot-app/languages";
+} from "@ryot-io/languages";

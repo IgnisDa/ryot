@@ -1,4 +1,4 @@
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 
 import { isOpaqueTicket } from "#platform/http/opaque-tickets";
 

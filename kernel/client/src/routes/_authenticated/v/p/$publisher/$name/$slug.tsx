@@ -1,5 +1,5 @@
-import { savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { PluginId, pluginPackageIdFromSegments } from "@ryot-app/contract/schema/brands";
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { PluginId, pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 

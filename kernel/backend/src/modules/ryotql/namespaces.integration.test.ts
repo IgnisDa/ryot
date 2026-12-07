@@ -4,16 +4,16 @@ import {
 	builtinSavedViewId,
 	definitionKey,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { AuthoredResultsTableSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { AuthoredResultsTableSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+} from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import {
 	aggregate,
 	and,
@@ -29,10 +29,10 @@ import {
 	rows,
 	schemaOwnerJoin,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq as dbEq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

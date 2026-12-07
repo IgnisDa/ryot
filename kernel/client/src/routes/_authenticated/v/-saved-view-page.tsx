@@ -1,21 +1,21 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	sameDeclaration,
 	type SavedViewReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityBrowserLayout,
 	EntityBrowserSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	PickEntityOutcome,
 	PluginBridgePickEntityScreen,
-} from "@ryot-app/plugin-client-contract";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-contract";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import { useNavigate, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import { Effect, Result, Schema } from "effect";
 import { useEffect, useRef } from "react";

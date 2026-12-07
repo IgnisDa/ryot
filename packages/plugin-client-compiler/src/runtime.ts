@@ -2,12 +2,12 @@ import {
 	clientArtifactFile,
 	type ClientRuntimeArtifact,
 	clientRuntimeArtifactMetadata,
-} from "@ryot-app/plugin-client-contract";
-import { decodeExecutableText } from "@ryot-app/ts-utils/executable-text";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import { posixPath } from "@ryot-app/ts-utils/path";
-import { inspectJavaScriptReferences } from "@ryot-app/typescript-compiler/javascript-references";
-import { acquireCompilerWorkspace, buildWithVite } from "@ryot-app/vite-compiler";
+} from "@ryot-io/plugin-client-contract";
+import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import { posixPath } from "@ryot-io/ts-utils/path";
+import { inspectJavaScriptReferences } from "@ryot-io/typescript-compiler/javascript-references";
+import { acquireCompilerWorkspace, buildWithVite } from "@ryot-io/vite-compiler";
 import tailwindcss from "@tailwindcss/vite";
 import { Effect, Path } from "effect";
 
@@ -65,7 +65,7 @@ const generatedEntry = (specifier: string) =>
 			: []),
 	].join("\n");
 
-const generatedBootstrapSource = `import { bootstrapComposition } from "@ryot-app/plugin-client-sdk/bootstrap";
+const generatedBootstrapSource = `import { bootstrapComposition } from "@ryot-io/plugin-client-sdk/bootstrap";
 await bootstrapComposition();
 `;
 
@@ -165,7 +165,7 @@ export const buildClientRuntime = Effect.gen(function* () {
 			envPrefix: "__RYOT_CLIENT_RUNTIME_NO_ENV__",
 			define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
 			resolve: {
-				dedupe: ["react", "react-dom", "@ryot-app/plugin-client-sdk", "@ryot-app/plugin-ui-sdk"],
+				dedupe: ["react", "react-dom", "@ryot-io/plugin-client-sdk", "@ryot-io/plugin-ui-sdk"],
 				alias: [
 					{
 						find: /^@formatjs\/icu-messageformat-parser$/,

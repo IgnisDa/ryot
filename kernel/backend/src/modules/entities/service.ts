@@ -1,32 +1,32 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationEntityDraft,
 	type AutomationEntityRequestPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EntityBadRequest,
 	EntityNotFound,
 	EntityStale,
 	type ListedEntity,
-} from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/entities/schemas";
 import {
 	definitionKey,
 	type DefinitionOwner,
 	definitionOwner,
 	definitionOwnerPluginId,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, type SandboxProviderId, type UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, type SandboxProviderId, type UserId } from "@ryot-io/contract/schema/brands";
 import {
 	type AppSchema,
 	collectImmutableProperties,
-} from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { slugify } from "@ryot-app/ts-utils/slug";
+} from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -363,7 +363,7 @@ export const acceptEntityPolicies = (
 };
 
 export class EntitiesService extends Context.Service<EntitiesService>()(
-	"@ryot-app/kernel-backend/modules/entities/service/EntitiesService",
+	"@ryot-io/kernel-backend/modules/entities/service/EntitiesService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

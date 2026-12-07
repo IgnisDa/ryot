@@ -1,8 +1,8 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Badge, Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
-import type { SchemaFormValues } from "@ryot-app/plugin-ui-sdk/schema-form";
-import { toSchemaFormPayload } from "@ryot-app/plugin-ui-sdk/schema-form";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Badge, Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import type { SchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
+import { toSchemaFormPayload } from "@ryot-io/plugin-ui-sdk/schema-form";
 
 import {
 	importSourceInputShape,

@@ -1,6 +1,6 @@
-import { fitnessPlugin } from "@ryot-app/fitness-plugin";
-import type { ExerciseKind } from "@ryot-app/fitness-plugin/exercise-kinds";
-import { randomUuid } from "@ryot-app/testing/random";
+import { fitnessPlugin } from "@ryot-io/fitness-plugin";
+import type { ExerciseKind } from "@ryot-io/fitness-plugin/exercise-kinds";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

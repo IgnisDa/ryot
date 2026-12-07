@@ -9,17 +9,17 @@ import {
 	type PluginClientArtifact,
 	type PluginClientImport,
 	pluginExportSpecifier,
-} from "@ryot-app/plugin-client-contract";
-import { decodeExecutableText } from "@ryot-app/ts-utils/executable-text";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import type { TypeScriptSession } from "@ryot-app/typescript-compiler";
-import { inspectJavaScriptReferences } from "@ryot-app/typescript-compiler/javascript-references";
-import type { CompilerWorkspaceOptions, ViteBuildService } from "@ryot-app/vite-compiler";
+} from "@ryot-io/plugin-client-contract";
+import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import type { TypeScriptSession } from "@ryot-io/typescript-compiler";
+import { inspectJavaScriptReferences } from "@ryot-io/typescript-compiler/javascript-references";
+import type { CompilerWorkspaceOptions, ViteBuildService } from "@ryot-io/vite-compiler";
 import {
 	acquireCompilerWorkspace,
 	buildWithVite,
 	validateRelativePath,
-} from "@ryot-app/vite-compiler";
+} from "@ryot-io/vite-compiler";
 import tailwindcss from "@tailwindcss/vite";
 import { Effect, type FileSystem, Path, Result } from "effect";
 
@@ -241,7 +241,7 @@ export function compileClientPluginModule(
 							return `export { ${JSON.stringify(dependency.exportName)} as default } from ${JSON.stringify(specifier)};`;
 						},
 						resolveId(specifier) {
-							if (!specifier.startsWith("@ryot-app/plugins/")) {
+							if (!specifier.startsWith("@ryot-io/plugins/")) {
 								return null;
 							}
 							const match = PLUGIN_IMPORT.exec(specifier);

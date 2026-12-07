@@ -1,17 +1,17 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { AutomationRetryPolicy } from "@ryot-app/contract/modules/automations/lifecycle";
+import { DbError } from "@ryot-io/contract/errors";
+import type { AutomationRetryPolicy } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationRun,
 	AutomationTrigger,
 	DEFAULT_AUTOMATION_RETRY_POLICY,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { AutomationHookSlug, PluginId, type UserId } from "@ryot-app/contract/schema/brands";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { AutomationHookSlug, PluginId, type UserId } from "@ryot-io/contract/schema/brands";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Layer } from "effect";
 

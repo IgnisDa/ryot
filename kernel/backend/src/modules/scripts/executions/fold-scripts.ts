@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -29,7 +29,7 @@ export class FoldScripts extends Context.Service<
 			DbError
 		>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/fold-scripts/FoldScripts") {}
+>()("@ryot-io/kernel-backend/modules/scripts/executions/fold-scripts/FoldScripts") {}
 
 export const FoldScriptsLive = Layer.effect(
 	FoldScripts,

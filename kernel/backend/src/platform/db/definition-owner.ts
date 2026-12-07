@@ -2,7 +2,7 @@ import {
 	type DeclarationReference,
 	type DefinitionOwner,
 	definitionOwnerPluginId,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import { and, eq, isNull } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 

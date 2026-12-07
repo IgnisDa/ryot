@@ -1,6 +1,6 @@
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { importQueryDocuments } from "@ryot-app/ryotql/imports";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { importQueryDocuments } from "@ryot-io/ryotql/imports";
 import { Effect, Schema } from "effect";
 
 import type { DefinitionCatalog } from "#modules/definitions/catalog";

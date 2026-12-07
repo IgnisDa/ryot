@@ -1,5 +1,5 @@
-import type { PluginHook } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginId, UserId } from "@ryot-app/contract/schema/brands";
+import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 
 export type BatchHookPin = {
 	readonly payload: {

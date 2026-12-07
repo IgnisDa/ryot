@@ -4,11 +4,11 @@ import {
 	type ScalarExpression,
 	TableReference,
 	visitAuthoredNodes,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import type { RowSourceQuery } from "@ryot-app/contract/modules/ryotql/row-source";
-import type { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import type { RowSourceQuery } from "@ryot-io/contract/modules/ryotql/row-source";
+import type { SavedViewSubject } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -20,9 +20,9 @@ import {
 	isNull,
 	or,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { everySchemaFields, getCatalogTable } from "@ryot-app/ryotql/catalog";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { everySchemaFields, getCatalogTable } from "@ryot-io/ryotql/catalog";
 import { Option, Result, Schema } from "effect";
 
 import { decodeJsonRowsPage, type JsonRow, jsonRowsPage } from "./paging";

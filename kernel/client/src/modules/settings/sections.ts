@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 

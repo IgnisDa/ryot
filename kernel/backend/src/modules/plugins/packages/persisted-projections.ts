@@ -1,4 +1,4 @@
-import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { getColumns, sql } from "drizzle-orm";
 
 import { plugin, pluginRevision, sandboxScript } from "#schema/tables/core";

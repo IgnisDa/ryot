@@ -3,10 +3,10 @@ import {
 	automationPolicyResultSchema,
 	decideEachPolicyItem,
 	defineAutomationPolicy,
-} from "@ryot-app/plugin-backend-sdk/automation";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/automation";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import {
 	podcastEpisodicKindConfig,

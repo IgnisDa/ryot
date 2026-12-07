@@ -1,21 +1,21 @@
 import { describe, expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { OAuthConnectionClient } from "@ryot-app/contract/modules/oauth-connections/schemas";
-import { pluginConfigEnvironmentKey } from "@ryot-app/contract/modules/plugins/plugin-config";
-import type { IntegrationId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { OAuthConnectionClient } from "@ryot-io/contract/modules/oauth-connections/schemas";
+import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
+import type { IntegrationId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	ImportRunId,
 	OAuthConnectionId,
 	pluginPackageSegments,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { CryptoHasher } from "bun";
 import { eq } from "drizzle-orm";
@@ -108,7 +108,7 @@ class FakeTokenEndpoint extends Context.Service<
 		) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/oauth-connections/service.integration.test/FakeTokenEndpoint",
+	"@ryot-io/kernel-backend/modules/oauth-connections/service.integration.test/FakeTokenEndpoint",
 ) {}
 
 const issuedTokens = (overrides: Record<string, unknown> = {}): TokenResponse => ({

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -27,7 +27,7 @@ class TranslationEvidence extends Context.Service<
 		readonly upserts: Effect.Effect<ReadonlyArray<TranslationOverlayInput>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/localization/translation-job.test/TranslationEvidence",
+	"@ryot-io/kernel-backend/modules/entities/localization/translation-job.test/TranslationEvidence",
 ) {}
 
 const jobLayer = (result: SandboxExecutionResult) =>

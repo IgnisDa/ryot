@@ -75,8 +75,8 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
 
    ```sh
    RYOT_VERSION=11.0.0
-   bun add --exact @ryot-app/plugin-client-sdk@$RYOT_VERSION @ryot-app/plugin-kit@$RYOT_VERSION @ryot-app/plugin-ui-sdk@$RYOT_VERSION
-   bun add --exact --dev @ryot-app/cli@$RYOT_VERSION
+   bun add --exact @ryot-io/plugin-client-sdk@$RYOT_VERSION @ryot-io/plugin-kit@$RYOT_VERSION @ryot-io/plugin-ui-sdk@$RYOT_VERSION
+   bun add --exact --dev @ryot-io/cli@$RYOT_VERSION
    ```
 
 4. Add a `tsconfig.json` so your editor checks your code the way the build does. The build uses its
@@ -103,7 +103,7 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
 </Steps>
 
 <Aside type="note" title="Match your server's version">
-  Keep every `@ryot-app/*` package on the version your server runs, and install them with `--exact`
+  Keep every `@ryot-io/*` package on the version your server runs, and install them with `--exact`
   so an update never moves one without the others. Ryot can refuse a plugin built with packages from
   a different version, with "This archive was not built for this version of Ryot."
 </Aside>
@@ -114,7 +114,7 @@ Every plugin has a permanent **package ID** in the form `publisher/name`. Pick y
 name: lowercase letters, numbers and dashes. `ryot` is reserved for the built-in plugins.
 
 ```ts title="shared/plugin-identity.ts"
-import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
 
 export const PLUGIN_PACKAGE_ID = PluginPackageId.make("yourname/houseplants");
 ```
@@ -151,7 +151,7 @@ The manifest is the plugin's description: its name, the kinds of items it adds a
 Sections the plugin does not use are still listed, as empty arrays.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -235,7 +235,7 @@ First, a **recipe**: a typed query that reads your plants. Queries are written i
 query language, with TypeScript helpers:
 
 ```ts title="client/plants-recipe.ts"
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
   ascending,
   column,
@@ -245,8 +245,8 @@ import {
   selectedField,
   selectedRows,
   table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 export const plantsRecipe = (plugin: PluginIdentityReference) => {
   const plant = table("entity", "plant");
@@ -275,16 +275,16 @@ The home screen runs that query, lists each plant with a link to its page and ha
 button:
 
 ```tsx title="client/entries/home.tsx"
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
   createRyotQuery,
   useMessages,
   useRyot,
   useRyotQuery,
   useStampedMessages,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Button, QueryStatus } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Button, QueryStatus } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -342,7 +342,7 @@ export default function Home() {
 The other two screens reuse Ryot's built-in entity editor. One creates a plant:
 
 ```tsx title="client/entries/new-plant.tsx"
-import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
+import { EntityEditorScreen } from "@ryot-io/plugin-client-sdk/entity-editor";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
@@ -360,8 +360,8 @@ export default function NewPlant() {
 The other is the plant's own page, where you can edit or delete it:
 
 ```tsx title="client/entries/plant-page.tsx"
-import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
-import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
+import { EntityEditorScreen } from "@ryot-io/plugin-client-sdk/entity-editor";
+import { usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
@@ -440,7 +440,7 @@ If something is wrong, the build stops and prints the file, line and reason.
 
 **`ryot: command not found` or "Could not resolve" errors.**
 Run `bun install` in the plugin folder after you change `package.json`, and check that every
-`@ryot-app/*` package is installed at the same version.
+`@ryot-io/*` package is installed at the same version.
 
 **"Invalid package.json" or `package.json must define exports["."].default`.**
 The `exports` entry must be an object with a `default` key, exactly as in step 1.

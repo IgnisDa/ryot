@@ -1,15 +1,15 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import {
 	makePluginValidationWorker,
 	PLUGIN_VALIDATION_WORKER_LIMITS,
-} from "@ryot-app/kernel-backend/modules/plugins/packages/validation-worker";
-import { makeSandboxCompilerSupervisor } from "@ryot-app/plugin-backend-compiler/supervisor";
-import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-app/plugin-backend-compiler/warm-up";
-import { makeClientCompilerSupervisor } from "@ryot-app/plugin-client-compiler/supervisor";
-import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-app/plugin-client-compiler/warm-up";
+} from "@ryot-io/kernel-backend/modules/plugins/packages/validation-worker";
+import { makeSandboxCompilerSupervisor } from "@ryot-io/plugin-backend-compiler/supervisor";
+import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-backend-compiler/warm-up";
+import { makeClientCompilerSupervisor } from "@ryot-io/plugin-client-compiler/supervisor";
+import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-client-compiler/warm-up";
 import { Effect, Path } from "effect";
 
 const packagedWorkerPath = (specifier: string, file: string) =>
@@ -26,7 +26,7 @@ const program = Effect.gen(function* () {
 		workerPath:
 			process.argv[2] ??
 			(yield* packagedWorkerPath(
-				"@ryot-app/plugin-client-compiler/worker",
+				"@ryot-io/plugin-client-compiler/worker",
 				"plugin-client-compiler-worker.js",
 			)),
 	});
@@ -49,7 +49,7 @@ const program = Effect.gen(function* () {
 	const backend = yield* makeSandboxCompilerSupervisor({
 		verifyEnvironment: true,
 		workerPath: yield* packagedWorkerPath(
-			"@ryot-app/plugin-backend-compiler/worker",
+			"@ryot-io/plugin-backend-compiler/worker",
 			"plugin-backend-compiler-worker.js",
 		),
 	});

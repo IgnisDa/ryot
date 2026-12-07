@@ -1,7 +1,7 @@
 import type {
 	PluginEntityFold,
 	PluginFoldDeclaration,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";
 
 export const declareFolds = <EntitySchema extends { readonly slug: string }>(
 	entitySchemas: ReadonlyArray<EntitySchema>,

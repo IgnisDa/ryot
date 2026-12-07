@@ -1,7 +1,7 @@
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
-import type { Effect } from "@ryot-app/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import type { Effect } from "@ryot-io/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 
 import type { MediaMonitoringResult } from "../../shared/media-monitoring-operations";
 import { mediaMonitoringTargetsRecipe } from "../lib/media-monitoring-ryotql";

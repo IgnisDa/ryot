@@ -2,8 +2,8 @@ import {
 	createRyotBackgroundSubmission,
 	useBackgroundSubmission,
 	useFormatters,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { RatingScale } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	DestructiveConfirmation,
@@ -12,7 +12,7 @@ import {
 	StatusMessage,
 	TextArea,
 	useRatingDraft,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 

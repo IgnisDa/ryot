@@ -1,5 +1,5 @@
-import type { Text } from "@ryot-app/i18n/text";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+import type { Text } from "@ryot-io/i18n/text";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Schema } from "effect";
 import {
 	createContext,

@@ -1,7 +1,7 @@
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import { imagesField } from "@ryot-app/contract/schema/core";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { imagesField } from "@ryot-io/contract/schema/core";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient, createEntity, createEntitySchema } from "~/fixtures/kernel";

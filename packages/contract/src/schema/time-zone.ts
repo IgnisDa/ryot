@@ -1,4 +1,4 @@
-import { systemTimeZone } from "@ryot-app/i18n/formatters";
+import { systemTimeZone } from "@ryot-io/i18n/formatters";
 import { DateTime, Option, Result, Schema } from "effect";
 
 export const isNamedTimeZone = (value: string) =>

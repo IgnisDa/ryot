@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { BackupRunId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { BackupRunId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";

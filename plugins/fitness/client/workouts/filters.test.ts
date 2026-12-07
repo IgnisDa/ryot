@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { PluginId } from "@ryot-app/plugin-kit/schema";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { PluginId } from "@ryot-io/plugin-kit/schema";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { workoutCardsRecipe, workoutWeeksRecipe } from "../../shared/workout-list-recipes";

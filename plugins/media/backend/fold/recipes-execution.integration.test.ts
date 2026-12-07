@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginRevisionId } from "@ryot-app/contract/schema/brands";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
-import { foldSubjectRows } from "@ryot-app/plugin-kit/ryotql";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
+import { foldSubjectRows } from "@ryot-io/plugin-kit/ryotql";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 

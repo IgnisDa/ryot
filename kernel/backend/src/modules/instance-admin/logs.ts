@@ -1,9 +1,9 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	ServerLogsFailure,
 	ServerLogsNotFound,
-} from "@ryot-app/contract/modules/instance-admin/logs";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/instance-admin/logs";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, DateTime, Effect, FileSystem, Layer, Option, Path, Stream } from "effect";
 import { Base64Url } from "effect/encoding";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
@@ -236,7 +236,7 @@ export const makeServerLogs = Effect.fn("makeServerLogs")(function* (logPath: st
 });
 
 export class ServerLogs extends Context.Service<ServerLogs>()(
-	"@ryot-app/kernel-backend/modules/instance-admin/logs/ServerLogs",
+	"@ryot-io/kernel-backend/modules/instance-admin/logs/ServerLogs",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

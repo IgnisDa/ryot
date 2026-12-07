@@ -1,4 +1,4 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

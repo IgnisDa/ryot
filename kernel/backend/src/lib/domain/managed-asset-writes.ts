@@ -1,5 +1,5 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, or } from "drizzle-orm";
 import { Context, Effect, Schema } from "effect";
 
@@ -25,7 +25,7 @@ const locatorWhere = (locator: ManagedAssetLocator) =>
 	and(eq(managedAsset.provider, locator.type), eq(managedAsset.key, locator.key));
 
 export class ManagedAssetReferenceLocker extends Context.Service<ManagedAssetReferenceLocker>()(
-	"@ryot-app/kernel-backend/lib/domain/managed-asset-writes/ManagedAssetReferenceLocker",
+	"@ryot-io/kernel-backend/lib/domain/managed-asset-writes/ManagedAssetReferenceLocker",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

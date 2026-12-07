@@ -1,9 +1,9 @@
-import type { ContractSuccess } from "@ryot-app/contract/client";
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	DataJsonDocument,
 	dataJsonSourceReference,
-} from "@ryot-app/contract/modules/imports/data-json";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/modules/imports/data-json";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Option, Schema } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

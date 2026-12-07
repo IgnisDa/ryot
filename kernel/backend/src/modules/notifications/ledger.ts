@@ -2,8 +2,8 @@ import {
 	type NotificationChannelOutcome,
 	type NotificationOutcome,
 	NotificationRequest,
-} from "@ryot-app/contract/modules/notifications/delivery";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/notifications/delivery";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 export const NOTIFICATION_BATCH_SIZE = 50;

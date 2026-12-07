@@ -1,6 +1,6 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { PluginId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

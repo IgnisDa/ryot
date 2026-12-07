@@ -1,13 +1,13 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { EntityId, RelationshipId, RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { EntityId, RelationshipId, RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	disposePluginBridges,
 	mountPluginPage,
 	routeLocation,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

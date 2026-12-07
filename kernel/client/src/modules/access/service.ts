@@ -1,12 +1,12 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import type { CreatedApiKey } from "@ryot-app/contract/modules/account/schemas";
-import type { ApiKeyId, ConnectedAppId } from "@ryot-app/contract/schema/brands";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { type ApiKeysPage, apiKeysRecipe } from "@ryot-app/ryotql-recipes/api-keys";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import type { CreatedApiKey } from "@ryot-io/contract/modules/account/schemas";
+import type { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
+import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { type ApiKeysPage, apiKeysRecipe } from "@ryot-io/ryotql-recipes/api-keys";
 import {
 	type ConnectedAppsPage,
 	connectedAppsRecipe,
-} from "@ryot-app/ryotql-recipes/connected-apps";
+} from "@ryot-io/ryotql-recipes/connected-apps";
 import { Effect } from "effect";
 
 import { AccountApi } from "#/api/account";

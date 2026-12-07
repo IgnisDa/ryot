@@ -1,5 +1,5 @@
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Result, Schema } from "effect";
 
 export type JsonRow = Readonly<Record<string, JsonValue>>;

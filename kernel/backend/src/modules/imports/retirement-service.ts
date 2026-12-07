@@ -1,4 +1,4 @@
-import { ImportRunId, type IntegrationId, type UserId } from "@ryot-app/contract/schema/brands";
+import { ImportRunId, type IntegrationId, type UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -15,7 +15,7 @@ import { ImportsRepository } from "./repository";
 import { ImportRunError } from "./runtime/workflow-errors";
 
 export class IngestionRetirement extends Context.Service<IngestionRetirement>()(
-	"@ryot-app/kernel-backend/modules/imports/retirement-service/IngestionRetirement",
+	"@ryot-io/kernel-backend/modules/imports/retirement-service/IngestionRetirement",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

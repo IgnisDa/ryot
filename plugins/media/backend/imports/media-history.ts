@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaHistoryItem } from "../../shared/media-history";
 import { catalogMessage } from "../../shared/messages.generated";

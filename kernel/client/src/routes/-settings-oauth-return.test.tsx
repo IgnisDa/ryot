@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { OAuthConnectionId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

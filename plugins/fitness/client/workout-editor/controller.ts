@@ -2,9 +2,9 @@ import {
 	isEntitlementRequired,
 	isOperationRejected,
 	RyotClientError,
-} from "@ryot-app/plugin-client-sdk";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Semaphore } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Semaphore } from "@ryot-io/plugin-kit/effect";
 
 import {
 	decodeWorkoutEditorDraft,

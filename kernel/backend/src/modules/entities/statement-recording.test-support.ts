@@ -1,6 +1,6 @@
 import { PgClient } from "@effect/sql-pg";
-import { DbError } from "@ryot-app/contract/errors";
-import { derivedFake } from "@ryot-app/testing/fakes";
+import { DbError } from "@ryot-io/contract/errors";
+import { derivedFake } from "@ryot-io/testing/fakes";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -22,7 +22,7 @@ export class StatementLog extends Context.Service<
 		readonly lastTransaction: Effect.Effect<ReadonlyArray<string>>;
 		readonly transactions: Effect.Effect<ReadonlyArray<ReadonlyArray<RecordedStatement>>>;
 	}
->()("@ryot-app/kernel-backend/modules/entities/statement-recording.test-support/StatementLog") {}
+>()("@ryot-io/kernel-backend/modules/entities/statement-recording.test-support/StatementLog") {}
 
 const statementClass = (statement: string): null | StatementClass => {
 	if (

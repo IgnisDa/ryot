@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { NotificationChannelId } from "@ryot-app/contract/schema/brands";
+import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";

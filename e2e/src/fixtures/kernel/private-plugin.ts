@@ -1,6 +1,6 @@
-import type { ContractPathParams, ContractPayload } from "@ryot-app/contract/client";
-import { type PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import type { PluginArchivePackage } from "@ryot-app/plugin-archive";
+import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -289,8 +289,8 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
 
 export default defineWorkflow({
   name: "E2E private import",
@@ -310,8 +310,8 @@ export default defineWorkflow({
 `;
 
 const privateIntegrationOperationSource = (scriptSlug: string) => `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "E2E private integration operation",

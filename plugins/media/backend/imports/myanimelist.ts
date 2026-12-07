@@ -3,9 +3,9 @@ import {
 	CURRENCY,
 	EntityDecoder,
 	XMLParser,
-} from "@ryot-app/plugin-backend-sdk/fast-xml-parser";
-import { Option, Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-backend-sdk/fast-xml-parser";
+import { Option, Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { nowIso, parseDateWithFormat } from "./dates";

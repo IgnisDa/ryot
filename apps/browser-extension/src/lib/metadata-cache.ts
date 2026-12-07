@@ -1,4 +1,4 @@
-import type { MetadataLookupResult } from "@ryot-app/media-plugin/contracts/operations";
+import type { MetadataLookupResult } from "@ryot-io/media-plugin/contracts/operations";
 import { Effect } from "effect";
 
 import { storage } from "#imports";

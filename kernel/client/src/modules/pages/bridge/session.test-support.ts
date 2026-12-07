@@ -4,7 +4,7 @@ import {
 	CLIENT_COMPOSITION_METADATA_ELEMENT_ID,
 	PluginBridgeBootstrapProof,
 	PluginBridgeInit,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { fireEvent } from "@testing-library/dom";
 import { Effect, Result, Schema } from "effect";
 

@@ -1,5 +1,5 @@
-import { OAUTH_WEB_CLIENT_ID } from "@ryot-app/contract/oauth";
-import { randomUuid } from "@ryot-app/testing/random";
+import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Fiber, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

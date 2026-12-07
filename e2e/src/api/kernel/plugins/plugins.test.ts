@@ -1,10 +1,10 @@
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { EntityId, EventSchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { EntityId, EventSchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import type { Client, TestPluginScript } from "~/fixtures/kernel";
@@ -140,11 +140,11 @@ describe("plugins", () => {
 				optionalPluginConfigKeys: [],
 			} satisfies PluginScript;
 			const automationSource = `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 const isJsonObject = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

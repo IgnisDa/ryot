@@ -1,19 +1,15 @@
-import {
-	readCursorPages,
-	type RyotClient,
-	type RyotClientError,
-} from "@ryot-app/plugin-client-sdk";
+import { readCursorPages, type RyotClient, type RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type {
 	BrowserCountSource,
 	BrowserQueryInput,
 	BrowserSelectionSource,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { ENTITY_IDS_PAGE_SIZE } from "@ryot-app/plugin-client-sdk/browser";
-import type { ViewFilter } from "@ryot-app/plugin-client-sdk/filters";
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Array, Effect } from "@ryot-app/plugin-kit/effect";
-import { reportingArguments } from "@ryot-app/plugin-kit/ryotql";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { ENTITY_IDS_PAGE_SIZE } from "@ryot-io/plugin-client-sdk/browser";
+import type { ViewFilter } from "@ryot-io/plugin-client-sdk/filters";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
+import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {

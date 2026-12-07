@@ -1,4 +1,4 @@
-import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "@ryot-app/fitness-plugin/taxonomy";
+import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "@ryot-io/fitness-plugin/taxonomy";
 
 import type { QualifiedSchema } from "./migration-resolution";
 import type { ResolvedEntityMigrationTarget } from "./shared";

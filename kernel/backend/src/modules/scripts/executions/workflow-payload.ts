@@ -1,11 +1,11 @@
-import { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
+import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	SandboxExecutionGrants,
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Schema } from "effect";
 
 import {

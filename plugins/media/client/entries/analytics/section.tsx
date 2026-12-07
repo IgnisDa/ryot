@@ -3,9 +3,9 @@ import {
 	useDrillRequest,
 	usePeriodCaption,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { useId, useState } from "react";
 
 import { MediaAnalyticsCharts } from "../../analytics/charts";

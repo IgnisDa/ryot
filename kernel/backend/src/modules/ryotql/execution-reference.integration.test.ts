@@ -1,17 +1,17 @@
 import { expect } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId, PluginPackageId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { column, isNotNull, isNull, or, table } from "@ryot-app/ryotql";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId, PluginPackageId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { column, isNotNull, isNull, or, table } from "@ryot-io/ryotql";
 import {
 	collectionArguments,
 	collectionMembersAggregateRecipe,
 	collectionMembersRecipe,
-} from "@ryot-app/ryotql-recipes/collections";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+} from "@ryot-io/ryotql-recipes/collections";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

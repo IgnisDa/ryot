@@ -1,7 +1,7 @@
-import { integrationWebhookUrl } from "@ryot-app/contract/modules/integrations/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { integrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option } from "effect";
 
 import {

@@ -1,19 +1,19 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { AssistantError } from "@ryot-app/contract/modules/assistant/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	assistantActivityRecipe,
 	type AssistantConversationDetail,
 	type AssistantConversationList,
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
-} from "@ryot-app/ryotql-recipes/assistant";
+} from "@ryot-io/ryotql-recipes/assistant";
 import { Effect, Schema } from "effect";
 
 import { AssistantApi } from "#/api/assistant";

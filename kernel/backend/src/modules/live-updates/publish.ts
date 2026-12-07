@@ -1,10 +1,10 @@
-import { EntityUpdatedReason } from "@ryot-app/contract/modules/live-updates/messages";
+import { EntityUpdatedReason } from "@ryot-io/contract/modules/live-updates/messages";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
 	EntityId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { Array as Arr, Effect, Schema } from "effect";
 
 import { broadcastStatement } from "#platform/broadcast";

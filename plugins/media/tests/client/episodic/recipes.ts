@@ -1,4 +1,4 @@
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import {
 	episodicEpisodesRecipe,

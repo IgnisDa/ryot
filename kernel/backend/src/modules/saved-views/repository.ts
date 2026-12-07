@@ -1,10 +1,10 @@
 import {
 	builtinSavedViewReference,
 	type SavedViewReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { ListedSavedView } from "@ryot-app/contract/modules/saved-views/schemas";
-import { SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
-import type { DisplayText } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { ListedSavedView } from "@ryot-io/contract/modules/saved-views/schemas";
+import { SavedViewId, type UserId } from "@ryot-io/contract/schema/brands";
+import type { DisplayText } from "@ryot-io/i18n/message";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
@@ -169,7 +169,7 @@ const withSavedViewScope = (pluginInstallationId?: string) =>
 		: isNull(schema.savedView.pluginInstallationId);
 
 export class SavedViewsRepository extends Context.Service<SavedViewsRepository>()(
-	"@ryot-app/kernel-backend/modules/saved-views/repository/SavedViewsRepository",
+	"@ryot-io/kernel-backend/modules/saved-views/repository/SavedViewsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

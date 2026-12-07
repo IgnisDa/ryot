@@ -24,7 +24,7 @@ export type RyotPluginRuntime = ManagedRuntime.ManagedRuntime<
 type ScheduleLayer = Layer.Layer<RyotScheduleService, never, SecureRandom.SecureRandom>;
 
 export class RyotClientService extends Context.Service<RyotClientService, RyotClient>()(
-	"@ryot-app/plugin-client-sdk/runtime/runtime/RyotClientService",
+	"@ryot-io/plugin-client-sdk/runtime/runtime/RyotClientService",
 ) {
 	static readonly layer = (client: RyotClient) => Layer.succeed(this, client);
 }
@@ -32,7 +32,7 @@ export class RyotClientService extends Context.Service<RyotClientService, RyotCl
 export class RyotNavigationService extends Context.Service<
 	RyotNavigationService,
 	PluginRouterNavigation
->()("@ryot-app/plugin-client-sdk/runtime/runtime/RyotNavigationService") {
+>()("@ryot-io/plugin-client-sdk/runtime/runtime/RyotNavigationService") {
 	static readonly layer = (navigation: PluginRouterNavigation) => Layer.succeed(this, navigation);
 }
 

@@ -1,4 +1,4 @@
-import type { ProviderDetailsResult } from "@ryot-app/plugin-backend-sdk/provider";
+import type { ProviderDetailsResult } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect, FileSystem, Path } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -16,8 +16,8 @@ const providerSource = (
 	input: { slug: string; entitySchema: string },
 	details: ProviderDetailsResult,
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineProvider, providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineProvider, providerOperationContracts } from "@ryot-io/plugin-backend-sdk/provider";
 
 import { withProviderArtwork } from "../../lib/provider-artwork";
 

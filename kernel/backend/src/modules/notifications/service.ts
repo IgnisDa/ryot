@@ -1,11 +1,11 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type CreateNotificationChannelBody,
 	NotificationNotFoundError,
 	type UpdateNotificationChannelBody,
-} from "@ryot-app/contract/modules/notifications/schemas";
-import type { NotificationChannelId, UserId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/notifications/schemas";
+import type { NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer } from "effect";
 
@@ -15,7 +15,7 @@ import { NotificationAdmissions } from "./admission";
 import { NotificationsRepository } from "./repository";
 
 export class NotificationsService extends Context.Service<NotificationsService>()(
-	"@ryot-app/kernel-backend/modules/notifications/service/NotificationsService",
+	"@ryot-io/kernel-backend/modules/notifications/service/NotificationsService",
 	{
 		make: Effect.gen(function* () {
 			const admissions = yield* NotificationAdmissions;

@@ -4,10 +4,10 @@ import {
 	type ManagedAssetLocator,
 	type RyotClientAdapter,
 	RyotClientError,
-} from "@ryot-app/plugin-client-sdk";
-import { AssetArtWell, ManagedAssetProvider } from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk";
+import { AssetArtWell, ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";

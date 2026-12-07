@@ -1,7 +1,7 @@
-import { EntitySchemaSlug, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	describeSchemaFormFields,
 	type SchemaAssetRenderer,
@@ -9,7 +9,7 @@ import {
 	SchemaForm,
 	schemaFormIcons,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 

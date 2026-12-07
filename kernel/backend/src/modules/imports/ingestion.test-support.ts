@@ -1,4 +1,4 @@
-import type { IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
+import type { IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	ImportRunId,
 	PluginConfigRevisionId,
@@ -6,8 +6,8 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import { Effect, Layer } from "effect";
 
 import type { ImportItemResult } from "#modules/mutations/idempotency";

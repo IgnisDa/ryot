@@ -4,9 +4,9 @@ import type {
 	ContractPathParams,
 	ContractPayload,
 	ContractSuccess,
-} from "@ryot-app/contract/client";
-import { PluginId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/client";
+import { PluginId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -40,7 +40,7 @@ const authFailure = Effect.fail(new AuthenticatedApiError({ cause: "boom" }));
 class FakeCustomizeApis extends Context.Service<
 	FakeCustomizeApis,
 	{ readonly calls: Effect.Effect<ReadonlyArray<Call>> }
->()("@ryot-app/kernel-client/modules/shell/customize/service.test/FakeCustomizeApis") {}
+>()("@ryot-io/kernel-client/modules/shell/customize/service.test/FakeCustomizeApis") {}
 
 const customizeLayer = (fail?: Call["kind"]) =>
 	Layer.unwrap(

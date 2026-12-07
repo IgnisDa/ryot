@@ -3,17 +3,17 @@ import {
 	ratingScales,
 	scaledRangeBound,
 	threePointRatings,
-} from "@ryot-app/contract/modules/events/rating-scale";
+} from "@ryot-io/contract/modules/events/rating-scale";
 import {
 	filterOperatorEntitlement,
 	filterRuleCountEntitlement,
-} from "@ryot-app/contract/modules/filters/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/filters/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	entitlementActionLabel,
@@ -27,8 +27,8 @@ import {
 	TextField,
 	useMetricFormat,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	activeRuleCount,
 	decodeFilterParam,
@@ -45,8 +45,8 @@ import {
 	newFilterDraft,
 	ratingDraftFromRule,
 	ratingDraftRule,
-} from "@ryot-app/ryotql-recipes/filters";
-import { type FilterFieldSpec, filterOperatorsFor } from "@ryot-app/ryotql/filters";
+} from "@ryot-io/ryotql-recipes/filters";
+import { type FilterFieldSpec, filterOperatorsFor } from "@ryot-io/ryotql/filters";
 import { Effect, Schema } from "effect";
 import { type ReactNode, type RefObject, useDeferredValue, useState } from "react";
 
@@ -919,6 +919,6 @@ function FilterChipsList({
 	);
 }
 
-export type { FilterTarget } from "@ryot-app/ryotql/filters";
-export { collectionsFilterField } from "@ryot-app/ryotql-recipes/filters";
-export type { QueryFilterField } from "@ryot-app/contract/modules/filters/schemas";
+export type { FilterTarget } from "@ryot-io/ryotql/filters";
+export { collectionsFilterField } from "@ryot-io/ryotql-recipes/filters";
+export type { QueryFilterField } from "@ryot-io/contract/modules/filters/schemas";

@@ -1,6 +1,6 @@
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { decodeExecutableText } from "@ryot-app/ts-utils/executable-text";
-import type { TypeScriptProjectConfiguration } from "@ryot-app/typescript-compiler";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import type { TypeScriptProjectConfiguration } from "@ryot-io/typescript-compiler";
 import { Effect, FileSystem, Path } from "effect";
 import type { InlineConfig, Plugin } from "vite";
 

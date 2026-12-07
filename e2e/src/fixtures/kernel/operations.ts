@@ -1,8 +1,8 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { type PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { invokeOperationRecipe, type OperationRecipe } from "@ryot-app/plugin-kit/operations";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { invokeOperationRecipe, type OperationRecipe } from "@ryot-io/plugin-kit/operations";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "./auth";

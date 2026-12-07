@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { assert } from "@ryot-app/testing/assert";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
 
 import { fixtureCollectionChoicesRecipe } from "./query-recipes";
 

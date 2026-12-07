@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer } from "effect";
 
@@ -57,7 +57,7 @@ class ArtifactLookupGate extends Context.Service<
 	ArtifactLookupGate,
 	{ readonly entered: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> }
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/executable-artifacts.test/ArtifactLookupGate",
+	"@ryot-io/kernel-backend/modules/scripts/registry/executable-artifacts.test/ArtifactLookupGate",
 ) {}
 
 const concurrentScriptIds: ReadonlyArray<SandboxScriptId> = [

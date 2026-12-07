@@ -1,8 +1,8 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { useFormatters, useRyot, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Button, Card } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { useFormatters, useRyot, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Button, Card } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import { fitnessRoute } from "../../shared/workout-editor-routes";

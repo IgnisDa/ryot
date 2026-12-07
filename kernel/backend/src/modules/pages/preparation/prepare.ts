@@ -1,17 +1,17 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	type ClientPageOperationTarget,
 	ClientPagePreparationError,
 	type ClientPageTarget,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { comparePluginRoutePaths } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type EntityId,
 	type EntitySchemaSlug,
 	PluginId,
 	type PluginPackageId,
-} from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import type {

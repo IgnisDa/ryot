@@ -1,13 +1,13 @@
-import { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
+import { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
 import {
 	createPropertySchemaMessage,
 	type PropertyValidationError,
-} from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/property-schema";
 import {
 	parseErrorToIssues,
 	toValidationError,
-} from "@ryot-app/contract/schema/property-validation";
+} from "@ryot-io/contract/schema/property-validation";
 import { Effect, Result, Schema } from "effect";
 
 const decodeAppSchemaEither = (input: unknown, emptyFieldsMessage?: string) => {

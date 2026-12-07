@@ -1,6 +1,6 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { AutomationPopulationContext } from "@ryot-io/contract/modules/automations/lifecycle";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type EntityId,
 	EntitySchemaSlug,
@@ -8,14 +8,14 @@ import {
 	RelationshipSchemaSlug,
 	type SandboxProviderId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import type { EntityRelationshipDefinitions } from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/contract/schema/brands";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
 import type {
 	ProviderDetailsRelatedEntity,
 	ProviderDetailsRelatedEntityGroup,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
 import type { GlobalEntityReference } from "#modules/changes/changes";

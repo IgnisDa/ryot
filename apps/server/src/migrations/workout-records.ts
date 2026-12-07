@@ -1,9 +1,9 @@
-import type { MigrationReportDetail } from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { exerciseKindSchema } from "@ryot-app/fitness-plugin/exercise-kinds";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { exerciseKindSchema } from "@ryot-io/fitness-plugin/exercise-kinds";
 import {
 	normalizeWorkoutMeasurements,
 	WorkoutSetMeasurementsSchema,
-} from "@ryot-app/fitness-plugin/workout-records";
+} from "@ryot-io/fitness-plugin/workout-records";
 import { Clock, Effect, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

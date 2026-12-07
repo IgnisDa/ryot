@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-kit",
+	"name": "@ryot-io/plugin-kit",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -77,18 +77,18 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/config": "workspace:*",
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/ryotql": "workspace:*",
-		"@ryot-app/ryotql-recipes": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/config": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2",
 		"fflate": "0.8.3",
-		"@ryot-app/languages": "workspace:*"
+		"@ryot-io/languages": "workspace:*"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"bun-types": "1.4.4"
 	}
 }

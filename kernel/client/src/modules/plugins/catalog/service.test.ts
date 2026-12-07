@@ -1,13 +1,13 @@
 import { describe, expect } from "bun:test";
 
-import type { ContractPayload, ContractRequest, ContractSuccess } from "@ryot-app/contract/client";
-import type { PluginRevisionClient } from "@ryot-app/contract/modules/plugins/schemas";
-import type { PluginThemeSnapshot } from "@ryot-app/plugin-client-contract";
-import { createRyotClient } from "@ryot-app/plugin-client-sdk";
-import { createTestRyotAdapter } from "@ryot-app/plugin-client-sdk/testing";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { promiseRejection } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ContractPayload, ContractRequest, ContractSuccess } from "@ryot-io/contract/client";
+import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginThemeSnapshot } from "@ryot-io/plugin-client-contract";
+import { createRyotClient } from "@ryot-io/plugin-client-sdk";
+import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { promiseRejection } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schedule } from "effect";
 

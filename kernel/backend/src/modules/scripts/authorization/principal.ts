@@ -1,11 +1,11 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	SandboxExecutionSubject,
 	SandboxScriptMetadata,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -14,9 +14,9 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import type { SandboxPrincipal } from "@ryot-app/sandbox/host/principal";
+} from "@ryot-io/contract/schema/brands";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import type { SandboxPrincipal } from "@ryot-io/sandbox/host/principal";
 import { Effect, Schema } from "effect";
 
 export const PluginSchemaScope = Schema.Struct({

@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import type {
 	CreateIntegrationBody,
 	UpdateIntegrationBody,
-} from "@ryot-app/contract/modules/integrations/schemas";
+} from "@ryot-io/contract/modules/integrations/schemas";
 import {
 	ImportRunId,
 	IntegrationId,
@@ -11,11 +11,11 @@ import {
 	OAuthConnectionId,
 	PluginId,
 	PluginPackageId,
-} from "@ryot-app/contract/schema/brands";
-import type { UserPreferencesPatch } from "@ryot-app/contract/schema/user-preferences";
-import type { IntegrationDetail, IntegrationSummary } from "@ryot-app/ryotql-recipes/integrations";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
+import type { IntegrationDetail, IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

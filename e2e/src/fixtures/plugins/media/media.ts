@@ -1,6 +1,6 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import {
 	and,
 	ascending,
@@ -14,8 +14,8 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect, Random } from "effect";
 
 import { listAdminSystemPlugins } from "~/fixtures/kernel/admin-system-plugins";

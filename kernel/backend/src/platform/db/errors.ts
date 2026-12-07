@@ -1,4 +1,4 @@
-import { DbError, unknownToDbError } from "@ryot-app/contract/errors";
+import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Cause, Effect } from "effect";
 import { SqlError } from "effect/sql/SqlError";

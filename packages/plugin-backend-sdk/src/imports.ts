@@ -1,4 +1,4 @@
-import { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
+import { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	INGESTION_CAPTURE_MAX_BYTES,
 	IngestionActivity,
@@ -8,21 +8,21 @@ import {
 	IngestionPlan,
 	IngestionReason,
 	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
-import { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
-import { RelationshipKey } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { LocalMessage } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/imports/ingestion";
+import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-io/contract/modules/plugins/execution";
+import { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-io/contract/modules/scripts/wire";
+import { RelationshipKey } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { LocalMessage } from "@ryot-io/i18n/message";
 import {
 	readArtifactRange,
 	type SandboxScratchChunk,
 	writeScratchChunks,
-} from "@ryot-app/plugin-backend-sdk/filesystem";
-import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { concatBytes, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-backend-sdk/filesystem";
+import { DateTime, Effect, Option, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { concatBytes, utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 
 import {
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
@@ -42,23 +42,23 @@ export { LifecycleCommand };
 export * from "./runtime-registry";
 
 /** The entry point of the assistant's program wrapper, which only assistant code may import. */
-export const SANDBOX_ASSISTANT_PROGRAM_IMPORT = "@ryot-app/plugin-backend-sdk/agent";
+export const SANDBOX_ASSISTANT_PROGRAM_IMPORT = "@ryot-io/plugin-backend-sdk/agent";
 
 export const SANDBOX_SDK_IMPORTS = [
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_AUTOMATION_IMPORT,
-	"@ryot-app/plugin-backend-sdk/folds",
+	"@ryot-io/plugin-backend-sdk/folds",
 	SANDBOX_SDK_PROVIDER_IMPORT,
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 	SANDBOX_SDK_FILESYSTEM_IMPORT,
 	SANDBOX_SDK_IMPORT_WIRE_IMPORT,
-	"@ryot-app/plugin-backend-sdk/csv",
-	"@ryot-app/plugin-backend-sdk/http",
-	"@ryot-app/plugin-backend-sdk/import-source",
-	"@ryot-app/plugin-backend-sdk/driver",
-	"@ryot-app/plugin-backend-sdk/markdown-text",
-	"@ryot-app/plugin-backend-sdk/operation",
-	"@ryot-app/plugin-backend-sdk/wire",
+	"@ryot-io/plugin-backend-sdk/csv",
+	"@ryot-io/plugin-backend-sdk/http",
+	"@ryot-io/plugin-backend-sdk/import-source",
+	"@ryot-io/plugin-backend-sdk/driver",
+	"@ryot-io/plugin-backend-sdk/markdown-text",
+	"@ryot-io/plugin-backend-sdk/operation",
+	"@ryot-io/plugin-backend-sdk/wire",
 	PLUGIN_KIT_SCHEMA_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,

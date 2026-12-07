@@ -1,4 +1,4 @@
-import { TrustedLocalMessage } from "@ryot-app/i18n/message";
+import { TrustedLocalMessage } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { EntityId, EventId, RelationshipId, RelationshipKey } from "../../schema/brands";

@@ -1,12 +1,12 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import {
 	pickBrowserUploadFile,
 	SchemaFileField,
 	type SchemaFileUpload,
 	schemaFormIcons,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 
 export function BackupRestoreFileStep(props: {
 	readonly onContinue: () => void;

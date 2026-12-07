@@ -3,10 +3,10 @@ import { expect } from "bun:test";
 import {
 	definitionKey,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { PluginId, RelationshipSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import type { RelationshipSchemaDefinition } from "@ryot-app/definitions/snapshot";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/references";
+import { PluginId, RelationshipSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import type { RelationshipSchemaDefinition } from "@ryot-io/definitions/snapshot";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -41,7 +41,7 @@ const pluginReference: RelationshipSchemaReference = {
 class RelationshipCalls extends Context.Service<
 	RelationshipCalls,
 	{ readonly globalReferences: Effect.Effect<ReadonlyArray<RelationshipSchemaReference>> }
->()("@ryot-app/kernel-backend/modules/definitions/relationship-schemas.test/RelationshipCalls") {}
+>()("@ryot-io/kernel-backend/modules/definitions/relationship-schemas.test/RelationshipCalls") {}
 
 const repositoryLayer = Layer.unwrap(
 	Effect.gen(function* () {

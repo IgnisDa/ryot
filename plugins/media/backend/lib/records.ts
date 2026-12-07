@@ -1,5 +1,5 @@
-import { asArray, asRecord, integerValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { isJsonObject, type JsonValue } from "@ryot-app/plugin-kit/schema";
+import { asArray, asRecord, integerValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { isJsonObject, type JsonValue } from "@ryot-io/plugin-kit/schema";
 
 export type UnknownRecord = Record<string, unknown>;
 

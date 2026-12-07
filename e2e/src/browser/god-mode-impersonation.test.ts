@@ -1,4 +1,4 @@
-import { BROWSER_SESSION_PATH } from "@ryot-app/contract/oauth";
+import { BROWSER_SESSION_PATH } from "@ryot-io/contract/oauth";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

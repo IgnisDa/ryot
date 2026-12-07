@@ -1,10 +1,10 @@
 import type {
 	AutomationPolicyPatch,
 	AutomationRequestPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 type LifecyclePolicyPatchResult<Request extends AutomationRequestPayload> =
 	| { readonly ok: false; readonly reason: string }

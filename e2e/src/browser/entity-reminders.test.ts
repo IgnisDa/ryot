@@ -1,5 +1,5 @@
-import { reminderReadinessRecipe } from "@ryot-app/ryotql-recipes/reminders";
-import { randomUuid } from "@ryot-app/testing/random";
+import { reminderReadinessRecipe } from "@ryot-io/ryotql-recipes/reminders";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

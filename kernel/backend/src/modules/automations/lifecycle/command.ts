@@ -8,15 +8,15 @@ import {
 	type AutomationTriggerPayload,
 	type ExecutionLane,
 	type LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { SandboxExecutionSubject } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
 import type {
 	AutomationExecutionId,
 	ImportRunId,
 	IntegrationId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";

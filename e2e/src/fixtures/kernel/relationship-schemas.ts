@@ -1,10 +1,10 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug, RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { relationshipDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug, RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { relationshipDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import { Effect } from "effect";
 
 import { requirePresent } from "~/support/assertions";

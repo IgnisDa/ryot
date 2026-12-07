@@ -4,8 +4,8 @@ import {
 	OAUTH_AUTHORIZE_PATH,
 	OAUTH_PKCE_METHOD,
 	OAUTH_TOKEN_PATH,
-} from "@ryot-app/contract/oauth";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import { describe, expect, it } from "~/support/effect-test";

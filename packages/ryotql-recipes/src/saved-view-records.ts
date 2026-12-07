@@ -1,11 +1,11 @@
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { DisplayText } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { DisplayText } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -21,8 +21,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

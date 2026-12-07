@@ -1,5 +1,5 @@
-import { createRyotMutation, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { createRyotMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	ActionForm,
 	Button,
@@ -7,7 +7,7 @@ import {
 	Field,
 	StatusMessage,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {

@@ -6,8 +6,8 @@ import {
 	keyedCollectionFieldIssues,
 	normalizeCollectionField,
 	reservedCollectionFieldKeys,
-} from "@ryot-app/contract/modules/collections/fields";
-import { CollectionBadRequest } from "@ryot-app/contract/modules/collections/schemas";
+} from "@ryot-io/contract/modules/collections/fields";
+import { CollectionBadRequest } from "@ryot-io/contract/modules/collections/schemas";
 import { Result } from "effect";
 
 const slugOf = (label: string) => {

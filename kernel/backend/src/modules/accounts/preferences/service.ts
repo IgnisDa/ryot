@@ -1,11 +1,11 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { badRequest } from "@ryot-app/contract/errors";
-import type { CreateApiKeyBody } from "@ryot-app/contract/modules/account/schemas";
-import type { ApiKeyId, ConnectedAppId } from "@ryot-app/contract/schema/brands";
-import type { UserPreferencesPatch } from "@ryot-app/contract/schema/user-preferences";
-import { canonicalLocale, languageOfLocale } from "@ryot-app/i18n/locale";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { canonicalLanguageCode } from "@ryot-app/languages";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { badRequest } from "@ryot-io/contract/errors";
+import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
+import type { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
+import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
+import { canonicalLocale, languageOfLocale } from "@ryot-io/i18n/locale";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { canonicalLanguageCode } from "@ryot-io/languages";
 import { Context, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -15,7 +15,7 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { DatabaseSession } from "#platform/db/session";
 
 export class UserSettingsService extends Context.Service<UserSettingsService>()(
-	"@ryot-app/kernel-backend/modules/accounts/preferences/service/UserSettingsService",
+	"@ryot-io/kernel-backend/modules/accounts/preferences/service/UserSettingsService",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

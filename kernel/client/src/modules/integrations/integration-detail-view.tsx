@@ -1,15 +1,15 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useSchemaAssetUpload } from "@ryot-app/plugin-client-sdk/react";
-import { Button, CopyField, Eyebrow, FieldMessage, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
+import { Button, CopyField, Eyebrow, FieldMessage, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import type {
 	SchemaFileUpload,
 	SchemaFormApi,
 	SchemaOAuthConnect,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
-import { toSchemaFormPayload } from "@ryot-app/plugin-ui-sdk/schema-form";
-import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
+import { toSchemaFormPayload } from "@ryot-io/plugin-ui-sdk/schema-form";
+import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 

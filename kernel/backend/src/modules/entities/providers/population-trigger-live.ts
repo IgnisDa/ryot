@@ -1,6 +1,6 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer, Ref, Schema } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";

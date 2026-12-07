@@ -1,18 +1,18 @@
-import { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
-import { isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
+import { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import {
 	resolveWeekStart,
 	type UserPreferences,
 	type UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { formattersFor } from "@ryot-app/i18n/formatters";
-import { LocaleTag, PSEUDO_LOCALE, SOURCE_LOCALE, WeekDay } from "@ryot-app/i18n/locale";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelLocales } from "@ryot-app/kernel-messages/catalog";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { formatError } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/contract/schema/user-preferences";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { formattersFor } from "@ryot-io/i18n/formatters";
+import { LocaleTag, PSEUDO_LOCALE, SOURCE_LOCALE, WeekDay } from "@ryot-io/i18n/locale";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelLocales } from "@ryot-io/kernel-messages/catalog";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { formatError } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Field,
@@ -21,7 +21,7 @@ import {
 	StatusMessage,
 	Switch,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import { useForm } from "@tanstack/react-form";
 import { Cause, Effect, Schema } from "effect";
 import { useState } from "react";

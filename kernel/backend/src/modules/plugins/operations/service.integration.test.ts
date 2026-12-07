@@ -1,19 +1,19 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected, WriteAccessDenied } from "@ryot-app/contract/auth-middleware";
-import { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
-import { EntityUserDataBadRequest } from "@ryot-app/contract/modules/entity-user-data/schemas";
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
-import type { PluginOperation } from "@ryot-app/contract/modules/plugins/manifest";
+import { DemoOperationProtected, WriteAccessDenied } from "@ryot-io/contract/auth-middleware";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
+import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
 	PluginInvocationError,
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import type { AccessClass, WriteAccess } from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import type { AccessClass, WriteAccess } from "@ryot-io/contract/oauth";
 import {
 	EntityId,
 	EventId,
@@ -24,18 +24,18 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Ref } from "effect";
 import { Headers } from "effect/http";
@@ -209,7 +209,7 @@ class OperationFakeState extends Context.Service<
 		readonly privateInstallation: Ref.Ref<null | PluginInstallationHydratedState>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/operations/service.integration.test/OperationFakeState",
+	"@ryot-io/kernel-backend/modules/plugins/operations/service.integration.test/OperationFakeState",
 ) {}
 
 class FakeOperationDependencies extends Context.Service<
@@ -224,7 +224,7 @@ class FakeOperationDependencies extends Context.Service<
 		readonly offerOperations: (available: ReadonlyArray<AvailableOperation>) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/operations/service.integration.test/FakeOperationDependencies",
+	"@ryot-io/kernel-backend/modules/plugins/operations/service.integration.test/FakeOperationDependencies",
 ) {}
 
 const makeLayer = (input: {

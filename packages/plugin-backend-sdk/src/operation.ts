@@ -1,10 +1,10 @@
 import {
 	CommitConflictCode,
 	OutputWithChanges,
-} from "@ryot-app/contract/modules/changes/change-set";
-import type { PluginOperationPublic } from "@ryot-app/contract/modules/plugins/manifest";
-import { LocalMessage } from "@ryot-app/i18n/message";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/modules/changes/change-set";
+import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest";
+import { LocalMessage } from "@ryot-io/i18n/message";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
 import {

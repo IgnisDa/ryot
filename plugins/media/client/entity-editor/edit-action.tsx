@@ -1,6 +1,6 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 
 import {
 	mediaChildCreateSearch,

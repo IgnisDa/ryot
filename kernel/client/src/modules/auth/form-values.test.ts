@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testKernelText } from "@ryot-app/kernel-messages/testing";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
 
 import {
 	normalizeCredentials,

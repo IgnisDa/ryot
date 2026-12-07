@@ -1,6 +1,6 @@
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { MediaImportPopulationWorkflowOutput } from "@ryot-app/media-plugin/contracts/workflows";
-import { randomUuid } from "@ryot-app/testing/random";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { MediaImportPopulationWorkflowOutput } from "@ryot-io/media-plugin/contracts/workflows";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Clock, Effect, Schema } from "effect";
 
 import {

@@ -1,16 +1,16 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { KERNEL_SHORTCUTS } from "@ryot-app/plugin-client-contract";
-import { Eyebrow, ShortcutHint } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
+import { Eyebrow, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 

@@ -1,10 +1,7 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type {
-	IngestionPayload,
-	IngestionScope,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { IngestionPayload, IngestionScope } from "@ryot-io/contract/modules/imports/ingestion";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, FileSystem, Layer, Path, Schema, Stream } from "effect";
 
 import { AppConfig } from "#platform/config/service";
@@ -22,7 +19,7 @@ export class IngestionPayloadError extends Schema.TaggedError<
 export const ingestionPayloadDigest = (bytes: string | Uint8Array) => sha256Hex(bytes);
 
 export class IngestionPayloads extends Context.Service<IngestionPayloads>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/ingestion-payloads/IngestionPayloads",
+	"@ryot-io/kernel-backend/modules/assets/storage/ingestion-payloads/IngestionPayloads",
 	{
 		make: Effect.gen(function* () {
 			const storage = yield* ObjectStorageService;

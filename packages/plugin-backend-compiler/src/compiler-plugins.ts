@@ -1,4 +1,4 @@
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { Effect, FileSystem } from "effect";
 
 import {

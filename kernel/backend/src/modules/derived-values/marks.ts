@@ -1,15 +1,15 @@
-import { DbError, unknownToMessage } from "@ryot-app/contract/errors";
-import { dueFrom } from "@ryot-app/contract/modules/analytics/calendar";
+import { DbError, unknownToMessage } from "@ryot-io/contract/errors";
+import { dueFrom } from "@ryot-io/contract/modules/analytics/calendar";
 import {
 	FOLD_LIMITS,
 	type FoldEventImage,
 	type FoldRefresh,
-} from "@ryot-app/contract/modules/events/folds";
-import type { PluginEntityFold } from "@ryot-app/contract/modules/plugins/manifest";
-import { EntityId, EventId, PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/events/folds";
+import type { PluginEntityFold } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityId, EventId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Duration, Effect, Layer, Schema } from "effect";
 
@@ -265,7 +265,7 @@ export const foldSubjectOf = (source: FoldSource, known: ReadonlyMap<string, Fol
 
 /** Collects the subjects a transaction's writes change, or queues their folds when nothing collects them. */
 export class FoldMarks extends Context.Service<FoldMarks>()(
-	"@ryot-app/kernel-backend/modules/derived-values/marks/FoldMarks",
+	"@ryot-io/kernel-backend/modules/derived-values/marks/FoldMarks",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

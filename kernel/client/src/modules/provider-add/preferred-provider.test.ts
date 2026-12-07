@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import { EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 
 import { testMessage } from "#/modules/i18n/provider.test-support";
 import { selectPreferredProvider } from "#/modules/provider-add/preferred-provider";

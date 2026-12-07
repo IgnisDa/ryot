@@ -17,7 +17,7 @@ const expiry = (ttl: undefined | Duration.Input) =>
  * outlive the transaction of whichever request touched them.
  */
 export class TransientValues extends Context.Service<TransientValues>()(
-	"@ryot-app/kernel-backend/platform/transient-values/TransientValues",
+	"@ryot-io/kernel-backend/platform/transient-values/TransientValues",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

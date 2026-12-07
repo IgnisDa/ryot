@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { ReminderConflict } from "@ryot-app/contract/modules/reminders/schemas";
-import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-app/contract/schema/brands";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ReminderConflict } from "@ryot-io/contract/modules/reminders/schemas";
+import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect } from "effect";

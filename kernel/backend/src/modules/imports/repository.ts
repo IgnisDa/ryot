@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
+import { DbError } from "@ryot-io/contract/errors";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import {
 	IngestionActivity,
 	IngestionBatch,
@@ -13,17 +13,17 @@ import {
 	IngestionRun,
 	type IngestionScope,
 	type IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	isTerminalImportRunStatus,
 	terminalImportRunStatuses,
-} from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/schemas";
 import type {
 	ImportRunFailureReason,
 	ListedImportRun,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
-import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunSource } from "@ryot-io/contract/modules/imports/types";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
 import {
 	EntityId,
 	ImportRunId,
@@ -31,9 +31,9 @@ import {
 	PluginId,
 	RelationshipId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Duration, Effect, Layer, Schema, Struct } from "effect";
 
@@ -177,7 +177,7 @@ const executableOwner = () => sql`
 `;
 
 export class ImportsRepository extends Context.Service<ImportsRepository>()(
-	"@ryot-app/kernel-backend/modules/imports/repository/ImportsRepository",
+	"@ryot-io/kernel-backend/modules/imports/repository/ImportsRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

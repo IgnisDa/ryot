@@ -1,5 +1,5 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Field,
@@ -12,8 +12,8 @@ import {
 	Switch,
 	TextArea,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ReactNode, RefObject } from "react";
 
 import type {

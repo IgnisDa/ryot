@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
-import { EntitySchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { DataRecordEntry } from "@ryot-io/contract/modules/data-records/records";
+import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
+import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

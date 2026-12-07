@@ -4,7 +4,7 @@ import {
 	EventCreateFailureReason,
 	EventCreateItemOutcome,
 	type EventStale,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/events/schemas";
 import { Schema } from "effect";
 
 import type { PolicyDecisions } from "#modules/automations/lifecycle/policies";

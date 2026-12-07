@@ -3,8 +3,8 @@ import {
 	workoutDetailsExercisesRecipe,
 	workoutDetailsRecipe,
 	workoutDetailsSetsRecipe,
-} from "@ryot-app/fitness-plugin/workout-details-recipes";
-import { workoutTaxonomyRecipe } from "@ryot-app/fitness-plugin/workout-taxonomy-recipes";
+} from "@ryot-io/fitness-plugin/workout-details-recipes";
+import { workoutTaxonomyRecipe } from "@ryot-io/fitness-plugin/workout-taxonomy-recipes";
 import { Effect } from "effect";
 
 import { getEntity } from "~/fixtures/kernel";

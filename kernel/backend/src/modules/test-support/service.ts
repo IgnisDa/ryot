@@ -1,9 +1,9 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { EntityNotFound } from "@ryot-app/contract/modules/entities/schemas";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	definitionOwner,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	TestSupportBadRequest,
 	type TestSupportEnqueueSandboxBody,
@@ -11,7 +11,7 @@ import {
 	TestSupportOperationFailure,
 	type TestSupportTriggerPluginCronBody,
 	type TestSupportUpdateSystemPluginBodyBase64,
-} from "@ryot-app/contract/modules/test-support/schemas";
+} from "@ryot-io/contract/modules/test-support/schemas";
 import {
 	AutomationExecutionId,
 	type EntityId,
@@ -20,10 +20,10 @@ import {
 	type SandboxProviderId,
 	SandboxScriptId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -101,7 +101,7 @@ const decodeCompiledClient = (
 			);
 
 export class TestSupportService extends Context.Service<TestSupportService>()(
-	"@ryot-app/kernel-backend/modules/test-support/service/TestSupportService",
+	"@ryot-io/kernel-backend/modules/test-support/service/TestSupportService",
 	{
 		make: Effect.gen(function* () {
 			const automationInspection = yield* AutomationInspectionRepository;

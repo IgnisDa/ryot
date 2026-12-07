@@ -1,19 +1,19 @@
-import { bindPublicationArguments } from "@ryot-app/contract/modules/publications/bindings";
-import type { PublicationDefinition } from "@ryot-app/contract/modules/publications/schemas";
-import { PublicationBadRequest } from "@ryot-app/contract/modules/publications/schemas";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import type { VisitorRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { EntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { browseExpressionKind } from "@ryot-app/ryotql-recipes/browse-validation";
+import { bindPublicationArguments } from "@ryot-io/contract/modules/publications/bindings";
+import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
+import { PublicationBadRequest } from "@ryot-io/contract/modules/publications/schemas";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { browseExpressionKind } from "@ryot-io/ryotql-recipes/browse-validation";
 import {
 	kernelPublicationPage,
 	PublicationItemDetailField,
-} from "@ryot-app/ryotql-recipes/publication-browse";
-import { decodeSavedViewCount } from "@ryot-app/ryotql-recipes/saved-views";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql-recipes/publication-browse";
+import { decodeSavedViewCount } from "@ryot-io/ryotql-recipes/saved-views";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -42,7 +42,7 @@ export const visitorArguments = (
 		: Effect.succeed({ ...owner, ...visitor });
 
 export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
-	"@ryot-app/kernel-backend/modules/publications/runtime/PublicationRuntime",
+	"@ryot-io/kernel-backend/modules/publications/runtime/PublicationRuntime",
 	{
 		make: Effect.gen(function* () {
 			const pages = yield* PagesService;

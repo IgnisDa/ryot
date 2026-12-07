@@ -5,7 +5,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { WorkflowGarbageCollectionRepository } from "./workflow-repository";
 
 export class WorkflowGarbageCollector extends Context.Service<WorkflowGarbageCollector>()(
-	"@ryot-app/kernel-backend/modules/garbage-collection/workflows/WorkflowGarbageCollector",
+	"@ryot-io/kernel-backend/modules/garbage-collection/workflows/WorkflowGarbageCollector",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

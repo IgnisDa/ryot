@@ -1,4 +1,4 @@
-import { type Entitlement, isEntitled } from "@ryot-app/contract/schema/entitlement";
+import { type Entitlement, isEntitled } from "@ryot-io/contract/schema/entitlement";
 
 import { createRyotQuery } from "./definitions";
 import { useRyotQuery } from "./hooks";

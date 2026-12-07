@@ -1,4 +1,4 @@
-import { formatClock } from "@ryot-app/plugin-ui-sdk";
+import { formatClock } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";

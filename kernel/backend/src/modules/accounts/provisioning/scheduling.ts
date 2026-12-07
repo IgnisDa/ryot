@@ -1,4 +1,4 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
@@ -9,7 +9,7 @@ import { UserBootstrap } from "./bootstrap";
 import { UserBootstrapJob } from "./job";
 
 export class UserBootstrapScheduling extends Context.Service<UserBootstrapScheduling>()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/scheduling/UserBootstrapScheduling",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/scheduling/UserBootstrapScheduling",
 	{
 		make: Effect.gen(function* () {
 			const bootstrap = yield* UserBootstrap;

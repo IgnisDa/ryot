@@ -1,6 +1,6 @@
 import { BunCrypto } from "@effect/platform-bun";
 import type { PgClient } from "@effect/sql-pg";
-import { randomUuid } from "@ryot-app/testing/random";
+import { randomUuid } from "@ryot-io/testing/random";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -14,7 +14,7 @@ import {
 import { databaseLayer } from "#testing/effect";
 
 export class IsolatedDatabase extends Context.Service<IsolatedDatabase, { readonly url: string }>()(
-	"@ryot-app/kernel-backend/testing/isolated-database/IsolatedDatabase",
+	"@ryot-io/kernel-backend/testing/isolated-database/IsolatedDatabase",
 ) {}
 
 // The drop is registered before the isolated pool is built, so it runs after that pool closes.

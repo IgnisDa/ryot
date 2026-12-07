@@ -1,7 +1,4 @@
-import {
-	addCalendarDays,
-	calendarDaysBetween,
-} from "@ryot-app/contract/modules/analytics/calendar";
+import { addCalendarDays, calendarDaysBetween } from "@ryot-io/contract/modules/analytics/calendar";
 import {
 	REPORTING_BUCKET_LIMIT,
 	type ReportingRange,
@@ -9,12 +6,12 @@ import {
 	reportingRangePresets,
 	reportingRangeValue,
 	type ReportingSelection,
-} from "@ryot-app/contract/modules/analytics/reporting";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/analytics/reporting";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	castDate,
@@ -27,8 +24,8 @@ import {
 	lt,
 	not,
 	or,
-} from "@ryot-app/ryotql";
-import { dateAdd, now, parameters, reportingTimeZone } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { dateAdd, now, parameters, reportingTimeZone } from "@ryot-io/ryotql/authoring";
 
 const offset = (label: Message, defaultValue: number) => ({
 	label,

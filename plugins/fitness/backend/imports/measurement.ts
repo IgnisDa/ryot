@@ -1,4 +1,4 @@
-import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
+import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
 
 import { measurementMetricUnit } from "../../shared/measurement-metrics";
 import {

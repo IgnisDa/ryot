@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PluginLogicalLocation, PluginRouteLocation } from "@ryot-app/plugin-client-contract";
+import type { PluginLogicalLocation, PluginRouteLocation } from "@ryot-io/plugin-client-contract";
 import { createElement } from "react";
 
 import {

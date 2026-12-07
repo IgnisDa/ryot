@@ -1,21 +1,21 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
-import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
-import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
+import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type {
 	WorkflowDurableCallRequest,
 	WorkflowDurableResult,
 	WorkflowHostRequest,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import {
 	bindSandboxHostFunctions,
 	decodeSandboxHostArguments,
 	normalizeOptionalNull,
-} from "@ryot-app/sandbox/host/bridge-adapter";
-import type { SandboxInlineProgress } from "@ryot-app/sandbox/host/inline-progress";
-import type { SandboxShortWait } from "@ryot-app/sandbox/host/short-wait";
+} from "@ryot-io/sandbox/host/bridge-adapter";
+import type { SandboxInlineProgress } from "@ryot-io/sandbox/host/inline-progress";
+import type { SandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
 import { Context, Effect, Schema } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -225,5 +225,5 @@ export class SandboxDurableHostDispatcher extends Context.Service<
 	SandboxDurableHostDispatcher,
 	SandboxDurableHostDispatcherValue
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/host/durable-dispatcher/SandboxDurableHostDispatcher",
+	"@ryot-io/kernel-backend/modules/scripts/host/durable-dispatcher/SandboxDurableHostDispatcher",
 ) {}

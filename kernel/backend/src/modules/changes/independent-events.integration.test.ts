@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationEventSnapshot,
 	type AutomationPolicyOutput,
 	type AutomationRequestPayload,
 	AutomationRun,
 	type AutomationTrigger,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	AutomationHookSlug,
@@ -20,16 +20,16 @@ import {
 	PluginId,
 	PluginPackageId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -299,7 +299,7 @@ class IndependentEventsHarness extends Context.Service<
 		readonly lockedEntityIds: Effect.Effect<ReadonlyArray<ReadonlyArray<EntityId>>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/changes/independent-events.integration.test/IndependentEventsHarness",
+	"@ryot-io/kernel-backend/modules/changes/independent-events.integration.test/IndependentEventsHarness",
 ) {}
 
 const harnessLayer = (initialOptions: HarnessOptions = {}) =>

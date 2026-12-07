@@ -1,24 +1,24 @@
-import type { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	workoutDeleteRecipe,
 	workoutEditorSaveRecipe,
-} from "@ryot-app/fitness-plugin/contracts/operation-recipes";
-import { exerciseKindSchema } from "@ryot-app/fitness-plugin/exercise-kinds";
-import { WorkoutSetMeasurementsSchema } from "@ryot-app/fitness-plugin/workout-records";
+} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
+import { exerciseKindSchema } from "@ryot-io/fitness-plugin/exercise-kinds";
+import { WorkoutSetMeasurementsSchema } from "@ryot-io/fitness-plugin/workout-records";
 import {
 	requiredWorkoutMeasurementsByKind,
 	WorkoutSetLotSchema,
-} from "@ryot-app/fitness-plugin/workout-set";
+} from "@ryot-io/fitness-plugin/workout-set";
 import {
 	mediaActivityDeleteRecipe,
 	mediaActivityLogRecipe,
 	mediaReviewCreateRecipe,
 	mediaReviewDeleteRecipe,
-} from "@ryot-app/media-plugin/contracts/operation-recipes";
-import type { MediaActivityEntry } from "@ryot-app/media-plugin/shared/media-activity-operations";
-import type { OperationRecipe } from "@ryot-app/plugin-kit/operations";
+} from "@ryot-io/media-plugin/contracts/operation-recipes";
+import type { MediaActivityEntry } from "@ryot-io/media-plugin/shared/media-activity-operations";
+import type { OperationRecipe } from "@ryot-io/plugin-kit/operations";
 import { Effect, Predicate, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 

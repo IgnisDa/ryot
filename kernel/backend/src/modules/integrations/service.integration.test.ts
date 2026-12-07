@@ -1,29 +1,29 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DbError } from "@ryot-app/contract/errors";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	INTEGRATION_LIMITS,
 	integrationCommonPropertyNames,
 	integrationCommonSchema,
 	IntegrationRequestError,
-} from "@ryot-app/contract/modules/integrations/schemas";
+} from "@ryot-io/contract/modules/integrations/schemas";
 import {
 	IntegrationWebhookToken,
 	PluginId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	entitlementRequired,
 	entitlementRequiredReason,
 	type Entitlements,
-} from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Logger, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -150,7 +150,7 @@ class FakeIntegrationDependencies extends Context.Service<
 		readonly storedIntegration: Effect.Effect<undefined | IntegrationRecord>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/integrations/service.integration.test/FakeIntegrationDependencies",
+	"@ryot-io/kernel-backend/modules/integrations/service.integration.test/FakeIntegrationDependencies",
 ) {}
 
 const mockRepository = Layer.mock(IntegrationsRepository);

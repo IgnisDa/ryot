@@ -1,8 +1,8 @@
-import { defineAutomation, defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-import type { WorkflowReplayEnvelope } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation, defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
+import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";

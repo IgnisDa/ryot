@@ -1,11 +1,11 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import { eq, isNull, or } from "drizzle-orm";
 
 import * as schema from "#schema/tables/combined";

@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { makeTestResourceScope } from "@ryot-app/testing/resource-scope";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, FileSystem, Path } from "effect";
 import getPort from "get-port";
 
@@ -48,13 +48,13 @@ export default Effect.fn(function* (args: readonly string[]) {
 						"bun",
 						"turbo",
 						"build",
-						"--filter=@ryot-app/media-plugin",
-						"--filter=@ryot-app/kernel-client",
-						"--filter=@ryot-app/fitness-plugin",
-						"--filter=@ryot-app/fixture-plugin",
-						"--filter=@ryot-app/sandbox",
+						"--filter=@ryot-io/media-plugin",
+						"--filter=@ryot-io/kernel-client",
+						"--filter=@ryot-io/fitness-plugin",
+						"--filter=@ryot-io/fixture-plugin",
+						"--filter=@ryot-io/sandbox",
 						...(args.some((file) => /(?:^|\/)api\/website\/.+\.test\.ts$/.test(file))
-							? ["--filter=@ryot-app/website"]
+							? ["--filter=@ryot-io/website"]
 							: []),
 					],
 					{ stdin: "inherit", stdout: "inherit", stderr: "inherit", cwd: repositoryRoot },

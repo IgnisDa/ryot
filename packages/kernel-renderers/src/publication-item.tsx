@@ -1,31 +1,31 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	BrowserInlineError,
 	browserResultEntries,
 	CellValue,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { EntityResults, usePluginChrome } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { EntityResults, usePluginChrome } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	ManagedAssetProvider,
 	useDisplayText,
 	useRyotQuery,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Button, Card, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Button, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	decodePublicationItem,
 	type PublicationItemDetail,
 	type PublicationItemDetailField,
-} from "@ryot-app/ryotql-recipes/publication-browse";
+} from "@ryot-io/ryotql-recipes/publication-browse";
 import {
 	decodeEntityBrowserResult,
 	type EntityBrowserPageInput,
 	type EntityBrowserResult,
 	type EntityBrowserResultItem,
-} from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/ryotql-recipes/saved-views";
 
 type ItemInput = {
 	readonly entityId: string;

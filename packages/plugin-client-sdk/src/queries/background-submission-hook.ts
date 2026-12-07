@@ -1,7 +1,7 @@
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { LocalMessage } from "@ryot-app/i18n/message";
-import type { BackgroundSubmissionOutcome } from "@ryot-app/plugin-client-contract";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { LocalMessage } from "@ryot-io/i18n/message";
+import type { BackgroundSubmissionOutcome } from "@ryot-io/plugin-client-contract";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
 import {

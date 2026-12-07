@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { CLIENT_API_VERSION, pageDeclarationHash } from "@ryot-app/plugin-client-contract";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { CLIENT_API_VERSION, pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
 
@@ -19,7 +19,7 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				const reference = topics.map(({ content }) => content).join("\n");
 				expect(names[0]).toBe("pages");
 				expect(topics[0]?.content).toContain("## Supported author imports");
-				expect(names).toContain("@ryot-app/plugin-client-sdk/react");
+				expect(names).toContain("@ryot-io/plugin-client-sdk/react");
 				expect(reference).toContain("createRyotQuery:");
 				const ratingScale = reference.split("\n").find((line) => line.startsWith("RatingScale:"));
 				for (const value of ["hundred", "ten", "five", "three-point"]) {
@@ -28,14 +28,14 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				expect(ratingScale).not.toContain("Literals<");
 				expect(reference).toContain("page: {");
 				expect(reference).toContain("query: <Success>");
-				expect(names).toContain("@ryot-app/plugin-ui-sdk/charts");
+				expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 				expect(reference).toContain("MetricGrid:");
 				expect(reference).toContain('variant: "tiles" | "panel" | "plain"');
 				expect(reference).toContain("QueryStatusProps:");
 				expect(reference).toContain("\nonRetry: () => void;");
 				expect(reference).not.toContain("__@queryTypeId@");
 				for (const path of ["bootstrap", "runtime", "testing", "schedule"]) {
-					expect(names).not.toContain(`@ryot-app/plugin-client-sdk/${path}`);
+					expect(names).not.toContain(`@ryot-io/plugin-client-sdk/${path}`);
 				}
 				expect(names).not.toContain("motion/react");
 				expect(reference).not.toContain("/__ryot_sdk_reference__");

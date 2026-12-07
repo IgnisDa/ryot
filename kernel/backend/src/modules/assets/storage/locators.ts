@@ -1,5 +1,5 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Schema } from "effect";
 
 export const managedAssetLocators = (value: unknown): readonly ManagedAssetLocator[] => {

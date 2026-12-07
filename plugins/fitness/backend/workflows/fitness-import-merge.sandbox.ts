@@ -2,8 +2,8 @@ import {
 	genericImportCaptureReference,
 	mergeSortedImportRunPages,
 	sortedRunMergeOutputSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { fitnessParsers } from "../imports/references";
 import { FitnessMergeInput } from "../imports/schemas";

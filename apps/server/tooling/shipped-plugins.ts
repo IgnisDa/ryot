@@ -1,4 +1,4 @@
-import { PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
+import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 const ShippedPluginPackageIds = Schema.fromJsonString(Schema.Array(PluginPackageId));

@@ -2,10 +2,10 @@ import {
 	type FieldSelection,
 	type Include,
 	mapPluginIdentityReferences,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	and,
 	ascending,
@@ -15,7 +15,7 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 const subject = table("entity", "entity");

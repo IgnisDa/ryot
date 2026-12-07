@@ -1,13 +1,13 @@
-import { PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { UserBootstrap } from "@ryot-app/kernel-backend/modules/accounts/provisioning/bootstrap";
-import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
-import { IntegrationsRepository } from "@ryot-app/kernel-backend/modules/integrations/repository";
-import { AccountAdmission } from "@ryot-app/kernel-backend/modules/mutations/account-admission";
-import { AppConfig } from "@ryot-app/kernel-backend/platform/config/service";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { UserBootstrap } from "@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap";
+import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
+import { IntegrationsRepository } from "@ryot-io/kernel-backend/modules/integrations/repository";
+import { AccountAdmission } from "@ryot-io/kernel-backend/modules/mutations/account-admission";
+import { AppConfig } from "@ryot-io/kernel-backend/platform/config/service";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { Clock, Effect, Schema } from "effect";
 
 import { analyzeLegacyTablesSql, deferBulkLoadSql, withBulkConnection } from "./bulk-load";

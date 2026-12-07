@@ -3,9 +3,9 @@ import {
 	InstanceAdminInternalFailure,
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
-} from "@ryot-app/instance-contract/account-admin";
-import { AdminMiddleware } from "@ryot-app/instance-contract/admin-auth";
-import { UserId } from "@ryot-app/instance-contract/user";
+} from "@ryot-io/instance-contract/account-admin";
+import { AdminMiddleware } from "@ryot-io/instance-contract/admin-auth";
+import { UserId } from "@ryot-io/instance-contract/user";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiSchema, OpenApi } from "effect/http-api";
 

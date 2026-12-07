@@ -1,4 +1,4 @@
-import { LocaleTag } from "@ryot-app/i18n/locale";
+import { LocaleTag } from "@ryot-io/i18n/locale";
 import { Schema } from "effect";
 import { HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 

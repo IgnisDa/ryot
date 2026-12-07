@@ -4,11 +4,11 @@ import {
 	expectedEventFields,
 	type ScriptHost,
 	updateEventChange,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, type Schema } from "@ryot-app/plugin-kit/effect";
-import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, type Schema } from "@ryot-io/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys } from "../../shared/activity-details";
 import { mediaPositionError } from "../../shared/consumption";

@@ -2,10 +2,10 @@ import {
 	type AnalyticsSectionProps,
 	useDrillRequest,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import { usePluginUserSettings } from "@ryot-app/plugin-client-sdk/react";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import { usePluginUserSettings } from "@ryot-io/plugin-client-sdk/react";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useId, useState } from "react";
 
 import { WorkoutPreferenceSettingsSchema } from "../../../shared/workout-editor-preferences";

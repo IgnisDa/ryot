@@ -1,14 +1,14 @@
 import type {
 	ProviderRelatedInput,
 	ProviderRelatedResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import {
 	GridContinuation,
 	MusicPlaylistShelfContinuation,
 	YTNodes,
-} from "@ryot-app/plugin-backend-sdk/youtubei";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/youtubei";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";

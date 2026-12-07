@@ -1,10 +1,10 @@
 import {
 	decodeCollectionFields,
 	reservedCollectionFieldKeys,
-} from "@ryot-app/contract/modules/collections/fields";
-import { collectionRankStep } from "@ryot-app/contract/modules/collections/schemas";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+} from "@ryot-io/contract/modules/collections/fields";
+import { collectionRankStep } from "@ryot-io/contract/modules/collections/schemas";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { Effect, Result, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

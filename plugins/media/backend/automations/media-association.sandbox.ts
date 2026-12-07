@@ -1,8 +1,8 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { CHANGE_SET_LIMITS, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { entityReadRecipe } from "@ryot-app/plugin-kit/ryotql";
-import type { EntityId, JsonValue } from "@ryot-app/plugin-kit/schema";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { CHANGE_SET_LIMITS, executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { entityReadRecipe } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityId, JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import {
 	type CreditRoleCode,

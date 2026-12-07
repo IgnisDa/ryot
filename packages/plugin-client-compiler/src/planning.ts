@@ -1,12 +1,12 @@
-import { isPluginSharedSource } from "@ryot-app/contract/modules/plugins/shared-file-policy";
+import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
 import {
 	isPluginClientTextSource,
 	pluginClientAssetMimeType,
 	pluginClientFileExtension,
-} from "@ryot-app/plugin-client-contract";
-import { CATALOG_MESSAGES_MODULE } from "@ryot-app/plugin-kit/messages-module";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
-import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
+} from "@ryot-io/plugin-client-contract";
+import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Effect } from "effect";
 
 import { clientPluginEntryFailure, type PluginClientCompilerFailure } from "./diagnostics";

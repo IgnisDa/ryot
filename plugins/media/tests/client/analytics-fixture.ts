@@ -1,7 +1,7 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { type Reported, reportingExecution } from "@ryot-app/plugin-kit/schema";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { type Reported, reportingExecution } from "@ryot-io/plugin-kit/schema";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import type {
 	AnalyticsInput,

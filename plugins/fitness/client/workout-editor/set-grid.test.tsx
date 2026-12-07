@@ -1,9 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { createTestRyotClock, TestI18nProvider } from "@ryot-app/plugin-client-sdk/testing";
-import { EntityId, PluginId } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { createTestRyotClock, TestI18nProvider } from "@ryot-io/plugin-client-sdk/testing";
+import { EntityId, PluginId } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
 import { fireEvent, screen } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, type ReactNode } from "react";

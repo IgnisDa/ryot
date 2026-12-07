@@ -12,7 +12,7 @@ report progress.
 
 ## Submissions
 
-Retry-safe operation inputs spread `SubmissionEnvelope.fields` from `@ryot-app/plugin-kit/schema`.
+Retry-safe operation inputs spread `SubmissionEnvelope.fields` from `@ryot-io/plugin-kit/schema`.
 
 | Field           | Rule                            |
 | --------------- | ------------------------------- |
@@ -20,7 +20,7 @@ Retry-safe operation inputs spread `SubmissionEnvelope.fields` from `@ryot-app/p
 | Submission ID   | Nonblank, at most 96 characters |
 
 ```ts title="shared/log-operations.ts"
-import { NonBlankString, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
+import { NonBlankString, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
 export const LogEntryInput = Schema.Struct({ ...SubmissionEnvelope.fields, note: NonBlankString });
 ```
@@ -45,7 +45,7 @@ from them. Each declares a `slug`, `name`, `description`, an `inputSchema`, and 
 
 ### Input schema helpers
 
-Build input schemas with `@ryot-app/plugin-kit/import-inputs`:
+Build input schemas with `@ryot-io/plugin-kit/import-inputs`:
 
 | Helper                      | Declares                                                                                 |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Build input schemas with `@ryot-app/plugin-kit/import-inputs`:
 Export documentation links stay plugin-owned.
 
 ```ts title="backend/imports/import.sandbox.ts"
-import { timezoneUploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
+import { timezoneUploadInputSchema } from "@ryot-io/plugin-kit/import-inputs";
 
 importSources: [
   {
@@ -157,7 +157,7 @@ The schema itself is described in
 execution user's integrations as `{ items, pageInfo }`, the page shape RyotQL rows use.
 
 ```ts title="Reading every page"
-import { readAllPages } from "@ryot-app/plugin-backend-sdk/core";
+import { readAllPages } from "@ryot-io/plugin-backend-sdk/core";
 
 const integrations =
   yield * readAllPages((cursor) => host.listIntegrations({ ...options, cursor }));

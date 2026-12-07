@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { publishedWorkspaces, root, workspaceDependencies, workspaces } from "./workspaces.js";
 
 const authorPackages = [
-	"@ryot-app/cli",
-	"@ryot-app/plugin-kit",
-	"@ryot-app/plugin-ui-sdk",
-	"@ryot-app/plugin-client-sdk",
-	"@ryot-app/plugin-backend-sdk",
-	"@ryot-app/media-plugin",
-	"@ryot-app/fitness-plugin",
+	"@ryot-io/cli",
+	"@ryot-io/plugin-kit",
+	"@ryot-io/plugin-ui-sdk",
+	"@ryot-io/plugin-client-sdk",
+	"@ryot-io/plugin-backend-sdk",
+	"@ryot-io/media-plugin",
+	"@ryot-io/fitness-plugin",
 ];
 const excludedSources = [
 	"!**/*.test.ts",

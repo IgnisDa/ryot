@@ -1,6 +1,6 @@
-import { usePluginTitle, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { useMessages, useRyot, useStampedMessages } from "@ryot-app/plugin-client-sdk/react";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { usePluginTitle, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useMessages, useRyot, useStampedMessages } from "@ryot-io/plugin-client-sdk/react";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

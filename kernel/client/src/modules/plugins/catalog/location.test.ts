@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, PluginId, PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import { EntityId, PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
 import { testMessage } from "#/modules/i18n/provider.test-support";
 import {

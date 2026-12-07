@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { NonBlankString } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { NonBlankString } from "@ryot-io/plugin-kit/schema";
 
 import { measurementMetricKey, measurementMetricUnit } from "./measurement-metrics";
 

@@ -1,4 +1,4 @@
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { GreetInput, GreetOutput } from "../../shared/greet";
 

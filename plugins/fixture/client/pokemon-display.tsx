@@ -1,5 +1,5 @@
-import { useAssetUrl, useFormatters, useMessages } from "@ryot-app/plugin-client-sdk/react";
-import { EntityArtWell, type FieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
+import { useAssetUrl, useFormatters, useMessages } from "@ryot-io/plugin-client-sdk/react";
+import { EntityArtWell, type FieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
-import { entityBrowserFields } from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
-import { kernelText } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
+import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
+import { kernelText } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
 
 import { kernelDefinitionSource } from "./kernel-definitions";
 

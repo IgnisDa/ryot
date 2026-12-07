@@ -1,5 +1,5 @@
-import { OAuthConnectionId } from "@ryot-app/contract/schema/brands";
-import { sandboxHostEffect, sandboxHostFailure } from "@ryot-app/sandbox/host/invocation";
+import { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
+import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
 import { makeAdmittedExecutionStateLoader } from "#modules/imports/script-host";

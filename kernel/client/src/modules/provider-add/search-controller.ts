@@ -1,9 +1,9 @@
 import type {
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 
 const PROVIDER_SEARCH_PAGE_SIZE = 20;
 

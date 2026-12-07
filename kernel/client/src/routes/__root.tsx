@@ -1,6 +1,6 @@
 // oxlint-disable-next-line import/no-unassigned-import
 import "#/styles/index.css";
-import { OverlayBackProvider } from "@ryot-app/plugin-ui-sdk";
+import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 
 import type { KernelRyotClientStore } from "#/api/ryot-client";

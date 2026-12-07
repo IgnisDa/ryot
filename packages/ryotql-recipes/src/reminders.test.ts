@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
 import { remindersRecipe } from "./reminders";

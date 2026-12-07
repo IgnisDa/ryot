@@ -2,17 +2,17 @@ import { expect } from "bun:test";
 
 import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { PgClient } from "@effect/sql-pg";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import type { WorkflowDurableResult } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { SandboxSidecarAdmission } from "@ryot-app/sandbox/host/admission";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { SandboxHostCallScope } from "@ryot-app/sandbox/host/config";
-import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { WorkflowDurableResult } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SandboxSidecarAdmission } from "@ryot-io/sandbox/host/admission";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { SandboxHostCallScope } from "@ryot-io/sandbox/host/config";
+import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
+import { slotPlan } from "@ryot-io/sandbox/host/host.test-support";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import {
@@ -79,14 +79,14 @@ type HeadroomControl = {
 };
 
 class SandboxHeadroomControl extends Context.Service<SandboxHeadroomControl, HeadroomControl>()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/runtime-headroom.integration.test/SandboxHeadroomControl",
+	"@ryot-io/kernel-backend/modules/scripts/executions/runtime-headroom.integration.test/SandboxHeadroomControl",
 ) {}
 
 class SandboxHeadroomObserver extends Context.Service<
 	SandboxHeadroomObserver,
 	{ readonly countApplicationConnections: Effect.Effect<number, unknown> }
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/executions/runtime-headroom.integration.test/SandboxHeadroomObserver",
+	"@ryot-io/kernel-backend/modules/scripts/executions/runtime-headroom.integration.test/SandboxHeadroomObserver",
 ) {}
 
 const SandboxHeadroomReplayWorkflow = Workflow.make("SandboxHeadroomReplayWorkflow", {
@@ -97,8 +97,8 @@ const SandboxHeadroomReplayWorkflow = Workflow.make("SandboxHeadroomReplayWorkfl
 });
 
 const headroomSource = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Sandbox runtime headroom",

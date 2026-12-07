@@ -2,7 +2,7 @@ import {
 	LIVE_UPDATES_CONNECTED_EVENT,
 	LiveUpdateFrame,
 	type PopulateEntitiesBody,
-} from "@ryot-app/contract/modules/live-updates/messages";
+} from "@ryot-io/contract/modules/live-updates/messages";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { AuthenticatedApi, requestAuthorization } from "#/api/authenticated";
@@ -60,7 +60,7 @@ const makeLiveUpdatesApi = (
 export class LiveUpdatesApi extends Context.Service<
 	LiveUpdatesApi,
 	ReturnType<typeof makeLiveUpdatesApi>
->()("@ryot-app/kernel-client/api/live-updates/LiveUpdatesApi") {
+>()("@ryot-io/kernel-client/api/live-updates/LiveUpdatesApi") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.gen(function* () {

@@ -1,12 +1,12 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { PluginUserPreferences } from "@ryot-app/plugin-client-sdk";
-import { ViewFiltersSheet } from "@ryot-app/plugin-client-sdk/filters";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
+import { ViewFiltersSheet } from "@ryot-io/plugin-client-sdk/filters";
 import {
 	PluginLink,
 	usePageContext,
 	usePluginLocation,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	type Formatters,
@@ -18,15 +18,15 @@ import {
 	useRyotQuery,
 	useRyotSchedule,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect, Result } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import {
 	compareCodeUnits,
 	localDateOf,
 	startOfLocalDay,
 	type TimeZone,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	type GroupColor,
@@ -38,9 +38,9 @@ import {
 	StatusMessage,
 	Switch,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { EntityArtWell } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import {
 	type CalendarOccurrence,
 	calendarOccurrencesPageRecipe,
@@ -48,7 +48,7 @@ import {
 	calendarSourcesRecipe,
 	type CalendarWindow,
 	calendarWindowArguments,
-} from "@ryot-app/ryotql-recipes/calendar";
+} from "@ryot-io/ryotql-recipes/calendar";
 import clsx from "clsx";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 

@@ -3,12 +3,12 @@ import {
 	ManagedAssetProvider,
 	type RyotQuery,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { UTC } from "@ryot-app/plugin-kit/schema";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { markdownPlainText } from "@ryot-app/plugin-ui-sdk/markdown";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { UTC } from "@ryot-io/plugin-kit/schema";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
+import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { useRef, useState } from "react";
 

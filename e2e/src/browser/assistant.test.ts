@@ -1,13 +1,13 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { PageWriteInput } from "@ryot-app/contract/schema/agent-tool";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { PageWriteInput } from "@ryot-io/contract/schema/agent-tool";
 import {
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
-} from "@ryot-app/ryotql-recipes/assistant";
-import { pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
-import { publicationsRecipe } from "@ryot-app/ryotql-recipes/publications";
-import { randomUuid } from "@ryot-app/testing/random";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/ryotql-recipes/assistant";
+import { pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { publicationsRecipe } from "@ryot-io/ryotql-recipes/publications";
+import { randomUuid } from "@ryot-io/testing/random";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

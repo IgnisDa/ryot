@@ -1,4 +1,4 @@
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { emptyWorkoutDraft, newWorkoutOccurrence } from "../../client/workout-editor/actions";
 import type { ExerciseKind } from "../../shared/exercise-kinds";

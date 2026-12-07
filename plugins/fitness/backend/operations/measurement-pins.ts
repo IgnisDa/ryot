@@ -3,9 +3,9 @@ import {
 	executeRyotqlRecipe,
 	existingEntity,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { userFitnessLibraryRecipe } from "../../shared/library-recipes";
 import {

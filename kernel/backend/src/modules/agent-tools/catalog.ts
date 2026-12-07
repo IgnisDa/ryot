@@ -1,29 +1,29 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { notFound, schemaValidationFailed } from "@ryot-app/contract/errors";
-import { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
-import { PluginOperationJsonSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginInvokeResult } from "@ryot-app/contract/modules/plugins/schemas";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
+import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginInvokeResult } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	type RyotQLDocument,
 	stampRyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { toAgentJsonSchema } from "@ryot-app/contract/schema/agent-tool";
-import { PluginId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
+import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import {
 	type Capability,
 	capabilityOwner,
 	KERNEL_CAPABILITY_OWNER,
 	pluginOperationCapabilityId,
 	pluginQueryCapabilityId,
-} from "@ryot-app/contract/schema/capability";
-import { type Entitlement, isEntitled } from "@ryot-app/contract/schema/entitlement";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/schema/capability";
+import { type Entitlement, isEntitled } from "@ryot-io/contract/schema/entitlement";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { AuthService } from "#modules/accounts/auth/service";
@@ -95,7 +95,7 @@ export const capabilityNamespaces = (capabilities: readonly Capability[]) =>
 	);
 
 export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
-	"@ryot-app/kernel-backend/modules/agent-tools/catalog/CapabilityCatalog",
+	"@ryot-io/kernel-backend/modules/agent-tools/catalog/CapabilityCatalog",
 	{
 		make: Effect.gen(function* () {
 			const kernel = yield* KernelCapabilities;

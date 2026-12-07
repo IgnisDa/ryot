@@ -1,5 +1,5 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import type { ServerOrigin } from "#/api/origin";
 import { SettingsSection } from "#/modules/settings/settings-section";

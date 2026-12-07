@@ -3,12 +3,12 @@ import { expect } from "bun:test";
 import {
 	AuthoredPluginManifest,
 	CLIENT_API_VERSION,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import { declareFolds } from "@ryot-app/definitions/plugin-folds";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { declareFolds } from "@ryot-io/definitions/plugin-folds";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

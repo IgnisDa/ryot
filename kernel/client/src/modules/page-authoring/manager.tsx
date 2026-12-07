@@ -1,15 +1,15 @@
-import { PageDefinition, PagePluginQueries } from "@ryot-app/contract/modules/pages/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { PageDefinition, PagePluginQueries } from "@ryot-io/contract/modules/pages/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -23,9 +23,9 @@ import {
 	RowGroup,
 	SearchField,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon, appIconNames } from "@ryot-app/plugin-ui-sdk/icon";
-import type { PageRecord } from "@ryot-app/ryotql-recipes/pages";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon, appIconNames } from "@ryot-io/plugin-ui-sdk/icon";
+import type { PageRecord } from "@ryot-io/ryotql-recipes/pages";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import clsx from "clsx";
 import { Effect, Schema } from "effect";

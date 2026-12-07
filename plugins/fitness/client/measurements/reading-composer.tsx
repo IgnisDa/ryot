@@ -1,5 +1,5 @@
-import { useDisplayText } from "@ryot-app/plugin-client-sdk/react";
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActionForm,
 	Button,
@@ -12,8 +12,8 @@ import {
 	TextArea,
 	TextField,
 	useDateTimeInput,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useRef, useState } from "react";
 
 import type { MeasurementEntry } from "../../shared/measurement-reading-operations";

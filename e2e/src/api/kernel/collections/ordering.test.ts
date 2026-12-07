@@ -1,5 +1,5 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { collectionArguments, collectionMembersRecipe } from "@ryot-app/ryotql-recipes/collections";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { collectionArguments, collectionMembersRecipe } from "@ryot-io/ryotql-recipes/collections";
 import { Effect } from "effect";
 
 import {

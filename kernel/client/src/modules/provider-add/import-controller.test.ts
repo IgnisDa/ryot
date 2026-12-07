@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { ImportEntityRunResult } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { ProviderEntityImportBacklogFull } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { EntityId, EntitySchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ImportEntityRunResult } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { ProviderEntityImportBacklogFull } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { EntityId, EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Clock, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";

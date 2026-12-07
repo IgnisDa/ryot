@@ -1,7 +1,7 @@
-import { defineAutomation, signalNotification } from "@ryot-app/plugin-backend-sdk/automation";
-import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { isCalendarDate } from "@ryot-app/plugin-kit/messages";
+import { defineAutomation, signalNotification } from "@ryot-io/plugin-backend-sdk/automation";
+import { CHANGE_SET_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { isCalendarDate } from "@ryot-io/plugin-kit/messages";
 
 import { type MediaAssociation, MediaAssociationSchema } from "../../shared/credit-roles";
 import { catalogMessage } from "../../shared/messages.generated";

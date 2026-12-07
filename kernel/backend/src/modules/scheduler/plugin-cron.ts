@@ -1,10 +1,10 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import type { PluginCron } from "@ryot-app/contract/modules/plugins/manifest";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import type { PluginCron } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import type { PluginId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
 import { Cause, Clock, Context, Cron, Duration, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -40,7 +40,7 @@ export const privatePluginCronExecutionId = (
 	`private-plugin-cron-${installationId.length}-${installationId}-${cronSlug.length}-${cronSlug}-${scheduledAt}`;
 
 export class PluginCronService extends Context.Service<PluginCronService>()(
-	"@ryot-app/kernel-backend/modules/scheduler/plugin-cron/PluginCronService",
+	"@ryot-io/kernel-backend/modules/scheduler/plugin-cron/PluginCronService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

@@ -1,15 +1,15 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	createRyotQuery,
 	type RyotQuery,
 	useFormatters,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
-import { fieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ComponentProps } from "react";
 

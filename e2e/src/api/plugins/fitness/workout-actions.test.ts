@@ -1,6 +1,6 @@
-import { workoutEditorEntityRecipe } from "@ryot-app/fitness-plugin/workout-editor-recipes";
-import { collectionPickerRecipe } from "@ryot-app/ryotql-recipes/collections";
-import { randomUuid } from "@ryot-app/testing/random";
+import { workoutEditorEntityRecipe } from "@ryot-io/fitness-plugin/workout-editor-recipes";
+import { collectionPickerRecipe } from "@ryot-io/ryotql-recipes/collections";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

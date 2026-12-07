@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { NamedQuery, Predicate } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery, Predicate } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	aggregate,
 	and,
@@ -29,8 +29,8 @@ import {
 	or,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

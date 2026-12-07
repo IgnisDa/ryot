@@ -1,4 +1,4 @@
-import { type WriteAccess, writeAccessFromScopes } from "@ryot-app/contract/oauth";
+import { type WriteAccess, writeAccessFromScopes } from "@ryot-io/contract/oauth";
 
 export const withWriteAccess = <Item extends { readonly scopes: readonly string[] }>({
 	scopes,

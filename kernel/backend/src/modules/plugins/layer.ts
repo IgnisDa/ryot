@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";

@@ -1,5 +1,5 @@
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaTrendingProviderOutput } from "../../../contracts/workflows";
 import { runTmdbTrending } from "../../../lib/vendors/tmdb";

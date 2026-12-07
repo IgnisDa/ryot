@@ -1,5 +1,5 @@
-import type { PublicationDefinition } from "@ryot-app/contract/modules/publications/schemas";
-import type { PublicationId, PublicationLinkId, UserId } from "@ryot-app/contract/schema/brands";
+import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
+import type { PublicationId, PublicationLinkId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -21,7 +21,7 @@ type PublicationDetails = {
 };
 
 export class PublicationsRepository extends Context.Service<PublicationsRepository>()(
-	"@ryot-app/kernel-backend/modules/publications/repository/PublicationsRepository",
+	"@ryot-io/kernel-backend/modules/publications/repository/PublicationsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

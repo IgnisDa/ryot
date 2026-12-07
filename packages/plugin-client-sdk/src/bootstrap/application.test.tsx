@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { EntityId, EntitySchemaSlug, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testText } from "@ryot-app/kernel-messages/testing";
+import { EntityId, EntitySchemaSlug, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -11,11 +11,11 @@ import {
 	type PluginBridgeInit,
 	type PluginLogicalLocation,
 	type PluginRouteLocation,
-} from "@ryot-app/plugin-client-contract";
-import { Modal } from "@ryot-app/plugin-ui-sdk";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { Modal } from "@ryot-io/plugin-ui-sdk";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer, ManagedRuntime, Schema } from "effect";

@@ -1,8 +1,8 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { AutomationExecutionId, UserId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { AutomationExecutionId, UserId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -53,7 +53,7 @@ const entityMatchesPayload = (
 	entity.entitySchemaSlug === payload.entitySchemaSlug;
 
 export class TranslationsService extends Context.Service<TranslationsService>()(
-	"@ryot-app/kernel-backend/modules/entities/localization/service/TranslationsService",
+	"@ryot-io/kernel-backend/modules/entities/localization/service/TranslationsService",
 	{
 		make: Effect.gen(function* () {
 			const jobs = yield* JobQueue;

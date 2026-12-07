@@ -5,7 +5,7 @@ import {
 	type FilterRule,
 	linkFilterOperators,
 	type QueryFilterField,
-} from "@ryot-app/contract/modules/filters/schemas";
+} from "@ryot-io/contract/modules/filters/schemas";
 import type {
 	CorrelatedQuerySet,
 	FieldSelection,
@@ -13,7 +13,7 @@ import type {
 	Predicate,
 	RowsOutput,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import { DateTime, Result } from "effect";
 
 import {

@@ -1,6 +1,6 @@
-import { ImportPipelineError } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { ImportPipelineError } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { collectTraktApi, recoverMediaApiTask } from "./api-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";

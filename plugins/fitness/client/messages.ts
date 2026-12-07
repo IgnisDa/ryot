@@ -1,10 +1,6 @@
-import {
-	useLocalMessage,
-	useMessages,
-	useStampedMessages,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { SelectCodes } from "@ryot-app/plugin-kit/messages";
-import { countUnit } from "@ryot-app/plugin-ui-sdk";
+import { useLocalMessage, useMessages, useStampedMessages } from "@ryot-io/plugin-client-sdk/react";
+import type { SelectCodes } from "@ryot-io/plugin-kit/messages";
+import { countUnit } from "@ryot-io/plugin-ui-sdk";
 import { useMemo } from "react";
 
 import type {

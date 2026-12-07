@@ -20,19 +20,19 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
 
 <Steps>
 
-1. Install the backend SDK, at the same version as your other `@ryot-app/*` packages:
+1. Install the backend SDK, at the same version as your other `@ryot-io/*` packages:
 
    ```sh
    RYOT_VERSION=11.0.0
-   bun add --exact @ryot-app/plugin-backend-sdk@$RYOT_VERSION
+   bun add --exact @ryot-io/plugin-backend-sdk@$RYOT_VERSION
    ```
 
 2. Describe the input and output in `shared/`, so the manifest, the backend and your screens all
    use the same schemas:
 
    ```ts title="shared/water-plant.ts"
-   import { Schema } from "@ryot-app/plugin-kit/effect";
-   import { IsoTimestamp } from "@ryot-app/plugin-kit/schema";
+   import { Schema } from "@ryot-io/plugin-kit/effect";
+   import { IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
    export const WaterPlantInput = Schema.Struct({
      plantId: Schema.NonEmptyString,
@@ -47,10 +47,10 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    callable by your screens, Ryo and AI tools:
 
    ```ts title="backend/operations/water-plant.sandbox.ts"
-   import { createEventChange, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-   import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-   import { Effect } from "@ryot-app/plugin-kit/effect";
-   import { EntityId } from "@ryot-app/plugin-kit/schema";
+   import { createEventChange, existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+   import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+   import { Effect } from "@ryot-io/plugin-kit/effect";
+   import { EntityId } from "@ryot-io/plugin-kit/schema";
 
    import { WaterPlantInput, WaterPlantOutput } from "../../shared/water-plant";
 
@@ -89,7 +89,7 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    package's manifest from its definition:
 
    ```ts title="manifest/plugin.ts" ins={9-15}
-   import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
+   import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
 
    import { catalogMessage } from "../shared/messages.generated";
    import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -139,7 +139,7 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
   reading the plugin's configuration (`host.getPluginConfig`) and more. The compiler sees which ones
   you use; you never declare permissions.
 - **Refuse bad requests with a message.** Fail with `reject(catalogMessage("..."))` from
-  `@ryot-app/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
+  `@ryot-io/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
   your message, translated.
 - **`public` is what callers see.** `title` is what Ryo shows when it asks someone to approve the
   action. `description` explains it to people and AI tools. `hints` drives the **Read-only**,
@@ -177,7 +177,7 @@ Each `.sandbox.ts` file default-exports one definition. Group them in folders by
 Imports and integrations are built from these pieces: a workflow's `importSources` start it with
 the uploaded file, and its `integrationProviders` connect services such as media servers. See [Imports and ingestion](/plugins/reference/imports-and-ingestion).
 
-Workflows use a smaller toolkit from `@ryot-app/plugin-backend-sdk/workflow`, because they must
+Workflows use a smaller toolkit from `@ryot-io/plugin-backend-sdk/workflow`, because they must
 replay the same way if the server restarts mid-job.
 
 ## Limits

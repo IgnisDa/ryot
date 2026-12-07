@@ -1,4 +1,4 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	assetKey,
@@ -8,10 +8,10 @@ import {
 	useFormatters,
 	usePluginIdentity,
 	usePluginUserSettings,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { Button, Shelf } from "@ryot-app/plugin-ui-sdk";
-import { fieldSyncState, isEnrichmentActive } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { Button, Shelf } from "@ryot-io/plugin-ui-sdk";
+import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useRef, useState } from "react";
 

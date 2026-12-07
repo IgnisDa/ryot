@@ -1,7 +1,7 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-app/plugin-client-contract";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
@@ -613,9 +613,9 @@ it.live("opens an external link from a sandbox click through host authority", ()
 				}),
 				files: encodePluginSourceFiles({
 					"client/home.tsx": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { useState } from "react";
 
 export default function Home() {

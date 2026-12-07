@@ -1,6 +1,6 @@
-import { type FoldResult, foldRollupRow } from "@ryot-app/plugin-backend-sdk/folds";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits, EventId } from "@ryot-app/plugin-kit/schema";
+import { type FoldResult, foldRollupRow } from "@ryot-io/plugin-backend-sdk/folds";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits, EventId } from "@ryot-io/plugin-kit/schema";
 
 import {
 	allocateConsumptionObservation,

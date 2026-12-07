@@ -1,16 +1,16 @@
-import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
+import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
 import type {
 	ExecutionLane,
 	LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	KERNEL_ENTITY_IMPORT_WORKFLOW,
 	KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
 	KERNEL_PROVIDER_ENTITY_POPULATION_WORKFLOW,
-} from "@ryot-app/contract/modules/plugins/execution";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/plugins/execution";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	AutomationExecutionId,
 	EntitySchemaSlug,
@@ -18,13 +18,13 @@ import {
 	type IntegrationId,
 	SandboxProviderId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { genericImportKernelInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { genericImportKernelInputSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { DateTime, Effect, Exit, Layer, Schema } from "effect";
 
 import { principalLifecycleCommand } from "#modules/automations/lifecycle/command";

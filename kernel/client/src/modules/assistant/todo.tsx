@@ -1,7 +1,7 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { AssistantTranscriptEntry } from "@ryot-app/ryotql-recipes/assistant";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { AssistantTranscriptEntry } from "@ryot-io/ryotql-recipes/assistant";
 import clsx from "clsx";
 
 const marks = {

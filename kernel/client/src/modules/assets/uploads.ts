@@ -1,17 +1,17 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import {
 	ManagedAssetLocator,
 	TemporaryUploadToken,
 	UploadBadRequest,
 	UploadInternalError,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import {
 	PluginUploadBridgeErrorReason,
 	type PluginUploadOutcome,
 	type PluginUploadRequest,
 	type PluginUploadResult,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -45,7 +45,7 @@ type TemporaryUploadRequest = Extract<PluginUploadRequest, { readonly action: "t
 type PermanentUploadRequest = Extract<PluginUploadRequest, { readonly action: "permanent" }>;
 
 export class Uploads extends Context.Service<Uploads>()(
-	"@ryot-app/kernel-client/modules/assets/uploads",
+	"@ryot-io/kernel-client/modules/assets/uploads",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* UploadsApi;

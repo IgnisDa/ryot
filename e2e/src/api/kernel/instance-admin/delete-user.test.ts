@@ -1,11 +1,11 @@
-import { UserLifecycleRequestResponse } from "@ryot-app/contract/modules/instance-admin/contract";
-import { SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { instanceAdminUsersRecipe } from "@ryot-app/ryotql-recipes/instance-admin";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { UserLifecycleRequestResponse } from "@ryot-io/contract/modules/instance-admin/contract";
+import { SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

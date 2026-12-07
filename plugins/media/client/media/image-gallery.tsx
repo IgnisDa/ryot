@@ -8,7 +8,7 @@ import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	ChipRadioGroup,
@@ -16,8 +16,8 @@ import {
 	Modal,
 	StatusMessage,
 	useShortcut,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 

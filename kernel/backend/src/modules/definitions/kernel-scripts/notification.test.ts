@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { KERNEL_NAMESPACE, type LocalMessage, stampTrustedNamespace } from "@ryot-app/i18n/message";
-import { testKernelText } from "@ryot-app/kernel-messages/testing";
-import type { automationInputSchema } from "@ryot-app/plugin-backend-sdk/automation";
-import { signalAutomationInput } from "@ryot-app/plugin-backend-sdk/testing";
-import type { Schema } from "@ryot-app/plugin-kit/effect";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { KERNEL_NAMESPACE, type LocalMessage, stampTrustedNamespace } from "@ryot-io/i18n/message";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
+import type { automationInputSchema } from "@ryot-io/plugin-backend-sdk/automation";
+import { signalAutomationInput } from "@ryot-io/plugin-backend-sdk/testing";
+import type { Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Cause, Exit } from "effect";
 

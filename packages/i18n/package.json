@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/i18n",
+	"name": "@ryot-io/i18n",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -37,14 +37,14 @@
 	},
 	"dependencies": {
 		"@formatjs/icu-messageformat-parser": "3.5.22",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "19.3.0",
 		"effect": "4.1.2",
 		"intl-messageformat": "12.1.4",
 		"react": "19.3.1"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@testing-library/react": "16.3.3",
 		"@types/react-dom": "19.3.0",
 		"bun-types": "1.4.4",

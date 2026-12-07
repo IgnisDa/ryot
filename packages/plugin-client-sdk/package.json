@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-client-sdk",
+	"name": "@ryot-io/plugin-client-sdk",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -78,14 +78,14 @@
 	},
 	"dependencies": {
 		"@effect/atom-react": "4.1.2",
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/kernel-messages": "workspace:*",
-		"@ryot-app/plugin-client-contract": "workspace:*",
-		"@ryot-app/plugin-ui-sdk": "workspace:*",
-		"@ryot-app/ryotql": "workspace:*",
-		"@ryot-app/ryotql-recipes": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",
 		"effect": "4.1.2",
@@ -93,7 +93,7 @@
 		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@testing-library/dom": "10.4.2",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4",

@@ -1,4 +1,4 @@
-import { PublicationRateLimited } from "@ryot-app/contract/modules/publications/schemas";
+import { PublicationRateLimited } from "@ryot-io/contract/modules/publications/schemas";
 import { Context, Duration, Effect, Layer } from "effect";
 import { RateLimiter } from "effect/persistence";
 
@@ -10,7 +10,7 @@ const rateLimited = () =>
 	new PublicationRateLimited({ reason: { code: "publication-rate-limited" } });
 
 export class PublicationVisitLimits extends Context.Service<PublicationVisitLimits>()(
-	"@ryot-app/kernel-backend/modules/publications/limits/PublicationVisitLimits",
+	"@ryot-io/kernel-backend/modules/publications/limits/PublicationVisitLimits",
 	{
 		make: Effect.gen(function* () {
 			const limiter = yield* RateLimiter.RateLimiter;

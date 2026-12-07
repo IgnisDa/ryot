@@ -1,5 +1,5 @@
-import { workoutCardsRecipe } from "@ryot-app/fitness-plugin/workout-list-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+import { workoutCardsRecipe } from "@ryot-io/fitness-plugin/workout-list-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

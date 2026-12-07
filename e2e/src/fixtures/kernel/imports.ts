@@ -1,8 +1,8 @@
-import { TemporaryUploadToken } from "@ryot-app/contract/modules/assets/schemas";
-import { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
-import { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
+import { TemporaryUploadToken } from "@ryot-io/contract/modules/assets/schemas";
+import { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
+import { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	ascending,
 	column,
@@ -12,15 +12,15 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	importIssuesRecipe,
 	importRunRecipe,
 	integrationImportRunsRecipe,
 	manualImportRunsRecipe,
-} from "@ryot-app/ryotql-recipes/import-runs";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/ryotql-recipes/import-runs";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -51,9 +51,9 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineExecutableAlternatives, defineOperationReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, defineExecutableAlternatives, defineOperationReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const validateArchive = defineExecutableAlternatives({ id: "archive-validator", stage: "settings", references: { archive: defineOperationReference({
   input: Schema.Struct({}),
@@ -83,9 +83,9 @@ export default defineWorkflow({
 `;
 
 const FIXTURE_IMPORT_VALIDATE_SOURCE = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readNamedArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "E2E validate archive",
@@ -116,8 +116,8 @@ export const installTestImportPlugin = Effect.suspend(() => {
 			[entry]: FIXTURE_IMPORT_WORKFLOW_SOURCE,
 			[validateEntry]: FIXTURE_IMPORT_VALIDATE_SOURCE,
 			"backend/scripts/configured.sandbox.ts": `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({ slug: "import.e2e-configured", name: "Configured import", input: Schema.Struct({}), output: Schema.Number, run: (_input, host) => host.getPluginConfig({ required: ["fixtureToken"] }).pipe(Effect.as({ output: 1 })) });
 `,
 		},
@@ -186,9 +186,9 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const writeChunk = {
   referenceKind: "operation" as const,
@@ -233,9 +233,9 @@ const fixtureHandleImportChunkSource = (failureCount: number) => {
 		sourceLabel: `Harvest fixture ${index + 1}`,
 	}));
 	return `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "E2E write harvest chunk",
@@ -307,9 +307,9 @@ import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const writeChunk = {
   referenceKind: "operation" as const,
@@ -347,9 +347,9 @@ const partialResultCancellationChunkSource = (
 	chunkScriptSlug: string,
 	items: GenericImportWriteItem[],
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "E2E partial-result cancellation chunk",
@@ -514,9 +514,9 @@ const testImportPinningWorkflowSource = (scriptSlug: string) => `
 import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const pause = defineOperationReference({ input: Schema.Struct({}), output: Schema.Null, operationSlug: ${JSON.stringify(`${scriptSlug}-pause`)} });
 export default defineWorkflow({

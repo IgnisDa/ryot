@@ -1,5 +1,5 @@
-import { OAuthConnectionStatus } from "@ryot-app/contract/modules/oauth-connections/schemas";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { OAuthConnectionStatus } from "@ryot-io/contract/modules/oauth-connections/schemas";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	column,
 	defineRecipe,
@@ -7,8 +7,8 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Option, Result } from "effect";
 
 const connection = table("oauthConnection", "connection");

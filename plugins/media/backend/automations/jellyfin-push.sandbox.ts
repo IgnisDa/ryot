@@ -1,7 +1,7 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import type { IntegrationRecord } from "@ryot-io/plugin-backend-sdk/core";
+import { asArray, asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { providerSettings, stringSetting } from "../integrations/provider-settings";

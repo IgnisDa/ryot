@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -9,12 +9,12 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { makeUserSubject } from "@ryot-app/sandbox/host/run-input.test-support";
-import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { makeUserSubject } from "@ryot-io/sandbox/host/run-input.test-support";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Duration, Effect, Fiber, Layer, Ref, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";

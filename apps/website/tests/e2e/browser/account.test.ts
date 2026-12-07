@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { Effect, Schema } from "effect";
 
 import { fromPromise } from "../../../app/server/effect.server";

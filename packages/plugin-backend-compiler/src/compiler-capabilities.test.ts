@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import {
 	type TypeScriptProjectAccess,
 	TypeScriptSession,
 	withTypeScriptProject,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -67,26 +67,26 @@ layer(TypeScriptSession.layer)((test) => {
 				const results = yield* withProject(
 					{
 						"closure-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { readCached } from "./helpers";
 
 export default (host: Pick<ScriptHost, "getCachedValue">) => readCached(host);
 `,
 						"default-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import readPersistent from "./helpers";
 
 export default (host: Pick<ScriptHost, "getPersistentValue">) => readPersistent(host);
 `,
 						"renamed-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { readSettings as renamedRead } from "./helpers";
 
 export default (host: Pick<ScriptHost, "getUserSettings">) => renamedRead(host);
 `,
 						"default-parameter.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 const createWithDefault = (
   host: Pick<ScriptHost, "httpCall">,
@@ -96,7 +96,7 @@ const createWithDefault = (
 export default (host: Pick<ScriptHost, "httpCall">) => createWithDefault(host);
 `,
 						"helpers.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export const readSettings = (host: Pick<ScriptHost, "getUserSettings">) => host.getUserSettings();
 export const readCached = (host: Pick<ScriptHost, "getCachedValue">) => {
@@ -106,7 +106,7 @@ export const readCached = (host: Pick<ScriptHost, "getCachedValue">) => {
 export default (host: Pick<ScriptHost, "getPersistentValue">) => host.getPersistentValue("key");
 `,
 						"direct.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (input: { useHttp: boolean }, host: Pick<ScriptHost, "httpCall" | "log">) => {
   const renamedHost = host;
@@ -118,7 +118,7 @@ export default (input: { useHttp: boolean }, host: Pick<ScriptHost, "httpCall" |
 };
 `,
 						"initializer.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 declare const initializerHost: Pick<ScriptHost, "httpCall" | "log">;
 const logDuringInitialization = (host: Pick<ScriptHost, "log">) =>
@@ -171,29 +171,29 @@ import { normalize } from "./utility";
 export default normalize(" text ");
 `,
 						"artifact-range.sandbox.ts": `
-import { readArtifactRange as loadArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { readArtifactRange as loadArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default loadArtifactRange(0, 1);
 `,
 						"named-artifact.sandbox.ts": `
-import { readNamedArtifact as loadNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { readNamedArtifact as loadNamedArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default loadNamedArtifact("input.json");
 `,
 						"scratch.sandbox.ts": `
-import { writeScratchChunks as writeChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { writeScratchChunks as writeChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default writeChunks([{ name: "output.json", contents: "{}" }]);
 `,
 						"type-only.sandbox.ts": `
-import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import type { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 type ArtifactEffect = typeof readArtifact;
 export const unusedType: ArtifactEffect | undefined = undefined;
 `,
 						"artifact.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { readArtifact as loadArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readArtifact as loadArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default loadArtifact.pipe(Effect.as(null));
 `,
@@ -209,14 +209,14 @@ export default () => {
 };
 `,
 						"youtubei.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,
 						"history.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { createYoutubeHistoryClient as makeHistoryClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { createYoutubeHistoryClient as makeHistoryClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeHistoryClient(host, "cookie", "UTC");
 `,
@@ -272,31 +272,31 @@ import { normalize } from "./shared";
 export default normalize(" text ");
 `,
 						"first.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { second } from "./second";
 
 export const first = (host: Pick<ScriptHost, "log">) => second(host);
 `,
 						"recursive.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { first } from "./first";
 
 export default (host: Pick<ScriptHost, "log">) => first(host);
 `,
 						"network.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { request } from "./shared";
 
 export default (host: Pick<ScriptHost, "httpCall">) => request(host);
 `,
 						"wrapped-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { wrappedRequest } from "./shared";
 
 export default (host: Pick<ScriptHost, "httpCall">) => wrappedRequest({}, host);
 `,
 						"second.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { first } from "./first";
 
 export const second = (host: Pick<ScriptHost, "log">) => {
@@ -316,8 +316,8 @@ const parent = (host: Host, execution: Execution) =>
 export default (host: Host, execution: Execution) => parent(host, execution);
 `,
 						"providers.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 
 export const usedSearch = defineProviderOperation("search", (_input, host) =>
   host.httpCall("GET", "https://example.com").pipe(Effect.as({ items: [] })),
@@ -328,8 +328,8 @@ export const unusedSearch = defineProviderOperation("search", (_input, host) =>
 );
 `,
 						"workflow.sandbox.ts": `
-import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const child = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
@@ -342,9 +342,9 @@ export default defineWorkflow({
 });
 `,
 						"child.sandbox.ts": `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readNamedArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default defineOperation({
   slug: "child",
@@ -358,8 +358,8 @@ export default defineOperation({
 });
 `,
 						"shared.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export const request = (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://example.com");
 export const wrappedRequest = Effect.fn(function* (
@@ -432,13 +432,13 @@ const helperAlias = importedHelpers;
 export default () => helperAlias.pure();
 `,
 						"used-http-member.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { helpers } from "./object-helpers";
 
 export default (host: Pick<ScriptHost, "httpCall">) => helpers.http(host);
 `,
 						"eager-object-initializer.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 declare const host: Pick<ScriptHost, "httpCall">;
 export const helpers = {
@@ -447,10 +447,10 @@ export const helpers = {
 };
 `,
 						"local-object.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const unusedScript = defineOperationReference({
   operationSlug: "unused",
@@ -471,10 +471,10 @@ export default (host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAut
 };
 `,
 						"object-helpers.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const unusedScript = defineOperationReference({
   operationSlug: "unused",
@@ -547,9 +547,9 @@ export const methods = {
 				const results = yield* withProject(
 					{
 						"child-definition.ts": `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export const definition = defineOperation({
   slug: "child",
@@ -561,8 +561,8 @@ export const definition = defineOperation({
 });
 `,
 						"child-schema-reference.sandbox.ts": `
-import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import { definition } from "./child-definition";
 
 const child = defineOperationReference({
@@ -580,9 +580,9 @@ export default defineWorkflow({
 });
 `,
 						"inline-definition-run.sandbox.ts": `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 const run = (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
   host.httpCall("GET", "https://inline.example.com").pipe(Effect.as(input.value));
@@ -635,9 +635,9 @@ export default (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
 				const results = yield* withProject(
 					{
 						"shorthand-member-call.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
@@ -657,9 +657,9 @@ export default (
 };
 `,
 						"binding-element-closure.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
@@ -679,9 +679,9 @@ export default (
 };
 `,
 						"nested-renamed-forwarded.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const reference = defineOperationReference({ operationSlug: "used-child", input: Schema.Unknown, output: Schema.Null });
 const request = (
@@ -752,9 +752,9 @@ export default (
 				const results = yield* withProject(
 					{
 						"destructured-nested-pure.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
@@ -776,9 +776,9 @@ export default (
 };
 `,
 						"destructured-nested-request.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
@@ -834,18 +834,18 @@ export default (
 				const results = yield* withProject(
 					{
 						"reflective-escape.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (host: Pick<ScriptHost, "httpCall">) => Reflect.get(host, "httpCall");
 `,
 						"unbounded-index.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (host: Pick<ScriptHost, "httpCall"> & Record<string, unknown>, name: string) =>
   host[name];
 `,
 						"finite-index.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (host: Pick<ScriptHost, "httpCall" | "log">, name: "httpCall" | "log") => {
   const method = host[name];
@@ -853,14 +853,14 @@ export default (host: Pick<ScriptHost, "httpCall" | "log">, name: "httpCall" | "
 };
 `,
 						"erased-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 const forward = (value: unknown) => Reflect.get(value, "httpCall");
 
 export default (host: Pick<ScriptHost, "httpCall">) => forward(host);
 `,
 						"config-alias.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (host: Pick<ScriptHost, "getPluginConfig">) => {
   const readConfig = host.getPluginConfig;
@@ -868,8 +868,8 @@ export default (host: Pick<ScriptHost, "getPluginConfig">) => {
 };
 `,
 						"executable-alias.sandbox.ts": `
-import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const child = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
@@ -957,7 +957,7 @@ const run = async (value: Promise<string>) => {
 export default () => run(Promise.resolve("ready"));
 `,
 						"budget.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 export default (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://example.com");
 `,
@@ -1005,13 +1005,13 @@ export default (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "htt
 				const results = yield* withProject(
 					{
 						"run-sync.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 const initialized = Effect.runSync(Effect.succeed("ready"));
 export default initialized;
 `,
 						"run-promise.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 const initialized = Effect.runPromise(Effect.succeed("ready"));
 export default initialized;
@@ -1084,28 +1084,28 @@ import { type InitializationEffect } from "./effect-side-effect-module";
 export default (_effect: InitializationEffect) => null;
 `,
 						"type-only-sdk-facts.sandbox.ts": `
-import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import type { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 type ArtifactEffect = typeof readArtifact;
 export default (_effect: ArtifactEffect) => null;
 `,
 						"ordinary-default-module.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export default readArtifact.pipe(Effect.as(null));
 `,
 						"effect-side-effect-module.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 export type InitializationEffect = typeof readArtifact;
 export default Effect.runPromise(readArtifact);
 `,
 						"unused-definitions-module.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
 
 const reference = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
 

@@ -1,10 +1,10 @@
-import type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import type {
 	UserPreferences,
 	UserPreferencesPatch,
-} from "@ryot-app/contract/schema/user-preferences";
-import { canonicalLocale, LocaleTag, WeekDay } from "@ryot-app/i18n/locale";
+} from "@ryot-io/contract/schema/user-preferences";
+import { canonicalLocale, LocaleTag, WeekDay } from "@ryot-io/i18n/locale";
 import { Option, Schema } from "effect";
 
 type PreferenceDraft = {

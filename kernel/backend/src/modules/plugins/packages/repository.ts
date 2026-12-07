@@ -1,15 +1,15 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { PluginRevisionClient } from "@ryot-app/contract/modules/plugins/schemas";
+import { DbError } from "@ryot-io/contract/errors";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	type PluginPackageId,
 	SandboxProviderId,
 	SandboxScriptId,
-} from "@ryot-app/contract/schema/brands";
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { PluginClientArtifact } from "@ryot-app/plugin-client-contract";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import {
 	and,
@@ -222,7 +222,7 @@ const toStoredPlugin = (pointer: PluginPointerRow, revision: LoadedPluginRevisio
 };
 
 export class PluginRepository extends Context.Service<PluginRepository>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/repository/PluginRepository",
+	"@ryot-io/kernel-backend/modules/plugins/packages/repository/PluginRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

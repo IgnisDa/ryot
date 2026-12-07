@@ -1,6 +1,6 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { muscleActivityRecipe } from "@ryot-app/fitness-plugin/home-recipes";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { muscleActivityRecipe } from "@ryot-io/fitness-plugin/home-recipes";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import {

@@ -1,11 +1,11 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationTrigger,
 	AutomationTriggerRecipient,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { AutomationTriggerId, UserId } from "@ryot-app/contract/schema/brands";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { AutomationTriggerId, UserId } from "@ryot-io/contract/schema/brands";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, asc, eq, gt, inArray, isNotNull, lte, notExists, or } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -51,7 +51,7 @@ const hasRuns = (db: Parameters<Parameters<DatabaseSession["Service"]["run"]>[0]
 	db.select({ id: scriptRun.id }).from(scriptRun).where(eq(scriptRun.triggerId, table.id));
 
 export class AutomationTriggerRepository extends Context.Service<AutomationTriggerRepository>()(
-	"@ryot-app/kernel-backend/modules/automations/trigger-repository/AutomationTriggerRepository",
+	"@ryot-io/kernel-backend/modules/automations/trigger-repository/AutomationTriggerRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

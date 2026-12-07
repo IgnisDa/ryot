@@ -1,6 +1,6 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
-import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import type { MediaEntityRecipe as ImportedMediaEntityRecipe } from "../../../client/media/detail-queries";
 import { creatorActivityData } from "../creator/activity-fixture";

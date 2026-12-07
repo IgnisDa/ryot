@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { isPositional } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { assert } from "@ryot-app/testing/assert";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import { assert } from "@ryot-io/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { getCatalogTable } from "./catalog";

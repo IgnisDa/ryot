@@ -2,8 +2,8 @@ import {
 	type ChangeSet,
 	type GlobalRelationship,
 	upsertedGlobalEntity,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 /**
  * Ranks `items` as the latest trending batch of `entitySchemaSlug`, replacing only that schema's

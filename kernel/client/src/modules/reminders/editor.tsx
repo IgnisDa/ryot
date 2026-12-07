@@ -1,25 +1,17 @@
-import { ReminderConflict, ReminderInvalid } from "@ryot-app/contract/modules/reminders/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import {
-	Button,
-	Dialog,
-	Field,
-	Notice,
-	Select,
-	TextArea,
-	TextField,
-} from "@ryot-app/plugin-ui-sdk";
-import { resolveDateTimeInput, toDateTimeInput } from "@ryot-app/plugin-ui-sdk/datetime";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { RemindersResult } from "@ryot-app/ryotql-recipes/reminders";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import { ReminderConflict, ReminderInvalid } from "@ryot-io/contract/modules/reminders/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Dialog, Field, Notice, Select, TextArea, TextField } from "@ryot-io/plugin-ui-sdk";
+import { resolveDateTimeInput, toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 

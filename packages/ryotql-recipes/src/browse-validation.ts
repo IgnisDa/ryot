@@ -2,20 +2,20 @@ import {
 	browseExpressionDocument,
 	type BrowseField,
 	type EntitySchemaBrowse,
-} from "@ryot-app/contract/modules/filters/browse";
-import type { FilterValueType } from "@ryot-app/contract/modules/filters/schemas";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/filters/browse";
+import type { FilterValueType } from "@ryot-io/contract/modules/filters/schemas";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	authoredValidationBranches,
 	storedValidationContext,
 	validateAuthoredDocument,
-} from "@ryot-app/ryotql/binding";
+} from "@ryot-io/ryotql/binding";
 import {
 	queryExpressionKind,
 	savedViewDataSourceAccess,
 	validateRyotQLDocument,
-} from "@ryot-app/ryotql/validator";
+} from "@ryot-io/ryotql/validator";
 import { Result } from "effect";
 
 import { reservedBrowseFieldKeys } from "./browse";

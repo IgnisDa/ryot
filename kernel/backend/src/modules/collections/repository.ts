@@ -1,15 +1,15 @@
 import type {
 	EntitySchemaReference,
 	EventSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipId,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -68,7 +68,7 @@ const membershipWhere = (input: { userId: UserId; collectionId: EntityId }) =>
 	);
 
 export class CollectionsRepository extends Context.Service<CollectionsRepository>()(
-	"@ryot-app/kernel-backend/modules/collections/repository/CollectionsRepository",
+	"@ryot-io/kernel-backend/modules/collections/repository/CollectionsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

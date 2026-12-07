@@ -1,14 +1,14 @@
-import { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
-} from "@ryot-app/contract/modules/ryotql/row-source";
-import { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
-import { CalendarSourceSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/ryotql/row-source";
+import { SavedViewSubject } from "@ryot-io/contract/modules/saved-views/schemas";
+import { CalendarSourceSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -22,8 +22,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { decodeJsonRowsPage, type JsonRow } from "./paging";

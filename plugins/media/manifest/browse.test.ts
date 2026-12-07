@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { browseConsistencyIssue, browseIssue } from "@ryot-app/ryotql-recipes/browse-validation";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
 
 import { declaredManifest } from "../tests/declared-manifest";
 

@@ -1,7 +1,7 @@
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { renderSchemaAsset } from "@ryot-app/plugin-client-sdk/react";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { renderSchemaAsset } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
@@ -10,7 +10,7 @@ import {
 	schemaFormIcons,
 	type SchemaFormMode,
 	type SchemaOAuthConnect,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 
 import { integrationLotDetail } from "#/modules/integrations/provider-selection";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";

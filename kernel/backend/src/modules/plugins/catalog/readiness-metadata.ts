@@ -1,7 +1,7 @@
-import type { IngestionReadinessMetadata } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
+import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
 
 export const availablePluginConfigKeys = (
 	configSchema: AppSchema<unknown>,

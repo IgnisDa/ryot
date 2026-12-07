@@ -1,18 +1,18 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationRelationshipRequestPayload,
 	AutomationRelationshipSnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	definitionKey,
 	definitionOwner,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import type { EntityId, RelationshipId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import type { EntityId, RelationshipId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 import { zip } from "effect/Array";
 

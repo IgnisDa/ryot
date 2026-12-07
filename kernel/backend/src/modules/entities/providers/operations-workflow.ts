@@ -1,10 +1,10 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { ProviderRelatedInputs } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { ProviderRelatedInputs } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Context, Effect, Layer, Schema } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -83,7 +83,7 @@ export class EntityImportWorkflowOperations extends Context.Service<
 	EntityImportWorkflowOperations,
 	EntityImportWorkflowOperationsValue
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/operations-workflow/EntityImportWorkflowOperations",
+	"@ryot-io/kernel-backend/modules/entities/providers/operations-workflow/EntityImportWorkflowOperations",
 ) {}
 
 export const EntityImportWorkflowOperationsLive = Layer.effect(

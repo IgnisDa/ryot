@@ -1,25 +1,25 @@
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { AddToCollectionOutcome } from "@ryot-app/plugin-client-contract";
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { AddToCollectionOutcome } from "@ryot-io/plugin-client-contract";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotMutation,
 	createRyotQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, DestructiveConfirmation, Dialog, Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, DestructiveConfirmation, Dialog, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	collectionHeaderRecipe,
 	type CollectionHeaderResult,
 	collectionMembershipRecipe,
 	type CollectionMembershipResult,
 	collectionMembershipTargetRecipe,
-} from "@ryot-app/ryotql-recipes/collections";
+} from "@ryot-io/ryotql-recipes/collections";
 import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";
 

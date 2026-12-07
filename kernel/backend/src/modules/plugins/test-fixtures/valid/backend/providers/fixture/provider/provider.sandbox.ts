@@ -1,5 +1,5 @@
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineProvider({
 	slug: "fixture.provider",

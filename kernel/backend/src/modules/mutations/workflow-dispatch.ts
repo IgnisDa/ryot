@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import { DbError } from "@ryot-io/contract/errors";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, type Schema } from "effect";
 import type { Workflow } from "effect/workflow";
 import type { WorkflowEngine } from "effect/workflow/WorkflowEngine";

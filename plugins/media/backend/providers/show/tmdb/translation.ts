@@ -1,6 +1,6 @@
-import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { ProviderTranslateInput } from "@ryot-io/plugin-backend-sdk/provider";
+import { stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";

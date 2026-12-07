@@ -1,8 +1,8 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	CalendarSourceNotFound,
 	type SetCalendarSourceVisibilityBody,
-} from "@ryot-app/contract/modules/calendar-sources/schemas";
+} from "@ryot-io/contract/modules/calendar-sources/schemas";
 import { Context, Effect, Layer } from "effect";
 
 import { mapDatabaseErrors } from "#platform/db/errors";
@@ -11,7 +11,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { CalendarSourcesRepository } from "./repository";
 
 export class CalendarSourcesService extends Context.Service<CalendarSourcesService>()(
-	"@ryot-app/kernel-backend/modules/calendar-sources/service/CalendarSourcesService",
+	"@ryot-io/kernel-backend/modules/calendar-sources/service/CalendarSourcesService",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* CalendarSourcesRepository;

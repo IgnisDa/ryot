@@ -1,7 +1,7 @@
 import type {
 	MigrationReportDetail,
 	MigrationReportLevel,
-} from "@ryot-app/contract/modules/instance-admin/migration-report";
+} from "@ryot-io/contract/modules/instance-admin/migration-report";
 import { sql } from "drizzle-orm";
 import {
 	check,

@@ -3,12 +3,9 @@ import {
 	type CompilerJobFailure,
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
-} from "@ryot-app/compiler-worker/pool";
-import type {
-	DefinitionSetChange,
-	DefinitionSetPlugin,
-} from "@ryot-app/definitions/definition-set";
-import type { DefinitionSource } from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/compiler-worker/pool";
+import type { DefinitionSetChange, DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
+import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
 import { Context, Effect, Layer, Match } from "effect";
 
 import { compilerWorkerPath } from "#platform/process/compiler-worker";
@@ -48,7 +45,7 @@ export const makePluginValidationWorker = Effect.fnUntraced(function* (
 		size: 1,
 		label: "plugin-validation",
 		path: yield* compilerWorkerPath(
-			"@ryot-app/kernel-backend/modules/plugins/packages/plugin-validation-worker",
+			"@ryot-io/kernel-backend/modules/plugins/packages/plugin-validation-worker",
 			"plugin-validation-worker.js",
 		),
 		jobFailure: Match.type<CompilerJobFailure>().pipe(
@@ -109,7 +106,7 @@ export type PluginValidationSession = Effect.Success<
 >;
 
 export class PluginValidationWorker extends Context.Service<PluginValidationWorker>()(
-	"@ryot-app/kernel-backend/modules/plugins/packages/validation-worker/PluginValidationWorker",
+	"@ryot-io/kernel-backend/modules/plugins/packages/validation-worker/PluginValidationWorker",
 	{ make: makePluginValidationWorker(PLUGIN_VALIDATION_WORKER_LIMITS).pipe(Effect.orDie) },
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(BunServices.layer));

@@ -1,4 +1,4 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -13,7 +13,7 @@ import { NotificationsRepository } from "./repository";
 import { NotificationSourcePolicy } from "./source-policy";
 
 export class NotificationAdmissions extends Context.Service<NotificationAdmissions>()(
-	"@ryot-app/kernel-backend/modules/notifications/admission/NotificationAdmissions",
+	"@ryot-io/kernel-backend/modules/notifications/admission/NotificationAdmissions",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -3,9 +3,9 @@ import { describe, expect, it } from "bun:test";
 import type {
 	PluginCalendarSource,
 	PluginSignalSchedule,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { EntitySchemaSlug, SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest, testPluginPackageId } from "@ryot-app/contract/testing";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { EntitySchemaSlug, SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import {
 	castBoolean,
 	castJson,
@@ -18,8 +18,8 @@ import {
 	literal,
 	pluginId,
 	table,
-} from "@ryot-app/ryotql";
-import { now } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { now } from "@ryot-io/ryotql/authoring";
 
 import { validateDefinitionSet } from "./definition-set";
 import { kernelDefinitionSource } from "./kernel-definitions";

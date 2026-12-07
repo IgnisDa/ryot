@@ -2,9 +2,9 @@ import type {
 	ProviderDetailsChildEntity,
 	ProviderDetailsInput,
 	ProviderDetailsResult,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Array, Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";

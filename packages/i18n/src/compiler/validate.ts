@@ -1,5 +1,5 @@
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Result, Schema } from "effect";
 
 import {

@@ -1,6 +1,6 @@
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 
 import type { CapturedClientPageComposition } from "#modules/pages/preparation/composition";
 import type { PublishedPage } from "#modules/pages/preparation/published-page";

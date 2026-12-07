@@ -1,7 +1,7 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { NotificationChannelId } from "@ryot-app/contract/schema/brands";
-import { notificationChannelsRecipe } from "@ryot-app/ryotql-recipes/notification-channels";
-import { startFakeHttpServer, startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
+import { notificationChannelsRecipe } from "@ryot-io/ryotql-recipes/notification-channels";
+import { startFakeHttpServer, startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";

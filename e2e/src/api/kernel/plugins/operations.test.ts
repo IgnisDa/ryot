@@ -1,11 +1,11 @@
-import type { ContractClient } from "@ryot-app/contract/client";
+import type { ContractClient } from "@ryot-io/contract/client";
 import {
 	BROWSER_SESSION_HEADER,
 	BROWSER_SESSION_PATH,
 	BrowserSessionProfile,
-} from "@ryot-app/contract/oauth";
-import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

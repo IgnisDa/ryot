@@ -1,6 +1,6 @@
-import { exerciseKinds } from "@ryot-app/fitness-plugin/exercise-kinds";
-import { workoutSetScales } from "@ryot-app/fitness-plugin/workout-records";
-import { KILOGRAMS_PER_POUND, KILOMETERS_PER_MILE } from "@ryot-app/fitness-plugin/workout-units";
+import { exerciseKinds } from "@ryot-io/fitness-plugin/exercise-kinds";
+import { workoutSetScales } from "@ryot-io/fitness-plugin/workout-records";
+import { KILOGRAMS_PER_POUND, KILOMETERS_PER_MILE } from "@ryot-io/fitness-plugin/workout-units";
 
 import { buildLegacyImagesSql, buildLegacyVideosSql } from "./asset-mapping";
 import type { QualifiedSchema } from "./migration-resolution";

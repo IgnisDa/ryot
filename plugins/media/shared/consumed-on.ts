@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { uniqueIgnoringCase } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { uniqueIgnoringCase } from "@ryot-io/plugin-kit/schema";
 
 const ConsumedOnText = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
 

@@ -3,12 +3,12 @@ import { afterEach, describe, expect } from "bun:test";
 import type {
 	EntityEditorSaveOutput,
 	EntityEditorSaveRequest,
-} from "@ryot-app/contract/modules/entities/editor";
-import { EntityId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { PickEntityRequest } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/entities/editor";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PickEntityRequest } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

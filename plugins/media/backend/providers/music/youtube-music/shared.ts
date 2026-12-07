@@ -1,6 +1,6 @@
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { isNamedTimeZone } from "@ryot-app/plugin-kit/schema";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { isNamedTimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";

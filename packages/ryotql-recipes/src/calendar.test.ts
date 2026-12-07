@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { CalendarSourceSlug, EntitySchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
+import { CalendarSourceSlug, EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	castDate,
 	castJson,
@@ -14,8 +14,8 @@ import {
 	lt,
 	pluginId,
 	table,
-} from "@ryot-app/ryotql";
-import { objectContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/ryotql";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { Result } from "effect";
 
 import {

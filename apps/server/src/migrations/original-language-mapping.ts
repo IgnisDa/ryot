@@ -1,5 +1,5 @@
-import type { MigrationReportDetail } from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { languageCodeFromName } from "@ryot-app/languages";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { languageCodeFromName } from "@ryot-io/languages";
 import { Effect, Exit, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

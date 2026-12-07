@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { SandboxRunError, TimeoutError } from "@ryot-app/contract/errors";
-import type { WorkflowReplayJournalEntry } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { SandboxRunError, TimeoutError } from "@ryot-io/contract/errors";
+import type { WorkflowReplayJournalEntry } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import {
 	Cause,
@@ -108,7 +108,7 @@ const fileSource = definition(
   }
   return summarize(yield* readArtifact);
 })`,
-	'import { readArtifact, readNamedArtifact, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";',
+	'import { readArtifact, readNamedArtifact, writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";',
 );
 
 const exitSource = definition(
@@ -120,7 +120,7 @@ const exitSource = definition(
   if (input.mode === "timeout") return yield* Effect.sleep("35 seconds").pipe(Effect.as("too late"));
   return yield* host.getCachedValue(input.mode);
 })`,
-	'import { writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";',
+	'import { writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";',
 );
 
 const freshSource = definition(

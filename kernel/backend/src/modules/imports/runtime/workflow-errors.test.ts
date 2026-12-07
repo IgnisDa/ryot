@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 
 import { toWorkflowError } from "#modules/imports/runtime/workflow-errors";
 

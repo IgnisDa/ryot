@@ -1,6 +1,6 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { SegmentedControl, Stepper } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { SegmentedControl, Stepper } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import type { MediaActivityLogContext } from "../../shared/activity-log-recipes";
 import { useMediaMessages } from "../messages";

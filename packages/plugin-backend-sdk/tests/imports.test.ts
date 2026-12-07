@@ -5,9 +5,9 @@ import {
 	genericImportChunkSchema,
 	genericImportKernelInputSchema,
 	zonedWallClockToUtc,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 it.effect(

@@ -1,9 +1,9 @@
-import type { NotificationOutcome } from "@ryot-app/contract/modules/notifications/delivery";
+import type { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
 import type {
 	ReminderReason,
 	ReminderScheduleEvidence,
 	ReminderState,
-} from "@ryot-app/contract/modules/reminders/schemas";
+} from "@ryot-io/contract/modules/reminders/schemas";
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 

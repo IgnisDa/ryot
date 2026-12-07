@@ -3,9 +3,9 @@ import {
 	getWebOAuthLogoutCallbackUri,
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/oauth";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent, useRef } from "react";

@@ -1,6 +1,6 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useAssetUrl } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Dialog, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useAssetUrl } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import type { WorkoutSetAssetLocator } from "../shared/workout-set";

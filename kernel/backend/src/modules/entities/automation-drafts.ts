@@ -1,6 +1,6 @@
-import { AutomationEntityDraft } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+import { AutomationEntityDraft } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import { EntitiesRepository } from "./repository";

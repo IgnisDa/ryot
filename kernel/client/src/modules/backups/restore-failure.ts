@@ -1,6 +1,6 @@
-import { BackupConflict } from "@ryot-app/contract/modules/backups/schemas";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Match } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";

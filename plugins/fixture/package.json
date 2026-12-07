@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/fixture-plugin",
+	"name": "@ryot-io/fixture-plugin",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -16,19 +16,19 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/plugin-backend-sdk": "workspace:*",
-		"@ryot-app/plugin-kit": "workspace:*",
-		"@ryot-app/ryotql": "workspace:*",
-		"@ryot-app/ryotql-recipes": "workspace:*"
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*"
 	},
 	"devDependencies": {
 		"bun-types": "1.4.4",
-		"@ryot-app/cli": "workspace:*",
-		"@ryot-app/kernel-messages": "workspace:*",
-		"@ryot-app/plugin-client-sdk": "workspace:*",
-		"@ryot-app/plugin-ui-sdk": "workspace:*",
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/cli": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@testing-library/dom": "10.4.2",
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",

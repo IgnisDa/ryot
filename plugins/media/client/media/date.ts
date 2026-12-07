@@ -1,6 +1,6 @@
-import { deviceTimeZone } from "@ryot-app/plugin-client-sdk/plugin";
-import { type Formatters, localDay } from "@ryot-app/plugin-client-sdk/react";
-import { calendarDaysBetween } from "@ryot-app/plugin-kit/schema";
+import { deviceTimeZone } from "@ryot-io/plugin-client-sdk/plugin";
+import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
+import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
 
 const localDate = (value: string) => Date.parse(value);
 

@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { Message } from "@ryot-app/plugin-kit/messages";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	castBoolean,
@@ -32,12 +32,12 @@ import {
 	selectedField,
 	sumOf,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	type AuthoredAppSchema,
 	type PluginIdentityReference,
 	staticChoices,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "./consumption-projection";
 import {

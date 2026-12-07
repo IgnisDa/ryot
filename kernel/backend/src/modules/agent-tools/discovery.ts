@@ -1,6 +1,6 @@
-import type { DiscoveryInput } from "@ryot-app/contract/schema/agent-tool";
-import { capabilityOwner } from "@ryot-app/contract/schema/capability";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import type { DiscoveryInput } from "@ryot-io/contract/schema/agent-tool";
+import { capabilityOwner } from "@ryot-io/contract/schema/capability";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 
 export type Discoverable = {
 	readonly id: string;

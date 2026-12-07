@@ -3,7 +3,7 @@ import {
 	type RyotQueryResult,
 	type Text,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 

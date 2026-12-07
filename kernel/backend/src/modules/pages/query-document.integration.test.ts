@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

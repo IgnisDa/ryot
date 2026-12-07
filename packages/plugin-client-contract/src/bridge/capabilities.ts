@@ -2,12 +2,9 @@ import {
 	ManagedAssetLocator,
 	ManagedAssetResolutionBatch,
 	TemporaryUploadToken,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { SetCalendarSourceVisibilityBody } from "@ryot-app/contract/modules/calendar-sources/schemas";
-import {
-	CommitConflictCode,
-	CommittedChanges,
-} from "@ryot-app/contract/modules/changes/change-set";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { SetCalendarSourceVisibilityBody } from "@ryot-io/contract/modules/calendar-sources/schemas";
+import { CommitConflictCode, CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import {
 	CollectionResponse,
 	CreateCollectionBody,
@@ -16,35 +13,35 @@ import {
 	MembershipResponse,
 	ReorderMembershipBody,
 	ReorderMembershipResponse,
-} from "@ryot-app/contract/modules/collections/schemas";
+} from "@ryot-io/contract/modules/collections/schemas";
 import {
 	EntityEditorSaveOutput,
 	EntityEditorSaveRequest,
-} from "@ryot-app/contract/modules/entities/editor";
+} from "@ryot-io/contract/modules/entities/editor";
 import {
 	RequestEntityEnrichmentBody,
 	RequestEntityEnrichmentResult,
-} from "@ryot-app/contract/modules/entities/schemas";
-import { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
+} from "@ryot-io/contract/modules/entities/schemas";
+import { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 import {
 	EntityUpdatedFrame,
 	MAX_INTEREST_ENTITY_IDS,
-} from "@ryot-app/contract/modules/live-updates/messages";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/live-updates/messages";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	DescribeResponse,
 	PluginDescribeRequest,
 	PluginExecutionRequest,
 	VisitorDescribeRequest,
 	VisitorRequest,
-} from "@ryot-app/contract/modules/ryotql/request";
-import { EntityId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { HttpUrl, IsoUtcString, strictStruct } from "@ryot-app/contract/schema/utils";
-import { WeekDay } from "@ryot-app/i18n/locale";
-import { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/modules/ryotql/request";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { HttpUrl, IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
+import { WeekDay } from "@ryot-io/i18n/locale";
+import { Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { PluginFileSource } from "./files";

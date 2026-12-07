@@ -2,7 +2,7 @@ import {
 	ratingRange,
 	type RatingScale,
 	scaledRangeBound,
-} from "@ryot-app/contract/modules/events/rating-scale";
+} from "@ryot-io/contract/modules/events/rating-scale";
 import {
 	type Filter,
 	type FilterField,
@@ -11,18 +11,18 @@ import {
 	FilterRule as FilterRuleSchema,
 	mapFilterFieldReference,
 	type QueryFilterField,
-} from "@ryot-app/contract/modules/filters/schemas";
+} from "@ryot-io/contract/modules/filters/schemas";
 import {
 	type DefinitionOwner,
 	ownerIdentityReference,
 	QueryEventSchemaReference,
 	type QueryOwnerReference,
 	QueryRelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { relationshipEnds } from "@ryot-app/contract/modules/relationships/orientation";
-import { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/modules/plugins/references";
+import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
+import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	and,
 	column,
@@ -39,15 +39,15 @@ import {
 	selectedAggregate,
 	selectedField,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import {
 	type FilterFieldSpec,
 	filterOperatorsFor,
 	type FilterTarget,
 	type QueryRelationshipFilterField,
-} from "@ryot-app/ryotql/filters";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql/filters";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 

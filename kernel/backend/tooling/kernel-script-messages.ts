@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { validateCatalogSources } from "@ryot-app/i18n/compiler/validate";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
-import { catalog } from "@ryot-app/kernel-messages/locales/en";
+import { validateCatalogSources } from "@ryot-io/i18n/compiler/validate";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { catalog } from "@ryot-io/kernel-messages/locales/en";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
-} from "@ryot-app/plugin-kit/messages-module";
+} from "@ryot-io/plugin-kit/messages-module";
 import { Effect, FileSystem, Option, Path, Result } from "effect";
 
 const SOURCE_CATALOG = `packages/kernel-messages/messages/${SOURCE_LOCALE}.json`;

@@ -2,13 +2,13 @@ import {
 	type ImportSortedRun,
 	sortedImportRuns,
 	sortedRunMergeOutputSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	defineWorkflowReference,
 	Effect,
 	type WorkflowStep,
 	type WorkflowStepFailure,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { MediaMergeInput } from "./process";
 

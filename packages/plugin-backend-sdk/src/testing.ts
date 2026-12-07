@@ -1,9 +1,9 @@
-import { AutomationInput } from "@ryot-app/contract/modules/automations/lifecycle";
-import { catalogRegistry, type CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { format } from "@ryot-app/i18n/format";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
-import { type LocalMessage, stampNamespace } from "@ryot-app/i18n/message";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { AutomationInput } from "@ryot-io/contract/modules/automations/lifecycle";
+import { catalogRegistry, type CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { format } from "@ryot-io/i18n/format";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { type LocalMessage, stampNamespace } from "@ryot-io/i18n/message";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { CoreSandboxHostMethodMap } from "./core/host-contracts";
 import type { PolicyHost, ScriptHost } from "./core/script-host";

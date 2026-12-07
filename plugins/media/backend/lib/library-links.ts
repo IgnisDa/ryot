@@ -1,5 +1,5 @@
-import { existingEntity, type RelationshipUpsert } from "@ryot-app/plugin-backend-sdk/core";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { existingEntity, type RelationshipUpsert } from "@ryot-io/plugin-backend-sdk/core";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 /** Links a title to the user's Media library, merging into a link it already has. */
 export const libraryLinkUpsert = (

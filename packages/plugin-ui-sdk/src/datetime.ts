@@ -1,7 +1,7 @@
-import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { DateTime, Option } from "effect";
 
 export const toDateTimeInput = (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 

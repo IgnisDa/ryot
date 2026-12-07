@@ -1,8 +1,8 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import type {
 	PluginEnrichmentOutcome,
 	PluginEnrichmentRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesApi, isDeclaredEnrichmentFailure } from "#/api/entities";
@@ -11,7 +11,7 @@ import type { ApiScope } from "#/api/scope";
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 
 export class PluginEnrichment extends Context.Service<PluginEnrichment>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/enrichment/PluginEnrichment",
+	"@ryot-io/kernel-client/modules/pages/bridge/enrichment/PluginEnrichment",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* EntitiesApi;

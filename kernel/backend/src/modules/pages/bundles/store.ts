@@ -1,11 +1,11 @@
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer } from "effect";
 
 import { ImageClientArtifacts } from "./image-artifacts";
 import { ClientArtifactsRepository } from "./repository";
 
 export class ClientArtifactStore extends Context.Service<ClientArtifactStore>()(
-	"@ryot-app/kernel-backend/modules/pages/bundles/store/ClientArtifactStore",
+	"@ryot-io/kernel-backend/modules/pages/bundles/store/ClientArtifactStore",
 	{
 		make: Effect.gen(function* () {
 			const image = yield* ImageClientArtifacts;

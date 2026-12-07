@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "./lifecycle-expressions";
 import {

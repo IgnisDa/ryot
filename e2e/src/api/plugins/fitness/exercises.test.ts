@@ -1,11 +1,11 @@
 import {
 	builtinSavedViewReference,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { exerciseListRecipe } from "@ryot-app/fitness-plugin/query-recipes";
-import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { exerciseListRecipe } from "@ryot-io/fitness-plugin/query-recipes";
+import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

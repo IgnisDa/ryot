@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 
 import { testTranslate } from "#/modules/i18n/provider.test-support";
 

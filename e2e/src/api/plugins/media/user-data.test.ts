@@ -1,6 +1,6 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { EntityId, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { EntityId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import {
 	and,
 	ascending,
@@ -11,9 +11,9 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result, Schema } from "effect";
 
 import { type Client, createAuthenticatedClient } from "~/fixtures/kernel/auth";

@@ -1,4 +1,4 @@
-import type { SandboxRunError } from "@ryot-app/contract/errors";
+import type { SandboxRunError } from "@ryot-io/contract/errors";
 import type { Effect } from "effect";
 import { Context, Schema } from "effect";
 
@@ -13,4 +13,4 @@ export class SandboxExecutionAuthority extends Context.Service<
 			principal: SandboxPrincipal,
 		) => Effect.Effect<typeof SandboxTrust.Type, SandboxRunError>;
 	}
->()("@ryot-app/sandbox/host/authority/SandboxExecutionAuthority") {}
+>()("@ryot-io/sandbox/host/authority/SandboxExecutionAuthority") {}

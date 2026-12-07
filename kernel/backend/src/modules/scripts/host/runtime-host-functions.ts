@@ -1,17 +1,17 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { isJsonValue } from "@ryot-app/contract/schema/json";
-import type { httpCallOptionsSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallResponseSchema } from "@ryot-app/plugin-backend-sdk/core";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
-import { sandboxHostEffect, sandboxHostFailure } from "@ryot-app/sandbox/host/invocation";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { isJsonValue } from "@ryot-io/contract/schema/json";
+import type { httpCallOptionsSchema } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallResponseSchema } from "@ryot-io/plugin-backend-sdk/core";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
 import {
 	SANDBOX_LIMITS,
 	sandboxCacheKeyError,
 	sandboxCacheTtlError,
 	sandboxCacheValueError,
 	sandboxHttpRequestBodyError,
-} from "@ryot-app/sandbox/protocol/limits";
+} from "@ryot-io/sandbox/protocol/limits";
 import { Cause, Duration, Effect, Match, Option, Predicate, Schema } from "effect";
 import {
 	FetchHttpClient,

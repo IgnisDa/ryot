@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { assert } from "@ryot-app/testing/assert";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { assert } from "@ryot-io/testing/assert";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import type { Schema } from "effect";
 
 import { BackupArchiveError } from "./error";

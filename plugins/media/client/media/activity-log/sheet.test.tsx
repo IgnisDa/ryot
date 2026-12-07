@@ -1,13 +1,13 @@
 import { afterEach, expect } from "bun:test";
 
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import {
 	fireEvent,
 	getByLabelText,

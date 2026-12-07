@@ -1,7 +1,7 @@
-import { type RyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { PluginId } from "@ryot-app/plugin-kit/schema";
+import { type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { PluginId } from "@ryot-io/plugin-kit/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

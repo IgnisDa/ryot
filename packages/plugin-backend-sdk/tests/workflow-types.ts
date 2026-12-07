@@ -1,4 +1,4 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
 // @ts-expect-error workflows cannot access the live Clock service.
 void Effect.clockWith;

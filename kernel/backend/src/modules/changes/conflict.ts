@@ -2,23 +2,23 @@ import type {
 	EntityBadRequest,
 	EntityNotFound,
 	EntityStale,
-} from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/entities/schemas";
 import type {
 	EntityUserDataBadRequest,
 	EntityUserDataNotFound,
-} from "@ryot-app/contract/modules/entity-user-data/schemas";
+} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import type {
 	EventBadRequest,
 	EventCreateItemError,
 	EventNotFound,
 	EventStale,
-} from "@ryot-app/contract/modules/events/schemas";
+} from "@ryot-io/contract/modules/events/schemas";
 import type {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { Effect, Schema } from "effect";
 
 const CommitConflictReason = Schema.Union([

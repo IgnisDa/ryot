@@ -1,6 +1,6 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import {
 	type CreateSavedViewBody,
 	type ReorderSavedViewsBody,
@@ -10,14 +10,14 @@ import {
 	type SavedViewRenderer,
 	SavedViewRendererConfig,
 	type UpdateSavedViewBody,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { deriveSavedViewQueries } from "@ryot-app/definitions/saved-view-queries";
-import { validateSavedViewDefinition } from "@ryot-app/definitions/saved-views";
-import { type DisplayText, KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { slugify } from "@ryot-app/ts-utils/slug";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { deriveSavedViewQueries } from "@ryot-io/definitions/saved-view-queries";
+import { validateSavedViewDefinition } from "@ryot-io/definitions/saved-views";
+import { type DisplayText, KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -62,7 +62,7 @@ const copyName = (name: DisplayText): DisplayText =>
 		: kernelMessage("saved-views.copy-name", { name });
 
 export class SavedViewsService extends Context.Service<SavedViewsService>()(
-	"@ryot-app/kernel-backend/modules/saved-views/service/SavedViewsService",
+	"@ryot-io/kernel-backend/modules/saved-views/service/SavedViewsService",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* SavedViewsRepository;

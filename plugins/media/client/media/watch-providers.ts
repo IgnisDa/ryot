@@ -1,5 +1,5 @@
-import { systemRegion } from "@ryot-app/plugin-client-sdk/plugin";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import { systemRegion } from "@ryot-io/plugin-client-sdk/plugin";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import {

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { ReviewContent } from "@ryot-app/contract/modules/events/review";
-import { testText } from "@ryot-app/kernel-messages/testing";
+import type { ReviewContent } from "@ryot-io/contract/modules/events/review";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 

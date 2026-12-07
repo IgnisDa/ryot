@@ -3,7 +3,7 @@ import {
 	usePluginParams,
 	usePluginSearch,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	collectManagedAssetLocators,
@@ -17,8 +17,8 @@ import {
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useRyotSchedule,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import {
 	Button,
 	EmptyState,
@@ -27,9 +27,9 @@ import {
 	resultsLayoutClasses,
 	SearchField,
 	Skeleton,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { fieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 

@@ -1,5 +1,5 @@
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import type { RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 
 export type MappedRyotQueryState<State extends { readonly status: string }> =
 	State | Exclude<RyotQueryState<never>, { readonly status: "ready" }>;

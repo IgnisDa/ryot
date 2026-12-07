@@ -1,6 +1,6 @@
-import type { SearchProviderOptionsResponse } from "@ryot-app/contract/modules/entity-providers/schemas";
-import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { createRyotHostQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { SearchProviderOptionsResponse } from "@ryot-io/contract/modules/entity-providers/schemas";
+import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 
 import { KernelHostServices } from "#/host-services";
 import { type ProviderAddLoadError, ProviderAddService } from "#/modules/provider-add/service";

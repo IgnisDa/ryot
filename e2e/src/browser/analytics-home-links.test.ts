@@ -1,8 +1,8 @@
-import { pluginPath, savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { fitnessPlugin } from "@ryot-app/fitness-plugin";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { fitnessPlugin } from "@ryot-io/fitness-plugin";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

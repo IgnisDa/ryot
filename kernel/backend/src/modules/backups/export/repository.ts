@@ -1,5 +1,5 @@
-import type { EntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import type { BackupRunId, PublicationId, UserId } from "@ryot-app/contract/schema/brands";
+import type { EntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import type { BackupRunId, PublicationId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	asc,
@@ -50,7 +50,7 @@ const encodePropertyReferenceDeclarations = Schema.encodeEffect(
 );
 
 export class BackupExportRepository extends Context.Service<BackupExportRepository>()(
-	"@ryot-app/kernel-backend/modules/backups/export/repository/BackupExportRepository",
+	"@ryot-io/kernel-backend/modules/backups/export/repository/BackupExportRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

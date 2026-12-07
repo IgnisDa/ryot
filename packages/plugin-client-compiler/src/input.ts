@@ -1,7 +1,7 @@
-import { PluginDependencies } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
+import { PluginDependencies } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
 
 export const ClientPluginExportKind = Schema.Literals([

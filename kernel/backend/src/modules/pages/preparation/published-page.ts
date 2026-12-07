@@ -1,4 +1,4 @@
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
 
 export type PublishedPage = {
 	readonly name: string;

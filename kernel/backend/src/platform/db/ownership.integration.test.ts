@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import { DbError } from "@ryot-app/contract/errors";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+import { DbError } from "@ryot-io/contract/errors";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Exit, Fiber, Ref } from "effect";
 

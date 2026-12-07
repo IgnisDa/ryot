@@ -1,7 +1,7 @@
 import {
 	type ManagedAssetLocator,
 	UploadBadRequest,
-} from "@ryot-app/contract/modules/assets/schemas";
+} from "@ryot-io/contract/modules/assets/schemas";
 import { Clock, Context, Effect, Layer, Stream } from "effect";
 
 import { LocalStorageService } from "#platform/storage/local-storage";
@@ -24,7 +24,7 @@ const limitStreamBytes = (stream: Stream.Stream<Uint8Array, unknown>, maxBytes: 
 };
 
 export class ObjectStorageService extends Context.Service<ObjectStorageService>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/object-storage/ObjectStorageService",
+	"@ryot-io/kernel-backend/modules/assets/storage/object-storage/ObjectStorageService",
 	{
 		make: Effect.gen(function* () {
 			const s3Service = yield* S3Service;

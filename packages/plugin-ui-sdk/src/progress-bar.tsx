@@ -1,4 +1,4 @@
-import type { Text } from "@ryot-app/i18n/text";
+import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 
 const toneClasses = { info: "bg-info", accent: "bg-accent", success: "bg-success" } as const;

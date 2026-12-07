@@ -1,6 +1,6 @@
-import { CommitConflictCode } from "@ryot-app/contract/modules/changes/change-set";
-import { Message } from "@ryot-app/i18n/message";
-import { RyotClientErrorReason } from "@ryot-app/plugin-client-contract";
+import { CommitConflictCode } from "@ryot-io/contract/modules/changes/change-set";
+import { Message } from "@ryot-io/i18n/message";
+import { RyotClientErrorReason } from "@ryot-io/plugin-client-contract";
 import { Effect, Schema } from "effect";
 
 const carriesDetail = Schema.makeFilter(

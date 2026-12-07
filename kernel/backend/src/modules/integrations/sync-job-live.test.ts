@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -37,7 +37,7 @@ class FakeIntegrationSync extends Context.Service<
 		readonly executions: Effect.Effect<ReadonlyArray<ExecuteOptions>>;
 		readonly preparedFor: Effect.Effect<ReadonlyArray<null | UserId>>;
 	}
->()("@ryot-app/kernel-backend/modules/integrations/sync-job-live.test/FakeIntegrationSync") {}
+>()("@ryot-io/kernel-backend/modules/integrations/sync-job-live.test/FakeIntegrationSync") {}
 
 const makeSyncLayer = (options: {
 	recovery?: ReadonlyArray<IntegrationSyncRun>;

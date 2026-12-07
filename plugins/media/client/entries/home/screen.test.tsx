@@ -1,15 +1,15 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type RyotClientAdapter,
 	RyotClientError,
 	type RyotNavigationTarget,
-} from "@ryot-app/plugin-client-sdk";
-import { usePageRefreshRequest } from "@ryot-app/plugin-client-sdk/react";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
-import { requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk";
+import { usePageRefreshRequest } from "@ryot-io/plugin-client-sdk/react";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";

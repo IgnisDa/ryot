@@ -1,5 +1,5 @@
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Context, Effect, Layer } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -14,7 +14,7 @@ const distinctUnits = (units: ReadonlyMap<string, ReadonlyArray<string>>) => [
 ];
 
 export class EntityGraphCollector extends Context.Service<EntityGraphCollector>()(
-	"@ryot-app/kernel-backend/modules/entities/retention/collector/EntityGraphCollector",
+	"@ryot-io/kernel-backend/modules/entities/retention/collector/EntityGraphCollector",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

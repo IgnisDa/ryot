@@ -1,4 +1,4 @@
-import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
+import type { ClientPageContext } from "@ryot-io/plugin-client-contract";
 import {
 	type ContextType,
 	createContext,

@@ -4,20 +4,20 @@ import type {
 	AggregateResult,
 	RowsResult,
 	RyotQLResult,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	disposePluginBridges,
 	mountPluginPage,
 	pluginContributor,
 	routeLocation,
 	savedViewPageContext,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { encodeFilterParam } from "@ryot-app/ryotql-recipes/filters";
-import { assert } from "@ryot-app/testing/assert";
-import { chooseMenuItem } from "@ryot-app/testing/menus";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { encodeFilterParam } from "@ryot-io/ryotql-recipes/filters";
+import { assert } from "@ryot-io/testing/assert";
+import { chooseMenuItem } from "@ryot-io/testing/menus";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

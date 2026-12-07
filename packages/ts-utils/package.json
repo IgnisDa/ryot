@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/ts-utils",
+	"name": "@ryot-io/ts-utils",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -37,6 +37,6 @@
 		"lodash": "4.18.1"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*"
+		"@ryot-io/testing": "workspace:*"
 	}
 }

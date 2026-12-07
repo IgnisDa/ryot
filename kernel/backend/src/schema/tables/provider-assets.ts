@@ -1,4 +1,4 @@
-import type { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
+import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, primaryKey, snakeCase, text } from "drizzle-orm/pg-core";
 

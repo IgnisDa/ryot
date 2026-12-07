@@ -1,4 +1,4 @@
-import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
+import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { animeRecipes } from "../../shared/anime-recipes";
 import type {

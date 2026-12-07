@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { SavedViewBadRequest } from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { SavedViewBadRequest } from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

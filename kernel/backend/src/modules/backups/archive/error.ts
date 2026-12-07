@@ -1,4 +1,4 @@
-import type { BackupRunFailure } from "@ryot-app/contract/modules/backups/schemas";
+import type { BackupRunFailure } from "@ryot-io/contract/modules/backups/schemas";
 import { Schema } from "effect";
 
 const BackupArchiveErrorReason = Schema.Literals([

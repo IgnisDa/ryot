@@ -2,12 +2,12 @@ import {
 	definitionOwner,
 	type EntitySchemaReference,
 	ownerIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { entitySchemaPredicate, table } from "@ryot-app/ryotql";
-import { providerSearchRecipe } from "@ryot-app/ryotql-recipes/provider-search";
-import { arrayContaining, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { entitySchemaPredicate, table } from "@ryot-io/ryotql";
+import { providerSearchRecipe } from "@ryot-io/ryotql-recipes/provider-search";
+import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

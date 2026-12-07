@@ -3,7 +3,7 @@ import {
 	collectionRecommendationsRecipe,
 	latestCompletionSuggestionsRecipe,
 	trendingLatestMediaRecipe,
-} from "@ryot-app/media-plugin/shared/discovery-recipes";
+} from "@ryot-io/media-plugin/shared/discovery-recipes";
 import { Clock, Effect } from "effect";
 
 import {

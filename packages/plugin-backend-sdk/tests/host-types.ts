@@ -1,9 +1,9 @@
-import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { entityReadRecipe, type EntityReadResult } from "@ryot-app/plugin-kit/ryotql";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { entityReadRecipe, type EntityReadResult } from "@ryot-io/plugin-kit/ryotql";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import type { LogEntry, PolicyHost, ScriptHost, SpanEntry } from "../src/core.js";
 import { defineOperation } from "../src/operation.js";

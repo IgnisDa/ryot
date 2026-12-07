@@ -1,19 +1,15 @@
-import type { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
+import type { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	definitionKey,
 	type EntitySchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { PickEntityOutcome } from "@ryot-app/plugin-client-contract";
-import {
-	renderSchemaAsset,
-	useRyot,
-	useSchemaAssetUpload,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Modal } from "@ryot-app/plugin-ui-sdk";
-import type { EntityPickerSchema } from "@ryot-app/ryotql-recipes/entity-picker";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PickEntityOutcome } from "@ryot-io/plugin-client-contract";
+import { renderSchemaAsset, useRyot, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
+import { Modal } from "@ryot-io/plugin-ui-sdk";
+import type { EntityPickerSchema } from "@ryot-io/ryotql-recipes/entity-picker";
 import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";

@@ -1,16 +1,16 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { PageAuthoringError } from "@ryot-app/contract/modules/pages/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { PageAuthoringError } from "@ryot-io/contract/modules/pages/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PageList,
 	pageRecipe,
 	type PageRecord,
 	pagesRecipe,
-} from "@ryot-app/ryotql-recipes/pages";
+} from "@ryot-io/ryotql-recipes/pages";
 import { Effect, Schema } from "effect";
 
 import {

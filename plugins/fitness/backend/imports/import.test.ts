@@ -1,26 +1,23 @@
 import { afterEach, expect, it } from "bun:test";
 
-import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
-import type {
-	IngestionIssue,
-	IngestionSummary,
-} from "@ryot-app/contract/modules/imports/ingestion";
-import { AutomationExecutionId, ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
+import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { IngestionIssue, IngestionSummary } from "@ryot-io/contract/modules/imports/ingestion";
+import { AutomationExecutionId, ImportRunId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	genericImportChunkSchema,
 	genericImportKernelInputSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	installSandboxTestFilesystem,
 	makeWorkflowReplayHost,
-} from "@ryot-app/plugin-backend-sdk/testing";
+} from "@ryot-io/plugin-backend-sdk/testing";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { Effect, Schema } from "effect";
 
 import { catalogMessage } from "../../shared/messages.generated";

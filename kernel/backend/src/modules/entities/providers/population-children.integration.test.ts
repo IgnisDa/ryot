@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import type { AutomationPopulationContext } from "@ryot-io/contract/modules/automations/lifecycle";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -10,11 +10,11 @@ import {
 	RelationshipSchemaSlug,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import type { EntityRelationshipDefinitions } from "@ryot-app/definitions/snapshot";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -142,7 +142,7 @@ class FakeProviderWrites extends Context.Service<
 	FakeProviderWrites,
 	{ readonly commits: Effect.Effect<ReadonlyArray<RecordedCommit>> }
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/population-children.integration.test/FakeProviderWrites",
+	"@ryot-io/kernel-backend/modules/entities/providers/population-children.integration.test/FakeProviderWrites",
 ) {}
 
 const populationOwner = { requestAttempt: 1, requestId: "population-children" };
@@ -257,7 +257,7 @@ class FakeRootPopulation extends Context.Service<
 		readonly commands: Effect.Effect<ReadonlyArray<DomainLifecycleCommand>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/population-children.integration.test/FakeRootPopulation",
+	"@ryot-io/kernel-backend/modules/entities/providers/population-children.integration.test/FakeRootPopulation",
 ) {}
 
 const rootPopulationLayer = Layer.unwrap(

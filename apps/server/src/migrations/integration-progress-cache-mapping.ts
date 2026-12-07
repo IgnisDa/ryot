@@ -1,9 +1,9 @@
-import type { MigrationReportDetail } from "@ryot-app/contract/modules/instance-admin/migration-report";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
 import {
 	encodePersistentClaimEnvelope,
 	sandboxPersistentCacheKey,
-} from "@ryot-app/kernel-backend/modules/scripts/host/runtime-host-functions";
-import { TransientValues } from "@ryot-app/kernel-backend/platform/transient-values";
+} from "@ryot-io/kernel-backend/modules/scripts/host/runtime-host-functions";
+import { TransientValues } from "@ryot-io/kernel-backend/platform/transient-values";
 import { Duration, Effect, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

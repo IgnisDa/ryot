@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { addCalendarDays } from "@ryot-app/contract/modules/analytics/calendar";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
+import { addCalendarDays } from "@ryot-io/contract/modules/analytics/calendar";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { MEASUREMENT_SERIES_BATCH_SIZE, measurementSeriesRecipe } from "./measurement-recipes";
 

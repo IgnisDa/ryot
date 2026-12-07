@@ -1,16 +1,16 @@
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
 	Menu,
 	type MenuItem,
 	StatusMessage,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { ImportRunDetail } from "@ryot-app/ryotql-recipes/import-runs";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { ImportRunDetail } from "@ryot-io/ryotql-recipes/import-runs";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";

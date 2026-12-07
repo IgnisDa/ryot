@@ -1,25 +1,25 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type {
 	PluginIdentityReference,
 	QueryOwnerReference,
 	SavedViewReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginRyotQLDocument,
 	RyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	AuthoredEntityBrowserSavedViewSettings,
 	EntityBrowserSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	EntitySchemaSlug,
 	type PluginId,
 	type PluginPackageId,
-} from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+} from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import {
 	and,
 	ascending,
@@ -37,13 +37,13 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
 	savedViewReferenceArguments,
-} from "@ryot-app/ryotql-recipes/saved-view-records";
-import { filter, parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql-recipes/saved-view-records";
+import { filter, parameters } from "@ryot-io/ryotql/authoring";
 import { Effect, Result, Schema } from "effect";
 
 import { requirePresent } from "~/support/assertions";

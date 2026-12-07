@@ -1,10 +1,10 @@
 import { BunCrypto } from "@effect/platform-bun";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	definitionKey,
 	definitionOwner,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -12,10 +12,10 @@ import {
 	type RelationshipId,
 	RelationshipSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { DefinitionSource } from "@ryot-app/definitions/snapshot";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/contract/schema/brands";
+import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { assert } from "@ryot-io/testing/assert";
 import { and, eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Ref } from "effect";
 import { Workflow } from "effect/workflow";
@@ -240,7 +240,7 @@ export class RelationshipFixture extends Context.Service<
 		readonly disableRelationshipSchema: Effect.Effect<void>;
 		readonly globalRelationshipSchemaCalls: Effect.Effect<ReadonlyArray<ReadonlyArray<string>>>;
 	}
->()("@ryot-app/kernel-backend/modules/relationships/lifecycle.test-support/RelationshipFixture") {}
+>()("@ryot-io/kernel-backend/modules/relationships/lifecycle.test-support/RelationshipFixture") {}
 
 export const changeSetsWith = Effect.fnUntraced(function* (lifecycle: {
 	readonly planner?: LifecyclePlanner["Service"];

@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -21,8 +21,8 @@ import {
 	selectedInclude,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetKindSchema, exerciseTargetRoleSchema } from "./taxonomy";

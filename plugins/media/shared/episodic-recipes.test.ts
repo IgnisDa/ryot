@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { literal } from "@ryot-app/plugin-kit/ryotql";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
+import { literal } from "@ryot-io/plugin-kit/ryotql";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
 import {
 	episodicParentCoverageQuery,

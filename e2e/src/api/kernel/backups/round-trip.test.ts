@@ -1,22 +1,22 @@
-import { dataJsonSourceReference } from "@ryot-app/contract/modules/imports/data-json";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
+import { dataJsonSourceReference } from "@ryot-io/contract/modules/imports/data-json";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	PublicationId,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+} from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { mediaPlugin } from "@ryot-io/media-plugin";
 import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
-} from "@ryot-app/ryotql-recipes/plugin-user-settings";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql-recipes/plugin-user-settings";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { unzipSync, zipSync } from "fflate";
 

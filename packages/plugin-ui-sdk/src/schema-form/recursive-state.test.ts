@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { testKernelText as t } from "@ryot-app/kernel-messages/testing";
+import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { testKernelText as t } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { initialSchemaFormValues, schemaFormIssues, toSchemaFormPayload } from "./state";

@@ -1,17 +1,13 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import type {
 	AutomationBatchChangePayload,
 	AutomationRun,
 	AutomationTrigger,
 	LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import {
-	AutomationRunId,
-	AutomationTriggerId,
-	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import { AutomationRunId, AutomationTriggerId, type UserId } from "@ryot-io/contract/schema/brands";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, type Effect, Schema } from "effect";
 
 import type { WriteTransaction } from "#platform/db/write-transaction";
@@ -92,7 +88,7 @@ export class LifecycleWork extends Context.Service<
 			transaction: WriteTransaction,
 		) => Effect.Effect<ReadonlyArray<AutomationTrigger>, DbError>;
 	}
->()("@ryot-app/kernel-backend/modules/automations/lifecycle/planning/LifecycleWork") {}
+>()("@ryot-io/kernel-backend/modules/automations/lifecycle/planning/LifecycleWork") {}
 
 export class LifecyclePlanner extends Context.Service<
 	LifecyclePlanner,
@@ -134,4 +130,4 @@ export class LifecyclePlanner extends Context.Service<
 			input: LifecycleBatchInput & { scopes: ReadonlyArray<null | UserId> },
 		) => Effect.Effect<{ id: string; hasCandidates: boolean }, DbError>;
 	}
->()("@ryot-app/kernel-backend/modules/automations/lifecycle/planning/LifecyclePlanner") {}
+>()("@ryot-io/kernel-backend/modules/automations/lifecycle/planning/LifecyclePlanner") {}

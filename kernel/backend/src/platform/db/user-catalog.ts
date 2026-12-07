@@ -1,9 +1,9 @@
 import {
 	dataJsonImportInputSchema,
 	dataJsonIntegrationSettingsSchema,
-} from "@ryot-app/contract/modules/imports/data-json";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/imports/data-json";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 

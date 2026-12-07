@@ -9,13 +9,13 @@ import {
 	type FoldRollupBucket,
 	type FoldRollupRow,
 	FoldSubjectInput,
-} from "@ryot-app/contract/modules/events/folds";
+} from "@ryot-io/contract/modules/events/folds";
 import type {
 	PluginFoldDeclaration,
 	PluginFoldRollup,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { type FoldSubjectFields, foldSubjectRows } from "@ryot-app/ryotql-recipes/fold-events";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { type FoldSubjectFields, foldSubjectRows } from "@ryot-io/ryotql-recipes/fold-events";
 
 import { type PageInfo, readAllPages } from "./core/pages";
 import type { ScriptHost } from "./core/script-host";

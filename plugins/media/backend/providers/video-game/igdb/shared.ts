@@ -1,10 +1,10 @@
 import {
 	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits, strictStruct } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits, strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { canonicalGamePlatform } from "../../../../shared/game-platforms";

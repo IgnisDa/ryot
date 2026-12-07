@@ -1,5 +1,5 @@
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Cause, Effect, FileSystem, type PlatformError, type Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 

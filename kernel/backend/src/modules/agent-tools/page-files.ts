@@ -1,11 +1,11 @@
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	PAGE_READ_MAX_LINES,
 	type PageEditInput,
 	type PageReadInput,
-} from "@ryot-app/contract/schema/agent-tool";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/agent-tool";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Result } from "effect";
 import { Base64 } from "effect/encoding";
 

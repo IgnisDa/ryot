@@ -1,5 +1,5 @@
-import type { ReminderReason } from "@ryot-app/contract/modules/reminders/schemas";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { ReminderReason } from "@ryot-io/contract/modules/reminders/schemas";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 export const reminderReasonMessages = {
 	cancelled: kernelMessage("client.reminders.state.cancelled"),

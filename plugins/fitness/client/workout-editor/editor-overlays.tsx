@@ -1,5 +1,5 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { Button, DestructiveConfirmation, Dialog } from "@ryot-app/plugin-ui-sdk";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { Button, DestructiveConfirmation, Dialog } from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useState } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";

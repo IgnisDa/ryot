@@ -1,6 +1,6 @@
-import { defineAutomation, signalNotification } from "@ryot-app/plugin-backend-sdk/automation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { isMessage } from "@ryot-app/plugin-kit/messages";
+import { defineAutomation, signalNotification } from "@ryot-io/plugin-backend-sdk/automation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { isMessage } from "@ryot-io/plugin-kit/messages";
 
 import { catalogMessage } from "./shared/messages.generated";
 

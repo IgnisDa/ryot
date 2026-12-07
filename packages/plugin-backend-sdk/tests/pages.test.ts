@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { continuationCursor, readAllPages } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { continuationCursor, readAllPages } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 const pageOf = (items: number[], nextCursor: null | string) =>
 	Effect.succeed({ items, pageInfo: { nextCursor, hasMore: nextCursor !== null } });

@@ -1,14 +1,14 @@
-import type { PluginUserPreferences } from "@ryot-app/plugin-client-sdk";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotBackgroundSubmission,
 	PreferencesGate,
 	type RyotSubmission,
 	useBackgroundSubmission,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { type ReviewContent, reviewPropertyKeys } from "@ryot-app/plugin-kit/schema";
-import { Button, ReviewComposer } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { type ReviewContent, reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
+import { Button, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 import type { MediaPosition } from "../../shared/consumption";

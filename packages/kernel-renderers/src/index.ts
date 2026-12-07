@@ -1,9 +1,9 @@
-import type { ClientRendererDefinition } from "@ryot-app/contract/modules/pages/schemas";
+import type { ClientRendererDefinition } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	ANALYTICS_KERNEL_RENDERER_DISPLAY_NAME,
 	CALENDAR_KERNEL_RENDERER_DISPLAY_NAME,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { createSha256Hasher } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { createSha256Hasher } from "@ryot-io/ts-utils/crypto";
 
 import { kernelRendererSources } from "./sources.generated";
 

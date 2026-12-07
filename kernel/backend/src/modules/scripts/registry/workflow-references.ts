@@ -1,4 +1,4 @@
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -33,7 +33,7 @@ const toReference = (
 ): SandboxWorkflowReference => ({ ...row, scriptId: SandboxScriptId.make(row.scriptId) });
 
 export class SandboxWorkflowReferenceRepository extends Context.Service<SandboxWorkflowReferenceRepository>()(
-	"@ryot-app/kernel-backend/modules/scripts/registry/workflow-references/SandboxWorkflowReferenceRepository",
+	"@ryot-io/kernel-backend/modules/scripts/registry/workflow-references/SandboxWorkflowReferenceRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

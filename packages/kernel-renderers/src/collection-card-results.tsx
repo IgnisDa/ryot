@@ -1,13 +1,13 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	browserResultEntries,
 	EntityCard,
 	itemCountMessage,
-} from "@ryot-app/plugin-client-sdk/browser";
-import type { EntityBrowserLayout, EntityReference } from "@ryot-app/plugin-client-sdk/plugin";
-import { useDisplayText, useT } from "@ryot-app/plugin-client-sdk/react";
-import { type ItemSelection, resultsLayoutClasses, SelectableItem } from "@ryot-app/plugin-ui-sdk";
-import type { EntityBrowserResultItem } from "@ryot-app/ryotql-recipes/saved-views";
+} from "@ryot-io/plugin-client-sdk/browser";
+import type { EntityBrowserLayout, EntityReference } from "@ryot-io/plugin-client-sdk/plugin";
+import { useDisplayText, useT } from "@ryot-io/plugin-client-sdk/react";
+import { type ItemSelection, resultsLayoutClasses, SelectableItem } from "@ryot-io/plugin-ui-sdk";
+import type { EntityBrowserResultItem } from "@ryot-io/ryotql-recipes/saved-views";
 
 const countMessage = (count: number | undefined) =>
 	count === undefined

@@ -1,15 +1,15 @@
 import type {
 	PublicationUnavailableCode,
 	PublicationVisitorPage,
-} from "@ryot-app/contract/modules/publications/schemas";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/contract/modules/publications/schemas";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { ClientPageContext } from "@ryot-io/plugin-client-contract";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useMemo, useRef, useState } from "react";

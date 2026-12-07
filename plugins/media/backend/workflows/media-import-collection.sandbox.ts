@@ -2,8 +2,8 @@ import {
 	genericImportActivityReference,
 	genericImportCaptureReference,
 	importActivityOperation,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { MediaCollectionInput, MediaCollectionOutput } from "../imports/process";
 import { mediaSources } from "../imports/references";

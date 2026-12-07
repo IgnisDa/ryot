@@ -1,7 +1,7 @@
-import type { PublicationMode } from "@ryot-app/contract/modules/publications/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Select } from "@ryot-app/plugin-ui-sdk";
+import type { PublicationMode } from "@ryot-io/contract/modules/publications/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Select } from "@ryot-io/plugin-ui-sdk";
 
 import { selectIcons } from "#/modules/ui/select-icons";
 

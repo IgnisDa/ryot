@@ -1,6 +1,6 @@
-import { usePluginIdentity, usePluginUserSettings } from "@ryot-app/plugin-client-sdk/react";
-import { Button, IconButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { usePluginIdentity, usePluginUserSettings } from "@ryot-io/plugin-client-sdk/react";
+import { Button, IconButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";

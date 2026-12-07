@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
+import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	SANDBOX_HOST_EXECUTION_POLICY,
 	sandboxDurableHostDispatchStrategy,
-} from "@ryot-app/sandbox/host/host-execution-policy";
-import { assert } from "@ryot-app/testing/assert";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/sandbox/host/host-execution-policy";
+import { assert } from "@ryot-io/testing/assert";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

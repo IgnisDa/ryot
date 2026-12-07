@@ -1,6 +1,6 @@
-import { NotificationChannelKind } from "@ryot-app/contract/modules/notifications/types";
-import { NotificationChannelId } from "@ryot-app/contract/schema/brands";
-import type { Recipe } from "@ryot-app/ryotql";
+import { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
+import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	column,
 	defineRecipe,
@@ -8,7 +8,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

@@ -1,10 +1,10 @@
-import { EntityUserDataBadRequest } from "@ryot-app/contract/modules/entity-user-data/schemas";
-import type { PluginEntityUserStatePolicy } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect } from "effect";
 
 import type { DefinitionRepository } from "#modules/definitions/repository";

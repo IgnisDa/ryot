@@ -1,4 +1,4 @@
-import type { EntityId, EntitySchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
+import type { EntityId, EntitySchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 
 const preparedEntityCreate = Symbol("PreparedEntityCreate");
 

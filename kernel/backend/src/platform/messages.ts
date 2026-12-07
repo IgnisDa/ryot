@@ -1,26 +1,26 @@
-import { type DbError, unknownToMessage } from "@ryot-app/contract/errors";
+import { type DbError, unknownToMessage } from "@ryot-io/contract/errors";
 import {
 	boundaryReasonMessage,
 	stampedBoundaryReasonOfError,
-} from "@ryot-app/contract/modules/scripts/boundary-reason";
+} from "@ryot-io/contract/modules/scripts/boundary-reason";
 import {
 	catalogLocale,
 	emptyCatalogRegistry,
 	type NamespaceCatalog,
 	registerCatalog,
-} from "@ryot-app/i18n/catalog";
-import { format, formatForModel, type FormatOptions } from "@ryot-app/i18n/format";
-import { fallbackChain, SOURCE_LOCALE } from "@ryot-app/i18n/locale";
+} from "@ryot-io/i18n/catalog";
+import { format, formatForModel, type FormatOptions } from "@ryot-io/i18n/format";
+import { fallbackChain, SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import {
 	isMessage,
 	KERNEL_NAMESPACE,
 	type Message,
 	messageNamespaces,
-} from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelLocales, loadKernelCatalog } from "@ryot-app/kernel-messages/catalog";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelLocales, loadKernelCatalog } from "@ryot-io/kernel-messages/catalog";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer, Schema } from "effect";
 
 const isKernelLocale = Schema.is(Schema.Literals(kernelLocales));
@@ -34,7 +34,7 @@ export class MessageCatalogSource extends Context.Service<
 			locale: string,
 		) => Effect.Effect<ReadonlyArray<NamespaceCatalog>, DbError>;
 	}
->()("@ryot-app/kernel-backend/platform/messages/MessageCatalogSource") {}
+>()("@ryot-io/kernel-backend/platform/messages/MessageCatalogSource") {}
 
 const mapMessages = (value: unknown, onMessage: (message: Message) => unknown): unknown => {
 	if (isMessage(value)) {
@@ -62,7 +62,7 @@ export const renderValueMessages = (value: unknown, render: (message: Message) =
 	mapMessages(value, render);
 
 export class MessageRegistry extends Context.Service<MessageRegistry>()(
-	"@ryot-app/kernel-backend/platform/messages/MessageRegistry",
+	"@ryot-io/kernel-backend/platform/messages/MessageRegistry",
 	{
 		make: Effect.gen(function* () {
 			const source = yield* MessageCatalogSource;

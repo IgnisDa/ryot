@@ -2,10 +2,10 @@ import {
 	EntityId,
 	EntitySchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/schema/brands";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 
 import {

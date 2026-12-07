@@ -1,27 +1,27 @@
-import { BROWSE_SUBJECT_ALIAS } from "@ryot-app/contract/modules/filters/browse";
-import { isEntityExpression } from "@ryot-app/contract/modules/plugins/presentation";
+import { BROWSE_SUBJECT_ALIAS } from "@ryot-io/contract/modules/filters/browse";
+import { isEntityExpression } from "@ryot-io/contract/modules/plugins/presentation";
 import {
 	definitionOwner,
 	ownerIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { PublicationMode } from "@ryot-app/contract/modules/publications/schemas";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { PublicationMode } from "@ryot-io/contract/modules/publications/schemas";
 import type {
 	OutputControlField,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	entityBrowserFields,
 	EntityBrowserRowFields,
-} from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
+} from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
 import type {
 	EntityBrowserSavedViewSettings,
 	SavedViewDisplayValue,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { DisplayText } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { DisplayText } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -41,8 +41,8 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { filter, parameters, sort } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { filter, parameters, sort } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { type BrowseSchema, nameOutputField } from "./browse";

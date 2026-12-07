@@ -1,16 +1,16 @@
-import { type PluginManifest, PluginScript } from "@ryot-app/contract/modules/plugins/manifest";
-import { manifestCatalogs } from "@ryot-app/contract/testing";
-import type { PluginArchiveCatalogs, PluginArchivePackage } from "@ryot-app/plugin-archive";
+import { type PluginManifest, PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import { manifestCatalogs } from "@ryot-io/contract/testing";
+import type { PluginArchiveCatalogs, PluginArchivePackage } from "@ryot-io/plugin-archive";
 import {
 	compiledPluginModules,
 	compilePluginManifestScripts,
 	derivePluginSandboxScripts,
-} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
+} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
 import {
 	compileClientPluginModule,
 	type PluginClientCompilerPackageInput,
-} from "@ryot-app/plugin-client-compiler";
-import { clientDeclarationHash } from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-compiler";
+import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { Effect, Schema } from "effect";
 
 import { manifestEnglish } from "./manifest-text";

@@ -1,9 +1,9 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import type { CreateReminderBody } from "@ryot-app/contract/modules/reminders/schemas";
-import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { CreateReminderBody } from "@ryot-io/contract/modules/reminders/schemas";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";

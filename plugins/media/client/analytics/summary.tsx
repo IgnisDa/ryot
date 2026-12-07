@@ -1,6 +1,6 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { useT, useUserPreferences } from "@ryot-app/plugin-client-sdk/react";
-import type { RatingScale } from "@ryot-app/plugin-kit/schema";
+import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useT, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
+import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
 	ChartCard,
 	countUnit,
@@ -11,9 +11,9 @@ import {
 	ratingUnit,
 	ReportText,
 	useMetricFormat,
-} from "@ryot-app/plugin-ui-sdk";
-import { CoverageBar } from "@ryot-app/plugin-ui-sdk/charts";
-import { DataTable } from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk";
+import { CoverageBar } from "@ryot-io/plugin-ui-sdk/charts";
+import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { consumptionMeasureUnits } from "../../shared/consumption-allocation";

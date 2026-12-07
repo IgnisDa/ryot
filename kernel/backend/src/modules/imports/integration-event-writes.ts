@@ -1,9 +1,9 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import type { genericImportEventIntentSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import { CreateEventItem } from "@ryot-io/contract/modules/events/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import type { genericImportEventIntentSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { eventCreateChanges } from "#modules/changes/changes";
@@ -51,7 +51,7 @@ const after = (instant: Date, seconds: number) =>
 	DateTime.toDateUtc(DateTime.add(DateTime.fromDateUnsafe(instant), { seconds }));
 
 export class IntegrationEventWrites extends Context.Service<IntegrationEventWrites>()(
-	"@ryot-app/kernel-backend/modules/imports/integration-event-writes/IntegrationEventWrites",
+	"@ryot-io/kernel-backend/modules/imports/integration-event-writes/IntegrationEventWrites",
 	{
 		make: Effect.gen(function* () {
 			const streams = yield* IntegrationEventStreamRepository;

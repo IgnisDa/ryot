@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { ExecutionFileStaging } from "@ryot-app/sandbox/host/execution-file-staging";
-import type { SandboxRunInput } from "@ryot-app/sandbox/host/invocation";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { ExecutionFileStaging } from "@ryot-io/sandbox/host/execution-file-staging";
+import type { SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer } from "effect";
 

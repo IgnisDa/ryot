@@ -30,7 +30,7 @@ const spacingMs = ({ requests, intervalMs }: ProviderHttpAdmissionDeclaration) =
 
 /** Spaces requests to one provider across every process with one row, whose time is the next free slot. */
 export class ProviderHttpAdmissionService extends Context.Service<ProviderHttpAdmissionService>()(
-	"@ryot-app/kernel-backend/modules/scripts/host/http-admission/ProviderHttpAdmissionService",
+	"@ryot-io/kernel-backend/modules/scripts/host/http-admission/ProviderHttpAdmissionService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

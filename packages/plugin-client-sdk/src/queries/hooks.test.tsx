@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Fiber, Schema } from "effect";

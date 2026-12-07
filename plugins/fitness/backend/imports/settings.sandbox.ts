@@ -1,8 +1,8 @@
-import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { ImportPipelineError } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { readArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { ImportPipelineError } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
 

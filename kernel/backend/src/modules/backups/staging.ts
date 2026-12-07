@@ -1,4 +1,4 @@
-import type { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
+import type { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, exists, inArray, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -30,7 +30,7 @@ const encodePluginMappings = Schema.encodeEffect(
 );
 
 export class BackupStaging extends Context.Service<BackupStaging>()(
-	"@ryot-app/kernel-backend/modules/backups/staging/BackupStaging",
+	"@ryot-io/kernel-backend/modules/backups/staging/BackupStaging",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

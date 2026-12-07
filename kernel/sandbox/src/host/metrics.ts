@@ -1,6 +1,6 @@
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
-import { observeMetric } from "@ryot-app/ts-utils/metrics";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
+import { observeMetric } from "@ryot-io/ts-utils/metrics";
 import { Effect, Metric } from "effect";
 
 import { SIDECAR_INTERNAL_HOST_CALLS, type SidecarTier } from "../protocol/messages";

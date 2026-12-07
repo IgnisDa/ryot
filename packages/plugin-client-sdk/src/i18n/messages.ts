@@ -1,25 +1,25 @@
 import {
 	isPluginCommonMessageKey,
 	type PluginCommonMessageKey,
-} from "@ryot-app/contract/modules/plugins/common-messages";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/plugins/common-messages";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type {
 	CatalogShape,
 	LocalMessageBuilder,
 	LocalTextBuilder,
 	MessageParams,
-} from "@ryot-app/i18n/builder";
-import { formatDisplayText } from "@ryot-app/i18n/format";
+} from "@ryot-io/i18n/builder";
+import { formatDisplayText } from "@ryot-io/i18n/format";
 import {
 	type DisplayText,
 	type LocalMessage,
 	type Message,
 	stampNamespace,
-} from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import type { KernelCatalog } from "@ryot-app/kernel-messages/catalog";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import type { KernelCatalog } from "@ryot-io/kernel-messages/catalog";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useCallback, useMemo } from "react";
 
 import { useRyot } from "../queries/provider";

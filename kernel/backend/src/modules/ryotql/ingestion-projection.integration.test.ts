@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { importIssuesRecipe, manualImportRunsRecipe } from "@ryot-app/ryotql-recipes/import-runs";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { importIssuesRecipe, manualImportRunsRecipe } from "@ryot-io/ryotql-recipes/import-runs";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 

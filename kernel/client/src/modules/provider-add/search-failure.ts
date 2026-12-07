@@ -1,9 +1,9 @@
-import { ProviderEntityBadRequest } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { ProviderEntityBadRequest } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Schema } from "effect";
 
 import { ProviderAddLoadError } from "#/modules/provider-add/service";

@@ -1,4 +1,4 @@
-import type { ScalarExpression, TableReference } from "@ryot-app/contract/modules/ryotql/authored";
+import type { ScalarExpression, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	castBoolean,
 	castDate,
@@ -7,7 +7,7 @@ import {
 	castText,
 	column,
 	jsonPath,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 
 type PropertyPath = Extract<ScalarExpression, { type: "jsonPath" }>["path"];
 

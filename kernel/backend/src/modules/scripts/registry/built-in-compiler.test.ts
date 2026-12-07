@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 
-import { compileBuiltInSandboxEntry } from "@ryot-app/plugin-backend-compiler/builtins";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { compileBuiltInSandboxEntry } from "@ryot-io/plugin-backend-compiler/builtins";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 const entry = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { value } from "./helper";
 
 export default defineOperation({
@@ -39,7 +39,7 @@ it.layer(compilerPlatformLayer)("compileBuiltInSandboxEntry", (test) => {
 				executableDependencies: [],
 				requiredPluginConfigKeys: [],
 				optionalPluginConfigKeys: [],
-				runtimeImports: ["@ryot-app/plugin-kit/effect", "effect"],
+				runtimeImports: ["@ryot-io/plugin-kit/effect", "effect"],
 			});
 			expect(result.compiled.javascript).toContain("resolved-id");
 			expect(result.compiled.javascript).not.toContain('from "./helper"');

@@ -1,4 +1,4 @@
-import type { TypeScriptProjectConfiguration } from "@ryot-app/typescript-compiler";
+import type { TypeScriptProjectConfiguration } from "@ryot-io/typescript-compiler";
 import { Context, Effect, Layer, Path, Predicate } from "effect";
 import { build, createLogger, transformWithOxc } from "vite";
 import type { InlineConfig, LogErrorOptions, Logger, LogOptions, Plugin } from "vite";
@@ -24,7 +24,7 @@ export interface ViteCompilerOptions {
 export class ViteBuildService extends Context.Service<
 	ViteBuildService,
 	{ readonly build: (config: InlineConfig) => Effect.Effect<unknown, ViteCompilerError> }
->()("@ryot-app/vite-compiler/vite/ViteBuildService") {
+>()("@ryot-io/vite-compiler/vite/ViteBuildService") {
 	static readonly layer = Layer.succeed(
 		this,
 		this.of({

@@ -1,5 +1,5 @@
 import { BunServices } from "@effect/platform-bun";
-import { declarePluginManifest } from "@ryot-app/cli/declare";
+import { declarePluginManifest } from "@ryot-io/cli/declare";
 import { Effect } from "effect";
 
 export const declaredManifest = await Effect.runPromise(

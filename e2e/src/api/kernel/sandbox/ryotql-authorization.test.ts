@@ -1,12 +1,12 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { PluginId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	ascending,
@@ -22,10 +22,10 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/ryotql";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Schema } from "effect";
 
 import type { RyotQLResponse, TestPluginScript } from "~/fixtures/kernel";
@@ -83,10 +83,10 @@ type AuthorizationProbe = {
 const authorizationProbeSource = (
 	input: AuthorizationProbe & { readonly markerSchemaSlug: string },
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue } from "@ryot-app/plugin-kit/schema";
-import type { PluginRyotQLDocument } from "@ryot-app/plugin-kit/ryotql";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import type { PluginRyotQLDocument } from "@ryot-io/plugin-kit/ryotql";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};
 

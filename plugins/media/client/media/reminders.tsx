@@ -1,5 +1,5 @@
-import { useManageReminders } from "@ryot-app/plugin-client-sdk/react";
-import type { MenuItem } from "@ryot-app/plugin-ui-sdk";
+import { useManageReminders } from "@ryot-io/plugin-client-sdk/react";
+import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
 
 import { useMediaMessages } from "../messages";
 

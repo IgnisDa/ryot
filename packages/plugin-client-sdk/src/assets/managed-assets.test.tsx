@@ -1,8 +1,8 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

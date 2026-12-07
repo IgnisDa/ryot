@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { definitionOwner, identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { stringMatching } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { definitionOwner, identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { stringMatching } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Layer, Option } from "effect";
 

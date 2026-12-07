@@ -1,4 +1,4 @@
-import { type DisplayText, Message } from "@ryot-app/i18n/message";
+import { type DisplayText, Message } from "@ryot-io/i18n/message";
 import { Result, Schema } from "effect";
 
 import { Entitlement } from "./entitlement";

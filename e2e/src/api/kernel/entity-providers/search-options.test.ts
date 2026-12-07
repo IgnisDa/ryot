@@ -1,9 +1,9 @@
 import {
 	type AuthoredAppSchema,
 	stampAppSchema,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { ProviderSearchOptionsResult } from "@ryot-app/plugin-backend-sdk/provider";
-import { providerSearchRecipe } from "@ryot-app/ryotql-recipes/provider-search";
+} from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { ProviderSearchOptionsResult } from "@ryot-io/plugin-backend-sdk/provider";
+import { providerSearchRecipe } from "@ryot-io/ryotql-recipes/provider-search";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

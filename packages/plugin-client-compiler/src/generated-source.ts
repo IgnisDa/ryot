@@ -1,4 +1,4 @@
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import type { Path } from "effect";
 
 import type { ClientPluginCompilerPackageExport, ClientPluginExportKind } from "./input";
@@ -20,7 +20,7 @@ export const packageValidationSource = (
 ) => {
 	const imports = [
 		`import type { ComponentType } from "react";`,
-		`import type { AnalyticsSectionProps, EntityPresentationDefinition } from "@ryot-app/plugin-client-sdk/plugin";`,
+		`import type { AnalyticsSectionProps, EntityPresentationDefinition } from "@ryot-io/plugin-client-sdk/plugin";`,
 	];
 	for (const [index, [, declaration]] of sortBy(
 		Object.entries(publicExports),
@@ -41,7 +41,7 @@ export const packageDependencyDeclarations = (pluginDependencies: readonly strin
 	pluginDependencies
 		.map(
 			(slug) =>
-				`declare module ${JSON.stringify(`@ryot-app/plugins/${slug}/*`)} { const value: any; export default value; }`,
+				`declare module ${JSON.stringify(`@ryot-io/plugins/${slug}/*`)} { const value: any; export default value; }`,
 		)
 		.join("\n");
 
@@ -52,8 +52,8 @@ export const runtimeStylesheet = `${layerOrder}
 @import "@fontsource-variable/lora";
 @import "tailwindcss/theme.css" layer(theme) theme(static);
 @import "tailwindcss/preflight.css" layer(base);
-@import "@ryot-app/plugin-ui-sdk/theme.css";
-@import "@ryot-app/plugin-ui-sdk/palette.css";
+@import "@ryot-io/plugin-ui-sdk/theme.css";
+@import "@ryot-io/plugin-ui-sdk/palette.css";
 @layer base {
 	html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 	body { background: var(--bg); font-family: var(--font-family-ui); }
@@ -74,7 +74,7 @@ export const compilerStylesheet = (
 		layerOrder,
 		'@import "tailwindcss/theme.css" layer(theme) theme(reference);',
 		'@import "tailwindcss/utilities.css" layer(utilities) source(none);',
-		'@import "@ryot-app/plugin-ui-sdk/theme.css" reference;',
+		'@import "@ryot-io/plugin-ui-sdk/theme.css" reference;',
 		...reachableSources
 			.filter((path) => /\.tsx?$/.test(path))
 			.map((path) => source(paths.resolve(sourcePath, path))),

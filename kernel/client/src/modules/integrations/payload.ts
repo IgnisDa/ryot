@@ -1,14 +1,14 @@
 import type {
 	CreateIntegrationBody,
 	UpdateIntegrationBody,
-} from "@ryot-app/contract/modules/integrations/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/modules/integrations/schemas";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	initialSchemaFormValues,
 	type SchemaFormValues,
 	toSchemaFormPayload,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 
 import type {
 	IntegrationClientDetail,

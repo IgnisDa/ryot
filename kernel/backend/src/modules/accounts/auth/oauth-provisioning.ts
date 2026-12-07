@@ -9,7 +9,7 @@ import {
 	OAUTH_NATIVE_CLIENT_ID,
 	OAUTH_NATIVE_LOGOUT_CALLBACK_URIS,
 	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { AppConfig } from "#platform/config/service";
@@ -119,7 +119,7 @@ export const internalOAuthRecords = (frontendOrigin: string, now: Date, demoEnab
 };
 
 export class OAuthProvisioningService extends Context.Service<OAuthProvisioningService>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/oauth-provisioning/OAuthProvisioningService",
+	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning/OAuthProvisioningService",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;
@@ -164,7 +164,7 @@ export class OAuthProvisioningService extends Context.Service<OAuthProvisioningS
 }
 
 export class InternalOAuthProvisioningComplete extends Context.Service<InternalOAuthProvisioningComplete>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/oauth-provisioning/InternalOAuthProvisioningComplete",
+	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning/InternalOAuthProvisioningComplete",
 	{
 		make: Effect.gen(function* () {
 			const provisioning = yield* OAuthProvisioningService;

@@ -1,6 +1,6 @@
-import { CLIENT_API_VERSION } from "@ryot-app/contract/modules/plugins/manifest";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
+import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -11,7 +11,7 @@ import { installPrivatePluginPackage, settledPrivateInstallation } from "./priva
 import { encodePluginSourceFiles, testPluginManifest, testPluginPackageId } from "./test-plugin";
 
 const sectionSource = (marker: string, fails: boolean) => `
-import type { AnalyticsSectionProps } from "@ryot-app/plugin-client-sdk/plugin";
+import type { AnalyticsSectionProps } from "@ryot-io/plugin-client-sdk/plugin";
 import { useEffect } from "react";
 ${fails ? "let mountFailed = false;" : ""}
 export default function Section({ reference, selection, timeZone }: AnalyticsSectionProps) {

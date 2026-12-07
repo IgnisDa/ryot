@@ -3,21 +3,21 @@ import type {
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
 	SearchProviderOptionsResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import type {
 	EntityId,
 	EntitySchemaSlug,
 	SandboxProviderId,
-} from "@ryot-app/contract/schema/brands";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/schema/brands";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
 	type RyotQuery,
 	usePagination,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Chip,
@@ -27,8 +27,8 @@ import {
 	StatusMessage,
 	useFieldEscape,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	initialSchemaFormValues,
 	type SchemaAssetRenderer,
@@ -39,7 +39,7 @@ import {
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import clsx from "clsx";
 import { Effect, Match } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";

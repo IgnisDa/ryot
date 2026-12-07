@@ -1,5 +1,5 @@
-import type { SandboxExecutionGrants } from "@ryot-app/contract/modules/scripts/schemas";
-import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
+import type { SandboxExecutionGrants } from "@ryot-io/contract/modules/scripts/schemas";
+import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, FileSystem, Layer, Path, PlatformError, Schema, Semaphore } from "effect";
 
 import { SandboxHostConfig } from "./config";
@@ -55,7 +55,7 @@ const materializeBytes = Effect.fn("sandbox.materializeArtifactBytes")(function*
 });
 
 export class ExecutionFileStore extends Context.Service<ExecutionFileStore>()(
-	"@ryot-app/sandbox/host/execution-files/ExecutionFileStore",
+	"@ryot-io/sandbox/host/execution-files/ExecutionFileStore",
 	{
 		make: Effect.gen(function* () {
 			const path = yield* Path.Path;

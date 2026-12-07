@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Ref } from "effect";

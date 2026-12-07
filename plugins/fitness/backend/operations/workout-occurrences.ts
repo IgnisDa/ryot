@@ -2,7 +2,7 @@ import {
 	executeRyotqlRecipe,
 	readAllPages,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
+} from "@ryot-io/plugin-backend-sdk/core";
 
 import { workoutOccurrencesRecipe } from "../../shared/workout-taxonomy-recipes";
 

@@ -1,6 +1,6 @@
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { ManagedAssetResolutionBatch } from "@ryot-app/contract/modules/assets/schemas";
-import { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { ManagedAssetResolutionBatch } from "@ryot-io/contract/modules/assets/schemas";
+import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import {
 	CollectionResponse,
 	type CreateCollectionBody,
@@ -9,27 +9,27 @@ import {
 	MembershipResponse,
 	type ReorderMembershipBody,
 	ReorderMembershipResponse,
-} from "@ryot-app/contract/modules/collections/schemas";
+} from "@ryot-io/contract/modules/collections/schemas";
 import {
 	EntityEditorSaveOutput,
 	EntityEditorSaveRequest,
-} from "@ryot-app/contract/modules/entities/editor";
+} from "@ryot-io/contract/modules/entities/editor";
 import {
 	type RequestEntityEnrichmentBody,
 	RequestEntityEnrichmentResult,
-} from "@ryot-app/contract/modules/entities/schemas";
-import { EntityUpdatedMessage } from "@ryot-app/contract/modules/live-updates/messages";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { QueryExecution } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/entities/schemas";
+import { EntityUpdatedMessage } from "@ryot-io/contract/modules/live-updates/messages";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	DescribeResponse,
 	PluginExecutionRequest,
 	type PluginExecutionSource,
 	VisitorDescribeRequest,
 	VisitorRequest,
-} from "@ryot-app/contract/modules/ryotql/request";
-import { EntityId, type PluginId, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { isJsonValue, JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/ryotql/request";
+import { EntityId, type PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { isJsonValue, JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	AddToCollectionOutcome,
 	AddToCollectionRequest,
@@ -63,8 +63,8 @@ import {
 	PluginUploadResult,
 	SharePublicationOutcome,
 	SharePublicationRequest,
-} from "@ryot-app/plugin-client-contract";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/plugin-client-contract";
+import type { Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
 
 import type {

@@ -1,7 +1,7 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { dieOnDbError } from "@ryot-app/contract/errors";
-import { pluginPackageIdFromSegments } from "@ryot-app/contract/schema/brands";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
+import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";

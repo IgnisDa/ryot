@@ -1,4 +1,4 @@
-import type { ManifestText } from "@ryot-app/plugin-kit/manifest";
+import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
 
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { catalogMessage } from "../../shared/messages.generated";

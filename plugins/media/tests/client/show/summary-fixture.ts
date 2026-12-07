@@ -1,5 +1,5 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { showRecipes } from "../../../shared/show-recipes";
 import { rowsResult } from "../query-result-fixture";

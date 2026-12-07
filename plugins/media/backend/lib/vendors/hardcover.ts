@@ -1,8 +1,8 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { type ProviderSearchInput, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { type ProviderSearchInput, searchPageDetails } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { MediaSandboxError } from "../failures";
 import type { UnknownRecord } from "../records";

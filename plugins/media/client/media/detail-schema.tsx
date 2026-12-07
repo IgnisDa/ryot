@@ -1,7 +1,7 @@
-import type { EntitySettleReason } from "@ryot-app/plugin-client-sdk";
-import type { EntityRendererProps } from "@ryot-app/plugin-client-sdk/plugin";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { TabOption } from "@ryot-app/plugin-ui-sdk";
+import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
+import type { EntityRendererProps } from "@ryot-io/plugin-client-sdk/plugin";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { TabOption } from "@ryot-io/plugin-ui-sdk";
 import { createElement, type ReactNode } from "react";
 
 import { type MediaCopy, type MediaText, useMediaMessages } from "../messages";

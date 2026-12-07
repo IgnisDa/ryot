@@ -1,11 +1,11 @@
 import {
 	POLICY_SAFE_SANDBOX_CAPABILITIES,
 	type SandboxHostCapability,
-} from "@ryot-app/contract/modules/scripts/wire";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import type { SandboxHostImplementationMap } from "@ryot-app/plugin-backend-sdk/core";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
-import { sandboxHostFailure, type SandboxRunInput } from "@ryot-app/sandbox/host/invocation";
+} from "@ryot-io/contract/modules/scripts/wire";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import type { SandboxHostImplementationMap } from "@ryot-io/plugin-backend-sdk/core";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import { sandboxHostFailure, type SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
 import type { ScriptExecutionPrincipal } from "./principal";

@@ -1,5 +1,5 @@
-import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-io/plugin-backend-sdk/runtime-registry";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 import type { SourceWalkLimits } from "./source-tree";
@@ -16,7 +16,7 @@ const defaultLimits: SourceWalkLimits = {
 	maxTotalBytes: 16 * 1024 * 1024,
 };
 
-const workspaceScope = "@ryot-app/";
+const workspaceScope = "@ryot-io/";
 
 const toolchainPackages = ["plugin-backend-compiler", "typescript-compiler", "vite-compiler"];
 

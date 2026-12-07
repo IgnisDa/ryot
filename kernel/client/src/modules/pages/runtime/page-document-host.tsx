@@ -1,14 +1,14 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
 import type {
 	ChangeCollectionMembersOutcome,
 	ManageCollectionReviewsOutcome,
 	ManageRemindersOutcome,
-} from "@ryot-app/plugin-client-contract";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+} from "@ryot-io/plugin-client-contract";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";

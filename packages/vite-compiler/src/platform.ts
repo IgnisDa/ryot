@@ -1,5 +1,5 @@
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import { TypeScriptSession } from "@ryot-app/typescript-compiler";
+import { TypeScriptSession } from "@ryot-io/typescript-compiler";
 import { Layer } from "effect";
 
 import { ViteBuildService } from "./vite";

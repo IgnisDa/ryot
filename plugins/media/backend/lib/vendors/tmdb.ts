@@ -1,12 +1,12 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import type {
 	ProviderDetailsRelatedEntity,
 	ProviderResolveInput,
 	ProviderSearchInput,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { canonicalLanguageCode } from "@ryot-io/plugin-kit/languages";
 
 import type { CreditRoleCode } from "../../../shared/credit-roles";
 import type { WatchProviderOffer } from "../../../shared/watch-provider";

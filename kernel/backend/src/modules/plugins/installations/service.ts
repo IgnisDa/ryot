@@ -1,5 +1,5 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { manifestTexts, type PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { DbError } from "@ryot-io/contract/errors";
+import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
 	type PluginHomeViewSelection,
@@ -7,18 +7,18 @@ import {
 	PluginRequestError,
 	type UpdatePluginInstallationBody,
 	type UpdatePrivatePluginBody,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { KernelSavedViewRendererName } from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { retainPropertySecrets } from "@ryot-app/contract/schema/property-secrets";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { buildValidatedDefinitionSnapshot } from "@ryot-app/definitions/definition-set";
-import { definitionSourceFromSnapshot } from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
-import { type PluginArchivePackage, readPluginArchiveStream } from "@ryot-app/plugin-archive";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { KernelSavedViewRendererName } from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { buildValidatedDefinitionSnapshot } from "@ryot-io/definitions/definition-set";
+import { definitionSourceFromSnapshot } from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
+import { type PluginArchivePackage, readPluginArchiveStream } from "@ryot-io/plugin-archive";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import {
@@ -147,7 +147,7 @@ const buildEffectiveDefinitions = (
 	});
 
 export class PluginInstallationService extends Context.Service<PluginInstallationService>()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/service/PluginInstallationService",
+	"@ryot-io/kernel-backend/modules/plugins/installations/service/PluginInstallationService",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

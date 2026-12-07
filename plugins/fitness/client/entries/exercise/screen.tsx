@@ -1,4 +1,4 @@
-import { usePluginLocation, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePluginLocation, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	collectManagedAssetLocators,
 	createRyotQuery,
@@ -7,10 +7,10 @@ import {
 	type RyotQueryResult,
 	useFormatters,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import type { RatingScale, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import type { RatingScale, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 

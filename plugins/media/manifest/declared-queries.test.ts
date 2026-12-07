@@ -1,17 +1,17 @@
 import { expect, it } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { declarePluginManifest } from "@ryot-app/cli/declare";
-import { validateDefinitionSet } from "@ryot-app/definitions/definition-set";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+import { declarePluginManifest } from "@ryot-io/cli/declare";
+import { validateDefinitionSet } from "@ryot-io/definitions/definition-set";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { Effect } from "effect";
 
 const plugins = await Effect.runPromise(
 	Effect.forEach(
 		[
-			["media-owner", "@ryot-app/media-plugin"],
-			["fitness-owner", "@ryot-app/fitness-plugin"],
-			["fixture-owner", "@ryot-app/fixture-plugin"],
+			["media-owner", "@ryot-io/media-plugin"],
+			["fitness-owner", "@ryot-io/fitness-plugin"],
+			["fixture-owner", "@ryot-io/fixture-plugin"],
 		] as const,
 		([id, specifier]) =>
 			declarePluginManifest(new URL("..", import.meta.resolve(specifier)).pathname).pipe(

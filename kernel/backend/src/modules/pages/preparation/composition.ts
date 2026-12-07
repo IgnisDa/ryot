@@ -3,12 +3,12 @@ import type {
 	ClientCompositionModuleReference,
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
-} from "@ryot-app/contract/modules/pages/schemas";
+} from "@ryot-io/contract/modules/pages/schemas";
 import {
 	type PluginClientArtifactFile,
 	pluginExportSpecifier,
-} from "@ryot-app/plugin-client-contract";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/plugin-client-contract";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 import { pageModule } from "./graph";
 import { kernelRendererModule } from "./kernel-renderers";

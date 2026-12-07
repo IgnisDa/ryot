@@ -1,5 +1,5 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { NotificationChannelId, SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { NotificationChannelId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
 	column,
@@ -13,14 +13,14 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { notificationChannelsRecipe } from "@ryot-app/ryotql-recipes/notification-channels";
+} from "@ryot-io/ryotql";
+import { notificationChannelsRecipe } from "@ryot-io/ryotql-recipes/notification-channels";
 import {
 	notificationDeliveriesRecipe,
 	notificationOutcomeRecipe,
-} from "@ryot-app/ryotql-recipes/notification-delivery";
-import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql-recipes/notification-delivery";
+import type { FakeHttpServer } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import {

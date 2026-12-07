@@ -1,7 +1,7 @@
-import { createEventChange, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EntityId, reviewProperties } from "@ryot-app/plugin-kit/schema";
+import { createEventChange, existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId, reviewProperties } from "@ryot-io/plugin-kit/schema";
 
 import { ExerciseNoteCreateInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
 import { requireExerciseNoteExercise } from "./exercise-notes";

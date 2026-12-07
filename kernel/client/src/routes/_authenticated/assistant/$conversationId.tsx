@@ -1,4 +1,4 @@
-import { AssistantConversationId } from "@ryot-app/contract/schema/brands";
+import { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { AssistantSprite } from "#/modules/assistant/sprite";

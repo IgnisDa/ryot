@@ -1,26 +1,26 @@
 import {
 	bindPublicationArguments,
 	publicationOwnerSchema,
-} from "@ryot-app/contract/modules/publications/bindings";
-import type { PublicationMode } from "@ryot-app/contract/modules/publications/schemas";
+} from "@ryot-io/contract/modules/publications/bindings";
+import type { PublicationMode } from "@ryot-io/contract/modules/publications/schemas";
 import {
 	type ParameterExposureRisk,
 	parameterExposureRisk,
-} from "@ryot-app/contract/modules/ryotql/parameters";
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/ryotql/parameters";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -33,17 +33,17 @@ import {
 	StatusMessage,
 	Switch,
 	TextArea,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
 	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
-import type { PublicationSummary } from "@ryot-app/ryotql-recipes/publications";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
 import { Effect, Result } from "effect";
 import { useRef, useState } from "react";
 

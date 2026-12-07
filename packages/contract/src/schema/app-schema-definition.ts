@@ -1,4 +1,4 @@
-import { isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import { isUnknownArray } from "@ryot-io/ts-utils/predicates";
 
 import {
 	type AppPropertyDefinition,

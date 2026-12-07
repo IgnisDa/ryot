@@ -1,7 +1,7 @@
-import { AuthRepository } from "@ryot-app/kernel-backend/modules/accounts/auth/repository";
-import { UserBootstrap } from "@ryot-app/kernel-backend/modules/accounts/provisioning/bootstrap";
-import { PluginUserBootstrapDispatcher } from "@ryot-app/kernel-backend/modules/accounts/provisioning/plugin-dispatch";
-import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
+import { AuthRepository } from "@ryot-io/kernel-backend/modules/accounts/auth/repository";
+import { UserBootstrap } from "@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap";
+import { PluginUserBootstrapDispatcher } from "@ryot-io/kernel-backend/modules/accounts/provisioning/plugin-dispatch";
+import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
 import { Effect, Layer } from "effect";
 
 import { restoreBulkLoad } from "./bulk-load";

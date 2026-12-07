@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { pluginEventGroupIssue } from "@ryot-app/contract/modules/plugins/event-groups";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 
 import { eventGroupDeclaration } from "./event-groups.test-support";
 

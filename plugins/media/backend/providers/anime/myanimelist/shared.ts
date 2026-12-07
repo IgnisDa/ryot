@@ -1,6 +1,6 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { numberValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Option } from "@ryot-app/plugin-kit/effect";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { numberValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 
 import { malMediaDetails, parsePublishDate, searchMal } from "../../../lib/vendors/myanimelist";
 

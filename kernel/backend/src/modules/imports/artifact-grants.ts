@@ -1,14 +1,14 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	type SandboxExecutionGrants,
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
-} from "@ryot-app/contract/modules/scripts/schemas";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import { ingestionArtifactsSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/scripts/schemas";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import { ingestionArtifactsSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
 import { IngestionCaptures } from "./capture-service";

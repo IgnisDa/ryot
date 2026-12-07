@@ -1,9 +1,9 @@
-import type { EntitySyncState } from "@ryot-app/contract/modules/entities/schemas";
-import type { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
-import type { EntityBrowserLayout } from "@ryot-app/contract/modules/saved-views/schemas";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
+import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
+import type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	type ItemSelection,
@@ -13,15 +13,15 @@ import {
 	SegmentedControl,
 	Select,
 	useValueChange,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { isEnrichmentActive, SyncCountLine } from "@ryot-app/plugin-ui-sdk/sync";
-import type { BrowseSortChoice } from "@ryot-app/ryotql-recipes/browse";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { isEnrichmentActive, SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
+import type { BrowseSortChoice } from "@ryot-io/ryotql-recipes/browse";
 import {
 	activeRuleCount,
 	decodeFilterParam,
 	encodeFilterParam,
-} from "@ryot-app/ryotql-recipes/filters";
+} from "@ryot-io/ryotql-recipes/filters";
 import type { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 

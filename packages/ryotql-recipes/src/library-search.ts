@@ -1,8 +1,8 @@
-import { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { ScalarExpression, TableReference } from "@ryot-app/contract/modules/ryotql/authored";
-import type { SavedViewDisplayKind } from "@ryot-app/contract/modules/saved-views/schemas";
-import { SavedViewDisplayValue } from "@ryot-app/contract/modules/saved-views/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { ScalarExpression, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import type { SavedViewDisplayKind } from "@ryot-io/contract/modules/saved-views/schemas";
+import { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	and,
 	ascending,
@@ -16,8 +16,8 @@ import {
 	selectedField,
 	selectedRows,
 	startsWith,
-} from "@ryot-app/ryotql";
-import type { RowsQuery } from "@ryot-app/ryotql/filters";
+} from "@ryot-io/ryotql";
+import type { RowsQuery } from "@ryot-io/ryotql/filters";
 import { Result, Schema } from "effect";
 
 export const librarySearchQuery = (input: {

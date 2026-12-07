@@ -1,9 +1,9 @@
 import type {
 	AuthoredEntityBrowserSavedViewSettings,
 	ManifestText,
-} from "@ryot-app/plugin-kit/manifest";
-import { column, descending, field, table } from "@ryot-app/plugin-kit/ryotql";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/manifest";
+import { column, descending, field, table } from "@ryot-io/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import {
 	mediaBacklogLibraryMembership,

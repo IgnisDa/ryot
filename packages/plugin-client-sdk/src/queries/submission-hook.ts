@@ -1,5 +1,5 @@
-import { mayHaveApplied } from "@ryot-app/plugin-client-contract";
-import { createUuid } from "@ryot-app/ts-utils/uuid";
+import { mayHaveApplied } from "@ryot-io/plugin-client-contract";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Cause, Effect, Exit } from "effect";
 import { useState, useSyncExternalStore } from "react";
 

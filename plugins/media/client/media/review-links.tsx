@@ -1,4 +1,4 @@
-import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 import type { MediaLinkedReview, MediaReviewLinks } from "../../shared/review-link-recipes";

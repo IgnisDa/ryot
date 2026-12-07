@@ -1,16 +1,16 @@
 import { describe, expect } from "bun:test";
 
-import type { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
-import { ImportRequestError } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
+import { ImportRequestError } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	importRunRecipe,
 	type ImportRunSummary,
 	manualImportRunsRecipe,
-} from "@ryot-app/ryotql-recipes/import-runs";
-import { bindRecipe, bindTestRequest, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql-recipes/import-runs";
+import { bindRecipe, bindTestRequest, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";

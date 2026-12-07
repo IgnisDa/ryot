@@ -1,7 +1,7 @@
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { type FakeHttpServer, startFakeHttpServer } from "@ryot-app/testing/fake-http-server";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { type FakeHttpServer, startFakeHttpServer } from "@ryot-io/testing/fake-http-server";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import {

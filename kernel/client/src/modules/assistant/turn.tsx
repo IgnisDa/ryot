@@ -1,17 +1,17 @@
-import type { AssistantConversationId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyot } from "@ryot-app/plugin-client-sdk/react";
-import { Notice } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { MarkdownDocument } from "@ryot-app/plugin-ui-sdk/markdown";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
+import { Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { MarkdownDocument } from "@ryot-io/plugin-ui-sdk/markdown";
 import {
 	type AssistantTranscriptEntry,
 	type AssistantTranscriptTurn,
 	isActiveAssistantTurn,
-} from "@ryot-app/ryotql-recipes/assistant";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+} from "@ryot-io/ryotql-recipes/assistant";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import clsx from "clsx";
 import { Effect } from "effect";
 

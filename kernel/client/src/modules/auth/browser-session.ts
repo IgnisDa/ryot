@@ -3,7 +3,7 @@ import {
 	BROWSER_SESSION_PATH,
 	type BrowserSessionExchange,
 	BrowserSessionProfile,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Effect, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";

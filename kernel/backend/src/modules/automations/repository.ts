@@ -1,14 +1,14 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationRuleMetadata,
 	type AutomationRuleMetadata as AutomationRuleMetadataValue,
-} from "@ryot-app/contract/modules/automations/schemas";
+} from "@ryot-io/contract/modules/automations/schemas";
 import {
 	NotificationSubscriptionId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
+} from "@ryot-io/contract/schema/brands";
+import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -65,7 +65,7 @@ const signalSchemaPluginWhere = (pluginId: null | string) =>
 		: eq(schema.notificationSubscription.signalSchemaPluginId, pluginId);
 
 export class AutomationsRepository extends Context.Service<AutomationsRepository>()(
-	"@ryot-app/kernel-backend/modules/automations/repository/AutomationsRepository",
+	"@ryot-io/kernel-backend/modules/automations/repository/AutomationsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

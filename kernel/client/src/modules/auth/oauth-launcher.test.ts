@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import type { SystemConfigResponse } from "@ryot-app/contract/modules/system/contract";
+import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
 import {
 	buildOAuthAuthorizationUrl,
 	OAUTH_AUTHORIZE_PATH,
 	OAUTH_PKCE_METHOD,
 	OAUTH_SCOPE,
 	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-app/contract/oauth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/oauth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -43,7 +43,7 @@ const authenticatedSession: SettledAuthSession = {
 class LauncherProbe extends Context.Service<
 	LauncherProbe,
 	{ readonly authChecks: Effect.Effect<number>; readonly configChecks: Effect.Effect<number> }
->()("@ryot-app/kernel-client/modules/auth/oauth-launcher.test/LauncherProbe") {}
+>()("@ryot-io/kernel-client/modules/auth/oauth-launcher.test/LauncherProbe") {}
 
 const launcherLayer = (session: SettledAuthSession) =>
 	Layer.unwrap(

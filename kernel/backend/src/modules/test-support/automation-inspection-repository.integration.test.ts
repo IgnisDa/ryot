@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import { AutomationTriggerPayload } from "@ryot-app/contract/modules/automations/lifecycle";
+import { AutomationTriggerPayload } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationHookSlug,
 	AutomationRunId,
 	AutomationTriggerId,
 	EntityId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 

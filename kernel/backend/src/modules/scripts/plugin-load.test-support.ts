@@ -1,19 +1,19 @@
 import { BunServices } from "@effect/platform-bun";
-import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { hostFailure } from "@ryot-app/plugin-backend-sdk/wire";
-import { SandboxSidecarClient } from "@ryot-app/sandbox/host/client";
-import { selectSnapshotTier } from "@ryot-app/sandbox/host/snapshot-tier";
-import { MiB, SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
+import { hostFailure } from "@ryot-io/plugin-backend-sdk/wire";
+import { SandboxSidecarClient } from "@ryot-io/sandbox/host/client";
+import { selectSnapshotTier } from "@ryot-io/sandbox/host/snapshot-tier";
+import { MiB, SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import {
 	SandboxInvocationResponseSchema,
 	SandboxInvocationSchema,
 	type SidecarInboundLogicalMessage,
 	type SidecarOutboundFrame,
 	type SidecarTier,
-} from "@ryot-app/sandbox/protocol/messages";
-import { integrationTestLayer } from "@ryot-app/testing/integration-test";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/sandbox/protocol/messages";
+import { integrationTestLayer } from "@ryot-io/testing/integration-test";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Context, Effect, Exit, Layer, Result, Schema, Semaphore } from "effect";
 
 import { loadPluginSandboxScripts } from "#modules/plugins/source.test-support";
@@ -29,7 +29,7 @@ class PluginLoadVerificationSlots extends Context.Service<
 	PluginLoadVerificationSlots,
 	Semaphore.Semaphore
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support/PluginLoadVerificationSlots",
+	"@ryot-io/kernel-backend/modules/scripts/plugin-load.test-support/PluginLoadVerificationSlots",
 ) {}
 
 const maximumDiagnosticLength = 2_048;

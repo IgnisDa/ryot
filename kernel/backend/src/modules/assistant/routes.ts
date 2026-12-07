@@ -3,11 +3,11 @@ import {
 	CurrentUser,
 	DemoOperationProtected,
 	UserInitializing,
-} from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { DbError } from "@ryot-app/contract/errors";
-import { AssistantError } from "@ryot-app/contract/modules/assistant/schemas";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { DbError } from "@ryot-io/contract/errors";
+import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

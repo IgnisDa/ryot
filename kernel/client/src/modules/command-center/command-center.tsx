@@ -1,10 +1,10 @@
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import { displayValueText } from "@ryot-app/plugin-ui-sdk/table";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { savedViewRecordsRecipe } from "@ryot-app/ryotql-recipes/saved-view-records";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { savedViewRecordsRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
 

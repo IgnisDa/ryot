@@ -1,4 +1,4 @@
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 
 export const maxDateMillis = 8.64e15;
 

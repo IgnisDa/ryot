@@ -1,4 +1,4 @@
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 
 import type { QualifiedSchema } from "./migration-resolution";
 import {

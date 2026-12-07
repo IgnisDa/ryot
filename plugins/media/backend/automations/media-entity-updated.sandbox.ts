@@ -1,8 +1,8 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import type { SignalChange } from "@ryot-app/plugin-backend-sdk/core";
-import { numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import type { SignalChange } from "@ryot-io/plugin-backend-sdk/core";
+import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { isPositional } from "../../shared/media-schema-slugs";
 import { libraryTitleFolds } from "../lib/library-titles";

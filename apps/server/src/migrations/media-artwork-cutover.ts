@@ -1,12 +1,12 @@
-import { ProviderAssetRepository } from "@ryot-app/kernel-backend/modules/entities/providers/asset-repository";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import { normalizeStoredTmdbArtwork } from "@ryot-app/media-plugin/backend/lib/vendors/tmdb-artwork";
+import { ProviderAssetRepository } from "@ryot-io/kernel-backend/modules/entities/providers/asset-repository";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import { normalizeStoredTmdbArtwork } from "@ryot-io/media-plugin/backend/lib/vendors/tmdb-artwork";
 import {
 	MediaImageListSchema,
 	MediaImageSchema,
 	providerArtworkAsset,
-} from "@ryot-app/media-plugin/shared/media-image";
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity";
+} from "@ryot-io/media-plugin/shared/media-image";
+import { PLUGIN_PACKAGE_ID } from "@ryot-io/media-plugin/shared/plugin-identity";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 

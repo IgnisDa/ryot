@@ -4,13 +4,13 @@ import { BunCrypto } from "@effect/platform-bun";
 import {
 	PluginInvocationError,
 	PluginOperationRejected,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { entitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { count } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -40,9 +40,9 @@ const OPERATION_SLUG = "operation.rejecting";
 const packageId = PluginPackageId.make("test/fixture");
 
 const operationSource = `
-import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation, OperationRejectedError } from "@ryot-app/plugin-backend-sdk/operation";
+import { EntitlementRequiredError } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation, OperationRejectedError } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Rejecting operation",

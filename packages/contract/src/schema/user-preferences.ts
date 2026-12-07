@@ -1,4 +1,4 @@
-import { LocaleTag, SOURCE_LOCALE, WeekDay, weekStartForLocale } from "@ryot-app/i18n/locale";
+import { LocaleTag, SOURCE_LOCALE, WeekDay, weekStartForLocale } from "@ryot-io/i18n/locale";
 import { Schema } from "effect";
 
 import { RatingScale } from "../modules/events/rating-scale";

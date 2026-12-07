@@ -1,4 +1,4 @@
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 const artifacts = [

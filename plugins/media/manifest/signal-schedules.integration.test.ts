@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AuthoredPluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import type { Predicate } from "@ryot-app/contract/modules/ryotql/authored";
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { table } from "@ryot-app/ryotql";
-import { signalScheduleRecipe } from "@ryot-app/ryotql-recipes/signal-schedules";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
+import type { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { Predicate } from "@ryot-io/contract/modules/ryotql/authored";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { table } from "@ryot-io/ryotql";
+import { signalScheduleRecipe } from "@ryot-io/ryotql-recipes/signal-schedules";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 

@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
-import type { Filter, FilterField } from "@ryot-app/contract/modules/filters/schemas";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
+import type { Filter, FilterField } from "@ryot-io/contract/modules/filters/schemas";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	castBoolean,
 	castDate,
@@ -16,9 +16,9 @@ import {
 	jsonPath,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { filter as filterPlaceholder } from "@ryot-app/ryotql/authoring";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/ryotql";
+import { filter as filterPlaceholder } from "@ryot-io/ryotql/authoring";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Array as Arr, DateTime, Result } from "effect";
 
 import { bindControlFixture } from "./controls.test-support";

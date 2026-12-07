@@ -1,18 +1,18 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	type ListedSavedView,
 	SavedViewBadRequest,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { column, document, field, rows, table } from "@ryot-app/ryotql";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { PluginId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { column, document, field, rows, table } from "@ryot-io/ryotql";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -140,7 +140,7 @@ class SavedViewsCalls extends Context.Service<
 		readonly events: Effect.Effect<ReadonlyArray<string>>;
 		readonly created: Effect.Effect<ReadonlyArray<unknown>>;
 	}
->()("@ryot-app/kernel-backend/modules/saved-views/service.integration.test/SavedViewsCalls") {}
+>()("@ryot-io/kernel-backend/modules/saved-views/service.integration.test/SavedViewsCalls") {}
 
 const repositoryMock = Layer.mock(SavedViewsRepository);
 const makeLayer = (options: {

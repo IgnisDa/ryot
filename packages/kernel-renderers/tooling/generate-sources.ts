@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { encodeJsonString } from "@ryot-app/ts-utils/json";
+import { encodeJsonString } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
 const sourceRoot = new URL("../src/", import.meta.url);

@@ -1,5 +1,5 @@
 import { TTLCache } from "@isaacs/ttlcache";
-import LoginCodeEmail from "@ryot-app/email-templates/emails/login-code";
+import LoginCodeEmail from "@ryot-io/email-templates/emails/login-code";
 import { Effect } from "effect";
 import * as openidClient from "openid-client";
 import { createCookie, redirect } from "react-router";

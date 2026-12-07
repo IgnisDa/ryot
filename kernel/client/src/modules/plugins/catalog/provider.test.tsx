@@ -3,12 +3,12 @@ import { describe, expect } from "bun:test";
 import {
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
-} from "@ryot-app/contract/modules/plugins/contract";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { createTestRyotClock } from "@ryot-app/plugin-client-sdk/testing";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/plugins/contract";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer, ManagedRuntime, Schedule } from "effect";

@@ -3,9 +3,9 @@ import {
 	formatError,
 	useRyotMutation,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { Button, Field, FieldMessage, SegmentedControl, TextField } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { Button, Field, FieldMessage, SegmentedControl, TextField } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useState } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";

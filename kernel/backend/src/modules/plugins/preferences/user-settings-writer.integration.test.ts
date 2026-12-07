@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import { badRequest, DbError, validationFailed } from "@ryot-app/contract/errors";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-app/contract/modules/plugins/user-settings";
-import { type PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { badRequest, DbError, validationFailed } from "@ryot-io/contract/errors";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
+import { type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -37,7 +37,7 @@ class RecordedInvalidations extends Context.Service<
 	RecordedInvalidations,
 	{ readonly all: Effect.Effect<ReadonlyArray<Invalidation>> }
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/preferences/user-settings-writer.integration.test/RecordedInvalidations",
+	"@ryot-io/kernel-backend/modules/plugins/preferences/user-settings-writer.integration.test/RecordedInvalidations",
 ) {}
 
 const recordedInvalidationsLayer = Layer.effectContext(
@@ -58,7 +58,7 @@ class RecordedIngestionLocks extends Context.Service<
 	RecordedIngestionLocks,
 	{ readonly all: Effect.Effect<ReadonlyArray<IngestionLock>> }
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/preferences/user-settings-writer.integration.test/RecordedIngestionLocks",
+	"@ryot-io/kernel-backend/modules/plugins/preferences/user-settings-writer.integration.test/RecordedIngestionLocks",
 ) {}
 
 const recordedIngestionLocksLayer = Layer.effectContext(

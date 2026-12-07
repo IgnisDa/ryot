@@ -1,5 +1,5 @@
-import { useFormatters, useT } from "@ryot-app/plugin-client-sdk/react";
-import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
+import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
+import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Card,
@@ -7,7 +7,7 @@ import {
 	SegmentedControl,
 	StatusMessage,
 	useMetricFormat,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import type { WorkoutSummary } from "../../shared/workout-list-recipes";

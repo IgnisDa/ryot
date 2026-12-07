@@ -1,5 +1,5 @@
-import type { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
-import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
+import type { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
+import type { SandboxManifest } from "@ryot-io/plugin-backend-sdk/core";
 import { Schema } from "effect";
 
 import { PluginBackendCompilerFailure } from "./compiler-diagnostics";

@@ -1,8 +1,5 @@
-import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
-import {
-	type AppSchema,
-	isEventReferenceProperty,
-} from "@ryot-app/contract/schema/property-schema";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import { type AppSchema, isEventReferenceProperty } from "@ryot-io/contract/schema/property-schema";
 import { Schema } from "effect";
 
 import { writeState } from "#platform/db/write-transaction";

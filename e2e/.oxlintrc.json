@@ -27,7 +27,7 @@
 			"rules": {
 				"no-restricted-properties": [
 					"error",
-					{ "property": "toSorted", "message": "Use sortBy from @ryot-app/ts-utils instead." },
+					{ "property": "toSorted", "message": "Use sortBy from @ryot-io/ts-utils instead." },
 					{
 						"property": "make",
 						"object": "Activity",

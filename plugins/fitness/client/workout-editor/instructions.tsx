@@ -2,8 +2,8 @@ import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 	useAssetUrl,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, Field, TextArea } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, Field, TextArea } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorOccurrence } from "../../shared/workout-editor-draft";
 import type { WorkoutSetAssetLocator } from "../../shared/workout-set";

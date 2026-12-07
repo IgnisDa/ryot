@@ -1,5 +1,5 @@
-import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import type { CreditRoleCode, UnlinkedCreator } from "../../shared/credit-roles";

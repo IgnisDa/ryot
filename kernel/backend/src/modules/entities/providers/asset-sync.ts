@@ -1,11 +1,11 @@
-import { DbError, SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import type { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
-import type { SandboxExecutionSubject } from "@ryot-app/contract/modules/scripts/schemas";
-import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { providerAssetsResultSchema } from "@ryot-app/plugin-backend-sdk/provider";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError, SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
+import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { providerAssetsResultSchema } from "@ryot-io/plugin-backend-sdk/provider";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { selectProviderInputProperties } from "#modules/entities/provider-inputs";
@@ -37,7 +37,7 @@ const ProviderAssetJob = makeJobKind("provider-asset-sync", {
 const decodePage = Schema.decodeUnknownEffect(providerAssetsResultSchema);
 
 export class ProviderAssetAdmission extends Context.Service<ProviderAssetAdmission>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/asset-sync/ProviderAssetAdmission",
+	"@ryot-io/kernel-backend/modules/entities/providers/asset-sync/ProviderAssetAdmission",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ProviderAssetRepository;

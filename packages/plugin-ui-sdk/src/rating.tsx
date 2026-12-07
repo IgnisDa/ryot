@@ -4,12 +4,12 @@ import {
 	ratingScales,
 	threePointRatings,
 	toScale,
-} from "@ryot-app/contract/modules/events/rating-scale";
-import { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/events/rating-scale";
+import { roundHalfUp } from "@ryot-io/contract/schema/numeric-normalization";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { type ReactNode, type RefObject, useId, useState } from "react";
 

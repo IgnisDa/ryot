@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect } from "effect";
 
 type EntityUserDataAttachment = {
@@ -27,4 +27,4 @@ export class EntityUserDataAttachments extends Context.Service<
 			readonly references: ReadonlyMap<EntityId, EntityId>;
 		}) => Effect.Effect<void, DbError>;
 	}
->()("@ryot-app/kernel-backend/modules/entities/user-data/attachments/EntityUserDataAttachments") {}
+>()("@ryot-io/kernel-backend/modules/entities/user-data/attachments/EntityUserDataAttachments") {}

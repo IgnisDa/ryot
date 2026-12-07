@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect } from "effect";
 
 export class NotificationSourcePolicy extends Context.Service<
@@ -10,4 +10,4 @@ export class NotificationSourcePolicy extends Context.Service<
 			accountUserId: UserId;
 		}) => Effect.Effect<boolean, DbError>;
 	}
->()("@ryot-app/kernel-backend/modules/notifications/source-policy/NotificationSourcePolicy") {}
+>()("@ryot-io/kernel-backend/modules/notifications/source-policy/NotificationSourcePolicy") {}

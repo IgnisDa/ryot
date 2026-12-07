@@ -1,10 +1,10 @@
-import { entityBrowserDataSources } from "@ryot-app/plugin-kit/manifest";
+import { entityBrowserDataSources } from "@ryot-io/plugin-kit/manifest";
 import type {
 	FieldSelection,
 	Include,
 	OrderBy,
 	ScalarExpression as ImportedScalarExpression,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	column,
@@ -16,8 +16,8 @@ import {
 	relationshipSchemaPredicate,
 	rows,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import {
 	builtinMediaEntitySchemaSlugs,

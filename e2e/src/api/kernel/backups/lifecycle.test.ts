@@ -1,11 +1,11 @@
-import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { BackupRunId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
-import { backupRunRecipe, backupRunsRecipe } from "@ryot-app/ryotql-recipes/backups";
-import { anyOf } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { BackupRunId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
+import { backupRunRecipe, backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
+import { anyOf } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Schema } from "effect";
 
 import {

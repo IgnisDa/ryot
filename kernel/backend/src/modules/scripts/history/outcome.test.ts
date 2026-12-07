@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import type { SandboxFailureKind } from "@ryot-app/contract/errors";
-import { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
+import type { SandboxFailureKind } from "@ryot-io/contract/errors";
+import { SANDBOX_FAILURE_KINDS } from "@ryot-io/contract/modules/scripts/wire";
 
 import { scriptRunFailure } from "./outcome";
 

@@ -1,4 +1,4 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
+import { Result } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	column,
@@ -7,8 +7,8 @@ import {
 	parameters,
 	projectionProcessingState,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { workoutSetProcessing } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";

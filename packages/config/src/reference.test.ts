@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
 
 import { defineConfig, definePluginConfig, group, stringField } from "./index";
 import { buildConfigReference } from "./reference";

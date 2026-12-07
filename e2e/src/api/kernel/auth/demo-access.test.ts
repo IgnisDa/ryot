@@ -1,5 +1,5 @@
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { integrationWebhookUrl as buildIntegrationWebhookUrl } from "@ryot-app/contract/modules/integrations/schemas";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { integrationWebhookUrl as buildIntegrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
 import {
 	getOAuthEndpoint,
 	getOAuthResource,
@@ -10,15 +10,15 @@ import {
 	OAUTH_WEB_CLIENT_ID,
 	type OAuthClientId,
 	OAuthTokenResponse,
-} from "@ryot-app/contract/oauth";
-import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { and, column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { integrationRecipe } from "@ryot-app/ryotql-recipes/integrations";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeTestResourceScope } from "@ryot-app/testing/resource-scope";
-import { webRequest } from "@ryot-app/testing/web-request";
+} from "@ryot-io/contract/oauth";
+import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { integrationRecipe } from "@ryot-io/ryotql-recipes/integrations";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Result, Schema } from "effect";
 import getPort from "get-port";
 

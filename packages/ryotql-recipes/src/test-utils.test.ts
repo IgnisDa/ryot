@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { aggregate, column, document, field, rows, table } from "@ryot-app/ryotql";
-import { bindDocument, validateAuthoredDocument } from "@ryot-app/ryotql/binding";
+import { aggregate, column, document, field, rows, table } from "@ryot-io/ryotql";
+import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
 import { Result } from "effect";
 
 import { recipeResponse } from "./test-utils";

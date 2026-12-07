@@ -1,16 +1,16 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
-import { resolveWeekStart, type UserPreferences } from "@ryot-app/contract/schema/user-preferences";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
+import { resolveWeekStart, type UserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import type {
 	PluginAccountOutcome,
 	PluginUserPreferences,
 	PluginUserSettingsOutcome,
 	PluginUserSettingsRequest,
-} from "@ryot-app/plugin-client-contract";
-import { initialSchemaFormValues } from "@ryot-app/plugin-ui-sdk/schema-form";
-import { pluginInstallationUserSettingsRecipe } from "@ryot-app/ryotql-recipes/plugin-user-settings";
-import { userSettingsRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/plugin-client-contract";
+import { initialSchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
+import { pluginInstallationUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
+import { userSettingsRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect, Result } from "effect";
 
 import type { RyotQLApi } from "#/api/ryotql";

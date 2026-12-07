@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Result, Schema } from "effect";
 
 import type { AppPropertyDefinition, AppSchema } from "../../schema/property-schema";

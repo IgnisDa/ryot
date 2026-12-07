@@ -1,5 +1,5 @@
-import { useBackgroundSubmission } from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, MenuButton } from "@ryot-app/plugin-ui-sdk";
+import { useBackgroundSubmission } from "@ryot-io/plugin-client-sdk/react";
+import { DestructiveConfirmation, MenuButton } from "@ryot-io/plugin-ui-sdk";
 import { createContext, type RefObject, useContext, useRef, useState } from "react";
 
 import { mediaActivityPatchableKeys } from "../../shared/media-activity-fields";

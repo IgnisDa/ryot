@@ -1,21 +1,21 @@
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
-import type * as Authored from "@ryot-app/contract/modules/ryotql/authored";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
+import type * as Authored from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	FieldSelection,
 	NamedQuery,
 	RyotQLDocument,
-} from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
 	type SavedViewRenderer,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
-import type { ControlSchema } from "@ryot-app/ryotql-recipes/controls";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import type { ControlSchema } from "@ryot-io/ryotql-recipes/controls";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Result, Schema } from "effect";
 
 import {

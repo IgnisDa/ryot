@@ -1,11 +1,11 @@
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import { EntityBrowserSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { entitySchemaBrowseRecipe } from "@ryot-app/ryotql-recipes/browse";
-import { linkedFilterChoicesRecipe } from "@ryot-app/ryotql-recipes/filters";
-import { decodeSavedViewIds } from "@ryot-app/ryotql-recipes/saved-views";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { entitySchemaBrowseRecipe } from "@ryot-io/ryotql-recipes/browse";
+import { linkedFilterChoicesRecipe } from "@ryot-io/ryotql-recipes/filters";
+import { decodeSavedViewIds } from "@ryot-io/ryotql-recipes/saved-views";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 
 import {

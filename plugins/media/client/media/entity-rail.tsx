@@ -1,8 +1,8 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { AssetArtWell, type Text, useDisplayText } from "@ryot-app/plugin-client-sdk/react";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import { Button, Shelf, Skeleton } from "@ryot-app/plugin-ui-sdk";
-import { fieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { AssetArtWell, type Text, useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 

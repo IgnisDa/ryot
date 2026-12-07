@@ -1,5 +1,5 @@
-import type { PluginEntityUserStatePolicy } from "@ryot-app/contract/modules/plugins/manifest";
-import { EntityId, EventId, type UserId } from "@ryot-app/contract/schema/brands";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityId, EventId, type UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -11,7 +11,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
 export class EntityUserDataGraphRepository extends Context.Service<EntityUserDataGraphRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/user-data/graph-repository/EntityUserDataGraphRepository",
+	"@ryot-io/kernel-backend/modules/entities/user-data/graph-repository/EntityUserDataGraphRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { testText } from "@ryot-app/kernel-messages/testing";
-import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import type { ClientPageContext } from "@ryot-io/plugin-client-contract";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -12,11 +12,11 @@ import {
 	pluginContributor,
 	routeLocation,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, PluginId } from "@ryot-app/plugin-kit/schema";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, PluginId } from "@ryot-io/plugin-kit/schema";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import * as Deferred from "effect/Deferred";

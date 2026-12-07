@@ -1,4 +1,4 @@
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { Deferred, Effect } from "effect";
 
 const HOLD_MS = 1000;
@@ -30,8 +30,8 @@ export const startReleaseGates = Effect.gen(function* () {
 });
 
 export const releaseGateSource = (slug: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({ name: "Release gate", slug: ${JSON.stringify(slug)}, input: Schema.String, output: Schema.Boolean,
   run: (url, host) => Effect.map(host.httpCall("GET", url), (response) => ({ output: response.body === "released" })) });
 `;

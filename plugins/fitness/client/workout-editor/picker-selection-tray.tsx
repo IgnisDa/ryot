@@ -1,5 +1,5 @@
-import { Button } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import { useFitnessMessages } from "../messages";
 import type { PickerExercise } from "./picker-model";

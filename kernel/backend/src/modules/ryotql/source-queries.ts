@@ -1,4 +1,4 @@
-import { validateAuthoredDocument } from "@ryot-app/ryotql/binding";
+import { validateAuthoredDocument } from "@ryot-io/ryotql/binding";
 import { Result } from "effect";
 
 export const collectionSubjectDocument = Result.getOrThrow(

@@ -1,6 +1,6 @@
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { usePageTitle } from "#/modules/navigation/page-title";

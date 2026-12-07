@@ -1,18 +1,18 @@
-import type { Filter } from "@ryot-app/contract/modules/filters/schemas";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { revisionDefinitions } from "@ryot-app/definitions/source";
-import { PluginId } from "@ryot-app/plugin-kit/schema";
-import type { Recipe } from "@ryot-app/ryotql";
-import { compileControlFilter, resolveControl } from "@ryot-app/ryotql-recipes/controls";
+import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { PluginId } from "@ryot-io/plugin-kit/schema";
+import type { Recipe } from "@ryot-io/ryotql";
+import { compileControlFilter, resolveControl } from "@ryot-io/ryotql-recipes/controls";
 import {
 	bindRecipe,
 	bindTestRequest,
 	requireInlineDocument,
-} from "@ryot-app/ryotql-recipes/test-utils";
-import type { BindingContext } from "@ryot-app/ryotql/binding";
+} from "@ryot-io/ryotql-recipes/test-utils";
+import type { BindingContext } from "@ryot-io/ryotql/binding";
 import { Result } from "effect";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

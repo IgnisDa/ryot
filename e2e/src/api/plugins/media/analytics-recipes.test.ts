@@ -1,18 +1,18 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import {
 	mediaAnalyticsHoursRecipe,
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsRecordsRecipe,
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
-} from "@ryot-app/media-plugin/shared/analytics-recipes";
-import { animeRecipes } from "@ryot-app/media-plugin/shared/anime-recipes";
-import { consumptionBasisFor } from "@ryot-app/media-plugin/shared/consumption";
-import type { Recipe } from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/media-plugin/shared/analytics-recipes";
+import { animeRecipes } from "@ryot-io/media-plugin/shared/anime-recipes";
+import { consumptionBasisFor } from "@ryot-io/media-plugin/shared/consumption";
+import type { Recipe } from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";

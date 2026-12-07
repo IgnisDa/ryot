@@ -1,6 +1,6 @@
-import type { DisplayText } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { NavigationData, NavigationView } from "@ryot-app/ryotql-recipes/navigation";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { NavigationData, NavigationView } from "@ryot-io/ryotql-recipes/navigation";
 
 import { savedViewHref } from "#/modules/plugins/catalog/location";
 

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { CLIENT_API_VERSION } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 
 import {
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
@@ -72,10 +72,10 @@ it("builds stable metadata from the plugin name, sorted byte hashes, and metadat
 
 it("encodes scoped package export targets without importer-local aliases", () => {
 	expect(pluginExportSpecifier({ packageId, scope: "system" }, "card")).toBe(
-		`@ryot-app/plugins/system/${packageId}/card`,
+		`@ryot-io/plugins/system/${packageId}/card`,
 	);
 	expect(pluginExportSpecifier({ packageId, scope: "user" }, "card")).toBe(
-		`@ryot-app/plugins/user/${packageId}/card`,
+		`@ryot-io/plugins/user/${packageId}/card`,
 	);
 });
 
@@ -93,8 +93,8 @@ it("hashes canonical imported targets and the full client declaration", () => {
 	expect(
 		first.imports.map(({ reference, exportName }) => pluginExportSpecifier(reference, exportName)),
 	).toEqual([
-		`@ryot-app/plugins/system/${packageId}/card`,
-		`@ryot-app/plugins/user/${packageId}/card`,
+		`@ryot-io/plugins/system/${packageId}/card`,
+		`@ryot-io/plugins/user/${packageId}/card`,
 	]);
 	expect(first.hash).not.toBe(clientArtifactMetadata(packageId, [], identity).hash);
 	expect(first.hash).not.toBe(

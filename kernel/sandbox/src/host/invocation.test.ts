@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { BadRequest } from "@ryot-app/contract/errors";
-import { SANDBOX_HOST_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { isJsonValue } from "@ryot-app/contract/schema/json";
+import { BadRequest } from "@ryot-io/contract/errors";
+import { SANDBOX_HOST_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { isJsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, PlatformError, Schema } from "effect";
 
 import { selectSandboxHostFunctions } from "./executor";

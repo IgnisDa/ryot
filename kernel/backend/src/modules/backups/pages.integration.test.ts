@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import type { AssistantToolCall } from "@ryot-app/contract/modules/assistant/schemas";
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
+import type { AssistantToolCall } from "@ryot-io/contract/modules/assistant/schemas";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AssistantConversationId,
 	AssistantToolCallId,
@@ -11,23 +11,23 @@ import {
 	PluginId,
 	SavedViewId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { CapabilityId } from "@ryot-app/contract/schema/capability";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-app/plugin-client-compiler/limits";
+} from "@ryot-io/contract/schema/brands";
+import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
 import {
 	clientArtifactFile,
 	clientRuntimeArtifactMetadata,
 	type PageClientArtifact,
 	pageClientArtifactMetadata,
 	pageDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { column, document, field, literal, pluginId, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-contract";
+import { column, document, field, literal, pluginId, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, FileSystem, Layer, Stream } from "effect";

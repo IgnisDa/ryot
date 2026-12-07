@@ -1,23 +1,23 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	defineEntityPresentation,
 	type EntityPresentationRegistration,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { mountPluginPage } from "@ryot-app/plugin-client-sdk/testing";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import type { mountPluginPage } from "@ryot-io/plugin-client-sdk/testing";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
 	routeLocation,
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { chooseMenuItem, openMenu } from "@ryot-app/testing/menus";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { chooseMenuItem, openMenu } from "@ryot-io/testing/menus";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";

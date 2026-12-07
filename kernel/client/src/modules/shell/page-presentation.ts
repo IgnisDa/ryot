@@ -2,7 +2,7 @@ import type {
 	PluginBridgeHeader,
 	PluginBridgeScreenState,
 	PluginHeaderContent,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 
 export type PageScreenReadiness = Omit<PluginBridgeScreenState, "type">;
 

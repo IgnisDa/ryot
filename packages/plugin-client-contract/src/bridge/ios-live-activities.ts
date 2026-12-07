@@ -1,5 +1,5 @@
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString, strictStruct } from "@ryot-app/contract/schema/utils";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
 import { Schema } from "effect";
 
 export const IOS_LIVE_ACTIVITY_CONTENT_MAX_BYTES = 3072;

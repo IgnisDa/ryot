@@ -1,9 +1,9 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
 import {
 	collectImportPage,
 	csvFraming,
 	importSourceBytes,
-} from "@ryot-app/plugin-backend-sdk/import-source";
+} from "@ryot-io/plugin-backend-sdk/import-source";
 import {
 	genericImportChunkSchema,
 	type genericImportFailureSchema,
@@ -16,9 +16,9 @@ import {
 	mergeImportRecords,
 	readImportCapture,
 	writeImportCapture,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { adaptHevyRows, hevyWorkoutKey } from "./hevy";

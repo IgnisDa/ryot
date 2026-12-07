@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	and,
 	ascending,
@@ -20,9 +20,9 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

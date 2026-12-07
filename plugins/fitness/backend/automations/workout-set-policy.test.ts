@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { automationPolicyInputSchema } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { automationPolicyInputSchema } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { catalogMessage } from "../../shared/messages.generated";

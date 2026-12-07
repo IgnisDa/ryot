@@ -1,5 +1,5 @@
 import { BunCrypto, BunPath } from "@effect/platform-bun";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Config, Context, Effect, Exit, Layer, Option, Scope } from "effect";
 import { chromium, Playwright, PlaywrightSpawner } from "effect-playwright";
 import { SecureRandom } from "effect/crypto";

@@ -1,5 +1,5 @@
-import { OAUTH_IMPERSONATION_WEB_CLIENT_ID } from "@ryot-app/contract/oauth";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { OAUTH_IMPERSONATION_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import {

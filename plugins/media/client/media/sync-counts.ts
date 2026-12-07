@@ -1,5 +1,5 @@
-import type { EntitySyncState } from "@ryot-app/plugin-kit/schema";
-import { fieldSyncState, isEnrichmentActive } from "@ryot-app/plugin-ui-sdk/sync";
+import type { EntitySyncState } from "@ryot-io/plugin-kit/schema";
+import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 

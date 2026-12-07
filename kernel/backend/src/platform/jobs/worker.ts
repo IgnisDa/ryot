@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
 	Cause,
@@ -32,12 +32,12 @@ type JobHandler = {
 
 /** The job this fiber runs for, so a write can tell that account retirement removed it. */
 export const CurrentJobId = Context.Reference<null | string>(
-	"@ryot-app/kernel-backend/platform/jobs/worker/CurrentJobId",
+	"@ryot-io/kernel-backend/platform/jobs/worker/CurrentJobId",
 	{ defaultValue: () => null },
 );
 
 export class JobHandlers extends Context.Service<JobHandlers>()(
-	"@ryot-app/kernel-backend/platform/jobs/worker/JobHandlers",
+	"@ryot-io/kernel-backend/platform/jobs/worker/JobHandlers",
 	{
 		make: Effect.sync(() => {
 			const handlers = new Map<string, JobHandler>();

@@ -1,7 +1,7 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { instanceAdminUsersRecipe } from "@ryot-app/ryotql-recipes/instance-admin";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { randomUuid } from "@ryot-app/testing/random";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import {

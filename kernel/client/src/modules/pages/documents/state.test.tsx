@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { testText } from "@ryot-app/kernel-messages/testing";
-import type { ManageRemindersOutcome } from "@ryot-app/plugin-client-contract";
+import { EntityId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import type { ManageRemindersOutcome } from "@ryot-io/plugin-client-contract";
 import { render } from "@testing-library/react";
 import { Effect } from "effect";
 

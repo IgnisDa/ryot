@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import type { MigrationReportDetail } from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 
 import {
 	buildMigrationReportClipboardText,

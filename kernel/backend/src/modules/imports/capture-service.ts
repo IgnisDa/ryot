@@ -1,9 +1,9 @@
-import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
-import type { IngestionRun, IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
-import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-io/contract/modules/imports/ingestion";
+import type { IngestionRun, IngestionScope } from "@ryot-io/contract/modules/imports/ingestion";
+import { isTerminalImportRunStatus } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, FileSystem, Layer } from "effect";
 
 import {
@@ -26,7 +26,7 @@ const inactiveCaptureOwner = (run: null | Pick<IngestionRun, "failureReason">) =
 	});
 
 export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
-	"@ryot-app/kernel-backend/modules/imports/capture-service/IngestionCaptures",
+	"@ryot-io/kernel-backend/modules/imports/capture-service/IngestionCaptures",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

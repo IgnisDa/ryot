@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { parseRegistryImportSourceInput } from "@ryot-app/kernel-backend/modules/imports/runtime/source-metadata";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { parseRegistryImportSourceInput } from "@ryot-io/kernel-backend/modules/imports/runtime/source-metadata";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

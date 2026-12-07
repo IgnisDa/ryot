@@ -1,5 +1,5 @@
-import type { PluginUserPreferences } from "@ryot-app/plugin-client-contract";
-import { QueryStatus } from "@ryot-app/plugin-ui-sdk";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-contract";
+import { QueryStatus } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import { useUserPreferences } from "./account";

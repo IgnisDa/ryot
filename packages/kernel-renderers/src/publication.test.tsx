@@ -1,18 +1,18 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import { ClientPageContext } from "@ryot-app/plugin-client-contract";
+import type { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import { ClientPageContext } from "@ryot-io/plugin-client-contract";
 import {
 	disposePluginBridges,
 	mountPluginPage,
 	routeLocation,
 	testCatalog,
-} from "@ryot-app/plugin-client-sdk/testing";
-import { castNumber, column, jsonPath, table } from "@ryot-app/ryotql";
-import { encodeFilterParam } from "@ryot-app/ryotql-recipes/filters";
-import { kernelPublicationPage } from "@ryot-app/ryotql-recipes/publication-browse";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import { castNumber, column, jsonPath, table } from "@ryot-io/ryotql";
+import { encodeFilterParam } from "@ryot-io/ryotql-recipes/filters";
+import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

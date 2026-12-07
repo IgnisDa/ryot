@@ -1,7 +1,7 @@
-import { usePluginScreenSurface, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
-import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Skeleton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { usePluginScreenSurface, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { RefObject } from "react";
 
 import {

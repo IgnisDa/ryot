@@ -1,7 +1,7 @@
 import type {
 	ImportRunFailureReason,
 	ImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/schemas";
 
 export const integrationHealthExcludedFailureCodes = [
 	"integration-disabled",

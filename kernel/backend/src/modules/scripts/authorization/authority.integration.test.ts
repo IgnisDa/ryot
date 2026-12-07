@@ -1,18 +1,18 @@
 import { describe, expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { AuthoredResultsTableSavedViewSettings } from "@ryot-app/contract/modules/saved-views/schemas";
-import { SandboxProviderId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { column, field, rows as queryRows, table } from "@ryot-app/ryotql";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { scriptsDigestOf } from "@ryot-app/sandbox/host/executor.test-support";
-import { nativeRecoveryLayer } from "@ryot-app/sandbox/host/recovery-native.test-support";
-import { SandboxSidecarSupervisor } from "@ryot-app/sandbox/host/supervisor";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { AuthoredResultsTableSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { SandboxProviderId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { column, field, rows as queryRows, table } from "@ryot-io/ryotql";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { nativeRecoveryLayer } from "@ryot-io/sandbox/host/recovery-native.test-support";
+import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Array as Arr, DateTime, Effect, Layer, Schema } from "effect";
@@ -326,7 +326,7 @@ describe("sandbox execution authority", () => {
 							...principal,
 							metadata: {
 								...principal.metadata,
-								runtimeImports: ["@ryot-app/plugin-backend-sdk/fflate"],
+								runtimeImports: ["@ryot-io/plugin-backend-sdk/fflate"],
 							},
 						},
 						{ ...principal, metadata: { ...principal.metadata, capabilities: ["httpCall"] } },

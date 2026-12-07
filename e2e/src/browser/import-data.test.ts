@@ -1,4 +1,4 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { Effect, Fiber, FileSystem, Option, Schema, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

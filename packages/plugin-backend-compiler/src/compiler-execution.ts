@@ -1,16 +1,16 @@
-import type { SandboxSourceExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
+import type { SandboxSourceExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
 import {
 	SANDBOX_HOST_CAPABILITIES,
 	type SandboxHostCapability,
-} from "@ryot-app/contract/modules/scripts/wire";
-import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
-import { SANDBOX_SDK_INTRINSICS } from "@ryot-app/plugin-backend-sdk/intrinsics";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/scripts/wire";
+import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
+import { SANDBOX_SDK_INTRINSICS } from "@ryot-io/plugin-backend-sdk/intrinsics";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import {
 	type TypeScriptProjectAccess,
 	type TypeScriptProjectError,
 	typeScriptRequest,
-} from "@ryot-app/typescript-compiler";
+} from "@ryot-io/typescript-compiler";
 import { Effect } from "effect";
 import * as ts from "typescript/unstable/ast";
 import { SymbolFlags, type Type, TypeFlags } from "typescript/unstable/async";

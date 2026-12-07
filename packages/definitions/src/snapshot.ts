@@ -1,8 +1,8 @@
-import { EntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
+import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import {
 	PluginEventGroup,
 	pluginEventGroupIssue,
-} from "@ryot-app/contract/modules/plugins/event-groups";
+} from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	PluginEntityEditor,
 	PluginEntityFold,
@@ -11,38 +11,38 @@ import {
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
 	PluginSignalAudiencePolicy,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type DeclarationReference,
 	definitionKey,
 	DefinitionOwner,
 	definitionOwner,
 	type EventSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { relationshipEnds } from "@ryot-app/contract/modules/relationships/orientation";
-import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/plugins/references";
+import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
+import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
-} from "@ryot-app/contract/modules/ryotql/row-source";
+} from "@ryot-io/contract/modules/ryotql/row-source";
 import {
 	SavedViewRenderer,
 	SavedViewSelection,
 	SavedViewSubject,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { AppSchema, type PropertyValidationError } from "@ryot-app/contract/schema/property-schema";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import { browseConsistencyIssue, browseIssue } from "@ryot-app/ryotql-recipes/browse-validation";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { AppSchema, type PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
 import {
 	authoredValidationBranches,
 	storedValidationContext,
 	validateAuthoredDocument,
-} from "@ryot-app/ryotql/binding";
+} from "@ryot-io/ryotql/binding";
 import { Effect, Result, Schema } from "effect";
 
 import { calendarSourceIssue } from "./row-source-validation";

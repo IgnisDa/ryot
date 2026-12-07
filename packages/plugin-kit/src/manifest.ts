@@ -1,9 +1,9 @@
-export { entityBrowserDataSources } from "@ryot-app/ryotql-recipes/entity-browser-sources";
-export { ManifestText, AuthoredSchemaText } from "@ryot-app/contract/modules/plugins/manifest-text";
+export { entityBrowserDataSources } from "@ryot-io/ryotql-recipes/entity-browser-sources";
+export { ManifestText, AuthoredSchemaText } from "@ryot-io/contract/modules/plugins/manifest-text";
 export {
 	AuthoredBrowseField,
 	AuthoredEntitySchemaBrowse,
-} from "@ryot-app/contract/modules/filters/browse";
+} from "@ryot-io/contract/modules/filters/browse";
 export {
 	stringField,
 	numberField,
@@ -13,14 +13,14 @@ export {
 	stringArrayField,
 	managedAssetItemSchema,
 	translatableStringField,
-} from "@ryot-app/contract/schema/core";
+} from "@ryot-io/contract/schema/core";
 export {
 	EntityBrowserSummary,
 	AuthoredSavedViewTableColumn,
 	AuthoredEntityBrowserAddAction,
 	type AuthoredSavedViewExpressionColumn,
 	AuthoredEntityBrowserSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
+} from "@ryot-io/contract/modules/saved-views/schemas";
 export {
 	definePlugin,
 	PluginEntitySchema,
@@ -30,4 +30,4 @@ export {
 	PluginSignalSchedule,
 	PluginRelationshipSchema,
 	PluginEntityUserStatePolicy,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";

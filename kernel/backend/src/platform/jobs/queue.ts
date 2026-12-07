@@ -1,4 +1,4 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 
@@ -58,7 +58,7 @@ type EnqueueBaseOptions = {
 const DEFAULT_MAX_BACKOFF = Duration.hours(1);
 
 export class JobQueue extends Context.Service<JobQueue>()(
-	"@ryot-app/kernel-backend/platform/jobs/queue/JobQueue",
+	"@ryot-io/kernel-backend/platform/jobs/queue/JobQueue",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

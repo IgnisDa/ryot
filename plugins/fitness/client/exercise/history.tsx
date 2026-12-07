@@ -1,9 +1,9 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { formatDuration, SegmentedControl } from "@ryot-app/plugin-ui-sdk";
-import { formatDaysAgo } from "@ryot-app/plugin-ui-sdk/datetime";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
+import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { formatDuration, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { useState } from "react";
 

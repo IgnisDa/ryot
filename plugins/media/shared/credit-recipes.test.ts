@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { arrayContaining } from "@ryot-app/testing/matchers";
+import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 
 import { companyRecipes } from "./company-recipes";
 import { mediaPeopleRecipe } from "./media-recipes";

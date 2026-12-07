@@ -5,15 +5,15 @@ import {
 	genericImportWorkflowResultSchema,
 	importActivityOperation,
 	importSortedRunSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { reject } from "@ryot-app/plugin-backend-sdk/operation";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { reject } from "@ryot-io/plugin-backend-sdk/operation";
 import {
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
 	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { MediaWorkflowError } from "./batch";

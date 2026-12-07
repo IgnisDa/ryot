@@ -1,5 +1,5 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { DbError } from "@ryot-io/contract/errors";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect, Schema } from "effect";
 import type { WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -7,7 +7,7 @@ import type { WorkflowIdentity } from "./identity";
 
 // The account an execution admitted from here works for. `undefined` inherits the parent's.
 export const WorkflowAdmissionAccount = Context.Reference<null | UserId | undefined>(
-	"@ryot-app/kernel-backend/platform/workflow/account/WorkflowAdmissionAccount",
+	"@ryot-io/kernel-backend/platform/workflow/account/WorkflowAdmissionAccount",
 	{ defaultValue: () => undefined },
 );
 
@@ -24,4 +24,4 @@ export class WorkflowAccounts extends Context.Service<
 		// Binds the running execution to an account, unless it already works for that account.
 		readonly adopt: (account: null | UserId) => Effect.Effect<void, DbError, WorkflowInstance>;
 	}
->()("@ryot-app/kernel-backend/platform/workflow/account/WorkflowAccounts") {}
+>()("@ryot-io/kernel-backend/platform/workflow/account/WorkflowAccounts") {}

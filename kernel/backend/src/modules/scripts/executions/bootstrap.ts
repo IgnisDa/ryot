@@ -1,6 +1,6 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { OutputWithChanges } from "@ryot-app/contract/modules/changes/change-set";
-import type { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { OutputWithChanges } from "@ryot-io/contract/modules/changes/change-set";
+import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import type {

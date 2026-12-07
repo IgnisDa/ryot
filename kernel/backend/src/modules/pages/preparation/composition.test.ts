@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { pluginExportSpecifier } from "@ryot-app/plugin-client-contract";
+import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { composeClientPage } from "./composition";
@@ -15,7 +15,7 @@ it("builds a structural manifest without copying compiled bytes or embedding gra
 	const manifest = composeClientPage({
 		identity: identity(),
 		artifacts: descriptions(),
-		runtimeEntries: { bootstrap: "bootstrap.js", "@ryot-app/plugin-client-sdk": "runtime.js" },
+		runtimeEntries: { bootstrap: "bootstrap.js", "@ryot-io/plugin-client-sdk": "runtime.js" },
 	});
 	expect(manifest.bootstrap).toEqual({ file: "bootstrap.js", artifactHash: "a".repeat(64) });
 	expect(manifest.imports[pluginExportSpecifier(pageReference, "main")]).toEqual({

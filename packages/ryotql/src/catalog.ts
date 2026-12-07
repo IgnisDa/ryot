@@ -1,5 +1,5 @@
-import type { FieldSelection, RowSelection } from "@ryot-app/contract/modules/ryotql/language";
-import type { AccessClass } from "@ryot-app/contract/oauth";
+import type { FieldSelection, RowSelection } from "@ryot-io/contract/modules/ryotql/language";
+import type { AccessClass } from "@ryot-io/contract/oauth";
 
 export type RyotQLAudience = "kernel" | "plugin";
 

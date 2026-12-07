@@ -1,8 +1,8 @@
-import type { ReminderDeliveryConfiguration } from "@ryot-app/contract/modules/reminders/schemas";
-import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-app/contract/schema/brands";
-import type { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import type { RemindersResult } from "@ryot-app/ryotql-recipes/reminders";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import type { ReminderDeliveryConfiguration } from "@ryot-io/contract/modules/reminders/schemas";
+import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-io/contract/schema/brands";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { Effect, Layer } from "effect";
 import type { ReactNode } from "react";
 

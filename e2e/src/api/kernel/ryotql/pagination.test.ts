@@ -1,4 +1,4 @@
-import type { RowsResult } from "@ryot-app/contract/modules/ryotql/language";
+import type { RowsResult } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	and,
 	ascending,
@@ -13,8 +13,8 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Effect } from "effect";
 
 import {

@@ -2,8 +2,8 @@ import {
 	genericImportCaptureReference,
 	mergeSortedImportRunPages,
 	sortedRunMergeOutputSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { MediaMergeInput } from "../imports/process";
 import { mediaMerge } from "../imports/references";

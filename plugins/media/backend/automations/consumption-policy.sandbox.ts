@@ -3,11 +3,11 @@ import {
 	decideEachPolicyItem,
 	defineAutomationPolicy,
 	setDraftProperties,
-} from "@ryot-app/plugin-backend-sdk/automation";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-io/plugin-backend-sdk/automation";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
@@ -19,8 +19,8 @@ import {
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { calendarDaysBetween, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { calendarDaysBetween, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import {
 	CALENDAR_DATE_TOLERANCE_DAYS,

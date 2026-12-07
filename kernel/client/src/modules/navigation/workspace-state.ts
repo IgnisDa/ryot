@@ -1,10 +1,10 @@
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export const sortWorkspaces = (catalog: PluginClientCatalog) =>
 	[...catalog].sort(

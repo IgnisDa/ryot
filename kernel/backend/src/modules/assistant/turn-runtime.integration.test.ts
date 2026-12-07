@@ -1,26 +1,26 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { DbError, validationFailed } from "@ryot-app/contract/errors";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { DbError, validationFailed } from "@ryot-io/contract/errors";
 import {
 	AssistantError,
 	type AssistantTurnFailure,
-} from "@ryot-app/contract/modules/assistant/schemas";
-import { agentTools } from "@ryot-app/contract/schema/agent-tool";
+} from "@ryot-io/contract/modules/assistant/schemas";
+import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
 	SavedViewId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { CapabilityId } from "@ryot-app/contract/schema/capability";
-import { entitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Exit, Layer, Option, Schedule, Stream } from "effect";

@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import type { ContractSuccess } from "@ryot-app/contract/client";
-import type { ImpersonationAuthorization } from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Fiber, Layer, Ref, Result } from "effect";
 import { TestClock } from "effect/testing";
@@ -75,7 +75,7 @@ class FakeInstanceAdminApi extends Context.Service<
 		readonly lifecyclePolls: Effect.Effect<number>;
 		readonly calls: Effect.Effect<ReadonlyArray<InstanceAdminCall>>;
 	}
->()("@ryot-app/kernel-client/modules/instance-admin/service.test/FakeInstanceAdminApi") {}
+>()("@ryot-io/kernel-client/modules/instance-admin/service.test/FakeInstanceAdminApi") {}
 
 const instanceAdminLayer = () =>
 	Layer.unwrap(

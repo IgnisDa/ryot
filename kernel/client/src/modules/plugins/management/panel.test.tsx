@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
-import { assert } from "@ryot-app/testing/assert";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { assert } from "@ryot-io/testing/assert";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 

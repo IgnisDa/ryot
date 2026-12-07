@@ -1,5 +1,5 @@
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/fitness-plugin/shared/plugin-identity";
-import { randomUuid } from "@ryot-app/testing/random";
+import { PLUGIN_PACKAGE_ID } from "@ryot-io/fitness-plugin/shared/plugin-identity";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

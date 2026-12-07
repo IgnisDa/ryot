@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
-import { badRequest, DbError, SandboxRunError, validationFailed } from "@ryot-app/contract/errors";
-import { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
-import { EntityNotFound } from "@ryot-app/contract/modules/entities/schemas";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { unavailableMessage } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { badRequest, DbError, SandboxRunError, validationFailed } from "@ryot-io/contract/errors";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
+import { EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { unavailableMessage } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

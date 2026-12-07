@@ -1,12 +1,12 @@
-import type { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { importIssuesQuery } from "./service";

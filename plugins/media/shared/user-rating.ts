@@ -6,7 +6,7 @@ import {
 	literal,
 	propertyNumber,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 
 import type { Table } from "./entity-selections";
 

@@ -1,5 +1,5 @@
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import type { KernelCatalog } from "@ryot-app/kernel-messages/catalog";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import type { KernelCatalog } from "@ryot-io/kernel-messages/catalog";
 
 /** Kernel `common.*` messages the plugin client SDK renders for plugins, so plugin catalogs omit them. */
 export const PLUGIN_COMMON_MESSAGE_KEYS = [

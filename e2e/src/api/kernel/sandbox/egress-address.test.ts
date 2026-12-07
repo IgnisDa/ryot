@@ -1,5 +1,5 @@
-import { notificationOutcomeRecipe } from "@ryot-app/ryotql-recipes/notification-delivery";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import { notificationOutcomeRecipe } from "@ryot-io/ryotql-recipes/notification-delivery";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { Effect } from "effect";
 
 import {

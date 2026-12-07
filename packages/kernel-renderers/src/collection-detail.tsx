@@ -1,4 +1,4 @@
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	addToCollectionAction,
 	BrowserInlineError,
@@ -6,8 +6,8 @@ import {
 	EntityBrowserController,
 	EntityBrowserResults,
 	removeFromCollectionAction,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
@@ -16,16 +16,16 @@ import {
 	useRyot,
 	useRyotQuery,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { entitlementActionLabel, IconButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { entitlementActionLabel, IconButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	type BrowseSchema,
 	type EntitySchemaBrowseResult,
 	loadEntitySchemaBrowse,
-} from "@ryot-app/ryotql-recipes/browse";
+} from "@ryot-io/ryotql-recipes/browse";
 import {
 	collectionArguments,
 	collectionHeaderRecipe,
@@ -41,8 +41,8 @@ import {
 	collectionPageLinks,
 	collectionPluginPagesRecipe,
 	type CollectionPluginPagesResult,
-} from "@ryot-app/ryotql-recipes/collections";
-import { queryFilterFields } from "@ryot-app/ryotql-recipes/filters";
+} from "@ryot-io/ryotql-recipes/collections";
+import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
 import { useState } from "react";
 
 import { CollectionOrder } from "./collection-order";

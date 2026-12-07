@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";

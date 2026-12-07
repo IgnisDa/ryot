@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import type { ContractPayload } from "@ryot-app/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -11,12 +11,12 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
-import { assert } from "@ryot-app/testing/assert";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
+import { assert } from "@ryot-io/testing/assert";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 

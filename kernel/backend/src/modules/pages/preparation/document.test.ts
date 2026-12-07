@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -25,7 +25,7 @@ const manifest = () =>
 		runtimeEntries: {
 			bootstrap: "bootstrap.js",
 			"unused-sdk": "unused.js",
-			"@ryot-app/plugin-client-sdk": "runtime.js",
+			"@ryot-io/plugin-client-sdk": "runtime.js",
 		},
 	});
 const access = (privateHashes: readonly string[]) =>
@@ -158,7 +158,7 @@ it("deduplicates eager and multi-presentation artifact preloads", () => {
 class RecordedArtifactGrants extends Context.Service<
 	RecordedArtifactGrants,
 	{ readonly issued: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/pages/preparation/document.test/RecordedArtifactGrants") {}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/document.test/RecordedArtifactGrants") {}
 
 const documentDependenciesLayer = Layer.effectContext(
 	Effect.gen(function* () {
@@ -219,7 +219,7 @@ layer(documentDependenciesLayer)((test) => {
 				...base,
 				imports: {
 					...base.imports,
-					"@ryot-app/plugins/page/alias": { file: "module.js", artifactHash: "b".repeat(64) },
+					"@ryot-io/plugins/page/alias": { file: "module.js", artifactHash: "b".repeat(64) },
 				},
 			};
 			return Effect.gen(function* () {
@@ -233,7 +233,7 @@ layer(documentDependenciesLayer)((test) => {
 					"c".repeat(64),
 				]);
 				expect(document.bootstrap).toBe(`/api/page-bundles/${"a".repeat(64)}/public/bootstrap.js`);
-				expect(document.importMap.imports["@ryot-app/plugins/page/alias"]).toBe(
+				expect(document.importMap.imports["@ryot-io/plugins/page/alias"]).toBe(
 					`/api/page-bundles/${"b".repeat(64)}/${"x".repeat(43)}/module.js`,
 				);
 			});

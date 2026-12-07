@@ -1,5 +1,5 @@
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery, useRyotQuery, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { useState } from "react";
 
 import type {

@@ -2,7 +2,7 @@ import {
 	pluginContributor,
 	savedViewPageContext,
 	testPluginText,
-} from "@ryot-app/plugin-client-sdk/testing";
+} from "@ryot-io/plugin-client-sdk/testing";
 
 import type { FitnessText } from "../../client/messages";
 import { catalogMessage } from "../../shared/messages.generated";

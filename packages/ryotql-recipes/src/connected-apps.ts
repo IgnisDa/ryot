@@ -1,4 +1,4 @@
-import { ConnectedAppId } from "@ryot-app/contract/schema/brands";
+import { ConnectedAppId } from "@ryot-io/contract/schema/brands";
 import {
 	column,
 	defineRecipe,
@@ -7,7 +7,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";

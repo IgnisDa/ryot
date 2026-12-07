@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import type { NamedQuery, Predicate } from "@ryot-app/contract/modules/ryotql/authored";
+import type { NamedQuery, Predicate } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	aggregate,
 	and,
@@ -20,11 +20,11 @@ import {
 	measureDescending,
 	or,
 	table,
-} from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { derivedFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { derivedFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -47,7 +47,7 @@ class ExecutedStatements extends Context.Service<
 			explain: string,
 		) => Effect.Effect<ReadonlyArray<unknown>, unknown>;
 	}
->()("@ryot-app/kernel-backend/modules/ryotql/rollups.integration.test/ExecutedStatements") {}
+>()("@ryot-io/kernel-backend/modules/ryotql/rollups.integration.test/ExecutedStatements") {}
 
 const explainingDatabaseLayer = Layer.unwrap(
 	Effect.gen(function* () {

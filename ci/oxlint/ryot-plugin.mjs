@@ -11,7 +11,7 @@ const promiseFactories = new Set([
 	"withResolvers",
 ]);
 
-const effectFacadeSources = new Set(["effect", "@ryot-app/plugin-kit/effect"]);
+const effectFacadeSources = new Set(["effect", "@ryot-io/plugin-kit/effect"]);
 
 const testSources = ["bun:test", "@voila.dev/effect-bun-test"];
 const testDoubles = new Set(["mock", "jest", "spyOn", "setSystemTime"]);

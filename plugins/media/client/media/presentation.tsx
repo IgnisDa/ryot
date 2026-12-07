@@ -1,25 +1,25 @@
-import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
 	type EntityPresentationPrepare,
 	PluginLink,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	ManagedAssetProvider,
 	useEntitySchemaName,
 	usePluginIdentity,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Eyebrow, RatingValue } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Eyebrow, RatingValue } from "@ryot-io/plugin-ui-sdk";
 import {
 	entityArtworkClassName,
 	fieldSyncState,
 	isTitleProvisional,
 	SyncPip,
-} from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
 import {

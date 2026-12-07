@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import { type PluginPackageId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { type PluginPackageId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -75,7 +75,7 @@ class RecordedActivations extends Context.Service<
 	RecordedActivations,
 	{ readonly activated: Effect.Effect<ReadonlyArray<string>> }
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/repository.integration.test/RecordedActivations",
+	"@ryot-io/kernel-backend/modules/plugins/installations/repository.integration.test/RecordedActivations",
 ) {}
 
 const recordedActivationsLayer = Layer.effectContext(

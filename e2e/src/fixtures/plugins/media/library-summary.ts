@@ -4,8 +4,8 @@ import {
 	librarySummaryKind,
 	librarySummaryProperties,
 	librarySummarySourceRecipe,
-} from "@ryot-app/media-plugin/shared/library-summary";
-import { and, column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
+} from "@ryot-io/media-plugin/shared/library-summary";
+import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

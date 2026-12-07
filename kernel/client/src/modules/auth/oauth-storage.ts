@@ -3,7 +3,7 @@ import {
 	type PendingAuthorization as PendingAuthorizationValue,
 	StoredTokenSet,
 	type StoredTokenSet as StoredTokenSetValue,
-} from "@ryot-app/contract/oauth";
+} from "@ryot-io/contract/oauth";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 
 import { normalizeServerOrigin, type ServerOrigin } from "#/api/origin";
@@ -220,7 +220,7 @@ export class OAuthStorage extends Context.Service<
 			tokenSet: StoredTokenSetValue,
 		) => Effect.Effect<void, OAuthStorageError>;
 	}
->()("@ryot-app/kernel-client/modules/auth/oauth-storage/OAuthStorage") {
+>()("@ryot-io/kernel-client/modules/auth/oauth-storage/OAuthStorage") {
 	static readonly layer = Layer.effect(
 		this,
 		Effect.suspend(() =>

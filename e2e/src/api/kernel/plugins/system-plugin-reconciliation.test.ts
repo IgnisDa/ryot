@@ -2,11 +2,11 @@ import {
 	type PluginId,
 	type PluginPackageId,
 	pluginPackageSegments,
-} from "@ryot-app/contract/schema/brands";
-import { and, column, document, eq, field, join, literal, rows, table } from "@ryot-app/ryotql";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/contract/schema/brands";
+import { and, column, document, eq, field, join, literal, rows, table } from "@ryot-io/ryotql";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

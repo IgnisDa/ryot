@@ -1,13 +1,13 @@
-import type { ClientPageCompositionIdentity } from "@ryot-app/contract/modules/pages/schemas";
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { kernelPublicationRenderer } from "@ryot-app/kernel-renderers";
+import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	pluginExportSpecifier,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Effect } from "effect";
 
 import { resolveClientPageGraph } from "./graph";
@@ -94,7 +94,7 @@ export const descriptions = () =>
 					{
 						name: "module.js",
 						contentType: "text/javascript",
-						staticImports: ["@ryot-app/plugin-client-sdk"],
+						staticImports: ["@ryot-io/plugin-client-sdk"],
 					},
 					{ staticImports: [], name: "module.css", contentType: "text/css" },
 				],

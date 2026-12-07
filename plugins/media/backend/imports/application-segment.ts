@@ -1,12 +1,12 @@
 import {
 	genericImportApplyReference,
 	genericImportCaptureReference,
-} from "@ryot-app/plugin-backend-sdk/imports";
+} from "@ryot-io/plugin-backend-sdk/imports";
 import {
 	defineOperationReference,
 	Effect,
 	type WorkflowStep,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/workflow";
 
 import type { MediaIntegrationConfirmation } from "../integrations/schemas";
 import { MediaWorkflowError, runMediaImportBatch } from "./batch";

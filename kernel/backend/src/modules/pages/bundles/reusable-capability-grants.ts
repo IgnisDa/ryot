@@ -1,11 +1,11 @@
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 
 import { generateOpaqueTicket, isOpaqueTicket } from "#platform/http/opaque-tickets";
 import { TransientValues } from "#platform/transient-values";
 
 export class ReusableCapabilityGrantStore extends Context.Service<ReusableCapabilityGrantStore>()(
-	"@ryot-app/kernel-backend/modules/pages/bundles/reusable-capability-grants/ReusableCapabilityGrantStore",
+	"@ryot-io/kernel-backend/modules/pages/bundles/reusable-capability-grants/ReusableCapabilityGrantStore",
 	{
 		make: Effect.gen(function* () {
 			const values = yield* TransientValues;

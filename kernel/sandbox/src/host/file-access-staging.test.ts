@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path } from "effect";
 import { Base64 } from "effect/encoding";

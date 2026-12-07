@@ -1,5 +1,5 @@
-import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
-import { Message } from "@ryot-app/i18n/message";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { Message } from "@ryot-io/i18n/message";
 import {
 	and,
 	ascending,
@@ -10,7 +10,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";

@@ -1,10 +1,10 @@
-import type { DbError } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
 import {
 	AutomationBlockedReason,
 	type LifecycleCommand,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { SignalSchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Schema } from "effect";
 
 import { ChangeSets } from "#modules/changes/service";
@@ -28,7 +28,7 @@ export class KernelSignalBlocked extends Schema.TaggedError<
 >()("KernelSignalBlocked", { reason: AutomationBlockedReason }) {}
 
 export class KernelSignals extends Context.Service<KernelSignals>()(
-	"@ryot-app/kernel-backend/modules/automations/kernel-signals/KernelSignals",
+	"@ryot-io/kernel-backend/modules/automations/kernel-signals/KernelSignals",
 	{
 		make: Effect.gen(function* () {
 			const changeSets = yield* ChangeSets;

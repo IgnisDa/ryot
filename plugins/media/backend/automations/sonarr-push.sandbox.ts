@@ -1,4 +1,4 @@
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { providerSettings, stringSetting } from "../integrations/provider-settings";

@@ -1,4 +1,4 @@
-import { reviewPropertyKeys } from "@ryot-app/plugin-kit/schema";
+import { reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
 import { builtinMediaEntitySchemaSlugs, isPositional } from "./media-schema-slugs";

@@ -3,9 +3,9 @@ import { describe, expect, it } from "bun:test";
 import {
 	limitSandboxCompilationDiagnostics,
 	pluginBackendCompilerDiagnostic,
-} from "@ryot-app/plugin-backend-compiler/diagnostics";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+} from "@ryot-io/plugin-backend-compiler/diagnostics";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 
 import {
 	chargeSandboxHostCall,

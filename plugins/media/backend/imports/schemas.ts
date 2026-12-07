@@ -2,9 +2,9 @@ import {
 	genericImportEventIntentSchema,
 	genericImportFailureSchema,
 	ingestionArtifactsSchema,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { JsonValue, strictStruct } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { JsonValue, strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import { MediaCopyDetails } from "../../shared/media-copy";
 import { UnresolvedEpisodeRef } from "../../shared/media-history";

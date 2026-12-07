@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { CreateEventsResponse } from "@ryot-app/contract/modules/events/schemas";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { CreateEventsResponse } from "@ryot-io/contract/modules/events/schemas";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -11,12 +11,12 @@ import {
 	PluginId,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";

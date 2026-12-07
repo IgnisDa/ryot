@@ -1,16 +1,16 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { EntityEditorRefused } from "@ryot-app/contract/modules/entities/editor";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { EntityEditorRefused } from "@ryot-io/contract/modules/entities/editor";
 import {
 	EntityBadRequest,
 	EntityEnrichmentRefused,
 	EntityNotFound,
-} from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/entities/schemas";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/modules/relationships/schemas";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
@@ -39,7 +39,7 @@ export const isDeclaredEnrichmentFailure = (error: unknown) =>
 	error instanceof AuthenticatedApiError && isDeclaredRetryFailure(error.cause);
 
 export class EntitiesApi extends Context.Service<EntitiesApi>()(
-	"@ryot-app/kernel-client/api/entities/EntitiesApi",
+	"@ryot-io/kernel-client/api/entities/EntitiesApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

@@ -1,4 +1,4 @@
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import { isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -16,7 +16,7 @@ class PluginConfigEncryptionKeyStateError extends Schema.TaggedError<
 >()("PluginConfigEncryptionKeyStateError", { message: Schema.String }) {}
 
 class PluginConfigEncryptionKeyRepository extends Context.Service<PluginConfigEncryptionKeyRepository>()(
-	"@ryot-app/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKeyRepository",
+	"@ryot-io/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKeyRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
@@ -94,7 +94,7 @@ class PluginConfigEncryptionKeyRepository extends Context.Service<PluginConfigEn
 }
 
 export class PluginConfigEncryptionKey extends Context.Service<PluginConfigEncryptionKey>()(
-	"@ryot-app/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKey",
+	"@ryot-io/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKey",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

@@ -1,15 +1,15 @@
 import { describe, expect } from "bun:test";
 
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Exit } from "effect";

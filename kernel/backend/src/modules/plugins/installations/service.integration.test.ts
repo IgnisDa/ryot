@@ -1,31 +1,31 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { DbError } from "@ryot-io/contract/errors";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
 	PluginNotFoundError,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { entitlementRequired, type Entitlements } from "@ryot-app/contract/schema/entitlement";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	manifestCatalogs,
 	testPluginPackageId,
-} from "@ryot-app/contract/testing";
-import { validateDefinitionSet } from "@ryot-app/definitions/definition-set";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { PLUGIN_ARCHIVE_LIMITS, writePluginArchive } from "@ryot-app/plugin-archive";
-import { column, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/testing";
+import { validateDefinitionSet } from "@ryot-io/definitions/definition-set";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { PLUGIN_ARCHIVE_LIMITS, writePluginArchive } from "@ryot-io/plugin-archive";
+import { column, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Ref, Stream } from "effect";
 
@@ -229,7 +229,7 @@ class InstallationFakeState extends Context.Service<
 		readonly systemPlugins: Ref.Ref<ReadonlyArray<StoredPlugin>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/service.integration.test/InstallationFakeState",
+	"@ryot-io/kernel-backend/modules/plugins/installations/service.integration.test/InstallationFakeState",
 ) {}
 
 class FakeInstallationDependencies extends Context.Service<
@@ -238,7 +238,7 @@ class FakeInstallationDependencies extends Context.Service<
 		readonly loadSystemPlugin: (plugin: StoredPlugin) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/service.integration.test/FakeInstallationDependencies",
+	"@ryot-io/kernel-backend/modules/plugins/installations/service.integration.test/FakeInstallationDependencies",
 ) {}
 
 const record = <Key extends keyof Recordings>(
@@ -625,8 +625,8 @@ const bootstrapScript = {
 	entry: "backend/bootstrap/bootstrap.sandbox.ts",
 };
 
-const bootstrapScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+const bootstrapScriptSource = `import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
 	name: "Fixture Bootstrap",
@@ -1776,9 +1776,9 @@ const operationScript = {
 	entry: "backend/operations/operation.sandbox.ts",
 };
 
-const operationScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+const operationScriptSource = `import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export default defineOperation({
 	name: "Fixture Operation",

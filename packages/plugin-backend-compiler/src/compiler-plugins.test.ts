@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptMetadata } from "@ryot-app/contract/modules/scripts/schemas";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { SandboxScriptMetadata } from "@ryot-io/contract/modules/scripts/schemas";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -15,8 +15,8 @@ import { declaredScriptMetadata } from "./script-metadata";
 const digest = sha256Hex;
 
 const script = (slug: string, imports: string, run: string, extra = "") => `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 ${imports}
 
 ${extra}
@@ -30,7 +30,7 @@ export default defineOperation({
 `;
 
 const providerOperationModule = (operation: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 const Response = Schema.Struct({ ${operation}OnlyField: Schema.String });
 
@@ -38,8 +38,8 @@ export const ${operation} = () => Effect.die(Response);
 `;
 
 const providerSource = (fields: string, operations = `details: () => Effect.die("unused")`) => `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 export default defineProvider({
 slug: "record.catalog",
@@ -65,9 +65,9 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 						),
 						"forms.sandbox.ts": script(
 							"forms",
-							'import type { load } from "@ryot-app/plugin-backend-sdk/cheerio";',
+							'import type { load } from "@ryot-io/plugin-backend-sdk/cheerio";',
 							"Effect.succeed(null)",
-							'export { gzipSync } from "@ryot-app/plugin-backend-sdk/fflate";\nexport type Loader = typeof load;',
+							'export { gzipSync } from "@ryot-io/plugin-backend-sdk/fflate";\nexport type Loader = typeof load;',
 						),
 					},
 					[
@@ -80,10 +80,10 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 						compiled.map(({ entry, compiled: module }) => [entry, module.manifest.runtimeImports]),
 					),
 				).toEqual({
-					"alias.sandbox.ts": ["@ryot-app/plugin-kit/effect", "effect"],
+					"alias.sandbox.ts": ["@ryot-io/plugin-kit/effect", "effect"],
 					"forms.sandbox.ts": [
-						"@ryot-app/plugin-backend-sdk/fflate",
-						"@ryot-app/plugin-kit/effect",
+						"@ryot-io/plugin-backend-sdk/fflate",
+						"@ryot-io/plugin-kit/effect",
 						"effect",
 					],
 				});
@@ -93,7 +93,7 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 							"dynamic.sandbox.ts": script(
 								"dynamic",
 								"",
-								'Effect.promise(() => import(["@ryot-app/plugin-backend-sdk", "papaparse"].join("/")))',
+								'Effect.promise(() => import(["@ryot-io/plugin-backend-sdk", "papaparse"].join("/")))',
 							),
 						},
 						[{ kind: "operation", entry: "dynamic.sandbox.ts" }],
@@ -129,16 +129,16 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 				);
 				for (const result of first) {
 					expect(result.compiled.javascript).toContain("shared-value");
-					expect(result.compiled.javascript).toContain('from "@ryot-app/plugin-kit/effect"');
+					expect(result.compiled.javascript).toContain('from "@ryot-io/plugin-kit/effect"');
 					expect(result.compiled.javascript).not.toContain('from "../shared/value"');
 					expect(Object.keys(result.compiled).sort()).toEqual(["format", "javascript", "manifest"]);
 				}
 				expect(first.map(({ compiled }) => compiled.manifest.runtimeImports)).toEqual([
-					["@ryot-app/plugin-kit/effect", "effect"],
-					["@ryot-app/plugin-kit/effect", "effect"],
+					["@ryot-io/plugin-kit/effect", "effect"],
+					["@ryot-io/plugin-kit/effect", "effect"],
 				]);
 				expect(first[0]?.compiled.javascript).not.toContain(
-					'from "@ryot-app/plugin-backend-sdk/wire"',
+					'from "@ryot-io/plugin-backend-sdk/wire"',
 				);
 				expect(first[0]?.compiled.manifest.requiredPluginConfigKeys).toEqual([]);
 				expect(first[0]?.compiled.manifest.capabilities).toEqual([]);
@@ -153,8 +153,8 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{
 						"entry.sandbox.ts": `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: "Authored imports",
@@ -178,8 +178,8 @@ export default defineOperation({
 		() =>
 			Effect.gen(function* () {
 				const operation = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
 	name: "Operation",
@@ -190,8 +190,8 @@ export default defineOperation({
 });
 `;
 				const automation = `
-import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
 	name: "Automation",
@@ -206,8 +206,8 @@ export default defineAutomation({
 });
 `;
 				const workflow = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineWorkflow({
 	name: "Workflow",
@@ -245,7 +245,7 @@ export default defineWorkflow({
 				const importedSchemaBindings = new Set(
 					Array.from(
 						javascript.matchAll(
-							/import\s*\{([^}]*)\}\s*from\s*["'](?:@ryot-app\/plugin-backend-sdk\/effect|effect)["'];/g,
+							/import\s*\{([^}]*)\}\s*from\s*["'](?:@ryot-io\/plugin-backend-sdk\/effect|effect)["'];/g,
 						),
 					).flatMap(([, bindings = ""]) =>
 						bindings.split(",").flatMap((binding) => {
@@ -270,8 +270,8 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
 export default defineWorkflow({
@@ -320,8 +320,8 @@ export const nondeterministic = () => globalThis.Math.random();
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineWorkflow({
 	name: "Workflow",
@@ -357,8 +357,8 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
 export default defineWorkflow({
@@ -370,7 +370,7 @@ export default defineWorkflow({
 });
 `;
 				const shared = `
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 export const nondeterministic = typeof Effect.clockWith;
 `;
 				const failure = yield* compilePluginSandboxSourceEntries(
@@ -381,7 +381,7 @@ export const nondeterministic = typeof Effect.clockWith;
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_WORKFLOW_DETERMINISM",
-						message: stringContaining("@ryot-app/plugin-backend-sdk/workflow"),
+						message: stringContaining("@ryot-io/plugin-backend-sdk/workflow"),
 					}),
 				]);
 			}),
@@ -394,14 +394,14 @@ export const nondeterministic = typeof Effect.clockWith;
 		{
 			label: "namespace",
 			shared: `
-import * as Sdk from "@ryot-app/plugin-kit/effect";
+import * as Sdk from "@ryot-io/plugin-kit/effect";
 export const nondeterministic = typeof Sdk.Effect.clockWith;
 `,
 		},
 		{
 			label: "re-export",
 			shared: `
-export * from "@ryot-app/plugin-kit/effect";
+export * from "@ryot-io/plugin-kit/effect";
 export const nondeterministic = "";
 `,
 		},
@@ -410,8 +410,8 @@ export const nondeterministic = "";
 		({ shared }) =>
 			Effect.gen(function* () {
 				const source = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
 export default defineWorkflow({
@@ -430,7 +430,7 @@ export default defineWorkflow({
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_WORKFLOW_DETERMINISM",
-						message: stringContaining("@ryot-app/plugin-backend-sdk/workflow"),
+						message: stringContaining("@ryot-io/plugin-backend-sdk/workflow"),
 					}),
 				]);
 			}),
@@ -442,8 +442,8 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
 	name: "Operation",
@@ -577,7 +577,7 @@ export default defineOperation({
 						"backend/providers/record/catalog/setup.ts": 'console.info("setupMarker");\n',
 						"backend/providers/record/catalog/search.ts": providerOperationModule("search"),
 						"backend/providers/record/catalog/details.ts": providerOperationModule("details"),
-						"backend/providers/record/catalog/provider.sandbox.ts": `import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+						"backend/providers/record/catalog/provider.sandbox.ts": `import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 import "./setup";
 import { details } from "./details";
@@ -752,8 +752,8 @@ export const TYPE_CHOICES = [
 	},`,
 					`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
 				).replace(
-					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";',
-					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";\n\nimport { TYPE_CHOICES } from "./shared";',
+					'import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";',
+					'import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";\n\nimport { TYPE_CHOICES } from "./shared";',
 				);
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{ "shared.ts": shared, "record-search.sandbox.ts": source },
@@ -772,9 +772,9 @@ export const TYPE_CHOICES = [
 	);
 
 	const sharedRootScript = `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { rowSlug } from "../shared/row";
 
@@ -795,9 +795,9 @@ export default defineOperation({
 					{
 						"backend/operation.sandbox.ts": sharedRootScript,
 						"shared/row.ts": `
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoDateString } from "@ryot-io/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 export const Row = Schema.Struct({ at: IsoDateString, slug: EntitySchemaSlug });
 export const rowSlug = "shared-row";
@@ -808,14 +808,14 @@ export const rowSlug = "shared-row";
 
 				const javascript = compiled[0]?.compiled.javascript ?? "";
 				expect(javascript).toContain("shared-row");
-				expect(javascript).toContain('from "@ryot-app/plugin-kit/ryotql"');
+				expect(javascript).toContain('from "@ryot-io/plugin-kit/ryotql"');
 				expect(javascript).not.toContain('from "../shared/row"');
 				expect(compiled[0]?.compiled.manifest.runtimeImports).toContain(
-					"@ryot-app/plugin-kit/ryotql",
+					"@ryot-io/plugin-kit/ryotql",
 				);
 				expect(compiled[0]?.compiled.manifest.runtimeImports).toEqual([
-					"@ryot-app/plugin-kit/effect",
-					"@ryot-app/plugin-kit/ryotql",
+					"@ryot-io/plugin-kit/effect",
+					"@ryot-io/plugin-kit/ryotql",
 					"effect",
 				]);
 			}),
@@ -829,14 +829,14 @@ export const rowSlug = "shared-row";
 				const compiled = yield* compilePluginSandboxSourceEntries(
 					{
 						"shared/compression.ts": `
-import { deflateSync, inflateSync } from "@ryot-app/plugin-kit/compression";
+import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression";
 
 export const compressionAvailable = [deflateSync, inflateSync].length === 2;
 `,
 						"backend/operation.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { compressionAvailable } from "../shared/compression";
 
@@ -853,7 +853,7 @@ export default defineOperation({
 				);
 
 				expect(compiled[0]?.compiled.manifest.runtimeImports).toContain(
-					"@ryot-app/plugin-kit/compression",
+					"@ryot-io/plugin-kit/compression",
 				);
 			}),
 		testTimeout,
@@ -867,16 +867,16 @@ export default defineOperation({
 					{
 						"shared/value-kinds.ts": 'export type ValueKind = "count";',
 						"shared/record-values.ts": `
-import { roundHalfUp } from "@ryot-app/plugin-kit/schema";
+import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
 import type { ValueKind } from "./value-kinds";
 
 export const normalizeRecordValue = (kind: ValueKind, value: number) =>
 	kind === "count" ? roundHalfUp(value, 2) : value;
 `,
 						"backend/operation.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { normalizeRecordValue } from "../shared/record-values";
 
@@ -934,7 +934,7 @@ export default defineOperation({
 					{
 						"backend/operation.sandbox.ts": sharedRootScript,
 						"shared/row.ts": `
-import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
+import { CHANGE_SET_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
 
 export const rowSlug = "shared-row";
 `,
@@ -944,7 +944,7 @@ export const rowSlug = "shared-row";
 
 				expect(failure.diagnostics).toHaveLength(1);
 				expect(failure.diagnostics[0]?.code).toBe("RYOT_IMPORT");
-				expect(failure.diagnostics[0]?.message).toContain("@ryot-app/plugin-backend-sdk/core");
+				expect(failure.diagnostics[0]?.message).toContain("@ryot-io/plugin-backend-sdk/core");
 				expect(failure.diagnostics[0]?.message).toContain("plugin shared sources");
 			}),
 		testTimeout,
@@ -1047,8 +1047,8 @@ it.layer(compilerPlatformLayer)("generated plugin message builder", (test) => {
 });
 
 const activityWorkflow = `
-import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 const child = defineOperationReference({ operationSlug: "child", input: Schema.Struct({}), output: Schema.Unknown });
 export default defineWorkflow({
@@ -1064,9 +1064,9 @@ export default defineWorkflow({
 `;
 
 const activityChild = `
-import { Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Child",
@@ -1078,8 +1078,8 @@ export default defineOperation({
 `;
 
 const workflowChild = `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineWorkflow({
   name: "Child",

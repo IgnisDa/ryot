@@ -1,8 +1,8 @@
-import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
-import { definitionKey } from "@ryot-app/contract/modules/plugins/references";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
+import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { ingestionReadinessRequirement } from "#/modules/imports/readiness-presentation";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";

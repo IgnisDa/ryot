@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Option } from "effect";
 

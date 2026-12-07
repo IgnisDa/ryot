@@ -2,10 +2,10 @@ import {
 	type CompilerJobFailure,
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
-} from "@ryot-app/compiler-worker/pool";
-import { SandboxScriptManifest } from "@ryot-app/contract/modules/scripts/schemas";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { sanitizeEnvironment } from "@ryot-app/vite-compiler/environment";
+} from "@ryot-io/compiler-worker/pool";
+import { SandboxScriptManifest } from "@ryot-io/contract/modules/scripts/schemas";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sanitizeEnvironment } from "@ryot-io/vite-compiler/environment";
 import { Effect, Match, Schema } from "effect";
 
 import {

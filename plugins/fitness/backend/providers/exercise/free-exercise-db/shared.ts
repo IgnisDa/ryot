@@ -2,17 +2,17 @@ import {
 	type ExecutionMetadata,
 	executionStartedAt,
 	type ScriptHost,
-} from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
+} from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
 import type {
 	ProviderDetailsInput,
 	ProviderResolveInput,
 	ProviderSearchInput,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../../../shared/exercise-kinds";
 import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../../../shared/taxonomy";

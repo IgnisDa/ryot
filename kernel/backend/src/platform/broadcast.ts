@@ -1,5 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { sql } from "drizzle-orm";
 import { Cause, Context, Duration, Effect, Layer, Schedule, Schema, Stream } from "effect";
 
@@ -34,7 +34,7 @@ const add = <A>(group: Set<A>, value: A) =>
 
 /** One `LISTEN` connection per process, shared by every topic. */
 export class Broadcast extends Context.Service<Broadcast>()(
-	"@ryot-app/kernel-backend/platform/broadcast",
+	"@ryot-io/kernel-backend/platform/broadcast",
 	{
 		make: Effect.gen(function* () {
 			const pg = yield* PgClient.PgClient;

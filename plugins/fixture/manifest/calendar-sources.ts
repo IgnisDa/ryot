@@ -1,4 +1,4 @@
-import type { PluginCalendarSource } from "@ryot-app/plugin-kit/manifest";
+import type { PluginCalendarSource } from "@ryot-io/plugin-kit/manifest";
 import {
 	castText,
 	column,
@@ -6,8 +6,8 @@ import {
 	field,
 	jsonPath,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage, catalogRowText } from "../shared/messages.generated";
 

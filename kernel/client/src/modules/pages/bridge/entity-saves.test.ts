@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { EntityEditorRefused } from "@ryot-app/contract/modules/entities/editor";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import type { PreparedClientPage } from "@ryot-app/contract/modules/pages/schemas";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { EntityEditorRefused } from "@ryot-io/contract/modules/entities/editor";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

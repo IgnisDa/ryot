@@ -1,4 +1,4 @@
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type { ImportEntityRef, MediaImportAdapterFailure } from "./schemas";
 

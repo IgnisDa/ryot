@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-app/contract/modules/ryotql/contract";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
@@ -36,7 +36,7 @@ type ExecuteResult = Effect.Effect<
 class FakeRyotQLApi extends Context.Service<
 	FakeRyotQLApi,
 	{ readonly requests: Effect.Effect<ReadonlyArray<ExecuteRequest>> }
->()("@ryot-app/kernel-client/modules/pages/bridge/queries.test/FakeRyotQLApi") {}
+>()("@ryot-io/kernel-client/modules/pages/bridge/queries.test/FakeRyotQLApi") {}
 
 const queriesLayer = (reply: () => ExecuteResult) =>
 	Layer.unwrap(

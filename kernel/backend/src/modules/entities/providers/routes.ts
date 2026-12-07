@@ -1,7 +1,7 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { DbError } from "@ryot-app/contract/errors";
-import { ProviderEntityInternalError } from "@ryot-app/contract/modules/entity-providers/schemas";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { DbError } from "@ryot-io/contract/errors";
+import { ProviderEntityInternalError } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

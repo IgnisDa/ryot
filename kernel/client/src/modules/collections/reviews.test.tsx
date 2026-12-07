@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { EventStale } from "@ryot-app/contract/modules/events/schemas";
-import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { EventStale } from "@ryot-io/contract/modules/events/schemas";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

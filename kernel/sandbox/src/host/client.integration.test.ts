@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, FileSystem, Layer, Metric } from "effect";
 

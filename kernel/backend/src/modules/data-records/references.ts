@@ -1,7 +1,7 @@
-import { type AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import { type AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";

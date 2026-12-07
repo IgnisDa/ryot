@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { type ScriptHost, upsertedGlobalEntity } from "@ryot-app/plugin-backend-sdk/core";
+import { type ScriptHost, upsertedGlobalEntity } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
-} from "@ryot-app/plugin-backend-sdk/testing";
-import { Effect } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import provider from "./provider.sandbox";
 import trending from "./trending.sandbox";

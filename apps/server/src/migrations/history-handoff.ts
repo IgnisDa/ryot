@@ -1,13 +1,13 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { AuthRepository } from "@ryot-app/kernel-backend/modules/accounts/auth/repository";
-import { UploadServicesLive } from "@ryot-app/kernel-backend/modules/assets/layer";
-import { UploadIntentsService } from "@ryot-app/kernel-backend/modules/assets/uploads/intents";
-import { ImportsServiceLive } from "@ryot-app/kernel-backend/modules/imports/layer";
-import { ImportsService } from "@ryot-app/kernel-backend/modules/imports/service";
-import { MediaHistoryEvent, MediaHistoryItem } from "@ryot-app/media-plugin/shared/media-history";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { AuthRepository } from "@ryot-io/kernel-backend/modules/accounts/auth/repository";
+import { UploadServicesLive } from "@ryot-io/kernel-backend/modules/assets/layer";
+import { UploadIntentsService } from "@ryot-io/kernel-backend/modules/assets/uploads/intents";
+import { ImportsServiceLive } from "@ryot-io/kernel-backend/modules/imports/layer";
+import { ImportsService } from "@ryot-io/kernel-backend/modules/imports/service";
+import { MediaHistoryEvent, MediaHistoryItem } from "@ryot-io/media-plugin/shared/media-history";
 import { CryptoHasher } from "bun";
 import { Clock, Context, Effect, Layer, Schema, Stream } from "effect";
 
@@ -54,7 +54,7 @@ export class LegacyHistoryAdmission extends Context.Service<
 			LegacyHistoryAdmissionError
 		>;
 	}
->()("@ryot-app/server/migrations/history-handoff/LegacyHistoryAdmission") {}
+>()("@ryot-io/server/migrations/history-handoff/LegacyHistoryAdmission") {}
 
 const encodeItem = Schema.encodeEffect(Schema.fromJsonString(MediaHistoryItem));
 

@@ -1,4 +1,4 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-io/contract/errors";
 
 import { IntegrationRunError } from "./jobs";
 

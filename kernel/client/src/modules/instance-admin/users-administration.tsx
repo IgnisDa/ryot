@@ -1,9 +1,9 @@
-import type { Formatters } from "@ryot-app/i18n/formatters";
-import type { Message } from "@ryot-app/i18n/message";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	CopyField,
@@ -15,9 +15,9 @@ import {
 	StatusMessage,
 	TextField,
 	useFieldEscape,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import clsx from "clsx";
 import { Cause, Effect } from "effect";
 import { type RefObject, type SyntheticEvent, useEffect, useRef, useState } from "react";

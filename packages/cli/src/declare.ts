@@ -8,9 +8,9 @@ import {
 	PluginOperationPublic,
 	PluginProvider,
 	type PluginScript,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { declareFolds } from "@ryot-app/definitions/plugin-folds";
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { declareFolds } from "@ryot-io/definitions/plugin-folds";
+import { operationJsonSchema } from "@ryot-io/plugin-kit/operations";
 import { Clock, Effect, FileSystem, Path, Random, Schema, Stream } from "effect";
 
 export class BuildError extends Schema.TaggedError<BuildError, { readonly brand: unique symbol }>()(

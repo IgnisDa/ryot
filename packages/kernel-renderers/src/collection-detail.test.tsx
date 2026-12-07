@@ -1,20 +1,20 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { KeyedCollectionField } from "@ryot-app/contract/modules/collections/fields";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { mountPluginPage } from "@ryot-app/plugin-client-sdk/testing";
+import type { KeyedCollectionField } from "@ryot-io/contract/modules/collections/fields";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import type { mountPluginPage } from "@ryot-io/plugin-client-sdk/testing";
 import {
 	disposePluginBridges,
 	entityLocation,
 	kernelEntityPageContext,
 	testCatalog,
-} from "@ryot-app/plugin-client-sdk/testing";
-import type { Entitlement } from "@ryot-app/plugin-kit/schema";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { chooseMenuItem, openMenu } from "@ryot-app/testing/menus";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/plugin-client-sdk/testing";
+import type { Entitlement } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { chooseMenuItem, openMenu } from "@ryot-io/testing/menus";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";

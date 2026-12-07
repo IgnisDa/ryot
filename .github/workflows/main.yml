@@ -115,7 +115,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build documentation and browser extensions
-        run: bun run turbo build --filter=@ryot-app/docs --filter=@ryot-app/browser-extension
+        run: bun run turbo build --filter=@ryot-io/docs --filter=@ryot-io/browser-extension
       - name: Build Kodi plugin
         run: apps/kodi/ci/build-plugin.sh
       - name: Upload release assets

@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
-import { derivedFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
+import { derivedFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -36,7 +36,7 @@ class ExecutedStatements extends Context.Service<
 	ExecutedStatements,
 	{ readonly plan: (matching: (statement: string) => boolean) => Effect.Effect<string, unknown> }
 >()(
-	"@ryot-app/kernel-backend/modules/scripts/history/repository.integration.test/ExecutedStatements",
+	"@ryot-io/kernel-backend/modules/scripts/history/repository.integration.test/ExecutedStatements",
 ) {}
 
 const explainingDatabaseLayer = Layer.unwrap(

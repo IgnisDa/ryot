@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { PluginId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { column, field, rows, table } from "@ryot-app/ryotql";
-import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { SandboxHostFunctions } from "@ryot-app/sandbox/host/host-functions";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { PluginId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { column, field, rows, table } from "@ryot-io/ryotql";
+import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema, type Tracer } from "effect";

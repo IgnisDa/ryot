@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { PluginId, TimeZone } from "@ryot-app/plugin-kit/schema";
-import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

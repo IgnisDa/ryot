@@ -1,5 +1,5 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
 import { type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -76,7 +76,7 @@ const executionColumns = sql`e.result, e.payload, e.checkpoint, e.status, e.susp
  * chooses which writes commit together; every write enforces the tree-expiry fence.
  */
 export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
-	"@ryot-app/kernel-backend/platform/workflow/engine-store/WorkflowEngineStore",
+	"@ryot-io/kernel-backend/platform/workflow/engine-store/WorkflowEngineStore",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

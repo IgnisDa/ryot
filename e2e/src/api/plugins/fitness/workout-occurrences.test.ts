@@ -1,13 +1,13 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { historicalFitnessRankingRecipe } from "@ryot-app/fitness-plugin/analytics-recipes";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { historicalFitnessRankingRecipe } from "@ryot-io/fitness-plugin/analytics-recipes";
 import {
 	exerciseEquipmentRecipe,
 	exerciseTargetsRecipe,
-} from "@ryot-app/fitness-plugin/taxonomy-recipes";
-import { workoutCardsRecipe } from "@ryot-app/fitness-plugin/workout-list-recipes";
-import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { randomUuid } from "@ryot-app/testing/random";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/fitness-plugin/taxonomy-recipes";
+import { workoutCardsRecipe } from "@ryot-io/fitness-plugin/workout-list-recipes";
+import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { randomUuid } from "@ryot-io/testing/random";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Result } from "effect";
 
 import { type Client, createAuthenticatedClient } from "~/fixtures/kernel/auth";

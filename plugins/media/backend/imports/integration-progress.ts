@@ -1,8 +1,8 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { eventReadRecipe } from "@ryot-app/plugin-kit/ryotql";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { eventReadRecipe } from "@ryot-io/plugin-kit/ryotql";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
 import { isPositional } from "../../shared/media-schema-slugs";

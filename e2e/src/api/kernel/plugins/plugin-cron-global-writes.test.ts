@@ -1,4 +1,4 @@
-import { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {

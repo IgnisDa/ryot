@@ -1,6 +1,6 @@
-import { fixturePlugin } from "@ryot-app/fixture-plugin";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { writePluginArchive } from "@ryot-app/plugin-archive";
+import { fixturePlugin } from "@ryot-io/fixture-plugin";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
 import {
 	and,
 	column,
@@ -12,9 +12,9 @@ import {
 	literal,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/ryotql";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel";

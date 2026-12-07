@@ -1,21 +1,21 @@
-import { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	ENTITY_PRESENTATION_FIELD,
 	EntityPresentationPayload,
-} from "@ryot-app/contract/modules/entities/presentation";
-import { EntitySyncState } from "@ryot-app/contract/modules/entities/schemas";
-import { SavedViewClientPageTarget } from "@ryot-app/contract/modules/pages/schemas";
-import { ownerIdentityReference } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/entities/presentation";
+import { EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
+import { SavedViewClientPageTarget } from "@ryot-io/contract/modules/pages/schemas";
+import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type FieldSelection,
 	RyotQLDocument,
 	type TableReference,
-} from "@ryot-app/contract/modules/ryotql/authored";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/ryotql/authored";
+import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	entityBrowserFields,
 	EntityBrowserRowFields,
-} from "@ryot-app/contract/modules/saved-views/entity-browser-fields";
+} from "@ryot-io/contract/modules/saved-views/entity-browser-fields";
 import {
 	EntityBrowserSavedViewSettings,
 	type EntityBrowserSavedViewSettings as EntityBrowserSavedViewSettingsValue,
@@ -24,11 +24,11 @@ import {
 	type SavedViewDisplayKind,
 	SavedViewDisplayValue,
 	type SavedViewSubject,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
-import { DisplayText } from "@ryot-app/i18n/message";
-import { entitySchemaPredicate, or } from "@ryot-app/ryotql";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import { DisplayText } from "@ryot-io/i18n/message";
+import { entitySchemaPredicate, or } from "@ryot-io/ryotql";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { DateTime, Option, Result, Schema } from "effect";
 
 type SavedViewResult<Item> = {

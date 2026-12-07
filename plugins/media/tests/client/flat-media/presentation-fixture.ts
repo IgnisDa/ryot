@@ -1,5 +1,5 @@
-import { Result } from "@ryot-app/plugin-kit/effect";
-import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 
 const presentationRowDefaults = {
 	image: null,

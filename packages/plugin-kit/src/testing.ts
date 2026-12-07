@@ -1,5 +1,5 @@
-import { validateCatalogSources } from "@ryot-app/i18n/compiler/validate";
-import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
+import { validateCatalogSources } from "@ryot-io/i18n/compiler/validate";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { Effect } from "effect";
 
 import { CATALOG_MESSAGES_DIRECTORY } from "./messages-module";

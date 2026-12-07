@@ -1,5 +1,5 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type ChangeReminderBody,
 	type CreateReminderBody,
@@ -8,11 +8,11 @@ import {
 	ReminderConflict,
 	ReminderInvalid,
 	ReminderNotFound,
-} from "@ryot-app/contract/modules/reminders/schemas";
-import { AutomationTriggerId, EntityId, ReminderId } from "@ryot-app/contract/schema/brands";
-import { isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/reminders/schemas";
+import { AutomationTriggerId, EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
@@ -30,7 +30,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { RemindersRepository } from "./repository";
 
 export class RemindersService extends Context.Service<RemindersService>()(
-	"@ryot-app/kernel-backend/modules/reminders/service/RemindersService",
+	"@ryot-io/kernel-backend/modules/reminders/service/RemindersService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

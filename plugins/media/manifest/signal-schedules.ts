@@ -1,10 +1,5 @@
-import type { PluginSignalSchedule } from "@ryot-app/plugin-kit/manifest";
-import type {
-	Join,
-	Predicate,
-	ScalarExpression,
-	TableReference,
-} from "@ryot-app/plugin-kit/ryotql";
+import type { PluginSignalSchedule } from "@ryot-io/plugin-kit/manifest";
+import type { Join, Predicate, ScalarExpression, TableReference } from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	castDate,
@@ -22,8 +17,8 @@ import {
 	propertyDate,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import { SignalSchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import { SignalSchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import { libraryLinkExists, libraryLinkSource } from "../shared/entity-selections";
 import {

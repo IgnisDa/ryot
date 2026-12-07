@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import { pluginClientCatalogEntry, pluginClientCatalogRecipe } from "./plugin-client-catalog";

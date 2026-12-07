@@ -1,6 +1,6 @@
-import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {

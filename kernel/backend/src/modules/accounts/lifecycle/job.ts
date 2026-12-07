@@ -1,10 +1,10 @@
-import type { InternalError } from "@ryot-app/contract/errors";
+import type { InternalError } from "@ryot-io/contract/errors";
 import type {
 	UserLifecycleOperationFailure,
 	UserLifecycleOperationKind,
 	UserResetResult,
-} from "@ryot-app/contract/modules/instance-admin/user-lifecycle";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, DateTime, Effect, Layer, Option, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -46,7 +46,7 @@ type UserLifecycleJobOperationsValue = {
 export class UserLifecycleJobOperations extends Context.Service<
 	UserLifecycleJobOperations,
 	UserLifecycleJobOperationsValue
->()("@ryot-app/kernel-backend/modules/accounts/lifecycle/job/UserLifecycleJobOperations") {}
+>()("@ryot-io/kernel-backend/modules/accounts/lifecycle/job/UserLifecycleJobOperations") {}
 
 export const UserLifecycleJobOperationsLive = Layer.effect(
 	UserLifecycleJobOperations,

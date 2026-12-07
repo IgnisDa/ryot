@@ -1,4 +1,4 @@
-import { groupColorVariable } from "@ryot-app/plugin-ui-sdk";
+import { groupColorVariable } from "@ryot-io/plugin-ui-sdk";
 
 import { supersetColor } from "../shared/superset-colors";
 import type { FitnessText } from "./messages";

@@ -1,13 +1,13 @@
-import { type Formatters, localDay } from "@ryot-app/plugin-client-sdk/react";
-import { Option, Schema } from "@ryot-app/plugin-kit/effect";
-import type { DisplayText, LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
+import { Option, Schema } from "@ryot-io/plugin-kit/effect";
+import type { DisplayText, LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	type DurationDraft,
 	durationDraft,
 	formatDuration,
 	parseDuration,
-} from "@ryot-app/plugin-ui-sdk";
-import { resolveDateTimeInput, toDateTimeInput } from "@ryot-app/plugin-ui-sdk/datetime";
+} from "@ryot-io/plugin-ui-sdk";
+import { resolveDateTimeInput, toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import {
 	type MediaActivityDetailKey,

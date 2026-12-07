@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { CalendarSourceSlug, PluginId, UserId } from "@ryot-app/contract/schema/brands";
-import { ascending, column, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { CalendarSourceSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { ascending, column, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

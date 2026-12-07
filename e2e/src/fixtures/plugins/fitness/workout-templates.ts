@@ -1,5 +1,5 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { randomUuid } from "@ryot-app/testing/random";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";

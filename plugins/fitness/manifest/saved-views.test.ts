@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { objectContaining } from "@ryot-app/testing/matchers";
+import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { fitnessPlugin } from "./plugin";
 import { fitnessSavedViews } from "./saved-views";

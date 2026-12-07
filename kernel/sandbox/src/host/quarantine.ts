@@ -1,5 +1,5 @@
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import { Context, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -35,7 +35,7 @@ const identitiesFor = Effect.fn("SandboxSidecarQuarantine.identities")(function*
 });
 
 export class SandboxSidecarQuarantine extends Context.Service<SandboxSidecarQuarantine>()(
-	"@ryot-app/sandbox/host/quarantine/SandboxSidecarQuarantine",
+	"@ryot-io/sandbox/host/quarantine/SandboxSidecarQuarantine",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

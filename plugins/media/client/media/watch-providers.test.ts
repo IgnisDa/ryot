@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { assert } from "@ryot-app/testing/assert";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { assert } from "@ryot-io/testing/assert";
 
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
 import {

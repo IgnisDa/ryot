@@ -1,4 +1,4 @@
-import { isChangesConflict, type RyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
+import { isChangesConflict, type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotMutation,
 	createRyotQuery,
@@ -8,8 +8,8 @@ import {
 	useRyotQuery,
 	useRyotSubmission,
 	useT,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	Button,
 	DateTimeField,
@@ -19,8 +19,8 @@ import {
 	SegmentedControl,
 	TextField,
 	useDateTimeInput,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

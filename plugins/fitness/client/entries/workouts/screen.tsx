@@ -2,8 +2,8 @@ import {
 	addToCollectionAction,
 	type BrowserResultsInput,
 	EntityBrowserController,
-} from "@ryot-app/plugin-client-sdk/browser";
-import { usePageContext } from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/browser";
+import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	PreferencesGate,
@@ -11,8 +11,8 @@ import {
 	useFormatters,
 	useRyot,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { useMemo, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";

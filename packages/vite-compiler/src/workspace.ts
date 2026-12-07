@@ -1,4 +1,4 @@
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Exit, FileSystem, Path, Result, Scope } from "effect";
 
 import { viteCompilerError } from "./error";

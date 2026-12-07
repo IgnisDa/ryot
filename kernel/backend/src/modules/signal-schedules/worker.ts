@@ -3,22 +3,22 @@ import {
 	dueFrom,
 	localDateOf,
 	startOfLocalDay,
-} from "@ryot-app/contract/modules/analytics/calendar";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/analytics/calendar";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
 	PluginId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { selectRecipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/schema/brands";
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { selectRecipe } from "@ryot-io/ryotql";
 import {
 	type SignalScheduleCandidate,
 	signalScheduleRecipe,
-} from "@ryot-app/ryotql-recipes/signal-schedules";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
+} from "@ryot-io/ryotql-recipes/signal-schedules";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import {
 	Array as Arr,
 	Context,
@@ -125,7 +125,7 @@ export const signalScheduleNextDue = (input: {
 	);
 
 export class SignalScheduleWorker extends Context.Service<SignalScheduleWorker>()(
-	"@ryot-app/kernel-backend/modules/signal-schedules/worker/SignalScheduleWorker",
+	"@ryot-io/kernel-backend/modules/signal-schedules/worker/SignalScheduleWorker",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

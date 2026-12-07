@@ -1,4 +1,4 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -23,7 +23,7 @@ const checkUserLifecycle = (session: DatabaseSession["Service"]) =>
 	});
 
 export class LifecycleWriteGuard extends Context.Service<LifecycleWriteGuard>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/lifecycle-write-guard/LifecycleWriteGuard",
+	"@ryot-io/kernel-backend/modules/accounts/auth/lifecycle-write-guard/LifecycleWriteGuard",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

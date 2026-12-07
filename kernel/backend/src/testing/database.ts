@@ -1,5 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import { requireIntegrationTest } from "@ryot-app/testing/integration-test";
+import { requireIntegrationTest } from "@ryot-io/testing/integration-test";
 import { Duration, Effect, Layer, Redacted, Schema } from "effect";
 
 import { sessionParameters } from "#platform/db/postgres";

@@ -3,8 +3,8 @@ import {
 	entitlementRequired,
 	type Entitlements,
 	isEntitled,
-} from "@ryot-app/contract/schema/entitlement";
-import { ProKeyVerification } from "@ryot-app/instance-contract/pro-key";
+} from "@ryot-io/contract/schema/entitlement";
+import { ProKeyVerification } from "@ryot-io/instance-contract/pro-key";
 import { Context, DateTime, Duration, Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
@@ -80,7 +80,7 @@ export const entitlementServiceFrom = (current: Effect.Effect<Entitlements>) => 
 };
 
 export class EntitlementService extends Context.Service<EntitlementService>()(
-	"@ryot-app/kernel-backend/platform/entitlements/EntitlementService",
+	"@ryot-io/kernel-backend/platform/entitlements/EntitlementService",
 	{ make: makeEntitlementService },
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer));

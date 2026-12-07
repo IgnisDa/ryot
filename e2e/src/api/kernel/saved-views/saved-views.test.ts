@@ -1,6 +1,6 @@
-import { column, eq, literal, table } from "@ryot-app/ryotql";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { column, eq, literal, table } from "@ryot-io/ryotql";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

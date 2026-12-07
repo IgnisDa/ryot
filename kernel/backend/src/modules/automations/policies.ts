@@ -1,24 +1,24 @@
-import { DbError, SandboxFailureKind } from "@ryot-app/contract/errors";
+import { DbError, SandboxFailureKind } from "@ryot-io/contract/errors";
 import {
 	type AutomationEntityDraft,
 	AutomationPolicyBatchInput,
 	AutomationPolicyBatchOutput,
 	type AutomationPolicyReference,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	DEFAULT_POLICY_HOOK_POSITION,
 	type PluginBeforeHook,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { SandboxScriptManifest } from "@ryot-app/contract/modules/scripts/schemas";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { SandboxScriptManifest } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	type EntityId,
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
 	SandboxScriptId,
-} from "@ryot-app/contract/schema/brands";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 

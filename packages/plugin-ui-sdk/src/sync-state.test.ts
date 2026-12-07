@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { EnrichmentState, EntitySyncState } from "@ryot-app/contract/modules/entities/schemas";
+import type { EnrichmentState, EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
 
 import { entityMonogram, fieldSyncState, isTitleProvisional } from "./sync-state";
 

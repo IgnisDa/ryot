@@ -1,9 +1,9 @@
-import type { BrowseSort } from "@ryot-app/contract/modules/filters/sort";
+import type { BrowseSort } from "@ryot-io/contract/modules/filters/sort";
 import type {
 	OrderBy,
 	Predicate,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/authored";
+} from "@ryot-io/contract/modules/ryotql/authored";
 import { Result } from "effect";
 
 import { ascending, conditional, descending, literal } from "./index";

@@ -1,6 +1,6 @@
-import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
+import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type { Scope } from "effect";
 import { Context, Effect, Exit, FileSystem, Layer, Option, Path, Result, Semaphore } from "effect";
 import { Base64 } from "effect/encoding";
@@ -83,7 +83,7 @@ const samePathIdentity = (
 export type SandboxFileAccess = Effect.Success<ReturnType<ExecutionFiles["Service"]["open"]>>;
 
 export class ExecutionFiles extends Context.Service<ExecutionFiles>()(
-	"@ryot-app/sandbox/host/file-access/ExecutionFiles",
+	"@ryot-io/sandbox/host/file-access/ExecutionFiles",
 	{
 		make: Effect.gen(function* () {
 			const path = yield* Path.Path;

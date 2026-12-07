@@ -1,4 +1,4 @@
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { HttpHost } from "../../../backend/imports/source-api";
 

@@ -5,13 +5,13 @@ import {
 	listZipEntries,
 	readGzipRange,
 	readZipEntryRange,
-} from "@ryot-app/plugin-backend-sdk/fflate";
+} from "@ryot-io/plugin-backend-sdk/fflate";
 import {
 	configureSandboxFilesystem,
 	type SandboxFilesystemBinding,
-} from "@ryot-app/plugin-backend-sdk/filesystem";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
 import { zipSync } from "fflate";
 
 let activeBinding: undefined | SandboxFilesystemBinding;

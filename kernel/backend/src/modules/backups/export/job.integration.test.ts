@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import type { BackupRunFailure } from "@ryot-app/contract/modules/backups/schemas";
-import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import type { BackupRunFailure } from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Stream } from "effect";
 
@@ -29,12 +29,12 @@ const userId = UserId.make("user-1");
 class FakeExportOperations extends Context.Service<
 	FakeExportOperations,
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-app/kernel-backend/modules/backups/export/job.integration.test/FakeExportOperations") {}
+>()("@ryot-io/kernel-backend/modules/backups/export/job.integration.test/FakeExportOperations") {}
 
 class FakeExportCleanup extends Context.Service<
 	FakeExportCleanup,
 	{ readonly deletes: Effect.Effect<number>; readonly failures: Effect.Effect<number> }
->()("@ryot-app/kernel-backend/modules/backups/export/job.integration.test/FakeExportCleanup") {}
+>()("@ryot-io/kernel-backend/modules/backups/export/job.integration.test/FakeExportCleanup") {}
 
 const recordingOperationsLayer = Layer.unwrap(
 	Effect.gen(function* () {
@@ -198,7 +198,7 @@ layer(ambiguousCompletionLayer)((test) => {
 class ExportFailureRecorder extends Context.Service<
 	ExportFailureRecorder,
 	{ readonly failure: Effect.Effect<null | BackupRunFailure> }
->()("@ryot-app/kernel-backend/modules/backups/export/job.integration.test/ExportFailureRecorder") {}
+>()("@ryot-io/kernel-backend/modules/backups/export/job.integration.test/ExportFailureRecorder") {}
 
 const archiveFailureLayer = ExportBackupOperationsLive.pipe(
 	Layer.provideMerge(

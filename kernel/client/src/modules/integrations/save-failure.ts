@@ -1,10 +1,10 @@
 import {
 	IntegrationRequestError,
 	type IntegrationRequestFailureReason,
-} from "@ryot-app/contract/modules/integrations/schemas";
-import { EntitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import type { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/integrations/schemas";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Match } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";

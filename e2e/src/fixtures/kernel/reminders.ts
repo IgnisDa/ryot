@@ -1,7 +1,7 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { ReminderId } from "@ryot-app/contract/schema/brands";
-import { remindersRecipe } from "@ryot-app/ryotql-recipes/reminders";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { ReminderId } from "@ryot-io/contract/schema/brands";
+import { remindersRecipe } from "@ryot-io/ryotql-recipes/reminders";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect } from "effect";
 
 import type { Client } from "./auth";

@@ -1,24 +1,24 @@
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { animeRecipes } from "@ryot-app/media-plugin/shared/anime-recipes";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { animeRecipes } from "@ryot-io/media-plugin/shared/anime-recipes";
 import {
 	type EpisodicKindConfig,
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
-} from "@ryot-app/media-plugin/shared/lifecycle-expressions";
+} from "@ryot-io/media-plugin/shared/lifecycle-expressions";
 import {
 	episodicByLifecycleStateRecipe,
 	flatByLifecycleStateRecipe,
-} from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import { movieRecipes } from "@ryot-app/media-plugin/shared/movie-recipes";
+} from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
+import { movieRecipes } from "@ryot-io/media-plugin/shared/movie-recipes";
 import {
 	podcastEpisodesRecipe,
 	podcastRecipes,
-} from "@ryot-app/media-plugin/shared/podcast-recipes";
-import { showRecipes, showSeasonEpisodesRecipe } from "@ryot-app/media-plugin/shared/show-recipes";
-import { column, descending, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/media-plugin/shared/podcast-recipes";
+import { showRecipes, showSeasonEpisodesRecipe } from "@ryot-io/media-plugin/shared/show-recipes";
+import { column, descending, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

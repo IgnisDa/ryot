@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { workoutSet } from "../tests/client/workout-fixtures";
 import { countMuscleSets, muscleSetWeight, summarizeRecordedSets } from "./fitness-metrics";

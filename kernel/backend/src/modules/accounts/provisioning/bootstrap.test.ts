@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { partialFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { partialFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -37,7 +37,7 @@ class FakeBootstrapDependencies extends Context.Service<
 		readonly defaultRuleUserIds: Effect.Effect<ReadonlyArray<UserId>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/accounts/provisioning/bootstrap.test/FakeBootstrapDependencies",
+	"@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap.test/FakeBootstrapDependencies",
 ) {}
 
 const performBootstrap = (inputUserId: UserId) =>

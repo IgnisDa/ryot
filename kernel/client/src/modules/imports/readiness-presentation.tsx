@@ -1,8 +1,8 @@
-import type { IngestionReadiness } from "@ryot-app/contract/modules/plugins/ingestion-readiness";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { IngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { ingestionBlockReasonMessage, ingestionBlockReasonsMessage } from "./run-presentation";
 

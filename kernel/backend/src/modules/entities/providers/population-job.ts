@@ -1,9 +1,9 @@
-import { mapDbErrorToSandbox, SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
-import type { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
-import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
-import type { EntityUpdatedReason } from "@ryot-app/contract/modules/live-updates/messages";
-import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { mapDbErrorToSandbox, SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
+import type { AutomationPopulationContext } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
+import type { EntityUpdatedReason } from "@ryot-io/contract/modules/live-updates/messages";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -11,18 +11,18 @@ import {
 	PluginId,
 	PluginRevisionId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import type { EntityRelationshipDefinitions } from "@ryot-app/definitions/snapshot";
+} from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
 import {
 	type ProviderDetailsChildEntity,
 	type ProviderDetailsRelatedEntityGroup,
 	providerDetailsResultSchema,
 	providerRelatedResultSchema,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Duration, Effect, Result, Schema } from "effect";
 
 import type { Changes } from "#modules/changes/changes";

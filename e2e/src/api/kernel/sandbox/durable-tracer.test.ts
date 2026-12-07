@@ -1,5 +1,5 @@
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {
@@ -16,10 +16,10 @@ import { requireArray, requireObjectRecord, requirePresent } from "~/support/ass
 import { describe, expect, it } from "~/support/effect-test";
 
 const scriptSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { entityReadRecipe } from "@ryot-app/plugin-kit/ryotql";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { entityReadRecipe } from "@ryot-io/plugin-kit/ryotql";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},
@@ -73,8 +73,8 @@ export default defineOperation({
 `;
 
 const childSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineWorkflow({
   name: ${JSON.stringify(input.name)},

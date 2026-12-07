@@ -1,4 +1,4 @@
-import { unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-io/contract/errors";
 import { Duration, Effect, Option, Schema } from "effect";
 import { DurableClock, DurableDeferred } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";

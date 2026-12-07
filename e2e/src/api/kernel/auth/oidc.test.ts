@@ -1,12 +1,12 @@
 import { fileURLToPath } from "node:url";
 
-import { OAUTH_WEB_CLIENT_ID } from "@ryot-app/contract/oauth";
-import { activeSignalSchemasRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { instanceAdminUsersRecipe } from "@ryot-app/ryotql-recipes/instance-admin";
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { stopTestProcess } from "@ryot-app/testing/process";
-import { randomUuid } from "@ryot-app/testing/random";
-import { makeTestResourceScope } from "@ryot-app/testing/resource-scope";
+import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
+import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { stopTestProcess } from "@ryot-io/testing/process";
+import { randomUuid } from "@ryot-io/testing/random";
+import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, Fiber, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 import getPort from "get-port";

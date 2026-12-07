@@ -1,4 +1,4 @@
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -7,7 +7,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { assistantProvider } from "#schema/tables/assistant";
 
 export class AssistantProviderRepository extends Context.Service<AssistantProviderRepository>()(
-	"@ryot-app/kernel-backend/modules/assistant/provider-repository/AssistantProviderRepository",
+	"@ryot-io/kernel-backend/modules/assistant/provider-repository/AssistantProviderRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

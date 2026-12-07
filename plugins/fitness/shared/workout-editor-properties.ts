@@ -1,5 +1,5 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, IsoTimestamp } from "@ryot-app/plugin-kit/schema";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { EntityId, IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "./exercise-kinds";
 import { NonNegativeInt, Rpe } from "./fitness-primitives";

@@ -1,7 +1,7 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -30,7 +30,7 @@ const importsOf = (userId: UserId) =>
 	);
 
 export class ProviderImportAdmission extends Context.Service<ProviderImportAdmission>()(
-	"@ryot-app/kernel-backend/modules/entities/providers/admission/ProviderImportAdmission",
+	"@ryot-io/kernel-backend/modules/entities/providers/admission/ProviderImportAdmission",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

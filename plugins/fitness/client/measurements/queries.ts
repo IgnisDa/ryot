@@ -1,8 +1,8 @@
-import { readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Array, DateTime, Effect } from "@ryot-app/plugin-kit/effect";
-import { reportingArguments } from "@ryot-app/plugin-kit/ryotql";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
+import { readCursorPages } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Array, DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import {
 	MEASUREMENT_SERIES_BATCH_SIZE,

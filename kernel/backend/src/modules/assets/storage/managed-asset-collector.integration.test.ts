@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -25,7 +25,7 @@ class ObjectDeletions extends Context.Service<
 		readonly failFor: (key: null | string) => Effect.Effect<void>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-asset-collector.integration.test/ObjectDeletions",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-asset-collector.integration.test/ObjectDeletions",
 ) {}
 
 const objectStorageLayer = Layer.unwrap(

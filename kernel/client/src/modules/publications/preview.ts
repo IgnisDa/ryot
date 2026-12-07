@@ -1,5 +1,5 @@
-import { PublicationId } from "@ryot-app/contract/schema/brands";
-import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
+import { PublicationId } from "@ryot-io/contract/schema/brands";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 

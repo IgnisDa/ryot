@@ -1,6 +1,6 @@
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Schema } from "@ryot-app/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { asArray, asRecord } from "@ryot-io/plugin-backend-sdk/wire";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type { UnresolvedEpisodeRef } from "../../shared/media-history";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../imports/schemas";

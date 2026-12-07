@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
-import { anything, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
+import { anything, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 
 import {
 	collectionRecommendationSourcesRecipe,

@@ -1,6 +1,6 @@
-import { CompilerWorkerUnavailable } from "@ryot-app/compiler-worker/pool";
-import { badRequest, DbError } from "@ryot-app/contract/errors";
-import type { PageDraftBuildIdentity } from "@ryot-app/contract/modules/pages/identity";
+import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
+import { badRequest, DbError } from "@ryot-io/contract/errors";
+import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
 import {
 	type CreatePageBody,
 	PageAuthoringError,
@@ -11,11 +11,11 @@ import {
 	PageMutationResult,
 	type PageOrigin,
 	type ReplacePageDraftBody,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import type { Message } from "@ryot-app/i18n/message";
-import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
-import { slugify } from "@ryot-app/ts-utils/slug";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import type { Message } from "@ryot-io/i18n/message";
+import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
+import { slugify } from "@ryot-io/ts-utils/slug";
 import type { Result } from "effect";
 import { Context, Effect, Layer } from "effect";
 
@@ -36,7 +36,7 @@ import { PageAuthoringRepository } from "./repository";
 type PageAuthoringActor = { readonly userId: UserId; readonly kind: PageOrigin };
 
 export class PageAuthoringService extends Context.Service<PageAuthoringService>()(
-	"@ryot-app/kernel-backend/modules/pages/authoring/service/PageAuthoringService",
+	"@ryot-io/kernel-backend/modules/pages/authoring/service/PageAuthoringService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

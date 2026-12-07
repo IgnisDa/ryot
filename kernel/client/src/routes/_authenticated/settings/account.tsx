@@ -1,15 +1,15 @@
-import type { TwoFactorStatus } from "@ryot-app/contract/modules/account/schemas";
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
+import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
 	createRyotQuery,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+} from "@ryot-io/plugin-client-sdk/react";
+import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";

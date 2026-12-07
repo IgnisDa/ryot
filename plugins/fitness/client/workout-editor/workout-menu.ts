@@ -1,5 +1,5 @@
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { formatClock, type MenuItem } from "@ryot-app/plugin-ui-sdk";
+import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { formatClock, type MenuItem } from "@ryot-io/plugin-ui-sdk";
 
 import type { FitnessText } from "../messages";
 import type { EditorOverlay } from "./editor-overlays";

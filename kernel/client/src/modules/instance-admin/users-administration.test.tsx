@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { OverlayBackProvider } from "@ryot-app/plugin-ui-sdk";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";

@@ -2,7 +2,7 @@ import {
 	decodePluginCatalogConnectedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
-} from "@ryot-app/contract/modules/plugins/contract";
+} from "@ryot-io/contract/modules/plugins/contract";
 import { Duration, Effect, Fiber, Stream } from "effect";
 
 import type { ContractSession } from "./contract-client";

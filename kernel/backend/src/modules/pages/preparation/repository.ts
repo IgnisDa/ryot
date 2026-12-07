@@ -1,9 +1,9 @@
 import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
-} from "@ryot-app/contract/modules/pages/schemas";
-import type { UserId } from "@ryot-app/contract/schema/brands";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { UserId } from "@ryot-io/contract/schema/brands";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -12,7 +12,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
 export class PagesRepository extends Context.Service<PagesRepository>()(
-	"@ryot-app/kernel-backend/modules/pages/preparation/repository/PagesRepository",
+	"@ryot-io/kernel-backend/modules/pages/preparation/repository/PagesRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

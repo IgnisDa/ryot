@@ -1,4 +1,4 @@
-import { useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -7,8 +7,8 @@ import {
 	IconButton,
 	MotionSwap,
 	ProgressBar,
-} from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 

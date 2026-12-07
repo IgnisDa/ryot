@@ -1,17 +1,17 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto, BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-app/contract/errors";
-import { BackupBadRequest } from "@ryot-app/contract/modules/backups/schemas";
-import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { DbError } from "@ryot-io/contract/errors";
+import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	definitionOwner,
 	pluginPackageKey,
-} from "@ryot-app/contract/modules/plugins/references";
-import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-app/contract/modules/plugins/user-settings";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
+} from "@ryot-io/contract/modules/plugins/references";
+import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	BackupRunId,
 	EntityId,
@@ -23,12 +23,12 @@ import {
 	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { fixtureManifest, manifestCatalogs } from "@ryot-app/contract/testing";
-import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
+import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import {
 	ascending,
 	column,
@@ -38,15 +38,15 @@ import {
 	pluginId,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf, arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { stableStringify } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf, arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, count, eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } from "effect";
@@ -991,7 +991,7 @@ class FakeRestorePersistence extends Context.Service<
 		readonly restoredEntities: Effect.Effect<ReadonlyArray<RestoreEntityInput>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/backups/restore/writer.integration.test/FakeRestorePersistence",
+	"@ryot-io/kernel-backend/modules/backups/restore/writer.integration.test/FakeRestorePersistence",
 ) {}
 
 const eventSchema = {

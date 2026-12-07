@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import type { PageDefinition } from "@ryot-app/contract/modules/pages/schemas";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
+import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	BackupRunId,
 	EntityId,
@@ -11,8 +11,8 @@ import {
 	PublicationId,
 	SavedViewId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+} from "@ryot-io/contract/schema/brands";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import {
 	clientArtifactFile,
 	clientArtifactMetadata,
@@ -20,13 +20,13 @@ import {
 	type PageClientArtifact,
 	pageClientArtifactMetadata,
 	pageDeclarationHash,
-} from "@ryot-app/plugin-client-contract";
-import { column, document, field, rows, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
-import { randomUuid } from "@ryot-app/testing/random";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/plugin-client-contract";
+import { column, document, field, rows, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, FileSystem, Layer, Result, Stream } from "effect";

@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
 import { PgClient } from "@effect/sql-pg";
-import { DbError } from "@ryot-app/contract/errors";
-import { EntityId, EventId, EventSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import { derivedFake } from "@ryot-app/testing/fakes";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { DbError } from "@ryot-io/contract/errors";
+import { EntityId, EventId, EventSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { derivedFake } from "@ryot-io/testing/fakes";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
@@ -51,7 +51,7 @@ class RecordedDatabaseCalls extends Context.Service<
 		readonly limits: Effect.Effect<ReadonlyArray<number>>;
 		readonly inserts: Effect.Effect<ReadonlyArray<ReadonlyArray<Record<string, unknown>>>>;
 	}
->()("@ryot-app/kernel-backend/modules/events/repository.integration.test/RecordedDatabaseCalls") {}
+>()("@ryot-io/kernel-backend/modules/events/repository.integration.test/RecordedDatabaseCalls") {}
 
 const recordingDatabaseLayer = <A, E, R>(
 	make: (db: {
@@ -390,7 +390,7 @@ class RecordedQueries extends Context.Service<
 			matching: (statement: string) => boolean,
 		) => Effect.Effect<ReadonlyArray<string>, unknown>;
 	}
->()("@ryot-app/kernel-backend/modules/events/repository.integration.test/RecordedQueries") {}
+>()("@ryot-io/kernel-backend/modules/events/repository.integration.test/RecordedQueries") {}
 
 const explainingDatabaseLayer = Layer.unwrap(
 	Effect.gen(function* () {

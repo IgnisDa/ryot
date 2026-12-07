@@ -3,7 +3,7 @@ import {
 	ManagedAssetProvider,
 	type RyotQueryResult,
 	type Text,
-} from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-io/plugin-client-sdk/react";
 import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";

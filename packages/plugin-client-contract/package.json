@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/plugin-client-contract",
+	"name": "@ryot-io/plugin-client-contract",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -33,13 +33,13 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/contract": "workspace:*",
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"bun-types": "1.4.4"
 	}
 }

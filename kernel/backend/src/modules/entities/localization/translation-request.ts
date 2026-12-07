@@ -1,8 +1,8 @@
-import { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import { EntityId, SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { EntityId, SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Duration, Schema } from "effect";
 
 import { DomainLifecycleCommand } from "#modules/entities/write-context";

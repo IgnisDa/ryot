@@ -1,7 +1,7 @@
 import {
 	inspectJavaScriptReferences,
 	literalString,
-} from "@ryot-app/typescript-compiler/javascript-references";
+} from "@ryot-io/typescript-compiler/javascript-references";
 import { Result } from "effect";
 
 import { viteCompilerError } from "./error";

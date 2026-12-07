@@ -1,11 +1,11 @@
-import { CurrentUser } from "@ryot-app/contract/auth-middleware";
-import { AppContract } from "@ryot-app/contract/contract";
-import { DbError, dieOnDbError } from "@ryot-app/contract/errors";
-import { PolicyFailure } from "@ryot-app/contract/modules/changes/policies";
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { DbError, dieOnDbError } from "@ryot-io/contract/errors";
+import { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
-} from "@ryot-app/contract/modules/relationships/schemas";
+} from "@ryot-io/contract/modules/relationships/schemas";
 import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 

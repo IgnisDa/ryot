@@ -1,4 +1,4 @@
-import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import type {
 	AggregateMeasure,
 	AggregateOutput,
@@ -11,14 +11,14 @@ import type {
 	RowItem,
 	RowsResult,
 	ScalarExpression,
-} from "@ryot-app/contract/modules/ryotql/language";
-import { isJsonValue } from "@ryot-app/contract/schema/json";
-import { canAccessCatalogTable, resolveCatalogField } from "@ryot-app/ryotql/catalog";
-import { scalarExpressionKind, type ScalarKind } from "@ryot-app/ryotql/expression-kind";
-import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-app/ryotql/validator";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { encodeJsonOrDie, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/modules/ryotql/language";
+import { isJsonValue } from "@ryot-io/contract/schema/json";
+import { canAccessCatalogTable, resolveCatalogField } from "@ryot-io/ryotql/catalog";
+import { scalarExpressionKind, type ScalarKind } from "@ryot-io/ryotql/expression-kind";
+import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-io/ryotql/validator";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { encodeJsonOrDie, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { PgDialect } from "drizzle-orm/pg-core";

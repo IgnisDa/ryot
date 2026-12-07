@@ -1,11 +1,11 @@
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	EntitySchemaReference,
 	EventSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/plugins/references";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";

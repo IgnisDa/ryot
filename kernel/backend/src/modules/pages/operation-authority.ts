@@ -1,11 +1,11 @@
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
-import type { UserId } from "@ryot-app/contract/schema/brands";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect } from "effect";
 
 import { PageAuthoringRepository } from "./authoring/repository";
 
 export class PageOperationAuthorization extends Context.Service<PageOperationAuthorization>()(
-	"@ryot-app/kernel-backend/modules/pages/operation-authority/PageOperationAuthorization",
+	"@ryot-io/kernel-backend/modules/pages/operation-authority/PageOperationAuthorization",
 	{
 		make: Effect.gen(function* () {
 			const pages = yield* PageAuthoringRepository.make;

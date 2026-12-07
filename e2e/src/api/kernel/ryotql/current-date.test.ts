@@ -13,7 +13,7 @@ import {
 	lte,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import { Clock, Effect } from "effect";
 
 import {

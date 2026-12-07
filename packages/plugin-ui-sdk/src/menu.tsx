@@ -1,5 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import type { Text } from "@ryot-app/i18n/text";
+import type { Text } from "@ryot-io/i18n/text";
 import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import clsx from "clsx";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";

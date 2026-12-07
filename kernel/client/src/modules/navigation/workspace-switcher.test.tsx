@@ -1,14 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
+import { PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
-} from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";

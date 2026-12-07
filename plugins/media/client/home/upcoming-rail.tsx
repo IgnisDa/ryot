@@ -6,10 +6,10 @@ import {
 	usePluginUserSettings,
 	useRyotQuery,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import { compareCodeUnits, localDateOf, type TimeZone, UTC } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { compareCodeUnits, localDateOf, type TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { upcomingRecipe } from "../../shared/upcoming-recipes";

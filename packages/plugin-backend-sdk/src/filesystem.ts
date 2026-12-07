@@ -1,5 +1,5 @@
-import { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import { Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import { Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 const encoder = new TextEncoder();
 const NativeError = Error;

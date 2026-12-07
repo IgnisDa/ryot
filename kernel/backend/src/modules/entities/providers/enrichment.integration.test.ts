@@ -1,23 +1,23 @@
 import { expect } from "bun:test";
 
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	EntityEnrichmentRefused,
 	EntityNotFound,
-} from "@ryot-app/contract/modules/entities/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/entities/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	SandboxProviderId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -101,7 +101,7 @@ class RetryFixture extends Context.Service<
 		) => Effect.Effect<RequestRow>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/entities/providers/enrichment.integration.test/RetryFixture",
+	"@ryot-io/kernel-backend/modules/entities/providers/enrichment.integration.test/RetryFixture",
 ) {}
 
 const retryLayer = (pluginOwner: null | UserId = null) =>

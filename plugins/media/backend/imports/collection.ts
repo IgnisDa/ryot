@@ -1,22 +1,22 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
+import { readArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
 import {
 	collectImportPage,
 	csvFraming,
 	importSourceBytes,
 	jsonArrayFrames,
 	xmlElementFraming,
-} from "@ryot-app/plugin-backend-sdk/import-source";
+} from "@ryot-io/plugin-backend-sdk/import-source";
 import {
 	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
 	readImportCapture,
 	writeImportCapture,
-} from "@ryot-app/plugin-backend-sdk/imports";
-import { type OperationRejectedError, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-backend-sdk/imports";
+import { type OperationRejectedError, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { catalogMessage } from "../../shared/messages.generated";

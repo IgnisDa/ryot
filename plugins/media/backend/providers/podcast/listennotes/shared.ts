@@ -1,13 +1,13 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import {
 	asArray,
 	asRecord,
 	integerValue,
 	numberValue,
 	stringValue,
-} from "@ryot-app/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";

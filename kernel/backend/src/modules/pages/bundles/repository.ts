@@ -1,7 +1,7 @@
-import { DbError } from "@ryot-app/contract/errors";
-import { ClientArtifact } from "@ryot-app/plugin-client-contract";
-import { bytesEqual } from "@ryot-app/ts-utils/bytes";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { DbError } from "@ryot-io/contract/errors";
+import { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { bytesEqual } from "@ryot-io/ts-utils/bytes";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -40,7 +40,7 @@ export const clientArtifactMatches = (
 	);
 
 export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRepository>()(
-	"@ryot-app/kernel-backend/modules/pages/bundles/repository/ClientArtifactsRepository",
+	"@ryot-io/kernel-backend/modules/pages/bundles/repository/ClientArtifactsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

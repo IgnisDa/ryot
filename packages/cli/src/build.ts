@@ -1,43 +1,43 @@
 import {
 	AuthoredPluginManifest as AuthoredPluginManifestSchema,
 	PluginManifest as PluginManifestSchema,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
-import { duplicateStoredScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-text-issues";
+import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type DefinitionSetPlugin,
 	validateDefinitionSet,
-} from "@ryot-app/definitions/definition-set";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+} from "@ryot-io/definitions/definition-set";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import {
 	catalogErrorCount,
 	hasCatalogErrors,
 	logCatalogDiagnostics,
-} from "@ryot-app/i18n/compiler/validate";
+} from "@ryot-io/i18n/compiler/validate";
 import {
 	PluginArchiveError,
 	type PluginArchivePackage,
 	writePluginArchive,
-} from "@ryot-app/plugin-archive";
-import type { PluginBackendCompilerDiagnostic } from "@ryot-app/plugin-backend-compiler/diagnostics";
+} from "@ryot-io/plugin-archive";
+import type { PluginBackendCompilerDiagnostic } from "@ryot-io/plugin-backend-compiler/diagnostics";
 import {
 	compiledPluginModules,
 	derivePluginSandboxScripts,
-} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
-import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
+} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
+import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
 import {
 	clientDeclarationHash,
 	isPluginSourceFile,
 	type PluginClientArtifact,
 	pluginClientFileExtension,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import {
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
-} from "@ryot-app/plugin-kit/messages-module";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+} from "@ryot-io/plugin-kit/messages-module";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import {
 	Effect,
 	FileSystem,

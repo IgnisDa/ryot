@@ -1,15 +1,15 @@
-import { usePageContext, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { usePageContext, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
 	type RyotQueryResult,
 	useFormatters,
 	useRyotMutation,
 	useRyotQuery,
-} from "@ryot-app/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 

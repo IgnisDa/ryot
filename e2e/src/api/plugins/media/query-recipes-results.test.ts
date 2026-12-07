@@ -1,19 +1,19 @@
-import { EntitySchemaSlug, pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { podcastEpisodicKindConfig } from "@ryot-app/media-plugin/shared/lifecycle-expressions";
-import { episodicByLifecycleStateRecipe } from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import { personRecipes } from "@ryot-app/media-plugin/shared/person-recipes";
+import { EntitySchemaSlug, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import { podcastEpisodicKindConfig } from "@ryot-io/media-plugin/shared/lifecycle-expressions";
+import { episodicByLifecycleStateRecipe } from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
+import { personRecipes } from "@ryot-io/media-plugin/shared/person-recipes";
 import {
 	podcastEpisodesRecipe,
 	podcastRecipes,
-} from "@ryot-app/media-plugin/shared/podcast-recipes";
+} from "@ryot-io/media-plugin/shared/podcast-recipes";
 import {
 	showRecipes,
 	showSeasonEpisodesRecipe,
 	showSeasonsRecipe,
-} from "@ryot-app/media-plugin/shared/show-recipes";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/media-plugin/shared/show-recipes";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

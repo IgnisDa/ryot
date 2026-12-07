@@ -1,12 +1,12 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { entityPickerEntitiesRecipe } from "@ryot-app/ryotql-recipes/entity-picker";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { entityPickerEntitiesRecipe } from "@ryot-io/ryotql-recipes/entity-picker";
 import {
 	instanceAdminUsersRecipe,
 	userLifecycleOperationRecipe,
-} from "@ryot-app/ryotql-recipes/instance-admin";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { randomUuid } from "@ryot-app/testing/random";
+} from "@ryot-io/ryotql-recipes/instance-admin";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Queue, Schema } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
@@ -79,8 +79,8 @@ it.live("joins creation and reset bootstrap for each recreated account", () =>
 				}),
 				files: encodePluginSourceFiles({
 					[entry]: `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({
  slug: "${scriptSlug}",
  name: "Record bootstrap identity", input: Schema.Struct({ userId: Schema.String }), output: Schema.Null,

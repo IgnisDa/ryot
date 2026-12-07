@@ -1,10 +1,10 @@
-import { conflict, DbError } from "@ryot-app/contract/errors";
+import { conflict, DbError } from "@ryot-io/contract/errors";
 import {
 	type ManagedAssetLocator,
 	UploadBadRequest,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -41,7 +41,7 @@ const isIdenticalRegistration = (existing: ManagedAssetRecord, input: RegisterMa
 	existing.provider === input.provider;
 
 export class ManagedAssetsRepository extends Context.Service<ManagedAssetsRepository>()(
-	"@ryot-app/kernel-backend/modules/assets/storage/managed-assets-repository/ManagedAssetsRepository",
+	"@ryot-io/kernel-backend/modules/assets/storage/managed-assets-repository/ManagedAssetsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

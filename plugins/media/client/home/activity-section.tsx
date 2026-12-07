@@ -1,4 +1,4 @@
-import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	type Formatters,
@@ -8,11 +8,11 @@ import {
 	useRyotSchedule,
 	useT,
 	useUserPreferences,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { localDateOf, type ReportingCalendar } from "@ryot-app/plugin-kit/schema";
-import { countUnit, Skeleton, StatStrip, StatusMessage } from "@ryot-app/plugin-ui-sdk";
-import { CalendarHeatmap, RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { localDateOf, type ReportingCalendar } from "@ryot-io/plugin-kit/schema";
+import { countUnit, Skeleton, StatStrip, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { CalendarHeatmap, RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
 import clsx from "clsx";
 import { useEffect, useMemo } from "react";
 

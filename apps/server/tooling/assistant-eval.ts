@@ -1,17 +1,17 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { type ContractProgram, makeContractClient } from "@ryot-app/contract/client";
-import { ExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import type { AgentToolName } from "@ryot-app/contract/schema/agent-tool";
-import { type CapabilityId, kernelCapabilityId } from "@ryot-app/contract/schema/capability";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/ryotql";
+import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import type { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
+import { type CapabilityId, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	type AssistantConversationDetail,
 	assistantConversationRecipe,
-} from "@ryot-app/ryotql-recipes/assistant";
-import { pagesRecipe } from "@ryot-app/ryotql-recipes/pages";
+} from "@ryot-io/ryotql-recipes/assistant";
+import { pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
 import {
 	Clock,
 	Config,

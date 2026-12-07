@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
+import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 import { fireEvent, screen } from "@testing-library/react";
 
 import { render } from "./i18n.test-support";

@@ -6,13 +6,13 @@ import {
 	ImpersonationAuthorization,
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
 	OAUTH_NATIVE_APPLICATION_IDS,
-} from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
+} from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminInternalFailure,
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
-} from "@ryot-app/instance-contract/account-admin";
+} from "@ryot-io/instance-contract/account-admin";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AppConfig } from "#platform/config/service";
@@ -30,7 +30,7 @@ export class ImpersonationHandoffInvalid extends Schema.TaggedError<
 >()("ImpersonationHandoffInvalid", {}) {}
 
 export class ImpersonationHandoffs extends Context.Service<ImpersonationHandoffs>()(
-	"@ryot-app/kernel-backend/modules/accounts/auth/impersonation-handoffs/ImpersonationHandoffs",
+	"@ryot-io/kernel-backend/modules/accounts/auth/impersonation-handoffs/ImpersonationHandoffs",
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;

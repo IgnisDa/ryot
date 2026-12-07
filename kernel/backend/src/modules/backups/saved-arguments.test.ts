@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	decodeEntitySourceReference,
 	encodeEntitySourceReference,
-} from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId, PluginId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { assert } from "@ryot-app/testing/assert";
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntityId, PluginId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 

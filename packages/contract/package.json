@@ -1,5 +1,5 @@
 {
-	"name": "@ryot-app/contract",
+	"name": "@ryot-io/contract",
 	"private": true,
 	"version": "0.0.0",
 	"license": "MIT",
@@ -32,14 +32,14 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/instance-contract": "workspace:*",
-		"@ryot-app/kernel-messages": "workspace:*",
-		"@ryot-app/ts-utils": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/instance-contract": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2"
 	},
 	"devDependencies": {
-		"@ryot-app/testing": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
 	}

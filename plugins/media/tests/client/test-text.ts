@@ -1,8 +1,8 @@
-import { catalogRegistry } from "@ryot-app/i18n/catalog";
-import { format, formatDisplayText } from "@ryot-app/i18n/format";
-import { stampNamespace } from "@ryot-app/i18n/message";
-import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { testPluginText } from "@ryot-app/plugin-client-sdk/testing";
+import { catalogRegistry } from "@ryot-io/i18n/catalog";
+import { format, formatDisplayText } from "@ryot-io/i18n/format";
+import { stampNamespace } from "@ryot-io/i18n/message";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { testPluginText } from "@ryot-io/plugin-client-sdk/testing";
 
 import type { MediaCopy, MediaText } from "../../client/messages";
 import { catalogMessage } from "../../shared/messages.generated";

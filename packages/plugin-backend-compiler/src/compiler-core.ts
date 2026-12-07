@@ -1,5 +1,5 @@
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import type { CompilerWorkspaceOptions } from "@ryot-app/vite-compiler";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import type { CompilerWorkspaceOptions } from "@ryot-io/vite-compiler";
 import { Effect } from "effect";
 
 import { bundleUserScript } from "./compiler-bundle";

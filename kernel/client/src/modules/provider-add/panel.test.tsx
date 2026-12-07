@@ -5,11 +5,11 @@ import {
 	type SearchProviderEntitiesBody,
 	type SearchProviderEntitiesResponse,
 	type SearchProviderOptionsResponse,
-} from "@ryot-app/contract/modules/entity-providers/schemas";
-import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { createRyotQuery, RyotProvider } from "@ryot-app/plugin-client-sdk/react";
-import { createTestRyotClock } from "@ryot-app/plugin-client-sdk/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { createRyotQuery, RyotProvider } from "@ryot-io/plugin-client-sdk/react";
+import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import axe from "axe-core";

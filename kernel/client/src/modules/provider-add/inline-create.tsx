@@ -2,16 +2,16 @@ import type {
 	EntityEditorSaveOutput,
 	EntityEditorSaveRequest,
 	EntityEditorSaveSubmission,
-} from "@ryot-app/contract/modules/entities/editor";
-import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { retryableEntityEditorSaveRequest } from "@ryot-app/plugin-client-sdk/entity-editor/request";
-import { ActionForm, Button, Field, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/contract/modules/entities/editor";
+import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { retryableEntityEditorSaveRequest } from "@ryot-io/plugin-client-sdk/entity-editor/request";
+import { ActionForm, Button, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	type SchemaAssetRenderer,
@@ -22,7 +22,7 @@ import {
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 

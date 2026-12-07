@@ -1,7 +1,7 @@
-import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { genericImportSealInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
+import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { genericImportSealInputSchema } from "@ryot-io/plugin-backend-sdk/imports";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { Deferred, Effect, Schema } from "effect";
 
 import {

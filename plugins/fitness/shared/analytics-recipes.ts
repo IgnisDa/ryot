@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { Predicate, ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
+import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { Predicate, ScalarExpression } from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
@@ -48,12 +48,12 @@ import {
 	selectedRows,
 	sumOf,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	type PluginIdentityReference,
 	REPORTING_BUCKET_LIMIT,
 	staticChoices,
-} from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/schema";
 
 import { personalBestAwardCount, workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";

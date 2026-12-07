@@ -1,6 +1,6 @@
-import { type PluginManifest, PluginScript } from "@ryot-app/contract/modules/plugins/manifest";
-import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { type PluginManifest, PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { pluginBackendCompilerDiagnostic, sandboxCompilationFailure } from "./compiler-diagnostics";

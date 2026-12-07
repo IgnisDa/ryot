@@ -1,10 +1,10 @@
-import { useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	ManageRemindersOutcome,
 	ManageRemindersRequest,
-} from "@ryot-app/plugin-client-contract";
-import { Dialog } from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-client-contract";
+import { Dialog } from "@ryot-io/plugin-ui-sdk";
 import { useRef } from "react";
 
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";

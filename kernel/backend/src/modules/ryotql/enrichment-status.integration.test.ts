@@ -1,21 +1,14 @@
 import { expect } from "bun:test";
 
-import { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
-import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import {
-	column,
-	defineRecipe,
-	inArray,
-	selectedField,
-	selectedRows,
-	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { column, defineRecipe, inArray, selectedField, selectedRows, table } from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Result, Schema } from "effect";
@@ -82,7 +75,7 @@ class EnrichmentCatalogFixture extends Context.Service<
 	EnrichmentCatalogFixture,
 	{ readonly pluginId: string; readonly providerId: SandboxProviderId }
 >()(
-	"@ryot-app/kernel-backend/modules/ryotql/enrichment-status.integration.test/EnrichmentCatalogFixture",
+	"@ryot-io/kernel-backend/modules/ryotql/enrichment-status.integration.test/EnrichmentCatalogFixture",
 ) {}
 
 const catalogLayer = Layer.unwrap(

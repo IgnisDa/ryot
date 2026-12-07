@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import { AuthoredPluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 

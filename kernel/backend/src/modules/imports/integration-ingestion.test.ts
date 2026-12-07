@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
-import type { IngestionCapture, IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
+import type { IngestionCapture, IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	ImportConflictError,
 	type ImportRunFailureReason,
-} from "@ryot-app/contract/modules/imports/schemas";
-import { type ImportRunId, IntegrationId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/modules/imports/schemas";
+import { type ImportRunId, IntegrationId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 

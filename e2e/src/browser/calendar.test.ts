@@ -1,5 +1,5 @@
-import { savedViewPath } from "@ryot-app/contract/modules/plugins/navigation";
-import { randomUuid } from "@ryot-app/testing/random";
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

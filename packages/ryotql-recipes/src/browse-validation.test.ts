@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
-import type { BrowseField, EntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { castNumber, castText, column, jsonPath, literal, table } from "@ryot-app/ryotql";
+import type { BrowseField, EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
+import type { ScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
+import { castNumber, castText, column, jsonPath, literal, table } from "@ryot-io/ryotql";
 
 import { browseConsistencyIssue, browseIssue } from "./browse-validation";
 

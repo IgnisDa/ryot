@@ -1,8 +1,8 @@
 import {
 	ClientCompositionDocument,
 	type ClientCompositionModuleReference,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID } from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID } from "@ryot-io/plugin-client-contract";
 import { Effect, Result, Schema } from "effect";
 import type { ComponentType } from "react";
 

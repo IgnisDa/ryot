@@ -1,12 +1,12 @@
-import type { AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
-import { relationshipEnds } from "@ryot-app/contract/modules/relationships/orientation";
-import { EntityId, EntitySchemaSlug, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Message } from "@ryot-app/i18n/message";
-import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
+import { EntityId, EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	ActionForm,
 	Button,
@@ -14,14 +14,14 @@ import {
 	Field,
 	StatusMessage,
 	TextField,
-} from "@ryot-app/plugin-ui-sdk";
+} from "@ryot-io/plugin-ui-sdk";
 import {
 	SchemaForm,
 	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
 	validateSchemaFormValues,
-} from "@ryot-app/plugin-ui-sdk/schema-form";
+} from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
 import { useLayoutEffect, useRef, useState } from "react";
 

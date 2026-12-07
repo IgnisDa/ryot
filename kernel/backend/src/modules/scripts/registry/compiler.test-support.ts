@@ -1,12 +1,12 @@
-import { SandboxCompilationFailure } from "@ryot-app/contract/modules/scripts/schemas";
-import { assert } from "@ryot-app/testing/assert";
+import { SandboxCompilationFailure } from "@ryot-io/contract/modules/scripts/schemas";
+import { assert } from "@ryot-io/testing/assert";
 import { Effect } from "effect";
 
 import { SandboxCompiler } from "./compiler";
 
 export const validSandboxSource = `
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
 export default defineOperation({
   name: "Plain value",

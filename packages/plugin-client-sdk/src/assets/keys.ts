@@ -2,8 +2,8 @@ import {
 	type AssetLocator,
 	MANAGED_ASSET_RESOLUTION_MAX_ASSETS,
 	type ManagedAssetLocator,
-} from "@ryot-app/contract/modules/assets/schemas";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+} from "@ryot-io/contract/modules/assets/schemas";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export const managedAssetKey = (locator: ManagedAssetLocator) => `${locator.type}:${locator.key}`;
 

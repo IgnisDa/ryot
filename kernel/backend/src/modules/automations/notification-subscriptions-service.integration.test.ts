@@ -4,17 +4,17 @@ import {
 	AutomationConflictError,
 	AutomationNotFoundError,
 	InstallNotificationRuleBody,
-} from "@ryot-app/contract/modules/automations/schemas";
-import { definitionOwnerPluginId } from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/automations/schemas";
+import { definitionOwnerPluginId } from "@ryot-io/contract/modules/plugins/references";
 import {
 	NotificationSubscriptionId,
 	PluginId,
 	SandboxScriptId,
 	SignalSchemaSlug,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/contract/schema/brands";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -68,7 +68,7 @@ class NotificationStore extends Context.Service<
 		readonly inserts: Effect.Effect<ReadonlyArray<InsertNotificationSubscriptionInput>>;
 	}
 >()(
-	"@ryot-app/kernel-backend/modules/automations/notification-subscriptions-service.integration.test/NotificationStore",
+	"@ryot-io/kernel-backend/modules/automations/notification-subscriptions-service.integration.test/NotificationStore",
 ) {}
 
 const notificationStoreLayer = (

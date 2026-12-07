@@ -1,19 +1,19 @@
-import type { PluginRelationshipUserWritePolicy } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginRelationshipUserWritePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	type RelationshipSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
 	RelationshipSchemaSlug,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import type {
 	DefinitionRelationshipProjection,
 	RelationshipSchemaDefinition,
-} from "@ryot-app/definitions/snapshot";
-import type { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/definitions/snapshot";
+import type { Message } from "@ryot-io/i18n/message";
 import { Context, Effect, Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -36,7 +36,7 @@ const toNullableScope = (definition: null | undefined | RelationshipSchemaDefini
 	definition ? toScope(definition) : null;
 
 export class RelationshipSchemaReader extends Context.Service<RelationshipSchemaReader>()(
-	"@ryot-app/kernel-backend/modules/definitions/relationship-schemas/RelationshipSchemaReader",
+	"@ryot-io/kernel-backend/modules/definitions/relationship-schemas/RelationshipSchemaReader",
 	{
 		make: Effect.gen(function* () {
 			const definitions = yield* DefinitionRepository;

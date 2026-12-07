@@ -1,5 +1,5 @@
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
+import { mediaPlugin } from "@ryot-io/media-plugin";
+import type { FakeHttpServer } from "@ryot-io/testing/fake-http-server";
 import { Duration, Effect, Option } from "effect";
 
 import {

@@ -1,27 +1,22 @@
 import { expect } from "bun:test";
 
-import { DemoOperationProtected } from "@ryot-app/contract/auth-middleware";
-import { badRequest, notFound } from "@ryot-app/contract/errors";
-import { PageAuthoringError } from "@ryot-app/contract/modules/pages/schemas";
-import type { PluginManifest, PluginOperation } from "@ryot-app/contract/modules/plugins/manifest";
-import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
-import { WriteAccess } from "@ryot-app/contract/oauth";
-import {
-	EventId,
-	PluginPackageId,
-	SandboxScriptId,
-	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { UTC } from "@ryot-app/contract/schema/time-zone";
-import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
+import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import { badRequest, notFound } from "@ryot-io/contract/errors";
+import { PageAuthoringError } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { WriteAccess } from "@ryot-io/contract/oauth";
+import { EventId, PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	manifestCatalogs,
-} from "@ryot-app/contract/testing";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/testing";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	column,
 	defineRecipe,
@@ -29,12 +24,12 @@ import {
 	selectedRows,
 	startsWith,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { arrayContaining, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Exit, Layer, Ref, Result, Schema } from "effect";
@@ -80,7 +75,7 @@ import { KernelCapabilities } from "./kernel-capabilities";
 import { AgentToolsService } from "./service";
 
 class Recorded extends Context.Service<Recorded, Ref.Ref<readonly unknown[]>>()(
-	"@ryot-app/kernel-backend/modules/agent-tools/service.integration.test/Recorded",
+	"@ryot-io/kernel-backend/modules/agent-tools/service.integration.test/Recorded",
 ) {}
 
 const owner = UserId.make("owner");

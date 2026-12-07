@@ -1,5 +1,5 @@
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { staticChoices } from "@ryot-app/plugin-kit/schema";
+import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { energyUnits, unitSystems } from "../../shared/workout-units";

@@ -1,6 +1,6 @@
-import type { LogEntry, SpanEntry } from "@ryot-app/plugin-backend-sdk/core";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import type { LogEntry, SpanEntry } from "@ryot-io/plugin-backend-sdk/core";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Match } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";

@@ -38,7 +38,7 @@ Build URLs with the shared navigation helpers:
 
 ### Identity references
 
-Domain recipes accept a `PluginIdentityReference` (from `@ryot-app/plugin-kit/schema`):
+Domain recipes accept a `PluginIdentityReference` (from `@ryot-io/plugin-kit/schema`):
 
 | Caller                                        | Reference to pass                                                                   |
 | --------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -62,15 +62,15 @@ dependencies: {
   saved views, [browse fields](/plugins/reference/manifest#browse-fields),
   [calendar sources](/plugins/reference/manifest#calendar-sources) and
   [signal schedules](/plugins/reference/manifest#signal-schedules) must name a declared dependency.
-- Client imports use `@ryot-app/plugins/<alias>/<export-name>`. Compilation replaces the alias with
+- Client imports use `@ryot-io/plugins/<alias>/<export-name>`. Compilation replaces the alias with
   the exact scoped package target; it does not install dependencies or select revisions.
 - Installation requires each dependency to be available, and page composition includes dependencies
   that ship a client.
 - `ryot plugin build` loads each dependency from an installed npm package whose
   `exports["."].default` is its manifest (see [CLI](/plugins/reference/cli#dependency-resolution)).
-  Ryot's own plugins are published as `@ryot-app/media-plugin` (`ryot/media`) and
-  `@ryot-app/fitness-plugin` (`ryot/fitness`); install them at the same version as your other
-  `@ryot-app/*` packages.
+  Ryot's own plugins are published as `@ryot-io/media-plugin` (`ryot/media`) and
+  `@ryot-io/fitness-plugin` (`ryot/fitness`); install them at the same version as your other
+  `@ryot-io/*` packages.
 - Dependencies do not grant read or write authority. Contributors share one JavaScript realm, so
   identity bindings do not isolate modules.
 
@@ -110,7 +110,7 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 - Client entries default-export components or presentation definitions. They do not mount or
   bootstrap an application. The compiler generates one application bootstrap and React root for
   plugin routes, entity pages, saved-view renderers and workspace homes.
-- Public cross-plugin imports use `@ryot-app/plugins/<dependency-alias>/<export-name>` and must name a
+- Public cross-plugin imports use `@ryot-io/plugins/<dependency-alias>/<export-name>` and must name a
   declared client dependency.
 - Client code may read `usePageContext().target.kind`, but must derive target paths, route
   parameters, entity IDs and entity schema slugs from the live routing APIs. The kernel retains and
@@ -137,12 +137,12 @@ Backend entrypoints are grouped under `automations/`, `bootstrap/`, `imports/`, 
 ## Providers
 
 Each provider is one sandbox entry that default-exports `defineProvider` from
-`@ryot-app/plugin-backend-sdk/provider`. By convention it lives at
+`@ryot-io/plugin-backend-sdk/provider`. By convention it lives at
 `backend/providers/<entity schema>/<source>/provider.sandbox.ts`, with the operations' code in
 sibling modules.
 
 ```ts title="backend/providers/anime/anilist/provider.sandbox.ts"
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 
 import { catalogMessage } from "../../../../shared/messages.generated";
 import { details, search, translate } from "./shared";
@@ -311,10 +311,10 @@ Each entry default-exports exactly one direct definition call: its `slug` and `n
 module-level constants, its input and output schemas and an Effect-returning `run`.
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
-import { deleteEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+import { deleteEventChange } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
 import { requireExerciseNote } from "./exercise-notes";
@@ -382,21 +382,21 @@ Activities and workflows are covered in
   tagged failures for expected plugin errors; host capability calls contribute `SandboxHostError` to
   that type.
 - Workflow body failures become failed replay envelopes.
-- Import Effect modules from `@ryot-app/plugin-kit/effect`. Workflows take the deterministic
-  `Effect` from `@ryot-app/plugin-backend-sdk/workflow` instead: workflow code cannot import
-  `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`, nor the module
+- Import Effect modules from `@ryot-io/plugin-kit/effect`. Workflows take the deterministic
+  `Effect` from `@ryot-io/plugin-backend-sdk/workflow` instead: workflow code cannot import
+  `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-io/plugin-kit/effect`, nor the module
   as a namespace or wildcard re-export, and cannot read the clock through `DateTime.now`.
 
 ## Import paths
 
 Each plugin-facing symbol has exactly one import path:
 
-- `@ryot-app/plugin-kit/*` holds environment-neutral code: Effect, RyotQL builders and recipes,
+- `@ryot-io/plugin-kit/*` holds environment-neutral code: Effect, RyotQL builders and recipes,
   schemas and brands, messages, the manifest helpers and the configuration builders
-  (`@ryot-app/plugin-kit/config`).
-- `@ryot-app/plugin-backend-sdk/*` holds backend-only code, `@ryot-app/plugin-client-sdk/*`
-  client-only code, and `@ryot-app/plugin-ui-sdk/*` components.
-- Plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`, `@ryot-app/ryotql-recipes`
+  (`@ryot-io/plugin-kit/config`).
+- `@ryot-io/plugin-backend-sdk/*` holds backend-only code, `@ryot-io/plugin-client-sdk/*`
+  client-only code, and `@ryot-io/plugin-ui-sdk/*` components.
+- Plugin sources never import `@ryot-io/contract`, `@ryot-io/ryotql`, `@ryot-io/ryotql-recipes`
   or `effect`; the repository's lint configuration refuses them in `manifest/`, `backend/`,
   `client/` and `shared/`.
 
@@ -405,14 +405,14 @@ Each plugin-facing symbol has exactly one import path:
 `shared/**` accepts `.ts`, not `.tsx`. Relative imports stay inside `shared/`, and the only bare
 imports allowed are these plugin-kit entry points:
 
-| Module                             | Exports                                                                                                                     |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `@ryot-app/plugin-kit/compression` | `deflateSync`, `inflateSync`                                                                                                |
-| `@ryot-app/plugin-kit/effect`      | `Effect`, `Schema`, `Option`, `Result`, `DateTime`, `Array` and the other Effect modules                                    |
-| `@ryot-app/plugin-kit/ryotql`      | Query builders and recipe helpers, not application recipes; see [Recipe helpers](/plugins/reference/queries#recipe-helpers) |
-| `@ryot-app/plugin-kit/languages`   | Language catalog helpers; see [Languages](/plugins/reference/messages#languages)                                            |
-| `@ryot-app/plugin-kit/messages`    | `Message`, `LocalMessage`, `DisplayText`, `isMessage`, `isCalendarDate` and builder types                                   |
-| `@ryot-app/plugin-kit/schema`      | Shared schemas and brands, `JsonValue`, `strictStruct`, `roundHalfUp`, review and reporting helpers                         |
+| Module                            | Exports                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `@ryot-io/plugin-kit/compression` | `deflateSync`, `inflateSync`                                                                                                |
+| `@ryot-io/plugin-kit/effect`      | `Effect`, `Schema`, `Option`, `Result`, `DateTime`, `Array` and the other Effect modules                                    |
+| `@ryot-io/plugin-kit/ryotql`      | Query builders and recipe helpers, not application recipes; see [Recipe helpers](/plugins/reference/queries#recipe-helpers) |
+| `@ryot-io/plugin-kit/languages`   | Language catalog helpers; see [Languages](/plugins/reference/messages#languages)                                            |
+| `@ryot-io/plugin-kit/messages`    | `Message`, `LocalMessage`, `DisplayText`, `isMessage`, `isCalendarDate` and builder types                                   |
+| `@ryot-io/plugin-kit/schema`      | Shared schemas and brands, `JsonValue`, `strictStruct`, `roundHalfUp`, review and reporting helpers                         |
 
 - The plugin client and backend compilers enforce the same rule, and reject client-only or
   backend-only SDK imports.

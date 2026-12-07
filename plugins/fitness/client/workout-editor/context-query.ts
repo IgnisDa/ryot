@@ -1,7 +1,7 @@
-import type { RyotClient } from "@ryot-app/plugin-client-sdk";
-import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Effect } from "@ryot-app/plugin-kit/effect";
-import { isEntitled } from "@ryot-app/plugin-kit/schema";
+import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { isEntitled } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {

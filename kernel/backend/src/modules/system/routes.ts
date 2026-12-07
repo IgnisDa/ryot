@@ -1,9 +1,9 @@
-import { AppContract } from "@ryot-app/contract/contract";
+import { AppContract } from "@ryot-io/contract/contract";
 import {
 	type SystemConfigResponse,
 	SystemHealthFailure,
-} from "@ryot-app/contract/modules/system/contract";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
+} from "@ryot-io/contract/modules/system/contract";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";

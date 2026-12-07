@@ -12,7 +12,7 @@ export class EgressResolver extends Context.Service<
 			hostname: string,
 		) => Effect.Effect<ReadonlyArray<string>, EgressResolutionError>;
 	}
->()("@ryot-app/kernel-backend/platform/egress/resolver/EgressResolver") {
+>()("@ryot-io/kernel-backend/platform/egress/resolver/EgressResolver") {
 	static readonly layer = Layer.succeed(this, {
 		resolve: (hostname) =>
 			Effect.tryPromise({

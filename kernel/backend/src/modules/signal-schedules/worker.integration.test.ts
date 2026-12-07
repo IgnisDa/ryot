@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { dueFrom } from "@ryot-app/contract/modules/analytics/calendar";
-import type { PluginSignalSchedule } from "@ryot-app/contract/modules/plugins/manifest";
-import { EntitySchemaSlug, SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
-import type { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { castDate, column, field, jsonPath, table } from "@ryot-app/ryotql";
-import { assert } from "@ryot-app/testing/assert";
+import { dueFrom } from "@ryot-io/contract/modules/analytics/calendar";
+import type { PluginSignalSchedule } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntitySchemaSlug, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { castDate, column, field, jsonPath, table } from "@ryot-io/ryotql";
+import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Context, Deferred, Effect, Fiber, Layer, Ref, References } from "effect";
@@ -189,7 +189,7 @@ describe("signal schedule next due time", () => {
 const failingUser = "failing-";
 
 class ScheduleQueries extends Context.Service<ScheduleQueries, Effect.Effect<number>>()(
-	"@ryot-app/kernel-backend/modules/signal-schedules/worker.integration.test/ScheduleQueries",
+	"@ryot-io/kernel-backend/modules/signal-schedules/worker.integration.test/ScheduleQueries",
 ) {}
 
 const recordedQueries = Layer.effectContext(
@@ -236,7 +236,7 @@ const schedule: PluginSignalSchedule = {
 };
 
 class HeldEntitlements extends Context.Service<HeldEntitlements, Ref.Ref<Entitlements>>()(
-	"@ryot-app/kernel-backend/modules/signal-schedules/worker.integration.test/HeldEntitlements",
+	"@ryot-io/kernel-backend/modules/signal-schedules/worker.integration.test/HeldEntitlements",
 ) {}
 
 const heldEntitlements = Layer.effectContext(
@@ -249,7 +249,7 @@ const heldEntitlements = Layer.effectContext(
 );
 
 class Fixture extends Context.Service<Fixture, { readonly pluginId: string }>()(
-	"@ryot-app/kernel-backend/modules/signal-schedules/worker.integration.test/Fixture",
+	"@ryot-io/kernel-backend/modules/signal-schedules/worker.integration.test/Fixture",
 ) {}
 
 const fixture = Layer.effect(

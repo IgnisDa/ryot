@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import {
 	type DefinitionOwner,
 	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
-import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { testPluginPackageId } from "@ryot-app/contract/testing";
-import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
-import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recording-tracer";
+} from "@ryot-io/contract/modules/plugins/references";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema, type Tracer } from "effect";

@@ -3,9 +3,9 @@ import type {
 	NotificationDeliveryReason,
 	NotificationOutcome,
 	NotificationRequest,
-} from "@ryot-app/contract/modules/notifications/delivery";
-import type { NotificationChannelSpecifics } from "@ryot-app/contract/modules/notifications/schemas";
-import type { NotificationChannelKind } from "@ryot-app/contract/modules/notifications/types";
+} from "@ryot-io/contract/modules/notifications/delivery";
+import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
+import type { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";

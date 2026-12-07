@@ -1,4 +1,4 @@
-import type { StoredTokenSet } from "@ryot-app/contract/oauth";
+import type { StoredTokenSet } from "@ryot-io/contract/oauth";
 import { Option, Schema } from "effect";
 
 import { decodeOAuthTokenClaims } from "./token-claims";

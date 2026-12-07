@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 
-import { webRequest } from "@ryot-app/testing/web-request";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, FileSystem, Path } from "effect";
 import { unzipSync } from "fflate";
 

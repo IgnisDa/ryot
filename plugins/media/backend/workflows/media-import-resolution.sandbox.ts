@@ -4,7 +4,7 @@ import {
 	defineWorkflow,
 	Effect,
 	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+} from "@ryot-io/plugin-backend-sdk/workflow";
 
 import {
 	MediaImportResolutionActivityInput,

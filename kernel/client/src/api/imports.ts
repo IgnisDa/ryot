@@ -1,5 +1,5 @@
-import type { ContractRequest } from "@ryot-app/contract/client";
-import { ImportRunId } from "@ryot-app/contract/schema/brands";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
@@ -10,7 +10,7 @@ import { FileDownloads } from "#/modules/downloads/file";
 export const importRunIssuesFileName = (runId: string) => `ryot-import-issues-${runId}.json`;
 
 export class ImportsApi extends Context.Service<ImportsApi>()(
-	"@ryot-app/kernel-client/api/imports/ImportsApi",
+	"@ryot-io/kernel-client/api/imports/ImportsApi",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;

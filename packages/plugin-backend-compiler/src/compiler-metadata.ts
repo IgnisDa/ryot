@@ -1,11 +1,11 @@
 import {
 	SandboxExecutionMetadata,
 	type SandboxSourceExecutionMetadata,
-} from "@ryot-app/contract/modules/plugins/execution-metadata";
-import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
-import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
-import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
-import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/plugins/execution-metadata";
+import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
+import type { SandboxManifest } from "@ryot-io/plugin-backend-sdk/core";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { exceedsJsonBytes } from "@ryot-io/ts-utils/json";
 import { Effect, Result, Schema } from "effect";
 
 import {

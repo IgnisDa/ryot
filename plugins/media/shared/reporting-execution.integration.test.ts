@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 
-import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/reporting";
-import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
-import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
-import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
-import { makeAppConfigLayer } from "@ryot-app/kernel-backend/testing/effect";
-import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated-database";
+import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
+import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
+import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
+import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
+import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import {
 	and,
 	column,
@@ -22,15 +22,15 @@ import {
 	selectedField,
 	selectedMeasure,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/ryotql";
 import {
 	reportingArguments,
 	reportingGroupingExpression,
 	reportingParameterFields,
 	reportingPeriodPredicate,
 	reportingWindow,
-} from "@ryot-app/ryotql-recipes/reporting-parameters";
-import { parameters, reportingTimeZone } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql-recipes/reporting-parameters";
+import { parameters, reportingTimeZone } from "@ryot-io/ryotql/authoring";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";

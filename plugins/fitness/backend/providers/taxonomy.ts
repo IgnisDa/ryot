@@ -2,8 +2,8 @@ import type {
 	ProviderDetailsInput,
 	ProviderResolveInput,
 	ProviderSearchInput,
-} from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/plugin-backend-sdk/provider";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../shared/taxonomy";
 

@@ -5,14 +5,14 @@ const { planValidation } = require("./validation-plan.cjs");
 
 const before = "a".repeat(40);
 const catalog = [
-	{ name: "@ryot-app/docs", integration: false, published: false },
-	{ name: "@ryot-app/e2e", integration: false, published: false },
-	{ name: "@ryot-app/kernel-backend", integration: true, published: false },
-	{ name: "@ryot-app/kernel-client", integration: false, published: false },
-	{ name: "@ryot-app/plugin-kit", integration: false, published: true },
-	{ name: "@ryot-app/sandbox", integration: true, published: false },
+	{ name: "@ryot-io/docs", integration: false, published: false },
+	{ name: "@ryot-io/e2e", integration: false, published: false },
+	{ name: "@ryot-io/kernel-backend", integration: true, published: false },
+	{ name: "@ryot-io/kernel-client", integration: false, published: false },
+	{ name: "@ryot-io/plugin-kit", integration: false, published: true },
+	{ name: "@ryot-io/sandbox", integration: true, published: false },
 ];
-const everyIntegration = "--filter=@ryot-app/kernel-backend --filter=@ryot-app/sandbox";
+const everyIntegration = "--filter=@ryot-io/kernel-backend --filter=@ryot-io/sandbox";
 
 function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload = {}, ...input }) {
 	const filters = [];
@@ -35,7 +35,7 @@ function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload =
 test("a pull request limited to the docs builds only the docs", () => {
 	const { outputs, warning, filters } = plan({
 		paths: ["apps/docs/src/index.mdx"],
-		workspaces: ["@ryot-app/docs"],
+		workspaces: ["@ryot-io/docs"],
 	});
 	assert.equal(warning, undefined);
 	assert.deepEqual(filters, ["...[HEAD^1]"]);
@@ -63,9 +63,9 @@ test("an image input change runs every image validation", () => {
 test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({
 		paths: ["kernel/backend/src/index.ts"],
-		workspaces: ["@ryot-app/kernel-backend"],
+		workspaces: ["@ryot-io/kernel-backend"],
 	});
-	assert.equal(outputs["integration-filters"], "--filter=@ryot-app/kernel-backend");
+	assert.equal(outputs["integration-filters"], "--filter=@ryot-io/kernel-backend");
 	assert.equal(outputs["run-e2e"], false);
 	assert.equal(outputs["run-kubernetes"], false);
 });
@@ -73,7 +73,7 @@ test("an affected workspace with integration tests runs only its own in the imag
 test("an affected workspace without integration tests skips the image tests", () => {
 	const { outputs } = plan({
 		paths: ["kernel/client/src/index.ts"],
-		workspaces: ["@ryot-app/kernel-client"],
+		workspaces: ["@ryot-io/kernel-client"],
 	});
 	assert.equal(outputs.relevant, true);
 	assert.equal(outputs["integration-filters"], "");
@@ -83,7 +83,7 @@ test("an affected workspace without integration tests skips the image tests", ()
 test("an affected published package validates the published packages", () => {
 	const { outputs } = plan({
 		paths: ["packages/plugin-kit/src/manifest.ts"],
-		workspaces: ["@ryot-app/plugin-kit"],
+		workspaces: ["@ryot-io/plugin-kit"],
 	});
 	assert.equal(outputs["run-packages"], true);
 	assert.equal(outputs["run-e2e"], false);
@@ -92,7 +92,7 @@ test("an affected published package validates the published packages", () => {
 test("a change to the documented plugin validates the published packages", () => {
 	const { outputs } = plan({
 		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
-		workspaces: ["@ryot-app/docs"],
+		workspaces: ["@ryot-io/docs"],
 	});
 	assert.equal(outputs["run-packages"], true);
 	assert.equal(outputs.relevant, false);
@@ -101,7 +101,7 @@ test("a change to the documented plugin validates the published packages", () =>
 test("an unpublished workspace change skips the published packages", () => {
 	const { outputs } = plan({
 		paths: ["kernel/backend/src/index.ts"],
-		workspaces: ["@ryot-app/kernel-backend"],
+		workspaces: ["@ryot-io/kernel-backend"],
 	});
 	assert.equal(outputs["run-packages"], false);
 });

@@ -1,5 +1,5 @@
-import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { objectContaining, stringMatching } from "@ryot-app/testing/matchers";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { objectContaining, stringMatching } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import {

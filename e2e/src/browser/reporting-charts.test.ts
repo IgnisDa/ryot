@@ -1,4 +1,4 @@
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 

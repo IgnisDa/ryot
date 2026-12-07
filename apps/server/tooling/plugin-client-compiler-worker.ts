@@ -1,3 +1,3 @@
-import { runClientCompilerWorker } from "@ryot-app/plugin-client-compiler/worker";
+import { runClientCompilerWorker } from "@ryot-io/plugin-client-compiler/worker";
 
 runClientCompilerWorker();

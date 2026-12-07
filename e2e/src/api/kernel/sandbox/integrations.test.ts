@@ -1,6 +1,6 @@
-import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { objectContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
+import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

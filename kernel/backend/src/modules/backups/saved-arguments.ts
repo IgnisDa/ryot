@@ -1,12 +1,12 @@
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	decodeEntitySourceReference,
 	encodeEntitySourceReference,
 	type EntitySourceReference,
-} from "@ryot-app/contract/modules/ryotql/entity-source";
-import { bindArguments, bindPartialArguments } from "@ryot-app/contract/modules/ryotql/parameters";
-import { EntityId, PluginId, SavedViewId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import { bindArguments, bindPartialArguments } from "@ryot-io/contract/modules/ryotql/parameters";
+import { EntityId, PluginId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "effect";
 
 import { archiveError, type BackupArchiveError } from "./archive/error";

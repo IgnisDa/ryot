@@ -1,20 +1,20 @@
-import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
 	type EntityPresentationPrepare,
 	PluginLink,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
-} from "@ryot-app/plugin-client-sdk/react";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
-import type { EntitySyncState } from "@ryot-app/plugin-kit/schema";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/react";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { EntitySyncState } from "@ryot-io/plugin-kit/schema";
+import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 

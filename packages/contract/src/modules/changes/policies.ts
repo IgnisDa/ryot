@@ -1,4 +1,4 @@
-import { Message } from "@ryot-app/i18n/message";
+import { Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";

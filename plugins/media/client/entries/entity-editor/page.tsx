@@ -1,9 +1,9 @@
-import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
+import { EntityEditorScreen } from "@ryot-io/plugin-client-sdk/entity-editor";
 import {
 	usePluginLocation,
 	usePluginParams,
 	usePluginSearch,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-io/plugin-client-sdk/plugin";
 
 import {
 	mediaChildCreateInput,

@@ -1,8 +1,8 @@
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { BackupRunId, EntitySchemaSlug, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { backupRunRecipe } from "@ryot-app/ryotql-recipes/backups";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { BackupRunId, EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { backupRunRecipe } from "@ryot-io/ryotql-recipes/backups";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Schema } from "effect";
 import { unzipSync } from "fflate";
 

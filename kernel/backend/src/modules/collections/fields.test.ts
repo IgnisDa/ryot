@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { CollectionBadRequest } from "@ryot-app/contract/modules/collections/schemas";
+import { CollectionBadRequest } from "@ryot-io/contract/modules/collections/schemas";
 import { Result } from "effect";
 
 import { prepareCollectionFields } from "./fields";

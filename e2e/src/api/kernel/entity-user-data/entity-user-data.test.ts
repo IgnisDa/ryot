@@ -1,7 +1,7 @@
-import type { ContractPayload } from "@ryot-app/contract/client";
-import { EntityId } from "@ryot-app/contract/schema/brands";
-import { column, document, eq, field, literal, rows, table } from "@ryot-app/ryotql";
-import { randomUuid } from "@ryot-app/testing/random";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {

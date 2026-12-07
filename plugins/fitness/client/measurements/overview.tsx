@@ -1,8 +1,8 @@
-import { useDisplayText, useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import type { TimeZone } from "@ryot-app/plugin-kit/schema";
-import { Card, Select } from "@ryot-app/plugin-ui-sdk";
-import { Sparkline, TimeSeriesChart } from "@ryot-app/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+import { useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { Card, Select } from "@ryot-io/plugin-ui-sdk";
+import { Sparkline, TimeSeriesChart } from "@ryot-io/plugin-ui-sdk/charts";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo } from "react";
 

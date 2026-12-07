@@ -2,20 +2,20 @@ import {
 	ClientPageCodeContributor,
 	PageFrameAuthority,
 	PagePreviewTarget,
-} from "@ryot-app/contract/modules/pages/schemas";
-import { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { ExecutionSource } from "@ryot-app/contract/modules/ryotql/request";
+} from "@ryot-io/contract/modules/pages/schemas";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
 	PublicationId,
-} from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { DisplayText } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 export const KERNEL_SHORTCUTS = {

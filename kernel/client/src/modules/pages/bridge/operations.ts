@@ -1,21 +1,21 @@
-import { AuthRateLimited } from "@ryot-app/contract/auth-middleware";
-import type { PageOperationAuthority } from "@ryot-app/contract/modules/pages/identity";
+import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
+import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
 import {
 	PluginConflictError,
 	PluginInvocationError,
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
-} from "@ryot-app/contract/modules/plugins/schemas";
-import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
-import { EntitlementRequired } from "@ryot-app/contract/schema/entitlement";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
+} from "@ryot-io/contract/modules/plugins/schemas";
+import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import type {
 	PluginOperationBridgeErrorReason,
 	PluginOperationOutcome,
 	PluginOperationRequest,
-} from "@ryot-app/plugin-client-contract";
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { isDemoOperationProtectedError } from "#/api/authenticated";
@@ -43,7 +43,7 @@ export type PluginOperationDispatchOutcome =
 	PluginOperationOutcome | { readonly outcome: "stale-session" };
 
 export class PluginOperationsService extends Context.Service<PluginOperationsService>()(
-	"@ryot-app/kernel-client/modules/pages/bridge/operations/PluginOperationsService",
+	"@ryot-io/kernel-client/modules/pages/bridge/operations/PluginOperationsService",
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginsApi;

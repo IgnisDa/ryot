@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
-import { PluginArchiveError, writePluginArchive } from "@ryot-app/plugin-archive";
-import { assert } from "@ryot-app/testing/assert";
-import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { PluginArchiveError, writePluginArchive } from "@ryot-io/plugin-archive";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer, Schema } from "effect";
 

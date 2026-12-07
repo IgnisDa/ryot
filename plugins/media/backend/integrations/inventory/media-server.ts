@@ -1,7 +1,7 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
-import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
+import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";

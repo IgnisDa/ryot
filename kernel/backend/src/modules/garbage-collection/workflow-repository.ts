@@ -20,7 +20,7 @@ const retentionInterval = sql`case when bool_or(member.status = 'failed')
 	then ${failedRetention} else ${succeededRetention} end`;
 
 export class WorkflowGarbageCollectionRepository extends Context.Service<WorkflowGarbageCollectionRepository>()(
-	"@ryot-app/kernel-backend/modules/garbage-collection/workflow-repository/WorkflowGarbageCollectionRepository",
+	"@ryot-io/kernel-backend/modules/garbage-collection/workflow-repository/WorkflowGarbageCollectionRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

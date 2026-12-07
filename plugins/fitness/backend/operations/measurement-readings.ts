@@ -1,8 +1,8 @@
-import { executeRyotqlRecipe, readAllPages } from "@ryot-app/plugin-backend-sdk/core";
-import { reject } from "@ryot-app/plugin-backend-sdk/operation";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
-import { Array, Effect } from "@ryot-app/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
+import { executeRyotqlRecipe, readAllPages } from "@ryot-io/plugin-backend-sdk/core";
+import { reject } from "@ryot-io/plugin-backend-sdk/operation";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 
 import { MEASUREMENT_EVENT_BATCH_SIZE } from "../../shared/measurement-reading-operations";
 import {

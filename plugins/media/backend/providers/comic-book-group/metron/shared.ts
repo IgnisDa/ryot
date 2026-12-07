@@ -1,7 +1,7 @@
-import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { strictStruct } from "@ryot-app/plugin-kit/schema";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import { ComicBookFormat } from "../../../../shared/comic-book-format";
 import { MediaSandboxError } from "../../../lib/failures";

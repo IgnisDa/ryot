@@ -1,5 +1,5 @@
-import type { AuthoredBrowseField, ManifestText } from "@ryot-app/plugin-kit/manifest";
-import type { ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
+import type { AuthoredBrowseField, ManifestText } from "@ryot-io/plugin-kit/manifest";
+import type { ScalarExpression } from "@ryot-io/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
@@ -23,9 +23,9 @@ import {
 	propertyNumber,
 	sum,
 	table,
-} from "@ryot-app/plugin-kit/ryotql";
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { RelationshipSchemaSlug } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-kit/ryotql";
+import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import { RelationshipSchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import {
 	consumptionNumber,

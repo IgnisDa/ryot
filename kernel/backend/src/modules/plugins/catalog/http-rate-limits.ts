@@ -1,11 +1,11 @@
-import { PluginHttpRateLimit } from "@ryot-app/contract/modules/plugins/manifest";
+import { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	type DefinitionOwner,
 	identityTupleKey,
-} from "@ryot-app/contract/modules/plugins/references";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/modules/plugins/references";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { Schema } from "effect";
 
 // Origin policies key admission by origin identity, which is not an authored manifest slug.

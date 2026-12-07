@@ -1,4 +1,4 @@
-import { Effect, Result, Schema, SchemaIssue } from "@ryot-app/plugin-kit/effect";
+import { Effect, Result, Schema, SchemaIssue } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { anilistListState } from "../lib/anilist-list";

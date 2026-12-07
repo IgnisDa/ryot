@@ -1,11 +1,11 @@
-import type { CommittedChanges, RyotClient, RyotSchedule } from "@ryot-app/plugin-client-sdk";
+import type { CommittedChanges, RyotClient, RyotSchedule } from "@ryot-io/plugin-client-sdk";
 import type {
 	PluginDeviceRequest,
 	PluginDeviceResult,
 	PluginNavigationTarget,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { Effect } from "@ryot-app/plugin-kit/effect";
-import type { PluginId } from "@ryot-app/plugin-kit/schema";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import type { Effect } from "@ryot-io/plugin-kit/effect";
+import type { PluginId } from "@ryot-io/plugin-kit/schema";
 
 import type { WorkoutEditorContextOutputSchema } from "../../shared/workout-editor-context-operations";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";

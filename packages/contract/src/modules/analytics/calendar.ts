@@ -1,4 +1,4 @@
-import type { WeekDay } from "@ryot-app/i18n/locale";
+import type { WeekDay } from "@ryot-io/i18n/locale";
 import { DateTime, Duration } from "effect";
 
 import { type TimeZone, UTC } from "../../schema/time-zone";

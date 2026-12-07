@@ -1,5 +1,5 @@
-import { type SandboxFailureKind, SandboxRunError } from "@ryot-app/contract/errors";
-import { type EntityId, type SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
+import { type SandboxFailureKind, SandboxRunError } from "@ryot-io/contract/errors";
+import { type EntityId, type SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -45,7 +45,7 @@ export type EnrichmentRequestInput = {
 };
 
 export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequestsRepository>()(
-	"@ryot-app/kernel-backend/modules/entities/enrichment/repository/EnrichmentRequestsRepository",
+	"@ryot-io/kernel-backend/modules/entities/enrichment/repository/EnrichmentRequestsRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;

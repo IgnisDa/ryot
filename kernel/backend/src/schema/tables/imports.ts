@@ -5,19 +5,19 @@ import type {
 	IngestionIssue,
 	IngestionPins,
 	IngestionPlan,
-} from "@ryot-app/contract/modules/imports/ingestion";
+} from "@ryot-io/contract/modules/imports/ingestion";
 import type {
 	ImportRunFailureReason,
 	ImportRunStatus,
-} from "@ryot-app/contract/modules/imports/schemas";
-import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
+} from "@ryot-io/contract/modules/imports/schemas";
+import type { ImportRunSource } from "@ryot-io/contract/modules/imports/types";
 import type {
 	IntegrationExtraSettings,
 	IntegrationProvider,
 	IntegrationProviderSettings,
-} from "@ryot-app/contract/modules/integrations/schemas";
-import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/integrations/schemas";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import {

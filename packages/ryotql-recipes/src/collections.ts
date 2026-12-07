@@ -2,37 +2,37 @@ import {
 	collectionFieldsToAppSchema,
 	decodeCollectionFields,
 	type KeyedCollectionField,
-} from "@ryot-app/contract/modules/collections/fields";
+} from "@ryot-io/contract/modules/collections/fields";
 import {
 	ENTITY_PRESENTATION_FIELD,
 	EntityPresentationPayload,
-} from "@ryot-app/contract/modules/entities/presentation";
-import { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+} from "@ryot-io/contract/modules/entities/presentation";
+import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	collectionPagePath,
 	PluginClientCollectionPages,
-} from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionOwner,
 	ownerIdentityReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { Controls } from "@ryot-app/contract/modules/ryotql/authored";
-import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { Controls } from "@ryot-io/contract/modules/ryotql/authored";
+import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	SavedViewDisplayValue,
 	type SavedViewTableColumn,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntityId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
 	type AppSchema as AppSchemaValue,
 	getOrderedAppSchemaFieldEntries,
-} from "@ryot-app/contract/schema/property-schema";
-import { type DisplayText, stampNamespace } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { Recipe } from "@ryot-app/ryotql";
+} from "@ryot-io/contract/schema/property-schema";
+import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import {
 	and,
 	ascending,
@@ -64,8 +64,8 @@ import {
 	selectedRows,
 	selectRecipe,
 	table,
-} from "@ryot-app/ryotql";
-import { filter, parameters, sort } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { filter, parameters, sort } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import {

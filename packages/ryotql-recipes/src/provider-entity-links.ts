@@ -1,10 +1,10 @@
 import type {
 	PluginIdentityReference,
 	QueryOwnerReference,
-} from "@ryot-app/contract/modules/plugins/references";
-import type { Predicate, TableReference } from "@ryot-app/contract/modules/ryotql/authored";
-import { EntityId, type EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+} from "@ryot-io/contract/modules/plugins/references";
+import type { Predicate, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import { EntityId, type EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -20,8 +20,8 @@ import {
 	selectedRows,
 	type SelectedSelection,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 export const providerExternalIdLookup = <const Selection extends SelectedSelection>(input: {

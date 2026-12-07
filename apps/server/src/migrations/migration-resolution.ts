@@ -1,18 +1,18 @@
 import type {
 	PluginIntegrationProvider,
 	PluginManifest,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import * as fitnessPluginIdentity from "@ryot-app/fitness-plugin/shared/plugin-identity";
-import { DefinitionRepository } from "@ryot-app/kernel-backend/modules/definitions/repository";
-import { PluginRepository } from "@ryot-app/kernel-backend/modules/plugins/packages/repository";
-import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import * as schema from "@ryot-app/kernel-backend/schema/tables/combined";
-import * as mediaPluginIdentity from "@ryot-app/media-plugin/shared/plugin-identity";
+} from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import * as fitnessPluginIdentity from "@ryot-io/fitness-plugin/shared/plugin-identity";
+import { DefinitionRepository } from "@ryot-io/kernel-backend/modules/definitions/repository";
+import { PluginRepository } from "@ryot-io/kernel-backend/modules/plugins/packages/repository";
+import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
+import * as schema from "@ryot-io/kernel-backend/schema/tables/combined";
+import * as mediaPluginIdentity from "@ryot-io/media-plugin/shared/plugin-identity";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 

@@ -1,5 +1,5 @@
-import type { MigrationReportDetail } from "@ryot-app/contract/modules/instance-admin/migration-report";
-import { mediaGenre, recognizedMediaGenres } from "@ryot-app/media-plugin/shared/media-genres";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
+import { mediaGenre, recognizedMediaGenres } from "@ryot-io/media-plugin/shared/media-genres";
 import { Clock, Effect, Exit, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 

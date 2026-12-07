@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { getByRole } from "@testing-library/dom";
 
 import { musicGroupRecipes } from "../../shared/music-group-recipes";

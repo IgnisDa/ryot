@@ -1,6 +1,6 @@
-import { badRequest, notFound } from "@ryot-app/contract/errors";
-import { IntegrationId, IntegrationWebhookToken } from "@ryot-app/contract/schema/brands";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { badRequest, notFound } from "@ryot-io/contract/errors";
+import { IntegrationId, IntegrationWebhookToken } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Effect, Layer, Schema } from "effect";
 
 import { IntegrationOperationScopeResolver } from "#modules/plugins/operations/service";

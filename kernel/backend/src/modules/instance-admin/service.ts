@@ -1,10 +1,10 @@
-import { UserId } from "@ryot-app/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminInternalFailure,
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
 	type ProvisionUserBody,
-} from "@ryot-app/instance-contract/account-admin";
+} from "@ryot-io/instance-contract/account-admin";
 import { Context, DateTime, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -27,7 +27,7 @@ export const checkResetEligibility = (authState: ReturnType<typeof classifyAuthS
 };
 
 export class InstanceAdminService extends Context.Service<InstanceAdminService>()(
-	"@ryot-app/kernel-backend/modules/instance-admin/service/InstanceAdminService",
+	"@ryot-io/kernel-backend/modules/instance-admin/service/InstanceAdminService",
 	{
 		make: Effect.gen(function* () {
 			const definitions = yield* DefinitionRepository;

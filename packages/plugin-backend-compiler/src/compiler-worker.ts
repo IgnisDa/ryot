@@ -1,5 +1,5 @@
-import { runCompilerWorker } from "@ryot-app/compiler-worker/host";
-import { compilerEnvironmentLayer, compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
+import { runCompilerWorker } from "@ryot-io/compiler-worker/host";
+import { compilerEnvironmentLayer, compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, Schema } from "effect";
 
 import { compileSandboxSource } from "./compiler-core";

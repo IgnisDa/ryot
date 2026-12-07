@@ -2,9 +2,9 @@ import {
 	type CompilerJobFailure,
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
-} from "@ryot-app/compiler-worker/pool";
-import { PageClientArtifact } from "@ryot-app/plugin-client-contract";
-import { sanitizeEnvironment } from "@ryot-app/vite-compiler/environment";
+} from "@ryot-io/compiler-worker/pool";
+import { PageClientArtifact } from "@ryot-io/plugin-client-contract";
+import { sanitizeEnvironment } from "@ryot-io/vite-compiler/environment";
 import { Effect, Match, Path, Schema } from "effect";
 
 import {
@@ -73,7 +73,7 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 		memoryPollIntervalMs: CLIENT_PLUGIN_COMPILER_LIMITS.memoryPollIntervalMs,
 		// Workspaces stay beneath the compiler package so package resolution finds its dependencies.
 		workspaceDirectory: path.dirname(
-			Bun.resolveSync("@ryot-app/plugin-client-compiler", import.meta.dir),
+			Bun.resolveSync("@ryot-io/plugin-client-compiler", import.meta.dir),
 		),
 		...(options.verifyEnvironment === undefined
 			? {}

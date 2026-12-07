@@ -1,5 +1,5 @@
-import type { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
-import { EntityId } from "@ryot-app/contract/schema/brands";
+import type { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	ascending,
@@ -11,8 +11,8 @@ import {
 	selectedMeasure,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Effect, Result, Schema } from "effect";
 
 import type { Client } from "./auth";

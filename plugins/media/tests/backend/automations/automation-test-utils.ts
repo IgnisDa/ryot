@@ -2,17 +2,17 @@ import type {
 	AutomationEntitySnapshot,
 	AutomationEventDraft,
 	AutomationEventSnapshot,
-} from "@ryot-app/contract/modules/automations/lifecycle";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	automationInputSchema,
 	automationPolicyInputSchema,
-} from "@ryot-app/plugin-backend-sdk/automation";
-import type { ChangeSet, IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { PluginId } from "@ryot-app/plugin-kit/schema";
-import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-backend-sdk/automation";
+import type { ChangeSet, IntegrationRecord } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { PluginId } from "@ryot-io/plugin-kit/schema";
+import { inMemoryRyotql } from "@ryot-io/ryotql-recipes/test-utils";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
 

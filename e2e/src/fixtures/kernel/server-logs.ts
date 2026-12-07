@@ -1,6 +1,6 @@
 import { gzipSync } from "node:zlib";
 
-import { randomUuid } from "@ryot-app/testing/random";
+import { randomUuid } from "@ryot-io/testing/random";
 import { DateTime, Effect, FileSystem, Path } from "effect";
 
 import { requirePresent } from "~/support/assertions";

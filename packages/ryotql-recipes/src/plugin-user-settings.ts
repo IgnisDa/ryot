@@ -1,9 +1,9 @@
-import { PluginUserSettingsSchema } from "@ryot-app/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { PluginId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import { Message } from "@ryot-app/i18n/message";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { PluginUserSettingsSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
@@ -18,8 +18,8 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 const plugin = table("plugin", "plugin");

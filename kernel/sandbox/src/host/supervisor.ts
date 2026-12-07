@@ -1,10 +1,10 @@
-import type { TimeoutError } from "@ryot-app/contract/errors";
-import { SandboxRunError } from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { WorkflowReplayJournalEntry } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
-import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+import type { TimeoutError } from "@ryot-io/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { WorkflowReplayJournalEntry } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import {
 	Cause,
 	Clock,
@@ -167,7 +167,7 @@ const unavailableRecovery = () =>
 	});
 
 export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupervisor>()(
-	"@ryot-app/sandbox/host/supervisor/SandboxSidecarSupervisor",
+	"@ryot-io/sandbox/host/supervisor/SandboxSidecarSupervisor",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

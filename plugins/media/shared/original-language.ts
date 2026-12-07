@@ -1,10 +1,10 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	canonicalLanguageCode,
 	canonicalLanguagePattern,
 	languageName,
-} from "@ryot-app/plugin-kit/languages";
-import { propertyText, selectedField } from "@ryot-app/plugin-kit/ryotql";
+} from "@ryot-io/plugin-kit/languages";
+import { propertyText, selectedField } from "@ryot-io/plugin-kit/ryotql";
 
 import type { Table } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";

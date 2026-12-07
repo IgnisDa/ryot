@@ -51,8 +51,8 @@ project's editing rules.
 4. Start the server and the web app, each in its own terminal:
 
    ```bash
-   bun turbo --filter=@ryot-app/server dev
-   bun turbo --filter=@ryot-app/kernel-client dev
+   bun turbo --filter=@ryot-io/server dev
+   bun turbo --filter=@ryot-io/kernel-client dev
    ```
 
    Open `http://localhost:3005`. The server task also builds the shipped plugins and rebuilds them

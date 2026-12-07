@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
-import type { Text } from "@ryot-app/i18n/text";
-import { testText } from "@ryot-app/kernel-messages/testing";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import type { Text } from "@ryot-io/i18n/text";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";

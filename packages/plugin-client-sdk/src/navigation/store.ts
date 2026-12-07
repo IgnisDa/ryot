@@ -1,11 +1,11 @@
-import type { DisplayText } from "@ryot-app/i18n/message";
+import type { DisplayText } from "@ryot-io/i18n/message";
 import type {
 	PluginBridgeViewport,
 	PluginLeadingIntent,
 	PluginLogicalLocation,
-} from "@ryot-app/plugin-client-contract";
-import { createViewHistory, type ViewHistory } from "@ryot-app/plugin-ui-sdk";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
+} from "@ryot-io/plugin-client-contract";
+import { createViewHistory, type ViewHistory } from "@ryot-io/plugin-ui-sdk";
+import { createListeners } from "@ryot-io/ts-utils/listeners";
 
 import { type PluginScreen, reconcileStack, type ResolvePluginScreen } from "./stack";
 

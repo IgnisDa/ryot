@@ -1,5 +1,5 @@
-import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-app/contract/modules/oauth-connections/schemas";
-import type { PluginOAuthProvider } from "@ryot-app/contract/modules/plugins/manifest";
+import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-io/contract/modules/oauth-connections/schemas";
+import type { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest";
 import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
@@ -58,7 +58,7 @@ const failed = (reason: OAuthTokenEndpointError["reason"], logged: Record<string
 	);
 
 export class OAuthTokenClient extends Context.Service<OAuthTokenClient>()(
-	"@ryot-app/kernel-backend/modules/oauth-connections/token-client/OAuthTokenClient",
+	"@ryot-io/kernel-backend/modules/oauth-connections/token-client/OAuthTokenClient",
 	{
 		make: Effect.gen(function* () {
 			const httpClient = yield* HttpClient.HttpClient;

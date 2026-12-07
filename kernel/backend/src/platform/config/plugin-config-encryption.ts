@@ -1,4 +1,4 @@
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 export type SubkeyCiphertext = {

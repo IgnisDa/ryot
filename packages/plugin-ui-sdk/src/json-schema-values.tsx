@@ -1,7 +1,7 @@
-import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
-import { useFormatters, useT } from "@ryot-app/i18n/react";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 

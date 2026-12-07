@@ -5,11 +5,11 @@ import {
 	type EntityReference,
 	PluginLink,
 	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import { useMessages } from "@ryot-app/plugin-client-sdk/react";
-import { Result } from "@ryot-app/plugin-kit/effect";
-import { Badge, Eyebrow } from "@ryot-app/plugin-ui-sdk";
-import { isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+} from "@ryot-io/plugin-client-sdk/plugin";
+import { useMessages } from "@ryot-io/plugin-client-sdk/react";
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { Badge, Eyebrow } from "@ryot-io/plugin-ui-sdk";
+import { isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
 import {

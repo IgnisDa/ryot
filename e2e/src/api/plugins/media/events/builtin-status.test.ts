@@ -1,7 +1,7 @@
-import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { arrayContaining } from "@ryot-app/testing/matchers";
-import { randomUuid } from "@ryot-app/testing/random";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { arrayContaining } from "@ryot-io/testing/matchers";
+import { randomUuid } from "@ryot-io/testing/random";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
 
 import {

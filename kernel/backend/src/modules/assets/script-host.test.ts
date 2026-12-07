@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 
-import { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
-import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { automationRunSubject } from "@ryot-app/sandbox/host/run-input.test-support";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
+import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { automationRunSubject } from "@ryot-io/sandbox/host/run-input.test-support";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Ref } from "effect";
 

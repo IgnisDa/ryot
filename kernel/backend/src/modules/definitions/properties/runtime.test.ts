@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
-import { imagesField, videosField } from "@ryot-app/contract/schema/core";
+import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
+import { imagesField, videosField } from "@ryot-io/contract/schema/core";
 import type {
 	AppArrayProperty,
 	AppBooleanProperty,
@@ -17,12 +17,12 @@ import type {
 	AppSchemaRule,
 	AppSchemaRuleCondition,
 	AppStringProperty,
-} from "@ryot-app/contract/schema/property-schema";
-import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
+} from "@ryot-io/contract/schema/property-schema";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import {
 	parseAppSchemaProperties,
 	parseAppSchemaPropertiesSafe,
-} from "@ryot-app/contract/schema/property-values";
+} from "@ryot-io/contract/schema/property-values";
 import { Effect } from "effect";
 
 import { fixtureExamplePropertiesSchema } from "./fixture.test-support";

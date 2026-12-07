@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Drawer } from "@base-ui/react/drawer";
-import type { Text } from "@ryot-app/i18n/text";
+import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 import type { ReactNode, RefObject } from "react";
 

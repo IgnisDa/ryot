@@ -1,12 +1,12 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	entitlementRequired,
 	entitlementRequiredReason,
-} from "@ryot-app/contract/schema/entitlement";
-import { integrationProvidersRecipe } from "@ryot-app/ryotql-recipes/integration-providers";
-import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { makeTestResourceScope } from "@ryot-app/testing/resource-scope";
+} from "@ryot-io/contract/schema/entitlement";
+import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, Option } from "effect";
 import getPort from "get-port";
 

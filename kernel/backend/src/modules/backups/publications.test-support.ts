@@ -1,10 +1,10 @@
 import {
 	encodeEntitySourceReference,
 	EntitySourceReference,
-} from "@ryot-app/contract/modules/ryotql/entity-source";
-import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { buildDefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { kernelPublicationVisitorParameters } from "@ryot-app/ryotql-recipes/publication-browse";
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { Result, Schema } from "effect";
 
 import { kernelPublicationDocument } from "./publications";

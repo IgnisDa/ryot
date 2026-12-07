@@ -10,11 +10,11 @@ import {
 	OAUTH_WEB_CLIENT_ID,
 	OAuthTokenResponse,
 	REPORTING_TIME_ZONE_HEADER,
-} from "@ryot-app/contract/oauth";
-import { UserId } from "@ryot-app/contract/schema/brands";
-import { randomUuid } from "@ryot-app/testing/random";
-import { webRequest } from "@ryot-app/testing/web-request";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/contract/oauth";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
+import { webRequest } from "@ryot-io/testing/web-request";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { Clock, Effect, Schema } from "effect";

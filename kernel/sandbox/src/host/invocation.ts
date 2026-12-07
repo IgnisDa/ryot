@@ -2,19 +2,19 @@ import {
 	messageReasonOf,
 	type SandboxFailureKind,
 	unknownToMessage,
-} from "@ryot-app/contract/errors";
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import type { SandboxExecutionGrants } from "@ryot-app/contract/modules/scripts/schemas";
-import type { SandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
-import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
-import type { SandboxHostImplementationMap as SdkSandboxHostImplementationMap } from "@ryot-app/plugin-backend-sdk/core";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+} from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
+import type { SandboxExecutionGrants } from "@ryot-io/contract/modules/scripts/schemas";
+import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
+import type { SandboxHostImplementationMap as SdkSandboxHostImplementationMap } from "@ryot-io/plugin-backend-sdk/core";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type {
 	WorkflowDurableResult,
 	WorkflowHostRequest,
-} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, PlatformError, type Schema } from "effect";
 
 import type { SandboxInlineProgress } from "./inline-progress";

@@ -5,7 +5,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { PluginInstallationRepository } from "./repository";
 
 export class PluginInstallationInitialization extends Context.Service<PluginInstallationInitialization>()(
-	"@ryot-app/kernel-backend/modules/plugins/installations/initialization/PluginInstallationInitialization",
+	"@ryot-io/kernel-backend/modules/plugins/installations/initialization/PluginInstallationInitialization",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;

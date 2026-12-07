@@ -1,4 +1,4 @@
-import { upcomingRecipe } from "@ryot-app/media-plugin/shared/upcoming-recipes";
+import { upcomingRecipe } from "@ryot-io/media-plugin/shared/upcoming-recipes";
 import { Effect } from "effect";
 
 import {

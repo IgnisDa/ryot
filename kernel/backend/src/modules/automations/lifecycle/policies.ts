@@ -1,18 +1,18 @@
-import type { DbError } from "@ryot-app/contract/errors";
-import { SandboxFailureKind } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-io/contract/errors";
+import { SandboxFailureKind } from "@ryot-io/contract/errors";
 import {
 	type AutomationCausation,
 	type AutomationEntityDraft,
 	type AutomationPolicyBatchOutput,
 	type AutomationPolicyPatch,
 	AutomationRequestPayload,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+} from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	type PolicyFailureReason,
 	PolicyRejected,
 	PolicyUnavailable,
-} from "@ryot-app/contract/modules/changes/policies";
-import { PluginBeforeHook } from "@ryot-app/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/changes/policies";
+import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	EntityId,
 	PluginConfigRevisionId,
@@ -20,10 +20,10 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 	UserId,
-} from "@ryot-app/contract/schema/brands";
-import type { AppSchema, PropertyValidationError } from "@ryot-app/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
-import type { Message } from "@ryot-app/i18n/message";
+} from "@ryot-io/contract/schema/brands";
+import type { AppSchema, PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
+import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { Message } from "@ryot-io/i18n/message";
 import { Context, Effect, Schema } from "effect";
 
 import { definitionText } from "#modules/definitions/text";
@@ -128,7 +128,7 @@ export class LifecyclePolicies extends Context.Service<
 			readonly policy: LifecyclePolicy;
 		}) => Effect.Effect<AutomationPolicyBatchOutput, DbError | AutomationPolicyExecutionError>;
 	}
->()("@ryot-app/kernel-backend/modules/automations/lifecycle/policies/LifecyclePolicies") {}
+>()("@ryot-io/kernel-backend/modules/automations/lifecycle/policies/LifecyclePolicies") {}
 
 const POLICY_CHUNK_ITEMS = 50;
 

@@ -3,11 +3,11 @@ import type {
 	DomainSandboxHostCapability,
 	FilesystemGrantSandboxCapability,
 	SandboxHostCapability,
-} from "@ryot-app/contract/modules/scripts/wire";
-import { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { Effect } from "@ryot-app/plugin-kit/effect";
-import { Schema } from "@ryot-app/plugin-kit/effect";
+} from "@ryot-io/contract/modules/scripts/wire";
+import { Entitlements } from "@ryot-io/contract/schema/entitlement";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { Effect } from "@ryot-io/plugin-kit/effect";
+import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { hostResultSchema, type SandboxHostError } from "../wire";
 import { verifyManagedAssetsArgsSchema, verifyManagedAssetsResultSchema } from "./assets";

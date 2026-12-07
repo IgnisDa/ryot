@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import {
 	aggregate,
 	and,
@@ -27,16 +27,16 @@ import {
 	rows,
 	star,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-io/ryotql";
 import {
 	executableFieldsFixture,
 	executableFixture,
 	executablePredicateFixture,
 	validateAuthoredFixture,
-} from "@ryot-app/ryotql/fixture.test-support";
-import { assert } from "@ryot-app/testing/assert";
-import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { isUnknownArray } from "@ryot-app/ts-utils/predicates";
+} from "@ryot-io/ryotql/fixture.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

@@ -1,19 +1,19 @@
-import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { DataJsonImportBody, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DataJsonImportBody, dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import {
 	type CreateImportRunBody,
 	ImportConflictError,
 	ImportRequestError,
-} from "@ryot-app/contract/modules/imports/schemas";
+} from "@ryot-io/contract/modules/imports/schemas";
 import {
 	AutomationExecutionId,
 	ImportRunId,
 	type IntegrationId,
 	type UserId,
-} from "@ryot-app/contract/schema/brands";
-import { IsoUtcString } from "@ryot-app/contract/schema/utils";
-import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+} from "@ryot-io/contract/schema/brands";
+import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -40,7 +40,7 @@ import { ImportSourceStateStore } from "./runtime/source-state-store";
 const dataJsonWorkflowScript = "workflow.data-json";
 
 export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
-	"@ryot-app/kernel-backend/modules/imports/data-admission/DataImportAdmission",
+	"@ryot-io/kernel-backend/modules/imports/data-admission/DataImportAdmission",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;

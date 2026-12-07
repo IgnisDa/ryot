@@ -1,23 +1,23 @@
-import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
+import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityBrowserSavedViewSettings,
 	type SavedViewDisplayValue,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { formatDisplayText } from "@ryot-app/i18n/format";
-import type { Message } from "@ryot-app/i18n/message";
-import type { Text } from "@ryot-app/i18n/text";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { decodeLibrarySearch } from "@ryot-app/ryotql-recipes/library-search";
-import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
-import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-import type { SavedViewRecord } from "@ryot-app/ryotql-recipes/saved-view-records";
-import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-app/ryotql-recipes/saved-views";
-import { sortBy } from "@ryot-app/ts-utils/lodash";
+} from "@ryot-io/contract/modules/saved-views/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { decodeLibrarySearch } from "@ryot-io/ryotql-recipes/library-search";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
+import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Fiber, Result, Schema } from "effect";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";

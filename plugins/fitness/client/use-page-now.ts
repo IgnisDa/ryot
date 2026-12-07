@@ -1,5 +1,5 @@
-import { usePageRefresh } from "@ryot-app/plugin-client-sdk/react";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import { usePageRefresh } from "@ryot-io/plugin-client-sdk/react";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { useState } from "react";
 
 export const usePageNow = () => {
