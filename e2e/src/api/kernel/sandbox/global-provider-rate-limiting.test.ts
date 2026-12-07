@@ -362,6 +362,8 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 
 	afterAll(() => runPromise(resources.close));
 
+	// The window spans an API process start, which takes most of 20 seconds on a loaded runner.
+	const restartWindowMs = 60_000;
 	it.live("preserves rate-limit deadlines and resumes a pending request across restarts", () =>
 		Effect.gen(function* () {
 			const http = requirePresent(httpServer, "Isolated HTTP server is not initialised");
@@ -378,7 +380,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 				httpRateLimits: [
 					{
 						requests: 1,
-						intervalMs: 20_000,
+						intervalMs: restartWindowMs,
 						origins: [new URL(http.url).origin],
 						key: `e2e.isolated.${yield* randomUuid}`,
 					},
@@ -453,7 +455,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 			expect(
 				requirePresent(requestTimestamps[1], "Missing request timestamp") -
 					requirePresent(requestTimestamps[0], "Missing request timestamp"),
-			).toBeGreaterThanOrEqual(19_500);
+			).toBeGreaterThanOrEqual(restartWindowMs - 500);
 		}),
 	);
 });
