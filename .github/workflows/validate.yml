@@ -9,6 +9,8 @@ on:
     outputs:
       relevant:
         value: ${{ jobs.plan.outputs.relevant }}
+      run-packages:
+        value: ${{ jobs.plan.outputs.run-packages }}
 
 permissions:
   contents: read
@@ -25,6 +27,7 @@ jobs:
       run-website: ${{ steps.plan.outputs.run-website }}
       run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
       run-docs: ${{ steps.plan.outputs.run-docs }}
+      run-packages: ${{ steps.plan.outputs.run-packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +55,14 @@ jobs:
               fullValidation: process.env.FULL_VALIDATION === "true",
               affected: (filter) =>
                 JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
-                  ({ name, path }) => ({
-                    name,
-                    integration: typeof require(`./${path}/package.json`).scripts?.["test:integration"] === "string",
-                  }),
+                  ({ name, path }) => {
+                    const manifest = require(`./${path}/package.json`);
+                    return {
+                      name,
+                      published: manifest.publishConfig !== undefined,
+                      integration: typeof manifest.scripts?.["test:integration"] === "string",
+                    };
+                  },
                 ),
               changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
             });
@@ -160,6 +167,43 @@ jobs:
         uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
       - run: bun turbo --filter=@ryot-app/docs build
 
+  validate-packages:
+    needs: plan
+    if: needs.plan.outputs.run-packages == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Serve the Turbo cache from GitHub Actions
+        if: github.event_name == 'pull_request'
+        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - name: Start a throwaway npm registry
+        run: bash ci/packages/registry.sh "$RUNNER_TEMP/npmrc"
+      - name: Choose the develop version for this commit
+        id: version
+        run: bun ci/packages/version.ts develop >> "$GITHUB_OUTPUT"
+      - name: Pack the published packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bun ci/packages/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
+      - name: Publish them to the throwaway registry
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          NPM_CONFIG_REGISTRY=http://localhost:4873/ NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc" \
+            bun ci/packages/publish.ts "$RUNNER_TEMP/packages" "$TAG"
+      - name: Build the documented plugin from the published packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bun ci/packages/smoke.ts http://localhost:4873/ "$VERSION"
+
   image-candidates:
     needs: [plan, validate-chart, check-workspaces, test-workspaces]
     if: needs.plan.outputs.relevant == 'true'
@@ -223,6 +267,7 @@ jobs:
       - validate-chart
       - validate-website
       - validate-docs
+      - validate-packages
       - image-candidates
       - validate-images
       - validate-kubernetes

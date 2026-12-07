@@ -2,6 +2,8 @@ const imagePaths =
 	/^(Dockerfile|\.dockerignore|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint))\/|^ci\/validation-plan\.cjs$|^\.github\/workflows\/(main|pr-ci|validate|image-validation|image-candidate)\.yml$/;
 const kubernetesPaths = /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
+const packagePaths =
+	/^ci\/packages\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
 
 function planValidation({ eventName, ref, payload, fullValidation, affected, changedPaths }) {
 	let filter = "*";
@@ -38,6 +40,11 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 	const runIntegration = integration.length > 0;
 	const runE2e = !dispatchOnly && (imageChanged || workspaces.has("@ryot-app/e2e"));
 	const runKubernetes = !dispatchOnly && (imageChanged || changed(kubernetesPaths));
+	const runPackages =
+		!dispatchOnly &&
+		(imageChanged ||
+			changed(packagePaths) ||
+			affectedWorkspaces.some((workspace) => workspace.published));
 	return {
 		warning,
 		outputs: {
@@ -51,6 +58,7 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 			"integration-filters": integration.join(" "),
 			"run-e2e": runE2e,
 			"run-kubernetes": runKubernetes,
+			"run-packages": runPackages,
 			"run-docs": !dispatchOnly && workspaces.has("@ryot-app/docs"),
 			"run-website": !dispatchOnly && workspaces.has("@ryot-app/website"),
 		},

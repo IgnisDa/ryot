@@ -5,11 +5,12 @@ const { planValidation } = require("./validation-plan.cjs");
 
 const before = "a".repeat(40);
 const catalog = [
-	{ name: "@ryot-app/docs", integration: false },
-	{ name: "@ryot-app/e2e", integration: false },
-	{ name: "@ryot-app/kernel-backend", integration: true },
-	{ name: "@ryot-app/kernel-client", integration: false },
-	{ name: "@ryot-app/sandbox", integration: true },
+	{ name: "@ryot-app/docs", integration: false, published: false },
+	{ name: "@ryot-app/e2e", integration: false, published: false },
+	{ name: "@ryot-app/kernel-backend", integration: true, published: false },
+	{ name: "@ryot-app/kernel-client", integration: false, published: false },
+	{ name: "@ryot-app/plugin-kit", integration: false, published: true },
+	{ name: "@ryot-app/sandbox", integration: true, published: false },
 ];
 const everyIntegration = "--filter=@ryot-app/kernel-backend --filter=@ryot-app/sandbox";
 
@@ -44,6 +45,7 @@ test("a pull request limited to the docs builds only the docs", () => {
 		"integration-filters": "",
 		"run-e2e": false,
 		"run-kubernetes": false,
+		"run-packages": false,
 		"run-docs": true,
 		"run-website": false,
 	});
@@ -76,6 +78,32 @@ test("an affected workspace without integration tests skips the image tests", ()
 	assert.equal(outputs.relevant, true);
 	assert.equal(outputs["integration-filters"], "");
 	assert.equal(outputs["run-e2e"], false);
+});
+
+test("an affected published package validates the published packages", () => {
+	const { outputs } = plan({
+		paths: ["packages/plugin-kit/src/manifest.ts"],
+		workspaces: ["@ryot-app/plugin-kit"],
+	});
+	assert.equal(outputs["run-packages"], true);
+	assert.equal(outputs["run-e2e"], false);
+});
+
+test("a change to the documented plugin validates the published packages", () => {
+	const { outputs } = plan({
+		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
+		workspaces: ["@ryot-app/docs"],
+	});
+	assert.equal(outputs["run-packages"], true);
+	assert.equal(outputs.relevant, false);
+});
+
+test("an unpublished workspace change skips the published packages", () => {
+	const { outputs } = plan({
+		paths: ["kernel/backend/src/index.ts"],
+		workspaces: ["@ryot-app/kernel-backend"],
+	});
+	assert.equal(outputs["run-packages"], false);
 });
 
 test("a chart change runs only the Kubernetes validation", () => {
@@ -123,6 +151,7 @@ test("a release tag validates everything without a comparison", () => {
 	assert.deepEqual(filters, ["*"]);
 	assert.equal(outputs["integration-filters"], everyIntegration);
 	assert.equal(outputs["run-e2e"], true);
+	assert.equal(outputs["run-packages"], true);
 });
 
 test("a manual run without full validation only publishes", () => {
@@ -133,6 +162,7 @@ test("a manual run without full validation only publishes", () => {
 		"integration-filters": "",
 		"run-e2e": false,
 		"run-kubernetes": false,
+		"run-packages": false,
 		"run-docs": false,
 		"run-website": false,
 	});

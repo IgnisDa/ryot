@@ -10,5 +10,5 @@
 		"moduleResolution": "nodenext",
 		"noUncheckedIndexedAccess": true
 	},
-	"include": ["*.ts"]
+	"include": ["*.ts", "packages/*.ts"]
 }

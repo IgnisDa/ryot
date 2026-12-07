@@ -3,6 +3,7 @@
 ## Documentation And Ownership
 
 - Keep `AGENTS.md` to stable, non-obvious editing rules. Put architecture, protocols, runbooks, and rationale in READMEs. Describe only the current state; children must not repeat parent rules.
+- Every workspace is `private`; `ci/packages` publishes those with a `publishConfig` to npm, under MIT except plugins. See `ci/packages/README.md`.
 - Follow the code ownership map below. Kernel code, sandbox code, and shared wire schemas stay product-agnostic, including copy and fixtures. Plugins supply domain vocabulary and behavior; never branch on their IDs or slugs in the kernel.
 
 ## Code Ownership
