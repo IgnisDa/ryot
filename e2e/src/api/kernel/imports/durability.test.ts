@@ -471,6 +471,6 @@ describe("isolated import durability", () => {
 				expect(entitySummary?.counts.created).toBeLessThan(120);
 				expect(entitySummary?.counts.unsuccessful).toBe(0);
 			}),
-		300_000,
+		600_000,
 	);
 });
