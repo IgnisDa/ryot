@@ -19,7 +19,7 @@ notification's body renders per channel, naming that channel's service through a
 `MessageRegistry.renderer` loads the kernel and plugin catalogs along the locale's fallback chain; a
 message whose plugin or key no longer exists renders `message.unavailable`, and a catalog that fails
 to load fails the job so it retries. Kernel templates supply the push title (`notification.title`),
-the test body and the email subject, heading and preview. Email uses the `@ryot-app/email-templates`
+the test body and the email subject, heading and preview. Email uses the `@ryot-io/email-templates`
 generic template, which receives rendered text plus the kernel catalog's `lang` and `dir`. React
 escapes it for HTML, line breaks become `<br>`, and messages carry no markup.
 User-authored text, such as a reminder message, travels as a string parameter and is never
@@ -67,7 +67,7 @@ remain retained, so a source is never replayed. The frequent cron clears expired
 ## Reads
 
 `notification` and `notificationDelivery` are owner-only kernel-audience RyotQL tables. Plugins and
-admin queries cannot read them. Recipes in `@ryot-app/ryotql-recipes/notification-delivery` expose
+admin queries cannot read them. Recipes in `@ryot-io/ryotql-recipes/notification-delivery` expose
 queue/settlement state and safe channel summaries, not credentials, source keys, account tokens,
 transport diagnostics or workflow payloads.
 

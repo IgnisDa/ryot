@@ -3,7 +3,7 @@
 Route modules connect React Router to the website’s account, billing, contact, marketing, and support features.
 Paddle and Polar webhook adapters verify the request and translate it into a billing event.
 The billing service owns fulfillment, renewal, and revocation. The website calls the instance
-admin API through `@ryot-app/instance-contract`.
+admin API through `@ryot-io/instance-contract`.
 
 Billing events are keyed by provider and event ID. A PostgreSQL advisory lock serializes processing
 per customer. The website checkpoints provisioned resources and enrollment email progress so a
@@ -22,7 +22,7 @@ and uses the shared PostgreSQL test container. Install Playwright Chromium in th
 before running browser tests. The tests use a local SMTP inbox and fake provider endpoints.
 
 ```sh
-bun turbo --filter=@ryot-app/website check
-bun turbo --filter=@ryot-app/website test test:e2e
-bun turbo --filter=@ryot-app/e2e test:e2e -- src/api/website/cloud-purchase.test.ts
+bun turbo --filter=@ryot-io/website check
+bun turbo --filter=@ryot-io/website test test:e2e
+bun turbo --filter=@ryot-io/e2e test:e2e -- src/api/website/cloud-purchase.test.ts
 ```

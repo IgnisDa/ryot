@@ -1,6 +1,6 @@
 # Definitions
 
-`@ryot-app/definitions` owns the product-agnostic definition model and its validation. It has no
+`@ryot-io/definitions` owns the product-agnostic definition model and its validation. It has no
 kernel, database, or runtime dependency, so the kernel and `ryot plugin build` run the same checks.
 
 - `/kernel-definitions` exports `kernelDefinitionSource()`, the kernel baseline definitions (source

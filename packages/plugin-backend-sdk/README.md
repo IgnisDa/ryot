@@ -1,7 +1,7 @@
 # Sandbox SDK
 
 This package exports only backend-only code; Effect, Schema, RyotQL, recipes and other
-environment-neutral code come from `@ryot-app/plugin-kit`. Each
+environment-neutral code come from `@ryot-io/plugin-kit`. Each
 sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
 `defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
 `defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
@@ -28,8 +28,8 @@ with `PaginationError` when a continuing page does not advance. `executionStarte
 answers the run's start instant and fails with `ExecutionMetadataError` when the metadata lacks one. `runSandboxTestScript` infers the
 script's failure channel rather than erasing it in tests.
 
-Workflows use the deterministic `Effect` from `@ryot-app/plugin-backend-sdk/workflow` and may not
-import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect` or read the
+Workflows use the deterministic `Effect` from `@ryot-io/plugin-backend-sdk/workflow` and may not
+import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-io/plugin-kit/effect` or read the
 clock through `DateTime.now`.
 `defineWorkflow` accepts an optional checkpoint schema and calls `run(input, step, checkpoint, execution)`.
 The checkpoint is `null` initially. `step.save(state)` ends the current bounded step; the next step
@@ -50,14 +50,14 @@ an uncertain external action safe to retry. See the [authoring reference](../../
 
 ## JSON endpoints
 
-`@ryot-app/plugin-backend-sdk/http` exports `httpCallJson(host, label, method, url, options?)`,
+`@ryot-io/plugin-backend-sdk/http` exports `httpCallJson(host, label, method, url, options?)`,
 which calls `httpCall` and decodes the body as JSON, and `decodeHttpJson(body, label)` for a
 response a script inspects first. A body that is not JSON fails with `HttpJsonError`, whose message
 names `label`. `httpCallJson` is an intrinsic that requires the `httpCall` capability.
 
 ## CSV imports
 
-`@ryot-app/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,
+`@ryot-io/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,
 normalizes line endings, skips empty lines, and trims cell values. Omitting the delimiter uses
 Papa Parse's detection. Source-specific header aliases and field validation belong in the plugin.
 The compiler bundles the helper and uses the existing Papa Parse runtime import.
@@ -68,7 +68,7 @@ zone skips; a repeated time resolves to its earlier instant.
 
 ## Import sources
 
-`@ryot-app/plugin-backend-sdk/import-source` reads an uploaded source one page at a time.
+`@ryot-io/plugin-backend-sdk/import-source` reads an uploaded source one page at a time.
 `importSourceBytes({ key, length, entry?, gzip? })` reads an upload, a ZIP entry or a gzip stream
 in windows of decoded bytes. `csvFraming`, `jsonArrayFrames` and `xmlElementFraming(tag, root)`
 find complete records in a window. `collectImportPage` reads windows after the previous page's
@@ -81,7 +81,7 @@ sources that frame their own records, and `frameImportBytes` gives such sources 
 
 ## Sorted-run imports
 
-`@ryot-app/plugin-backend-sdk/imports` holds the generic pieces of a sorted-run import pipeline.
+`@ryot-io/plugin-backend-sdk/imports` holds the generic pieces of a sorted-run import pipeline.
 Activities write captures with `writeImportCapture`, which rejects a chunk over the kernel's
 ingestion capture limit or chunks over the sandbox scratch quota before writing, and read whole
 granted captures with `readImportCapture`. `importRecordSerializer(schema)` writes JSON-line
@@ -111,7 +111,7 @@ writes section.
 
 ## Provider Paging
 
-`@ryot-app/plugin-backend-sdk/provider` exports `searchPageDetails(input, totalItems)` for search
+`@ryot-io/plugin-backend-sdk/provider` exports `searchPageDetails(input, totalItems)` for search
 results paged by the request's `page` and `pageSize`. Related inventories paged by offset report
 `offsetCoverage({ total, nextOffset })` and read the continuation back with
 `decodeOffsetContinuation`, which answers `Option.none()` for a malformed or overrun offset.
@@ -120,7 +120,7 @@ results paged by the request's `page` and `pageSize`. Related inventories paged 
 
 ## Markdown Conversion
 
-`@ryot-app/plugin-backend-sdk/markdown` exports the pure synchronous
+`@ryot-io/plugin-backend-sdk/markdown` exports the pure synchronous
 `normalizeMarkdown(input: string, options?: { baseUrl?: string }): string`. It parses Markdown and
 embedded HTML and returns restricted canonical Markdown without a final newline. It retains
 paragraphs, strong and emphasized text, lists, blockquotes, hard breaks, HTTP/S links, and nested
@@ -130,7 +130,7 @@ removed. Headings become strong paragraphs, tables become textual rows, code bec
 and images become alt text. Executable HTML, forms, and embedded media are removed. No raw HTML is
 emitted. Normalizing canonical output again gives the same result.
 
-`@ryot-app/plugin-backend-sdk/markdown-text` exports the dependency-free synchronous
+`@ryot-io/plugin-backend-sdk/markdown-text` exports the dependency-free synchronous
 `escapeMarkdownText(input: string): string` for literal input. It escapes punctuation and leading
 whitespace, preserves blank-line paragraphs, and represents line breaks explicitly. This helper is
 compiler-bundled; rich conversion uses the `markdown` runtime in the data and full snapshot tiers.
@@ -163,7 +163,7 @@ A retry of a whole operation is covered by the key its caller passes to `operati
 the original result.
 
 Folds use `defineFold({ slug, name, subject, events, rollups?, value, load, replay, update })` from
-`@ryot-app/plugin-backend-sdk/folds`, which also exports `FoldInput`, `FoldOutput`,
+`@ryot-io/plugin-backend-sdk/folds`, which also exports `FoldInput`, `FoldOutput`,
 `FoldSubjectInput`, `FoldResult`, `FoldEventChange`, `FoldEventImage` and `FOLD_LIMITS`. `subject`
 maps each folded entity schema to the entity properties its subjects read, `events` names the event
 schemas routed to the fold, and `rollups` declares its rollup rows; `ryot plugin build` writes these
@@ -174,7 +174,7 @@ subject IDs and the decoded subjects that replay, and its result reaches every h
 `readFoldSubjects` reads the rows of several subjects given how many each has: subjects whose rows
 share a page together, and any other alone, so that no page scans another page's rows.
 `foldChangeImages` splits a change list.
-`foldSubjectEventPredicate` and `foldEventImageSelection` from `@ryot-app/plugin-kit/ryotql` read the events of a list of
+`foldSubjectEventPredicate` and `foldEventImageSelection` from `@ryot-io/plugin-kit/ryotql` read the events of a list of
 subjects as the kernel routes them; `foldEventSubjectSelection` adds the subjects each event belongs
 to and `foldSubjectRows` groups the rows by subject. See
 [folds](../../kernel/backend/src/modules/derived-values/README.md).
@@ -202,7 +202,7 @@ a host call with a message reason, `data` is that stamped `Message` and `message
 failed `httpCall`, or undefined when the call failed without a response.
 
 An operation that refuses a request for a deterministic, user-correctable reason fails with
-`reject(reason)` from `@ryot-app/plugin-backend-sdk/operation`, an `OperationRejectedError` whose
+`reject(reason)` from `@ryot-io/plugin-backend-sdk/operation`, an `OperationRejectedError` whose
 `reason` is a `LocalMessage`; its `data` is the local `operation-rejected` boundary reason, and the
 kernel stamps the run's plugin namespace when it records the failure. It reaches the caller as an
 HTTP 422 `PluginOperationRejected`; any other thrown error stays an HTTP 502
@@ -219,7 +219,7 @@ whose `changes-conflict` boundary reason reaches the caller as the same HTTP 409
 
 ## Assistant programs
 
-`@ryot-app/plugin-backend-sdk/agent` exposes `defineAssistantProgram` and the `AgentHost` type for
+`@ryot-io/plugin-backend-sdk/agent` exposes `defineAssistantProgram` and the `AgentHost` type for
 kernel-generated assistant executions. Plugin packages cannot import it, and the assistant does not
 author these definitions: the `execute` agent tool wraps model-written code in one. Assistant
 programs use an empty object input and a JSON output. Their host exposes `log`, `span` and

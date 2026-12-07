@@ -1,6 +1,6 @@
 # TypeScript Compiler
 
-`@ryot-app/typescript-compiler` is private generic infrastructure shared by the client plugin and
+`@ryot-io/typescript-compiler` is private generic infrastructure shared by the client plugin and
 plugin backend compilers. It owns TypeScript 7 native compiler resolution, virtual project
 lifecycle, diagnostic collection, and normalized diagnostic output. The core entry stays free of
 Rolldown so standalone plugin backend compiler workers can bundle the TypeScript project code.
@@ -41,5 +41,5 @@ dependencies failed rather than the submitted source. `typeScriptProjectErrors` 
 errors behind a caller-supplied diagnostic when any exist, and project errors otherwise.
 
 The package does not own plugin import policies, compiler limits, worker protocols, output models, or
-public compiler APIs. `@ryot-app/plugin-client-compiler` and `@ryot-app/plugin-backend-compiler` configure and
+public compiler APIs. `@ryot-io/plugin-client-compiler` and `@ryot-io/plugin-backend-compiler` configure and
 enforce those concerns independently.

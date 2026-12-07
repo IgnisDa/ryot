@@ -1,7 +1,7 @@
 # RyotQL Recipes
 
 Application recipes keep their result schemas, decoders, and decoded types next to each query.
-They build documents through `@ryot-app/ryotql`; consumers use decoded results rather than parsing
+They build documents through `@ryot-io/ryotql`; consumers use decoded results rather than parsing
 generic rows.
 
 Exact domain recipes take an explicit `PluginIdentityReference`. Authored saved views and trusted
@@ -46,7 +46,7 @@ Optional output sort metadata supplies labels and the default direction. Rendere
 fields and sort choices; server binding compiles request values under caller authority.
 `queryFilterFields` adapts described fields for the shared filter UI. `filters` owns URL/draft helpers,
 `collectionsFilterField`, and the static linked-choice recipe. Compilation belongs to
-`@ryot-app/ryotql/filters` and `/sort`.
+`@ryot-io/ryotql/filters` and `/sort`.
 
 `/controls` resolves browse and output control targets against effective entity-schema browse
 declarations; the kernel uses it at execution and describe time. `/stored-validation` validates every

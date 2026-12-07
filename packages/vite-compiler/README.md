@@ -1,6 +1,6 @@
 # Vite Compiler
 
-`@ryot-app/vite-compiler` is private, concrete infrastructure shared by Ryot's compiler workers. It
+`@ryot-io/vite-compiler` is private, concrete infrastructure shared by Ryot's compiler workers. It
 owns scoped `source/`, `generated/`, and `output/` filesystem workspaces, sanitized worker
 environments, protected programmatic Vite 8 invocation, normalized diagnostics, deterministic
 in-memory collection of every emitted file, and Ryot's shared Sandbox ESM build profile.
@@ -47,6 +47,6 @@ order.
 
 The package does not own plugin source, TypeScript analysis,
 artifact limits, hashing, publication, worker supervision, or client and sandbox artifact contracts.
-Those decisions remain with the target compiler and `@ryot-app/compiler-worker`. The package does not
+Those decisions remain with the target compiler and `@ryot-io/compiler-worker`. The package does not
 load caller Vite, environment, public-directory, or PostCSS configuration and does not install or
 execute dependencies from staged sources.

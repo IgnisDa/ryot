@@ -8,14 +8,14 @@ against the kernel baseline and the declared dependency closure. Each dependency
 installed npm dependency of the importing package whose `exports["."].default` is a plugin manifest.
 The build fails when a declared dependency is not installed. The build writes a deterministic source-free archive to `dist/<publisher>/<name>.zip`. Use `--output <path>` for an explicit filename or `--watch` to rebuild after source changes.
 
-Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use `@ryot-app/plugins/<alias>/<export>`. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
+Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use `@ryot-io/plugins/<alias>/<export>`. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
 
 Client artifacts record the imported package/export targets and a hash of the full client declaration. Archive validation rejects an artifact whose declaration hash differs from the manifest, even when its package ID and executable bytes are unchanged. These checks establish representation consistency, not compiler provenance or publisher authenticity.
 
 ## Messages
 
 `ryot plugin messages` validates `shared/messages/<locale>.json` with the shared catalog validator
-from `@ryot-app/i18n` (the same rules and limits as kernel catalogs; `en` is required) and scans the
+from `@ryot-io/i18n` (the same rules and limits as kernel catalogs; `en` is required) and scans the
 plugin's non-test `.ts`/`.tsx` sources under `backend/`, `client/`, `manifest/`, `shared/` and the
 package root. Any quoted literal equal to a key counts as a use; a `catalogMessage(...)` or
 `catalogRowText(...)` call whose first literal is not a key, and a key that nothing references, both fail. It then writes the typed

@@ -130,7 +130,7 @@ grant permissions: consent and token issuance retain only the approved scopes.
 ## Write access
 
 Every credential carries a `writeAccess` level in `AuthorizationContext`, resolved by
-`writeAccessFromScopes` in `@ryot-app/contract/oauth`:
+`writeAccessFromScopes` in `@ryot-io/contract/oauth`:
 
 | Level        | Scopes                                       | Writes                                  |
 | ------------ | -------------------------------------------- | --------------------------------------- |

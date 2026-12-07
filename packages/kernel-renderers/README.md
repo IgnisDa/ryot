@@ -12,13 +12,13 @@ compiler, so `sourceHash` covers precisely the bytes that get compiled. Regenera
 
 Renderers obey the client plugin import allowlist, so they may only reach React, `clsx`, the client
 SDKs and Plugin Kit. Through the compiler's kernel-only policy they also reach the matching
-`@ryot-app/ryotql-recipes` entrypoints and `@ryot-app/kernel-messages/message`, which plugins cannot
+`@ryot-io/ryotql-recipes` entrypoints and `@ryot-io/kernel-messages/message`, which plugins cannot
 import. All copy is
 `renderer.*` and `common.*` kernel messages, and values format through `useFormatters()`.
 `react/jsx-no-literals` enforces this for non-test sources. Collection member types show the member
 schema's served name. When two names render alike, the renderer adds the defining package
 (`renderer.collection-detail.member-type`). Tests mount them through `mountPluginPage` from
-`@ryot-app/plugin-client-sdk/testing`, which boots a real bridge handshake, so a test asserts on the
+`@ryot-io/plugin-client-sdk/testing`, which boots a real bridge handshake, so a test asserts on the
 messages the renderer actually puts on the port.
 
 The browser owns its own screen chrome inside the iframe: the saved view's name and icon, search,
@@ -30,7 +30,7 @@ rating that table cells show in the viewer's rating-scale preference, and nothin
 are loading or unavailable. Collection-browser reuses the shared controller and
 renders kernel collection cards with batched member counts.
 
-The shared browser controller lives in `@ryot-app/plugin-client-sdk/browser` (see the client SDK
+The shared browser controller lives in `@ryot-io/plugin-client-sdk/browser` (see the client SDK
 README). Renderers adapt it: saved views supply named reference requests for rows, count, and IDs, plus the optional
 provider Add flow, and render results through `EntityBrowserResults`; collections adapt the
 collections recipe, never expose Add, and pass `{ collectionId }` as the entity presentation context.
@@ -91,9 +91,9 @@ uses that field's declared default direction, while reselecting the current fiel
 direction. The shipped Name sort defaults to A–Z; shipped count, rating, and date sorts default to
 descending. The **Default order** choice retains the full source query order and disables direction.
 The rules panel, the chips row, the filters sheet, and the relationship choices queries come from
-`@ryot-app/plugin-client-sdk/filters`;
+`@ryot-io/plugin-client-sdk/filters`;
 the shared browser controller composes them and owns the state. Renderer sources import filter
-helpers only from `@ryot-app/ryotql-recipes/filters`, never from the contract.
+helpers only from `@ryot-io/ryotql-recipes/filters`, never from the contract.
 
 The results table reuses the panel and chips for its described value controls (no Collections
 relationship, sort, or layout) and reads the `filters` parameter straight from the page location.

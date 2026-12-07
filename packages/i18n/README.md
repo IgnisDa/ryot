@@ -1,6 +1,6 @@
 # I18n
 
-`@ryot-app/i18n` is the environment-neutral message model, ICU runtime, locale utilities and
+`@ryot-io/i18n` is the environment-neutral message model, ICU runtime, locale utilities and
 catalog compiler. It knows no product vocabulary: namespaces are opaque strings (`kernel` or a
 plugin ID) and catalogs are data.
 
@@ -78,7 +78,7 @@ User-facing text crosses boundaries as a `Message` (`/message`), never as a rend
 - `/formatters` caches `Intl` number, date-time, relative-time, list, plural and display-name
   formatters per locale and options. `formattersFor(locale)` returns them bound to one locale, with
   `compareText` ordering text people read in that locale (numeric, ties by code units). Machine
-  values order with `compareCodeUnits` from `@ryot-app/ts-utils/order`, and text is ordered only
+  values order with `compareCodeUnits` from `@ryot-io/ts-utils/order`, and text is ordered only
   after it is rendered. A cached date-time formatter keeps the time zone it was created in, so
   zone-sensitive callers pass `timeZone`. `systemTimeZone()` and `systemRegion()` read the
   runtime's current zone and region uncached. This package is the only code that constructs

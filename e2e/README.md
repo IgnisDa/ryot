@@ -7,7 +7,7 @@ API and browser integration tests run with Bun's native test runner and file iso
 Do not run the entire e2e suite together. For final acceptance, run files separately so failures remain isolated:
 
 ```bash
-bun turbo --filter=@ryot-app/e2e test:e2e -- '<file1>' '<file2>'
+bun turbo --filter=@ryot-io/e2e test:e2e -- '<file1>' '<file2>'
 ```
 
 The test cache key includes workspace dependencies through Turbo transit tasks, which track source

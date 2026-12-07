@@ -42,12 +42,12 @@ and `dir` from each of them and keeps the catalogs in one registry, and bootstra
 application in `I18nProvider`, so `useT()` from `./react` renders any `Message` and re-renders when
 the host changes locale or plugin catalogs reload. Missing messages of the namespaces the host
 lists as pending render the neutral `message.loading` text instead of `message.unavailable`.
-`useMessages(packageId, messages)` takes the `LocalMessageBuilder` from `@ryot-app/plugin-kit/messages`
+`useMessages(packageId, messages)` takes the `LocalMessageBuilder` from `@ryot-io/plugin-kit/messages`
 and returns a `LocalTextBuilder` that stamps the contributor's resolved plugin namespace before
 rendering. It also renders a curated set of kernel `common.*` messages, so plugin catalogs do not
 copy them: `common.action.{back,cancel,close,delete,done,refresh,retry,save,try-again}`,
 `common.status.{deleting,loading,saving}` and `common.value.{no,yes}`. The list is
-`PLUGIN_COMMON_MESSAGE_KEYS` in `@ryot-app/contract/modules/plugins/common-messages`; plugin
+`PLUGIN_COMMON_MESSAGE_KEYS` in `@ryot-io/contract/modules/plugins/common-messages`; plugin
 catalogs must not define these keys, and `ryot plugin messages`, `ryot plugin build` and
 installation reject catalogs that do. `testPluginText(pluginId, catalogMessage, catalog)` from `./testing` renders
 the same way outside React, for plugin unit tests. `useLocalMessage(packageId)` renders a `LocalMessage` (its schema is exported from the
@@ -71,7 +71,7 @@ explicit `timeZone` (`deviceTimeZone()` for the device's).
 
 `TestI18nProvider` from `./testing` renders components outside the bridge with the English kernel
 catalog plus optional catalogs. `testFormatters` and `testText(value)` (a literal branded as `Text`
-for component props) come from `@ryot-app/kernel-messages/testing`; `testCatalog(namespace, texts)`
+for component props) come from `@ryot-io/kernel-messages/testing`; `testCatalog(namespace, texts)`
 builds an English catalog of plain texts, and `mountPluginPage` accepts the same `catalogs`. `testBridgeLocale(catalogs)` returns the
 matching init locale fields.
 
@@ -83,8 +83,8 @@ message text.
 
 Asynchronous client capabilities and `RyotClientAdapter` operations return `Effect` with
 `RyotClientError` in the failure channel. Plugin code imports `Effect` from
-`@ryot-app/plugin-kit/effect`; this package exports only client-only code, and environment-neutral
-RyotQL, schemas and messages also come from `@ryot-app/plugin-kit`. Interruption cancels an in-flight RyotQL or asset request over its existing
+`@ryot-io/plugin-kit/effect`; this package exports only client-only code, and environment-neutral
+RyotQL, schemas and messages also come from `@ryot-io/plugin-kit`. Interruption cancels an in-flight RyotQL or asset request over its existing
 bridge cancel message. Other capability requests have no per-request cancel message; interruption
 still removes their local pending completion.
 React query/mutation definitions return Effects that Atom runs directly;
@@ -159,7 +159,7 @@ with retry and renders its children with the loaded preferences. Use it for any 
 rating scale, time zone, or week start instead of reading `data?.…` with a fallback, so a load
 failure shows a retry state rather than a blank or defaulted screen.
 Compiled client sources import the canonical reporting definitions from
-`@ryot-app/plugin-client-sdk/plugin`: the `ReportingSelection` schema and its parts, URL encoding
+`@ryot-io/plugin-client-sdk/plugin`: the `ReportingSelection` schema and its parts, URL encoding
 (`reportingSearchParams`, `parseReportingSearch`, `analyticsSectionKey`) with the labelled
 `reportingRangeOptions`, and execution helpers.
 `reportingExecution(selection, { now, timeZone, weekStart })` resolves half-open local-calendar
@@ -172,7 +172,7 @@ truncate buckets. `selectionForPeriod` and `usePeriodCaption()` (readable ranges
 the shared reporting vocabulary; figures, units, and period-over-period changes format through
 the UI SDK's metric helpers.
 
-Reporting queries come from `@ryot-app/plugin-client-sdk/react`. Their read callbacks use `query`
+Reporting queries come from `@ryot-io/plugin-client-sdk/react`. Their read callbacks use `query`
 with a recipe, stable arguments, page options, and a projection receiving decoded data and resolved
 reporting metadata. `client.data.queryWithExecution` requires the response's execution clock and
 account time zone; missing metadata fails the query. No display period uses the client clock.
@@ -414,7 +414,7 @@ to the kernel editor save and returns `EntityEditorSaveOutput`: `{ kind: "saved"
 document with `invalid-request`, and server refusals of the request itself fail with
 `entity-save-failed`. A saved result notifies mutation listeners.
 
-`EntityEditorScreen` and `EntityEditor` (from `@ryot-app/plugin-client-sdk/entity-editor`) take the
+`EntityEditorScreen` and `EntityEditor` (from `@ryot-io/plugin-client-sdk/entity-editor`) take the
 plugin `packageId`, `entitySchemaSlug`, and edit/create `mode`. They read the editable relationship
 slugs from the schema's manifest-declared `editor` and refuse schemas without one. "Add" on a
 relationship opens `screens.pickEntity` for the relationship's target schema; selected entities become
@@ -424,7 +424,7 @@ declared groups. Removing the last target still submits that group. One form
 submission keeps its idempotency key and SDK-clock `submittedAt` across retries of the same body; an
 edited body starts a new submission.
 
-`@ryot-app/plugin-client-sdk/filters` is the shared filter UI and URL state for saved-view
+`@ryot-io/plugin-client-sdk/filters` is the shared filter UI and URL state for saved-view
 screens. `useViewFilter(fields)` reads and replaces the `filters` page-search parameter,
 `FilterRules`, `FilterChips`, and `ViewFiltersSheet` render the panel, chips, and dialog, and
 `filtersLabel` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
@@ -450,7 +450,7 @@ exports: {
 ```
 
 The entry default-exports a React component accepting `AnalyticsSectionProps`, imported from
-`@ryot-app/plugin-client-sdk/plugin`. Its `selection` is the shared `ReportingSelection`; `timeZone`
+`@ryot-io/plugin-client-sdk/plugin`. Its `selection` is the shared `ReportingSelection`; `timeZone`
 is the authenticated account reporting timezone; `reference` is the exact local plugin identity. Use
 that reference in recipes rather than inferring ownership from display metadata or the selected
 workspace. `useDrillRequest(props)` holds a section's open drill-down request and clears it when the
@@ -468,7 +468,7 @@ mutually trusting modules. Page freshness continues to require explicit reload a
 
 ## Entity Browser
 
-`@ryot-app/plugin-client-sdk/browser` is the shared browsing screen used by kernel renderers and plugin
+`@ryot-io/plugin-client-sdk/browser` is the shared browsing screen used by kernel renderers and plugin
 pages. `EntityBrowserController` owns search, layout, sort, filters and their URL state, the result
 and sync count line, Count all, pagination, empty and error states, and the screen chrome. Callers
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
@@ -482,7 +482,7 @@ Caller `menuActions` and **Select** share the frame's **More actions** menu. Pas
 and a selection bar offers the caller's bulk actions. A selection holds explicit IDs, or every match
 of the current search and filter minus exclusions; changing search, sort, or filters clears it.
 Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SIZE` per page, exported from
-`@ryot-app/plugin-client-sdk/browser`) and exclusions are removed. An action returns whether it
+`@ryot-io/plugin-client-sdk/browser`) and exclusions are removed. An action returns whether it
 completed, which ends selection mode. `addToCollectionAction` and `removeFromCollectionAction` open
 the kernel collection members screen.
 

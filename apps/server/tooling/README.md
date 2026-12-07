@@ -16,7 +16,7 @@ source and loads them in the real sidecar.
 built release image with no network. It loads the precompiled fixtures and executes real definitions through the supervisor and host-call
 gate on all six trust × snapshot keys. It verifies alias identity and mediated host calls without
 loading compiler workers. Linux uses the root-owned installation and separate sidecar UID; macOS
-reports unconfined development. Run `bun turbo --filter=@ryot-app/server dev` from the repository
+reports unconfined development. Run `bun turbo --filter=@ryot-io/server dev` from the repository
 root. Turbo builds or restores dependency artifacts before server dev; `apps/server/dev.ts` assembles
 artifacts, watches local changes, and restarts the server.
 

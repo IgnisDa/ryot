@@ -281,5 +281,5 @@ The two sizes exercise bounded memory as the record count grows; they do not est
 memory bound for every allowed input. Archive decoder limits and restore batch tests provide the
 corresponding deterministic boundary coverage.
 
-Linux CI runs `bun turbo --filter=@ryot-app/kernel-backend test:memory` after the backend suite.
+Linux CI runs `bun turbo --filter=@ryot-io/kernel-backend test:memory` after the backend suite.
 This uses one database worker and repeats both sizes three times with seed 42; every execution must pass.

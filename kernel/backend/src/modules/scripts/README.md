@@ -15,7 +15,7 @@ exact pinned plugin revision when first observed and retain that target for thei
 Kernel scripts are one sandbox package rooted at `src/modules/definitions/kernel-scripts`, with
 entries registered in `builtin-scripts.ts`. A kernel workflow's `step.activity` calls resolve among
 the kernel scripts. Its catalog is the kernel's English catalog from
-`@ryot-app/kernel-messages`: `tooling/kernel-script-messages.ts` writes the reserved
+`@ryot-io/kernel-messages`: `tooling/kernel-script-messages.ts` writes the reserved
 `shared/messages.generated.ts` with `catalogMessagesModule` for editors and type checks, and
 `tooling/kernel-scripts.ts` passes the same catalog to the compiler, which regenerates that module.
 Scripts build messages with its `catalogMessage`, and the kernel stamps the `kernel` namespace on
@@ -315,7 +315,7 @@ port (`host/agent-capabilities.ts`), which the agent tools implement; the code's
 keys each call.
 
 The bounded JSON envelope is defined once in the client-safe
-`@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
+`@ryot-io/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
 conversation tool-result parts share this schema; byte budgeting remains in `platform/tool-result`.
 
 ## Module Surface

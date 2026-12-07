@@ -1,6 +1,6 @@
 # Client Plugin Contract
 
-`@ryot-app/plugin-client-contract` owns schemas shared by plugin clients, the kernel, compiler, archive
+`@ryot-io/plugin-client-contract` owns schemas shared by plugin clients, the kernel, compiler, archive
 tooling, and artifact persistence: bridge messages, artifact format and metadata, source file policy,
 and shared capability payloads. Runtime-only policy stays with its runtime. Bridge payloads are
 structured-clone values rather than JSON, so the upload source crosses the port as a `Blob`.
@@ -134,7 +134,7 @@ registers modifier-free keys from `PAGE_SHORTCUT_KEYS` upward, and the kernel se
 back down. Both realms register the same keys, so whichever document holds focus sees the press.
 
 This package derives specialized fields from generic HTTP-contract schemas such as entity IDs, JSON,
-RyotQL documents, and asset locators. The dependency remains one-way: `@ryot-app/contract` must not
+RyotQL documents, and asset locators. The dependency remains one-way: `@ryot-io/contract` must not
 import this package.
 
 RyotQL messages select `action: "execute" | "describe" | "page-execute" | "page-describe"`. Execute carries a

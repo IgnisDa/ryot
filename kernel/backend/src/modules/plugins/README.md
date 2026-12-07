@@ -254,8 +254,8 @@ source; execution does not load the cold manifest. Readers resolve a declaration
 references. User calls require the exact available installation;
 pinned system scripts resolve their own declared queries at the retained revision.
 
-`validateDefinitionSet` from `@ryot-app/definitions/definition-set`, with `kernelDefinitionSource()`
-from `@ryot-app/definitions/kernel-definitions` and the complete available plugin set
+`validateDefinitionSet` from `@ryot-io/definitions/definition-set`, with `kernelDefinitionSource()`
+from `@ryot-io/definitions/kernel-definitions` and the complete available plugin set
 `[{ id, manifest, scope }]`, is the definition validator. Scope defaults to `system`. It checks every
 authored branch, resolves owners against that set, rejects unavailable or wrong-scope owners, checks
 controls independently, and builds the definition snapshot. Invalid declarations throw.
@@ -263,7 +263,7 @@ controls independently, and builds the definition snapshot. Invalid declarations
 closure; ingestion still validates every archive.
 
 System package ingestion runs its CPU-heavy checks in `PluginValidationWorker`, a pool of one
-`@ryot-app/compiler-worker` process (`packages/plugin-validation-worker.ts`) speaking
+`@ryot-io/compiler-worker` process (`packages/plugin-validation-worker.ts`) speaking
 `packages/validation-worker-protocol.ts`. An ingestion leases the worker before it takes the ingestion
 lock, so a lock holder never waits for it, and runs two jobs on it:
 

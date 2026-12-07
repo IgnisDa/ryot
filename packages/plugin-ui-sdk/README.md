@@ -1,6 +1,6 @@
 # Client UI SDK
 
-`@ryot-app/plugin-ui-sdk` provides presentation and interaction primitives shared by the kernel and
+`@ryot-io/plugin-ui-sdk` provides presentation and interaction primitives shared by the kernel and
 plugin documents. Runtime code, base styles, and tokens enter every plugin document, so additions
 must justify their bundle cost.
 

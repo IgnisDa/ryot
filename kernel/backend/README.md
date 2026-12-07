@@ -140,7 +140,7 @@ test and kept until it ends; give repeated per-test harnesses a name so each one
 Database suites isolate schemas or databases. Missing setup never
 causes silent skips.
 
-Use `assertExitFails` from `@ryot-app/testing/effect-assertions` for typed failures: structural
+Use `assertExitFails` from `@ryot-io/testing/effect-assertions` for typed failures: structural
 `Exit.fail` equality omits error messages. Admin-only e2e operations are described in
 [`modules/test-support/README.md`](src/modules/test-support/README.md).
 

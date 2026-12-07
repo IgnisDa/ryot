@@ -15,9 +15,9 @@ they identify authored entries, not source files stored in the archive. `compile
 lists one module per manifest script, except a provider script, which has one module per declared
 operation, each labeled with its entry and `operation`; entries are sorted by entry, then operation.
 Raw `backend/**`, `shared/**`, and `client/**` entries, including raw assets, are rejected. Canonical
-client file policy comes from `@ryot-app/plugin-client-contract`.
+client file policy comes from `@ryot-io/plugin-client-contract`.
 
-Compiled message catalogs (`CompiledCatalog` from `@ryot-app/i18n/catalog`) are stored as
+Compiled message catalogs (`CompiledCatalog` from `@ryot-io/i18n/catalog`) are stored as
 `messages/<locale>.json`, one compact JSON file per canonical BCP 47 locale, and the source locale
 (`en`) is required. Readers validate locale paths and the catalog schema. `decodePluginCatalogs`
 checks an untrusted catalog set: the catalog count, canonical locales, the catalog schema and limits,

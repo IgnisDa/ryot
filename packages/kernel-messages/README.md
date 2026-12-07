@@ -1,14 +1,14 @@
 # Kernel Messages
 
-`@ryot-app/kernel-messages` owns the kernel's message catalogs. Copy stays product-agnostic.
+`@ryot-io/kernel-messages` owns the kernel's message catalogs. Copy stays product-agnostic.
 
-- `messages/<locale>.json` are the sources, in the `@ryot-app/i18n` catalog format. English
+- `messages/<locale>.json` are the sources, in the `@ryot-io/i18n` catalog format. English
   (`en.json`) is the source locale and contains only keys that code references.
 - `bun run build` validates locale JSON and ICU arguments, then generates `dist/catalog.ts` and
   the data and declarations under `dist/locales/`, including `en-XA`. The build's inputs are the
   catalog sources and compiler dependencies, so it also runs in pruned workspaces. The production
   image ships `dist/` alongside the compiler workspace sources.
-- `bun turbo check:references --filter=@ryot-app/kernel-messages` checks the generated English
+- `bun turbo check:references --filter=@ryot-io/kernel-messages` checks the generated English
   catalog against the kernel and shared package sources. It fails on unknown and unused keys.
   The root check and Main CI workflow run this task from the full checkout. Turbo tracks scanned
   sources as inputs to this task.

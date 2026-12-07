@@ -31,7 +31,7 @@ query. A plugin declaration executes its whole named document. Page sources load
 definition through `PageAuthoringRepository`, never the authoring service, and run its effective
 document (`pages/query-document.ts`): the page's `queries` merged with each `pluginQueries` entry,
 the dependency's declared document resolved (and stamped) through `DefinitionCatalog.declaredQuery` and added as
-`<local>.<query>` by `@ryot-app/ryotql/imports`. Cursor identity includes that document, the
+`<local>.<query>` by `@ryot-io/ryotql/imports`. Cursor identity includes that document, the
 published revision and definition hash. Publications and page compilation use the same document. Draft-only pages and undeclared query names fail
 with `source-unavailable`. A `page-preview` source additionally carries `draftRevision`,
 `definitionHash` and `artifactHash` from the compile result. It resolves the current compiled draft
@@ -58,7 +58,7 @@ filter and name sort once. Membership output fields use `membership.<property>` 
 against the source collection's persisted schema and its independently bound membership target ID.
 
 An `entity-source` string is encoded exclusively by `EntitySourceReference` in
-`@ryot-app/contract/modules/ryotql/entity-source`: tagged JSON for a collection ID or saved-view
+`@ryot-io/contract/modules/ryotql/entity-source`: tagged JSON for a collection ID or saved-view
 reference. Raw IDs are not source references. Source materialization reads the owner's collection
 order or the saved view's stored arguments/filter/sort, with cycle detection, depth 16, at most 64
 source resolutions and 10,000 total materialized subjects. Only `entityId` and `rank` are exposed.
@@ -127,7 +127,7 @@ System-plugin ownership checks use the exact local plugin ID and pinned declarat
 | `importSource`, `integrationProvider`                                                                      | Of the user's executable plugins           |   no   |  no   | —                                                                      |
 | `entityTranslation`, `sandboxScript`, `userLifecycleOperation`, `migrationReport`, `migrationReportDetail` | —                                          |   no   |  yes  | —                                                                      |
 
-`@ryot-app/ryotql/catalog` declares each table's logical fields, kinds, and audience access; semantic validation reads only that declaration. The kernel `catalog.ts` binds every logical table and field to its relation, SQL resolver, source, and visibility policy, and its types require a binding for each. Sandbox script bodies are never fields, including for admin readers. Artifact keys, raw or decrypted configuration and integration settings, and the script and configuration pins of executable definitions are never fields; configuration and integration settings are read through their write-time redacted projections.
+`@ryot-io/ryotql/catalog` declares each table's logical fields, kinds, and audience access; semantic validation reads only that declaration. The kernel `catalog.ts` binds every logical table and field to its relation, SQL resolver, source, and visibility policy, and its types require a binding for each. Sandbox script bodies are never fields, including for admin readers. Artifact keys, raw or decrypted configuration and integration settings, and the script and configuration pins of executable definitions are never fields; configuration and integration settings are read through their write-time redacted projections.
 
 `sandboxProviderOperation` reads a user-scoped view of the active manifest and its matching provider scripts. Operations have no separate persisted identity or timestamps.
 

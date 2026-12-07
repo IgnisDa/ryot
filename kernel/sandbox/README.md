@@ -93,7 +93,7 @@ crash quarantine uses this isolation identity.
 
 ## Limits
 
-Runtime and compiler limits are set by their owners, not environment settings. The sandbox owns the limits below; a run may declare its own context bound in `SandboxRunInput.contextBytes`, within the runner request limit. Host capabilities that return owner data take their result bounds from the owner's limit in `@ryot-app/contract`: plugin configuration (`modules/plugins/plugin-config`), plugin user settings (`modules/plugins/user-settings`), OAuth token responses (`modules/oauth-connections/schemas`), and integration settings and pages (`modules/integrations/schemas`).
+Runtime and compiler limits are set by their owners, not environment settings. The sandbox owns the limits below; a run may declare its own context bound in `SandboxRunInput.contextBytes`, within the runner request limit. Host capabilities that return owner data take their result bounds from the owner's limit in `@ryot-io/contract`: plugin configuration (`modules/plugins/plugin-config`), plugin user settings (`modules/plugins/user-settings`), OAuth token responses (`modules/oauth-connections/schemas`), and integration settings and pages (`modules/integrations/schemas`).
 
 | Boundary                                                            |                                      Limit |
 | ------------------------------------------------------------------- | -----------------------------------------: |
@@ -218,7 +218,7 @@ are stale, and both the Rust and TypeScript tests decode and re-encode every fix
 
 ## Build
 
-`bun turbo build --filter=@ryot-app/sandbox` runs `tooling/runtime.ts`, which bundles the trusted
+`bun turbo build --filter=@ryot-io/sandbox` runs `tooling/runtime.ts`, which bundles the trusted
 guest runner from `src/guest` and `src/protocol` and the runtime modules into `native/payload/`. The
 crate's build script builds the `core`, `data`, and `full` snapshots from it, checks the registered
 ops against `native/ops.inventory`, and writes the digest manifest. The isolate surface is `native/js/bootstrap.js`,

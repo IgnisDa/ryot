@@ -112,10 +112,10 @@ are removed when the bridge closes. The desktop sidebar and mobile drawer share 
 loader's navigation data; consumers do not mutate that snapshot.
 
 Protocol schemas and bridge identity live in
-[`@ryot-app/plugin-client-contract`](../../packages/plugin-client-contract/README.md). SDK runtime
-behavior lives in [`@ryot-app/plugin-client-sdk`](../../packages/plugin-client-sdk/README.md), and shared screen and
+[`@ryot-io/plugin-client-contract`](../../packages/plugin-client-contract/README.md). SDK runtime
+behavior lives in [`@ryot-io/plugin-client-sdk`](../../packages/plugin-client-sdk/README.md), and shared screen and
 interaction rules live in
-[`@ryot-app/plugin-ui-sdk`](../../packages/plugin-ui-sdk/README.md).
+[`@ryot-io/plugin-ui-sdk`](../../packages/plugin-ui-sdk/README.md).
 
 ## Page Authoring
 
@@ -215,7 +215,7 @@ document's published screen title is display text that the shell renders, accept
 from namespaces the document receives catalogs for.
 
 Every error the shell shows goes through `formatError(t, error, fallback)` from
-`@ryot-app/plugin-client-sdk/react`: a contract error's `reason` message, found through wrapping
+`@ryot-io/plugin-client-sdk/react`: a contract error's `reason` message, found through wrapping
 `cause`s, or an operation's rejection message, else the caller's fallback. Host mutations therefore
 keep the API error instead of mapping it to a bare `RyotClientError`. The language picker labels
 each interface locale in its own language and hints its name in the current one. **Use device

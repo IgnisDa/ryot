@@ -1,8 +1,8 @@
 # Contract
 
-`@ryot-app/contract` is the client-safe HTTP boundary: Effect Schema payloads, operations, generic wire schemas, plugin manifests, authentication middleware, wire-safe primitives, and failure data. The backend implements it; clients consume it without backend or runtime dependencies.
+`@ryot-io/contract` is the client-safe HTTP boundary: Effect Schema payloads, operations, generic wire schemas, plugin manifests, authentication middleware, wire-safe primitives, and failure data. The backend implements it; clients consume it without backend or runtime dependencies.
 
-The iframe bridge, client artifact format, client source policy, and shared client-plugin capabilities belong to `@ryot-app/plugin-client-contract`.
+The iframe bridge, client artifact format, client source policy, and shared client-plugin capabilities belong to `@ryot-io/plugin-client-contract`.
 The [instance contract](../instance-contract/README.md) owns the account admin API and Pro-key
 verification schemas shared with the website.
 
@@ -56,7 +56,7 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
   and numbers; the message's `select` turns codes into text.
   Model-facing manifest text (operation and query titles and descriptions, assistant
   instructions, hook, cron and script names) stays English.
-- Served definition names are stamped `Message`s (`@ryot-app/i18n`): the plugin ID, or `kernel` for
+- Served definition names are stamped `Message`s (`@ryot-io/i18n`): the plugin ID, or `kernel` for
   kernel definitions, is the namespace. Text a user can rename, such as saved view names, is
   `DisplayText`: a message until the user renames it, then user-authored text.
 - `GET /plugins/messages/:locale` returns one locale's catalogs of the caller's listed plugins;
@@ -81,7 +81,7 @@ Clients decode the contract and exhaustively handle typed variants. Tests assert
 
 - `errors.ts` boundary errors (`BadRequest`, `NotFound`, `Conflict`, `RateLimited`, `InternalError`,
   `SubmissionExpired`), `EntityEditorRefused` and `PluginOperationRejected` exist only to select an
-  HTTP status. They share `contractErrorFields`: a single `reason: Message` (`@ryot-app/i18n`) whose
+  HTTP status. They share `contractErrorFields`: a single `reason: Message` (`@ryot-io/i18n`) whose
   key is the code and whose params are the parameters. Helpers such as `badRequest` accept only
   messages. Their `Error.message` is empty; `messageReasonOf` reads an error's message reason and
   `unknownToMessage` reports its key.
@@ -110,7 +110,7 @@ Clients decode the contract and exhaustively handle typed variants. Tests assert
 `modules/ryotql/authored` defines stored/inline documents with parameter declarations, controls,
 placeholders, saved entity sources, and cursor-free default/maximum limits. `modules/ryotql/language`
 is the executable grammar and response format. They share scalar grammar machinery; binding is in
-`@ryot-app/ryotql/binding`. Keep authored types out of planners/executors.
+`@ryot-io/ryotql/binding`. Keep authored types out of planners/executors.
 
 `modules/ryotql/request` defines inline, saved-view, plugin-package and page execution sources,
 request arguments/filter/sort/pages, visitor requests and describe request/response schemas. All

@@ -1,24 +1,24 @@
 # Plugin Kit
 
-`@ryot-app/plugin-kit` is the only plugin-facing path for environment-neutral code shared across the
+`@ryot-io/plugin-kit` is the only plugin-facing path for environment-neutral code shared across the
 manifest, backend sandbox and client. Each symbol is exported from one entry, here or in a plugin
-SDK; plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`,
-`@ryot-app/ryotql-recipes` or `effect` directly.
+SDK; plugin sources never import `@ryot-io/contract`, `@ryot-io/ryotql`,
+`@ryot-io/ryotql-recipes` or `effect` directly.
 
-| Entry                                  | Provides                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `@ryot-app/plugin-kit/compression`     | `deflateSync` and `inflateSync`                                                |
-| `@ryot-app/plugin-kit/config`          | `definePluginConfig` and its `stringField` and `integerField` builders         |
-| `@ryot-app/plugin-kit/effect`          | Effect modules (`Effect`, `Schema`, `Option`, `Result`, `DateTime` and others) |
-| `@ryot-app/plugin-kit/import-inputs`   | Import-source upload input schemas                                             |
-| `@ryot-app/plugin-kit/languages`       | The shared language catalog helpers                                            |
-| `@ryot-app/plugin-kit/manifest`        | `definePlugin` and the manifest authoring schemas, fields and data sources     |
-| `@ryot-app/plugin-kit/messages`        | Message schemas and builder types                                              |
-| `@ryot-app/plugin-kit/messages-module` | The generated `catalogMessage` builder module                                  |
-| `@ryot-app/plugin-kit/operations`      | Operation recipes and `operationJsonSchema`                                    |
-| `@ryot-app/plugin-kit/ryotql`          | RyotQL builders, recipe helpers and request types                              |
-| `@ryot-app/plugin-kit/schema`          | Shared schemas, brands, `JsonValue`, review and reporting helpers              |
-| `@ryot-app/plugin-kit/testing`         | `compilePluginCatalog` for plugin tests                                        |
+| Entry                                 | Provides                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `@ryot-io/plugin-kit/compression`     | `deflateSync` and `inflateSync`                                                |
+| `@ryot-io/plugin-kit/config`          | `definePluginConfig` and its `stringField` and `integerField` builders         |
+| `@ryot-io/plugin-kit/effect`          | Effect modules (`Effect`, `Schema`, `Option`, `Result`, `DateTime` and others) |
+| `@ryot-io/plugin-kit/import-inputs`   | Import-source upload input schemas                                             |
+| `@ryot-io/plugin-kit/languages`       | The shared language catalog helpers                                            |
+| `@ryot-io/plugin-kit/manifest`        | `definePlugin` and the manifest authoring schemas, fields and data sources     |
+| `@ryot-io/plugin-kit/messages`        | Message schemas and builder types                                              |
+| `@ryot-io/plugin-kit/messages-module` | The generated `catalogMessage` builder module                                  |
+| `@ryot-io/plugin-kit/operations`      | Operation recipes and `operationJsonSchema`                                    |
+| `@ryot-io/plugin-kit/ryotql`          | RyotQL builders, recipe helpers and request types                              |
+| `@ryot-io/plugin-kit/schema`          | Shared schemas, brands, `JsonValue`, review and reporting helpers              |
+| `@ryot-io/plugin-kit/testing`         | `compilePluginCatalog` for plugin tests                                        |
 
 ## Plugin authoring reference
 

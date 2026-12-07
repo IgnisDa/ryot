@@ -6,7 +6,7 @@ modules with the same compiler. The running server imports these artifacts and c
 without invoking a compiler. User-authored pages compile on demand in a supervised subprocess.
 
 `compileClientPluginModule` and `buildClientRuntime` require `FileSystem`, `ViteBuildService`, and
-`TypeScriptSession`; callers provide `compilerPlatformLayer` from `@ryot-app/vite-compiler/platform` at their entrypoint, so every
+`TypeScriptSession`; callers provide `compilerPlatformLayer` from `@ryot-io/vite-compiler/platform` at their entrypoint, so every
 compile in that scope shares one TypeScript server. `compilerEnvironmentLayer` also type
 checks the SDKs and other resolved dependencies to verify the compiler environment.
 
@@ -34,13 +34,13 @@ and `.js` specifiers that resolve to TypeScript sources.
 
 Author imports are checked before Vite runs, including type-only imports. The data-only dependency
 registry in `src/dependencies.ts` is the authority for trusted, neutral and kernel module membership
-and TypeScript entry resolution. Kernel entries, `@ryot-app/kernel-messages/message` and the
-`@ryot-app/ryotql-recipes` entrypoints kernel renderers read, are importable only by `kind: "kernel"`
+and TypeScript entry resolution. Kernel entries, `@ryot-io/kernel-messages/message` and the
+`@ryot-io/ryotql-recipes` entrypoints kernel renderers read, are importable only by `kind: "kernel"`
 renderer sources, so plugins cannot reference kernel keys or recipes. Client sources can use trusted
 and neutral (Plugin Kit) entries; shared sources can use only neutral registry entries and relative
 shared files. Plugin dependencies map importer-local aliases to `{ packageId, scope }`. Authored
-`@ryot-app/plugins/<alias>/<export>` imports resolve at Vite's import boundary to
-`@ryot-app/plugins/<scope>/<packageId>/<export>`, stay external, and resolve through the page import map. Dynamic
+`@ryot-io/plugins/<alias>/<export>` imports resolve at Vite's import boundary to
+`@ryot-io/plugins/<scope>/<packageId>/<export>`, stay external, and resolve through the page import map. Dynamic
 imports, Vite query and glob imports, escaping asset URLs, and authored Tailwind `@plugin`,
 `@config`, and `@source` directives are rejected.
 
@@ -49,14 +49,14 @@ re-exports, import types, dynamic imports, globs, and static asset URLs without 
 strings as code. The top-level `client/` or `shared/` region determines authority; nested directories
 with those names do not change it. Compiler-generated declarations are not authored sources.
 
-`@ryot-app/plugin-ui-sdk/markdown` is an exact trusted registry entry. Its Markdown and directive
+`@ryot-io/plugin-ui-sdk/markdown` is an exact trusted registry entry. Its Markdown and directive
 dependencies are private implementation details; plugin sources cannot import them directly.
 
 Base UI and Motion are private UI SDK dependencies included in the shared runtime. The SDK
 exports the styled controls and motion primitives through its existing approved entry points.
 
-`@ryot-app/i18n` is likewise private to the SDK. Plugins render messages through the client SDK's
-`useMessages` and `useT`, and build them with the neutral `@ryot-app/plugin-kit/messages` entry. The
+`@ryot-io/i18n` is likewise private to the SDK. Plugins render messages through the client SDK's
+`useMessages` and `useT`, and build them with the neutral `@ryot-io/plugin-kit/messages` entry. The
 runtime build aliases `@formatjs/icu-messageformat-parser` to its `no-parser.js` entry, since
 catalogs arrive pre-parsed over the bridge.
 
@@ -122,10 +122,10 @@ and page inputs), and compiler and protocol identity. Final files are sorted by 
 Compiler version 1 identifies minified module artifacts.
 Hashes also cover the canonically sorted import targets and, for authored plugins, the client
 declaration hash. Archives require that declaration hash to match the manifest.
-The pure executable-text codec in `@ryot-app/ts-utils/executable-text` retains valid UTF-8 bytes,
+The pure executable-text codec in `@ryot-io/ts-utils/executable-text` retains valid UTF-8 bytes,
 including a leading BOM, and rejects strings that would require replacement during encoding. Artifact
 hashing uses those bytes. The artifact identity implementation is owned by
-`@ryot-app/plugin-client-contract`.
+`@ryot-io/plugin-client-contract`.
 
 Installing an archive trusts its compiled client executable bytes. The server checks archive
 structure, executable UTF-8, hashes, limits, MIME types, and manifest consistency; it does not prove compilation
@@ -134,7 +134,7 @@ Compositions reference these immutable modules; their HTML documents are dynamic
 
 ## Server Worker
 
-`./worker` is a long-lived `@ryot-app/compiler-worker` host. It compiles
+`./worker` is a long-lived `@ryot-io/compiler-worker` host. It compiles
 `CLIENT_COMPILER_WARM_UP_INPUT` from `./warm-up` before it accepts jobs and then serves one JSON
 request per line, so a page compile type checks only its own sources against already-loaded SDK and
 React declarations.

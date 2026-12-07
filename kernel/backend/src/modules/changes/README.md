@@ -1,7 +1,7 @@
 # Change sets
 
 Every write commits through `ChangeSets.commit(changes, command, options)`. `Changes` (`changes.ts`)
-takes the part names and shapes of the wire `ChangeSet` (`@ryot-app/contract/modules/changes/change-set`)
+takes the part names and shapes of the wire `ChangeSet` (`@ryot-io/contract/modules/changes/change-set`)
 and adds kernel-only parts and fields, so a decoded change set already is one. Parts name schemas by
 slug; `options.writer` decides whose they are and in which scope they write:
 

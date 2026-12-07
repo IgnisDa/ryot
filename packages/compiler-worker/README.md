@@ -1,6 +1,6 @@
 # Compiler Worker
 
-`@ryot-app/compiler-worker` is private, generic infrastructure for running Ryot's compilers and other
+`@ryot-io/compiler-worker` is private, generic infrastructure for running Ryot's compilers and other
 CPU-heavy validation, such as definition sets, in supervised Bun worker processes. Callers supply
 their own request and response codecs, limits, failure codes, and warm-up work; this package owns only
 the process protocol and supervision.

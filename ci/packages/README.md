@@ -10,7 +10,7 @@ workspace is published exactly when its `package.json` has a `publishConfig`, an
 turns it into a publishable package. `check.ts` (part of `bun run check:tooling`) keeps that set
 consistent:
 
-- The packages plugin authors install (`@ryot-app/cli`, the plugin SDKs and `@ryot-app/plugin-kit`,
+- The packages plugin authors install (`@ryot-io/cli`, the plugin SDKs and `@ryot-io/plugin-kit`,
   and the Media and Fitness plugins) must be published, and a published package may depend only on
   published packages.
 - Every published package has `"version": "0.0.0"`, a `repository` that names its folder,
@@ -48,7 +48,7 @@ changed.
 2. `publish.ts <directory> <tag>` publishes those tarballs in order with `npm publish`, skipping any
    version the registry already has, so a failed run can be repeated.
 3. `smoke.ts <registry> <version>` builds the plugin from the authoring guide in a temporary folder
-   outside the repository, installing `@ryot-app/*` from `<registry>` with the guide's own `bun add`
+   outside the repository, installing `@ryot-io/*` from `<registry>` with the guide's own `bun add`
    commands. It then adds the guide's backend operation, button and test, runs `bun test`, and
    rebuilds with `ryot/media` as a dependency.
 
@@ -78,7 +78,7 @@ short-lived publish token and attaches a provenance attestation. It needs `id-to
 npm can configure a trusted publisher only for a package that already exists, so the first release
 of each package needs a token:
 
-1. Create a granular access token on npmjs.com with read and write access to the `@ryot-app` scope,
+1. Create a granular access token on npmjs.com with read and write access to the `@ryot-io` scope,
    and save it as the `NPM_TOKEN` secret of the `release` environment. When the secret is set, the
    job writes it to an npm user config; npm still tries OIDC first.
 2. Merge to `main`. `publish-packages` publishes every package under the `develop` tag. Because these

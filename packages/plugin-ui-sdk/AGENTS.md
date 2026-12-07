@@ -7,4 +7,4 @@
 - Read `README.md` before changing `ScreenFrame`: it owns chrome and safe-area arithmetic, never a scroll container or caller-supplied responsive layout.
 - Compose radio behavior, keyboard/pointer reordering, focus visibility, and modal dismissal through shared primitives, not consumer copies.
 - Compose overlays with the SDK-owned Base UI primitives. Keep portals and shortcut scopes document-local and register only semantic Back behavior. Tint failures must never block rendering or throw.
-- `index.tsx` and the other `package.json` export entry modules are aggregation points. Export only components and their client presentation helpers; environment-neutral code comes from `@ryot-app/plugin-kit`.
+- `index.tsx` and the other `package.json` export entry modules are aggregation points. Export only components and their client presentation helpers; environment-neutral code comes from `@ryot-io/plugin-kit`.

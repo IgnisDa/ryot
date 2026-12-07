@@ -1,8 +1,8 @@
 # Sandbox Compiler
 
-`@ryot-app/plugin-backend-compiler` compiles backend TypeScript into format-1 sandbox ESM. It owns sandbox
+`@ryot-io/plugin-backend-compiler` compiles backend TypeScript into format-1 sandbox ESM. It owns sandbox
 source policy, manifest extraction, workflow checks, compiler limits, and sandbox diagnostics. It
-uses `@ryot-app/vite-compiler` for the complete Sandbox ESM build profile and scoped workspace.
+uses `@ryot-io/vite-compiler` for the complete Sandbox ESM build profile and scoped workspace.
 
 ## Public Entrypoints And Callers
 
@@ -19,7 +19,7 @@ uses `@ryot-app/vite-compiler` for the complete Sandbox ESM build profile and sc
 | `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                  | Kernel build and server runtime-image verification              |
 
 Compile functions require `FileSystem`, `ViteBuildService`, and `TypeScriptSession`; callers provide
-`compilerPlatformLayer` from `@ryot-app/vite-compiler/platform` at their entrypoint, so every compile in that scope shares one
+`compilerPlatformLayer` from `@ryot-io/vite-compiler/platform` at their entrypoint, so every compile in that scope shares one
 TypeScript server. `compilerEnvironmentLayer` also type-checks the SDK and other
 resolved dependencies to verify the compiler environment. Standalone user scripts enter through `./worker`. Built-ins and plugin manifest scripts use the same
 semantic and Vite Sandbox ESM build stages, but retain their separate public APIs and metadata checks.
@@ -28,7 +28,7 @@ semantic and Vite Sandbox ESM build stages, but retain their separate public API
 source-locale catalog, and `compilePluginSandboxSourceEntries` accepts one; kernel source-zero
 generation passes the kernel catalog. Package compiles reject an authored `shared/messages.generated.ts`; with a
 catalog, the compiler generates the typed `catalogMessage` builder there from
-`@ryot-app/plugin-kit/messages-module`. The builder is bounded by the catalog limits rather than the
+`@ryot-io/plugin-kit/messages-module`. The builder is bounded by the catalog limits rather than the
 per-file source limit, and a catalog over those limits fails with `RYOT_PLUGIN_MESSAGES`.
 
 ## Build Pipeline
@@ -81,7 +81,7 @@ never partial metadata.
 canonical module/declaration identity, not local aliases. `src/compiler-capabilities.test.ts` covers
 that identity, forwarding, per-entry metadata, and analysis limits.
 
-A build acquires a scoped workspace through `@ryot-app/vite-compiler` and stages the package under
+A build acquires a scoped workspace through `@ryot-io/vite-compiler` and stages the package under
 `source/`. A workspace may use the supervisor's `parentPath` and `jobId`, and its scope removes the
 workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and
 plugin manifests build every validated entry of one package with `buildSandboxEsmPackage`, which
@@ -108,17 +108,17 @@ does not depend on kernel modules.
 `SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS` is derived from it. Other approved SDK entries are bundled via
 exact aliases. Effect, RyotQL, languages and compression runtimes are built from their Plugin Kit
 entries; bare `effect` is an alias of the Plugin Kit Effect runtime. An `sdkInternal` runtime, such as
-`@ryot-app/plugin-backend-sdk/ryotql-execution` behind `executeRyotqlRecipe`, is external in compiled
+`@ryot-io/plugin-backend-sdk/ryotql-execution` behind `executeRyotqlRecipe`, is external in compiled
 scripts but not importable by plugin sources: `/core` re-exports it, so scripts reach it through
 the shared runtime instead of bundling it. Plugin Kit and the backend SDK declare
 `sideEffects: false`, so a script bundles only the re-exported modules it uses.
 
-`@ryot-app/plugin-backend-sdk/markdown` is a data-tier runtime module. The dependency-free
-`@ryot-app/plugin-backend-sdk/markdown-text` entry point is compiler-bundled and does not raise the snapshot tier.
+`@ryot-io/plugin-backend-sdk/markdown` is a data-tier runtime module. The dependency-free
+`@ryot-io/plugin-backend-sdk/markdown-text` entry point is compiler-bundled and does not raise the snapshot tier.
 
 ## Output Audit
 
-`@ryot-app/vite-compiler` validates the exact output, normalizes source maps, and audits emitted runtime
+`@ryot-io/vite-compiler` validates the exact output, normalizes source maps, and audits emitted runtime
 imports. The audit rejects Node, Bun, npm, remote, and JSR imports; CommonJS loading; browser-only Vite
 helpers; and any external specifier not in the exact runtime list. The sandbox compiler maps Vite
 diagnostics into its public diagnostic model and enforces the compiled-size limit.
@@ -130,7 +130,7 @@ compiled sandbox module executes in a fresh V8 isolate inside `ryot-sandboxd`.
 Worker dependencies resolve from the installed plugin-backend-compiler package, including when the worker
 is bundled into a different directory.
 
-`makeSandboxCompilerSupervisor` runs `./worker` in a `@ryot-app/compiler-worker` pool. Each worker
+`makeSandboxCompilerSupervisor` runs `./worker` in a `@ryot-io/compiler-worker` pool. Each worker
 compiles `SANDBOX_COMPILER_WARM_UP_SOURCE` before it accepts jobs and then stays warm, so a job type
 checks only its own source against already-loaded SDK declarations. The pool passes each job a
 workspace address and removes that workspace after success, failure, cancellation, timeout, or forced
@@ -152,7 +152,7 @@ output. The native TypeScript server's `GOMEMLIMIT` is 256 MiB: lower budgets si
 heap and make the Go collector dominate warm compiles. This is a soft Go GC budget; the pool still
 kills the worker when the full process tree exceeds the hard memory limit.
 
-The assistant's `@ryot-app/plugin-backend-sdk/agent` entry point is importable only by standalone
+The assistant's `@ryot-io/plugin-backend-sdk/agent` entry point is importable only by standalone
 sources, never by plugin packages. Its `defineAssistantProgram` uses the same direct-definition
 analysis and compiler-derived host metadata. It does not create a separate compiler or capability
 policy; backend agent authority restricts the capabilities accepted for a run.

@@ -1,6 +1,6 @@
 # RyotQL
 
-`@ryot-app/ryotql` authors static query documents and decodes results. Runtime values travel in
+`@ryot-io/ryotql` authors static query documents and decodes results. Runtime values travel in
 execution requests. Structural inputs such as plugin identity and schema references may still be
 arguments of an outer recipe factory.
 
@@ -13,8 +13,8 @@ caller arguments. Queries are always present; select behavior with predicates an
 than conditionally adding queries.
 
 ```ts
-import { column, defineRecipe, eq, selectedField, selectedRows, table } from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+import { column, defineRecipe, eq, selectedField, selectedRows, table } from "@ryot-io/ryotql";
+import { parameters } from "@ryot-io/ryotql/authoring";
 import { Schema } from "effect";
 
 const input = parameters({

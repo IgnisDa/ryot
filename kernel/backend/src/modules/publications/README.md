@@ -11,7 +11,7 @@ read-only transaction. `PublicationDefinition.visitorParameters` lists the param
 change; owner `arguments` supply every other value and act as defaults for visitor parameters.
 Visitor values for any other parameter must equal the owner's value or the request fails as
 `invalid-query`, so owner values are never silently replaced. `bindPublicationArguments` in
-`@ryot-app/contract` validates definitions for publishing, backups and the owner form: visitor
+`@ryot-io/contract` validates definitions for publishing, backups and the owner form: visitor
 parameters must be declared, snapshots have none, and every other required parameter needs an owner
 value or default. The kernel page's visitor parameters (`search` and `entityId` in live mode) come
 from its recipe. User pages may deliberately
