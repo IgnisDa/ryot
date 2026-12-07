@@ -140,6 +140,19 @@ export const encodePluginSourceFiles = (files: Readonly<Record<string, string>>)
 		Object.entries(files).map(([path, contents]) => [path, encoder.encode(contents)]),
 	);
 
+// Browser files and kernel page tests run while other files hold pages open on the shared backend,
+// and any system plugin change there covers those pages with the update prompt.
+const systemPluginClient = (target?: HarnessTarget) => {
+	const client = getApiClient(target);
+	return process.env.E2E_PAGES_OPEN === "true" && client.target.apiUrl === process.env.E2E_API_URL
+		? Effect.die(
+				new Error(
+					"Files that open pages change system plugins only on their own server; call runFileOnIsolatedServer",
+				),
+			)
+		: Effect.succeed(client);
+};
+
 export const installTestSupportSystemPlugin = (
 	input: { target?: HarnessTarget } & (PluginPackageInput | PluginArchivePackage),
 ) =>
@@ -151,7 +164,7 @@ export const installTestSupportSystemPlugin = (
 				: yield* Schema.encodeUnknownEffect(PluginClientArtifactFromBase64)(
 						pluginPackage.compiledClient,
 					).pipe(Effect.orDie);
-		return yield* getApiClient(input.target).adminCall((c) =>
+		return yield* (yield* systemPluginClient(input.target)).adminCall((c) =>
 			c.testSupport.installSystemPlugin({
 				payload: {
 					manifest: pluginPackage.manifest,
@@ -178,7 +191,7 @@ export const updateTestSupportSystemPlugin = (
 				: yield* Schema.encodeUnknownEffect(PluginClientArtifactFromBase64)(
 						pluginPackage.compiledClient,
 					).pipe(Effect.orDie);
-		return yield* getApiClient(input.target).adminCall((contract) =>
+		return yield* (yield* systemPluginClient(input.target)).adminCall((contract) =>
 			contract.testSupport.updateSystemPlugin({
 				params: { pluginId: input.pluginId },
 				payload: {
@@ -769,7 +782,7 @@ export const uninstallTestPluginStrict = (installed: InstalledTestPlugin) =>
 			return;
 		}
 		if (installed.scope === "system") {
-			yield* getApiClient(installed.target).adminCall((c) =>
+			yield* (yield* systemPluginClient(installed.target)).adminCall((c) =>
 				c.testSupport.uninstallSystemPlugin({
 					params: { pluginId: installed.pluginId, activationId: installed.activationId },
 				}),

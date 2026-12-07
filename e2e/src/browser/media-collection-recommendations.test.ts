@@ -77,7 +77,11 @@ it.live("opens a collection's recommendations and searches them", () =>
 			stringContaining(`Shared Pick ${suffix}`),
 			stringContaining(`Single Pick ${suffix}`),
 		]);
-		expect(yield* results.getByRole("link").first().innerText()).toContain("Book · Suggested by 2");
+		yield* results
+			.getByRole("link")
+			.first()
+			.filter({ hasText: "Book · Suggested by 2" })
+			.waitFor({ state: "visible" });
 		expect(yield* results.getByRole("link").last().innerText()).not.toContain("Suggested by");
 		yield* frame
 			.getByText("Suggested by 2 titles in this collection", { exact: true })

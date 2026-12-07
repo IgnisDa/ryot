@@ -13,6 +13,9 @@ import { createExerciseEntityFixture } from "~/fixtures/plugins/fitness";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
+import { runFileOnIsolatedServer } from "~/support/isolated-harness";
+
+runFileOnIsolatedServer("Fitness Workout Picker Browser");
 
 it.live(
 	"returns provider additions to the picker without applying them until selection is accepted",

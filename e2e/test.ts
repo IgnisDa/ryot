@@ -57,11 +57,11 @@ BunRuntime.runMain(
 			// many API files start their own servers beside the shared backend, so each group gets half
 			// the cores.
 			const results = yield* Effect.all(
-				groups.map(({ files }) =>
+				groups.map(({ files, pages }) =>
 					runTests({
-						env,
 						args: files,
 						timeout: 180_000,
+						env: pages ? { ...env, E2E_PAGES_OPEN: "true" } : env,
 						workers: Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2))),
 					}),
 				),
