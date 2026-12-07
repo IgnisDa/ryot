@@ -20,7 +20,7 @@ export const WorkoutSupersetPropertySchema = Schema.Struct({
 	exercises: Schema.Array(NonNegativeInt),
 });
 
-export const WorkoutExerciseMediaPropertySchema = Schema.Struct({
+const WorkoutExerciseMediaPropertySchema = Schema.Struct({
 	exerciseOrder: NonNegativeInt,
 	images: WorkoutEditorMediaSchema,
 	videos: WorkoutEditorMediaSchema,
@@ -39,7 +39,7 @@ export const WorkoutPropertiesSchema = Schema.Struct({
 	exerciseMedia: Schema.optional(Schema.NullOr(Schema.Array(WorkoutExerciseMediaPropertySchema))),
 });
 
-export const TemplateSetPropertiesSchema = Schema.Struct({
+const TemplateSetPropertiesSchema = Schema.Struct({
 	setOrder: NonNegativeInt,
 	setLot: WorkoutSetLotSchema,
 	note: optionalNullableString,
@@ -51,7 +51,7 @@ export const TemplateSetPropertiesSchema = Schema.Struct({
 	rpe: Schema.optional(Schema.NullOr(Rpe)),
 });
 
-export const TemplateOccurrencePropertiesSchema = Schema.Struct({
+const TemplateOccurrencePropertiesSchema = Schema.Struct({
 	exerciseId: EntityId,
 	images: optionalNullableMedia,
 	videos: optionalNullableMedia,

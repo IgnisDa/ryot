@@ -1,10 +1,11 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue } from "../../../lib/records";
+import { recordsValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
@@ -35,9 +36,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 		const title = translation.name ?? stringValue(list["name"]) ?? "Unnamed List";
 		const description = normalizePlainDescription(translation.description ?? list["overview"]);
 		const image = stringValue(list["image"]);
-		const images = image
-			? [{ url: image, type: "remote" as const, purpose: "cover" as const }]
-			: [];
+		const images = remoteImages([image, "cover"]);
 		const movieEntities = recordsValue(list["entities"]).filter(
 			(entity) => entity["movieId"] != null,
 		);

@@ -16,7 +16,7 @@ const userId = UserId.make("user-1");
 const accountUserId = userId;
 const providerId = SandboxProviderId.make("provider-1");
 
-export const translationPrincipal = {
+const translationPrincipal = {
 	providerId,
 	scriptSlug: "translate",
 	contentHash: "translation-hash",

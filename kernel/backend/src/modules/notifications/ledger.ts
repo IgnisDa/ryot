@@ -11,7 +11,7 @@ export const NOTIFICATION_CHANNEL_LIMIT = 200;
 export const NOTIFICATION_ATTEMPT_TIMEOUT_MS = 15_000;
 export const NOTIFICATION_ABANDONED_AFTER_MS = 60_000;
 
-export const NotificationAdmission = Schema.Struct({
+const NotificationAdmission = Schema.Struct({
 	userId: UserId,
 	accountUserId: UserId,
 	sourceKey: Schema.String,

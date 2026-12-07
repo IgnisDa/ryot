@@ -20,7 +20,9 @@ import { quoteSqlString, withReservedConnection } from "./shared";
 
 export type QualifiedSchema = { slug: string; pluginId: null | string };
 
-export type LegacyPackageResolution = {
+type ResolvedIntegrationProvider = PluginIntegrationProvider;
+
+type LegacyPackageResolution = {
 	mediaPluginId: string;
 	fitnessPluginId: string;
 	providers: Map<string, string>;
@@ -34,8 +36,6 @@ export type LegacyPackageResolution = {
 	relationshipSchemas: Map<string, QualifiedSchema>;
 	integrationProviders: Map<string, ResolvedIntegrationProvider>;
 };
-
-type ResolvedIntegrationProvider = PluginIntegrationProvider;
 
 const qualifiedKey = (pluginId: null | string, slug: string) => identityTupleKey(pluginId, slug);
 const eventKey = (pluginId: null | string, entitySchemaSlug: string, slug: string) =>

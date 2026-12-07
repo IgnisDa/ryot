@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Result } from "effect";
 
 import { type CompiledMessage, dateTimeArgumentKind } from "../catalog";
@@ -19,7 +20,7 @@ const sameKind = (left: ArgumentKind, right: ArgumentKind) =>
 			left.codes.length === right.codes.length &&
 			left.codes.every((code, index) => right.codes[index] === code)));
 
-export const describeArgumentKind = (argument: ArgumentKind) =>
+const describeArgumentKind = (argument: ArgumentKind) =>
 	argument.kind === "select" ? `select(${argument.codes.join("|")})` : argument.kind;
 
 const collect = (
@@ -57,7 +58,7 @@ const collect = (
 					kind: "select",
 					codes: Object.keys(element.options)
 						.filter((code) => code !== "other")
-						.sort((left, right) => (left < right ? -1 : 1)),
+						.sort(compareCodeUnits),
 				});
 				for (const option of Object.values(element.options)) {
 					collect(option, kinds, conflicts);

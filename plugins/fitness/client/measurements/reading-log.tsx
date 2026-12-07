@@ -151,7 +151,138 @@ export function ReadingLog(props: {
 	);
 }
 
-export function ReadingLogTable(props: {
+function LogPlaceholder(props: { readonly failed: boolean; readonly onRetry: () => void }) {
+	const text = useFitnessMessages();
+	if (!props.failed) {
+		return <StatusMessage tone="pending">{text("client.measurements.log-loading")}</StatusMessage>;
+	}
+	return (
+		<div className="flex flex-col items-start gap-3">
+			<StatusMessage tone="error">{text("client.measurements.log-failed")}</StatusMessage>
+			<Button variant="secondary" onClick={props.onRetry}>
+				{text("common.action.try-again")}
+			</Button>
+		</div>
+	);
+}
+
+function DeleteMeasurementConfirmation(props: {
+	readonly takenAt: string;
+	readonly group: ReadingGroup;
+	readonly onClose: () => void;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const text = useFitnessMessages();
+	const { group, onClose, takenAt } = props;
+	const remove = useBackgroundSubmission(deleteReadingsSubmission);
+	return (
+		<DestructiveConfirmation
+			onClose={onClose}
+			pending={remove.isSending}
+			triggerRef={props.triggerRef}
+			pendingLabel={text("common.status.deleting")}
+			title={text("client.measurements.delete-title")}
+			actionLabel={text("client.measurements.delete-action")}
+			errorMessage={readingFailureMessage(text, remove.error, "delete")}
+			detail={text("client.measurements.delete-detail", { takenAt, count: group.values.size })}
+			onConfirm={() => remove.submit({ remove: { entryId: group.id } }, { onAccepted: onClose })}
+		/>
+	);
+}
+
+function EditMeasurementDialog(props: {
+	readonly group: ReadingGroup;
+	readonly onClose: () => void;
+	readonly metrics: readonly LogMetric[];
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const text = useFitnessMessages();
+	const { group, metrics, onClose } = props;
+	const update = useBackgroundSubmission(updateReadingsSubmission);
+	const [initial] = useState(() => ({
+		comment: group.comment,
+		occurredAt: group.occurredAt,
+		values: metrics.flatMap(({ id }) => {
+			const reading = group.values.get(id);
+			return reading === undefined ? [] : [{ metricId: id, value: reading.value }];
+		}),
+	}));
+	return (
+		<MeasurementDialog
+			initial={initial}
+			metrics={metrics}
+			onClose={onClose}
+			pending={update.isSending}
+			triggerRef={props.triggerRef}
+			submitLabel={text("common.action.save")}
+			pendingLabel={text("common.status.saving")}
+			label={text("client.measurements.edit-title")}
+			closeLabel={text("client.measurements.edit-close")}
+			errorMessage={readingFailureMessage(text, update.error, "edit")}
+			onSubmit={(readings) =>
+				update.submit({ update: { ...readings, entryId: group.id } }, { onAccepted: onClose })
+			}
+		/>
+	);
+}
+
+function ReadingActions(props: {
+	readonly timeZone: TimeZone;
+	readonly group: ReadingGroup;
+	readonly metrics: readonly LogMetric[];
+}) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const { group, metrics, timeZone } = props;
+	const editTrigger = useRef<HTMLButtonElement>(null);
+	const deleteTrigger = useRef<HTMLButtonElement>(null);
+	const [editing, setEditing] = useState(false);
+	const [confirming, setConfirming] = useState(false);
+	const takenAt = text("client.measurements.taken-at", {
+		day: formatDay(formatters, group.occurredAt, timeZone),
+		time: formatTime(formatters, group.occurredAt, timeZone),
+	});
+	return (
+		<td className="px-3 py-2 text-right whitespace-nowrap">
+			<button
+				type="button"
+				ref={editTrigger}
+				onClick={() => setEditing(true)}
+				className={clsx(actionButtonClass, "mr-1")}
+				aria-label={text("client.measurements.edit-from", { takenAt })}
+			>
+				{text("common.action.edit")}
+			</button>
+			<button
+				type="button"
+				ref={deleteTrigger}
+				className={actionButtonClass}
+				onClick={() => setConfirming(true)}
+				aria-label={text("client.measurements.delete-from", { takenAt })}
+			>
+				{text("common.action.delete")}
+			</button>
+			{confirming ? (
+				<DeleteMeasurementConfirmation
+					group={group}
+					takenAt={takenAt}
+					triggerRef={deleteTrigger}
+					onClose={() => setConfirming(false)}
+				/>
+			) : null}
+			{editing ? (
+				<EditMeasurementDialog
+					group={group}
+					metrics={metrics}
+					triggerRef={editTrigger}
+					onClose={() => setEditing(false)}
+				/>
+			) : null}
+		</td>
+	);
+}
+
+function ReadingLogTable(props: {
 	readonly timeZone: TimeZone;
 	readonly columns: readonly LogMetric[];
 	readonly metrics: readonly LogMetric[];
@@ -283,136 +414,5 @@ export function ReadingLogTable(props: {
 				</tbody>
 			</table>
 		</Card>
-	);
-}
-
-function LogPlaceholder(props: { readonly failed: boolean; readonly onRetry: () => void }) {
-	const text = useFitnessMessages();
-	if (!props.failed) {
-		return <StatusMessage tone="pending">{text("client.measurements.log-loading")}</StatusMessage>;
-	}
-	return (
-		<div className="flex flex-col items-start gap-3">
-			<StatusMessage tone="error">{text("client.measurements.log-failed")}</StatusMessage>
-			<Button variant="secondary" onClick={props.onRetry}>
-				{text("common.action.try-again")}
-			</Button>
-		</div>
-	);
-}
-
-function DeleteMeasurementConfirmation(props: {
-	readonly takenAt: string;
-	readonly group: ReadingGroup;
-	readonly onClose: () => void;
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-}) {
-	const text = useFitnessMessages();
-	const { group, onClose, takenAt } = props;
-	const remove = useBackgroundSubmission(deleteReadingsSubmission);
-	return (
-		<DestructiveConfirmation
-			onClose={onClose}
-			pending={remove.isSending}
-			triggerRef={props.triggerRef}
-			pendingLabel={text("common.status.deleting")}
-			title={text("client.measurements.delete-title")}
-			actionLabel={text("client.measurements.delete-action")}
-			errorMessage={readingFailureMessage(text, remove.error, "delete")}
-			detail={text("client.measurements.delete-detail", { takenAt, count: group.values.size })}
-			onConfirm={() => remove.submit({ remove: { entryId: group.id } }, { onAccepted: onClose })}
-		/>
-	);
-}
-
-function EditMeasurementDialog(props: {
-	readonly group: ReadingGroup;
-	readonly onClose: () => void;
-	readonly metrics: readonly LogMetric[];
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-}) {
-	const text = useFitnessMessages();
-	const { group, metrics, onClose } = props;
-	const update = useBackgroundSubmission(updateReadingsSubmission);
-	const [initial] = useState(() => ({
-		comment: group.comment,
-		occurredAt: group.occurredAt,
-		values: metrics.flatMap(({ id }) => {
-			const reading = group.values.get(id);
-			return reading === undefined ? [] : [{ metricId: id, value: reading.value }];
-		}),
-	}));
-	return (
-		<MeasurementDialog
-			initial={initial}
-			metrics={metrics}
-			onClose={onClose}
-			pending={update.isSending}
-			triggerRef={props.triggerRef}
-			submitLabel={text("common.action.save")}
-			pendingLabel={text("common.status.saving")}
-			label={text("client.measurements.edit-title")}
-			closeLabel={text("client.measurements.edit-close")}
-			errorMessage={readingFailureMessage(text, update.error, "edit")}
-			onSubmit={(readings) =>
-				update.submit({ update: { ...readings, entryId: group.id } }, { onAccepted: onClose })
-			}
-		/>
-	);
-}
-
-function ReadingActions(props: {
-	readonly timeZone: TimeZone;
-	readonly group: ReadingGroup;
-	readonly metrics: readonly LogMetric[];
-}) {
-	const text = useFitnessMessages();
-	const formatters = useFormatters();
-	const { group, metrics, timeZone } = props;
-	const editTrigger = useRef<HTMLButtonElement>(null);
-	const deleteTrigger = useRef<HTMLButtonElement>(null);
-	const [editing, setEditing] = useState(false);
-	const [confirming, setConfirming] = useState(false);
-	const takenAt = text("client.measurements.taken-at", {
-		day: formatDay(formatters, group.occurredAt, timeZone),
-		time: formatTime(formatters, group.occurredAt, timeZone),
-	});
-	return (
-		<td className="px-3 py-2 text-right whitespace-nowrap">
-			<button
-				type="button"
-				ref={editTrigger}
-				onClick={() => setEditing(true)}
-				className={clsx(actionButtonClass, "mr-1")}
-				aria-label={text("client.measurements.edit-from", { takenAt })}
-			>
-				{text("common.action.edit")}
-			</button>
-			<button
-				type="button"
-				ref={deleteTrigger}
-				className={actionButtonClass}
-				onClick={() => setConfirming(true)}
-				aria-label={text("client.measurements.delete-from", { takenAt })}
-			>
-				{text("common.action.delete")}
-			</button>
-			{confirming ? (
-				<DeleteMeasurementConfirmation
-					group={group}
-					takenAt={takenAt}
-					triggerRef={deleteTrigger}
-					onClose={() => setConfirming(false)}
-				/>
-			) : null}
-			{editing ? (
-				<EditMeasurementDialog
-					group={group}
-					metrics={metrics}
-					triggerRef={editTrigger}
-					onClose={() => setEditing(false)}
-				/>
-			) : null}
-		</td>
 	);
 }

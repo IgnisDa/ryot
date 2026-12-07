@@ -4,14 +4,13 @@ import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { catalog } from "@ryot-app/kernel-messages/locales/en";
 import { compilePluginSandboxSourceEntries } from "@ryot-app/plugin-backend-compiler/plugins";
 import { walkSourceFiles } from "@ryot-app/plugin-backend-compiler/runtime-build/source-tree";
-import { canonicalFileSetHash } from "@ryot-app/ts-utils/crypto";
-import { encodeJsonString } from "@ryot-app/ts-utils/json";
+import { canonicalFileRecordHash } from "@ryot-app/ts-utils/crypto";
+import { encodeJsonString, encodeUnknownJson } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
-import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
+import { Effect, FileSystem, Layer, Path, Ref } from "effect";
 
 import { kernelScripts } from "../src/modules/definitions/builtin-scripts";
-
-const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const sandboxSource = (file: string) => file.endsWith(".sandbox.ts");
 
@@ -24,7 +23,7 @@ const embedKernelScripts = (kernelDirectory: string, scripts: Readonly<Record<st
 		const path = yield* Path.Path;
 		const registryDirectory = path.join(kernelDirectory, "src/modules/definitions");
 		const entries = Object.entries(scripts)
-			.sort(([left], [right]) => left.localeCompare(right))
+			.sort(([left], [right]) => compareCodeUnits(left, right))
 			.map(([entry, source]) => `\t${encodeJsonString(entry)}: ${encodeJsonString(source)},`)
 			.join("\n");
 		yield* fs.writeFileString(
@@ -47,13 +46,10 @@ const embedKernelScripts = (kernelDirectory: string, scripts: Readonly<Record<st
 		});
 		yield* fs.writeFileString(
 			path.join(registryDirectory, "kernel-scripts.compiled.generated.ts"),
-			`export const kernelScriptCompiledOutputs = ${yield* encodeJson(outputs)} as const;\n`,
+			`export const kernelScriptCompiledOutputs = ${yield* encodeUnknownJson(outputs)} as const;\n`,
 		);
 		yield* Effect.logInfo("Embedded kernel sandbox scripts");
 	});
-
-const fingerprintOf = (files: Readonly<Record<string, string>>) =>
-	canonicalFileSetHash(Object.entries(files).map(([path, contents]) => ({ path, contents })));
 
 const program = Effect.gen(function* () {
 	const path = yield* Path.Path;
@@ -67,11 +63,11 @@ const program = Effect.gen(function* () {
 	if (!process.argv.includes("--watch")) {
 		return yield* Effect.void;
 	}
-	const currentFingerprint = yield* Ref.make(fingerprintOf(scripts));
+	const currentFingerprint = yield* Ref.make(canonicalFileRecordHash(scripts));
 	return yield* Effect.gen(function* () {
 		yield* Effect.sleep("250 millis");
 		const nextScripts = yield* readKernelScripts(scriptsDirectory);
-		const nextFingerprint = fingerprintOf(nextScripts);
+		const nextFingerprint = canonicalFileRecordHash(nextScripts);
 		if (nextFingerprint !== (yield* Ref.get(currentFingerprint))) {
 			const embedded = yield* Effect.result(embedKernelScripts(kernelDirectory, nextScripts));
 			if (embedded._tag === "Success") {

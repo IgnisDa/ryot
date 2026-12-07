@@ -1,4 +1,5 @@
 import type { Message } from "@ryot-app/i18n/message";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
@@ -78,12 +79,12 @@ export const comparePluginRoutePaths = (left: string, right: string) => {
 		if (dynamicOrder !== 0) {
 			return dynamicOrder;
 		}
-		const segmentOrder = leftSegment.localeCompare(rightSegment);
+		const segmentOrder = compareCodeUnits(leftSegment, rightSegment);
 		if (segmentOrder !== 0) {
 			return segmentOrder;
 		}
 	}
-	return left.localeCompare(right);
+	return compareCodeUnits(left, right);
 };
 
 export const pluginManifestSlug = Schema.String.pipe(
@@ -234,7 +235,7 @@ const PluginClientExportFields = {
 	automaticEntityPresentations: Schema.Boolean,
 };
 
-export const PluginClientExport = Schema.Union([
+const PluginClientExport = Schema.Union([
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("component") }),
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("analytics-section") }),
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("presentation") }),
@@ -245,7 +246,7 @@ export const PluginClientExport = Schema.Union([
 	}),
 ]);
 
-export type PluginClientExport = Schema.Schema.Type<typeof PluginClientExport>;
+type PluginClientExport = Schema.Schema.Type<typeof PluginClientExport>;
 
 const isPluginManifestSlug = Schema.is(pluginManifestSlug);
 
@@ -261,13 +262,13 @@ export const PluginDependencies = Schema.Record(Schema.String, PluginPackageRefe
 	Schema.check(pluginManifestSlugKeys),
 );
 
-export const PluginEntityPresentation = strictStruct({
+const PluginEntityPresentation = strictStruct({
 	owner: Schema.Array(FieldSelection),
 	entity: Schema.Array(FieldSelection),
 	settings: Schema.optional(Schema.Boolean),
 	ownerIncludes: Schema.optional(Schema.NonEmptyArray(Include)),
 });
-export type PluginEntityPresentation = typeof PluginEntityPresentation.Type;
+type PluginEntityPresentation = typeof PluginEntityPresentation.Type;
 
 export const PluginClientEntities = Schema.Record(
 	pluginManifestSlug,
@@ -300,7 +301,7 @@ export const collectionPagePath = (route: string, collectionId: string) =>
 		)
 		.join("/");
 
-export const PLUGIN_ASSISTANT_STARTERS_MAX = 3;
+const PLUGIN_ASSISTANT_STARTERS_MAX = 3;
 export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 	Schema.isMaxLength(PLUGIN_ASSISTANT_STARTERS_MAX),
 );
@@ -817,7 +818,7 @@ export const PluginUserBootstrapEntity = strictStruct({
 
 export type PluginUserBootstrapEntity = Schema.Schema.Type<typeof PluginUserBootstrapEntity>;
 
-export const PluginUserBootstrap = Schema.Union([
+const PluginUserBootstrap = Schema.Union([
 	strictStruct({
 		slug: sandboxManifestSlug,
 		scriptSlug: sandboxManifestSlug,
@@ -830,7 +831,7 @@ export const PluginUserBootstrap = Schema.Union([
 	}),
 ]);
 
-export type PluginUserBootstrap = Schema.Schema.Type<typeof PluginUserBootstrap>;
+type PluginUserBootstrap = Schema.Schema.Type<typeof PluginUserBootstrap>;
 
 export const PluginMembership = strictStruct({
 	slug: sandboxManifestSlug,
@@ -1024,7 +1025,7 @@ const ImportInputSchema = Schema.toType(AuthoredAppSchema).pipe(
 	),
 );
 
-export const PluginImportExportHelp = strictStruct({
+const PluginImportExportHelp = strictStruct({
 	docsUrl: Schema.optional(HttpUrl),
 	steps: Schema.optional(Schema.Array(ManifestText).pipe(Schema.check(Schema.isMinLength(1)))),
 }).pipe(
@@ -1046,9 +1047,9 @@ export const PluginImportSource = strictStruct({
 
 export type PluginImportSource = Schema.Schema.Type<typeof PluginImportSource>;
 
-export const PluginLifecycleOperation = Schema.Literals(["create", "delete", "update"]);
+const PluginLifecycleOperation = Schema.Literals(["create", "delete", "update"]);
 
-export type PluginLifecycleOperation = Schema.Schema.Type<typeof PluginLifecycleOperation>;
+type PluginLifecycleOperation = Schema.Schema.Type<typeof PluginLifecycleOperation>;
 
 const PluginLocalHookTarget = Schema.Union([
 	strictStruct({
@@ -1078,7 +1079,7 @@ const PluginLocalHookTarget = Schema.Union([
 		signalSchemaSlug: pluginManifestSlug,
 	}),
 ]);
-export const KernelCollectionEventHookTarget = strictStruct({
+const KernelCollectionEventHookTarget = strictStruct({
 	owner: KernelDefinitionOwner,
 	resource: Schema.Literal("event"),
 	operation: PluginLifecycleOperation,
@@ -1089,7 +1090,7 @@ export const KernelCollectionEventHookTarget = strictStruct({
 		"remove-entity-from-collection",
 	]),
 });
-export type KernelCollectionEventHookTarget = typeof KernelCollectionEventHookTarget.Type;
+type KernelCollectionEventHookTarget = typeof KernelCollectionEventHookTarget.Type;
 export const PluginHookTarget = Schema.Union([
 	...PluginLocalHookTarget.members,
 	KernelCollectionEventHookTarget,
@@ -1738,19 +1739,19 @@ export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 	manifest: Manifest & Record<Exclude<keyof Manifest, keyof AuthoredPluginManifest>, never>,
 ) => manifest;
 
-/** A kernel message embedded by a kernel-provided AppSchema building block. */
-export type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
-
-/** A manifest text and the argument names its message must declare exactly, none when absent. */
-export type ManifestTextUse = {
-	readonly path: string;
-	readonly text: ManifestText;
-	readonly arguments?: ReadonlyArray<string>;
-};
-
 /** A built manifest, whose derived entries and provider search options carry display text too. */
 export type ManifestTextSource = Omit<PluginManifest, "operations" | "entitySchemas"> & {
 	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
+};
+
+/** A kernel message embedded by a kernel-provided AppSchema building block. */
+type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
+
+/** A manifest text and the argument names its message must declare exactly, none when absent. */
+type ManifestTextUse = {
+	readonly path: string;
+	readonly text: ManifestText;
+	readonly arguments?: ReadonlyArray<string>;
 };
 
 type AuthoredTextUse = {

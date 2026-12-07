@@ -12,7 +12,7 @@ import {
 } from "../../shared/workout-exercise-recipes";
 import type { FitnessText } from "../messages";
 
-export const PickerFiltersSchema = Schema.Struct({
+const PickerFiltersSchema = Schema.Struct({
 	targetIds: Schema.Array(Schema.String),
 	kinds: Schema.Array(exerciseKindSchema),
 	forces: Schema.Array(exerciseForceSchema),

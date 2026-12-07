@@ -1,16 +1,18 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { sourceFetchFailure } from "../../imports/source-helpers";
 import { isValidIsbn, normalizeIsbn } from "../../lib/isbn";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 
 const definitionSlug = "integration.audiobookshelf";
 
@@ -124,7 +126,8 @@ export default defineOperation({
 			const root = baseUrl(settings?.["baseUrl"]);
 			const url = root.endsWith("/api") ? root : `${root}/api`;
 			const headers = { Accept: "application/json", Authorization: `Bearer ${token}` };
-			const fetch = (path: string) => requestJson(host, "GET", `${url}/${path}`, { headers });
+			const fetch = (path: string) =>
+				httpCallJson(host, "Audiobookshelf", "GET", `${url}/${path}`, { headers });
 			let cursor: typeof Cursor.Type;
 			if (input.ingestionArtifacts) {
 				cursor = yield* Schema.decodeEffect(cursorJson)(
@@ -157,14 +160,14 @@ export default defineOperation({
 						!ref ||
 						(ref.entitySchemaSlug === "podcast" && (!episode?.id.trim() || !episode.title.trim()))
 					) {
-						let message = "Audiobookshelf item has no Audible, valid ISBN, or iTunes identifier";
+						let detail = catalogMessage("import-failure.no-identifier");
 						if (!item.media?.metadata) {
-							message = "Audiobookshelf item is missing media metadata";
+							detail = catalogMessage("import-failure.malformed-item");
 						} else if (ref?.entitySchemaSlug === "podcast") {
-							message = "Audiobookshelf podcast is missing its current episode";
+							detail = catalogMessage("import-failure.no-episode");
 						}
 						failures.push({
-							message,
+							detail,
 							itemIndex: currentIndex,
 							sourceIdentifier: item.id,
 							stage: "input_transformation",
@@ -185,7 +188,7 @@ export default defineOperation({
 									itemIndex: currentIndex,
 									sourceIdentifier: progressId,
 									sourceLabel: ref.sourceLabel,
-									message: "Failed to fetch Audiobookshelf item progress",
+									detail: catalogMessage("import-failure.fetch-failed"),
 								}),
 							);
 						} else {
@@ -256,7 +259,7 @@ export default defineOperation({
 							sourceFetchFailure({
 								itemIndex: itemIndex++,
 								sourceIdentifier: library.id,
-								message: "Failed to fetch Audiobookshelf library items",
+								detail: catalogMessage("import-failure.fetch-failed"),
 							}),
 						);
 					}

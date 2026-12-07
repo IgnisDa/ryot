@@ -162,4 +162,3 @@ export const userLifecycleOperationRecipe = (() => {
 
 export type MigrationReportPage = Recipe.Success<typeof migrationReportRecipe>;
 export type InstanceAdminUsersPage = Recipe.Success<typeof instanceAdminUsersRecipe>;
-export type UserLifecycleOperationDetail = Recipe.Success<typeof userLifecycleOperationRecipe>;

@@ -1,7 +1,9 @@
 import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import { measurementMetricKey } from "../../shared/measurement-metrics";
+import { catalogMessage } from "../../shared/messages.generated";
 
 const DATE_COLUMN_NAMES = ["date"];
 const TIME_COLUMN_NAMES = ["time"];
@@ -34,7 +36,7 @@ const OpenScaleNormalizedItemSchema = Schema.Struct({
 export type OpenScaleNormalizedItem = typeof OpenScaleNormalizedItemSchema.Type;
 
 const OpenScaleAdapterFailureSchema = Schema.Struct({
-	message: Schema.String,
+	detail: LocalMessage,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
 	sourceIdentifier: Schema.String,
@@ -81,13 +83,16 @@ export const adaptOpenScaleRow = (
 	const hasDatetime = datetimeColIdx >= 0;
 	const hasDateAndTime = dateColIdx >= 0 && timeColIdx >= 0;
 	const hasDateOnly = dateColIdx >= 0 && timeColIdx < 0;
-	if (!hasDatetime && !hasDateAndTime && !hasDateOnly) {
-		throw new Error(
-			"OpenScale CSV does not contain a recognizable date/time column. Expected a column named 'dateTime', 'date', or similar.",
-		);
-	}
-
 	const failures: OpenScaleAdapterFailure[] = [];
+	if (!hasDatetime && !hasDateAndTime && !hasDateOnly) {
+		failures.push({
+			itemIndex: rowIdx,
+			sourceLabel: `Row ${rowIdx + 1}`,
+			sourceIdentifier: String(rowIdx + 1),
+			detail: catalogMessage("import-failure.no-date-column"),
+		});
+		return { failures };
+	}
 	let datetimeRaw: string | undefined;
 	if (hasDatetime) {
 		datetimeRaw = headers[datetimeColIdx] ? row[headers[datetimeColIdx]] : undefined;
@@ -104,7 +109,7 @@ export const adaptOpenScaleRow = (
 			itemIndex: rowIdx,
 			sourceLabel: `Row ${rowIdx + 1}`,
 			sourceIdentifier: String(rowIdx + 1),
-			message: "Row is missing a date/time value",
+			detail: catalogMessage("import-failure.missing-value", { field: "Date" }),
 		});
 		return { failures };
 	}
@@ -115,7 +120,7 @@ export const adaptOpenScaleRow = (
 			itemIndex: rowIdx,
 			sourceLabel: `Row ${rowIdx + 1}`,
 			sourceIdentifier: String(rowIdx + 1),
-			message: "Could not parse date/time value",
+			detail: catalogMessage("import-failure.invalid-value", { field: "Date" }),
 		});
 		return { failures };
 	}
@@ -155,7 +160,7 @@ export const adaptOpenScaleRow = (
 				sourceLabel,
 				sourceIdentifier,
 				itemIndex: rowIdx,
-				message: `Could not parse numeric value for column "${header}"`,
+				detail: catalogMessage("import-failure.invalid-value", { field: header }),
 			});
 			hasBadNumeric = true;
 			break;
@@ -171,7 +176,7 @@ export const adaptOpenScaleRow = (
 			sourceLabel,
 			sourceIdentifier,
 			itemIndex: rowIdx,
-			message: "OpenScale row has no measurement values",
+			detail: catalogMessage("import-failure.no-measurements"),
 		});
 		return { failures };
 	}

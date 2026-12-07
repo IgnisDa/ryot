@@ -9,11 +9,7 @@ import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { Effect } from "effect";
 
-import {
-	clientPluginCompilationFailure,
-	clientPluginCompilerDiagnostic,
-	type PluginClientCompilerFailure,
-} from "./diagnostics";
+import { clientPluginEntryFailure, type PluginClientCompilerFailure } from "./diagnostics";
 import { packageDependencyDeclarations, packageValidationSource } from "./generated-source";
 import type { PluginClientCompilerPackageInput } from "./input";
 
@@ -37,10 +33,7 @@ const sourcePathIssue = (path: string) => {
 	return isPluginSharedSource(path) ? null : "unsupported shared file";
 };
 
-const failure = (entry: string, code: string, message: string) =>
-	clientPluginCompilationFailure([clientPluginCompilerDiagnostic(code, entry, message)]);
-
-export interface ClientCompilationPlan {
+interface ClientCompilationPlan {
 	readonly entry: string;
 	readonly validationSource: string;
 	readonly dependencyDeclarations?: string;
@@ -55,7 +48,7 @@ export const planClientCompilation = (
 	Effect.gen(function* () {
 		for (const path of Object.keys(input.files)) {
 			if (path === CATALOG_MESSAGES_MODULE) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					path,
 					"RYOT_CLIENT_SOURCE_PATH",
 					`Source "${path}" is reserved for the message builder the compiler generates from the catalog`,
@@ -65,7 +58,7 @@ export const planClientCompilation = (
 				(input.kind === "page" || isClientSourcePath(path) || isSharedSourcePath(path)) &&
 				sourcePathIssue(path) !== null
 			) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					path,
 					"RYOT_CLIENT_SOURCE_PATH",
 					`Source "${path}" must be an allowed canonical client/ or shared/ file`,
@@ -80,7 +73,7 @@ export const planClientCompilation = (
 				pluginClientFileExtension(declaration.entry) === undefined ||
 				!Object.hasOwn(input.files, declaration.entry)
 			) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					declaration.entry,
 					"RYOT_CLIENT_PUBLIC_EXPORT",
 					`Public export "${name}" must reference a client TypeScript source present in the plugin package`,

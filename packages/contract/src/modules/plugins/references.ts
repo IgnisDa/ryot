@@ -112,6 +112,16 @@ export type SavedViewReference = typeof SavedViewReference.Type;
 export const definitionOwner = (pluginId: null | string): DefinitionOwner =>
 	pluginId === null ? { kind: "kernel" } : { kind: "plugin", pluginId: PluginId.make(pluginId) };
 
+export const resolveSelfOwner =
+	(pluginId: string) =>
+	(owner: AuthoredDefinitionOwner): DefinitionOwner =>
+		owner.kind === "self" ? definitionOwner(pluginId) : owner;
+
+export const resolveSelfReference =
+	(pluginId: string) =>
+	(reference: PluginIdentityReference): PluginIdentityReference =>
+		reference.kind === "self" ? { kind: "local", pluginId: PluginId.make(pluginId) } : reference;
+
 export const definitionOwnerPluginId = (owner: DefinitionOwner): null | PluginId =>
 	owner.kind === "plugin" ? owner.pluginId : null;
 

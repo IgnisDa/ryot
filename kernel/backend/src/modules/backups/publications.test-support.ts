@@ -9,7 +9,7 @@ import { Result, Schema } from "effect";
 
 import { kernelPublicationDocument } from "./publications";
 
-export const publicationDocument = kernelPublicationDocument(
+const publicationDocument = kernelPublicationDocument(
 	buildDefinitionSnapshot(kernelDefinitionSource()),
 ) ?? { queries: {} };
 export const publicationDefinition = (source: unknown) => ({

@@ -14,7 +14,7 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 
@@ -159,8 +159,8 @@ const runCase = (
 						return envelopeCapture;
 					}),
 			}),
-			Layer.mock(PluginInstallationRepository)({
-				findUserSettingsForRevision: () =>
+			Layer.mock(PluginUserSettingsReader)({
+				forRevision: () =>
 					Effect.succeed({
 						installationId: "installation-1",
 						userSettings: { timezone: "Pacific/Auckland" },

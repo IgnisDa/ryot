@@ -1,6 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
 import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { languageCodeForIso6393 } from "@ryot-app/plugin-kit/languages";
 
@@ -8,31 +9,26 @@ import type { CreditRoleCode } from "../../../shared/credit-roles";
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
 import { normalizePlainDescription } from "../plain-description";
-import {
-	decodeJsonResponse,
-	numberValue,
-	recordsValue,
-	stringValue,
-	type UnknownRecord,
-} from "../records";
+import { recordsValue, type UnknownRecord } from "../records";
+import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
 
-export type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpose };
-
-export type TvdbImagePurpose = "logo" | "cover" | "still" | "profile" | "artwork" | "backdrop";
 export type TvdbHost = Pick<
 	ScriptHost,
 	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
+
+type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpose };
+type TvdbImagePurpose = "logo" | "cover" | "still" | "profile" | "artwork" | "backdrop";
 
 const TVDB_BASE_URL = "https://api4.thetvdb.com/v4";
 const TOKEN_CACHE_KEY = "tvdb_access_token";
 // TVDB tokens are valid for 30 days; cache for 23 hours as a safety buffer.
 const TOKEN_CACHE_TTL_SECONDS = 23 * 60 * 60;
 
-export const firstStringValue = (record: UnknownRecord, keys: readonly string[]) =>
+const firstStringValue = (record: UnknownRecord, keys: readonly string[]) =>
 	keys.reduce<null | string>((value, key) => value ?? stringValue(record[key]), null);
 
 const getTvdbApiKey = (host: TvdbHost) =>
@@ -57,7 +53,7 @@ const getTvdbApiKey = (host: TvdbHost) =>
 		}),
 	);
 
-export const getTvdbAccessToken = (host: TvdbHost) =>
+const getTvdbAccessToken = (host: TvdbHost) =>
 	host.getCachedValue(TOKEN_CACHE_KEY).pipe(
 		Effect.orElseSucceed(() => null),
 		Effect.flatMap((cached) => {
@@ -74,6 +70,7 @@ export const getTvdbAccessToken = (host: TvdbHost) =>
 						"POST",
 						`${TVDB_BASE_URL}/login`,
 						{
+							idempotent: true,
 							body: JSON.stringify({ apikey: apiKey }),
 							headers: { "Content-Type": "application/json" },
 						},
@@ -115,7 +112,7 @@ const tvdbRequest = (
 					Effect.flatMap((response) =>
 						response === null
 							? Effect.succeed(null)
-							: decodeJsonResponse(response.body, "TVDB").pipe(
+							: decodeHttpJson(response.body, "TVDB").pipe(
 									Effect.flatMap((decoded) => {
 										const payload = asRecord(decoded);
 										if (!payload) {
@@ -229,38 +226,11 @@ export const collectImages = (
 	mainImages: readonly unknown[],
 	artworks: unknown,
 	mainPurpose: TvdbImagePurpose,
-) => {
-	const seen = new Set<string>();
-	const images: RemoteImage[] = [];
-	const addImage = (value: unknown, purpose: TvdbImagePurpose) => {
-		const url = stringValue(value);
-		if (url && !seen.has(url)) {
-			seen.add(url);
-			images.push({ url, purpose, type: "remote" });
-		}
-	};
-
-	for (const image of mainImages) {
-		addImage(image, mainPurpose);
-	}
-	for (const art of recordsValue(artworks)) {
-		addImage(art["image"], getArtworkPurpose(art));
-	}
-	return images;
-};
-
-export const collectGenres = Effect.fnUntraced(function* (genres: unknown) {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		return yield* new MediaSandboxError({ message: "TVDB genres must be an array" });
-	}
-	return genres.flatMap((genre) => {
-		const name = stringValue(asRecord(genre)?.["name"]);
-		return name ? [name] : [];
-	});
-});
+) =>
+	remoteImages(
+		...mainImages.map((image) => [image, mainPurpose] as const),
+		...recordsValue(artworks).map((art) => [art["image"], getArtworkPurpose(art)] as const),
+	);
 
 export const collectCompanyTypes = (companyTypes: unknown) =>
 	new Map(

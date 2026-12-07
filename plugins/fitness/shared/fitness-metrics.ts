@@ -15,7 +15,7 @@ import {
 	selectedAggregate,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKinds } from "./exercise-kinds";
@@ -24,9 +24,9 @@ import { fitnessFolds } from "./workout-records";
 import { requiredWorkoutMeasurementsByKind } from "./workout-set";
 import type { ConvertedMeasure } from "./workout-units";
 
-export type FitnessCountNoun = "set" | "rep" | "entry" | "workout" | "reading" | "personal_best";
-
 type Table = Parameters<typeof column>[0];
+
+type FitnessCountNoun = "set" | "rep" | "entry" | "workout" | "reading" | "personal_best";
 
 const count = (noun: FitnessCountNoun) => ({ noun, kind: "count" as const });
 const seconds = { from: "seconds", kind: "duration" } as const;
@@ -163,7 +163,10 @@ export type MuscleSource = {
 	}[];
 };
 
-export const countMuscleSets = (sources: readonly MuscleSource[]): readonly MuscleCount[] => {
+export const countMuscleSets = (
+	sources: readonly MuscleSource[],
+	compareText: (left: string, right: string) => number,
+): readonly MuscleCount[] => {
 	const counts = new Map<string, MuscleCount>();
 	for (const source of sources) {
 		for (const target of source.targets) {
@@ -180,13 +183,14 @@ export const countMuscleSets = (sources: readonly MuscleSource[]): readonly Musc
 	return [...counts.values()].sort(
 		(left, right) =>
 			right.sets - left.sets ||
-			left.name.localeCompare(right.name) ||
-			left.id.localeCompare(right.id),
+			compareText(left.name, right.name) ||
+			compareCodeUnits(left.id, right.id),
 	);
 };
 
 export const countEquipmentOccurrences = (
 	occurrences: readonly (readonly { readonly id: string; readonly name: string }[])[],
+	compareText: (left: string, right: string) => number,
 ) => {
 	const counts = new Map<string, { name: string; exercises: number }>();
 	for (const equipment of occurrences) {
@@ -195,6 +199,6 @@ export const countEquipmentOccurrences = (
 		}
 	}
 	return [...counts.values()].sort(
-		(left, right) => right.exercises - left.exercises || left.name.localeCompare(right.name),
+		(left, right) => right.exercises - left.exercises || compareText(left.name, right.name),
 	);
 };

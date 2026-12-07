@@ -39,7 +39,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { createArchiveStream, validateArchiveStream } from "./archive/archive";
-import { BackupExportSnapshot } from "./export/snapshot";
+import { BackupExportSnapshot, spooledArchiveSections } from "./export/snapshot";
 import { BackupRestoreWriter } from "./restore/writer";
 
 const sourceUserId = UserId.make("owner");
@@ -335,13 +335,7 @@ BunRuntime.runMain(
 						createdAt: "2026-10-01T00:00:00.000Z",
 						archiveId: "streaming-memory-regression",
 						requiredPlugins: snapshot.requiredPlugins,
-						sections: snapshot.sections.map((section) => ({
-							path: section.path,
-							count: section.count,
-							bytes: section.bytes,
-							sha256: section.sha256,
-							chunks: Stream.toAsyncIterable(fs.stream(section.filePath)),
-						})),
+						sections: spooledArchiveSections(fs, snapshot.sections),
 					}),
 					fs.sink(archivePath),
 				);

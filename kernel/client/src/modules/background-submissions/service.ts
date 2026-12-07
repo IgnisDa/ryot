@@ -15,6 +15,7 @@ import {
 } from "@ryot-app/plugin-client-contract";
 import { entitlementRequiredMessage } from "@ryot-app/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { createUuid } from "@ryot-app/ts-utils/uuid";
 import { Cause, Clock, Context, Effect, Exit, type Fiber, Layer } from "effect";
 
@@ -181,7 +182,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 				let disposed = false;
 				const records = new Map<string, SubmissionRecord>();
 				const timers = new Set<Fiber.Fiber<unknown, unknown>>();
-				const listeners = new Set<() => void>();
+				const listeners = createListeners();
 				let announcement: Message | undefined;
 				let announcedAt: number | undefined;
 				let queued: Message[] = [];
@@ -201,9 +202,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						announcement,
 						entries: [...records.values()].filter((record) => !record.reserved).map(toEntry),
 					};
-					for (const listener of listeners) {
-						listener();
-					}
+					listeners.notify();
 				};
 				const schedule = (delayMs: number, run: () => void) => {
 					const fiber: Fiber.Fiber<void> = runFork(
@@ -347,12 +346,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 
 				const tray: BackgroundSubmissionTray = {
 					getSnapshot: () => snapshot,
-					subscribe: (listener) => {
-						listeners.add(listener);
-						return () => {
-							listeners.delete(listener);
-						};
-					},
+					subscribe: listeners.subscribe,
 					dispose: () => {
 						if (disposed) {
 							return;

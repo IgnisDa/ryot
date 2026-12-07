@@ -2,19 +2,9 @@ import { getOccurredAtValue } from "./dates";
 import type { ImportMediaEntityGroupBuilder } from "./groups";
 import type { ImportMediaEvent } from "./schemas";
 
-export const assertRequiredHeaders = (
-	headers: string[],
-	requiredHeaders: string[],
-	sourceName: string,
-) => {
-	if (headers.length === 0) {
-		throw new Error(`${sourceName} CSV is empty or has no header row`);
-	}
-	const missing = requiredHeaders.filter((header) => !headers.includes(header));
-	if (missing.length > 0) {
-		throw new Error(`${sourceName} CSV is missing required columns: ${missing.join(", ")}`);
-	}
-};
+export const missingCsvColumns =
+	(required: ReadonlyArray<string>) => (headers: ReadonlyArray<string>) =>
+		required.filter((header) => !headers.includes(header));
 
 export const addCollectionMembership = (
 	group: ImportMediaEntityGroupBuilder,

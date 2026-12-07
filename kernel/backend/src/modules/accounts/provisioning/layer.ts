@@ -11,7 +11,7 @@ import {
 import { NotificationSubscriptionsServiceLive } from "#modules/automations/layer";
 import { PluginBootstrapEntitiesRuntimeLive, ScriptChangesLive } from "#modules/changes/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
 import { PluginInstallationRuntimeLive } from "#modules/plugins/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
@@ -20,13 +20,13 @@ import { UserBootstrapJobLive } from "./job";
 import { PluginUserBootstrapDispatcher } from "./plugin-dispatch";
 import { UserBootstrapScheduling } from "./scheduling";
 
-export const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
+const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			ScriptChangesLive,
 			SandboxRepository.layer,
 			PluginRuntimeResolverLive,
-			PluginInstallationRepository.layer,
+			PluginInstallationInitialization.layer,
 			PluginBootstrapEntitiesRuntimeLive,
 		),
 	),

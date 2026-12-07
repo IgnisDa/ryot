@@ -15,7 +15,7 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { DownloadTickets } from "#platform/storage/download-tickets";
 import { makeWorkflowEngine } from "#testing/effect";
 
@@ -160,8 +160,8 @@ const serviceCase = (
 					}),
 			}),
 			Layer.mock(SourceCatalog)({ resolveUpload: () => Effect.succeed({ source, script }) }),
-			Layer.mock(PluginInstallationRepository)({
-				findUserSettingsForRevision: () =>
+			Layer.mock(PluginUserSettingsReader)({
+				forRevision: () =>
 					Effect.succeed({
 						userSettings,
 						installationId: "installation-1",

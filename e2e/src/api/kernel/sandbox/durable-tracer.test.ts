@@ -92,7 +92,7 @@ describe("universal durable sandbox tracer", () => {
 			const { client, userId } = yield* createAuthenticatedClient();
 			const http = yield* startFakeHttpServerScoped((url) =>
 				url.pathname === "/failure"
-					? new Response("try later", { status: 503 })
+					? new Response("try later", { status: 500 })
 					: Response.json({ tracer: true }),
 			);
 			const scriptSlug = `durable-tracer-${yield* randomUuid}`;
@@ -164,9 +164,9 @@ describe("universal durable sandbox tracer", () => {
 			expect(value.preferences).toEqual({ disableIntegrations: false });
 			expect(value.http).toMatchObject({ status: 200 });
 			expect(value.failure).toMatchObject({
-				message: "HTTP 503",
+				message: "HTTP 500",
 				data: {
-					status: 503,
+					status: 500,
 					body: "try later",
 					headers: { "content-length": "9", "content-type": "application/octet-stream" },
 				},

@@ -7,12 +7,16 @@
 		}
 	},
 	"scripts": {
-		"test": "bun test --isolate",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@types/lodash": "4.17.24",
 		"effect": "4.1.2",
 		"lodash": "4.18.1"
+	},
+	"devDependencies": {
+		"@ryot-app/testing": "workspace:*"
 	}
 }

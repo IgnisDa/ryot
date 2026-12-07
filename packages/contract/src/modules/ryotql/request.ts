@@ -9,12 +9,12 @@ import { PluginPackageReference, SavedViewReference } from "../plugins/reference
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
 import { ParameterSchema } from "./parameters";
 
-export const PagePreviewQuerySource = strictStruct({
+const PagePreviewQuerySource = strictStruct({
 	...PageDraftBuildIdentity.fields,
 	query: Schema.NonEmptyString,
 	kind: Schema.Literal("page-preview"),
 });
-export type PagePreviewQuerySource = typeof PagePreviewQuerySource.Type;
+type PagePreviewQuerySource = typeof PagePreviewQuerySource.Type;
 
 const executionSource = <Document extends Schema.Top>(document: Document) =>
 	Schema.Union([

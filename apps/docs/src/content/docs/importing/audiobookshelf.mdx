@@ -7,6 +7,8 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Bring over everything you have finished in Audiobookshelf: audiobooks, EPUB ebooks and podcast
 episodes. Each item is also added to a Ryot collection named after the Audiobookshelf library it
 came from. Audiobookshelf does not report when you finished, so completions come across without a
@@ -24,6 +26,8 @@ To keep in-progress books and podcasts in step from now on, set up the
   iTunes ID (podcasts). Fill these in with Audiobookshelf's **Match** feature first.
 - Your Ryot server needs a TMDB access token, like every media import. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Audiobookshelf" />
 
 ## Import your finished items
 

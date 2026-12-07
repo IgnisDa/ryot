@@ -25,7 +25,7 @@ import { ImportSourceStateStore } from "@ryot-app/kernel-backend/modules/imports
 import { ImportWorkflowPinning } from "@ryot-app/kernel-backend/modules/imports/workflow-pinning";
 import { AdmittedWorkflowCatalogue } from "@ryot-app/kernel-backend/modules/mutations/workflow-catalogue";
 import { IngestionReadinessService } from "@ryot-app/kernel-backend/modules/plugins/catalog/readiness-service";
-import { PluginInstallationRepository } from "@ryot-app/kernel-backend/modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "@ryot-app/kernel-backend/modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "@ryot-app/kernel-backend/modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "@ryot-app/kernel-backend/modules/scripts/registry/plugin-script-resolver";
 import { WorkflowExecutionNotifications } from "@ryot-app/kernel-backend/platform/workflow/execution-notifications";
@@ -202,7 +202,7 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				Layer.succeed(WorkflowEngine, makeWorkflowEngine()),
 				WorkflowExecutionNotifications.layer,
 				Layer.mock(IngestionReadinessService)({}),
-				Layer.mock(PluginInstallationRepository)({}),
+				Layer.mock(PluginUserSettingsReader)({}),
 				Layer.mock(SandboxPluginScriptResolver)({}),
 				Layer.mock(ImportWorkflowPinning)({ release: () => Effect.void }),
 				Layer.mock(ImportSourceStateStore)({

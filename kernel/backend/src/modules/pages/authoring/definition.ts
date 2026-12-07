@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-client-contract";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { Effect, Schema } from "effect";
 
@@ -57,7 +58,7 @@ export const preparePageDefinition = Effect.fn("preparePageDefinition")(function
 	}
 	const canonical = {
 		...definition,
-		files: [...definition.files].sort((left, right) => left.path.localeCompare(right.path)),
+		files: [...definition.files].sort((left, right) => compareCodeUnits(left.path, right.path)),
 	};
 	const definitionHash = sha256Hex(stableStringify(canonical));
 	return {

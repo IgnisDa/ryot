@@ -3,14 +3,14 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"test": "bun ./test.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test:e2e": "bun ./test.ts",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1161.0",
 		"@better-auth/api-key": "1.7.29",
 		"@effect/platform-bun": "4.1.2",
-		"@faker-js/faker": "10.6.0",
 		"@ryot-app/contract": "workspace:*",
 		"@ryot-app/fitness-plugin": "workspace:*",
 		"@ryot-app/fixture-plugin": "workspace:*",
@@ -33,7 +33,6 @@
 		"@testcontainers/postgresql": "12.2.1",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"better-auth": "1.7.29",
-		"dotenv": "18.0.9",
 		"effect": "4.1.2",
 		"effect-playwright": "0.8.0",
 		"fflate": "0.8.3",

@@ -6,6 +6,7 @@ import {
 	importActivityOperation,
 	importSortedRunSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
+import { reject } from "@ryot-app/plugin-backend-sdk/operation";
 import {
 	defineWorkflow,
 	defineWorkflowReference,
@@ -14,6 +15,8 @@ import {
 } from "@ryot-app/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
+import { MediaWorkflowError } from "./batch";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -24,6 +27,8 @@ import { mediaControl, MediaControlOutput, mediaSources } from "./references";
 import { mediaSortedRuns } from "./sorted-runs";
 import { mediaImportSources } from "./sources";
 import { classifyTraktExportName } from "./trakt-files";
+
+const netflixFiles = ["MyList.csv", "Ratings.csv", "ViewingActivity.csv"];
 
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
@@ -69,7 +74,9 @@ export default defineWorkflow({
 	run: (input, step, checkpoint) =>
 		Effect.gen(function* () {
 			if (input.plan.operation !== "import") {
-				throw new Error("Media import plan does not match its workflow");
+				return yield* new MediaWorkflowError({
+					message: "Media import plan does not match its workflow",
+				});
 			}
 			const saved =
 				checkpoint ??
@@ -91,7 +98,7 @@ export default defineWorkflow({
 							files.push(1);
 						}
 						if (!files.length) {
-							throw new Error("Import job is missing MyAnimeList export files");
+							return yield* reject(catalogMessage("import-failure.no-files"));
 						}
 					}
 					const initial: typeof checkpointSchema.Type = {
@@ -130,7 +137,9 @@ export default defineWorkflow({
 			const expected =
 				input.source === "trakt" && settings["mode"] === "export" ? "trakt-export" : input.source;
 			if (input.plan.selection["source-parser"] !== expected) {
-				throw new Error("Media import plan does not match its admitted source");
+				return yield* new MediaWorkflowError({
+					message: "Media import plan does not match its admitted source",
+				});
 			}
 			selectExecutable(mediaSources, expected);
 			const attribution = { runId: input.runId, command: input.command };
@@ -167,7 +176,7 @@ export default defineWorkflow({
 							return /^Streaming_History_(Audio|Video)_[^/]*\.json$/.test(name);
 						}
 						if (input.source === "netflix") {
-							return ["MyList.csv", "Ratings.csv", "ViewingActivity.csv"].includes(name);
+							return netflixFiles.includes(name);
 						}
 						return !!classifyTraktExportName(name);
 					});
@@ -211,8 +220,7 @@ export default defineWorkflow({
 					if (result.done) {
 						if (entry && input.source === "netflix") {
 							const name = entry.name.split(/[\\/]/).pop() ?? "";
-							state.netflixFiles |=
-								1 << ["MyList.csv", "Ratings.csv", "ViewingActivity.csv"].indexOf(name);
+							state.netflixFiles |= 1 << netflixFiles.indexOf(name);
 						}
 						state.entries.shift();
 						state.files.shift();
@@ -225,10 +233,17 @@ export default defineWorkflow({
 					return yield* step.save(state);
 				}
 				if (archive && !state.fileIndex) {
-					throw new Error("Import archive contains no recognized source files");
+					return yield* reject(catalogMessage("import-failure.no-recognized-files"));
 				}
-				if (input.source === "netflix" && state.netflixFiles !== 7) {
-					throw new Error("Required Netflix CSV files were not found in the archive");
+				const missingNetflixFiles = netflixFiles.filter(
+					(_, index) => !(state.netflixFiles & (1 << index)),
+				);
+				if (input.source === "netflix" && missingNetflixFiles.length) {
+					return yield* reject(
+						catalogMessage("import-failure.missing-files", {
+							files: missingNetflixFiles.join(", "),
+						}),
+					);
 				}
 				yield* activity("collection", "reading", "completed", state.completed);
 				if (["anilist", "netflix", "spotify", "trakt-export", "media_tracker"].includes(expected)) {

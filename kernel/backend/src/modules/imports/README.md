@@ -136,7 +136,9 @@ another, which records the requested status unless a competing transition won. A
 confirms applied batches with its source between the two, in the workflow body, because each
 confirmation part is a sandbox workflow; an unconfirmed settlement retries after a durable pause. An
 interrupted root settles `cancelled` and releases its retained artifacts; a body failure other than a
-suspension logs the cause, settles `failed` with the failure's reason and releases them.
+suspension logs the cause, settles `failed` with the failure's reason and releases them. A plugin
+workflow or activity that rejects the run (`operation-rejected`) settles it as
+`input-transformation-failed` with the plugin's stamped message as `detail`.
 
 ## Integration surface
 
@@ -144,7 +146,10 @@ Integrations reach this module only through `IntegrationIngestion` (`integration
 which owns blocked delivery admission, release, expiry, start, cancellation, source issues,
 confirmation and settlement of integration runs, plus `ingestion-lifecycle`,
 `data-admission`, `retirement-service`, `service`, `script-host`, `layer` and
-`runtime/recovery-cursor`. A lint zone in the root `.oxlintrc.json` enforces this outside tests.
+`runtime/recovery-cursor`. Account retirement also uses `ImportsRepository` inside its transaction
+and `IngestionExecution` (`execution-service`). The services those Layers require (`capture-service`,
+`workflow-pinning`, `runtime/source-state-store`), the operation identities in `outcomes`, and the
+source and release schemas in `runtime/source-metadata` and `runtime/prepared-release` are public too. A boundary zone in the root `.fallowrc.json` enforces this, for other modules' tests as well.
 
 ## Cancellation
 

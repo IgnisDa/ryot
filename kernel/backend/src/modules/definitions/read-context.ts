@@ -12,7 +12,7 @@ import {
 	pluginRevision,
 } from "#schema/tables/combined";
 
-export const DefinitionReadContext = Schema.Struct({
+const DefinitionReadContext = Schema.Struct({
 	pluginId: PluginId,
 	pluginRevisionId: PluginRevisionId,
 });
@@ -31,7 +31,7 @@ const pinnedRevisionWhere = (context: DefinitionReadContext) =>
 		eq(pluginRevision.id, context.pluginRevisionId),
 	);
 
-export const pinnedEntitySchemaRows = (context: DefinitionReadContext) =>
+const pinnedEntitySchemaRows = (context: DefinitionReadContext) =>
 	new QueryBuilder()
 		.select({ ...getTableColumns(definitionEntitySchema), ...ownerFields })
 		.from(definitionEntitySchema)
@@ -39,7 +39,7 @@ export const pinnedEntitySchemaRows = (context: DefinitionReadContext) =>
 		.innerJoin(plugin, eq(plugin.id, pluginRevision.pluginId))
 		.where(pinnedRevisionWhere(context));
 
-export const pinnedEventSchemaRows = (context: DefinitionReadContext) =>
+const pinnedEventSchemaRows = (context: DefinitionReadContext) =>
 	new QueryBuilder()
 		.select({
 			...getTableColumns(definitionEventSchema),
@@ -59,7 +59,7 @@ export const pinnedEventSchemaRows = (context: DefinitionReadContext) =>
 		.innerJoin(plugin, eq(plugin.id, pluginRevision.pluginId))
 		.where(pinnedRevisionWhere(context));
 
-export const pinnedRelationshipSchemaRows = (context: DefinitionReadContext) =>
+const pinnedRelationshipSchemaRows = (context: DefinitionReadContext) =>
 	new QueryBuilder()
 		.select({ ...getTableColumns(definitionRelationshipSchema), ...ownerFields })
 		.from(definitionRelationshipSchema)
@@ -67,7 +67,7 @@ export const pinnedRelationshipSchemaRows = (context: DefinitionReadContext) =>
 		.innerJoin(plugin, eq(plugin.id, pluginRevision.pluginId))
 		.where(pinnedRevisionWhere(context));
 
-export const pinnedSignalSchemaRows = (context: DefinitionReadContext) =>
+const pinnedSignalSchemaRows = (context: DefinitionReadContext) =>
 	new QueryBuilder()
 		.select({ ...getTableColumns(definitionSignalSchema), ...ownerFields })
 		.from(definitionSignalSchema)
@@ -75,7 +75,7 @@ export const pinnedSignalSchemaRows = (context: DefinitionReadContext) =>
 		.innerJoin(plugin, eq(plugin.id, pluginRevision.pluginId))
 		.where(pinnedRevisionWhere(context));
 
-export type DefinitionReadKind = "event" | "entity" | "signal" | "relationship";
+type DefinitionReadKind = "event" | "entity" | "signal" | "relationship";
 
 export class DefinitionReadUnavailable extends Schema.TaggedError<
 	DefinitionReadUnavailable,

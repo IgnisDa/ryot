@@ -4,6 +4,7 @@ import {
 	useDisplayText,
 } from "@ryot-app/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
@@ -17,6 +18,7 @@ import { mediaCursorPageError } from "../media/cursor-page-state";
 import { MediaCursorPages } from "../media/cursor-pages";
 import { MediaDetailModalButton } from "../media/detail-modal";
 import { MediaEntityTile } from "../media/entity-rail";
+import { watchEntityItems } from "../media/entity-watch";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../media/flat-schema";
 import type { MediaSummaryFact } from "../media/summary-state";
 import { type MediaCopy, useMediaCopy } from "../messages";
@@ -100,7 +102,7 @@ const derivativesByKind = (items: readonly Derivative[]) => {
 		children.set(kind, [...(children.get(kind) ?? []), item]);
 	}
 	return [...children].sort(
-		([left], [right]) => kindRank(left) - kindRank(right) || left.localeCompare(right),
+		([left], [right]) => kindRank(left) - kindRank(right) || compareCodeUnits(left, right),
 	);
 };
 
@@ -114,12 +116,7 @@ const derivativesQuery = createRyotQuery<
 			{ entityId: input.entityId },
 			{ pages: { derivatives: { after: input.after ?? undefined } } },
 		),
-	{
-		entityWatch: ({ data, input }) => ({
-			foreground: [input.entityId],
-			visible: data?.items.map(({ id }) => id) ?? [],
-		}),
-	},
+	{ entityWatch: watchEntityItems },
 );
 
 function AllDerivatives(props: {

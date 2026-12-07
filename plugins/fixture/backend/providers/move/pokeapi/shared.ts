@@ -1,11 +1,10 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, integerValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import {
 	API_BASE_URL,
-	integerValue,
 	intersectEntries,
 	loadIndexEntries,
 	loadJson,
@@ -15,7 +14,6 @@ import {
 	PokeApiError,
 	type PokeApiHost,
 	searchPage,
-	stringValue,
 	titleCase,
 	toEntries,
 } from "../../../lib/vendors/pokeapi";

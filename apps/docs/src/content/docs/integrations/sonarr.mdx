@@ -5,6 +5,8 @@ description: Send shows to Sonarr automatically when you add them to chosen Ryot
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 The Sonarr integration sends a show to [Sonarr](https://sonarr.tv) whenever you add it to one of
 the Ryot collections you choose. Sonarr adds the show as monitored and starts searching for missing
 episodes straight away.
@@ -25,6 +27,8 @@ You need these values from Sonarr:
 
 You also need the ID of each Ryot collection that should send shows to Sonarr. Open the collection
 in Ryot: its ID is the last part of the page address, after `/e/`.
+
+<PrivateServerAccess server="Sonarr" />
 
 ## Set it up
 

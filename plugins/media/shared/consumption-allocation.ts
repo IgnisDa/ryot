@@ -40,7 +40,7 @@ export const consumptionMeasureUnits = [
 	"chapters",
 	"volumes",
 ] as const;
-export const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
+const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
 export type ConsumptionMeasureUnit = typeof ConsumptionMeasureUnit.Type;
 
 const RecordedAnchor = Schema.Struct({
@@ -55,15 +55,15 @@ const UnitAnchors = Schema.Struct({
 	chapters: RecordedAnchor,
 });
 
-export const ConsumptionRunPlan = Schema.Struct({
+const ConsumptionRunPlan = Schema.Struct({
 	count: Schema.Int,
 	anchors: UnitAnchors,
 	positionBasis: Schema.NullOr(ConsumptionBasis),
 });
-export type ConsumptionRunPlan = typeof ConsumptionRunPlan.Type;
+type ConsumptionRunPlan = typeof ConsumptionRunPlan.Type;
 
 const UnitAllocation = Schema.Struct({ recorded: Nonnegative, fraction: Nonnegative });
-export const ConsumptionAllocationState = Schema.Struct({
+const ConsumptionAllocationState = Schema.Struct({
 	index: Schema.Int,
 	units: Schema.Struct({
 		pages: UnitAllocation,
@@ -293,7 +293,7 @@ const OpenConsumptionRun = Schema.Struct({
 });
 type OpenConsumptionRun = typeof OpenConsumptionRun.Type;
 
-export const ConsumptionRunCursor = Schema.Struct({
+const ConsumptionRunCursor = Schema.Struct({
 	/** Runs no completion has closed yet, the most recently observed first. */
 	open: Schema.Array(OpenConsumptionRun),
 	closed: Schema.NullOr(Schema.Struct({ runKey: Schema.String, closedBy: Schema.String })),

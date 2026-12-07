@@ -12,7 +12,7 @@ import type { ScriptPluginRevision } from "#modules/scripts/authorization/princi
 
 import type { ImportSourceState } from "./runtime/source-state";
 
-export type ImportWorkflowPinningValue = {
+type ImportWorkflowPinningValue = {
 	release: (executionId: string) => Effect.Effect<void, DbError>;
 	preRegister: (input: {
 		readonly pluginId: string;

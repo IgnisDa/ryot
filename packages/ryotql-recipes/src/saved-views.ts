@@ -25,12 +25,13 @@ import {
 	SavedViewDisplayValue,
 	type SavedViewSubject,
 } from "@ryot-app/contract/modules/saved-views/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import { DisplayText } from "@ryot-app/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-app/ryotql";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { DateTime, Option, Result, Schema } from "effect";
 
-export type SavedViewResult<Item> = {
+type SavedViewResult<Item> = {
 	readonly items: readonly Item[];
 	readonly pageInfo: {
 		readonly limit: number;
@@ -109,7 +110,7 @@ export type EntityBrowserResultItem = typeof EntityBrowserResultItem.Type;
 
 export type EntityBrowserResult = SavedViewResult<EntityBrowserResultItem>;
 
-export const SavedViewPageIdentity = Schema.Struct({ name: DisplayText, icon: Schema.String });
+const SavedViewPageIdentity = Schema.Struct({ name: DisplayText, icon: Schema.String });
 export const EntityBrowserPageInput = Schema.Struct({
 	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
@@ -154,7 +155,7 @@ export const ResultsTablePageInput = Schema.Struct({
 
 export type ResultsTableResult = SavedViewResult<ResultsTableResultItem>;
 
-export type ResultsTableResultItem = {
+type ResultsTableResultItem = {
 	readonly key: string;
 	readonly entityId: string | undefined;
 	readonly cells: readonly {
@@ -164,19 +165,16 @@ export type ResultsTableResultItem = {
 	}[];
 };
 
-const isJsonRecord = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
-
 const typedKeyPart = (value: JsonValue): JsonValue => {
 	if (Array.isArray(value)) {
 		return { type: "array", value: value.map(typedKeyPart) };
 	}
-	if (isJsonRecord(value)) {
+	if (isJsonObject(value)) {
 		return {
 			type: "object",
 			value: Object.fromEntries(
 				Object.entries(value)
-					.sort(([left], [right]) => left.localeCompare(right))
+					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([key, part]) => [key, typedKeyPart(part)]),
 			),
 		};

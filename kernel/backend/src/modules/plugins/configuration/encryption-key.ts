@@ -15,7 +15,7 @@ class PluginConfigEncryptionKeyStateError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginConfigEncryptionKeyStateError", { message: Schema.String }) {}
 
-export class PluginConfigEncryptionKeyRepository extends Context.Service<PluginConfigEncryptionKeyRepository>()(
+class PluginConfigEncryptionKeyRepository extends Context.Service<PluginConfigEncryptionKeyRepository>()(
 	"@ryot-app/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKeyRepository",
 	{
 		make: Effect.gen(function* () {

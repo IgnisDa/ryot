@@ -9,6 +9,7 @@ import type { PluginEntityFold } from "@ryot-app/contract/modules/plugins/manife
 import { EntityId, EventId, PluginId, UserId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Duration, Effect, Layer, Schema } from "effect";
 
@@ -151,7 +152,7 @@ export const FoldRevisionReplayJob = makeJobKind("fold-revision-replay", {
 	payload: Schema.Struct({ pluginId: PluginId }),
 });
 
-export const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
+const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
 
 type Rebuild = { readonly userId: UserId; readonly pluginId: PluginId };
 
@@ -356,7 +357,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					}
 				}
 				return [...subjects.entries()]
-					.sort(([left], [right]) => left.localeCompare(right))
+					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([, value]) => value);
 			});
 
@@ -645,7 +646,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					}
 				}
 				const queued = [...subjects.entries()]
-					.sort(([left], [right]) => left.localeCompare(right))
+					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([, value]) => value);
 				yield* pend(queued);
 				yield* enqueue(
@@ -879,6 +880,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				queueRebuilds,
 				entityChanged,
 				queueResolved,
+				publishUpdated,
 				queueRefreshes,
 				resolveTimeZone,
 				mark: markEvents,

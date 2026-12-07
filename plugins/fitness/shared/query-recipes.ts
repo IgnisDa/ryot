@@ -262,14 +262,6 @@ export const workoutTemplateDetailRecipe = (input: {
 		},
 	});
 };
-export type ExerciseListResult = Recipe.Success<ReturnType<typeof exerciseListRecipe>>;
-export type WorkoutDetailResult = Recipe.Success<ReturnType<typeof workoutDetailRecipe>>;
-export type WorkoutTemplateListResult = Recipe.Success<
-	ReturnType<typeof workoutTemplateListRecipe>
->;
 export type MeasurementEntryListResult = Recipe.Success<
 	ReturnType<typeof measurementEntryListRecipe>
->;
-export type WorkoutTemplateDetailResult = Recipe.Success<
-	ReturnType<typeof workoutTemplateDetailRecipe>
 >;

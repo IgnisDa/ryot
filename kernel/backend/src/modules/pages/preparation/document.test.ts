@@ -16,7 +16,7 @@ import {
 	planClientDocumentPreloads,
 	renderClientDocument,
 } from "./document";
-import { descriptions, identity } from "./test-fixtures";
+import { descriptions, identity } from "./fixtures.test-support";
 
 const manifest = () =>
 	composeClientPage({

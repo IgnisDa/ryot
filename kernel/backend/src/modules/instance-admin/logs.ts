@@ -3,6 +3,7 @@ import {
 	ServerLogsFailure,
 	ServerLogsNotFound,
 } from "@ryot-app/contract/modules/instance-admin/logs";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Context, DateTime, Effect, FileSystem, Layer, Option, Path, Stream } from "effect";
 import { Base64Url } from "effect/encoding";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
@@ -33,7 +34,7 @@ export const makeServerLogs = Effect.fn("makeServerLogs")(function* (logPath: st
 	const isActive = (name: string) => name === activeName;
 	const rotatedName = new RegExp(`^\\d{8}-\\d{4}-\\d{2,3}-${escapeRegExp(activeName)}\\.gz$`);
 	const compareNames = (a: string, b: string) =>
-		Number(isActive(b)) - Number(isActive(a)) || b.localeCompare(a);
+		Number(isActive(b)) - Number(isActive(a)) || compareCodeUnits(b, a);
 	const logNames = Effect.fn("ServerLogs.logNames")(function* () {
 		const names = yield* fs.readDirectory(directory).pipe(
 			Effect.catchIf(

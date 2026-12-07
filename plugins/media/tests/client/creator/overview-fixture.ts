@@ -11,7 +11,7 @@ import {
 import { rowsResult } from "../query-result-fixture";
 import { creatorFixtureRecipes } from "./recipes";
 
-export const creatorOverviewRecipe = bindRecipe(
+const creatorOverviewRecipe = bindRecipe(
 	creatorFixtureRecipes.overviewRecipe({ reference: { kind: "self" } }),
 	{ entityId: "creator-1" },
 );

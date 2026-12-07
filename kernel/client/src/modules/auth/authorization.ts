@@ -1,4 +1,5 @@
 import { type BrowserSessionProfile, StoredTokenSet } from "@ryot-app/contract/oauth";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Schema, Semaphore } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -23,7 +24,7 @@ const makeServerAuthorization = () => {
 	let current = makeAuthorization(null);
 	let restoreAllowed = true;
 	let snapshot: AuthSessionSnapshot = { status: "pending" };
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	const mutex = Semaphore.makeUnsafe(1);
 	const publish = (authorization: Authorization, next: AuthSessionSnapshot) => {
 		if (
@@ -33,7 +34,7 @@ const makeServerAuthorization = () => {
 			return;
 		}
 		snapshot = next;
-		listeners.forEach((listener) => listener());
+		listeners.notify();
 	};
 	const adopt = (tokens: null | StoredTokenSet, browser: null | BrowserSessionProfile = null) => {
 		current = makeAuthorization(tokens, browser);
@@ -47,6 +48,7 @@ const makeServerAuthorization = () => {
 			return current;
 		},
 		isCurrent: (authorization: Authorization) => authorization === current,
+		store: { getSnapshot: () => snapshot, subscribe: listeners.subscribe },
 		replace: (tokens: null | StoredTokenSet) => {
 			restoreAllowed = tokens !== null;
 			return adopt(tokens);
@@ -57,15 +59,6 @@ const makeServerAuthorization = () => {
 		},
 		observe: (tokens: null | StoredTokenSet) =>
 			!restoreAllowed || equivalentTokens(tokens, current.tokens) ? current : adopt(tokens),
-		store: {
-			getSnapshot: () => snapshot,
-			subscribe: (listener: () => void) => {
-				listeners.add(listener);
-				return () => {
-					listeners.delete(listener);
-				};
-			},
-		},
 		observeBrowser: (profile: null | BrowserSessionProfile) => {
 			if (!restoreAllowed) {
 				return current;

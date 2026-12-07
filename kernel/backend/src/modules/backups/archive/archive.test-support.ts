@@ -12,12 +12,12 @@ import type {
 } from "./sections";
 import { decodeNdjson, encodeNdjson, IncrementalSha256 } from "./streaming";
 
-export type ArchiveFixtureEvents = Omit<ArchiveSectionInput, "path">;
-
 export type ArchiveFixtureInput = Omit<CreateArchiveInput, "records" | "sections"> & {
 	readonly records: ArchiveRecords;
 	readonly events: ArchiveFixtureEvents;
 };
+
+type ArchiveFixtureEvents = Omit<ArchiveSectionInput, "path">;
 
 type ArchiveFixtureValidated = {
 	readonly records: ArchiveMetadata;
@@ -37,7 +37,7 @@ const encodeSection = <A, I>(
 	return { path, chunks, count: rows.length, ...hash.digest() };
 };
 
-export const archiveFixtureSections = (
+const archiveFixtureSections = (
 	records: ArchiveRecords,
 	events: ArchiveFixtureEvents,
 ): ReadonlyArray<ArchiveSectionInput> => [

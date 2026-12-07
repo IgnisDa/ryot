@@ -1,5 +1,7 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { MediaSandboxError } from "../lib/failures";
 import { importEntityRefIdentifier, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -99,15 +101,18 @@ export const normalizeTraktRecord = (
 ): MediaIntegrationAdapterResult => {
 	const decoded = Schema.decodeUnknownResult(ExportItem)(raw);
 	if (Result.isFailure(decoded)) {
-		return { entityGroups: [], failures: [{ itemIndex: 0, message: "Trakt record is malformed" }] };
+		return {
+			entityGroups: [],
+			failures: [{ itemIndex: 0, detail: catalogMessage("import-failure.malformed-item") }],
+		};
 	}
 	const item = decoded.success;
 	const source = item.movie ?? item.show;
-	const fail = (message: string): MediaIntegrationAdapterResult => ({
+	const fail = (detail: LocalMessage): MediaIntegrationAdapterResult => ({
 		entityGroups: [],
 		failures: [
 			{
-				message,
+				detail,
 				itemIndex: 0,
 				sourceLabel: source?.title,
 				sourceIdentifier:
@@ -118,11 +123,11 @@ export const normalizeTraktRecord = (
 	const events: ImportMediaEvent[] = [];
 	if (context.type === "history") {
 		if (!item.watched_at) {
-			return fail("History item does not have a watched date");
+			return fail(catalogMessage("import-failure.missing-value", { field: "watched_at" }));
 		}
 		const unresolvedEpisode = item.show ? exportCoordinates(item) : undefined;
 		if (item.show && !unresolvedEpisode) {
-			return fail("Show history item has no episode coordinates");
+			return fail(catalogMessage("import-failure.no-episode"));
 		}
 		events.push(
 			unresolvedEpisode
@@ -147,7 +152,7 @@ export const normalizeTraktRecord = (
 				})
 			: null;
 		if (!review) {
-			return fail(`Trakt ${context.type} item does not contain review data`);
+			return fail(catalogMessage("import-failure.malformed-item"));
 		}
 		const unresolvedEpisode = exportReviewTarget(item);
 		events.push(unresolvedEpisode ? { ...review, unresolvedEpisode } : review);
@@ -159,13 +164,11 @@ export const normalizeTraktRecord = (
 		entitySchemaSlug = "show";
 	}
 	if (!source || !entitySchemaSlug) {
-		return fail("Item is neither a movie nor a show");
+		return fail(catalogMessage("import-failure.malformed-item"));
 	}
 	const entityRef = ref(source, entitySchemaSlug);
 	if (!entityRef) {
-		return fail(
-			`${entitySchemaSlug === "movie" ? "Movie" : "Show"} does not have a TMDB or IMDb id`,
-		);
+		return fail(catalogMessage("import-failure.no-identifier"));
 	}
 	const group: ImportMediaEntityGroupBuilder = {
 		events,
@@ -236,7 +239,7 @@ export const parseListUrl = (value: string) => {
 	return `/users/${encodeURIComponent(username)}/lists/${encodeURIComponent(slug)}/items`;
 };
 
-export const ref = (item: Item, entitySchemaSlug: "show" | "movie"): null | ImportEntityRef => {
+const ref = (item: Item, entitySchemaSlug: "show" | "movie"): null | ImportEntityRef => {
 	const sourceLabel =
 		item.title ??
 		`${entitySchemaSlug === "movie" ? "Movie" : "Show"} ${item.ids.trakt ?? "unknown"}`;

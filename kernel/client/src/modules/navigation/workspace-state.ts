@@ -4,20 +4,14 @@ import type {
 	PluginClientCatalog,
 	PluginClientCatalogEntry,
 } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
-
-const compareText = (left: string, right: string) => {
-	if (left === right) {
-		return 0;
-	}
-	return left < right ? -1 : 1;
-};
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 export const sortWorkspaces = (catalog: PluginClientCatalog) =>
 	[...catalog].sort(
 		(left, right) =>
 			left.sortOrder - right.sortOrder ||
-			compareText(left.packageId, right.packageId) ||
-			compareText(left.installationId, right.installationId),
+			compareCodeUnits(left.packageId, right.packageId) ||
+			compareCodeUnits(left.installationId, right.installationId),
 	);
 
 export const visibleWorkspaces = (catalog: PluginClientCatalog) =>

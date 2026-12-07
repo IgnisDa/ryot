@@ -5,35 +5,14 @@ import type {
 	PluginLogicalLocation,
 } from "@ryot-app/plugin-client-contract";
 import { createViewHistory, type ViewHistory } from "@ryot-app/plugin-ui-sdk";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 
 import { type PluginScreen, reconcileStack, type ResolvePluginScreen } from "./stack";
-
-export type PluginViewportInsets = Omit<PluginBridgeViewport, "type">;
 
 export type PluginNavigationEntry = {
 	readonly key: string;
 	readonly index: number;
 	readonly location: PluginLogicalLocation;
-};
-
-export type PluginNavigationTransition = {
-	readonly id: number;
-	readonly leaving: PluginScreen;
-	readonly incoming: string | undefined;
-};
-
-export type PluginNavigationLocation = {
-	readonly compact: boolean;
-	readonly edgeBack: boolean;
-	readonly leading: PluginLeadingIntent;
-	readonly entry: PluginNavigationEntry;
-};
-
-export type PluginNavigationStore = {
-	/** Scroll offsets by screen view, kept across document replacements in one frame session. */
-	readonly views: ViewHistory<number>;
-	readonly getSnapshot: () => PluginNavigationSnapshot;
-	readonly subscribe: (listener: () => void) => () => void;
 };
 
 export type PluginRouterNavigation = PluginNavigationStore & {
@@ -61,6 +40,28 @@ export type PluginNavigationController = PluginNavigationStore & {
 	readonly setLocation: (location: PluginNavigationLocation) => PluginNavigationSnapshot;
 };
 
+type PluginViewportInsets = Omit<PluginBridgeViewport, "type">;
+
+type PluginNavigationTransition = {
+	readonly id: number;
+	readonly leaving: PluginScreen;
+	readonly incoming: string | undefined;
+};
+
+type PluginNavigationLocation = {
+	readonly compact: boolean;
+	readonly edgeBack: boolean;
+	readonly leading: PluginLeadingIntent;
+	readonly entry: PluginNavigationEntry;
+};
+
+type PluginNavigationStore = {
+	/** Scroll offsets by screen view, kept across document replacements in one frame session. */
+	readonly views: ViewHistory<number>;
+	readonly getSnapshot: () => PluginNavigationSnapshot;
+	readonly subscribe: (listener: () => void) => () => void;
+};
+
 const initialSnapshot = (insets: PluginViewportInsets): PluginNavigationSnapshot => ({
 	...insets,
 	screens: [],
@@ -75,7 +76,7 @@ export const createPluginNavigationStore = (
 	resolve: ResolvePluginScreen,
 	initialInsets: PluginViewportInsets = { safeAreaTop: 0, safeAreaBottom: 0 },
 ): PluginNavigationController => {
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	let nextTransitionId = 0;
 	let snapshot = initialSnapshot(initialInsets);
 	let resolver = resolve;
@@ -83,18 +84,13 @@ export const createPluginNavigationStore = (
 
 	const emit = (next: PluginNavigationSnapshot) => {
 		snapshot = next;
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	};
 
 	return {
 		views,
 		getSnapshot: () => snapshot,
-		subscribe: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		subscribe: listeners.subscribe,
 		completeTransition: (id) => {
 			if (snapshot.transition?.id === id) {
 				emit({ ...snapshot, transition: undefined });

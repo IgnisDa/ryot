@@ -44,7 +44,7 @@ const invalidResult = new CompilerWorkerUnavailable({
 	message: "The client plugin compiler worker returned an invalid result",
 });
 
-export type ClientCompilerSupervisorOptions = {
+type ClientCompilerSupervisorOptions = {
 	readonly workerPath: string;
 	readonly verifyEnvironment?: boolean;
 };

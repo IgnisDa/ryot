@@ -11,7 +11,9 @@ import { formatDateOnlyLabel } from "./date";
 
 export type MediaActivitySegment = "activity" | ActivityVerb;
 
-export type MediaActivityCopyInput<Extra = unknown> = {
+type ActivityCopyTarget = { readonly verb: ActivityVerb; readonly kind: MediaTitleKind };
+
+type MediaActivityCopyInput<Extra = unknown> = {
 	readonly verb: ActivityVerb;
 	readonly kind: MediaTitleKind;
 	readonly snapshot?: {
@@ -19,8 +21,6 @@ export type MediaActivityCopyInput<Extra = unknown> = {
 		readonly detail: (copy: MediaCopy, extra: Extra) => string | undefined;
 	};
 };
-
-type ActivityCopyTarget = { readonly verb: ActivityVerb; readonly kind: MediaTitleKind };
 
 export const mediaPositionLabel = (text: MediaText, position: MediaPosition) =>
 	position.volume === undefined

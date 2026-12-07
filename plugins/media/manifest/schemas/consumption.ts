@@ -10,7 +10,7 @@ import {
 } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 
-export const consumptionBasisField = {
+const consumptionBasisField = {
 	type: "object" as const,
 	unknownKeys: "strict" as const,
 	label: catalogMessage("property.recorded-estimation-basis"),
@@ -38,7 +38,7 @@ export const consumptionBasisField = {
 	},
 };
 
-export const calendarDateField = {
+const calendarDateField = {
 	type: "date" as const,
 	label: catalogMessage("property.calendar-date"),
 	description: "Recorded YYYY-MM-DD date without time-of-day evidence",
@@ -84,7 +84,7 @@ export const mediaPositionField = (
 	};
 };
 
-export const sourceProgressField = {
+const sourceProgressField = {
 	type: "object" as const,
 	unknownKeys: "strict" as const,
 	label: catalogMessage("property.original-source-progress"),

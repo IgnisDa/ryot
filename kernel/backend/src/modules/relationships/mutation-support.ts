@@ -51,7 +51,6 @@ import {
 	type RelationshipsRepository,
 } from "./repository";
 
-export type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
 export type UserRelationshipWrite = UserRelationshipInput & { readonly properties: unknown };
 export type UserRelationshipInput = UserRelationshipIdentity & {
 	readonly scope: "user";
@@ -85,8 +84,9 @@ export type ReconcileGlobalRelationshipGroup = {
 		| { type: "self"; entitySchema: EntitySchemaReference }
 		| { type: "anchored"; anchorEntityId: EntityId; direction: "incoming" | "outgoing" };
 };
+type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
 
-export const RelationshipMutation = Schema.Struct({
+const RelationshipMutation = Schema.Struct({
 	command: DomainLifecycleCommand,
 	input: RelationshipIdentityInput,
 	properties: Schema.optional(Schema.Unknown),
@@ -98,7 +98,7 @@ export const RelationshipMutation = Schema.Struct({
 });
 export type Mutation = typeof RelationshipMutation.Type;
 
-export const RelationshipWriteResult = Schema.Struct({
+const RelationshipWriteResult = Schema.Struct({
 	operation: Schema.Literals(["create", "update", "delete", "noop"]),
 	relationship: Schema.NullOr(
 		Schema.Struct({ ...RelationshipScope.fields, updatedAt: Schema.String }),
@@ -143,7 +143,7 @@ export const relationshipChange = (
 	}
 	return { before: persisted, category: "change", operation: "delete", resource: "relationship" };
 };
-export const relationshipKey = (input: { sourceEntityId: EntityId; targetEntityId: EntityId }) =>
+const relationshipKey = (input: { sourceEntityId: EntityId; targetEntityId: EntityId }) =>
 	`${input.sourceEntityId}\u0000${input.targetEntityId}`;
 export const reconciliationKeys = Effect.fnUntraced(function* (
 	group: Pick<ReconcileGlobalRelationshipGroup, "selector" | "relationships">,

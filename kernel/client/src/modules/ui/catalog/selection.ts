@@ -4,14 +4,13 @@ import {
 	type PluginPackageReference,
 } from "@ryot-app/contract/modules/plugins/references";
 import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
+import type { Formatters } from "@ryot-app/i18n/formatters";
 import type { Message } from "@ryot-app/i18n/message";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
 
 export type CatalogEntryGroup = { readonly key: string; readonly heading: string };
-
-export type CatalogGroup = CatalogEntryGroup & { readonly entries: readonly CatalogEntry[] };
 
 export type CatalogEntry = {
 	readonly key: string;
@@ -24,6 +23,8 @@ export type CatalogEntry = {
 };
 
 type Translate = (message: Message) => Text;
+
+type CatalogGroup = CatalogEntryGroup & { readonly entries: readonly CatalogEntry[] };
 
 /** The served plugin names of the client catalog, keyed by installation. */
 export const pluginNamesByInstallation = (
@@ -83,12 +84,13 @@ export const groupCatalogEntries = <Source>(
 	sources: readonly Source[],
 	query: string,
 	toEntry: (source: Source) => CatalogEntry,
+	compareText: Formatters["compareText"],
 ): readonly CatalogGroup[] => {
 	const matched = sources.map(toEntry).filter((entry) => matchesCatalogQuery(entry, query));
 	return [...new Set(matched.map((entry) => entry.group.key))].flatMap((key) => {
 		const entries = matched
 			.filter((entry) => entry.group.key === key)
-			.sort((left, right) => left.name.localeCompare(right.name));
+			.sort((left, right) => compareText(left.name, right.name));
 		const heading = entries.at(0)?.group.heading;
 		return heading === undefined ? [] : [{ key, heading, entries }];
 	});

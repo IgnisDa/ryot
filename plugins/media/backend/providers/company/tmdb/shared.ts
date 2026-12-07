@@ -2,12 +2,12 @@ import {
 	defineProviderOperation,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
+import { recordsValue, type UnknownRecord } from "../../../lib/records";
 import {
 	getTmdbAccessToken,
 	tmdbGet,

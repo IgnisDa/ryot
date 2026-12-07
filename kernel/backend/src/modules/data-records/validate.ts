@@ -11,13 +11,13 @@ import { Schema } from "effect";
 
 import { collectEmbeddedReferenceIds } from "./references";
 
-export const DataGraphRecordSchema = Schema.Union([
+const DataGraphRecordSchema = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("entity"), record: DataDocumentEntityRecord }),
 	Schema.Struct({ kind: Schema.Literal("relationship"), record: DataDocumentRelationshipRecord }),
 	Schema.Struct({ kind: Schema.Literal("event"), record: DataDocumentEventRecord }),
 ]);
 
-export type DataGraphRecord = typeof DataGraphRecordSchema.Type;
+type DataGraphRecord = typeof DataGraphRecordSchema.Type;
 
 const dataGraphRecords = (document: DataJsonDocument): ReadonlyArray<DataGraphRecord> => [
 	...document.entities.map((record) => ({ record, kind: "entity" as const })),
@@ -46,7 +46,7 @@ export const dataGraphPropertiesSchema = (
 		: undefined;
 };
 
-export const dataGraphDependencies = (item: DataGraphRecord, schema: AppSchema | undefined) => {
+const dataGraphDependencies = (item: DataGraphRecord, schema: AppSchema | undefined) => {
 	let entityKeys: Array<string>;
 	if (item.kind === "event") {
 		entityKeys = [

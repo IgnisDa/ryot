@@ -1,3 +1,5 @@
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Result, Schema } from "effect";
 
 import {
@@ -13,13 +15,13 @@ import { MESSAGE_KEY_PATTERN, MessageKey } from "../message";
 import { argumentMismatch, type MessageArgumentKinds, messageArgumentKinds } from "./arguments";
 import { compileMessage } from "./parse";
 
-export type CatalogSourceFile = {
+type CatalogSourceFile = {
 	readonly path: string;
 	readonly locale: string;
 	readonly content: string;
 };
 
-export type ValidatedCatalogSet = {
+type ValidatedCatalogSet = {
 	readonly locales: ReadonlyArray<string>;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly diagnostics: ReadonlyArray<CatalogDiagnostic>;
@@ -36,7 +38,6 @@ const decodeSource = Schema.decodeUnknownResult(
 	Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
 );
 const isMessageKey = Schema.is(MessageKey);
-const encoder = new TextEncoder();
 
 type LocaleCatalog = {
 	readonly path: string;
@@ -49,7 +50,7 @@ const compileSource = (
 	file: CatalogSourceFile,
 	report: (diagnostic: Omit<CatalogDiagnostic, "file" | "severity">) => void,
 ): undefined | LocaleCatalog => {
-	if (encoder.encode(file.content).byteLength > CATALOG_LIMITS.maxFileBytes) {
+	if (utf8ByteLength(file.content) > CATALOG_LIMITS.maxFileBytes) {
 		report({
 			code: "file-too-large",
 			detail: `Catalog exceeds ${CATALOG_LIMITS.maxFileBytes} bytes`,
@@ -207,7 +208,7 @@ export const validateCatalogSources = (
 		if (left === SOURCE_LOCALE || right === SOURCE_LOCALE) {
 			return left === SOURCE_LOCALE ? -1 : 1;
 		}
-		return left < right ? -1 : 1;
+		return compareCodeUnits(left, right);
 	});
 	return {
 		locales,

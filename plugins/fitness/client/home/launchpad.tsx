@@ -22,18 +22,6 @@ import {
 	secondaryLinkClass,
 } from "./section";
 
-export function SetGoalCard() {
-	const text = useFitnessMessages();
-	return (
-		<HomeCard label={text("client.home.goal-label")} title={text("client.home.setup.goal-title")}>
-			<p className="text-[13px] text-text-muted">{text("client.home.goal-description")}</p>
-			<PluginLink to={goalPreferencesTarget} className={clsx(secondaryLinkClass, "self-start")}>
-				{text("client.home.goal-choose")}
-			</PluginLink>
-		</HomeCard>
-	);
-}
-
 export function WeekGoalSection(props: {
 	readonly now: Date;
 	readonly timeZone: TimeZone;
@@ -166,6 +154,18 @@ function Stat(props: { readonly value: string; readonly label: string }) {
 			<span className="truncate text-[15px] font-semibold">{props.value}</span>
 			<span className="text-[11.5px] text-text-muted">{props.label}</span>
 		</Card>
+	);
+}
+
+function SetGoalCard() {
+	const text = useFitnessMessages();
+	return (
+		<HomeCard label={text("client.home.goal-label")} title={text("client.home.setup.goal-title")}>
+			<p className="text-[13px] text-text-muted">{text("client.home.goal-description")}</p>
+			<PluginLink to={goalPreferencesTarget} className={clsx(secondaryLinkClass, "self-start")}>
+				{text("client.home.goal-choose")}
+			</PluginLink>
+		</HomeCard>
 	);
 }
 

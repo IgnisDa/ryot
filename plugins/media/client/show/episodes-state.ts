@@ -62,7 +62,7 @@ export const isSpecialsSeason = (season: SeasonNumbered) =>
 export const seasonOrder = (season: SeasonNumbered) =>
 	isSpecialsSeason(season) ? Number.MAX_SAFE_INTEGER : season.seasonNumber;
 
-export const showSeasonOriginLabel = (text: MediaText, season: SeasonNumbered) =>
+const showSeasonOriginLabel = (text: MediaText, season: SeasonNumbered) =>
 	seasonLabel(text, season.seasonNumber);
 
 const orderShowSeasons = (seasons: readonly ShowSeason[]) =>

@@ -11,8 +11,6 @@ import { type WriteScope, writeState, WriteTransaction } from "#platform/db/writ
 import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
 
-export type PluginScope = UserPlugin["scope"];
-
 export type CatalogSavedView = Owner & Effective & SavedViewRow;
 
 export type CatalogEventSchema = Owner & Effective & EventSchemaRow;
@@ -22,6 +20,7 @@ export type CatalogEntitySchema = Owner & Effective & EntitySchemaRow;
 export type CatalogSignalSchema = Owner & Effective & SignalSchemaRow;
 
 export type CatalogRelationshipSchema = Owner & Effective & RelationshipSchemaRow;
+
 export type UserCatalog = DefinitionCatalogRows & {
 	readonly userId: string;
 	readonly plugins: ReadonlyArray<UserPlugin>;
@@ -32,6 +31,7 @@ export type CatalogCalendarSource = Effective &
 		readonly pluginScope: PluginScope;
 		readonly packageId: PluginPackageId;
 	};
+type PluginScope = UserPlugin["scope"];
 export const isReadyPackage =
 	(reference: PluginPackageReference) =>
 	(plugin: UserPlugin): boolean =>

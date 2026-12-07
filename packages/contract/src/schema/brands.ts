@@ -147,9 +147,9 @@ export const Slug = Schema.String.pipe(
 
 export type Slug = typeof Slug.Type;
 
-export const RemoteImageUrl = HttpUrl.pipe(Schema.brand("RemoteImageUrl"));
+const RemoteImageUrl = HttpUrl.pipe(Schema.brand("RemoteImageUrl"));
 
-export type RemoteImageUrl = typeof RemoteImageUrl.Type;
+type RemoteImageUrl = typeof RemoteImageUrl.Type;
 
 export const ReminderId = Schema.String.pipe(Schema.brand("ReminderId"));
 

@@ -22,8 +22,9 @@
 	"scripts": {
 		"build": "bun run tooling/build-catalogs.ts",
 		"check:references": "bun run tooling/check-references.ts",
-		"test": "bun ../../packages/testing/src/run-client-tests.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/i18n": "workspace:*",

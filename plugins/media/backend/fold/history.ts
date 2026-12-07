@@ -7,7 +7,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
-import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetails } from "../../shared/activity-details";
 import { mergeConsumedOn } from "../../shared/consumed-on";
@@ -37,7 +37,7 @@ type WrittenOutput = typeof WrittenOutput.Type;
  * (`overridden`) its completion; what the fold wrote from a progress source lives in that source's
  * projection instead, so the value does not grow with the progress a title completes.
  */
-export const Occurrence = Schema.Struct({
+const Occurrence = Schema.Struct({
 	key: Schema.String,
 	silent: Schema.Boolean,
 	sourceEventId: Schema.String,
@@ -133,15 +133,8 @@ type Desired = {
 
 const time = (value: string) => Date.parse(value);
 
-export const compareText = (left: string, right: string) => {
-	if (left === right) {
-		return 0;
-	}
-	return left < right ? -1 : 1;
-};
-
 export const sortedOccurrences = (values: ReadonlyArray<Occurrence>) =>
-	[...values].sort((left, right) => compareText(left.key, right.key));
+	[...values].sort((left, right) => compareCodeUnits(left.key, right.key));
 
 const statusOf = (prior: undefined | Occurrence): Occurrence["status"] =>
 	prior === undefined || prior.status === "inactive" ? "active" : prior.status;
@@ -150,8 +143,8 @@ const statusOf = (prior: undefined | Occurrence): Occurrence["status"] =>
 export const compareHistory = (left: HistoryPosition, right: HistoryPosition) =>
 	time(left.occurredAt) - time(right.occurredAt) ||
 	time(left.orderCreatedAt) - time(right.orderCreatedAt) ||
-	compareText(left.orderKey, right.orderKey) ||
-	compareText(left.id, right.id);
+	compareCodeUnits(left.orderKey, right.orderKey) ||
+	compareCodeUnits(left.id, right.id);
 
 const positionOf = ({ id, orderKey, occurredAt, orderCreatedAt }: HistoryPosition) => ({
 	id,
@@ -519,7 +512,7 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 			}
 			const prior = previous.get(key);
 			used.add(key);
-			const entries = [...coverage].sort(([left], [right]) => compareText(left, right));
+			const entries = [...coverage].sort(([left], [right]) => compareCodeUnits(left, right));
 			const consumedOn = mergeConsumedOn(...entries.map(([, item]) => item.consumedOn));
 			const dateUnknown = entries.every(([, item]) => item.dateUnknown);
 			const status = statusOf(prior);

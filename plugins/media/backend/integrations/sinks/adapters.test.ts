@@ -87,7 +87,7 @@ describe("Kodi sink", () => {
 					{
 						itemIndex: 0,
 						stage: "input_transformation",
-						message: "Could not parse Kodi webhook payload",
+						detail: catalogMessage("integration.webhook.invalid-payload", { provider: "Kodi" }),
 					},
 				]);
 			}),
@@ -113,7 +113,7 @@ describe("Kodi sink", () => {
 					{
 						itemIndex: 0,
 						stage: "input_transformation",
-						message: "Kodi webhook payload is missing show episode coordinates",
+						detail: catalogMessage("integration.webhook.missing-episode", { provider: "Kodi" }),
 					},
 				]);
 			}),
@@ -934,7 +934,6 @@ describe("Plex sink", () => {
 							itemIndex: 0,
 							stage: "provider_resolution",
 							operationId: '["media-source",0,0,0]',
-							message: "integration.plex.show-not-found",
 							detail: catalogMessage("integration.plex.show-not-found"),
 						},
 					],

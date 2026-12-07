@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { objectContaining } from "@ryot-app/testing/matchers";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";
 import { adaptHevyRows } from "./hevy";
 
@@ -33,7 +34,7 @@ describe("adaptHevyRows", () => {
 				unit: "workouts",
 				sourceLabel: "Row 1",
 				sourceIdentifier: "1",
-				message: 'Could not parse numeric value "bad"',
+				detail: catalogMessage("import-failure.invalid-value", { field: "weight_kg" }),
 			},
 		]);
 		expect(result.item).toMatchObject({
@@ -72,14 +73,14 @@ describe("adaptHevyRows", () => {
 					unit: "workouts",
 					sourceLabel: "Row 8",
 					sourceIdentifier: "8",
-					message: "Row is missing Title",
+					detail: catalogMessage("import-failure.missing-value", { field: "Title" }),
 				},
 				{
 					itemIndex: 12,
 					unit: "workouts",
 					sourceLabel: "Row 13",
 					sourceIdentifier: "13",
-					message: 'Could not parse numeric value "bad"',
+					detail: catalogMessage("import-failure.invalid-value", { field: "weight_kg" }),
 				},
 			],
 		});
@@ -245,12 +246,12 @@ describe("adaptHevyRows", () => {
 			objectContaining({
 				itemIndex: 0,
 				sourceLabel: "Exercise: Mystery",
-				message: "Could not determine exercise kind from 1 sets",
+				detail: catalogMessage("import-failure.exercise-kind"),
 			}),
 			objectContaining({
 				itemIndex: 0,
 				sourceLabel: "Empty (2026-01-01T10:00:00)",
-				message: "Workout has no importable exercises",
+				detail: catalogMessage("import-failure.no-exercises"),
 			}),
 		]);
 	});

@@ -14,12 +14,12 @@ type IntegrationIdentity = {
 	readonly pluginId: null | string;
 };
 
-export const integrationProviderKey = (input: {
+const integrationProviderKey = (input: {
 	readonly provider: string;
 	readonly pluginId: null | string;
 }) => definitionKey("integration-provider", definitionOwner(input.pluginId), input.provider);
 
-export const integrationProviderName = (
+const integrationProviderName = (
 	integration: IntegrationIdentity,
 	names: IntegrationProviderNames,
 ) => names.get(integrationProviderKey(integration)) ?? integration.provider;

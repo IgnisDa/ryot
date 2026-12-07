@@ -1,9 +1,9 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
-import { numberValue, stringValue, type UnknownRecord } from "../records";
+import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type MangaUpdatesHost = Pick<ScriptHost, "httpCall">;
@@ -44,7 +44,11 @@ export const mangaUpdatesPost = (
 		`MangaUpdates ${label} request failed`,
 		"POST",
 		`${MANGA_UPDATES_API_BASE_URL}${path}`,
-		{ body: JSON.stringify(body), headers: { "Content-Type": "application/json" } },
+		{
+			idempotent: true,
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		},
 	);
 
 export const searchTotalItems = (payload: null | UnknownRecord) => {

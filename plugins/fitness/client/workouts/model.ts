@@ -30,7 +30,7 @@ import { formatNumber, formatSetMain, formatWeightedVolume, parseDate } from "..
 const CARD_EXERCISES = 3;
 const CARD_MUSCLES = 3;
 
-export const HEATMAP_WEEKS = 26;
+const HEATMAP_WEEKS = 26;
 
 export const periodOptions = [
 	{ days: 7, key: "7D" },
@@ -83,7 +83,7 @@ const weekRange = (formatters: Formatters, key: string, currentYear: string) =>
 		keyDate(addCalendarDays(key, 6)),
 	);
 
-export const formatVolume = (
+const formatVolume = (
 	formatters: Formatters,
 	text: FitnessText,
 	kilograms: number,
@@ -198,7 +198,7 @@ const comparisonFor = (
 	return { kind: "none" };
 };
 
-export type CardDuration = { readonly seconds: number; readonly kind: "active" | "elapsed" };
+type CardDuration = { readonly seconds: number; readonly kind: "active" | "elapsed" };
 
 export const durationOf = (
 	item: Pick<WorkoutListItem, "endedAt" | "startedAt" | "activeDuration">,
@@ -293,7 +293,7 @@ export const buildWorkoutCards = (
 	});
 };
 
-export const formatTotals = (
+const formatTotals = (
 	formatters: Formatters,
 	text: FitnessText,
 	totals: undefined | WorkoutPeriodTotals,

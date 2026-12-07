@@ -15,12 +15,12 @@ export type ConfigReferenceSection = {
 };
 
 /** Plugin schemas arrive with their labels rendered. */
-export type ConfigReferencePlugin = Pick<PluginMetadata, "packageId"> & {
+type ConfigReferencePlugin = Pick<PluginMetadata, "packageId"> & {
 	readonly name: string;
 	readonly schema: ConfigDefinition | AppSchema<string>;
 };
 
-export type ConfigReferenceEntry = {
+type ConfigReferenceEntry = {
 	readonly key: string;
 	readonly label: string;
 	readonly secret: boolean;

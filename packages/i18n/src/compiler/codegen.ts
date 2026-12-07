@@ -1,4 +1,5 @@
 import { encodeJsonString, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 import type { CompiledCatalog } from "../catalog";
 import type { ArgumentKind, MessageArgumentKinds } from "./arguments";
@@ -16,20 +17,18 @@ const argumentType = (argument: ArgumentKind) =>
 		? `SelectArgument<${argument.codes.map((code) => encodeJsonString(code)).join(" | ")}>`
 		: argumentTypes[argument.kind];
 
-const byName = (left: string, right: string) => (left < right ? -1 : 1);
-
 const docComment = (description: string | undefined) =>
 	description === undefined ? "" : `\t/** ${description.replaceAll("*/", "* /")} */\n`;
 
 /** Key → argument types, generated from the source locale for typed message builders. */
-export const generateCatalogType = (input: {
+const generateCatalogType = (input: {
 	readonly name: string;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly arguments: ReadonlyMap<string, MessageArgumentKinds>;
 }) => {
-	const members = [...input.arguments.keys()].sort(byName).map((key) => {
+	const members = [...input.arguments.keys()].sort(compareCodeUnits).map((key) => {
 		const argumentKinds = Object.entries(input.arguments.get(key) ?? {}).sort(([left], [right]) =>
-			byName(left, right),
+			compareCodeUnits(left, right),
 		);
 		const type =
 			argumentKinds.length === 0
@@ -48,7 +47,7 @@ const argumentTypeNames = (argumentKinds: ReadonlyMap<string, MessageArgumentKin
 				return types.length === 0 ? ["NoArguments"] : types;
 			}),
 		),
-	].sort(byName);
+	].sort(compareCodeUnits);
 
 /**
  * The catalog type and a typed local builder, for catalogs whose namespace the trusted side stamps.
@@ -76,7 +75,7 @@ export const generateLocalBuilderModule = (input: {
 		"",
 	].join("\n");
 
-export type GeneratedCatalogModules = {
+type GeneratedCatalogModules = {
 	readonly index: string;
 	readonly localeDeclaration: string;
 	readonly locales: ReadonlyArray<{ readonly locale: string; readonly content: string }>;

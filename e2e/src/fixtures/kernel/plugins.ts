@@ -18,18 +18,6 @@ export const listInstalledPlugins = (client: Client, options: { includeHidden?: 
 		),
 	);
 
-export const findPluginInstallationById = (
-	client: Client,
-	installationId: ContractPathParams<"plugins", "update">["installationId"],
-) =>
-	Effect.gen(function* () {
-		const installations = yield* listInstalledPlugins(client, { includeHidden: true });
-		return requirePresent(
-			installations.find((installation) => installation.installationId === installationId),
-			`Plugin installation '${installationId}' not found`,
-		);
-	});
-
 export const findPluginInstallationByPluginId = (client: Client, pluginId: PluginId) =>
 	Effect.gen(function* () {
 		const installations = yield* listInstalledPlugins(client, { includeHidden: true });

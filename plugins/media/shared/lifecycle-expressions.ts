@@ -111,7 +111,7 @@ type EventOrderExpressions = {
 	readonly occurredAt: ScalarExpression;
 };
 
-export const lifecycleEventSlugs = ["progress", "complete"] as const;
+const lifecycleEventSlugs = ["progress", "complete"] as const;
 const parentLifecycleEventSlugs = ["backlog", "complete", "dropped", "on_hold"] as const;
 const mediaLifecycleSignalSlugs = [
 	"backlog",
@@ -241,7 +241,7 @@ const parentCompletionsSince = (event: TableReference, parent: TableReference, a
 	};
 };
 
-export const orderExpressionsAreAfter = (
+const orderExpressionsAreAfter = (
 	current: EventOrderExpressions,
 	boundary: EventOrderExpressions,
 ) =>
@@ -637,7 +637,7 @@ export const episodicEpisodeQuery = (
  */
 type EpisodicEpisodeWalk = ReturnType<typeof episodicEpisodeWalk>;
 
-export const episodicEpisodeWalk = (
+const episodicEpisodeWalk = (
 	config: EpisodicKindConfig,
 	parent: TableReference,
 	alias: string,

@@ -25,7 +25,7 @@ import { Context, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
@@ -68,7 +68,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const database = yield* DatabaseSession;
 			const admission = yield* AccountAdmission.make;
 			const readiness = yield* IngestionReadinessService;
-			const pluginInstallations = yield* PluginInstallationRepository;
+			const pluginSettings = yield* PluginUserSettingsReader;
 			const scripts = yield* SandboxPluginScriptResolver;
 			const pinning = yield* ImportWorkflowPinning;
 			const states = yield* ImportSourceStateStore;
@@ -337,7 +337,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						scriptId: script.id,
 						executionId: `${scope.runId}-import`,
 					};
-					const installation = yield* pluginInstallations.findUserSettingsForRevision({
+					const installation = yield* pluginSettings.forRevision({
 						userId: scope.userId,
 						pluginId: evaluated.source.pluginId,
 						installationId: integration.pluginInstallationId,

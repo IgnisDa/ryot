@@ -16,6 +16,7 @@ import {
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -219,8 +220,8 @@ const makeLayer = (
 										)
 										.sort(
 											(left, right) =>
-												left.packageId.localeCompare(right.packageId) ||
-												left.cron.slug.localeCompare(right.cron.slug),
+												compareCodeUnits(left.packageId, right.packageId) ||
+												compareCodeUnits(left.cron.slug, right.cron.slug),
 										),
 								),
 						}),

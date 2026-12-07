@@ -4,7 +4,7 @@ import { useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
 import type { CopyFieldAction } from "@ryot-app/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 
-export class ShareError extends Schema.TaggedError<ShareError, { readonly brand: unique symbol }>()(
+class ShareError extends Schema.TaggedError<ShareError, { readonly brand: unique symbol }>()(
 	"ShareError",
 	{ cause: Schema.Unknown },
 ) {}

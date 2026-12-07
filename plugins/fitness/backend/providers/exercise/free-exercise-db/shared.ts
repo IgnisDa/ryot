@@ -3,6 +3,7 @@ import {
 	executionStartedAt,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import type {
 	ProviderDetailsInput,
 	ProviderResolveInput,
@@ -10,6 +11,7 @@ import type {
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../../../shared/exercise-kinds";
@@ -327,14 +329,7 @@ const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =
 			return cached;
 		}
 
-		const response = yield* host.httpCall("GET", EXERCISES_URL);
-		const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-			response.body,
-		).pipe(
-			Effect.mapError(
-				() => new FitnessExerciseError({ message: "Exercise database returned invalid JSON" }),
-			),
-		);
+		const payload = yield* httpCallJson(host, "Exercise database", "GET", EXERCISES_URL);
 		const exercises = yield* Schema.decodeUnknownEffect(exercisePayloadSchema)(payload).pipe(
 			Effect.mapError(
 				() =>
@@ -344,7 +339,7 @@ const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =
 		const rows = exercises
 			.map(normalizeExercise)
 			.filter((exercise): exercise is NormalizedExercise => exercise !== null)
-			.sort((left, right) => left.name.localeCompare(right.name));
+			.sort((left, right) => compareCodeUnits(left.externalId, right.externalId));
 		yield* writeCachedExercises(host, rows, execution);
 		return rows;
 	});
@@ -401,7 +396,7 @@ export const searchExercises = (
 				if (left.score !== right.score) {
 					return right.score - left.score;
 				}
-				return left.row.name.localeCompare(right.row.name);
+				return compareCodeUnits(left.row.externalId, right.row.externalId);
 			})
 			.map((match) => match.row);
 

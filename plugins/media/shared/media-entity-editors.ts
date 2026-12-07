@@ -13,7 +13,7 @@ const credits = (target: string) =>
 		direction: "incoming" as const,
 	}));
 
-export const mediaChildEntityParents = {
+const mediaChildEntityParents = {
 	"show-season": { parentSchemaSlug: "show", relationshipSlug: "show-to-show-season" },
 	"podcast-episode": {
 		parentSchemaSlug: "podcast",

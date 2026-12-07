@@ -76,11 +76,14 @@ User-facing text crosses boundaries as a `Message` (`/message`), never as a rend
 - `formatForModel(registry, message)` renders in `SOURCE_LOCALE` for model-facing boundaries (MCP
   tool results, agent tool failures), whatever the user's interface locale.
 - `/formatters` caches `Intl` number, date-time, relative-time, list, plural and display-name
-  formatters per locale and options. `formattersFor(locale)` returns them bound to one locale. A
-  cached date-time formatter keeps the time zone it was created in, so zone-sensitive callers pass
-  `timeZone`. `systemTimeZone()` reads the runtime's current zone uncached. This package is the
-  only code that constructs `Intl` formatters or calls `toLocale*String`. A lint rule enforces
-  this.
+  formatters per locale and options. `formattersFor(locale)` returns them bound to one locale, with
+  `compareText` ordering text people read in that locale (numeric, ties by code units). Machine
+  values order with `compareCodeUnits` from `@ryot-app/ts-utils/order`, and text is ordered only
+  after it is rendered. A cached date-time formatter keeps the time zone it was created in, so
+  zone-sensitive callers pass `timeZone`. `systemTimeZone()` and `systemRegion()` read the
+  runtime's current zone and region uncached. This package is the only code that constructs
+  `Intl` formatters or collators, or calls `toLocale*String` or `localeCompare`. A lint rule
+  enforces this.
 - `formatRich(registry, locale, message, rich, options?)` (`/format`) renders like `format`, with `rich`
   supplying argument values that are not text; it returns the literal text and those values as
   separate parts.

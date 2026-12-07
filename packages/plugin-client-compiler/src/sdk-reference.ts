@@ -24,7 +24,7 @@ const sdkPackage = (specifier: string) =>
 		(name) => specifier === name || specifier.startsWith(`${name}/`),
 	);
 
-export type ClientSdkReferenceTopic = { readonly topic: string; readonly content: string };
+type ClientSdkReferenceTopic = { readonly topic: string; readonly content: string };
 
 export const generateClientSdkReference = Effect.fn("generateClientSdkReference")(function* () {
 	const fs = yield* FileSystem.FileSystem;

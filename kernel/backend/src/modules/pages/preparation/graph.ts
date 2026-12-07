@@ -25,6 +25,7 @@ import {
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Option } from "effect";
 
 import type { AvailablePlugin } from "#modules/plugins/catalog/runtime-resolver";
@@ -321,7 +322,8 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 					analyticsSections: analyticsSections.sort(
 						(left, right) =>
 							left.sortOrder - right.sortOrder ||
-							identityTupleKey(left.ownerPluginId, left.slug).localeCompare(
+							compareCodeUnits(
+								identityTupleKey(left.ownerPluginId, left.slug),
 								identityTupleKey(right.ownerPluginId, right.slug),
 							),
 					),

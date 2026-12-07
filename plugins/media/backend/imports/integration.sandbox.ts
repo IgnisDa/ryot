@@ -23,6 +23,7 @@ import {
 	inventoryReconcileOutput,
 } from "../integrations/inventory/reconciliation";
 import { mediaSourceIntegrationProviders } from "../integrations/providers";
+import { MediaWorkflowError } from "./batch";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -82,7 +83,9 @@ export default defineWorkflow({
 			if ("ingestionConfirmation" in input) {
 				const slug = input.plan.selection["integration-adapter"];
 				if (input.plan.operation !== definitionSlug || typeof slug !== "string") {
-					throw new Error("Media confirmation plan does not select its admitted adapter");
+					return yield* new MediaWorkflowError({
+						message: "Media confirmation plan does not select its admitted adapter",
+					});
 				}
 				const context = yield* Schema.decodeUnknownEffect(
 					Schema.Record(Schema.String, Schema.Unknown),
@@ -107,7 +110,9 @@ export default defineWorkflow({
 						typeof integrationScriptSlug !== "string" ||
 						input.plan.selection["integration-adapter"] !== integrationScriptSlug
 					) {
-						throw new Error("Media integration plan does not match its admitted collector");
+						return yield* new MediaWorkflowError({
+							message: "Media integration plan does not match its admitted collector",
+						});
 					}
 					const initial: typeof checkpointSchema.Type = {
 						runs: [],

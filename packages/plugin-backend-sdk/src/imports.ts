@@ -22,6 +22,7 @@ import {
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { concatBytes, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 
 import {
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
@@ -52,6 +53,8 @@ export const SANDBOX_SDK_IMPORTS = [
 	SANDBOX_SDK_FILESYSTEM_IMPORT,
 	SANDBOX_SDK_IMPORT_WIRE_IMPORT,
 	"@ryot-app/plugin-backend-sdk/csv",
+	"@ryot-app/plugin-backend-sdk/http",
+	"@ryot-app/plugin-backend-sdk/import-source",
 	"@ryot-app/plugin-backend-sdk/driver",
 	"@ryot-app/plugin-backend-sdk/markdown-text",
 	"@ryot-app/plugin-backend-sdk/operation",
@@ -110,7 +113,6 @@ const hasGenericImportAttribution = (
 };
 
 export const genericImportFailureSchema = strictStruct({
-	message: Schema.String,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
 	unit: Schema.NonEmptyString,
@@ -280,26 +282,10 @@ export const genericImportCaptureResultSchema = strictStruct({
 	captureId: Schema.NonEmptyString,
 	inputFingerprint: Schema.NonEmptyString,
 });
-export const genericImportMaterializeResultSchema = strictStruct({ handle: Schema.NonEmptyString });
-export const genericImportArtifactSchema = strictStruct({
-	runId: Schema.NonEmptyString,
-	captureId: Schema.NonEmptyString,
-});
 export const genericImportActivityResultSchema = strictStruct({ recorded: Schema.Literal(true) });
 export const genericImportSealResultSchema = strictStruct({
 	summary: IngestionSummary,
 	sealed: Schema.Literal(true),
-});
-export const genericImportCapturesResultSchema = strictStruct({
-	next: Schema.NullOr(Schema.Int),
-	captures: Schema.Array(
-		strictStruct({
-			ordinal: Schema.Int,
-			checkpoint: JsonValue,
-			captureId: Schema.NonEmptyString,
-			inputFingerprint: Schema.NonEmptyString,
-		}),
-	).pipe(Schema.check(Schema.isMaxLength(100))),
 });
 export const genericImportApplyResultSchema = strictStruct({
 	summary: IngestionSummary,
@@ -343,8 +329,7 @@ const captureOperation = strictStruct({
 			Schema.makeFilter((value) => {
 				const encoded = encodeCheckpoint(value);
 				return (
-					(Result.isSuccess(encoded) &&
-						new TextEncoder().encode(encoded.success).byteLength <= 16 * 1024) ||
+					(Result.isSuccess(encoded) && utf8ByteLength(encoded.success) <= 16 * 1024) ||
 					"Ingestion checkpoint exceeds its byte limit"
 				);
 			}),
@@ -395,14 +380,6 @@ export const genericImportActivityInputSchema = strictStruct({
 	...kernelAttributionSchema.fields,
 	operation: activityOperation,
 }).pipe(Schema.check(kernelAttributionFilter));
-export const genericImportMaterializeInputSchema = strictStruct({
-	...kernelAttributionSchema.fields,
-	operation: materializeOperation,
-}).pipe(Schema.check(kernelAttributionFilter));
-export const genericImportCapturesInputSchema = strictStruct({
-	...kernelAttributionSchema.fields,
-	operation: capturesOperation,
-}).pipe(Schema.check(kernelAttributionFilter));
 export const genericImportKernelInputSchema = strictStruct({
 	...kernelAttributionSchema.fields,
 	operation: Schema.Union([
@@ -420,16 +397,6 @@ export type GenericImportChunk = Schema.Schema.Type<typeof genericImportChunkSch
 export const genericImportCaptureReference = defineWorkflowReference({
 	input: genericImportCaptureInputSchema,
 	output: genericImportCaptureResultSchema,
-	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
-});
-export const genericImportMaterializeReference = defineWorkflowReference({
-	input: genericImportMaterializeInputSchema,
-	output: genericImportMaterializeResultSchema,
-	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
-});
-export const genericImportCapturesReference = defineWorkflowReference({
-	input: genericImportCapturesInputSchema,
-	output: genericImportCapturesResultSchema,
 	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
 });
 export const genericImportApplyReference = defineWorkflowReference({
@@ -457,15 +424,7 @@ export class ImportPipelineError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("ImportPipelineError", { message: Schema.String }) {}
 
-const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-
-const joinBytes = (left: Uint8Array, right: Uint8Array) => {
-	const joined = new Uint8Array(left.length + right.length);
-	joined.set(left);
-	joined.set(right, left.length);
-	return joined;
-};
 
 /** Writes scratch chunks that each fit one ingestion capture and together fit the scratch quota. */
 export const writeImportCapture = Effect.fnUntraced(function* (
@@ -474,9 +433,7 @@ export const writeImportCapture = Effect.fnUntraced(function* (
 	let total = 0;
 	for (const chunk of chunks) {
 		const size =
-			typeof chunk.contents === "string"
-				? encoder.encode(chunk.contents).length
-				: chunk.contents.length;
+			typeof chunk.contents === "string" ? utf8ByteLength(chunk.contents) : chunk.contents.length;
 		if (size > INGESTION_CAPTURE_MAX_BYTES) {
 			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
 		}
@@ -495,7 +452,7 @@ export const readImportCapture = Effect.fnUntraced(function* (key: string) {
 		if (range.size > INGESTION_CAPTURE_MAX_BYTES) {
 			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
 		}
-		bytes = joinBytes(bytes, range.bytes);
+		bytes = concatBytes(bytes, range.bytes);
 		offset += range.bytes.length;
 		if (offset === range.size) {
 			return bytes;
@@ -535,7 +492,7 @@ export const importRecordReader = <Type, Encoded>(
 			}
 			const range = window.bytes.subarray(position - window.offset);
 			const newline = range.indexOf(10);
-			bytes = joinBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
+			bytes = concatBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
 			if (!bytes.length && position === window.size) {
 				return null;
 			}
@@ -583,7 +540,7 @@ export const mergeImportRecords = Effect.fnUntraced(function* <Type, Encoded>(in
 		if (!selected) {
 			break;
 		}
-		const size = encoder.encode(yield* serialize([selected.record])).length;
+		const size = utf8ByteLength(yield* serialize([selected.record]));
 		if (records.length && length + size > input.pageBytes) {
 			break;
 		}
@@ -614,6 +571,16 @@ export const importActivityOperation = (
 	action: "activity" as const,
 	activity: { wait: null, batchId: null, parentId: null, exactTotal: null, ...activity },
 });
+
+/** The records of every outcome that `summary` counts in `unit`. */
+export const importSummaryUnitCount = (summary: IngestionSummary, unit: string) =>
+	summary
+		.filter((dimension) => dimension.unit === unit)
+		.reduce(
+			(sum, dimension) =>
+				sum + Object.values(dimension.counts).reduce((count, value) => count + value, 0),
+			0,
+		);
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schema.String });

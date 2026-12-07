@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
+
 import { workoutSet } from "../tests/client/workout-fixtures";
 import { countMuscleSets, muscleSetWeight, summarizeRecordedSets } from "./fitness-metrics";
 import { calculateWorkoutSetStatistics } from "./workout-records";
@@ -7,16 +9,19 @@ import { calculateWorkoutSetStatistics } from "./workout-records";
 describe("canonical fitness metrics", () => {
 	it("keeps equally named targets separate while combining the same identity", () => {
 		expect(
-			countMuscleSets([
-				{
-					sets: 2,
-					targets: [
-						{ id: "a", role: "primary", name: "Shared name" },
-						{ id: "b", role: "secondary", name: "Shared name" },
-					],
-				},
-				{ sets: 1, targets: [{ id: "a", role: null, name: "Shared name" }] },
-			]),
+			countMuscleSets(
+				[
+					{
+						sets: 2,
+						targets: [
+							{ id: "a", role: "primary", name: "Shared name" },
+							{ id: "b", role: "secondary", name: "Shared name" },
+						],
+					},
+					{ sets: 1, targets: [{ id: "a", role: null, name: "Shared name" }] },
+				],
+				compareCodeUnits,
+			),
 		).toEqual([
 			{ id: "a", sets: 3, name: "Shared name" },
 			{ id: "b", sets: 1, name: "Shared name" },

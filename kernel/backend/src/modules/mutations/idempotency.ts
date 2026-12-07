@@ -31,7 +31,7 @@ export const idempotencyIdentity = (input: {
 	fingerprint: sha256Base64Url(stableStringify(input.request)),
 });
 
-export class IdempotencyConflict extends Schema.TaggedError<
+class IdempotencyConflict extends Schema.TaggedError<
 	IdempotencyConflict,
 	{ readonly brand: unique symbol }
 >()("IdempotencyConflict", { key: Schema.String }) {}

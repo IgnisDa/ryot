@@ -1,6 +1,7 @@
 import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
 
@@ -55,11 +56,6 @@ export type MediaActivityCompletedWatch<Row extends ActivityAnchor> = {
 	readonly key: string;
 	readonly completion: Row;
 	readonly rows: NonEmpty<Row>;
-};
-
-export type ActivityRowPredicates<Row extends ActivityAnchor> = {
-	readonly isWatching: (row: Row) => boolean;
-	readonly isCompletion: (row: Row) => boolean;
 };
 
 export type MediaActivityBeatRow<Beat extends string> = ActivityAnchor & {
@@ -125,6 +121,18 @@ export type MediaActivityReviewRow<Subject> = ActivityAnchor & {
 	readonly body: undefined | { readonly text: string; readonly isSpoiler: boolean };
 };
 
+type ActivityRowPredicates<Row extends ActivityAnchor> = {
+	readonly isWatching: (row: Row) => boolean;
+	readonly isCompletion: (row: Row) => boolean;
+};
+
+export const activityCollectionIds = (data: {
+	readonly events: ReadonlyArray<
+		| { readonly kind: "media" }
+		| { readonly kind: "collection"; readonly collection: { readonly id: string } }
+	>;
+}) => data.events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : []));
+
 export const optionalText = (value: null | string) =>
 	value === null || value.trim() === "" ? undefined : value;
 
@@ -171,7 +179,7 @@ export const anchorOf = (
 	};
 };
 
-export const reviewBody = (event: {
+const reviewBody = (event: {
 	readonly text: null | string;
 	readonly isSpoiler: null | boolean;
 }) => {
@@ -305,7 +313,7 @@ const foldSegments = <Row extends ActivityAnchor>(
 	return { open: [], completed: [merged, ...completed.slice(1)] };
 };
 
-export const mediaActivityTimeline = <Row extends ActivityAnchor>(
+const mediaActivityTimeline = <Row extends ActivityAnchor>(
 	rows: readonly Row[],
 	predicates: ActivityRowPredicates<Row>,
 ): undefined | MediaActivityTimeline<Row> => {
@@ -383,7 +391,7 @@ export const absorbProgressRun = <
 	},
 });
 
-export const activitySpan = <Row extends ActivityAnchor>(
+const activitySpan = <Row extends ActivityAnchor>(
 	rows: NonEmpty<Row>,
 	truncated: boolean,
 ): MediaActivitySpan => {
@@ -410,7 +418,7 @@ export const mediaActivityRowsView = <Row extends ActivityAnchor>(
 ) => {
 	const sorted = [...rows].sort(
 		(left, right) =>
-			right.occurredAt.localeCompare(left.occurredAt) || left.key.localeCompare(right.key),
+			compareCodeUnits(right.occurredAt, left.occurredAt) || compareCodeUnits(left.key, right.key),
 	);
 	const spanned = nonEmpty(sorted);
 	const timeline = mediaActivityTimeline(

@@ -1,5 +1,5 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import type { EntityId } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type EntityId } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "./exercise-kinds";
 import { supersetColor } from "./superset-colors";
@@ -24,18 +24,18 @@ import {
 } from "./workout-editor-recipes";
 import { storageWorkoutDisplay } from "./workout-units";
 
-export type WorkoutEditorSourceHydration =
+type SourceBlocker = {
+	readonly exerciseId: string;
+	readonly code: "invalid-record" | "missing-exercise";
+};
+
+type WorkoutEditorSourceHydration =
 	| { readonly kind: "ready"; readonly draft: WorkoutEditorDraft }
 	| {
 			readonly kind: "blocked";
 			readonly baseline: WorkoutEditorBaseline;
 			readonly blockers: ReadonlyArray<SourceBlocker>;
 	  };
-
-type SourceBlocker = {
-	readonly exerciseId: string;
-	readonly code: "invalid-record" | "missing-exercise";
-};
 
 const valid = <A>(schema: Schema.Codec<A, unknown>, value: unknown): A | undefined => {
 	const result = Schema.decodeUnknownResult(schema)(value);
@@ -201,7 +201,7 @@ const workoutDraft = (
 		const orderedSets = [...group.sets].sort(
 			(left, right) =>
 				left.properties.setOrder - right.properties.setOrder ||
-				left.event.id.localeCompare(right.event.id),
+				compareCodeUnits(left.event.id, right.event.id),
 		);
 		const firstSet = orderedSets[0];
 		if (firstSet === undefined) {

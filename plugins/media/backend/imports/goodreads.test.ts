@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptGoodreadsCsv } from "./goodreads";
 
 const GOODREADS_HEADERS = "Title,ISBN13,My Rating,Date Read,Bookshelves,My Review,Read Count";
@@ -117,7 +118,11 @@ describe("adaptGoodreadsCsv", () => {
 
 		expect(result.entityGroups).toEqual([]);
 		expect(result.failures).toEqual([
-			{ itemIndex: 0, message: "ISBN13 is empty", sourceLabel: "Broken Book" },
+			{
+				itemIndex: 0,
+				sourceLabel: "Broken Book",
+				detail: catalogMessage("import-failure.missing-value", { field: "ISBN13" }),
+			},
 		]);
 	});
 
@@ -133,7 +138,7 @@ describe("adaptGoodreadsCsv", () => {
 				sourceLabel: "Broken Book",
 				sourceIdentifier: "abc123",
 				context: { rawIsbn: "abc123" },
-				message: "Invalid ISBN format",
+				detail: catalogMessage("import-failure.invalid-value", { field: "ISBN13" }),
 			},
 		]);
 	});
@@ -148,9 +153,9 @@ describe("adaptGoodreadsCsv", () => {
 			{
 				itemIndex: 0,
 				sourceLabel: "Bad Checksum",
-				message: "ISBN13 is invalid",
 				sourceIdentifier: "9780140328722",
 				context: { isbn: "9780140328722" },
+				detail: catalogMessage("import-failure.invalid-value", { field: "ISBN13" }),
 			},
 		]);
 	});

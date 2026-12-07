@@ -3,11 +3,10 @@ import {
 	offsetCoverage,
 	type ProviderDetailsRelatedEntity,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
 	getImagesSortedBySize,

@@ -3,6 +3,7 @@ import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 export const httpCallOptionsSchema = strictStruct({
 	body: Schema.optional(Schema.String),
+	idempotent: Schema.optional(Schema.Boolean),
 	allowInsecureConnections: Schema.optional(Schema.Boolean),
 	headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });

@@ -427,13 +427,27 @@ describe("GET /event-schemas", () => {
 			).not.toHaveProperty("validation.required");
 
 			const progressSchemas = yield* Effect.forEach(
-				["audiobook", "video-game", "music", "visual-novel"],
+				["audiobook", "music", "visual-novel"],
 				(slug) => getProgressSchema(slug),
 			);
 
 			for (const progressSchema of progressSchemas) {
 				expect(progressSchema).toEqual(movieProgressSchema);
 			}
+			const videoGameProgressSchema = requireObjectRecord(
+				yield* getProgressSchema("video-game"),
+				"Expected video game progress schema",
+			);
+			const { platform, ...videoGameFields } = requireObjectRecord(
+				videoGameProgressSchema["fields"],
+				"Expected fields",
+			);
+			expect({ ...videoGameProgressSchema, fields: videoGameFields }).toEqual(movieProgressSchema);
+			expect(platform).toMatchObject({
+				type: "string",
+				label: { key: "property.platform" },
+				validation: { minLength: 1, pattern: "\\S" },
+			});
 			const pagedProgressSchemas = yield* Effect.forEach(["book", "comic-book"], (slug) =>
 				getProgressSchema(slug),
 			);

@@ -25,11 +25,9 @@ import type {
 
 const failureSource = (
 	group: Pick<ImportMediaEntityGroup, "entityRef" | "itemIndex">,
-	message: string,
 	stage: GenericImportFailure["stage"],
 ): GenericImportFailure => ({
 	stage,
-	message,
 	unit: "records",
 	recordKind: "media",
 	itemIndex: group.itemIndex,
@@ -40,7 +38,6 @@ const failureSource = (
 });
 
 const adapterFailure = (failure: MediaImportFailure): GenericImportFailure => ({
-	message: failure.message,
 	...(failure.detail === undefined ? {} : { detail: failure.detail }),
 	itemIndex: failure.itemIndex,
 	unit: failure.unit ?? "records",
@@ -65,14 +62,13 @@ export const createMediaImportChunk = (
 	for (const [groupIndex, group] of input.entityGroups.entries()) {
 		const population = populationByIndex.get(groupIndex);
 		if (!population || population.status === "failed") {
-			const message = population?.message ?? "Media entity could not be resolved";
 			const stage = population ? "provider_details" : "provider_resolution";
 			if (!group.events.length) {
-				failures.push(failureSource(group, message, stage));
+				failures.push(failureSource(group, stage));
 			}
 			for (const event of group.events) {
 				failures.push({
-					...failureSource(group, message, stage),
+					...failureSource(group, stage),
 					unit: "events",
 					operationId: event.operationId,
 					recordKind: event.eventSchemaSlug,

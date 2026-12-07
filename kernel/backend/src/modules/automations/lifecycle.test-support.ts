@@ -1,13 +1,10 @@
 import {
 	AutomationPolicyBatchInput,
 	type AutomationPolicyOutput,
-	AutomationRun,
 	AutomationTrigger,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
-	AutomationHookSlug,
-	AutomationRunId,
 	AutomationTriggerId,
 	ImportRunId,
 	IntegrationId,
@@ -36,6 +33,18 @@ import {
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 
 import { LifecyclePoliciesServiceLive } from "./layer";
+import { AutomationTriggerPayloads } from "./trigger-payloads";
+import { AutomationTriggerRepository } from "./trigger-repository";
+
+export const automationTriggersLayer = Layer.merge(
+	AutomationTriggerRepository.layer,
+	AutomationTriggerPayloads.layer,
+);
+
+export const automationTriggerInsert = Effect.map(
+	AutomationTriggerRepository,
+	(triggers) => triggers.insert,
+);
 
 export const noLifecycleWorkLayer = Layer.succeed(LifecycleWork, {
 	derive: () => Effect.succeed([]),
@@ -193,27 +202,6 @@ export const policyRequestFixture = (
 	const { causation, occurredAt } = triggerFixture();
 	return { items, resource, causation, occurredAt, scopeUserId, references: {} };
 };
-
-export const queuedRunFixture = (id: string) =>
-	AutomationRun.make({
-		pluginId: null,
-		startedAt: null,
-		status: "queued",
-		finishedAt: null,
-		skipReason: null,
-		hookName: "Fixture",
-		executionUserId: null,
-		scriptSlug: "fixture",
-		pluginRevisionId: null,
-		id: AutomationRunId.make(id),
-		pluginConfigRevisionId: null,
-		scriptContentHash: "fixture-hash",
-		queuedAt: "2026-09-15T00:00:00.000Z",
-		hookSlug: AutomationHookSlug.make("fixture"),
-		artifactsExpireAt: "2026-09-22T00:00:00.000Z",
-		triggerId: AutomationTriggerId.make("trigger-test"),
-		sandboxScriptId: SandboxScriptId.make("fixture-script"),
-	});
 
 export const triggerFixture = (id = "trigger-test", signalSchemaPluginId: null | PluginId = null) =>
 	AutomationTrigger.make({

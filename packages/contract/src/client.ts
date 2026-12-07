@@ -22,8 +22,6 @@ export type ContractProgram<A, E> = (client: ContractClient) => Effect.Effect<A,
 
 export type ContractPayload<G extends GroupKey, M extends MethodKey<G>> =
 	ContractRequest<G, M> extends { payload: infer P } ? P : never;
-export type ContractUrlParams<G extends GroupKey, M extends MethodKey<G>> =
-	ContractRequest<G, M> extends { query: infer U } ? U : never;
 export type ContractPathParams<G extends GroupKey, M extends MethodKey<G>> =
 	ContractRequest<G, M> extends { params: infer P } ? P : never;
 export type ContractSuccess<G extends GroupKey, M extends MethodKey<G>> = HttpApiClient.SuccessType<

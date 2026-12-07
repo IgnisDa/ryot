@@ -189,6 +189,7 @@ describe("RyotQL wildcard projections", () => {
 					"populatedAt",
 					"populationStatus",
 					"properties",
+					"providerAssetPreview",
 					"providerCheckedAt",
 					"providerId",
 					"relatedPopulationStatus",

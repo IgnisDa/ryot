@@ -1,5 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
+import { testFormatters } from "@ryot-app/kernel-messages/testing";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
@@ -139,7 +140,7 @@ describe("MediaOverview", () => {
 				compact
 				region="US"
 				link={watchProviderLink(media, "US")}
-				groups={watchProviderGroups(media, "US")}
+				groups={watchProviderGroups(testFormatters, media, "US")}
 			/>,
 		);
 

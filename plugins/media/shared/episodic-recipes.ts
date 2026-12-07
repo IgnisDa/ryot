@@ -55,7 +55,10 @@ import {
 	consumptionTotalsSelection,
 	consumptionValue,
 } from "./consumption-recipes";
-import { mediaPresentationImageSelection } from "./entity-presentations";
+import {
+	mediaPresentationImageSelection,
+	syncedMediaPresentationSelection,
+} from "./entity-presentations";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
 import { librarySummary, ownLibraryLink } from "./library-summary";
@@ -109,7 +112,7 @@ const episodicEpisodeSlugs = ["review"] as const;
 const episodicHistorySlugs = ["review", "progress", "complete"] as const;
 
 /** Joins and predicate selecting the episodes a container holds through one relationship. */
-export const episodeTraversal = (input: {
+const episodeTraversal = (input: {
 	readonly alias: string;
 	readonly episode: Table;
 	readonly container: Table;
@@ -138,8 +141,7 @@ export const episodicEpisodeSelection = (
 	alias: string,
 	kind: EpisodicKindConfig["kind"],
 ) => ({
-	...syncedEntityIdentitySelection(episode),
-	...mediaPresentationImageSelection(episode, kind === "show" ? "still" : "cover"),
+	...syncedMediaPresentationSelection(episode, kind === "show" ? "still" : "cover"),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 	airingAt: selectedField(episodeReleaseTime(episode).instant, Schema.NullOr(IsoDateString)),
@@ -262,16 +264,16 @@ const episodicCountSelection = (counts: EpisodicEpisodeCounts) => ({
 	inProgressEpisodes: selectedField(counts.inProgressEpisodes, Schema.Finite),
 });
 
-export const episodicActivityEpisodeSelection = (episode: Table) => ({
+const episodicActivityEpisodeSelection = (episode: Table) => ({
 	episodeId: selectedField(column(episode, "id"), EntityId),
 	episodeName: selectedField(column(episode, "name"), Schema.String),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	episodeRuntime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 });
 
-export type EpisodicActivityEpisodeSelection = ReturnType<typeof episodicActivityEpisodeSelection>;
+type EpisodicActivityEpisodeSelection = ReturnType<typeof episodicActivityEpisodeSelection>;
 
-export const episodicParentEventsQuery = (input: {
+const episodicParentEventsQuery = (input: {
 	readonly limit: number;
 	readonly alias: string;
 	readonly entityId: ScalarExpression;
@@ -403,7 +405,7 @@ export const episodicEpisodeEventsQuery = <const EpisodeFields extends SelectedS
 	});
 };
 
-export const episodicEpisodeProgressQuery = <const EpisodeFields extends SelectedSelection>(input: {
+const episodicEpisodeProgressQuery = <const EpisodeFields extends SelectedSelection>(input: {
 	readonly limit: number;
 	readonly alias: string;
 	readonly entityId: ScalarExpression;
@@ -718,29 +720,17 @@ export const episodicParentCoverageQuery =
 		});
 	};
 
-export type EpisodicOverviewInput = {
+type EpisodicCoverageRows<Row> = {
+	readonly items: readonly Row[];
+	readonly pageInfo: { readonly hasMore: boolean };
+};
+
+type EpisodicOverviewInput = {
 	readonly peopleLimit: number;
 	readonly companyLimit: number;
 	readonly entityId: ScalarExpression;
 	readonly recommendationLimit: number;
 	readonly reference: PluginIdentityReference;
-};
-
-export type EpisodicActivityInput = {
-	readonly coverageLimit: number;
-	readonly watchDayLimit: number;
-	readonly parentEventLimit: number;
-	readonly episodeEventLimit: number;
-	readonly entityId: ScalarExpression;
-	readonly episodeProgressLimit: number;
-	readonly collectionEventLimit: number;
-	readonly reference: PluginIdentityReference;
-	readonly timeZone: Parameters<typeof dateBucket>[1]["timeZone"];
-};
-
-type EpisodicCoverageRows<Row> = {
-	readonly items: readonly Row[];
-	readonly pageInfo: { readonly hasMore: boolean };
 };
 
 const watchDayKey = (row: {

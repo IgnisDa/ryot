@@ -1,13 +1,13 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { parseJsonResponse, stringValue } from "../records";
 import { fetchVendorJson } from "./http";
 
-export type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
+type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 const CAA_BASE = "https://coverartarchive.org";
@@ -87,14 +87,10 @@ export const fetchCoverArtUrl = (
 	resourceId: string,
 ): Effect.Effect<null | string> => {
 	const url = `${CAA_BASE}/${resourceType}/${resourceId}`;
-	return host.httpCall("GET", url, { headers: { Accept: "application/json" } }).pipe(
-		Effect.map((response) => {
-			let payload: unknown;
-			try {
-				payload = parseJsonResponse(response.body, "MusicBrainz");
-			} catch {
-				return null;
-			}
+	return httpCallJson(host, "MusicBrainz", "GET", url, {
+		headers: { Accept: "application/json" },
+	}).pipe(
+		Effect.map((payload) => {
 			const images = asArray(asRecord(payload)?.["images"]);
 			const frontImage = images.find((image) => asRecord(image)?.["front"] === true) ?? images[0];
 			const front = asRecord(frontImage);

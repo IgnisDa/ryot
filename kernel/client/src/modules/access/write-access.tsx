@@ -7,7 +7,7 @@ import { Select } from "@ryot-app/plugin-ui-sdk";
 
 import { selectIcons } from "#/modules/ui/select-icons";
 
-export const writeAccessOptions = [
+const writeAccessOptions = [
 	{
 		value: "none",
 		label: kernelMessage("client.access.write-access.none.label"),

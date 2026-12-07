@@ -42,7 +42,7 @@ export const browserServerOrigin = Effect.suspend(() =>
 ).pipe(Effect.orDie);
 export const CLOUD_ORIGIN = ServerOrigin.make("https://app.ryot.io");
 
-export type ServerOriginResult =
+type ServerOriginResult =
 	| { readonly ok: true; readonly origin: ServerOrigin }
 	| { readonly ok: false; readonly reason: "invalid-server-origin" };
 

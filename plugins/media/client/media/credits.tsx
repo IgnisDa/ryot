@@ -21,6 +21,7 @@ import { MediaCursorPages } from "./cursor-pages";
 import { MediaDetailModalButton } from "./detail-modal";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { type MediaArtworkAspect, mediaAspectClass } from "./entity-presentation";
+import { watchEntityItems } from "./entity-watch";
 import { MediaLibraryTitle } from "./library-title";
 import type { MediaCreditCopy } from "./overview";
 import {
@@ -59,12 +60,7 @@ export const createMediaCreditsQuery = <
 				arguments_(input),
 				{ pages: { [queryName]: { limit: 30, after: input.after ?? undefined } } },
 			),
-		{
-			entityWatch: ({ data, input }) => ({
-				foreground: [input.entityId],
-				visible: data?.items.map(({ id }) => id) ?? [],
-			}),
-		},
+		{ entityWatch: watchEntityItems },
 	);
 
 export function MediaCreditsButton<Scope extends object>(props: {

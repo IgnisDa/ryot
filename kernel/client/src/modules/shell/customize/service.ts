@@ -5,7 +5,7 @@ import { SavedViewsApi } from "#/api/saved-views";
 import type { ApiScope } from "#/api/scope";
 import type { CustomizePlan } from "#/modules/shell/customize/customize-plan";
 
-export class CustomizeSaveError extends Schema.TaggedError<
+class CustomizeSaveError extends Schema.TaggedError<
 	CustomizeSaveError,
 	{ readonly brand: unique symbol }
 >()("CustomizeSaveError", {

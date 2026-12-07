@@ -27,7 +27,7 @@ export const requiredWorkoutMeasurementsByKind: Record<
 	reps_and_duration_and_distance: ["reps", "duration", "distance"],
 };
 
-export const WorkoutSetAssetLocatorSchema = Schema.Union([
+const WorkoutSetAssetLocatorSchema = Schema.Union([
 	LocalAssetLocator,
 	RemoteAssetLocator,
 	S3AssetLocator,
@@ -35,7 +35,7 @@ export const WorkoutSetAssetLocatorSchema = Schema.Union([
 export const WorkoutEditorMediaSchema = Schema.Array(WorkoutSetAssetLocatorSchema);
 export type WorkoutSetAssetLocator = typeof WorkoutSetAssetLocatorSchema.Type;
 
-export const WorkoutSetPropertiesInputSchema = Schema.Struct({
+const WorkoutSetPropertiesInputSchema = Schema.Struct({
 	...WorkoutSetMeasurementsSchema.fields,
 	setOrder: NonNegativeInt,
 	rpe: Schema.optional(Rpe),
@@ -47,7 +47,7 @@ export const WorkoutSetPropertiesInputSchema = Schema.Struct({
 	confirmedAt: Schema.optional(IsoTimestamp),
 	restTimerStartedAt: Schema.optional(IsoTimestamp),
 });
-export type WorkoutSetPropertiesInput = typeof WorkoutSetPropertiesInputSchema.Type;
+type WorkoutSetPropertiesInput = typeof WorkoutSetPropertiesInputSchema.Type;
 
 export const workoutSetEditableFields = [
 	"confirmedAt",

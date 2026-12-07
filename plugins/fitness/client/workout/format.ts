@@ -121,7 +121,7 @@ export const formatSignedMeasure = (
 	return value > 0 ? `+${magnitude}` : `−${magnitude}`;
 };
 
-export type SetMeasures = Pick<WorkoutSet, "reps" | "weight" | "distance" | "duration">;
+type SetMeasures = Pick<WorkoutSet, "reps" | "weight" | "distance" | "duration">;
 
 const weightReps = (
 	formatters: Formatters,

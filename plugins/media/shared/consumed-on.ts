@@ -14,7 +14,7 @@ export const ConsumedOn = Schema.Array(ConsumedOnText).pipe(
 	),
 );
 
-export type ConsumedOn = typeof ConsumedOn.Type;
+type ConsumedOn = typeof ConsumedOn.Type;
 
 export const mergeConsumedOn = (...lists: readonly (readonly string[])[]): string[] =>
 	uniqueIgnoringCase(lists.flat());

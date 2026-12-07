@@ -7,6 +7,7 @@ import {
 import { agentTools, toAgentJsonSchema } from "@ryot-app/contract/schema/agent-tool";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Schema } from "effect";
 
 import type { AssistantModelTool } from "./provider-model";
@@ -53,7 +54,7 @@ export const assistantLocalTools: {
 	},
 };
 
-const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+const bytes = (text: string) => utf8ByteLength(text);
 
 const cutToBytes = (text: string, budget: number, fromEnd: boolean) => {
 	const encoded = new TextEncoder().encode(text);

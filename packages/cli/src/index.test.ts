@@ -531,10 +531,10 @@ export default ${helper}({
 						.join("\n"),
 				);
 				yield* fs.writeFileString(path.join(plugin, "backend", "data.json"), "{}\n");
-				const homePath = path.join(plugin, "client", "home.tsx");
+				const homePath = path.join(plugin, "client", "entries", "home.tsx");
 				yield* fs.writeFileString(
 					homePath,
-					`import "./styles.css";\n${yield* fs.readFileString(homePath)}`,
+					`import "../styles.css";\n${yield* fs.readFileString(homePath)}`,
 				);
 				yield* fs.writeFileString(path.join(plugin, "shared", "data.json"), "{}\n");
 				yield* fs.writeFileString(path.join(plugin, "client", "data.json"), "{}\n");
@@ -769,13 +769,44 @@ export default ${helper}({
 				const manifest = yield* fs.readFileString(manifestPath);
 				yield* fs.writeFileString(
 					manifestPath,
-					manifest.replace("client/home.tsx", "client/missing.tsx"),
+					manifest.replace("client/entries/home.tsx", "client/entries/missing.tsx"),
 				);
 
 				const result = yield* run(plugin, ["plugin", "build"]);
 
 				expect(result.exitCode).not.toBe(0);
 				expect(yield* fs.readFileString(output)).toBe("keep");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects a client export entry outside client/entries",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* fs.rename(
+					path.join(plugin, "client", "entries", "home.tsx"),
+					path.join(plugin, "client", "home.tsx"),
+				);
+				const manifestPath = path.join(plugin, "manifest.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace(
+						"client/entries/home.tsx",
+						"client/home.tsx",
+					),
+				);
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"Client export entries must live under client/entries/: client/home.tsx",
+				);
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
 			}),
 		testTimeout,
 	);
@@ -790,14 +821,14 @@ export default ${helper}({
 				const output = path.join(plugin, "dist", archiveName);
 				yield* fs.makeDirectory(path.dirname(output), { recursive: true });
 				yield* fs.writeFileString(output, "keep");
-				const homePath = path.join(plugin, "client", "home.tsx");
+				const homePath = path.join(plugin, "client", "entries", "home.tsx");
 				const home = yield* fs.readFileString(homePath);
 				yield* fs.writeFileString(homePath, `${home}\nconst mismatch: number = "not a number";\n`);
 
 				const result = yield* run(plugin, ["plugin", "build"]);
 
 				expect(result.exitCode).not.toBe(0);
-				expect(result.stdout).toMatch(/client\/home\.tsx:\d+:\d+ error/);
+				expect(result.stdout).toMatch(/client\/entries\/home\.tsx:\d+:\d+ error/);
 				expect(yield* fs.readFileString(output)).toBe("keep");
 			}),
 		testTimeout,
@@ -814,7 +845,7 @@ export default ${helper}({
 				yield* fs.makeDirectory(path.dirname(output), { recursive: true });
 				yield* fs.writeFileString(output, "keep");
 				yield* fs.writeFileString(
-					path.join(plugin, "client", "home.tsx"),
+					path.join(plugin, "client", "entries", "home.tsx"),
 					"export const Home = () => 'home';\n",
 				);
 
@@ -836,7 +867,7 @@ export default ${helper}({
 				const plugin = yield* createPlugin();
 				yield* declareDependency(plugin, "test/other", { installed: true });
 				yield* fs.writeFileString(
-					path.join(plugin, "client", "home.tsx"),
+					path.join(plugin, "client", "entries", "home.tsx"),
 					'import Card from "@ryot-app/plugins/sample/item-card";\nvoid Card;\nexport default function Home() { return null; }\n',
 				);
 
@@ -963,7 +994,7 @@ export default ${helper}({
 				const fs = yield* FileSystem.FileSystem;
 				const plugin = yield* createPlugin();
 				yield* fs.writeFileString(
-					path.join(plugin, "client", "home.tsx"),
+					path.join(plugin, "client", "entries", "home.tsx"),
 					'import Card from "@ryot-app/plugins/sample/item-card";\nvoid Card;\nexport default function Home() { return null; }\n',
 				);
 

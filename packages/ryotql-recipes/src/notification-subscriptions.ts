@@ -9,7 +9,6 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	type Recipe,
 	selectedField,
 	selectedOptionalRow,
 	selectedRows,
@@ -75,8 +74,3 @@ export const notificationSubscriptionRecipe = (() => {
 		},
 	});
 })();
-
-export type NotificationSubscriptionList = Recipe.Success<typeof notificationSubscriptionsRecipe>;
-export type NotificationSubscription = NonNullable<
-	Recipe.Success<typeof notificationSubscriptionRecipe>
->;

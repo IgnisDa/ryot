@@ -1,5 +1,6 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { consumptionDatePrecision, getOccurredAtValue, nowIso, parseDateInput } from "./dates";
 import {
 	createBacklogEvent,
@@ -125,7 +126,7 @@ export const adaptWatcharrExportBatch = (
 	for (let itemIndex = start; itemIndex < end; itemIndex += 1) {
 		const parsedItem = decodeWatcharrItem(rows[itemIndex]);
 		if (Result.isFailure(parsedItem)) {
-			failures.push({ itemIndex, message: "Watcharr item is malformed" });
+			failures.push({ itemIndex, detail: catalogMessage("import-failure.malformed-item") });
 			continue;
 		}
 
@@ -136,7 +137,7 @@ export const adaptWatcharrExportBatch = (
 				itemIndex,
 				sourceLabel: item.content.title,
 				sourceIdentifier: String(item.content.tmdbId),
-				message: `Unknown content type: ${item.content.type}`,
+				detail: catalogMessage("import-failure.unsupported-type", { type: item.content.type }),
 			});
 			continue;
 		}

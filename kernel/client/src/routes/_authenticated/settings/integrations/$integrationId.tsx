@@ -314,19 +314,13 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				saving={update.isPending}
 				connectOAuth={oauth.connect}
 				runs={runs.data?.items ?? []}
+				onShowOlderRuns={runs.loadMore}
 				isFetchingRuns={runs.isFetching}
 				onSave={() => void form.handleSubmit()}
 				oauthDisabledReason={oauth.disabledReason}
 				isFetchingNextRuns={runs.isFetchingNextPage}
 				hasMoreRuns={runs.data?.pageInfo.hasMore === true}
 				saveDetail={saveDetail === undefined ? undefined : t(saveDetail)}
-				onShowOlderRuns={() => {
-					if (runs.errorOperation === "append") {
-						runs.retry();
-					} else {
-						runs.fetchNextPage();
-					}
-				}}
 			/>
 			{isConfirming && (
 				<DestructiveConfirmation

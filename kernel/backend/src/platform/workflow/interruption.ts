@@ -1,18 +1,10 @@
 import { Effect, Option, Schema } from "effect";
-import { DurableDeferred, Workflow } from "effect/workflow";
+import { Workflow } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { awaitWorkflowSettled } from "./execution-notifications";
 import type { WorkflowIdentity } from "./identity";
 import { makeWorkflowCodecs, WorkflowCodecs } from "./scope";
-
-// The engine records `interrupt` under this deferred and applies it only once a run
-// suspends, so work that never suspends must look for it.
-const interruptSignal = DurableDeferred.make("Workflow/InterruptSignal");
-
-export const workflowInterruptRequested = Effect.flatMap(WorkflowEngine, (engine) =>
-	engine.deferredResult(interruptSignal),
-).pipe(Effect.map(Option.isSome));
 
 // Reads only the completion state, so it decodes without the workflow being registered here.
 const completionWorkflow = (workflow: Workflow.Any, executionId: string) => {

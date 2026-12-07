@@ -5,6 +5,8 @@ description: Keep your in-progress audiobooks, ebooks and podcasts in step betwe
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 The Audiobookshelf integration has Ryot check your Audiobookshelf server regularly and update your
 progress on everything you are currently listening to or reading. Optionally, it can also mark the
 items in your libraries as owned copies in Ryot.
@@ -21,6 +23,8 @@ It only follows items that are in progress. To bring over what you have already 
   (podcasts). Fill these in with Audiobookshelf's **Match** feature first.
 - Your Ryot server needs a TMDB access token, like every media integration. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Audiobookshelf" />
 
 ## Set it up
 

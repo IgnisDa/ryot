@@ -301,25 +301,29 @@ for how the kernel commits them.
 
 ### Signal notifications
 
-A signal notification automation passes `notifySignals(signals)` from
-`@ryot-app/plugin-backend-sdk/automation` as the `run` of `defineAutomation`. Each signal schema slug
-names a properties schema and a `notify` formatter; the formatted message is returned as a
-change-set notification, and undecodable properties fail with `SignalNotificationError`.
+A signal notification automation builds its `run` and trigger `targets` with
+`signalNotification(signals)` from `@ryot-app/plugin-backend-sdk/automation`. Each signal schema
+slug names a properties schema and a `notify` formatter. The targets are the emits of exactly those
+signals, and `run` returns the formatted message as a change-set notification; undecodable
+properties fail with `SignalNotificationError`. The trigger's `inputProjection` stays a literal
+because the compiler reads it statically.
 
 ```ts title="backend/automations/notification.sandbox.ts"
+const notification = signalNotification({
+  "reminder.due": {
+    properties: Schema.Struct({ message: Schema.String }),
+    notify: ({ message }) => catalogMessage("notification.reminder-due", { message }),
+  },
+});
+
 export default defineAutomation({
   slug: "notification",
   name: "Notification",
+  run: notification.run,
   trigger: {
     inputProjection: { signal: { properties: ["message"] } },
-    targets: [{ resource: "signal", operation: "emit", signalSchemaSlug: "reminder.due" }],
+    targets: notification.targets,
   },
-  run: notifySignals({
-    "reminder.due": {
-      properties: Schema.Struct({ message: Schema.String }),
-      notify: ({ message }) => catalogMessage("notification.reminder-due", { message }),
-    },
-  }),
 });
 ```
 

@@ -36,6 +36,7 @@ import {
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
 } from "@ryot-app/plugin-kit/messages-module";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import {
 	Effect,
@@ -248,7 +249,7 @@ const collectSources = Effect.fn("collectSources")(function* (cwd: string) {
 			.readFile(path.join(cwd, sourcePath))
 			.pipe(Effect.map((contents) => ({ contents, path: sourcePath }))),
 	);
-	return sources.sort((left, right) => left.path.localeCompare(right.path));
+	return sources.sort((left, right) => compareCodeUnits(left.path, right.path));
 });
 
 const backendDecoder = new TextDecoder("utf-8", { fatal: true });
@@ -382,6 +383,14 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 	if (hasCatalogErrors(diagnostics)) {
 		return yield* new PluginMessagesError({
 			message: `Plugin messages have ${catalogErrorCount(diagnostics)} errors`,
+		});
+	}
+	const misplacedEntry = Object.values(authored.client?.exports ?? {}).find(
+		({ entry }) => !entry.startsWith("client/entries/"),
+	);
+	if (misplacedEntry !== undefined) {
+		return yield* new BuildError({
+			message: `Client export entries must live under client/entries/: ${misplacedEntry.entry}`,
 		});
 	}
 	const compiledClient = yield* compileClientArtifact(authored, sources, messages);

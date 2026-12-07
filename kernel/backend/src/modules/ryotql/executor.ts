@@ -17,7 +17,7 @@ import { canAccessCatalogTable, resolveCatalogField } from "@ryot-app/ryotql/cat
 import { scalarExpressionKind, type ScalarKind } from "@ryot-app/ryotql/expression-kind";
 import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-app/ryotql/validator";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { encodeJsonOrDie, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
@@ -79,8 +79,6 @@ type CursorValue =
 	| { readonly value: boolean; readonly kind: "boolean" };
 
 const CURSOR_VERSION = 1;
-const encodeJson = (value: unknown) =>
-	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(value).pipe(Effect.orDie);
 
 const identifier = (value: string): SqlFragment => sql`${sql.identifier(value)}`;
 
@@ -1310,7 +1308,13 @@ const encodeCursor = (
 	ownerIdentity: string,
 	sourceRevisions: Readonly<Record<string, number>>,
 ) =>
-	encodeJson({ values, directions, ownerIdentity, sourceRevisions, version: CURSOR_VERSION }).pipe(
+	encodeJsonOrDie({
+		values,
+		directions,
+		ownerIdentity,
+		sourceRevisions,
+		version: CURSOR_VERSION,
+	}).pipe(
 		Effect.flatMap((json) =>
 			Effect.gen(function* () {
 				const payload = Buffer.from(json).toString("base64url");
@@ -1931,7 +1935,7 @@ const reconstructAggregateItem = (
 };
 
 const queryOwnerIdentity = (executionScope: RyotQLExecutionScope, query: ExpandedNamedQuery) =>
-	encodeJson({
+	encodeJsonOrDie({
 		binding: executionScope.cursorIdentity ?? null,
 		scope: { ...executionScope, sourceEntities: undefined, sourceRevisions: undefined },
 		references: pluginIdentityReferences({ queries: { query } })

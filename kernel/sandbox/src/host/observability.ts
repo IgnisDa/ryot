@@ -1,5 +1,5 @@
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import type { LogEntry, SpanEntry } from "@ryot-app/plugin-backend-sdk/core";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Match } from "effect";
 
@@ -91,7 +91,7 @@ export const makeSandboxObservabilityCollector = () => {
 	return { logs, record };
 };
 
-export type SandboxObservabilityCollector = ReturnType<typeof makeSandboxObservabilityCollector>;
+type SandboxObservabilityCollector = ReturnType<typeof makeSandboxObservabilityCollector>;
 
 const correlationAttributes = (input: SandboxRunInput) => ({
 	executionId: input.executionId,

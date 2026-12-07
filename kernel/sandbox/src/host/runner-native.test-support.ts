@@ -1,6 +1,7 @@
 import { BunServices } from "@effect/platform-bun";
 import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
 import { assert } from "@ryot-app/testing/assert";
+import { integrationTestLayer } from "@ryot-app/testing/integration-test";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, Layer, Result, Schema } from "effect";
@@ -94,6 +95,8 @@ export default ${definitionEntryPoint[kind]}({
 
 export const nativePlatformLayer = Layer.mergeAll(BunServices.layer, compilerPlatformLayer);
 
+const liveSidecarClient = Layer.mergeAll(integrationTestLayer, SandboxSidecarClient.layer);
+
 export const recordingSidecarClient = <R>(makeRecorder: Effect.Effect<SidecarRecorder, never, R>) =>
 	Layer.effect(
 		SandboxSidecarClient,
@@ -119,10 +122,10 @@ export const recordingSidecarClient = <R>(makeRecorder: Effect.Effect<SidecarRec
 				}),
 			};
 		}),
-	).pipe(Layer.provide(SandboxSidecarClient.layer));
+	).pipe(Layer.provide(liveSidecarClient));
 
 export const runnerNativeLayer = Layer.mergeAll(
-	SandboxSidecarClient.layer,
+	liveSidecarClient,
 	SandboxHostCallGate.layer.pipe(Layer.provideMerge(SandboxSidecarAdmission.layer)),
 ).pipe(Layer.provideMerge(makeSandboxHostConfigLayer()), Layer.provideMerge(nativePlatformLayer));
 

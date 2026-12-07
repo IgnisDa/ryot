@@ -6,6 +6,9 @@
 			"outputs": ["native/payload/**", "dist/**"],
 			"inputs": ["$TURBO_DEFAULT$", "!native/payload/**", "!native/target/**"]
 		},
-		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build", "@ryot-app/fixture-plugin#build"] }
+		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
+		"test:integration": {
+			"dependsOn": ["$TURBO_EXTENDS$", "build", "@ryot-app/fixture-plugin#build"]
+		}
 	}
 }

@@ -64,9 +64,9 @@ catalogs limited to manifest text keys. `PluginMessageCatalogSourceLive` impleme
 catalogs: in English for models, and in the recipient's locale for notifications. Messages of
 inactive or removed plugins render `message.unavailable`.
 
-## Repository composition
+## Module surface
 
-`packages/repository-layer.ts` owns `PluginRepositoryLive`, which provides the repository's client-artifact dependency. Automations planner, retention, and signal Layers use this focused composition without importing the plugins runtime Layer. Reusing the Layer preserves Effect's shared-resource composition.
+Other modules reach plugins through the public files listed for `backend-plugins` in `.fallowrc.json`, never through its repositories. Shared transactions use narrow ports: `PluginIngestionFence` takes the shared ingestion lock, `PluginHomeSavedViewReferences` clears deleted home views, `PluginUserSettingsReader` and `PluginUserSettingsWriter` read and write installation settings, and `PluginInstallationInitialization` completes account provisioning.
 
 ## User plugin state
 
@@ -159,6 +159,11 @@ ingestion lock. Their records, configuration, references, and data remain intact
 Explicit re-enable validates the retained archive, configuration, declarations, and dependencies
 before clearing quarantine. Package updates validate the submitted archive and compatibility with
 the retained revision. Normal compatible upgrades do not drain admitted work.
+
+`ScriptGarbageCollector` removes unreferenced scripts, inactive plugins, and revision artifacts of
+uninstalled installations. Uninstalled installations use the automation retry window in elapsed
+24-hour days, independent of the database session timezone. Live workflow references and retained
+automation artifacts still prevent removal.
 
 ## Private installation
 

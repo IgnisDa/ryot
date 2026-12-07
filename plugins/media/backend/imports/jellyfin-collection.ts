@@ -1,5 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import { normalizeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
@@ -37,7 +38,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 			Username: username,
 			Pw: typeof input.settings["password"] === "string" ? input.settings["password"] : "",
 		});
-		const response = yield* requestSourceJson(requestHost, {
+		const response = yield* requestSourceJson(requestHost, "Jellyfin", {
 			body,
 			baseUrl,
 			method: "POST",
@@ -50,7 +51,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 			tasks.push({ kind, page: 0, name: "", context: {}, path: `Users/${response.User.Id}/Items` });
 		}
 	} else {
-		const response = yield* requestSourceJson(requestHost, {
+		const response = yield* requestSourceJson(requestHost, "Jellyfin", {
 			baseUrl,
 			path: task.path,
 			headers: headers(credentials["token"]),
@@ -92,7 +93,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 									itemIndex: 0,
 									sourceLabel: item.Name,
 									sourceIdentifier: item.Id,
-									message: "Jellyfin item has no TMDB, TVDB, or IMDb identifier",
+									detail: catalogMessage("import-failure.no-identifier"),
 								},
 							],
 						},
@@ -124,7 +125,9 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 									itemIndex: 0,
 									sourceLabel: item.Name,
 									sourceIdentifier: item.Id,
-									message: "Jellyfin item has an invalid played timestamp",
+									detail: catalogMessage("import-failure.invalid-value", {
+										field: "LastPlayedDate",
+									}),
 								},
 							],
 						},
@@ -147,7 +150,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 									itemIndex: 0,
 									sourceLabel: item.Name,
 									sourceIdentifier: item.Id,
-									message: "Jellyfin episode is missing coverage data",
+									detail: catalogMessage("import-failure.no-episode"),
 								},
 							],
 						},

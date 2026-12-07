@@ -12,7 +12,7 @@ import {
 	sandboxCacheValueError,
 	sandboxHttpRequestBodyError,
 } from "@ryot-app/sandbox/protocol/limits";
-import { Cause, Duration, Effect, Match, Option, Schema } from "effect";
+import { Cause, Duration, Effect, Match, Option, Predicate, Schema } from "effect";
 import {
 	FetchHttpClient,
 	HttpClient,
@@ -149,6 +149,7 @@ export const SandboxHttpHop = Schema.Struct({
 	url: Schema.String,
 	method: Schema.String,
 	body: Schema.optional(Schema.String),
+	idempotent: Schema.optional(Schema.Boolean),
 	headers: Schema.Record(Schema.String, Schema.String),
 	allowInsecureConnections: Schema.optional(Schema.Boolean),
 	hop: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: SANDBOX_HTTP_REDIRECT_HOPS })),
@@ -203,6 +204,7 @@ export const prepareSandboxHttpRequest = (
 				url: requestUrl.toString(),
 				headers: { ...defaultHeaders, ...options?.headers },
 				...(options?.body === undefined ? {} : { body: options.body }),
+				...(options?.idempotent === undefined ? {} : { idempotent: options.idempotent }),
 				...(options?.allowInsecureConnections === undefined
 					? {}
 					: { allowInsecureConnections: options.allowInsecureConnections }),
@@ -291,7 +293,9 @@ export const executeSandboxHttp = (
 				continue;
 			}
 			const body = yield* readSandboxHttpResponseText(response).pipe(
-				Effect.mapError(httpRequestFailure),
+				Effect.mapError((error) =>
+					Predicate.isString(error) ? { message: error } : httpRequestFailure(error),
+				),
 			);
 			const result = { body, status: response.status, headers: { ...response.headers } };
 			if (response.status < 200 || response.status >= 300) {

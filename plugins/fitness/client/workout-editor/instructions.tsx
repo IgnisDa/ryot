@@ -54,7 +54,23 @@ export function ExerciseNotesSheet(props: {
 	);
 }
 
-export function ExerciseInstructions(props: { readonly exercise: undefined | EditorExercise }) {
+function DemonstrationImage(props: {
+	readonly name: string;
+	readonly image: WorkoutSetAssetLocator;
+}) {
+	const text = useFitnessMessages();
+	const url = useAssetUrl(props.image);
+	return url === undefined ? null : (
+		<img
+			src={url}
+			loading="lazy"
+			className="h-40 w-40 rounded-lg bg-surface-2 object-contain"
+			alt={text("client.instructions.demonstration", { name: props.name })}
+		/>
+	);
+}
+
+function ExerciseInstructions(props: { readonly exercise: undefined | EditorExercise }) {
 	const text = useFitnessMessages();
 	if (props.exercise === undefined) {
 		return null;
@@ -95,21 +111,5 @@ export function ExerciseInstructions(props: { readonly exercise: undefined | Edi
 				<p className="text-sm text-text-subtle">{text("client.instructions.none")}</p>
 			)}
 		</div>
-	);
-}
-
-function DemonstrationImage(props: {
-	readonly name: string;
-	readonly image: WorkoutSetAssetLocator;
-}) {
-	const text = useFitnessMessages();
-	const url = useAssetUrl(props.image);
-	return url === undefined ? null : (
-		<img
-			src={url}
-			loading="lazy"
-			className="h-40 w-40 rounded-lg bg-surface-2 object-contain"
-			alt={text("client.instructions.demonstration", { name: props.name })}
-		/>
 	);
 }

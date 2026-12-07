@@ -19,7 +19,7 @@ const isHttpUrl = (value: string): true | string => {
 	}
 };
 
-export const TraktImportUrl = Schema.String.pipe(Schema.check(Schema.makeFilter(isHttpUrl)));
+const TraktImportUrl = Schema.String.pipe(Schema.check(Schema.makeFilter(isHttpUrl)));
 
 const ResolvedEntityRef = Schema.Struct({
 	externalId: Schema.String,
@@ -85,7 +85,7 @@ const mediaEntityGroupFields = {
 	collectionMemberships: Schema.Array(Schema.Struct({ collectionName: Schema.String })),
 };
 
-export const ImportMediaEntityGroup = Schema.Struct({
+const ImportMediaEntityGroup = Schema.Struct({
 	...mediaEntityGroupFields,
 	events: Schema.Array(ImportMediaEvent),
 });
@@ -101,8 +101,7 @@ export const MediaImportBatchEntityGroup = Schema.Struct({
 
 export type MediaImportBatchEntityGroup = typeof MediaImportBatchEntityGroup.Type;
 
-export const MediaImportAdapterFailure = Schema.Struct({
-	message: Schema.String,
+const MediaImportAdapterFailure = Schema.Struct({
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.optional(Schema.String),
 	unit: Schema.optional(Schema.NonEmptyString),
@@ -156,13 +155,9 @@ const traktExportTarget = strictStruct({
 	exportUploadToken: Schema.Literal("exportUploadToken"),
 });
 
-export const TraktImportTarget = Schema.Union([
-	traktUserTarget,
-	traktListTarget,
-	traktExportTarget,
-]);
+const TraktImportTarget = Schema.Union([traktUserTarget, traktListTarget, traktExportTarget]);
 
-export type TraktImportTarget = typeof TraktImportTarget.Type;
+type TraktImportTarget = typeof TraktImportTarget.Type;
 
 const MediaImportFinalizedEvent = Schema.Struct({
 	...mediaEventFields,
@@ -177,7 +172,7 @@ const MediaImportFinalizedEntityGroup = Schema.Struct({
 	events: Schema.Array(MediaImportFinalizedEvent),
 });
 
-export const MediaImportWriteChunkInput = Schema.Struct({
+const MediaImportWriteChunkInput = Schema.Struct({
 	failures: Schema.Array(MediaImportFailure),
 	entityGroups: Schema.Array(MediaImportFinalizedEntityGroup),
 	ingestionArtifacts: Schema.optional(ingestionArtifactsSchema),

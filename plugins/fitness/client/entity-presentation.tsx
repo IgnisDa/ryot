@@ -37,7 +37,7 @@ import {
 import { formatDay, formatValue } from "./measurements/model";
 import { useFitnessMessages } from "./messages";
 
-export type FitnessPresentationViewData = {
+type FitnessPresentationViewData = {
 	readonly name: string;
 	readonly callout: null | string;
 	readonly primary: null | string;

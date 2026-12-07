@@ -626,7 +626,6 @@
 	"recipe.collections.name": "名称",
 	"recipe.collections.type": "类型",
 	"recipe.parameter.collection": "合集",
-	"recipe.parameter.collections": "合集",
 	"recipe.parameter.conversation": "对话",
 	"recipe.parameter.source": "源代码",
 	"renderer.analytics.change-preferences": "更改",

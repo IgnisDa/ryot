@@ -24,7 +24,7 @@ type InstallPluginPayload = ContractPayload<"plugins", "install">;
 type PrivatePluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 const encoder = new TextEncoder();
 
-export type PrivatePluginPackage = PluginPackageInput & {
+type PrivatePluginPackage = PluginPackageInput & {
 	readonly pluginSlug: string;
 	readonly operationSlug: string;
 };
@@ -44,7 +44,7 @@ export const PRIVATE_PLUGIN_CONFIG_KEY = "greeting";
 
 export const PRIVATE_PLUGIN_SECRET_KEY = "apiToken";
 
-export const privatePluginConfigSchema: PrivatePluginManifest["configSchema"] = {
+const privatePluginConfigSchema: PrivatePluginManifest["configSchema"] = {
 	unknownKeys: "strict",
 	fields: {
 		[PRIVATE_PLUGIN_SECRET_KEY]: {
@@ -171,7 +171,7 @@ export const installPrivatePlugin = (
 		};
 	});
 
-export type PrivateBootstrapPluginPackage = PluginPackageInput & {
+type PrivateBootstrapPluginPackage = PluginPackageInput & {
 	readonly pluginSlug: string;
 	readonly bootstrapSlug: string;
 	readonly operationSlug: string;
@@ -322,14 +322,20 @@ export default defineOperation({
 });
 `;
 
-export type PrivateImportPluginPackage = {
+type PrivateSurfaceInput = {
+	readonly name?: string;
+	readonly pluginSlug?: string;
+	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
+};
+
+type PrivateImportPluginPackage = {
 	readonly sourceSlug: string;
 	readonly pluginSlug: string;
 	readonly manifest: PrivatePluginManifest;
 	readonly files: PluginPackageInput["files"];
 };
 
-export type PrivateIntegrationPluginPackage = {
+type PrivateIntegrationPluginPackage = {
 	readonly pluginSlug: string;
 	readonly providerSlug: string;
 	readonly operationSlug: string;
@@ -337,13 +343,7 @@ export type PrivateIntegrationPluginPackage = {
 	readonly files: PluginPackageInput["files"];
 };
 
-type PrivateSurfaceInput = {
-	readonly name?: string;
-	readonly pluginSlug?: string;
-	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
-};
-
-export const privateIntegrationSettingsSchema: PrivatePluginManifest["integrationProviders"][number]["settingsSchema"] =
+const privateIntegrationSettingsSchema: PrivatePluginManifest["integrationProviders"][number]["settingsSchema"] =
 	{
 		unknownKeys: "strict",
 		fields: {
@@ -355,7 +355,7 @@ export const privateIntegrationSettingsSchema: PrivatePluginManifest["integratio
 		},
 	};
 
-export const privateImportPluginPackage = (
+const privateImportPluginPackage = (
 	input: PrivateSurfaceInput & { readonly sourceSlug?: string } = {},
 ): PrivateImportPluginPackage => {
 	const suffix = crypto.randomUUID();
@@ -397,7 +397,7 @@ export const privateImportPluginPackage = (
 	};
 };
 
-export const privateIntegrationPluginPackage = (
+const privateIntegrationPluginPackage = (
 	input: PrivateSurfaceInput & { readonly providerSlug?: string } = {},
 ): PrivateIntegrationPluginPackage => {
 	const suffix = crypto.randomUUID();

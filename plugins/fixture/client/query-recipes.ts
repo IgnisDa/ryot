@@ -10,7 +10,6 @@ import {
 	isNull,
 	join,
 	literal,
-	type Recipe,
 	selectedField,
 	selectedRows,
 	table,
@@ -39,7 +38,6 @@ export const fixtureCollectionChoicesRecipe = (() => {
 		},
 	});
 })();
-export type FixtureCollectionChoice = Recipe.Success<typeof fixtureCollectionChoicesRecipe>[number];
 export const fixturePokemonChoicesRecipe = (reference: PluginIdentityReference) => {
 	const pokemon = table("entity", "pokemonChoice");
 	return defineRecipe({
@@ -57,9 +55,6 @@ export const fixturePokemonChoicesRecipe = (reference: PluginIdentityReference) 
 		},
 	});
 };
-export type FixturePokemonChoice = Recipe.Success<
-	ReturnType<typeof fixturePokemonChoicesRecipe>
->[number];
 export const fixtureClientPluginCatalogRecipe = (() => {
 	return defineRecipe({
 		map: ({ installations }) => Result.succeed(installations.items),
@@ -79,4 +74,3 @@ export const fixtureClientPluginCatalogRecipe = (() => {
 		},
 	});
 })();
-export type FixtureClientPluginCatalog = Recipe.Success<typeof fixtureClientPluginCatalogRecipe>;

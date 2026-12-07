@@ -12,7 +12,6 @@ import {
 	parameters,
 	propertyJson,
 	propertyNumber,
-	type Recipe,
 	reportingTimeZone,
 	selectedField,
 	selectedInclude,
@@ -116,10 +115,6 @@ const groupCreditInclude = (input: CreditIncludeInput) =>
 const isGroupTarget = (target: MediaCreatorCreditSlug): target is GroupTargetSlug =>
 	creatorGroupTargetSlugs.some((slug) => slug === target);
 
-export type MediaCreatorOverviewOf<Recipes extends { readonly overviewRecipe: unknown }> =
-	Recipes["overviewRecipe"] extends (...args: never[]) => infer RecipeValue
-		? Recipe.Success<RecipeValue>
-		: never;
 export type MediaCreatorCredit = SelectedRow<ReturnType<typeof creditSelection>> & {
 	readonly [Key in keyof SelectedRow<ReturnType<typeof creditCharacterSelection>>]?:
 		undefined | SelectedRow<ReturnType<typeof creditCharacterSelection>>[Key];

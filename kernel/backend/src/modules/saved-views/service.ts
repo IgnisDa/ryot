@@ -27,8 +27,8 @@ import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempot
 import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginSavedViewReferences } from "#modules/plugins/catalog/saved-view-references";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginHomeSavedViewReferences } from "#modules/plugins/installations/home-saved-view-references";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { bindRyotQLDocument } from "#modules/ryotql/binding";
 import { RyotQLService } from "#modules/ryotql/service";
 import { mapDatabaseErrors } from "#platform/db/errors";
@@ -70,8 +70,8 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 			const ryotql = yield* RyotQLService;
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const invalidator = yield* PluginCatalogInvalidator;
-			const installations = yield* PluginInstallationRepository;
-			const pluginRepository = yield* PluginRepository;
+			const homeReferences = yield* PluginHomeSavedViewReferences;
+			const fence = yield* PluginIngestionFence;
 			const session = yield* DatabaseSession;
 			const keys = yield* IdempotencyKeys.make;
 			const admission = yield* AccountAdmission.make;
@@ -79,7 +79,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 			const transact = <A, E, R>(userId: UserId, work: Effect.Effect<A, E, R>) =>
 				session.transaction(
 					Effect.gen(function* () {
-						yield* pluginRepository.lockIngestionShared([userId]);
+						yield* fence.lockShared([userId]);
 						yield* session.acquireUserWriteLock(userId);
 						yield* admission.admitAccount(userId);
 						const result = yield* work;
@@ -299,7 +299,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 								payload.sortOrder ?? current.sortOrder,
 							)) ?? (yield* missing(reference));
 						if (payload.isHidden) {
-							yield* installations.clearHomeSavedViewReferences(user.id, reference);
+							yield* homeReferences.clear(user.id, reference);
 						}
 						return { id: updated.id };
 					}
@@ -360,7 +360,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 							current.pluginInstallationId,
 						)) ?? (yield* missing(reference));
 					if (payload.isHidden) {
-						yield* installations.clearHomeSavedViewReferences(user.id, reference);
+						yield* homeReferences.clear(user.id, reference);
 					}
 					return updated;
 				});
@@ -396,7 +396,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 					if (!(yield* repository.lockCustom(user.id, reference.savedViewId))) {
 						return yield* missing(reference);
 					}
-					yield* installations.clearHomeSavedViewReferences(user.id, reference);
+					yield* homeReferences.clear(user.id, reference);
 					return (
 						(yield* repository.deleteCustom(user.id, reference.savedViewId)) ??
 						(yield* missing(reference))

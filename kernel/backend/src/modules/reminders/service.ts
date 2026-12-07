@@ -23,7 +23,7 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -38,7 +38,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 			const repository = yield* RemindersRepository;
 			const keys = yield* IdempotencyKeys.make;
 			const admission = yield* AccountAdmission.make;
-			const plugins = yield* PluginRepository;
+			const fence = yield* PluginIngestionFence;
 			const definitions = yield* DefinitionRepository;
 			const entities = yield* EntitiesRepository;
 			const graph = yield* EntityUserDataGraphRepository;
@@ -169,7 +169,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 							ReminderCommandResult,
 							Effect.gen(function* () {
 								yield* admission.admitAccount(user.id);
-								yield* plugins.lockIngestionShared([user.id]);
+								yield* fence.lockShared([user.id]);
 								const dueAt = yield* validateSchedule(input);
 								if (input.replaces !== null) {
 									const prior = yield* repository.findForUser(user.id, input.replaces.id);
@@ -248,7 +248,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* admission.admitAccount(user.id);
-						yield* plugins.lockIngestionShared([user.id]);
+						yield* fence.lockShared([user.id]);
 						const existing = yield* repository.findForUser(user.id, id);
 						if (
 							existing?.removedAt === null &&
@@ -285,7 +285,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* admission.admitAccount(user.id);
-						yield* plugins.lockIngestionShared([user.id]);
+						yield* fence.lockShared([user.id]);
 						const existing = yield* repository.findForUser(user.id, id);
 						if (
 							existing !== null &&

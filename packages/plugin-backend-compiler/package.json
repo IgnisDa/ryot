@@ -53,8 +53,9 @@
 		}
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-tests.ts --timeout=20000",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix",
+		"test": "ryot-test --timeout=20000",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix",
 		"build": "bun build src/compiler-worker.ts --outdir dist --entry-naming plugin-backend-compiler-worker.js --target bun --sourcemap --external @ryot-app/vite-compiler"
 	},
 	"dependencies": {

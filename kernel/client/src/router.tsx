@@ -9,7 +9,7 @@ import { mainViewRouterOptions } from "#/modules/navigation/main-view";
 import type { RouterContext } from "#/routes/__root";
 import { routeTree } from "#/routeTree.gen";
 
-export type RouterApplicationContext = Omit<RouterContext, "ryotClients" | "hostedOAuthQuery">;
+type RouterApplicationContext = Omit<RouterContext, "ryotClients" | "hostedOAuthQuery">;
 
 export function getRouter(
 	context: RouterApplicationContext,

@@ -111,7 +111,30 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 	return Object.fromEntries(rows.map((row) => [row.id, { ...row, batchAssets }]));
 };
 
-export function MediaEntityArtwork(props: {
+export function MediaTitleFacts(props: {
+	readonly status: string;
+	readonly compact: boolean;
+	readonly facts: readonly string[];
+	readonly detail: string | undefined;
+	readonly release: string | undefined;
+}) {
+	return (
+		<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
+				{props.release === undefined ? null : <span>{props.release}</span>}
+				{props.facts.map((fact) => (
+					<span key={fact}>{fact}</span>
+				))}
+				<span className="font-medium text-accent-text">{props.status}</span>
+			</div>
+			{props.detail === undefined ? null : (
+				<p className="font-ui text-[12px] leading-5 text-text-subtle">{props.detail}</p>
+			)}
+		</div>
+	);
+}
+
+function MediaEntityArtwork(props: {
 	readonly compact: boolean;
 	readonly layout: MediaArtworkLayout;
 	readonly aspect: MediaArtworkAspect;
@@ -137,30 +160,35 @@ export function MediaEntityArtwork(props: {
 	);
 }
 
-export function MediaTitleFacts(props: {
-	readonly status: string;
+function MediaPresentationTitle(props: {
 	readonly compact: boolean;
-	readonly facts: readonly string[];
-	readonly detail: string | undefined;
-	readonly release: string | undefined;
+	readonly entityId: string;
+	readonly facts: ReactNode;
+	readonly layout: "grid" | "list";
+	readonly isInMediaLibrary?: boolean | undefined;
+	readonly data: MediaSavedViewPresentationSubject;
 }) {
 	return (
-		<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
-				{props.release === undefined ? null : <span>{props.release}</span>}
-				{props.facts.map((fact) => (
-					<span key={fact}>{fact}</span>
-				))}
-				<span className="font-medium text-accent-text">{props.status}</span>
-			</div>
-			{props.detail === undefined ? null : (
-				<p className="font-ui text-[12px] leading-5 text-text-subtle">{props.detail}</p>
-			)}
+		<div className={clsx("flex min-w-0 flex-col", props.layout === "grid" ? "gap-1.5" : "gap-1")}>
+			<span className="flex min-w-0 items-baseline gap-1.5">
+				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
+					<MediaLibraryTitle
+						name={props.data.name}
+						isInMediaLibrary={props.isInMediaLibrary ?? false}
+						className={clsx(
+							"line-clamp-2 font-semibold",
+							props.layout === "grid" ? "font-display leading-5" : "text-sm",
+						)}
+					/>
+				</PluginLink>
+				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
+			</span>
+			{props.facts}
 		</div>
 	);
 }
 
-export function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
+function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly facts: ReactNode;
@@ -194,7 +222,7 @@ export function MediaCardContent<Data extends MediaSavedViewPresentationSubject>
 	);
 }
 
-export function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: {
+function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly facts: ReactNode;
@@ -239,34 +267,6 @@ export function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(
 				/>
 			</article>
 		</ManagedAssetProvider>
-	);
-}
-
-function MediaPresentationTitle(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly facts: ReactNode;
-	readonly layout: "grid" | "list";
-	readonly isInMediaLibrary?: boolean | undefined;
-	readonly data: MediaSavedViewPresentationSubject;
-}) {
-	return (
-		<div className={clsx("flex min-w-0 flex-col", props.layout === "grid" ? "gap-1.5" : "gap-1")}>
-			<span className="flex min-w-0 items-baseline gap-1.5">
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
-					<MediaLibraryTitle
-						name={props.data.name}
-						isInMediaLibrary={props.isInMediaLibrary ?? false}
-						className={clsx(
-							"line-clamp-2 font-semibold",
-							props.layout === "grid" ? "font-display leading-5" : "text-sm",
-						)}
-					/>
-				</PluginLink>
-				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
-			</span>
-			{props.facts}
-		</div>
 	);
 }
 

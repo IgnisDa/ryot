@@ -10,7 +10,7 @@ export type UmamiEvent = {
 	readonly data?: Readonly<Record<string, string>>;
 };
 
-export type UmamiEnvironment = {
+type UmamiEnvironment = {
 	readonly screen: string;
 	readonly hostname: string;
 	readonly language: string;

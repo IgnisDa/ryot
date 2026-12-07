@@ -53,8 +53,9 @@
 		}
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-client-tests.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@effect/atom-react": "4.1.2",
@@ -70,8 +71,7 @@
 		"@types/react-dom": "19.3.0",
 		"effect": "4.1.2",
 		"react": "19.3.1",
-		"react-dom": "19.3.1",
-		"@ryot-app/plugin-kit": "workspace:*"
+		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
 		"@ryot-app/testing": "workspace:*",

@@ -32,7 +32,7 @@ describe("muscleActivityRecipe", () => {
 		expect(JSON.stringify(queries["activity"])).not.toContain('muscleTarget"');
 	});
 
-	it("merges untrained targets and orders never-trained then longest since first", () => {
+	it("merges untrained targets with their activity, least recently trained first", () => {
 		const decoded = Result.getOrThrow(
 			recipe.decode({
 				data: {

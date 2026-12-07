@@ -82,7 +82,7 @@ export const registryImportSourceFileInputs = (
 			: [];
 	});
 
-export const registryImportSourceReadiness = (
+const registryImportSourceReadiness = (
 	source: UploadSource,
 	settings?: Readonly<Record<string, unknown>>,
 ) =>

@@ -5,7 +5,7 @@ import { plugin, pluginRevision, sandboxScript } from "#schema/tables/core";
 
 export const pluginPointerFields = getColumns(plugin);
 
-export const scriptPluginId = sql<
+const scriptPluginId = sql<
 	null | string
 >`(select plugin_id from ${pluginRevision} where id = ${sandboxScript.pluginRevisionId})`;
 

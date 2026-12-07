@@ -1,7 +1,7 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { numberValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { numberValue } from "../../../lib/records";
 import {
 	anilistMediaDetails,
 	searchAnilistMedia,

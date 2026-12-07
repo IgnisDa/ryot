@@ -23,13 +23,13 @@ export type EntityUpdatedFrame = typeof EntityUpdatedFrame.Type;
 
 const DerivedDataUpdatedFrame = Schema.Struct({ type: Schema.Literal("derived-data-updated") });
 
-export const AssistantUpdatedFrame = Schema.Struct({
+const AssistantUpdatedFrame = Schema.Struct({
 	revision: Schema.Int,
 	turnId: AssistantTurnId,
 	conversationId: AssistantConversationId,
 	type: Schema.Literal("assistant-updated"),
 });
-export type AssistantUpdatedFrame = typeof AssistantUpdatedFrame.Type;
+type AssistantUpdatedFrame = typeof AssistantUpdatedFrame.Type;
 
 export const LiveUpdateFrame = Schema.Union([
 	EntityUpdatedFrame,

@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   generate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -33,9 +33,12 @@ jobs:
         env:
           HELM_DOCS_VERSION: "1.14.2"
         run: |
-          curl -sSLo helm-docs.tar.gz \
-            "https://github.com/norwoodj/helm-docs/releases/download/v${HELM_DOCS_VERSION}/helm-docs_${HELM_DOCS_VERSION}_Linux_x86_64.tar.gz"
-          tar -xf helm-docs.tar.gz helm-docs
+          release="https://github.com/norwoodj/helm-docs/releases/download/v${HELM_DOCS_VERSION}"
+          archive="helm-docs_${HELM_DOCS_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSLo "$archive" "$release/$archive"
+          curl -sSLo checksums.txt "$release/checksums.txt"
+          grep " ${archive}\$" checksums.txt | sha256sum --check --strict
+          tar -xf "$archive" helm-docs
           sudo mv helm-docs /usr/local/bin/helm-docs
           helm-docs --version
 

@@ -1,4 +1,5 @@
 import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 import type { SourceWalkLimits } from "./source-tree";
@@ -111,6 +112,6 @@ export const sandboxRuntimeInputs = (
 			sources[relativeTo(file)] = yield* readSourceWithin(file, limits, budget);
 		}
 		return Object.fromEntries(
-			Object.entries(sources).sort(([left], [right]) => left.localeCompare(right)),
+			Object.entries(sources).sort(([left], [right]) => compareCodeUnits(left, right)),
 		);
 	});

@@ -1,4 +1,5 @@
 import type { Text } from "@ryot-app/i18n/text";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Effect, Schema } from "effect";
 import {
 	createContext,
@@ -80,23 +81,16 @@ export const reportText = (value: ReactNode): string => {
 
 export const createReport = () => {
 	const entries = new Map<string, Entry>();
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	let revision = 0;
 	const publish = () => {
 		revision++;
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	};
 	return {
 		revision: () => revision,
+		subscribe: listeners.subscribe,
 		ready: () => entries.size > 0 && ![...entries.values()].some((entry) => entry.blocked),
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
 		register: (key: string, entry: Entry) => {
 			entries.set(key, entry);
 			publish();
@@ -127,7 +121,7 @@ export const createReport = () => {
 		},
 	};
 };
-export type Report = ReturnType<typeof createReport>;
+type Report = ReturnType<typeof createReport>;
 const ReportContext = createContext<null | Report>(null);
 export function ReportProvider(props: {
 	readonly children: ReactNode;

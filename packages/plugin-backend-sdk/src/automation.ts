@@ -29,16 +29,12 @@ export {
 	automationPolicyBatchResultSchema,
 };
 export const automationContextSchema = automationInputSchema.fields.automation;
-export const automationPolicyContextSchema = automationPolicyInputSchema.fields.automation;
 export type AutomationInput = Schema.Schema.Type<typeof automationInputSchema>;
 export type AutomationContext = Schema.Schema.Type<typeof automationContextSchema>;
 export type AutomationPolicyInput = Schema.Schema.Type<typeof automationPolicyInputSchema>;
 export type AutomationPolicyResult = Schema.Schema.Type<typeof automationPolicyResultSchema>;
 export type AutomationPolicyBatchInput = Schema.Schema.Type<
 	typeof automationPolicyBatchInputSchema
->;
-export type AutomationPolicyBatchResult = Schema.Schema.Type<
-	typeof automationPolicyBatchResultSchema
 >;
 /** A push integration provider whose integrations this automation pushes to. */
 export type AutomationIntegrationProvider = Omit<
@@ -192,6 +188,24 @@ type SignalNotifications<Properties> = {
 	};
 };
 
+/**
+ * The `run` of an automation that notifies about the signals `signals` names by schema slug, and the
+ * trigger `targets` that emit exactly those signals. The trigger's `inputProjection` stays a literal
+ * because the compiler reads it statically.
+ */
+export const signalNotification = <
+	const Properties extends Readonly<Record<string, Schema.Codec<unknown, unknown>>>,
+>(
+	signals: SignalNotifications<Properties>,
+) => ({
+	run: notifySignals(signals),
+	targets: Object.keys(signals).map((signalSchemaSlug) => ({
+		signalSchemaSlug,
+		operation: "emit" as const,
+		resource: "signal" as const,
+	})),
+});
+
 /** A signal notification automation's failure: a source that is no signal or carries other properties. */
 export class SignalNotificationError extends Schema.TaggedError<
 	SignalNotificationError,
@@ -202,7 +216,7 @@ export class SignalNotificationError extends Schema.TaggedError<
  * The `run` of an automation that notifies about the signals `signals` names by schema slug: each
  * decodes the signal's properties with `properties` and formats them with `notify`.
  */
-export function notifySignals<
+function notifySignals<
 	const Properties extends Readonly<Record<string, Schema.Codec<unknown, unknown>>>,
 >(
 	signals: SignalNotifications<Properties>,
@@ -212,7 +226,7 @@ export function notifySignals<
 	{ readonly changes: { readonly notifications: ReadonlyArray<Notification> } },
 	SignalNotificationError
 >;
-export function notifySignals(
+function notifySignals(
 	signals: SignalNotifications<Readonly<Record<string, Schema.Codec<unknown, unknown>>>>,
 ) {
 	return ({ automation }: AutomationInput) =>

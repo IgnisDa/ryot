@@ -18,6 +18,7 @@ import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import type { Message } from "@ryot-app/i18n/message";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, asc, eq, getTableColumns, gt, inArray, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
@@ -44,7 +45,7 @@ import {
 	pendingReferenceClears,
 } from "./event-references";
 
-export type EventIdentityInput = {
+type EventIdentityInput = {
 	readonly userId: UserId;
 	readonly eventId: EventId;
 	readonly expected?: undefined | EventWritePrecondition;
@@ -226,12 +227,7 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 						),
 					),
 				);
-				for (const [, scope] of [...scopes].sort(([a], [b]) => {
-					if (a === b) {
-						return 0;
-					}
-					return a < b ? -1 : 1;
-				})) {
+				for (const [, scope] of [...scopes].sort(([a], [b]) => compareCodeUnits(a, b))) {
 					yield* session.run((db) =>
 						db
 							.insert(schema.eventScope)
@@ -616,7 +612,7 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 								},
 							]),
 						).values(),
-					].sort((left, right) => left.id.localeCompare(right.id));
+					].sort((left, right) => compareCodeUnits(left.id, right.id));
 				},
 			);
 			const listSessionEventIds = Effect.fn("EventsRepository.listSessionEventIds")(

@@ -8,7 +8,7 @@ const creatorActivityRecipe = bindRecipe(
 	creatorFixtureRecipes.activityRecipe({ reference: { kind: "self" } }),
 	{ entityId: "creator-1" },
 );
-export const creatorReviewEventRow = {
+const creatorReviewEventRow = {
 	rating: 88,
 	properties: {},
 	isSpoiler: false,
@@ -21,7 +21,7 @@ export const creatorReviewEventRow = {
 	occurredAt: "2025-11-05T12:00:00.000Z",
 };
 
-export const creatorLibraryEventRow = {
+const creatorLibraryEventRow = {
 	text: null,
 	rating: null,
 	properties: {},

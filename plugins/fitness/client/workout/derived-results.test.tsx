@@ -20,10 +20,10 @@ import type { WorkoutSummary } from "../../shared/workout-list-recipes";
 import { emptyTotals, exerciseDetails, exerciseRecord } from "../../tests/client/exercise-fixtures";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import { workoutDetails, workoutExercise, workoutSet } from "../../tests/client/workout-fixtures";
+import { WorkoutDetailsView } from "../entries/workout/screen";
 import { HistorySection, RecentSessions } from "../exercise/history";
 import { WorkoutProcessing } from "../workout-processing";
 import { WorkoutSummarySection } from "../workouts/summary";
-import { WorkoutDetailsView } from "./screen";
 
 afterEach(disposePluginBridges);
 

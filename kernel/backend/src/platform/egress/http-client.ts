@@ -102,17 +102,17 @@ export const withEgressPolicy = (
 			const addresses = literal
 				? [hostname]
 				: Option.getOrElse(yield* Effect.option(policy.resolver.resolve(hostname)), () => []);
-			const [pinned] = addresses;
-			if (pinned === undefined) {
+			const [first] = addresses;
+			if (first === undefined) {
 				return yield* denied(request, "resolution");
 			}
 			const secureMode = target.protocol === "http:" ? "private" : "public-or-private";
 			const mode = requirePublicHttps ? secureMode : "standard";
-			const refused = addresses.find(
-				(address) => classifyAddress(address, policy.allowedNetworks, mode) === "denied",
+			const pinned = addresses.find(
+				(address) => classifyAddress(address, policy.allowedNetworks, mode) !== "denied",
 			);
-			if (refused !== undefined) {
-				return yield* denied(request, "address", family(refused));
+			if (pinned === undefined) {
+				return yield* denied(request, "address", family(first));
 			}
 			const pinnedUrl = new URL(target);
 			if (!literal) {

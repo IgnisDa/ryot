@@ -1,10 +1,12 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
@@ -12,7 +14,7 @@ import { hardcoverGql } from "../../lib/vendors/hardcover";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 
 const definitionSlug = "integration.komga";
 
@@ -192,7 +194,7 @@ const bookRef = Effect.fnUntraced(function* (
 	return null;
 });
 
-export const bookPercentProgress = (page: number, pagesCount: number) => {
+const bookPercentProgress = (page: number, pagesCount: number) => {
 	const progressPercent = Math.min(Math.round((page / pagesCount) * 10_000) / 100, 99);
 	return progressPercent > 0 ? { progressPercent } : undefined;
 };
@@ -243,12 +245,14 @@ export default defineOperation({
 				: { page: 0, itemIndex: 0, ownership: false, occurredAt: startedAt };
 			const occurredAt = cursor.occurredAt;
 			let itemIndex = cursor.itemIndex;
-			const response = yield* requestJson(
+			const response = yield* httpCallJson(
 				host,
+				"Komga",
 				"POST",
 				`${url}/api/v1/books/list?page=${cursor.page}&size=500`,
 				{
 					headers,
+					idempotent: true,
 					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
 						cursor.ownership
 							? {}
@@ -281,7 +285,7 @@ export default defineOperation({
 						stage: "source_fetch",
 						sourceIdentifier: book.id,
 						sourceLabel: book.metadata?.title,
-						message: "Failed to resolve Komga metadata-provider link",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					});
 					continue;
 				}
@@ -295,7 +299,7 @@ export default defineOperation({
 						sourceIdentifier: book.id,
 						stage: "input_transformation",
 						sourceLabel: book.metadata?.title,
-						message: "Komga book has no resolvable external identifier",
+						detail: catalogMessage("import-failure.no-identifier"),
 					});
 					continue;
 				}

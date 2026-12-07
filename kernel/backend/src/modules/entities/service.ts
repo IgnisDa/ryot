@@ -25,6 +25,7 @@ import {
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { slugify } from "@ryot-app/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -82,15 +83,15 @@ import {
 	writerPropertiesSchema,
 } from "./write-context";
 
-export type EnsureUserEntityItem = {
+type Scope = { scope: "global" } | { scope: "user"; userId: UserId };
+type EnsureUserEntityItem = {
 	name: string;
 	properties: unknown;
 	entitySchema: EntitySchemaReference;
 };
-export type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
+type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
 	command: DomainLifecycleCommand;
 };
-type Scope = { scope: "global" } | { scope: "user"; userId: UserId };
 type EntityPolicyItem = {
 	readonly mutation: PreparedMutation;
 	readonly propertiesSchema: AppSchema;
@@ -388,7 +389,9 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				transaction?: WriteTransaction,
 			) =>
 				Effect.gen(function* () {
-					for (const account of [...accounts].sort((left, right) => left.localeCompare(right))) {
+					for (const account of [...accounts].sort((left, right) =>
+						compareCodeUnits(left, right),
+					)) {
 						yield* admission.admitAccount(account, transaction);
 					}
 					yield* repository.lockSchemaCatalog([...userIds, ...accounts], transaction);

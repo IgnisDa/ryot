@@ -14,7 +14,6 @@ import {
 	jsonPath,
 	parameters,
 	type PluginExecutionRequest,
-	type Recipe,
 	relationshipSchemaPredicate,
 	selectedField,
 	selectedRows,
@@ -68,7 +67,7 @@ const input = parameters({
 		},
 	},
 });
-export const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
+const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 	const subject = table("entity", "episode");
 	const show = table("entity", "show"),
 		season = table("entity", "season"),
@@ -160,8 +159,6 @@ export const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 		},
 	});
 };
-export type ResolveEpisodeResult = Recipe.Success<ReturnType<typeof resolveEpisodeRecipe>>;
-
 export const resolveEpisodes = (
 	refs: ReadonlyArray<ResolveEpisodesRef>,
 	executeRyotql: (request: PluginExecutionRequest) => Effect.Effect<unknown, SandboxHostError>,

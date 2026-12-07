@@ -28,7 +28,7 @@ import { AutomationsApi } from "#/api/automations";
 import { RemindersApi } from "#/api/reminders";
 import { KernelHostServices } from "#/host-services";
 
-export class RemindersLoadError extends Schema.TaggedError<
+class RemindersLoadError extends Schema.TaggedError<
 	RemindersLoadError,
 	{ readonly brand: unique symbol }
 >()("RemindersLoadError", { cause: Schema.Unknown }) {}

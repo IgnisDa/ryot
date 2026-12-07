@@ -5,7 +5,7 @@ import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
 
 const name = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
-export const ExecutableDependency = strictStruct({
+const ExecutableDependency = strictStruct({
 	slug: name,
 	kind: Schema.Literals(["operation", "workflow"]),
 	selection: Schema.optional(

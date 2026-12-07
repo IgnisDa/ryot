@@ -257,10 +257,13 @@ describe("schema form state", () => {
 			arrayItem: { type: "string" },
 		});
 		expect(fields.find((field) => field.key === "title")?.required).toBe(true);
-		expect(fields.find((field) => field.key === "categories")?.choices).toEqual([
-			{ value: "work", label: "Work" },
-			{ value: "personal", label: "Personal errands" },
-		]);
+		expect(fields.find((field) => field.key === "categories")?.choices).toEqual({
+			kind: "static",
+			values: [
+				{ value: "work", label: "Work" },
+				{ value: "personal", label: "Personal errands" },
+			],
+		});
 		expect(fields.find((field) => field.key === "note")?.choices).toBeUndefined();
 	});
 
@@ -665,12 +668,15 @@ describe("schema form state", () => {
 	});
 
 	it("names region choices in the viewer's locale and sorts them after the other choices", () => {
-		const regions = [
-			{ value: "DE", kind: "region" },
-			{ value: "auto", label: "Automatic" },
-			{ value: "AT", kind: "region" },
-			{ value: "EG", kind: "region" },
-		] as const;
+		const regions = {
+			kind: "static",
+			values: [
+				{ value: "DE", kind: "region" },
+				{ value: "auto", label: "Automatic" },
+				{ value: "AT", kind: "region" },
+				{ value: "EG", kind: "region" },
+			],
+		} as const;
 
 		expect(schemaChoiceOptions(regions, t, formattersFor("en"))).toMatchObject([
 			{ value: "auto", label: "Automatic" },
@@ -684,6 +690,24 @@ describe("schema form state", () => {
 			{ value: "DE", label: "Deutschland" },
 			{ value: "AT", label: "Österreich" },
 		]);
+	});
+
+	it("keeps declared choice order unless the set asks for label order", () => {
+		const values = [
+			{ value: "z", label: "zeta" },
+			{ value: "a", label: "Alpha" },
+			{ value: "b10", label: "Item 10" },
+			{ value: "b2", label: "Item 2" },
+		];
+		const ordered = (order?: "label") =>
+			schemaChoiceOptions(
+				order === undefined ? { values, kind: "static" } : { order, values, kind: "static" },
+				t,
+				formattersFor("en"),
+			).map(({ value }) => value);
+
+		expect(ordered()).toEqual(["z", "a", "b10", "b2"]);
+		expect(ordered("label")).toEqual(["a", "b2", "b10", "z"]);
 	});
 
 	it("derives a control for each supported declaration", () => {

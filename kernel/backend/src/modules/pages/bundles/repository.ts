@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { ClientArtifact } from "@ryot-app/plugin-client-contract";
+import { bytesEqual } from "@ryot-app/ts-utils/bytes";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -9,9 +10,6 @@ import { clientArtifact, clientArtifactFile } from "#schema/tables/client-artifa
 
 type FileRow = typeof clientArtifactFile.$inferSelect;
 type ArtifactRow = typeof clientArtifact.$inferSelect;
-
-const bytesEqual = (left: Uint8Array, right: Uint8Array) =>
-	left.byteLength === right.byteLength && left.every((byte, index) => byte === right[index]);
 
 export const clientArtifactMatches = (
 	artifact: ClientArtifact,

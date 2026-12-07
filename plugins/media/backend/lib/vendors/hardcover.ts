@@ -1,14 +1,14 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { type ProviderSearchInput, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "../failures";
-import { numberValue, stringValue, type UnknownRecord } from "../records";
+import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
-export type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
+type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
 const HARDCOVER_GQL_URL = "https://api.hardcover.app/v1/graphql";
 
@@ -48,6 +48,7 @@ export const hardcoverGql = (
 	failureMessage: string,
 ) =>
 	fetchVendorJson(host, "Hardcover", failureMessage, "POST", HARDCOVER_GQL_URL, {
+		idempotent: true,
 		body: JSON.stringify(body),
 		headers: { Authorization: apiKey, "Content-Type": "application/json" },
 	});

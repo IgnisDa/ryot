@@ -1,7 +1,7 @@
 import { Turnstile } from "@marsidev/react-turnstile";
 import { forwardRef } from "react";
 
-export interface TurnstileProps {
+interface TurnstileProps {
 	siteKey: string;
 	onError?: () => void;
 	onExpire?: () => void;

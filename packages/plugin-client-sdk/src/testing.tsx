@@ -47,6 +47,7 @@ import {
 	type PluginRyotQLOutcome,
 	type PluginUserPreferences,
 } from "@ryot-app/plugin-client-contract";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import * as Clock from "effect/Clock";
 import { SecureRandom } from "effect/crypto";
 import type * as Duration from "effect/Duration";
@@ -98,14 +99,9 @@ export const createTestBackgroundSubmissions = (
 	accept?: (request: BackgroundOperationAdapterRequest) => Effect.Effect<string, RyotClientError>,
 ) => {
 	const requests: BackgroundOperationAdapterRequest[] = [];
-	const listeners = new Set<(settlement: unknown) => void>();
+	const listeners = createListeners<[unknown]>();
 	const adapter = {
-		subscribeBackgroundSettled: (listener) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
+		subscribeBackgroundSettled: listeners.subscribe,
 		submitBackground: (request) => {
 			requests.push(request);
 			return accept?.(request) ?? Effect.succeed(`submission-${requests.length}`);
@@ -116,9 +112,7 @@ export const createTestBackgroundSubmissions = (
 		requests,
 		settle: (submissionId: string, outcome: BackgroundSubmissionOutcome) =>
 			act(() => {
-				for (const listener of listeners) {
-					listener({ outcome, submissionId });
-				}
+				listeners.notify({ outcome, submissionId });
 			}),
 	};
 };

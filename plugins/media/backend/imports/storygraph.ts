@@ -1,3 +1,4 @@
+import { catalogMessage } from "../../shared/messages.generated";
 import { normalizeIsbn } from "../lib/isbn";
 import { nowIso, parseDateWithFormat } from "./dates";
 import {
@@ -8,11 +9,15 @@ import {
 } from "./helpers";
 import { adaptIsbnBookCsv, type IsbnBookCsvSource } from "./isbn-book-csv";
 
+export const STORYGRAPH_COLUMNS = ["Title", "ISBN/UID", "Read Status"];
+
 const storygraph: IsbnBookCsvSource = {
 	label: "StoryGraph",
-	invalidIsbnMessage: "ISBN/UID is not a valid ISBN",
-	requiredHeaders: ["Title", "ISBN/UID", "Read Status"],
-	isbn: (row) => normalizeIsbn(row["ISBN/UID"] ?? "") || { message: "No ISBN found" },
+	isbnColumn: "ISBN/UID",
+	isbn: (row) =>
+		normalizeIsbn(row["ISBN/UID"] ?? "") || {
+			detail: catalogMessage("import-failure.missing-value", { field: "ISBN/UID" }),
+		},
 	book: (row) => ({
 		lifecycleStatus: normalizeLifecycleStatus(row["Read Status"] ?? ""),
 		completedOn: parseDateWithFormat(row["Last Date Read"] ?? "", "YYYY/MM/DD"),

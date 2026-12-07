@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import type { IngestionIssue } from "@ryot-app/contract/modules/imports/ingestion";
 import { ImportRequestError } from "@ryot-app/contract/modules/imports/schemas";
 import { ImportRunId, PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
 	importRunRecipe,
 	type ImportRunSummary,
@@ -1102,6 +1103,35 @@ describe("import run detail", () => {
 						"The source could not be read. Check its availability, then start the import again.",
 					),
 				).not.toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows the source's explanation of a failed run instead of the generic notice",
+		() =>
+			Effect.gen(function* () {
+				mountView(
+					"/settings/import-data/run_1",
+					makeImportsApi(),
+					makeImportsStub({
+						loadRun: () =>
+							Effect.succeed(
+								decodeRun([
+									makeRun({
+										status: "failed",
+										failureReason: {
+											code: "input-transformation-failed",
+											detail: kernelMessage("client.imports.download-issues"),
+										},
+									}),
+								]),
+							),
+					}),
+				);
+
+				yield* Effect.promise(() => screen.findAllByText("Download issues"));
+				expect(screen.queryByText("Data unreadable")).toBeNull();
 			}),
 		testTimeout,
 	);

@@ -11,10 +11,6 @@ import { useMediaMessages } from "../messages";
 import type { MediaSummaryFact } from "./summary-state";
 import type { MediaSyncCounts } from "./sync-counts";
 
-export function MediaFactDivider() {
-	return <div className="h-9 w-px bg-border" />;
-}
-
 export function MediaProgressBar(props: { readonly percent: number }) {
 	const text = useMediaMessages();
 	return (
@@ -41,24 +37,6 @@ export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unk
 		>
 			{text("primitives.refresh-failed")}
 		</StatusMessage>
-	);
-}
-
-export function MediaFact(props: {
-	readonly label: string;
-	readonly value: string;
-	readonly suffix?: string | undefined;
-}) {
-	return (
-		<div className="min-w-20">
-			<p className="text-sm font-semibold text-text tabular-nums">
-				{props.value}
-				{props.suffix === undefined ? null : (
-					<span className="text-xs font-normal text-text-muted">{props.suffix}</span>
-				)}
-			</p>
-			<p className="text-xs text-text-muted">{props.label}</p>
-		</div>
 	);
 }
 
@@ -121,6 +99,28 @@ export function MediaFactRow(props: {
 	);
 }
 
+function MediaFactDivider() {
+	return <div className="h-9 w-px bg-border" />;
+}
+
+function MediaFact(props: {
+	readonly label: string;
+	readonly value: string;
+	readonly suffix?: string | undefined;
+}) {
+	return (
+		<div className="min-w-20">
+			<p className="text-sm font-semibold text-text tabular-nums">
+				{props.value}
+				{props.suffix === undefined ? null : (
+					<span className="text-xs font-normal text-text-muted">{props.suffix}</span>
+				)}
+			</p>
+			<p className="text-xs text-text-muted">{props.label}</p>
+		</div>
+	);
+}
+
 export const mediaShelfIcons = {
 	next: <AppIcon size={16} name="chevron-right" />,
 	previous: <AppIcon size={16} name="chevron-left" />,
@@ -138,21 +138,6 @@ export function MediaMarkdown(props: { readonly text: string }) {
 			)}
 		</>
 	);
-}
-
-export function useMediaOpenLink() {
-	const client = useRyot();
-	const text = useMediaMessages();
-	const [error, setError] = useState<null | string>(null);
-	return {
-		error,
-		openLink: (url: string) => {
-			setError(null);
-			void Effect.runPromise(client.links.open({ url })).catch(() => {
-				setError(text("primitives.link-failed"));
-			});
-		},
-	};
 }
 
 export function MediaStatusMessage(props: {
@@ -229,4 +214,19 @@ export function MediaOverviewSection(props: {
 			{props.children}
 		</section>
 	);
+}
+
+function useMediaOpenLink() {
+	const client = useRyot();
+	const text = useMediaMessages();
+	const [error, setError] = useState<null | string>(null);
+	return {
+		error,
+		openLink: (url: string) => {
+			setError(null);
+			void Effect.runPromise(client.links.open({ url })).catch(() => {
+				setError(text("primitives.link-failed"));
+			});
+		},
+	};
 }

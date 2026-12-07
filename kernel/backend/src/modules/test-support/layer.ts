@@ -10,7 +10,6 @@ import { ImportsServiceLive, IngestionExecutionLive } from "#modules/imports/lay
 import { ImportsRepository } from "#modules/imports/repository";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginIngestionServiceLive, PluginInstallationRuntimeLive } from "#modules/plugins/layer";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { PluginCronServiceLive } from "#modules/scheduler/layer";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
@@ -41,7 +40,6 @@ export const TestSupportServicesLive = Layer.mergeAll(
 				RelationshipSchemaReaderLive,
 			),
 		),
-		Layer.provide(PluginRepository.layer),
 		Layer.provide(DefinitionRepository.layer),
 	),
 	OperationalGateService.layer.pipe(

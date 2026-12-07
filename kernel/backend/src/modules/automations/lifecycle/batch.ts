@@ -4,6 +4,7 @@ import {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { jsonByteLength, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Schema } from "effect";
 
 import { lifecycleTrigger } from "./command";
@@ -63,7 +64,7 @@ export const lifecycleBatchTriggers = Effect.fnUntraced(function* (
 ): Effect.fn.Return<ReadonlyArray<AutomationTrigger>> {
 	const triggers: AutomationTrigger[] = [];
 	const scopes = [...new Set(changes.map(({ scopeUserId }) => scopeUserId))].sort((left, right) =>
-		(left ?? "").localeCompare(right ?? ""),
+		compareCodeUnits(left ?? "", right ?? ""),
 	);
 	for (const scopeUserId of scopes) {
 		const command = {

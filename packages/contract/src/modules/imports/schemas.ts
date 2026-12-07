@@ -1,3 +1,4 @@
+import { Message } from "@ryot-app/i18n/message";
 import { Schema } from "effect";
 
 import { EntitySchemaSlug, EventSchemaSlug, ImportRunId } from "../../schema/brands";
@@ -65,7 +66,7 @@ export class ImportNotFoundError extends Schema.TaggedError<
 	reason: Schema.Struct({ runId: ImportRunId, code: Schema.Literal("run-not-found") }),
 }) {}
 
-export const ImportConflictReason = Schema.Union([
+const ImportConflictReason = Schema.Union([
 	Schema.Struct({ runId: ImportRunId, code: Schema.Literal("submission-key-conflict") }),
 	Schema.Struct({
 		runId: ImportRunId,
@@ -78,7 +79,7 @@ export const ImportConflictReason = Schema.Union([
 		code: Schema.Literal("run-not-terminal"),
 	}),
 ]);
-export type ImportConflictReason = typeof ImportConflictReason.Type;
+type ImportConflictReason = typeof ImportConflictReason.Type;
 
 export class ImportConflictError extends Schema.TaggedError<
 	ImportConflictError,
@@ -98,14 +99,17 @@ export const ImportRunFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("database-commit-failed") }),
 	Schema.Struct({ code: Schema.Literal("provider-details-failed") }),
 	Schema.Struct({ code: Schema.Literal("provider-resolution-failed") }),
-	Schema.Struct({ code: Schema.Literal("input-transformation-failed") }),
+	Schema.Struct({
+		detail: Schema.optionalKey(Message),
+		code: Schema.Literal("input-transformation-failed"),
+	}),
 	Schema.Struct({ operation: Schema.String, code: Schema.Literal("queue-unavailable") }),
 	Schema.Struct({ operation: Schema.String, code: Schema.Literal("unexpected-failure") }),
 ]);
 
 export type ImportRunFailureReason = typeof ImportRunFailureReason.Type;
 
-export const ImportRunFailureSchema = Schema.Struct({
+const ImportRunFailureSchema = Schema.Struct({
 	id: Schema.String,
 	runId: ImportRunId,
 	createdAt: Schema.String,
@@ -118,13 +122,13 @@ export const ImportRunFailureSchema = Schema.Struct({
 	stage: Schema.Literals([...importRunFailureStages]),
 });
 
-export const ImportRunFailuresExport = Schema.Struct({
+const ImportRunFailuresExport = Schema.Struct({
 	runId: ImportRunId,
 	source: Schema.String,
 	failures: Schema.Array(ImportRunFailureSchema),
 });
 
-export type ImportRunFailuresExport = typeof ImportRunFailuresExport.Type;
+type ImportRunFailuresExport = typeof ImportRunFailuresExport.Type;
 
 export const importInternalPropertyNames: ReadonlySet<string> = new Set([
 	"integrationId",

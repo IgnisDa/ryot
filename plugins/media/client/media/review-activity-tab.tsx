@@ -13,7 +13,11 @@ import {
 	MediaActivityRows,
 } from "./activity-rows";
 import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
-import { mediaActivitySpanLabel, mediaCollectionRowLabel } from "./activity-timeline";
+import {
+	activityCollectionIds,
+	mediaActivitySpanLabel,
+	mediaCollectionRowLabel,
+} from "./activity-timeline";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
 import {
@@ -28,9 +32,7 @@ export const defineMediaReviewActivityTab = (input: {
 	readonly historyRecipe: MediaHistoryRecipe<MediaReviewActivityEvent>;
 	readonly activityRecipe: MediaEntityRecipe<MediaReviewActivityResult>;
 }) => {
-	const activityQuery = createMediaEntityQuery(input.activityRecipe, (data) =>
-		data.events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : [])),
-	);
+	const activityQuery = createMediaEntityQuery(input.activityRecipe, activityCollectionIds);
 
 	const activityRowLabel = (copy: MediaCopy, row: MediaReviewActivityRow) => {
 		const activityCopy = mediaReviewActivityCopy(copy.text, input.kind);

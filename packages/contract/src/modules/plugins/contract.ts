@@ -51,8 +51,8 @@ export const encodePluginCatalogConnectedMessage = Schema.encodeResult(
 	Schema.fromJsonString(PluginCatalogConnectedMessage),
 );
 
-export const PluginCatalogInvalidatedMessage = Schema.Struct({ userId: UserId });
-export type PluginCatalogInvalidatedMessage = typeof PluginCatalogInvalidatedMessage.Type;
+const PluginCatalogInvalidatedMessage = Schema.Struct({ userId: UserId });
+type PluginCatalogInvalidatedMessage = typeof PluginCatalogInvalidatedMessage.Type;
 
 export const decodePluginCatalogInvalidatedMessage = Schema.decodeUnknownResult(
 	Schema.fromJsonString(PluginCatalogInvalidatedMessage),

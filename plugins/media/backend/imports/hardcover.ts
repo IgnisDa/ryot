@@ -1,5 +1,6 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { nowIso, parseDateTime, parseDateWithFormat } from "./dates";
 import {
 	getOrCreateMediaEntityGroup,
@@ -8,7 +9,6 @@ import {
 } from "./groups";
 import {
 	addCollectionMembership,
-	assertRequiredHeaders,
 	createBacklogEvent,
 	createCompleteEvent,
 	createDroppedEvent,
@@ -26,9 +26,10 @@ import type { MediaImportAdapterFailure } from "./schemas";
 
 const sanitizeListName = (value: string) => value.replace(/\s*\(#\d+\)\s*$/, "").trim();
 
+export const HARDCOVER_COLUMNS = ["Title", "Status", "Hardcover Book ID"];
+
 export const adaptHardcoverCsv = (csvText: string, importedAt = nowIso()) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(headers, ["Title", "Status", "Hardcover Book ID"], "Hardcover");
+	const { rows } = parseCsvText(csvText);
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
 	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {
@@ -40,7 +41,11 @@ export const adaptHardcoverCsv = (csvText: string, importedAt = nowIso()) => {
 		const sourceLabel = title?.length ? title : `Hardcover row ${itemIndex + 1}`;
 		const hardcoverId = row["Hardcover Book ID"]?.trim() ?? "";
 		if (!hardcoverId) {
-			failures.push({ itemIndex, sourceLabel, message: "Empty Hardcover Book ID" });
+			failures.push({
+				itemIndex,
+				sourceLabel,
+				detail: catalogMessage("import-failure.missing-value", { field: "Hardcover Book ID" }),
+			});
 			continue;
 		}
 		if (!/^\d+$/.test(hardcoverId)) {
@@ -48,7 +53,7 @@ export const adaptHardcoverCsv = (csvText: string, importedAt = nowIso()) => {
 				itemIndex,
 				sourceLabel,
 				sourceIdentifier: hardcoverId,
-				message: "Hardcover Book ID must be numeric",
+				detail: catalogMessage("import-failure.invalid-value", { field: "Hardcover Book ID" }),
 			});
 			continue;
 		}

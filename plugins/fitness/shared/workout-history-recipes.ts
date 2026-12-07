@@ -246,6 +246,3 @@ export const workoutExercisePreviousValuesRecipe = (input: {
 };
 export type WorkoutHistoryResult = Recipe.Success<ReturnType<typeof workoutHistoryRecipe>>;
 export type WorkoutHistorySetResult = Recipe.Success<ReturnType<typeof workoutHistorySetsRecipe>>;
-export type WorkoutExercisePreviousValuesResult = Recipe.Success<
-	ReturnType<typeof workoutExercisePreviousValuesRecipe>
->;

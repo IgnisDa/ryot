@@ -1,10 +1,11 @@
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import {
 	buildLuceneQuery,
 	fetchCoverArtUrl,
@@ -183,10 +184,8 @@ export const details = defineProviderOperation("details", (input, host) =>
 			properties: {
 				description,
 				parts: null,
+				images: remoteImages([coverUrl, "cover"]),
 				sourceUrl: `https://musicbrainz.org/release-group/${input.externalId}`,
-				images: coverUrl
-					? [{ url: coverUrl, type: "remote" as const, purpose: "cover" as const }]
-					: [],
 			},
 			relatedEntityGroups: [
 				{

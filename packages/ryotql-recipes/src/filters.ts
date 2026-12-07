@@ -5,7 +5,6 @@ import {
 } from "@ryot-app/contract/modules/events/rating-scale";
 import {
 	type Filter,
-	Filter as FilterSchema,
 	type FilterField,
 	type FilterOperator,
 	type FilterRule,
@@ -72,8 +71,6 @@ export const queryFilterFields = (fields: readonly FilterField[]): readonly Quer
 			{ readonly owner: QueryOwnerReference }
 		>(field, ({ slug, owner }) => ({ slug, owner: ownerIdentityReference(owner) })),
 	);
-
-export const NullableFilter = Schema.NullOr(FilterSchema);
 
 const decodeRule = Schema.decodeUnknownResult(FilterRuleSchema);
 const decodeJson = Schema.decodeResult(Schema.fromJsonString(Schema.Unknown));

@@ -6,7 +6,7 @@ import { rowsResult } from "../query-result-fixture";
 import { servedProviderName } from "../served-names";
 import { artworkSummaryFixture } from "../summary-fixture";
 
-export const showSummaryFixtureRecipe = bindRecipe(
+const showSummaryFixtureRecipe = bindRecipe(
 	showRecipes.summaryRecipe({ reference: { kind: "self" } }),
 	{ entityId: "show-1" },
 );

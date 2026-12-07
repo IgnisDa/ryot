@@ -41,6 +41,7 @@ ryot-vite-*
 docs/site
 apps/docs/dist
 apps/docs/.astro
+apps/docs/src/data/configuration.json
 .worktrees
 .wxt
 web-ext.config.ts

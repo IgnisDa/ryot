@@ -371,15 +371,14 @@ export const isLapsed = (lastAt: null | string, now: Date, timeZone: TimeZone) =
 	return days !== null && days > 365;
 };
 
-export type NoteSource =
-	{ readonly kind: "set" } | { readonly name: string; readonly kind: "workout" };
-
 export type WorkoutNote = {
 	readonly text: string;
 	readonly count: number;
 	readonly source: NoteSource;
 	readonly latestAt: null | string;
 };
+
+type NoteSource = { readonly kind: "set" } | { readonly name: string; readonly kind: "workout" };
 
 const timeOrNegative = (value: null | string) =>
 	parseDate(value)?.getTime() ?? Number.NEGATIVE_INFINITY;
@@ -409,6 +408,7 @@ const workoutNoteOccurrences = (
 export const dedupeWorkoutNotes = (
 	setNotes: readonly SetNote[],
 	workoutNotes: readonly WorkoutNoteRow[],
+	compareText: Formatters["compareText"],
 ): readonly WorkoutNote[] => {
 	const notes = new Map<string, WorkoutNote>();
 	for (const occurrence of workoutNoteOccurrences(setNotes, workoutNotes)) {
@@ -433,6 +433,6 @@ export const dedupeWorkoutNotes = (
 	return [...notes.values()].sort(
 		(left, right) =>
 			timeOrNegative(right.latestAt) - timeOrNegative(left.latestAt) ||
-			left.text.localeCompare(right.text),
+			compareText(left.text, right.text),
 	);
 };

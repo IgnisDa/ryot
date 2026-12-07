@@ -18,7 +18,7 @@ type OAuthTokenGrant =
 			readonly grantType: "authorization_code";
 	  };
 
-export class OAuthTokenEndpointError extends Schema.TaggedError<
+class OAuthTokenEndpointError extends Schema.TaggedError<
 	OAuthTokenEndpointError,
 	{ readonly brand: unique symbol }
 >()("OAuthTokenEndpointError", { reason: Schema.Literals(["failed", "invalid-grant"]) }) {}

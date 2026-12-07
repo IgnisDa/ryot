@@ -87,12 +87,12 @@ export class EntityWatchTransport extends Context.Service<
 >()("@ryot-app/kernel-client/modules/entity-watches/transport/EntityWatchTransport") {
 	static readonly layer = Layer.succeed(this, {
 		available: () => document.visibilityState !== "hidden" && navigator.onLine,
-		reportOverflow: (omittedCount) =>
-			console.warn("Entity interest selection omitted IDs", { omittedCount }),
 		schedule: (delay, callback) => {
 			const timer = setTimeout(callback, delay);
 			return () => clearTimeout(timer);
 		},
+		reportOverflow: (omittedCount) =>
+			Effect.runSync(Effect.logWarning("Entity interest selection omitted IDs", { omittedCount })),
 		subscribe: (changed) =>
 			subscribeEntityWatchLifecycle(changed, {
 				window,

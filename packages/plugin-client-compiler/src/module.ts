@@ -30,7 +30,11 @@ import {
 	isTrustedClientModule,
 	PLUGIN_IMPORT,
 } from "./dependencies";
-import { clientPluginCompilationFailure, clientPluginCompilerDiagnostic } from "./diagnostics";
+import {
+	clientPluginCompilationFailure,
+	clientPluginCompilerDiagnostic,
+	clientPluginEntryFailure,
+} from "./diagnostics";
 import type { ClientPluginCompilerDiagnostic, PluginClientCompilerFailure } from "./diagnostics";
 import { compilerStylesheet } from "./generated-source";
 import type { PluginClientCompilerPackageInput } from "./input";
@@ -42,9 +46,6 @@ import { clientTypeScriptProject } from "./semantic-check";
 
 const OUTPUT_FILE =
 	/^(?:module\.(?:js|css)|chunk-[A-Za-z0-9_-]+\.js|asset-[A-Za-z0-9_-]+\.(?:svg|png|jpe?g|gif|webp|avif|ico|woff2|mp3|wasm))$/;
-
-const failure = (entry: string, code: string, message: string) =>
-	clientPluginCompilationFailure([clientPluginCompilerDiagnostic(code, entry, message)]);
 
 const viteDiagnostic = (diagnostic: {
 	readonly code?: string;
@@ -174,7 +175,11 @@ export function compileClientPluginModule(
 					),
 				},
 			],
-		}).pipe(Effect.mapError((error) => failure("client", "RYOT_CLIENT_COMPILER", error.message)));
+		}).pipe(
+			Effect.mapError((error) =>
+				clientPluginEntryFailure("client", "RYOT_CLIENT_COMPILER", error.message),
+			),
+		);
 
 		const trustedModules = new Set(
 			Object.keys(dependencies.typeScriptEntries).filter(
@@ -274,7 +279,7 @@ export function compileClientPluginModule(
 		}
 
 		if (bundled.files.length > CLIENT_PLUGIN_COMPILER_LIMITS.artifactFileCount) {
-			return yield* failure(
+			return yield* clientPluginEntryFailure(
 				"client",
 				"RYOT_CLIENT_ARTIFACT_FILE",
 				"Compiled client module emits too many files",
@@ -282,7 +287,7 @@ export function compileClientPluginModule(
 		}
 		const cssFiles = bundled.files.filter(({ contentType }) => contentType.startsWith("text/css"));
 		if (cssFiles.length !== 1 || cssFiles[0]?.path !== "module.css") {
-			return yield* failure(
+			return yield* clientPluginEntryFailure(
 				"client",
 				"RYOT_CLIENT_ARTIFACT_FILE",
 				"Vite did not emit exactly one module.css stylesheet",
@@ -290,19 +295,23 @@ export function compileClientPluginModule(
 		}
 		const moduleEntry = bundled.files.find(({ path }) => path === "module.js");
 		if (!moduleEntry) {
-			return yield* failure("client", "RYOT_CLIENT_ARTIFACT_FILE", "Vite did not emit module.js");
+			return yield* clientPluginEntryFailure(
+				"client",
+				"RYOT_CLIENT_ARTIFACT_FILE",
+				"Vite did not emit module.js",
+			);
 		}
 
 		for (const file of bundled.files) {
 			if (Result.isFailure(validateRelativePath(file.path)) || !OUTPUT_FILE.test(file.path)) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					"client",
 					"RYOT_CLIENT_ARTIFACT_FILE",
 					`Vite emitted unsupported module file name "${file.path}"`,
 				);
 			}
 			if (!isPluginClientArtifactContentType(file.contentType)) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					"client",
 					"RYOT_CLIENT_ARTIFACT_FILE",
 					`Vite emitted unsupported MIME type "${file.contentType}"`,
@@ -312,7 +321,7 @@ export function compileClientPluginModule(
 				!file.contentType.startsWith("text/") &&
 				file.bytes.byteLength > CLIENT_PLUGIN_COMPILER_LIMITS.assetBytes
 			) {
-				return yield* failure(
+				return yield* clientPluginEntryFailure(
 					file.path,
 					"RYOT_CLIENT_ASSET_SIZE",
 					`Emitted client asset "${file.path}" exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.assetBytes} bytes`,
@@ -326,7 +335,7 @@ export function compileClientPluginModule(
 				const contents = yield* Effect.try({
 					try: () => decodeExecutableText(file.bytes),
 					catch: () =>
-						failure(
+						clientPluginEntryFailure(
 							file.path,
 							"RYOT_CLIENT_UTF8",
 							`Emitted text file "${file.path}" is not valid UTF-8`,
@@ -334,7 +343,7 @@ export function compileClientPluginModule(
 				});
 				const issue = yield* Effect.try({
 					catch: () =>
-						failure(
+						clientPluginEntryFailure(
 							file.path,
 							"RYOT_CLIENT_ARTIFACT_FILE",
 							`Emitted file "${file.path}" could not be parsed`,
@@ -350,7 +359,7 @@ export function compileClientPluginModule(
 						),
 				});
 				if (issue) {
-					return yield* failure("client", "RYOT_CLIENT_ARTIFACT_FILE", issue);
+					return yield* clientPluginEntryFailure("client", "RYOT_CLIENT_ARTIFACT_FILE", issue);
 				}
 			}
 		}
@@ -358,7 +367,7 @@ export function compileClientPluginModule(
 		const files = bundled.files.map(clientArtifactFile);
 		const artifactBytes = files.reduce((total, file) => total + file.contents.byteLength, 0);
 		if (artifactBytes > CLIENT_PLUGIN_COMPILER_LIMITS.artifactBytes) {
-			return yield* failure(
+			return yield* clientPluginEntryFailure(
 				"client",
 				"RYOT_CLIENT_ARTIFACT_SIZE",
 				`Compiled client module exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.artifactBytes} bytes`,

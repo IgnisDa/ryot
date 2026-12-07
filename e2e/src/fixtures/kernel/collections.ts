@@ -6,7 +6,7 @@ import { requireObjectRecord, requirePresent } from "~/support/assertions";
 
 import type { Client } from "./auth";
 
-export type CreateCollectionOptions = Partial<ContractPayload<"collections", "create">>;
+type CreateCollectionOptions = Partial<ContractPayload<"collections", "create">>;
 
 export const createCollection = (client: Client, options: CreateCollectionOptions = {}) =>
 	Effect.gen(function* () {

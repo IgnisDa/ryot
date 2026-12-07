@@ -1,6 +1,8 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
+import { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import { type ExerciseKind, exerciseKinds } from "../../shared/exercise-kinds";
+import { catalogMessage } from "../../shared/messages.generated";
 import { WorkoutSetLotSchema } from "../../shared/workout-set";
 
 const WorkoutImportSetSchema = Schema.Struct({
@@ -23,9 +25,9 @@ const WorkoutImportExerciseSchema = Schema.Struct({
 	sets: Schema.mutableKey(Schema.mutable(Schema.Array(WorkoutImportSetSchema))),
 });
 
-export type WorkoutImportExercise = Schema.Schema.Type<typeof WorkoutImportExerciseSchema>;
+type WorkoutImportExercise = Schema.Schema.Type<typeof WorkoutImportExerciseSchema>;
 
-export const WorkoutImportItemSchema = Schema.Struct({
+const WorkoutImportItemSchema = Schema.Struct({
 	name: Schema.mutableKey(Schema.String),
 	itemIndex: Schema.mutableKey(Schema.Finite),
 	startedAt: Schema.mutableKey(Schema.String),
@@ -47,7 +49,7 @@ export const WorkoutImportItemSchema = Schema.Struct({
 export type WorkoutImportItem = Schema.Schema.Type<typeof WorkoutImportItemSchema>;
 
 const WorkoutAdapterFailureSchema = Schema.Struct({
-	message: Schema.String,
+	detail: LocalMessage,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
 	sourceIdentifier: Schema.String,
@@ -66,7 +68,7 @@ export type WorkoutAdapterResult = Schema.Schema.Type<typeof WorkoutAdapterResul
 const hasMeaningfulValue = (value: number | undefined) =>
 	value !== undefined && Number.isFinite(value) && value > 0;
 
-export const determineWorkoutExerciseKind = (
+const determineWorkoutExerciseKind = (
 	sets: Array<Pick<WorkoutImportSet, "reps" | "weight" | "distance" | "duration">>,
 ): null | ExerciseKind => {
 	if (sets.length === 0) {
@@ -139,7 +141,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 				sourceLabel: `Exercise: ${name}`,
 				itemIndex: rows[0]?.itemIndex ?? item.itemIndex,
 				sourceIdentifier: `${item.sourceIdentifier}:${name}`,
-				message: `Could not determine exercise kind from ${sets.length} sets`,
+				detail: catalogMessage("import-failure.exercise-kind"),
 			});
 			continue;
 		}
@@ -151,7 +153,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 			itemIndex: item.itemIndex,
 			sourceLabel: item.sourceLabel,
 			sourceIdentifier: item.sourceIdentifier,
-			message: "Workout has no importable exercises",
+			detail: catalogMessage("import-failure.no-exercises"),
 		});
 		return { failures };
 	}

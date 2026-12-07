@@ -75,7 +75,7 @@ export type FitnessAnalyticsFilter = {
 	readonly kind: "targets" | "exercises" | "equipment";
 };
 type Table = Parameters<typeof column>[0];
-export const fitnessFilterParameterFields = {
+const fitnessFilterParameterFields = {
 	filterId: {
 		type: "string",
 		label: catalogMessage("query-parameter.filter-entity"),
@@ -346,7 +346,7 @@ export const historicalFitnessRankingRecipe = (input: Input) => {
 		},
 	});
 };
-export const fitnessTrendMetrics = [
+const fitnessTrendMetrics = [
 	"sets",
 	"workouts",
 	"volume",

@@ -3,6 +3,7 @@ import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";
 import { toMediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
@@ -87,7 +88,11 @@ export default defineOperation({
 						typeof progress !== "number" ||
 						!Number.isFinite(progress)
 					) {
-						return failureResult("Could not parse browser extension webhook payload");
+						return failureResult(
+							catalogMessage("integration.webhook.invalid-payload", {
+								provider: "Browser extension",
+							}),
+						);
 					}
 					const locator =
 						lot === "show"
@@ -97,7 +102,11 @@ export default defineOperation({
 								)
 							: undefined;
 					if (lot === "show" && !locator) {
-						return failureResult("Browser extension payload is missing show episode coordinates");
+						return failureResult(
+							catalogMessage("integration.webhook.missing-episode", {
+								provider: "Browser extension",
+							}),
+						);
 					}
 					return progressResult({
 						occurredAt,
@@ -109,7 +118,11 @@ export default defineOperation({
 				},
 			}).pipe(
 				Effect.orElseSucceed(() =>
-					failureResult("Could not parse browser extension webhook payload"),
+					failureResult(
+						catalogMessage("integration.webhook.invalid-payload", {
+							provider: "Browser extension",
+						}),
+					),
 				),
 			);
 		}).pipe(

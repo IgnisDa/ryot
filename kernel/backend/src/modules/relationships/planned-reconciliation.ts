@@ -8,6 +8,7 @@ import {
 	RelationshipNotFound,
 } from "@ryot-app/contract/modules/relationships/schemas";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 import { zip } from "effect/Array";
 
@@ -183,7 +184,8 @@ export const makePlannedRelationshipReconciliation = (
 					};
 				})
 				.sort((left, right) =>
-					relationshipMutationLockKey(left.input).localeCompare(
+					compareCodeUnits(
+						relationshipMutationLockKey(left.input),
 						relationshipMutationLockKey(right.input),
 					),
 				);

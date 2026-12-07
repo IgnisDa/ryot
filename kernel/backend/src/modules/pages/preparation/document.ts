@@ -4,6 +4,7 @@ import type {
 	ClientPageCompositionManifest,
 } from "@ryot-app/contract/modules/pages/schemas";
 import type { UserId } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
@@ -103,7 +104,7 @@ export const planClientDocumentPreloads = (
 	return {
 		stylesheets: [...stylesheets].sort(),
 		modulepreloads: [...modulepreloads].sort(),
-		preloads: [...preloads.values()].sort((a, b) => a.href.localeCompare(b.href)),
+		preloads: [...preloads.values()].sort((a, b) => compareCodeUnits(a.href, b.href)),
 	};
 };
 

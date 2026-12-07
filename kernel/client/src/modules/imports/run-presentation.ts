@@ -54,11 +54,7 @@ export const ingestionActivityProgressText = (t: Translate, activity: IngestionA
 				}),
 	);
 
-export const ingestionSummaryLabel = (
-	t: Translate,
-	formatters: Formatters,
-	summary: IngestionSummary,
-) =>
+const ingestionSummaryLabel = (t: Translate, formatters: Formatters, summary: IngestionSummary) =>
 	formatters
 		.list({ type: "unit", style: "long" })
 		.format(
@@ -76,7 +72,7 @@ export const ingestionSummaryLabel = (
 			),
 		);
 
-export const importRunCountsLabel = (
+const importRunCountsLabel = (
 	t: Translate,
 	formatters: Formatters,
 	run: RunCounts & Pick<ImportRunSummary, "status">,

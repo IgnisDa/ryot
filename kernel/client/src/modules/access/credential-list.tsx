@@ -16,7 +16,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
-export type CredentialRow<Id extends string> = {
+type CredentialRow<Id extends string> = {
 	readonly id: Id;
 	readonly name: string;
 	readonly icon: string;

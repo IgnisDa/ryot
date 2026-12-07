@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 
-export const ViteDiagnosticLocation = Schema.Struct({ line: Schema.Int, column: Schema.Int });
+const ViteDiagnosticLocation = Schema.Struct({ line: Schema.Int, column: Schema.Int });
 
 export type ViteDiagnosticLocation = typeof ViteDiagnosticLocation.Type;
 
-export const ViteCompilerErrorReason = Schema.Literals([
+const ViteCompilerErrorReason = Schema.Literals([
 	"vite-build",
 	"invalid-input",
 	"invalid-output",
@@ -14,7 +14,7 @@ export const ViteCompilerErrorReason = Schema.Literals([
 
 export type ViteCompilerErrorReason = typeof ViteCompilerErrorReason.Type;
 
-export const ViteDiagnostic = Schema.Struct({
+const ViteDiagnostic = Schema.Struct({
 	message: Schema.String,
 	code: Schema.optionalKey(Schema.String),
 	file: Schema.optionalKey(Schema.String),

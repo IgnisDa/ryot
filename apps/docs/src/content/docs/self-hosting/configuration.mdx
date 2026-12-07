@@ -148,6 +148,8 @@ services:
 ```
 
 - Use the smallest range that includes your destination.
+- When a name resolves to several addresses, such as `host.docker.internal` with Docker Desktop,
+  Ryot connects to the first allowed one, so allowing one of them is enough.
 - This setting applies to everything that makes outgoing requests through Ryot: plugins,
   notifications, OAuth connections and Ryo providers.
 - Link-local, cloud metadata, multicast and unspecified addresses are always blocked. Ryot refuses

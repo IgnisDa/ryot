@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Schema } from "effect";
 
 import type { AppSchema } from "../../schema/property-schema";
@@ -202,7 +203,8 @@ export const evaluateIngestionReadiness = (input: {
 		}
 	}
 	const blockReasons = [...reasons.values()].sort(
-		(left, right) => left.code.localeCompare(right.code) || left.key.localeCompare(right.key),
+		(left, right) =>
+			compareCodeUnits(left.code, right.code) || compareCodeUnits(left.key, right.key),
 	);
 	return { plan, blockReasons, ready: blockReasons.length === 0 };
 };

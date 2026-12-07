@@ -44,7 +44,33 @@ export const prepareMediaPresentations: EntityPresentationPrepare<MediaPresentat
 	return createMediaPresentationPrepare(mediaPresentationSource(slug))(context);
 };
 
-export function MediaCardContent(props: {
+function MediaRow({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
+	const { compact } = useRyotViewport();
+	return <MediaRowContent data={data} compact={compact} />;
+}
+
+function MediaCard({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
+	const { compact } = useRyotViewport();
+	return <MediaCardContent data={data} compact={compact} />;
+}
+
+function MediaArtwork(props: {
+	readonly compact: boolean;
+	readonly layout: "grid" | "list";
+	readonly data: MediaPresentationViewData;
+}) {
+	const poster = posterAsset(props.data);
+	return (
+		<AssetArtWell
+			asset={poster}
+			monogram={props.data.name}
+			state={fieldSyncState(poster, props.data)}
+			className={clsx("shrink-0", entityArtworkClassName(props.layout, props.compact))}
+		/>
+	);
+}
+
+function MediaCardContent(props: {
 	readonly compact: boolean;
 	readonly data: MediaPresentationViewData;
 }) {
@@ -69,7 +95,7 @@ export function MediaCardContent(props: {
 	);
 }
 
-export function MediaRowContent(props: {
+function MediaRowContent(props: {
 	readonly compact: boolean;
 	readonly data: MediaPresentationViewData;
 }) {
@@ -96,32 +122,6 @@ export function MediaRowContent(props: {
 				</div>
 			</article>
 		</ManagedAssetProvider>
-	);
-}
-
-function MediaRow({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
-	const { compact } = useRyotViewport();
-	return <MediaRowContent data={data} compact={compact} />;
-}
-
-function MediaCard({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
-	const { compact } = useRyotViewport();
-	return <MediaCardContent data={data} compact={compact} />;
-}
-
-function MediaArtwork(props: {
-	readonly compact: boolean;
-	readonly layout: "grid" | "list";
-	readonly data: MediaPresentationViewData;
-}) {
-	const poster = posterAsset(props.data);
-	return (
-		<AssetArtWell
-			asset={poster}
-			monogram={props.data.name}
-			state={fieldSyncState(poster, props.data)}
-			className={clsx("shrink-0", entityArtworkClassName(props.layout, props.compact))}
-		/>
 	);
 }
 

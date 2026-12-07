@@ -14,9 +14,11 @@ import {
 	type PluginClientArtifact as PluginClientArtifactType,
 	PluginClientArtifactMetadata,
 } from "@ryot-app/plugin-client-contract";
+import { bytesEqual, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { decodeExecutableText, encodeExecutableText } from "@ryot-app/ts-utils/executable-text";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { Effect, Result, Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate } from "fflate";
@@ -124,19 +126,6 @@ const PluginClientArtifactArchiveMetadata = strictStruct({
 const DETERMINISTIC_MTIME = new Date(1980, 0, 1, 0, 0, 0, 0);
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const encoder = new TextEncoder();
-
-const compareCodeUnits = (left: string, right: string) => {
-	if (left < right) {
-		return -1;
-	}
-	if (left > right) {
-		return 1;
-	}
-	return 0;
-};
-
-const bytesEqual = (left: Uint8Array, right: Uint8Array) =>
-	left.byteLength === right.byteLength && left.every((byte, index) => byte === right[index]);
 
 const failure = (reason: PluginArchiveErrorReason) => new PluginArchiveError({ reason });
 
@@ -355,7 +344,7 @@ const validateCompiledClientFile = (name: string, contentType: string) => {
 		throw failure("compiled-client-invalid");
 	}
 	const archivePath = `${compiledClientFilePrefix}${name}`;
-	validatePathBytes(encoder.encode(archivePath).byteLength);
+	validatePathBytes(utf8ByteLength(archivePath));
 	if (canonicalRelativePosixPathIssue(archivePath) !== null) {
 		throw failure("compiled-client-invalid");
 	}

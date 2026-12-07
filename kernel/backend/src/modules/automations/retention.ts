@@ -1,7 +1,7 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { Context, DateTime, Duration, Effect, Layer } from "effect";
 
-import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
+import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";

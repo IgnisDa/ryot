@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./order";
+
 type HashInput = string | Uint8Array;
 type HashAlgorithm = "sha1" | "sha256";
 type BunCrypto = {
@@ -33,7 +35,7 @@ export const canonicalFileSetHash = (
 	const encoder = new TextEncoder();
 	const hasher = createSha256Hasher();
 	for (const { path, contents } of [...files].sort(({ path: left }, { path: right }) =>
-		left.localeCompare(right),
+		compareCodeUnits(left, right),
 	)) {
 		const bytes = encoder.encode(contents);
 		hasher.update(`${path.length}:${path}:${bytes.byteLength}:`);
@@ -41,3 +43,6 @@ export const canonicalFileSetHash = (
 	}
 	return hasher.digest("hex");
 };
+
+export const canonicalFileRecordHash = (files: Readonly<Record<string, string>>) =>
+	canonicalFileSetHash(Object.entries(files).map(([path, contents]) => ({ path, contents })));

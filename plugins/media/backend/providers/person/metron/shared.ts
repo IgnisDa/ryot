@@ -1,8 +1,8 @@
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { numberValue, stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { getIdentifier, loadMetronJson, parseMetronYear } from "../../../lib/vendors/metron";
 
@@ -63,13 +63,11 @@ export const details = defineProviderOperation("details", (input, host) =>
 					name,
 					properties: {
 						alternateNames: [],
+						images: remoteImages([image, "profile"]),
 						birthDate: stringValue(payload?.["birth"]),
 						deathDate: stringValue(payload?.["death"]),
 						sourceUrl: `https://metron.cloud/creator/${input.externalId}`,
 						description: yield* normalizeRichDescription(payload?.["desc"], "https://metron.cloud"),
-						images: image
-							? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-							: [],
 					},
 				};
 			}),

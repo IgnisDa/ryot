@@ -33,6 +33,21 @@ const mediaAudioCodecs = [
 	"mp3",
 ] as const;
 const mediaSpatialFormats = ["dolby-atmos", "dts-x"] as const;
+export const mediaAudioChannels = [
+	"1.0",
+	"2.0",
+	"2.1",
+	"3.0",
+	"3.1",
+	"4.0",
+	"4.1",
+	"5.0",
+	"5.1",
+	"6.0",
+	"6.1",
+	"7.0",
+	"7.1",
+] as const;
 const specificationLabels = {
 	aac: catalogMessage("ownership.choice.aac"),
 	ac3: catalogMessage("ownership.choice.ac3"),
@@ -64,18 +79,17 @@ export const mediaCopySpecification = (value: keyof typeof specificationLabels) 
 	specificationLabels[value];
 
 const DateOnly = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/));
-const ChannelLayout = Schema.NonEmptyString;
 
 export const MediaCopyDetails = Schema.Struct({
 	is3d: Schema.optionalKey(Schema.Boolean),
 	acquiredOn: Schema.optionalKey(DateOnly),
-	audioChannels: Schema.optionalKey(ChannelLayout),
 	sourceAddedAt: Schema.optionalKey(Schema.String),
 	format: Schema.optionalKey(Schema.Literals(mediaFormats)),
 	hdr: Schema.optionalKey(Schema.Literals(mediaHdrFormats)),
 	scanType: Schema.optionalKey(Schema.Literals(mediaScanTypes)),
 	resolution: Schema.optionalKey(Schema.Literals(mediaResolutions)),
 	audioCodec: Schema.optionalKey(Schema.Literals(mediaAudioCodecs)),
+	audioChannels: Schema.optionalKey(Schema.Literals(mediaAudioChannels)),
 	audioSpatialFormat: Schema.optionalKey(Schema.Literals(mediaSpatialFormats)),
 });
 
@@ -136,6 +150,11 @@ export const mediaCopyFields = {
 		label: catalogMessage("ownership.source-added"),
 		description: "Timestamp the source added this copy",
 	},
+	audioChannels: choice(
+		mediaAudioChannels,
+		catalogMessage("ownership.audio-channels"),
+		"Speaker channel layout of the representative track",
+	),
 	audioCodec: choice(
 		mediaAudioCodecs,
 		catalogMessage("ownership.audio-codec"),
@@ -148,12 +167,6 @@ export const mediaCopyFields = {
 		"Spatial audio format",
 		mediaCopySpecification,
 	),
-	audioChannels: {
-		type: "string",
-		validation: { minLength: 1 },
-		description: "Source-reported channel layout",
-		label: catalogMessage("ownership.audio-channels"),
-	},
 } satisfies AuthoredAppSchema["fields"];
 
 export const mediaCopyPropertiesSchema = {

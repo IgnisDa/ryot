@@ -153,7 +153,7 @@ it.effect(
 );
 
 it.effect(
-	"freezes every link of an exercise whose inline read was cut, in name order",
+	"freezes every link of an exercise whose inline read was cut, in entity order",
 	() =>
 		Effect.gen(function* () {
 			const pages = [

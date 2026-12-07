@@ -22,7 +22,7 @@ export class PluginScriptCompileMismatch extends Schema.TaggedError<
 const PLUGIN_SANDBOX_ENTRY_SUFFIX = ".sandbox.ts";
 const PLUGIN_PROVIDER_ROOT = "backend/providers/";
 
-export const pluginSandboxEntryPaths = (files: SandboxTypeScriptSources["files"]) =>
+const pluginSandboxEntryPaths = (files: SandboxTypeScriptSources["files"]) =>
 	Object.keys(files)
 		.filter((path) => path.endsWith(PLUGIN_SANDBOX_ENTRY_SUFFIX))
 		.sort();

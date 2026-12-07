@@ -5,7 +5,8 @@
 		"transit": { "dependsOn": ["^transit"] },
 		"dev": { "cache": false, "persistent": true },
 		"check:references": { "outputLogs": "errors-only" },
-		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "^test", "messages"] },
+		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "messages"] },
+		"test:integration": { "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
 		"build": {
 			"env": ["RYOT_VERSION"],
 			"outputLogs": "errors-only",
@@ -16,6 +17,11 @@
 			"outputLogs": "errors-only",
 			"dependsOn": ["^check", "^build", "messages"],
 			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json", "$TURBO_ROOT$/ci/oxlint/**"]
+		},
+		"fix": {
+			"cache": false,
+			"outputLogs": "errors-only",
+			"dependsOn": ["^build", "messages"]
 		},
 		"messages": {
 			"outputLogs": "errors-only",

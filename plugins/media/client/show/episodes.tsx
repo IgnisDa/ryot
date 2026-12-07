@@ -32,6 +32,7 @@ import {
 import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
 import type { MediaActivityLogger } from "../media/activity-log/state";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
+import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";
 import {
 	type MediaEpisodePageInput,
@@ -70,9 +71,9 @@ import {
 	type ShowSeasonsState,
 } from "./episodes-state";
 
-export const SHOW_EPISODE_PAGE_LIMIT = 60;
+const SHOW_EPISODE_PAGE_LIMIT = 60;
 
-export const showSeasonsQuery = createRyotQuery<
+const showSeasonsQuery = createRyotQuery<
 	{ readonly entityId: string; readonly after: null | string },
 	ShowSeasonsResult
 >(
@@ -90,7 +91,7 @@ export const showSeasonsQuery = createRyotQuery<
 	},
 );
 
-export const showSeasonEpisodesQuery = createRyotQuery<
+const showSeasonEpisodesQuery = createRyotQuery<
 	MediaEpisodePageInput,
 	MediaCursorPage<ShowEpisode>
 >(
@@ -113,7 +114,7 @@ type ShowOrderEpisodePageInput = MediaEpisodePageInput<{
 }>;
 
 /** One page of an order group: the next slice of its episode ids, in the group's order. */
-export const showOrderEpisodesQuery = createRyotQuery<
+const showOrderEpisodesQuery = createRyotQuery<
 	ShowOrderEpisodePageInput,
 	MediaCursorPage<ShowOrderEpisode>
 >(
@@ -137,12 +138,7 @@ export const showOrderEpisodesQuery = createRyotQuery<
 			}),
 		);
 	},
-	{
-		entityWatch: ({ data, input }) => ({
-			foreground: [input.entityId],
-			visible: data?.items.map(({ id }) => id) ?? [],
-		}),
-	},
+	{ entityWatch: watchEntityItems },
 );
 
 const showOrderGroupCoverageQuery = createRyotQuery<
@@ -220,78 +216,6 @@ const metaLabel = (text: MediaText, parts: readonly (string | undefined)[]) => {
 	}
 	return second === undefined ? first : text("show.meta", { first, second });
 };
-
-export function ShowEpisodes(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly editable: boolean;
-	readonly safeAreaTop: number;
-	readonly refresh: () => void;
-	readonly pagination?: ReactNode;
-	readonly state: ShowSeasonsState;
-	readonly selectedId: null | string;
-	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
-	readonly order: null | ShowEpisodeOrder;
-	readonly onSelect: (seasonId: string) => void;
-	readonly onSelectOrder: (orderId: null | string) => void;
-}) {
-	const { state, order } = props;
-	const text = useMediaMessages();
-	if (state.status === "loading") {
-		return (
-			<MediaStatusMessage
-				title={text("episodes.loading-title")}
-				detail={text("show.seasons-loading-detail")}
-			/>
-		);
-	}
-	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...showSeasonsError(text, state)} onRetry={props.refresh} />;
-	}
-	if (state.status === "empty") {
-		return (
-			<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
-				<MediaStatusMessage title={text("show.empty-title")} detail={text("show.empty-detail")} />
-				{props.editable ? <ShowAddSeasonAction entityId={props.entityId} /> : null}
-			</div>
-		);
-	}
-	return (
-		<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
-			<ShowEpisodeOrderSelector
-				selected={order}
-				orders={state.episodeOrders}
-				onSelect={props.onSelectOrder}
-			/>
-			{order === null ? (
-				<ShowSeasonBrowser
-					logger={props.logger}
-					nextUp={props.nextUp}
-					seasons={state.seasons}
-					compact={props.compact}
-					editable={props.editable}
-					entityId={props.entityId}
-					onSelect={props.onSelect}
-					pagination={props.pagination}
-					selectedId={props.selectedId}
-					seasonTotal={state.seasonTotal}
-					safeAreaTop={props.safeAreaTop}
-					lastSeasonNumber={state.lastSeasonNumber}
-				/>
-			) : (
-				<ShowOrderBrowser
-					order={order}
-					logger={props.logger}
-					key={order.externalId}
-					compact={props.compact}
-					entityId={props.entityId}
-					safeAreaTop={props.safeAreaTop}
-				/>
-			)}
-		</div>
-	);
-}
 
 function ShowAddSeasonAction(props: {
 	readonly entityId: string;
@@ -478,6 +402,78 @@ function ShowSeasonBrowser(props: {
 				nextUp={nextUp?.seasonNumber === season.seasonNumber ? nextUp : null}
 			/>
 		</ManagedAssetProvider>
+	);
+}
+
+function ShowEpisodes(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly editable: boolean;
+	readonly safeAreaTop: number;
+	readonly refresh: () => void;
+	readonly pagination?: ReactNode;
+	readonly state: ShowSeasonsState;
+	readonly selectedId: null | string;
+	readonly nextUp: null | ShowEpisode;
+	readonly logger: MediaActivityLogger;
+	readonly order: null | ShowEpisodeOrder;
+	readonly onSelect: (seasonId: string) => void;
+	readonly onSelectOrder: (orderId: null | string) => void;
+}) {
+	const { state, order } = props;
+	const text = useMediaMessages();
+	if (state.status === "loading") {
+		return (
+			<MediaStatusMessage
+				title={text("episodes.loading-title")}
+				detail={text("show.seasons-loading-detail")}
+			/>
+		);
+	}
+	if (state.status === "transport-error" || state.status === "malformed") {
+		return <MediaStatusMessage {...showSeasonsError(text, state)} onRetry={props.refresh} />;
+	}
+	if (state.status === "empty") {
+		return (
+			<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
+				<MediaStatusMessage title={text("show.empty-title")} detail={text("show.empty-detail")} />
+				{props.editable ? <ShowAddSeasonAction entityId={props.entityId} /> : null}
+			</div>
+		);
+	}
+	return (
+		<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
+			<ShowEpisodeOrderSelector
+				selected={order}
+				orders={state.episodeOrders}
+				onSelect={props.onSelectOrder}
+			/>
+			{order === null ? (
+				<ShowSeasonBrowser
+					logger={props.logger}
+					nextUp={props.nextUp}
+					seasons={state.seasons}
+					compact={props.compact}
+					editable={props.editable}
+					entityId={props.entityId}
+					onSelect={props.onSelect}
+					pagination={props.pagination}
+					selectedId={props.selectedId}
+					seasonTotal={state.seasonTotal}
+					safeAreaTop={props.safeAreaTop}
+					lastSeasonNumber={state.lastSeasonNumber}
+				/>
+			) : (
+				<ShowOrderBrowser
+					order={order}
+					logger={props.logger}
+					key={order.externalId}
+					compact={props.compact}
+					entityId={props.entityId}
+					safeAreaTop={props.safeAreaTop}
+				/>
+			)}
+		</div>
 	);
 }
 

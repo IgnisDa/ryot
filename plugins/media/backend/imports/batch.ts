@@ -13,6 +13,7 @@ import { Schema } from "@ryot-app/plugin-kit/effect";
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";
 import type { UnresolvedEpisodeRef } from "../../shared/media-history";
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	MediaImportPopulationWorkflowInput,
 	MediaImportPopulationWorkflowOutput,
@@ -55,16 +56,20 @@ const episodeSchemaSlug = {
 	"podcast-title": "podcast-episode",
 } satisfies Record<UnresolvedEpisodeRef["type"], string>;
 
-const unresolvedEpisodeMessage = (episode: UnresolvedEpisodeRef) => {
+const unresolvedEpisodeDetail = (episode: UnresolvedEpisodeRef) => {
 	if (episode.type === "show-season") {
-		return `Could not resolve show season ${episode.seasonNumber}`;
+		return catalogMessage("import-failure.unresolved-season", { season: episode.seasonNumber });
 	}
 	if (episode.type === "show") {
-		return `Could not resolve show episode S${episode.seasonNumber}E${episode.episodeNumber}`;
+		return catalogMessage("import-failure.unresolved-episode", {
+			season: episode.seasonNumber,
+			episode: episode.episodeNumber,
+		});
 	}
-	return episode.type === "podcast-title"
-		? `Could not resolve podcast episode ${episode.episodeTitle}`
-		: `Could not resolve podcast episode ${episode.episodeNumber}`;
+	return catalogMessage("import-failure.unresolved-podcast-episode", {
+		episode:
+			episode.type === "podcast-title" ? episode.episodeTitle : String(episode.episodeNumber),
+	});
 };
 
 const resolution = defineWorkflowReference({
@@ -171,8 +176,8 @@ export function* runMediaImportBatch(
 						stage: "provider_resolution",
 						operationId: event.operationId,
 						itemIndex: event.sourceItemIndex ?? group.itemIndex,
+						detail: catalogMessage("import-failure.no-episode"),
 						sourceLabel: event.attribution?.sourceLabel ?? group.entityRef.sourceLabel,
-						message: "Viewing activity matched a show but no season or episode could be extracted",
 						sourceIdentifier:
 							event.attribution?.sourceIdentifier ?? importEntityRefIdentifier(group.entityRef),
 					});
@@ -366,7 +371,7 @@ export function* runMediaImportBatch(
 					recordKind: event.eventSchemaSlug,
 					entitySchemaSlug: group.entityRef.entitySchemaSlug,
 					itemIndex: event.sourceItemIndex ?? group.itemIndex,
-					message: unresolvedEpisodeMessage(event.unresolvedEpisode),
+					detail: unresolvedEpisodeDetail(event.unresolvedEpisode),
 					sourceLabel: event.attribution?.sourceLabel ?? group.entityRef.sourceLabel,
 					sourceIdentifier:
 						event.attribution?.sourceIdentifier ?? importEntityRefIdentifier(group.entityRef),
@@ -403,8 +408,8 @@ export function* runMediaImportBatch(
 					stage: "provider_resolution",
 					sourceIdentifier: copy.sourceId,
 					sourceLabel: group.entityRef.sourceLabel,
+					detail: unresolvedEpisodeDetail(copy.unresolvedEpisode),
 					operationId: mediaCopyOperationId(group.itemIndex, index),
-					message: unresolvedEpisodeMessage(copy.unresolvedEpisode),
 				});
 			}
 			return [];

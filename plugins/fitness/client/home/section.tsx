@@ -28,7 +28,7 @@ export const goalPreferencesTarget = {
 	packageId: PLUGIN_PACKAGE_ID,
 } as const;
 
-export type HomeNoun =
+type HomeNoun =
 	| "templates"
 	| "weekly_goal"
 	| "measurements"

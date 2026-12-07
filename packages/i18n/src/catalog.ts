@@ -114,9 +114,8 @@ const DateTimeStyle = Schema.Union([
 ]);
 
 /** A calendar-date argument compiles to a date style that formats in UTC. */
-export const isCalendarDateStyle = (
-	style: CompiledDateTimeStyle,
-): style is DateTimeSkeletonOptions => typeof style === "object" && style?.timeZone === "UTC";
+const isCalendarDateStyle = (style: CompiledDateTimeStyle): style is DateTimeSkeletonOptions =>
+	typeof style === "object" && style?.timeZone === "UTC";
 
 /** A zoned date-time argument compiles to date and time styles that format in the value's zone. */
 export const isZonedDateTimeStyle = (
@@ -133,7 +132,7 @@ export type CompiledMessage = ReadonlyArray<CompiledElement>;
 
 export type CompiledDateTimeStyle = null | NamedDateTimeStyle | DateTimeSkeletonOptions;
 
-export type CompiledDateTimeElement = Extract<CompiledElement, { readonly type: 3 | 4 }>;
+type CompiledDateTimeElement = Extract<CompiledElement, { readonly type: 3 | 4 }>;
 
 /** How a date or time element reads its value, which its style determines. */
 export const dateTimeArgumentKind = (element: CompiledDateTimeElement) => {

@@ -7,6 +7,17 @@ export const asRecord = (value: unknown) => (isObjectRecord(value) ? value : nul
 
 export const asArray = (value: unknown) => (isUnknownArray(value) ? value : []);
 
+export const stringValue = (value: unknown) =>
+	typeof value === "string" && value.trim() ? value.trim() : null;
+
+export const numberValue = (value: unknown) =>
+	typeof value === "number" && Number.isFinite(value) ? value : null;
+
+export const integerValue = (value: unknown) => {
+	const number = numberValue(value);
+	return number === null ? null : Math.trunc(number);
+};
+
 export const sandboxHostErrorSchema = strictStruct({
 	message: Schema.String,
 	data: Schema.optional(JsonValue),
@@ -18,8 +29,6 @@ const hostFailureSchema = strictStruct({
 	success: Schema.Literal(false),
 	data: Schema.optional(JsonValue),
 });
-export type SandboxHostFailure = Schema.Schema.Type<typeof hostFailureSchema>;
-
 export const hostFailure = (error: string, data?: JsonValue) => ({
 	error,
 	success: false as const,

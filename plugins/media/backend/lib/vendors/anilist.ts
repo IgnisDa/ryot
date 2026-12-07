@@ -6,20 +6,21 @@ import type {
 	ProviderSearchInput,
 	ProviderTranslateInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizeAnilistDescription } from "../anilist-description";
 import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { mediaGenreGroups } from "../media-genres";
-import { numberValue, stringValue, type UnknownRecord } from "../records";
-import { toTitleCase } from "../title-case-delimiters";
+import { collectGenreNames, mediaGenreGroups } from "../media-genres";
+import type { UnknownRecord } from "../records";
+import { remoteImages } from "../remote-images";
+import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
-export type AnilistMediaType = "ANIME" | "MANGA";
-
 export type AnilistHost = Pick<ScriptHost, "httpCall">;
+
+type AnilistMediaType = "ANIME" | "MANGA";
 
 export const anilistConnection = (value: unknown, field: "edges" | "nodes") => {
 	const connection = asRecord(value);
@@ -39,11 +40,9 @@ export const anilistRelatedPage = (continuation: unknown) => {
 	return page;
 };
 
-export type AnilistTitleLanguage = "native" | "romaji" | "english";
+type AnilistTitleLanguage = "native" | "romaji" | "english";
 
-export type AnilistUserHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
-
-type AnilistRemoteImage = { url: string; type: "remote"; purpose: "cover" | "backdrop" };
+type AnilistUserHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
 
 const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 
@@ -54,6 +53,7 @@ export const anilistGraphql = (
 	variables: Readonly<Record<string, unknown>>,
 ) =>
 	fetchVendorJson(host, "Anilist", `Anilist ${label} request failed`, "POST", ANILIST_GRAPHQL_URL, {
+		idempotent: true,
 		body: JSON.stringify({ query, variables }),
 		headers: { Accept: "application/json", "Content-Type": "application/json" },
 	}).pipe(
@@ -71,7 +71,7 @@ export const anilistGraphql = (
 		}),
 	);
 
-export const normalizeAnilistTitleLanguage = (language: unknown): null | AnilistTitleLanguage => {
+const normalizeAnilistTitleLanguage = (language: unknown): null | AnilistTitleLanguage => {
 	const normalized = typeof language === "string" ? language.trim().toLowerCase() : "";
 	return normalized === "english" || normalized === "romaji" || normalized === "native"
 		? normalized
@@ -105,7 +105,7 @@ const pickAnilistTitle = (title: unknown, language: unknown) => {
 	);
 };
 
-export const pickRequestedAnilistTitle = (title: unknown, language: unknown) => {
+const pickRequestedAnilistTitle = (title: unknown, language: unknown) => {
 	const normalizedLanguage = normalizeAnilistTitleLanguage(language);
 	if (!normalizedLanguage) {
 		return null;
@@ -135,7 +135,7 @@ export const parseAnilistId = (externalId: string, label: string) => {
 	return id;
 };
 
-export const parsePublishYear = (startDate: unknown) => {
+const parsePublishYear = (startDate: unknown) => {
 	const year = asRecord(startDate)?.["year"];
 	return typeof year === "number" && Number.isFinite(year) ? Math.trunc(year) : null;
 };
@@ -150,7 +150,7 @@ export const mediaScriptSlug = (type: unknown) => {
 	return null;
 };
 
-export const collectSuggestions = (recommendations: unknown, titleLanguage: unknown) => {
+const collectSuggestions = (recommendations: unknown, titleLanguage: unknown) => {
 	const suggestionByKey = new Map<string, ProviderDetailsRelatedEntity>();
 	const nodes = asRecord(recommendations)?.["nodes"];
 	for (const node of asArray(nodes)) {
@@ -176,41 +176,8 @@ export const collectSuggestions = (recommendations: unknown, titleLanguage: unkn
 	return [...suggestionByKey.values()];
 };
 
-export const pickImage = (coverImage: unknown, bannerImage: unknown) =>
+const pickImage = (coverImage: unknown, bannerImage: unknown) =>
 	stringValue(asRecord(coverImage)?.["extraLarge"]) ?? stringValue(bannerImage);
-
-export const collectImages = (coverImage: unknown, bannerImage: unknown) => {
-	const urls = new Set<string>();
-	const images: AnilistRemoteImage[] = [];
-	for (const [candidate, purpose] of [
-		[asRecord(coverImage)?.["extraLarge"], "cover"],
-		[bannerImage, "backdrop"],
-	] as const) {
-		const url = stringValue(candidate);
-		if (url && !urls.has(url)) {
-			urls.add(url);
-			images.push({ url, purpose, type: "remote" });
-		}
-	}
-	return images;
-};
-
-export const collectGenres = (genres: unknown) => {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		throw new MediaSandboxError({ message: "AniList genres must be an array" });
-	}
-	const genreSet = new Set<string>();
-	for (const genre of genres) {
-		const name = stringValue(genre);
-		if (name) {
-			genreSet.add(name);
-		}
-	}
-	return [...genreSet];
-};
 
 const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {
 	const media = asRecord(data?.["Media"]);
@@ -386,10 +353,7 @@ export const anilistMediaDetails = <Group, Properties, Failure>(
 			return yield* Effect.fail({ message: `Anilist ${kind.label} payload is missing title` });
 		}
 		const statusValue = stringValue(media["status"]);
-		const genres = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => collectGenres(media["genres"]),
-		});
+		const genres = yield* collectGenreNames("AniList genres", media["genres"], (genre) => genre);
 		const extended = yield* extend(media, mediaId);
 		return {
 			name: title,
@@ -408,11 +372,14 @@ export const anilistMediaDetails = <Group, Properties, Failure>(
 				...extended.properties,
 				publishYear: parsePublishYear(media["startDate"]),
 				providerRating: numberValue(media["averageScore"]),
-				productionStatus: statusValue ? toTitleCase(statusValue) : null,
-				images: collectImages(media["coverImage"], media["bannerImage"]),
 				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
+				productionStatus: statusValue ? toTitleCaseFromDelimited(statusValue) : null,
 				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
 				sourceUrl: `https://anilist.co/${kind.label}/${payloadIdentifier}/${encodeURIComponent(title)}`,
+				images: remoteImages(
+					[asRecord(media["coverImage"])?.["extraLarge"], "cover"],
+					[media["bannerImage"], "backdrop"],
+				),
 			},
 		};
 	});

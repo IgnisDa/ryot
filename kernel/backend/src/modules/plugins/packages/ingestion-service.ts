@@ -410,6 +410,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				ingestSystemPlugin,
 				synchronizeSystemPlugins,
 				validateActiveSystemPlugins,
+				findTestSupportOperationResult: repository.findTestSupportOperationResult,
 			};
 		}),
 	},

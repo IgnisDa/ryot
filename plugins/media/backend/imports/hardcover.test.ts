@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { anyOf } from "@ryot-app/testing/matchers";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptHardcoverCsv } from "./hardcover";
 
 const HARDCOVER_HEADERS =
@@ -67,7 +68,11 @@ describe("adaptHardcoverCsv", () => {
 			{ properties: {}, occurredAt: anyOf(String), eventSchemaSlug: "backlog" },
 		]);
 		expect(result.failures).toEqual([
-			{ itemIndex: 1, sourceLabel: "Broken Book", message: "Empty Hardcover Book ID" },
+			{
+				itemIndex: 1,
+				sourceLabel: "Broken Book",
+				detail: catalogMessage("import-failure.missing-value", { field: "Hardcover Book ID" }),
+			},
 		]);
 	});
 
@@ -82,7 +87,7 @@ describe("adaptHardcoverCsv", () => {
 				itemIndex: 0,
 				sourceIdentifier: "book_3",
 				sourceLabel: "Broken Book",
-				message: "Hardcover Book ID must be numeric",
+				detail: catalogMessage("import-failure.invalid-value", { field: "Hardcover Book ID" }),
 			},
 		]);
 	});

@@ -4,6 +4,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { stubHttpHost } from "../../tests/backend/imports/source-test-utils";
 import { collectTraktApi, MediaApiState, recoverMediaApiTask } from "./api-collection";
 import { collectAudiobookshelf } from "./audiobookshelf-collection";
@@ -215,7 +216,7 @@ it.live(
 				sourceIdentifier: "99",
 				sourceLabel: "Missing",
 				operationId: '["media-source",1,0,0]',
-				message: "Movie does not have a TMDB or IMDb id",
+				detail: catalogMessage("import-failure.no-identifier"),
 			});
 			expect(records[0]?.group?.events[0]?.unresolvedEpisode).toEqual({
 				type: "show",
@@ -299,8 +300,8 @@ it.live(
 				stage: "source_fetch",
 				sourceLabel: "ratings-movies.json",
 				operationId: '["media-source",42,0,0]',
-				message: "Failed to fetch Trakt source data",
 				sourceIdentifier: "/users/alice/ratings/movies",
+				detail: catalogMessage("import-failure.fetch-failed"),
 			});
 		}),
 	testTimeout,

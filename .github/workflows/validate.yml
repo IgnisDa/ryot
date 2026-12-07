@@ -18,8 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       relevant: ${{ steps.plan.outputs.relevant }}
+      affected: ${{ steps.plan.outputs.affected }}
       build-version: ${{ steps.plan.outputs.build-version }}
-      run-tests: ${{ steps.plan.outputs.run-tests }}
+      integration-filters: ${{ steps.plan.outputs.integration-filters }}
+      run-e2e: ${{ steps.plan.outputs.run-e2e }}
       run-website: ${{ steps.plan.outputs.run-website }}
       run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
       run-docs: ${{ steps.plan.outputs.run-docs }}
@@ -29,7 +31,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - name: Plan image validation
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Plan validation from the affected workspaces
         id: plan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -37,64 +43,61 @@ jobs:
         with:
           script: |
             const { execFileSync } = require("node:child_process");
-            let relevant = true;
-            let runTests = true;
-            let runWebsite = true;
-            let runKubernetes = true;
-            let runDocs = true;
-            if (context.eventName === "workflow_dispatch") {
-              runWebsite = runTests = runKubernetes = runDocs = process.env.FULL_VALIDATION === "true";
-            } else if (!context.ref.startsWith("refs/tags/")) {
-              try {
-                const pullRequest = context.eventName === "pull_request";
-                const before = pullRequest ? "HEAD^1" : context.payload.before;
-                if (!pullRequest && (!/^[a-f0-9]{40}$/.test(before ?? "") || /^0+$/.test(before) || context.payload.forced)) {
-                  throw new Error("Push has no reliable comparison base");
-                }
-                const paths = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", before, "HEAD"], {
-                  encoding: "utf8",
-                }).split("\0");
-                const buildChanged = paths.some((path) => /^(Dockerfile|\.dockerignore|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint))\/|^ci\/workspace-coverage\.ts$|^\.github\/workflows\/(main|pr-ci|validate|sandboxd|image-candidate)\.yml$/.test(path));
-                runTests = buildChanged || paths.some((path) => /^(kernel\/(backend|sandbox)|apps\/server|packages|plugins)\//.test(path));
-                runWebsite = buildChanged || paths.some((path) => /^(apps\/website|packages\/(testing|instance-contract|email-templates|ts-utils))\//.test(path));
-                runKubernetes = buildChanged || paths.some((path) => /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/.test(path));
-                runDocs = buildChanged || paths.some((path) => /^(apps\/docs|packages\/config)\//.test(path));
-                relevant = runTests || runKubernetes || paths.some((path) => /^kernel\/|^\.github\/workflows\/preview\.yml$/.test(path));
-              } catch (error) {
-                core.warning(`Running full validation: ${error.message}`);
-              }
+            const { planValidation } = require("./ci/validation-plan.cjs");
+            const run = (command, args) => execFileSync(command, args, { encoding: "utf8" });
+            const plan = planValidation({
+              eventName: context.eventName,
+              ref: context.ref,
+              payload: context.payload,
+              fullValidation: process.env.FULL_VALIDATION === "true",
+              affected: (filter) =>
+                JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
+                  ({ name, path }) => ({
+                    name,
+                    integration: typeof require(`./${path}/package.json`).scripts?.["test:integration"] === "string",
+                  }),
+                ),
+              changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
+            });
+            if (plan.warning) {
+              core.warning(plan.warning);
             }
-            core.setOutput("relevant", relevant);
-            core.setOutput("run-tests", runTests);
-            core.setOutput("run-website", runWebsite);
-            core.setOutput("run-kubernetes", runKubernetes);
-            core.setOutput("run-docs", runDocs);
-            if (relevant) {
-              core.setOutput("build-version", execFileSync("git", ["describe", "--tags", "--always"], {
-                encoding: "utf8",
-              }).trim());
+            for (const [name, value] of Object.entries(plan.outputs)) {
+              core.setOutput(name, value);
+            }
+            if (plan.outputs.relevant) {
+              core.setOutput("build-version", run("git", ["describe", "--tags", "--always"]).trim());
             }
 
-  validate-chart:
+  validate-workspaces:
     needs: plan
-    if: needs.plan.outputs.relevant == 'true'
-    uses: ./.github/workflows/helm-ci.yml
-
-  validate-catalog-references:
-    needs: plan
-    if: needs.plan.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run check:tooling
-      - run: bun turbo --filter=@ryot-app/kernel-client build check
-      - run: bun turbo check:references --filter=@ryot-app/kernel-messages
+        env:
+          FALLOW_FORMAT: github-annotations
+      - name: Check the affected workspaces
+        env:
+          AFFECTED: ${{ needs.plan.outputs.affected }}
+        run: bun turbo run check check:references --filter="$AFFECTED"
+      - name: Test the affected workspaces
+        env:
+          AFFECTED: ${{ needs.plan.outputs.affected }}
+        run: bun turbo run test --concurrency=100% --filter="$AFFECTED"
+
+  validate-chart:
+    needs: plan
+    if: needs.plan.outputs.relevant == 'true'
+    uses: ./.github/workflows/helm-ci.yml
 
   validate-website:
     needs: plan
@@ -110,8 +113,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun x playwright install --with-deps chromium
         working-directory: apps/website
-      - run: bun turbo --filter=@ryot-app/website check
-      - run: bun turbo --filter=@ryot-app/website test test:e2e
+      - run: bun turbo --filter=@ryot-app/website test:e2e
 
   validate-docs:
     needs: plan
@@ -125,19 +127,23 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun turbo --filter=@ryot-app/docs check build
+      - run: bun turbo --filter=@ryot-app/docs build
 
   image-candidates:
-    needs: [plan, validate-chart, validate-catalog-references]
+    needs: [plan, validate-chart, validate-workspaces]
+    if: needs.plan.outputs.relevant == 'true'
     uses: ./.github/workflows/image-candidate.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
 
   validate-images:
     needs: [plan, image-candidates]
-    if: needs.plan.outputs.run-tests == 'true' || needs.plan.outputs.run-kubernetes == 'true'
-    uses: ./.github/workflows/sandboxd.yml
+    if: >-
+      needs.plan.outputs.integration-filters != '' || needs.plan.outputs.run-e2e == 'true' ||
+      needs.plan.outputs.run-kubernetes == 'true'
+    uses: ./.github/workflows/image-validation.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
-      run-tests: ${{ needs.plan.outputs.run-tests == 'true' }}
+      integration-filters: ${{ needs.plan.outputs.integration-filters }}
+      run-e2e: ${{ needs.plan.outputs.run-e2e == 'true' }}
       run-kubernetes: ${{ needs.plan.outputs.run-kubernetes == 'true' }}

@@ -4,6 +4,7 @@ import {
 	makeCompilerWorkerPool,
 } from "@ryot-app/compiler-worker/pool";
 import { SandboxScriptManifest } from "@ryot-app/contract/modules/scripts/schemas";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sanitizeEnvironment } from "@ryot-app/vite-compiler/environment";
 import { Effect, Match, Schema } from "effect";
 
@@ -13,7 +14,7 @@ import {
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
 import { CompilerWorkerRequest, CompilerWorkerResponse } from "./compiler-protocol";
-import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 const failure = (code: string, message: string) =>
 	sandboxCompilationFailure([pluginBackendCompilerDiagnostic(code, message)]);
@@ -45,7 +46,7 @@ const invalidResult = new CompilerWorkerUnavailable({
 	message: "The sandbox compiler worker returned an invalid result",
 });
 
-export type SandboxCompilerSupervisorOptions = {
+type SandboxCompilerSupervisorOptions = {
 	readonly workerPath: string;
 	readonly verifyEnvironment?: boolean;
 	readonly workspaceDirectory?: string;

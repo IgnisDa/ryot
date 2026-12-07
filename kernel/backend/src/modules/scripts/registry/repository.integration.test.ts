@@ -24,12 +24,19 @@ import { and, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Exit, Layer, Option, Schema } from "effect";
 
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import {
+	configureInstallation,
+	deactivatePlugin,
+	installForUser,
+	persistKernelScript,
+	persistPluginPackage,
+	resolveEnvironmentConfigs,
+	uninstallInstallation,
+} from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -82,33 +89,16 @@ const persistPackage = Effect.fn(function* (
 	packageId: PluginPackageId,
 	pluginId?: string,
 ) {
-	const session = yield* DatabaseSession;
-	const plugins = yield* PluginRepository;
-	const installations = yield* PluginInstallationRepository;
-	return yield* session.transaction(
-		Effect.gen(function* () {
-			yield* plugins.lockIngestion();
-			const persistedId = yield* plugins.persist(bootstrapPackage(slug, version, packageId), {
-				...(pluginId === undefined ? {} : { pluginId }),
-				...(scope === "user"
-					? { scope: "user", ownerId: userId }
-					: { ownerId: null, scope: "system" }),
-			});
-			if (scope === "system") {
-				yield* plugins.resolveEnvironmentConfigs();
-			}
-			const installation = yield* installations.upsertState({
-				userId,
-				config: {},
-				sortOrder: 0,
-				health: "ready",
-				isHidden: false,
-				pluginId: persistedId,
-			});
-			assert(installation);
-			return { pluginId: persistedId, installationId: installation.id };
-		}),
-	);
+	const persistedId = yield* persistPluginPackage(bootstrapPackage(slug, version, packageId), {
+		...(pluginId === undefined ? {} : { pluginId }),
+		...(scope === "user" ? { scope: "user", ownerId: userId } : { ownerId: null, scope: "system" }),
+	});
+	if (scope === "system") {
+		yield* resolveEnvironmentConfigs;
+	}
+	const installation = yield* installForUser({ userId, pluginId: persistedId });
+	assert(installation);
+	return { pluginId: persistedId, installationId: installation.id };
 });
 
 const createWorld = Effect.fn(function* (scope: Scope) {
@@ -323,26 +313,22 @@ const supersede = (world: World) =>
 const mutations = {
 	ready: () => Effect.void,
 	updated: (world: World) => supersede(world),
+	inactive: (world: World) => deactivatePlugin(world.pluginId),
 	initializing: (world: World) => setInstallation(world, initializing),
 	hidden: (world: World) => setInstallation(world, { isHidden: true }),
+	uninstalled: (world: World) => uninstallInstallation(world.installationId),
 	accountDisabled: (world: World) => setUser(world, { disabledAt: new Date(0) }),
 	incompatible: (world: World) => setInstallation(world, { health: "incompatible" }),
 	initialized: (world: World) => setInstallation(world, { ...initializing, isInitialized: true }),
 	needsConfiguration: (world: World) => setInstallation(world, { health: "needs-configuration" }),
 	userDeleted: (world: World) =>
 		run((db) => db.delete(schema.user).where(eq(schema.user.id, world.userId))),
-	inactive: (world: World) =>
-		Effect.flatMap(PluginRepository, (plugins) => plugins.deactivate(world.pluginId)),
 	scriptDeleted: (world: World) =>
 		Effect.andThen(supersede(world), deleteScripts(world, ["-provider.details"])),
 	pluginDeleted: (world: World) =>
 		run((db) => db.delete(schema.plugin).where(eq(schema.plugin.id, world.pluginId))),
 	siblingsDeleted: (world: World) =>
 		Effect.andThen(supersede(world), deleteScripts(world, [".automation", ".workflow"])),
-	uninstalled: (world: World) =>
-		Effect.flatMap(PluginInstallationRepository, (installations) =>
-			installations.remove(world.installationId),
-		),
 	identityConflict: (world: World) =>
 		setInstallation(world, {
 			health: "incompatible",
@@ -384,13 +370,7 @@ const mutations = {
 		Effect.gen(function* () {
 			const previous = yield* activeConfigId(world);
 			if (world.scope === "user") {
-				const installations = yield* PluginInstallationRepository;
-				yield* installations.updateState({
-					sortOrder: 0,
-					isHidden: false,
-					id: world.installationId,
-					config: { token: "changed" },
-				});
+				yield* configureInstallation(world.installationId, { token: "changed" });
 				return;
 			}
 			const next = `${previous}-next`;
@@ -636,7 +616,6 @@ const expectedOutcomes = {
 } satisfies Record<keyof typeof mutations, Record<Scope, Record<keyof World["scripts"], string>>>;
 
 const persistKernel = Effect.fn(function* (slug: string, compiledCode: string) {
-	const plugins = yield* PluginRepository;
 	const [compiled] = revisionPackage(slug).scripts;
 	assert(compiled);
 	const { entry: _entry, ...script } = compiled;
@@ -646,7 +625,7 @@ const persistKernel = Effect.fn(function* (slug: string, compiledCode: string) {
 		source: "kernel pin source",
 		contentHash: `${script.contentHash}-${compiledCode}`,
 	};
-	yield* plugins.persistKernelScript(kernel);
+	yield* persistKernelScript(kernel);
 	const [row] = yield* run((db) =>
 		db
 			.select({ id: schema.kernelScript.scriptId })

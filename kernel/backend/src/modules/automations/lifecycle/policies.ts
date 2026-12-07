@@ -61,7 +61,7 @@ export type PolicyRequest = {
 
 type PolicyResource = "event" | "entity" | "relationship";
 
-export const LifecyclePolicy = Schema.Struct({
+const LifecyclePolicy = Schema.Struct({
 	pluginId: PluginId,
 	hook: PluginBeforeHook,
 	position: Schema.Finite,

@@ -48,7 +48,7 @@ import {
 } from "./actions";
 import { toIso } from "./clock";
 import type { WorkoutEditorContext, WorkoutEditorSaveResult } from "./controller-types";
-import { resolveSetRestTime, updateOccurrence, updateSet } from "./draft-ops";
+import { resolveSetRestTime, setExplicitRest, updateOccurrence } from "./draft-ops";
 import { historySetForOccurrence, previousSetIndex } from "./history-model";
 import { previousSetsInput } from "./previous-sets";
 import {
@@ -493,10 +493,7 @@ export function useEditorActions(input: {
 					return draft;
 				}
 				const next = startExecution(
-					updateSet(draft, occurrence.clientId, set.clientId, (currentSet) => ({
-						...currentSet,
-						restChoice: { kind: "explicit", seconds: String(rest.seconds) },
-					})),
+					setExplicitRest(draft, occurrence.clientId, set.clientId, rest.seconds),
 					occurrence.clientId,
 					set.clientId,
 					time,

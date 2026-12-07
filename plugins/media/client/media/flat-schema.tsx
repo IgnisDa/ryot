@@ -26,7 +26,11 @@ import {
 	MediaActivityRows,
 } from "./activity-rows";
 import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
-import { mediaCollectionRowLabel, mergeActivityRuns } from "./activity-timeline";
+import {
+	activityCollectionIds,
+	mediaCollectionRowLabel,
+	mergeActivityRuns,
+} from "./activity-timeline";
 import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
@@ -79,15 +83,6 @@ export type MediaFlatSchemaActivityView<Extra = unknown> = MediaFlatActivityView
 	Extra
 >;
 
-export type MediaFlatActivityResult<Extra = unknown> = {
-	readonly truncated: boolean;
-	readonly completionCount: number;
-	readonly unknownAmountCount: number;
-	readonly consumedAmount: null | number;
-	readonly events: readonly MediaFlatActivityEvent<Extra>[];
-	readonly consumptionProcessing: "ready" | "failed" | "pending";
-};
-
 export type MediaOverviewRail = {
 	readonly key: string;
 	/** A plain string is provider text, shown as written. */
@@ -105,7 +100,29 @@ export type MediaOverviewRail = {
 		  }) => ReactNode);
 };
 
-export type MediaFlatSchemaDescriptor<
+type FlatSummary = MediaSummaryValue & {
+	readonly state: MediaLifecycleState;
+	readonly progressPercent: null | number;
+	readonly collections: { readonly items: readonly { readonly id: string }[] };
+};
+
+type FlatPresentation = MediaSavedViewPresentationSubject & {
+	readonly state: MediaLifecycleState;
+	readonly publishDate: null | string;
+	readonly publishYear: null | number;
+	readonly progressPercent: null | number;
+};
+
+type MediaFlatActivityResult<Extra = unknown> = {
+	readonly truncated: boolean;
+	readonly completionCount: number;
+	readonly unknownAmountCount: number;
+	readonly consumedAmount: null | number;
+	readonly events: readonly MediaFlatActivityEvent<Extra>[];
+	readonly consumptionProcessing: "ready" | "failed" | "pending";
+};
+
+type MediaFlatSchemaDescriptor<
 	Summary extends FlatSummary,
 	Overview extends MediaGroupOverview & MediaUnlinkedCreatorsOverview,
 	Presentation extends FlatPresentation,
@@ -137,19 +154,6 @@ export type MediaFlatSchemaDescriptor<
 		readonly historyRecipe: MediaHistoryRecipe<MediaFlatActivityEvent<NoInfer<Extra>>>;
 		readonly activityRecipe: MediaEntityRecipe<MediaFlatActivityResult<NoInfer<Extra>>>;
 	};
-};
-
-type FlatSummary = MediaSummaryValue & {
-	readonly state: MediaLifecycleState;
-	readonly progressPercent: null | number;
-	readonly collections: { readonly items: readonly { readonly id: string }[] };
-};
-
-type FlatPresentation = MediaSavedViewPresentationSubject & {
-	readonly state: MediaLifecycleState;
-	readonly publishDate: null | string;
-	readonly publishYear: null | number;
-	readonly progressPercent: null | number;
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycleState }) =>
@@ -197,8 +201,7 @@ export const defineFlatMediaSchema = <
 
 	const activityQuery = createMediaEntityQuery(
 		(input) => recipes.activityRecipe({ reference: input.reference }),
-		(data) =>
-			data.events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : [])),
+		activityCollectionIds,
 	);
 
 	const sameProgressTarget = (

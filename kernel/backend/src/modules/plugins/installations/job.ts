@@ -43,7 +43,7 @@ const PluginInstallationBootstrap = Schema.Struct({
 });
 type PluginInstallationBootstrap = typeof PluginInstallationBootstrap.Type;
 
-export const PluginInstallationJob = makeJobKind("plugin-installation", {
+const PluginInstallationJob = makeJobKind("plugin-installation", {
 	maxAttempts: 3,
 	payload: PluginInstallationPayload,
 });

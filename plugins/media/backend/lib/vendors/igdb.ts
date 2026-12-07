@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
-import { decodeJsonResponse, numberValue, stringValue } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<
@@ -28,7 +28,7 @@ const asCachedToken = (value: unknown): null | CachedToken => {
 	return null;
 };
 
-export const getCredentials = (host: IgdbHost) =>
+const getCredentials = (host: IgdbHost) =>
 	host.getPluginConfig({ required: ["twitchClientId", "twitchClientSecret"] }).pipe(
 		Effect.mapError((error) => ({
 			...error,
@@ -57,7 +57,7 @@ export const getCredentials = (host: IgdbHost) =>
 		}),
 	);
 
-export const getAccessToken = (host: IgdbHost) =>
+const getAccessToken = (host: IgdbHost) =>
 	host.getCachedValue(TOKEN_CACHE_KEY).pipe(
 		Effect.orElseSucceed(() => null),
 		Effect.flatMap((cached) => {
@@ -74,7 +74,7 @@ export const getAccessToken = (host: IgdbHost) =>
 						"Twitch OAuth token request failed",
 						"POST",
 						authUrl,
-						{ headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+						{ idempotent: true, headers: { "Content-Type": "application/x-www-form-urlencoded" } },
 					).pipe(
 						Effect.flatMap((response) => {
 							const payload = asRecord(response);
@@ -108,6 +108,7 @@ export const makeIgdbRequest = (host: IgdbHost, path: string, body: string) =>
 			host
 				.httpCall("POST", `${BASE_URL}/${path}`, {
 					body,
+					idempotent: true,
 					headers: {
 						"Client-ID": clientId,
 						Accept: "application/json",
@@ -121,7 +122,7 @@ export const makeIgdbRequest = (host: IgdbHost, path: string, body: string) =>
 						message: error.message || `IGDB ${path} request failed`,
 					})),
 					Effect.flatMap((response) =>
-						decodeJsonResponse(response.body, "IGDB").pipe(
+						decodeHttpJson(response.body, "IGDB").pipe(
 							Effect.flatMap((data) =>
 								Schema.decodeUnknownEffect(Schema.Array(Schema.Unknown))(data).pipe(
 									Effect.mapError(

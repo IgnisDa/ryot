@@ -9,21 +9,21 @@ import type { ContractSession } from "./contract-client";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-export type PluginCatalogEventStream = {
+type WaitOptions = { readonly timeoutMs?: number };
+type ReceivedEvent = { readonly data: string; readonly event: CatalogEvent };
+type CatalogEvent = typeof PLUGIN_CATALOG_CONNECTED_EVENT | typeof PLUGIN_CATALOG_INVALIDATED_EVENT;
+type EventWaiter = {
+	event: CatalogEvent;
+	reject: (error: Error) => void;
+	resolve: (received: ReceivedEvent) => void;
+};
+
+type PluginCatalogEventStream = {
 	close: () => Effect.Effect<void>;
 	drainQueuedEvents: () => Effect.Effect<readonly CatalogEvent[]>;
 	waitForConnected: (options?: WaitOptions) => Effect.Effect<string>;
 	waitForCatalogInvalidated: (options?: WaitOptions) => Effect.Effect<void>;
 	assertNoInvalidation: (options?: { readonly windowMs?: number }) => Effect.Effect<void>;
-};
-type WaitOptions = { readonly timeoutMs?: number };
-type ReceivedEvent = { readonly data: string; readonly event: CatalogEvent };
-type CatalogEvent = typeof PLUGIN_CATALOG_CONNECTED_EVENT | typeof PLUGIN_CATALOG_INVALIDATED_EVENT;
-
-type EventWaiter = {
-	event: CatalogEvent;
-	reject: (error: Error) => void;
-	resolve: (received: ReceivedEvent) => void;
 };
 
 const parseEventBlock = (block: string): null | ReceivedEvent => {

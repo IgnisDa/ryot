@@ -5,6 +5,7 @@ import {
 	type PluginStorageOutcome,
 	type PluginStorageRequest,
 } from "@ryot-app/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ApiScope } from "#/api/scope";
@@ -49,7 +50,7 @@ export class PluginStorage extends Context.Service<PluginStorage>()(
 							);
 					}
 					const encoded = yield* encodeValue(request.value).pipe(Effect.orDie);
-					if (new TextEncoder().encode(encoded).byteLength > PLUGIN_STORAGE_VALUE_MAX_BYTES) {
+					if (utf8ByteLength(encoded) > PLUGIN_STORAGE_VALUE_MAX_BYTES) {
 						return invalidRequest;
 					}
 					return yield* storage

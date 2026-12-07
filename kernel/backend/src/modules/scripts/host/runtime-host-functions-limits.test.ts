@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { assert } from "@ryot-app/testing/assert";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 

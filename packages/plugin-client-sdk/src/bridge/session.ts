@@ -78,6 +78,7 @@ import {
 	type RyotClientPlainErrorReason,
 	type SharePublicationRequest,
 } from "@ryot-app/plugin-client-contract";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Effect, Match, Result, Schema } from "effect";
 
 import type {
@@ -226,10 +227,8 @@ export const createPluginRuntime = (
 	};
 	const applyThemeMode = (mode: PluginThemeSnapshot["resolvedMode"]) =>
 		root.setAttribute("data-theme", mode);
-	const themeListeners = new Set<() => void>();
-	const backgroundListeners = new Set<
-		(settlement: PluginBridgeBackgroundOperationSettled) => void
-	>();
+	const themeListeners = createListeners();
+	const backgroundListeners = createListeners<[PluginBridgeBackgroundOperationSettled]>();
 	const pending = new Map<string, PendingCall>();
 	const interestOwners = new Set<{
 		interest: EntityWatch;
@@ -744,6 +743,12 @@ export const createPluginRuntime = (
 				requestId,
 				type: "ios-live-activity-request",
 			})),
+		subscribeBackgroundSettled: (listener) => {
+			if (state === "closing" || state === "failed" || state === "disposed") {
+				throw new RyotClientError({ reason: terminalReason ?? "transport" });
+			}
+			return backgroundListeners.subscribe(listener);
+		},
 		overlays: {
 			setDismissHandler: (handler) => {
 				dismissOverlay = handler;
@@ -765,15 +770,6 @@ export const createPluginRuntime = (
 				}
 			};
 		},
-		subscribeBackgroundSettled: (listener) => {
-			if (state === "closing" || state === "failed" || state === "disposed") {
-				throw new RyotClientError({ reason: terminalReason ?? "transport" });
-			}
-			backgroundListeners.add(listener);
-			return () => {
-				backgroundListeners.delete(listener);
-			};
-		},
 		theme: {
 			getSnapshot: () => {
 				if (state === "closing" || state === "failed" || state === "disposed") {
@@ -785,8 +781,7 @@ export const createPluginRuntime = (
 				if (state === "closing" || state === "failed" || state === "disposed") {
 					throw new RyotClientError({ reason: terminalReason ?? "transport" });
 				}
-				themeListeners.add(listener);
-				return () => themeListeners.delete(listener);
+				return themeListeners.subscribe(listener);
 			},
 		},
 		pluginIdentity: (packageId) => {
@@ -936,9 +931,7 @@ export const createPluginRuntime = (
 				case "theme":
 					applyThemeMode(message.mode);
 					theme = { resolvedMode: message.mode };
-					for (const listener of themeListeners) {
-						listener();
-					}
+					themeListeners.notify();
 					return;
 				case "locale":
 					locale.update(message);
@@ -1111,9 +1104,7 @@ export const createPluginRuntime = (
 					);
 					return;
 				case "background-operation-settled":
-					for (const listener of backgroundListeners) {
-						listener(message);
-					}
+					backgroundListeners.notify(message);
 					return;
 				case "background-operation-accepted":
 					settle(

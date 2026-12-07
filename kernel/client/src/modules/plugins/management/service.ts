@@ -54,7 +54,7 @@ type PluginArchiveInspectionRequest = {
 	readonly installation?: undefined | ManagedPluginInstallation;
 };
 
-export class PluginManagementError extends Schema.TaggedError<
+class PluginManagementError extends Schema.TaggedError<
 	PluginManagementError,
 	{ readonly brand: unique symbol }
 >()("PluginManagementError", { detail: Message }) {}

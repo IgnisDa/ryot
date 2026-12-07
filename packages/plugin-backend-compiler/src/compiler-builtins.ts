@@ -4,13 +4,14 @@ import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
 } from "@ryot-app/plugin-kit/messages-module";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Effect, Result } from "effect";
 
 import { bundleSandboxPackage } from "./compiler-bundle";
 import { resolveSandboxCompilerDependencies } from "./compiler-dependencies";
 import {
+	asSandboxCompilationFailure,
 	pluginBackendCompilerDiagnostic,
-	PluginBackendCompilerFailure,
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
 import { finalizeCompiledModule } from "./compiler-metadata";
@@ -30,9 +31,7 @@ import {
 	validateSandboxEntry,
 	validateSandboxProjectDiagnostics,
 } from "./compiler-validation";
-import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
-
-export type BuiltInSandboxEntry = SandboxTypeScriptSources;
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 export type CompiledBuiltInSandboxEntry = {
 	readonly entry: string;
@@ -40,6 +39,8 @@ export type CompiledBuiltInSandboxEntry = {
 	readonly compiled: CompiledSandboxModule;
 	readonly operation?: PluginProviderOperation;
 };
+
+type BuiltInSandboxEntry = SandboxTypeScriptSources;
 
 type SandboxCompilerDependencies = Effect.Success<typeof resolveSandboxCompilerDependencies>;
 type SandboxPackageProject = Effect.Success<
@@ -133,18 +134,7 @@ const createSandboxPackageProject = (
 			entries,
 			dependencies.sdkEntries,
 			dependencies.tsserverPath,
-		).pipe(
-			Effect.mapError((error) =>
-				error instanceof PluginBackendCompilerFailure
-					? error
-					: sandboxCompilationFailure([
-							pluginBackendCompilerDiagnostic(
-								"RYOT_COMPILER",
-								`TypeScript compiler failed: ${String(error)}`,
-							),
-						]),
-			),
-		);
+		).pipe(Effect.mapError(asSandboxCompilationFailure));
 		return { project, sources, dependencies };
 	});
 

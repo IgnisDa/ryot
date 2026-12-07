@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 
 import type { KernelRyotClient } from "#/api/ryot-client";
 
-export class NavigationLoadError extends Schema.TaggedError<
+class NavigationLoadError extends Schema.TaggedError<
 	NavigationLoadError,
 	{ readonly brand: unique symbol }
 >()("NavigationLoadError", { cause: Schema.Unknown }) {}

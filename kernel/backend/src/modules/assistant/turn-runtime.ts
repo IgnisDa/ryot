@@ -57,8 +57,8 @@ export const AssistantRound = Schema.Struct({
 	calls: Schema.Array(AssistantToolCall),
 	reasoning: Schema.NullOr(Schema.Struct({ text: Schema.String, field: AssistantReasoningField })),
 });
-export type AssistantRound = typeof AssistantRound.Type;
 export type AssistantTurnPayload = { readonly userId: UserId; readonly turnId: string };
+type AssistantRound = typeof AssistantRound.Type;
 
 const failure = (code: AssistantTurnFailure["code"]): AssistantTurnFailure => ({ code });
 const toolFailure = (error: { readonly message: string }): AgentToolResult =>

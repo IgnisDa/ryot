@@ -9,6 +9,7 @@ import type {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 type Properties = Readonly<Record<string, JsonValue>>;
 type ResourceProjection = {
@@ -18,13 +19,6 @@ type ResourceProjection = {
 		readonly property: string;
 		readonly equality: "json" | "unordered-array";
 	}>;
-};
-
-const codeUnitCompare = (left: string, right: string) => {
-	if (left < right) {
-		return -1;
-	}
-	return left > right ? 1 : 0;
 };
 
 const projectProperties = (properties: Properties, names: ReadonlyArray<string>) =>
@@ -90,7 +84,7 @@ const changedProperties = (
 				),
 		)
 		.map(({ property }) => property)
-		.sort(codeUnitCompare);
+		.sort(compareCodeUnits);
 
 const projectPopulation = (
 	population: undefined | AutomationPopulationContext,

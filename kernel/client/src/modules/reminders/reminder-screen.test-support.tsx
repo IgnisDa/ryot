@@ -11,9 +11,9 @@ import { makeAutomationsApi, makeRemindersApi } from "#/api/ports.test-layer";
 import type { RemindersApi } from "#/api/reminders";
 import { type HostedTestQueryRequest, mountHostedTestScreen } from "#/host-screen.test-support";
 
-export type ReminderTestRow = RemindersResult["items"][number];
+type ReminderTestRow = RemindersResult["items"][number];
 
-export type ReminderTestQuery = (
+type ReminderTestQuery = (
 	document: HostedTestQueryRequest,
 ) => Effect.Effect<unknown, RyotClientError>;
 
@@ -70,7 +70,7 @@ export const defaultReminderQueryResponse = (document: HostedTestQueryRequest): 
 	return { data: {} };
 };
 
-export const defaultReminderDeliveryConfiguration: ReminderDeliveryConfiguration = {
+const defaultReminderDeliveryConfiguration: ReminderDeliveryConfiguration = {
 	deliveryEnabled: true,
 	dispatchersEnabled: true,
 	scanSchedule: "every 5 minutes",

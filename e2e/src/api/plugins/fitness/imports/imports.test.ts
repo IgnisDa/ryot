@@ -272,15 +272,29 @@ describe("OpenScale Import E2E", () => {
 				arrayContaining([
 					objectContaining({
 						recordKind: "measurements",
-						reason: { key: null, code: "input-transformation-failed" },
 						attribution: objectContaining({ sourceLabel: "Row 2", sourceIdentifier: "2" }),
+						reason: objectContaining({
+							key: null,
+							code: "input-transformation-failed",
+							detail: objectContaining({
+								params: { field: "Date" },
+								key: "import-failure.missing-value",
+							}),
+						}),
 					}),
 					objectContaining({
 						recordKind: "measurements",
-						reason: { key: null, code: "input-transformation-failed" },
 						attribution: objectContaining({
 							sourceLabel: "2026-01-03 08:00",
 							sourceIdentifier: "2026-01-03T08:00:00.000Z",
+						}),
+						reason: objectContaining({
+							key: null,
+							code: "input-transformation-failed",
+							detail: objectContaining({
+								params: { field: "weight" },
+								key: "import-failure.invalid-value",
+							}),
 						}),
 					}),
 				]),

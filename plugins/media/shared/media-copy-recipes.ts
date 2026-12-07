@@ -46,6 +46,7 @@ const mediaCopyEnumFilters = [
 	"scanType",
 	"hdr",
 	"audioCodec",
+	"audioChannels",
 	"audioSpatialFormat",
 ] as const;
 
@@ -72,6 +73,7 @@ const args = parameters({
 		scanType: copyFilter(mediaCopyFields.scanType),
 		resolution: copyFilter(mediaCopyFields.resolution),
 		audioCodec: copyFilter(mediaCopyFields.audioCodec),
+		audioChannels: copyFilter(mediaCopyFields.audioChannels),
 		audioSpatialFormat: copyFilter(mediaCopyFields.audioSpatialFormat),
 		copyKey: {
 			type: "string",
@@ -92,12 +94,6 @@ const args = parameters({
 			type: "string",
 			label: catalogMessage("property.source"),
 			description: "Integration connection responsible for copies",
-		},
-		audioChannels: {
-			type: "string",
-			defaultValue: "",
-			label: mediaCopyFields.audioChannels.label,
-			description: mediaCopyFields.audioChannels.description,
 		},
 		copyKeys: {
 			type: "array",
@@ -167,10 +163,6 @@ export const mediaCopiesRecipe = (reference: PluginIdentityReference) => {
 							eq(args.value(field), literal("all")),
 							eq(propertyText(copy, field), args.value(field)),
 						),
-					),
-					or(
-						eq(args.value("audioChannels"), literal("")),
-						eq(propertyText(copy, "audioChannels"), args.value("audioChannels")),
 					),
 				),
 			}),

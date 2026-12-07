@@ -48,17 +48,36 @@ checkpoint and discards completed step receipts. Calls within that step must rem
 Body failures retain their boundary reason and external delivery ambiguity; checkpoints do not make
 an uncertain external action safe to retry. See the [authoring reference](../../apps/docs/src/content/docs/plugins/reference/execution.md#checkpoint-workflows).
 
+## JSON endpoints
+
+`@ryot-app/plugin-backend-sdk/http` exports `httpCallJson(host, label, method, url, options?)`,
+which calls `httpCall` and decodes the body as JSON, and `decodeHttpJson(body, label)` for a
+response a script inspects first. A body that is not JSON fails with `HttpJsonError`, whose message
+names `label`. `httpCallJson` is an intrinsic that requires the `httpCall` capability.
+
 ## CSV imports
 
 `@ryot-app/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,
 normalizes line endings, skips empty lines, and trims cell values. Omitting the delimiter uses
 Papa Parse's detection. Source-specific header aliases and field validation belong in the plugin.
 The compiler bundles the helper and uses the existing Papa Parse runtime import.
-`csvRecordEnds(bytes, eof)` frames complete records in a byte window, honoring quoted newlines,
-so a source activity can parse a bounded window and carry the remainder.
+`csvRecordEnds(bytes, eof)` finds complete records in a byte window, honoring quoted newlines.
 `zonedWallClockToUtc(wallClock, timeZone)` from `imports` converts a source's local
 `YYYY-MM-DD[THH:mm[:ss]]` time to UTC, answering `Option.none()` for an invalid date or a time the
 zone skips; a repeated time resolves to its earlier instant.
+
+## Import sources
+
+`@ryot-app/plugin-backend-sdk/import-source` reads an uploaded source one page at a time.
+`importSourceBytes({ key, length, entry?, gzip? })` reads an upload, a ZIP entry or a gzip stream
+in windows of decoded bytes. `csvFraming`, `jsonArrayFrames` and `xmlElementFraming(tag, root)`
+find complete records in a window. `collectImportPage` reads windows after the previous page's
+carried bytes until records are framed, folds each frame through the plugin's `take(frame, state)`
+while the serialized records fit `pageBytes`, and returns the accepted records and state with the
+bytes to carry. A `take` may `resume` to return to the same frame on the next page. A record over
+`IMPORT_RECORD_MAX_BYTES`, raw or serialized, fails with `ImportPipelineError`, as does a framer's
+rejection of the document. `importByteReader` is the underlying carry, offset and limit owner for
+sources that frame their own records, and `frameImportBytes` gives such sources the same failures.
 
 ## Sorted-run imports
 
@@ -85,8 +104,9 @@ operation.
 `genericImportEntityReferenceSchema`: an alias within the item, or `{ runKey }` naming the entity an
 earlier item of the run committed under that entity intent's `runKey`. Relationship intents may
 declare a `runKey` too, and a property's reference field may hold `{ runKey }`. An item's optional
-`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. The
-kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
+`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. A
+failure records its `stage`, which the kernel reports as the issue's reason, and may explain itself
+with a `detail` message from the plugin's catalog; failures carry no other text. The kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
 writes section.
 
 ## Provider Paging
@@ -186,8 +206,10 @@ An operation that refuses a request for a deterministic, user-correctable reason
 `reason` is a `LocalMessage`; its `data` is the local `operation-rejected` boundary reason, and the
 kernel stamps the run's plugin namespace when it records the failure. It reaches the caller as an
 HTTP 422 `PluginOperationRejected`; any other thrown error stays an HTTP 502
-`PluginInvocationError` with `runtime-failed`. Use it only for operation entrypoints, never for
-provider scripts, which report failures through their results. Outputs are success-only: a refusal
+`PluginInvocationError` with `runtime-failed`. An import workflow or its activity rejects the same
+way when the whole source is unusable (missing columns, an unreadable or unrecognized file); the run
+fails as `input-transformation-failed` with that reason as its `detail`. Never reject from provider
+scripts, which report failures through their results. Outputs are success-only: a refusal
 is always this error. An operation that may find its baseline stale returns its changes with the
 baselines it read (`entityUpdateTarget(entity)`, `expectedEventFields(event, editable?)`), and the
 commit reports the conflict as HTTP 409 `changes-conflict`. One that already finds while reading

@@ -68,7 +68,7 @@ const PreparedAutomationRun = Schema.Struct({
 	scriptId: SandboxScriptId,
 	subject: SandboxExecutionSubject,
 });
-export type PreparedAutomationAttempt = PreparedAutomationRun & {
+type PreparedAutomationAttempt = PreparedAutomationRun & {
 	readonly principal: ScriptExecutionPrincipal;
 };
 

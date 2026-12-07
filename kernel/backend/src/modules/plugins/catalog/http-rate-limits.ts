@@ -15,12 +15,12 @@ export const HttpRateLimitPolicyDeclaration = Schema.Struct({
 });
 export type HttpRateLimitPolicyDeclaration = typeof HttpRateLimitPolicyDeclaration.Type;
 
-export type CanonicalHttpRateLimitPolicy = Readonly<{
+type CanonicalHttpRateLimitPolicy = Readonly<{
 	hash: string;
 	declaration: HttpRateLimitPolicyDeclaration;
 }>;
 
-export type HttpRateLimitLookups = Readonly<{
+type HttpRateLimitLookups = Readonly<{
 	byKey: Readonly<Record<string, CanonicalHttpRateLimitPolicy>>;
 	byOrigin: Readonly<Record<string, CanonicalHttpRateLimitPolicy>>;
 }>;

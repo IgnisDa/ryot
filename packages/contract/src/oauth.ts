@@ -41,8 +41,8 @@ export const NativeOAuthApplicationId = Schema.Literals(OAUTH_NATIVE_APPLICATION
 export type NativeOAuthApplicationId = typeof NativeOAuthApplicationId.Type;
 
 export const OAUTH_READ_SCOPE = "ryot:read";
-export const OAUTH_WRITE_SCOPE = "ryot:write";
-export const OAUTH_UNATTENDED_WRITE_SCOPE = "ryot:write:unattended";
+const OAUTH_WRITE_SCOPE = "ryot:write";
+const OAUTH_UNATTENDED_WRITE_SCOPE = "ryot:write:unattended";
 export const OAUTH_ACCESS_SCOPES = [
 	OAUTH_READ_SCOPE,
 	OAUTH_WRITE_SCOPE,
@@ -96,10 +96,10 @@ export const OAuthConsentDetails = strictStruct({
 export type OAuthConsentDetails = typeof OAuthConsentDetails.Type;
 
 export const OAUTH_LOGIN_PATH = "/oauth/login";
-export const OAUTH_CALLBACK_PATH = "/auth/callback";
-export const OAUTH_LOGOUT_CALLBACK_PATH = "/auth/logout/callback";
+const OAUTH_CALLBACK_PATH = "/auth/callback";
+const OAUTH_LOGOUT_CALLBACK_PATH = "/auth/logout/callback";
 
-export const OAUTH_ISSUER_PATH = "/api/auth";
+const OAUTH_ISSUER_PATH = "/api/auth";
 export const OAUTH_TOKEN_PATH = "/api/auth/oauth2/token";
 export const OAUTH_REVOKE_PATH = "/api/auth/oauth2/revoke";
 export const OAUTH_USERINFO_PATH = "/api/auth/oauth2/userinfo";

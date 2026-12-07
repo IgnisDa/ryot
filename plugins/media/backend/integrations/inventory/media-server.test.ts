@@ -107,6 +107,7 @@ describe("media server copy inventories", () => {
 								format: "digital",
 								audioCodec: "aac",
 								resolution: "1080",
+								audioChannels: "2.0",
 							},
 						},
 					]);

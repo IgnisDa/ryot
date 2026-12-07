@@ -70,7 +70,7 @@ export const pluginClientCatalogRecipe = defineRecipe({
 });
 
 export type PluginClientCatalogRow = PluginClientCatalogPage["items"][number];
-export type PluginClientCatalogPage = Recipe.Success<typeof pluginClientCatalogRecipe>;
+type PluginClientCatalogPage = Recipe.Success<typeof pluginClientCatalogRecipe>;
 
 export const pluginClientCatalogEntry = (
 	row: PluginClientCatalogRow,

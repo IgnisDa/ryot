@@ -15,7 +15,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -36,7 +36,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const repository = yield* RemindersRepository;
 			const admission = yield* AccountAdmission.make;
 			const entities = yield* EntitiesRepository;
-			const plugins = yield* PluginRepository;
+			const fence = yield* PluginIngestionFence;
 			const definitions = yield* DefinitionRepository;
 			const kernelSignals = yield* KernelSignals.make;
 			const notifications = yield* NotificationRunLedger;
@@ -48,7 +48,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			) {
 				const userId = UserId.make(captured.userId);
 				yield* admission.admitAccount(userId, writes);
-				yield* plugins.lockIngestionShared([userId], writes);
+				yield* fence.lockShared([userId], writes);
 				yield* entities.lockUserDataReferences(
 					[captured.entityId, captured.parentEntityId]
 						.filter((id) => id !== null)

@@ -1,3 +1,5 @@
+import { createListeners } from "@ryot-app/ts-utils/listeners";
+
 import type { EntityUpdate } from "../client/adapter";
 import type { RyotSchedule } from "../schedule";
 
@@ -16,12 +18,10 @@ export const createSettleTracker = (schedule: RyotSchedule, durationMs: number) 
 	let disposed = false;
 	let visible: EntitySettle = new Map();
 	let staged = new Map<string, EntitySettleReason>();
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	const timers = new Map<string, () => void>();
 	const emit = () => {
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	};
 	const expire = (entityId: string) => {
 		timers.delete(entityId);
@@ -35,12 +35,7 @@ export const createSettleTracker = (schedule: RyotSchedule, durationMs: number) 
 	};
 	return {
 		snapshot: () => visible,
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
+		subscribe: listeners.subscribe,
 		stage: (update: EntityUpdate) => {
 			const reason = settleReason(update.reason);
 			if (!disposed && reason !== null) {

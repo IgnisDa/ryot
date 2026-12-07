@@ -8,6 +8,7 @@ import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -335,7 +336,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 0,
 						stage: "source_fetch",
 						sourceIdentifier: "broken-progress",
-						message: "Failed to fetch Audiobookshelf item progress",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					}),
 				);
 				expect(result.failures).toContainEqual<unknown>(
@@ -343,7 +344,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 2,
 						stage: "input_transformation",
 						sourceIdentifier: "missing-media",
-						message: "Audiobookshelf item is missing media metadata",
+						detail: catalogMessage("import-failure.malformed-item"),
 					}),
 				);
 				expect(result.failures).toContainEqual<unknown>(
@@ -351,7 +352,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 3,
 						stage: "input_transformation",
 						sourceIdentifier: "missing-ids",
-						message: "Audiobookshelf item has no Audible, valid ISBN, or iTunes identifier",
+						detail: catalogMessage("import-failure.no-identifier"),
 					}),
 				);
 				expect(result.failures).toContainEqual<unknown>(
@@ -359,7 +360,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 4,
 						stage: "source_fetch",
 						sourceIdentifier: "podcast-id/episode-id",
-						message: "Failed to fetch Audiobookshelf item progress",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					}),
 				);
 				expect(result.failures).toContainEqual<unknown>(
@@ -367,7 +368,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 5,
 						stage: "input_transformation",
 						sourceIdentifier: "missing-episode",
-						message: "Audiobookshelf podcast is missing its current episode",
+						detail: catalogMessage("import-failure.no-episode"),
 					}),
 				);
 			}),
@@ -465,7 +466,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 101,
 						stage: "source_fetch",
 						sourceIdentifier: "broken",
-						message: "Failed to fetch Audiobookshelf library items",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					}),
 				);
 				expect(result.failures).toContainEqual<unknown>(
@@ -473,7 +474,7 @@ describe("Audiobookshelf yank", () => {
 						itemIndex: 103,
 						stage: "source_fetch",
 						sourceIdentifier: "malformed",
-						message: "Failed to fetch Audiobookshelf library items",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					}),
 				);
 				const itemIndexes = [

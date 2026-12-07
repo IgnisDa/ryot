@@ -8,11 +8,11 @@ import { Context, Effect, Layer } from "effect";
 import { kernelScripts } from "#modules/definitions/builtin-scripts";
 import { kernelScriptCompiledOutputs } from "#modules/definitions/kernel-scripts.compiled.generated";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
 
 import { PluginInstallationService } from "../installations/service";
 import { PluginIngestionService } from "./ingestion-service";
 import { PluginRepository } from "./repository";
+import { ScriptGarbageCollector } from "./script-garbage-collector";
 import { SystemPlugins } from "./system";
 
 const digest = sha256Hex;

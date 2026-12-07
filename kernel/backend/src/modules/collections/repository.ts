@@ -52,7 +52,7 @@ const toCollectionResponse = (row: CollectionRow) => ({
 	providerId: row.providerId ? SandboxProviderId.make(row.providerId) : null,
 });
 
-export const userCollectionWhere = (userId: UserId) =>
+const userCollectionWhere = (userId: UserId) =>
 	and(
 		eq(schema.entity.userId, userId),
 		eq(schema.entity.entitySchemaSlug, "collection"),

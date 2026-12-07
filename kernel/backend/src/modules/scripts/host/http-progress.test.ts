@@ -39,6 +39,7 @@ const declaration = { requests: 1, intervalMs: 1_000, key: "catalog.api" };
 const progress = {
 	attempt: 1,
 	networkAttempt: 2,
+	transientRetry: 1,
 	admissionAttempt: 2,
 	coordinationAttempt: 1,
 	coordinationBackoffAttempt: 0,
@@ -74,6 +75,8 @@ test.each([
 	{ delayMs: 1, declaration, _tag: "ApplyingRateLimitBlock" },
 	{ declaration, delayMs: -1, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
 	{ declaration, delayMs: 3_600_001, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
+	{ _tag: "BackingOffTransientFailure" },
+	{ delayMs: 30_001, _tag: "BackingOffTransientFailure" },
 	{ _tag: "Admitting", rateLimit: { value: null, state: "success" } },
 	{ slotAtMs: 1.5, rateLimit: null, _tag: "Admitting" },
 	{
@@ -86,6 +89,18 @@ test.each([
 ])("rejects incomplete or contradictory HTTP phase payloads: %j", (phase) => {
 	expect(
 		Option.isNone(Schema.decodeUnknownOption(SandboxHttpProgress)({ ...progress, phase })),
+	).toBe(true);
+});
+
+test.each([-1, 4])("rejects a transient retry count outside its budget: %i", (transientRetry) => {
+	expect(
+		Option.isNone(
+			Schema.decodeOption(SandboxHttpProgress)({
+				...progress,
+				transientRetry,
+				phase: { rateLimit: null, _tag: "Admitting" },
+			}),
+		),
 	).toBe(true);
 });
 

@@ -8,12 +8,11 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
+import { persistPluginPackage, uninstallInstallation } from "#modules/plugins/store.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -79,7 +78,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const plugins = yield* PluginRepository;
 				const first = calendarSourcePackage("alpha", "v1");
 				const installed = yield* installRevisionPackage(first, owner);
 				const stored = () =>
@@ -126,16 +124,11 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					},
 				]);
 
-				yield* session.transaction(
-					Effect.gen(function* () {
-						yield* plugins.lockIngestion();
-						yield* plugins.persist(
-							calendarSourcePackage("alpha", "v2", first.manifest.metadata.packageId, {
-								key: "test.renamed",
-							}),
-							{ scope: "user", ownerId: owner, pluginId: PluginId.make(installed.pluginId) },
-						);
+				yield* persistPluginPackage(
+					calendarSourcePackage("alpha", "v2", first.manifest.metadata.packageId, {
+						key: "test.renamed",
 					}),
+					{ scope: "user", ownerId: owner, pluginId: PluginId.make(installed.pluginId) },
 				);
 				const revisions = yield* stored();
 				expect(revisions.map(({ name }) => name.key).sort()).toEqual([
@@ -159,7 +152,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const installations = yield* PluginInstallationRepository;
 				const calendar = yield* CalendarSourcesService;
 				const system = yield* installRevisionPackage(calendarSourcePackage("system", "v1"));
 				const own = yield* installRevisionPackage(calendarSourcePackage("own", "v1"), owner);
@@ -183,7 +175,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					health: "incompatible",
 					incompatibilityReason: "package-identity-conflict",
 				});
-				yield* installations.remove(removed.installation.id);
+				yield* uninstallInstallation(removed.installation.id);
 				yield* session.run((db) =>
 					db.insert(tables.pluginInstallation).values([
 						{ health: "ready", userId: recipient, id: "recipient-own", pluginId: own.pluginId },

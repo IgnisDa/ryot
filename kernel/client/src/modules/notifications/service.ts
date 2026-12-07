@@ -24,15 +24,15 @@ export const NOTIFICATION_CHANNELS_PAGE_SIZE = 20;
 
 type NotificationChannelsClient = Pick<KernelRyotClient, "data">;
 
-export class NotificationChannelsLoadError extends Schema.TaggedError<
-	NotificationChannelsLoadError,
-	{ readonly brand: unique symbol }
->()("NotificationChannelsLoadError", { cause: Schema.Unknown }) {}
-
-export class NotificationDeliveryLoadError extends Schema.TaggedError<
+class NotificationDeliveryLoadError extends Schema.TaggedError<
 	NotificationDeliveryLoadError,
 	{ readonly brand: unique symbol }
 >()("NotificationDeliveryLoadError", { cause: Schema.Unknown }) {}
+
+class NotificationChannelsLoadError extends Schema.TaggedError<
+	NotificationChannelsLoadError,
+	{ readonly brand: unique symbol }
+>()("NotificationChannelsLoadError", { cause: Schema.Unknown }) {}
 
 export const notificationOutcomeQuery = createRyotQuery<
 	string,

@@ -4,7 +4,12 @@ import { pluginExportSpecifier } from "@ryot-app/plugin-client-contract";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { composeClientPage } from "./composition";
-import { descriptions, identity, pageReference, presentationReference } from "./test-fixtures";
+import {
+	descriptions,
+	identity,
+	pageReference,
+	presentationReference,
+} from "./fixtures.test-support";
 
 it("builds a structural manifest without copying compiled bytes or embedding grant URLs", () => {
 	const manifest = composeClientPage({

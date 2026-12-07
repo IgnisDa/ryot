@@ -1,12 +1,13 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-episodes";
-import { positiveInt, stringValue, trimmedString, type UnknownRecord } from "../../../lib/records";
+import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { fetchVendorJson } from "../../../lib/vendors/http";
@@ -63,31 +64,6 @@ const collectImages = (item: UnknownRecord) => {
 	}
 	return images;
 };
-const collectGenres = Effect.fnUntraced(function* (item: UnknownRecord) {
-	const rawGenres = item["genres"];
-	if (rawGenres === undefined || rawGenres === null) {
-		return null;
-	}
-	if (!Array.isArray(rawGenres)) {
-		return yield* new MediaSandboxError({ message: "iTunes genres must be an array" });
-	}
-	const genres = rawGenres;
-	const values = new Set<string>();
-	for (const genre of genres) {
-		if (typeof genre === "string") {
-			const value = genre.trim();
-			if (value) {
-				values.add(value);
-			}
-			continue;
-		}
-		const value = trimmedString(asRecord(genre)?.["name"]);
-		if (value) {
-			values.add(value);
-		}
-	}
-	return [...values];
-});
 const buildSourceUrl = (externalId: string, title: string) => {
 	const slug = encodeURIComponent(title.toLowerCase().replaceAll(/\s+/g, "-"));
 	return `https://podcasts.apple.com/us/podcast/${slug}/id${externalId}`;
@@ -198,7 +174,9 @@ export const details = defineProviderOperation("details", (input, host) => {
 					return yield* new MediaSandboxError({ message: "Podcast is missing title" });
 				}
 				const totalEpisodes = positiveInt(podcast["trackCount"]);
-				const genres = yield* collectGenres(podcast);
+				const genres = yield* collectGenreNames("iTunes genres", podcast["genres"], (genre) =>
+					typeof genre === "string" ? genre : genreName(genre),
+				);
 				const artistName = trimmedString(podcast["artistName"]);
 				const rootMetadata = {
 					name: title,
@@ -283,8 +261,10 @@ export const details = defineProviderOperation("details", (input, host) => {
 							}
 							const episodes = [...uniqueEpisodes.values()]
 								.sort((left, right) => {
-									const publishDateDiff = left.publishDate.localeCompare(right.publishDate);
-									return publishDateDiff !== 0 ? publishDateDiff : left.id.localeCompare(right.id);
+									const publishDateDiff = compareCodeUnits(left.publishDate, right.publishDate);
+									return publishDateDiff !== 0
+										? publishDateDiff
+										: compareCodeUnits(left.id, right.id);
 								})
 								.map((episode, index) => {
 									episode.number = index + 1;

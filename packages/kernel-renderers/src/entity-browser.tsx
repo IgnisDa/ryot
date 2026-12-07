@@ -53,7 +53,7 @@ type EntityBrowserPageProps = {
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
 
-export const EntityBrowserView = ({
+const EntityBrowserView = ({
 	add,
 	input,
 	controls,

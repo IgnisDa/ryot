@@ -1,6 +1,7 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Result } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	extractMetadataLookupBaseTitle,
 	extractMetadataLookupSeasonEpisode,
@@ -61,6 +62,11 @@ export const netflixViewingContext = (input: {
 			}
 		: null;
 };
+export const netflixColumns = (file: string) =>
+	file === "ViewingActivity.csv"
+		? ["Title", "Start Time", "Profile Name"]
+		: ["Title Name", "Profile Name"];
+
 export const adaptNetflixCsv = (input: {
 	text: string;
 	file: string;
@@ -69,16 +75,6 @@ export const adaptNetflixCsv = (input: {
 }) => {
 	const parsed = parseCsvText(input.text);
 	const viewing = input.file === "ViewingActivity.csv";
-	const required = viewing
-		? ["Title", "Start Time", "Profile Name"]
-		: ["Title Name", "Profile Name"];
-	if (!parsed.headers.length) {
-		throw new Error(`Netflix ${input.file} CSV is empty or has no header row`);
-	}
-	const missing = required.filter((header) => !parsed.headers.includes(header));
-	if (missing.length) {
-		throw new Error(`Netflix ${input.file} CSV is missing required columns: ${missing.join(", ")}`);
-	}
 	const groups = new Map<string, ImportMediaEntityGroupBuilder>();
 	const failures: MediaImportAdapterFailure[] = [];
 	for (const [itemIndex, row] of parsed.rows.entries()) {
@@ -89,24 +85,24 @@ export const adaptNetflixCsv = (input: {
 		if (skipTitle(title)) {
 			continue;
 		}
-		const result = Result.try(() => {
+		const adaptRow = (): undefined | LocalMessage => {
 			if (!title) {
-				throw new Error("Row is missing title");
+				return catalogMessage("import-failure.missing-value", { field: "Title" });
 			}
 			const baseTitle = extractMetadataLookupBaseTitle(title);
 			if (!baseTitle) {
-				throw new Error("Could not extract the media title");
+				return catalogMessage("import-failure.invalid-value", { field: "Title" });
 			}
 			if (new TextEncoder().encode(baseTitle).length > 1024) {
-				throw new Error("Netflix title exceeds its bounded resolution descriptor");
+				return catalogMessage("import-failure.too-large");
 			}
 			const date = viewing ? occurredAt(row["Start Time"]?.trim() ?? "") : null;
 			if (viewing && !date) {
-				throw new Error("Start Time is invalid");
+				return catalogMessage("import-failure.invalid-value", { field: "Start Time" });
 			}
 			const rating = input.file === "Ratings.csv" ? convertedRating(row) : null;
 			if (input.file === "Ratings.csv" && rating === null) {
-				return;
+				return undefined;
 			}
 			const group = getOrCreateMediaEntityGroup(
 				groups,
@@ -146,15 +142,11 @@ export const adaptNetflixCsv = (input: {
 			} else {
 				group.events.push(createBacklogEvent(input.importedAt));
 			}
-		});
-		if (Result.isFailure(result)) {
-			failures.push({
-				itemIndex,
-				sourceLabel: title,
-				sourceIdentifier: title,
-				message:
-					result.failure instanceof Error ? result.failure.message : "Netflix row is malformed",
-			});
+			return undefined;
+		};
+		const detail = adaptRow();
+		if (detail) {
+			failures.push({ detail, itemIndex, sourceLabel: title, sourceIdentifier: title });
 		}
 	}
 	return {

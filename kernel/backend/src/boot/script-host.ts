@@ -47,7 +47,7 @@ export const makeAdditionalScriptHostFunctions = Effect.gen(function* () {
 	} satisfies AdditionalScriptHostImplementationMap;
 });
 
-export const ScriptHostImplementationsLive = Layer.effect(
+const ScriptHostImplementationsLive = Layer.effect(
 	ScriptHostImplementations,
 	Effect.all({
 		additional: makeAdditionalScriptHostFunctions,

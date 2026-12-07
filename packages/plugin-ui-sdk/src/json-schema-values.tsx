@@ -1,17 +1,13 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
 import { AppIcon } from "./icon";
 
 type JsonSchema = Readonly<Record<string, JsonValue>>;
-type JsonObject = Readonly<Record<string, JsonValue>>;
-
-const isJsonObject = (value: JsonValue | undefined): value is JsonObject => isObjectRecord(value);
 const isJsonArray = (value: JsonValue | undefined): value is readonly JsonValue[] =>
 	Array.isArray(value);
 

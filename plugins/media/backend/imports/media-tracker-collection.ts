@@ -5,6 +5,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import {
 	compareMediaRecords,
@@ -39,7 +40,6 @@ const DetailState = Schema.Struct({
 	seenOffset: Schema.Int,
 	recordIndex: Schema.Int,
 	details: Schema.NullOr(Details),
-	message: Schema.NullOr(Schema.String),
 });
 export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput, host: HttpHost) {
 	const apiUrl = String(input.settings["apiUrl"]).replace(/\/+$/, "");
@@ -51,7 +51,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 			: undefined,
 	);
 	const fetch = (path: string, query?: Record<string, number>) =>
-		requestSourceJson(requestHost, {
+		requestSourceJson(requestHost, "Media Tracker", {
 			path,
 			baseUrl,
 			headers: { Accept: "application/json", "access-token": String(input.settings["apiKey"]) },
@@ -82,14 +82,11 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 			: null;
 		const fetched =
 			prior?.id === descriptor.item.id
-				? { details: prior.details, message: prior.message }
+				? { details: prior.details }
 				: yield* fetch(`details/${descriptor.item.id}`).pipe(
 						Effect.flatMap(Schema.decodeUnknownEffect(Details)),
-						Effect.map((details) => ({ details, message: null })),
-						Effect.orElseSucceed(() => ({
-							details: null,
-							message: "Failed to fetch MediaTracker item details",
-						})),
+						Effect.map((details) => ({ details })),
+						Effect.orElseSucceed(() => ({ details: null })),
 					);
 		const details = fetched.details;
 		if (!details) {
@@ -106,7 +103,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 											itemIndex: 0,
 											stage: "source_fetch",
 											sourceIdentifier: String(descriptor.item.id),
-											message: fetched.message ?? "Failed to fetch MediaTracker item details",
+											detail: catalogMessage("import-failure.fetch-failed"),
 										},
 									],
 								},
@@ -121,7 +118,6 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 							details: null,
 							seenOffset: 0,
 							id: descriptor.item.id,
-							message: fetched.message,
 							recordIndex: next.record.itemIndex,
 						}),
 					},
@@ -240,7 +236,6 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 					name: "details.json",
 					contents: yield* Schema.encodeEffect(Schema.fromJsonString(DetailState))({
 						details,
-						message: null,
 						recordIndex: index,
 						id: descriptor.item.id,
 						seenOffset: nextSeenOffset,

@@ -5,10 +5,9 @@ import {
 	TableReference,
 	visitAuthoredNodes,
 } from "@ryot-app/contract/modules/ryotql/authored";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
 import type { RowSourceQuery } from "@ryot-app/contract/modules/ryotql/row-source";
 import type { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
 	and,
@@ -26,6 +25,7 @@ import { parameters } from "@ryot-app/ryotql/authoring";
 import { everySchemaFields, getCatalogTable } from "@ryot-app/ryotql/catalog";
 import { Option, Result, Schema } from "effect";
 
+import { decodeJsonRowsPage, type JsonRow, jsonRowsPage } from "./paging";
 import {
 	rowSourceDateWindow,
 	rowSourceInstantWindow,
@@ -54,11 +54,7 @@ export type SignalScheduleSource = {
 	readonly freshness: null | { readonly confirmedAt: string };
 };
 
-type DueRow = Readonly<Record<string, JsonValue>>;
-
-const dueRows = rowsResultSchema(Schema.Record(Schema.String, JsonValue));
-
-const textValue = (row: DueRow, key: string) => {
+const textValue = (row: JsonRow, key: string) => {
 	const value = row[key];
 	return typeof value === "string"
 		? Result.succeed(value)
@@ -149,7 +145,7 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 						),
 					]),
 		);
-	const decodeRow = (row: DueRow) =>
+	const decodeRow = (row: JsonRow) =>
 		Result.gen(function* () {
 			const properties: Record<string, JsonValue> = {};
 			for (const [property, key] of Object.entries(schedule.properties)) {
@@ -164,9 +160,10 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 				occurrence: yield* textValue(row, occurrenceKey),
 			} satisfies SignalScheduleCandidate;
 		});
+	const decodeDue = decodeJsonRowsPage(decodeRow);
 	const nextQuery = (at: ScalarExpression, window: readonly Predicate[]) => ({
 		decodeResult: (result: unknown) =>
-			Result.flatMap(Schema.decodeUnknownResult(dueRows)(result), ({ items: [row] }) =>
+			Result.flatMap(Schema.decodeUnknownResult(jsonRowsPage)(result), ({ items: [row] }) =>
 				row === undefined ? Result.succeed(null) : textValue(row, dueAtKey),
 			),
 		document: {
@@ -205,13 +202,7 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 						),
 					}),
 			[DUE_QUERY]: {
-				decodeResult: (result: unknown) =>
-					Result.flatMap(Schema.decodeUnknownResult(dueRows)(result), ({ items, pageInfo }) =>
-						Result.map(Result.all(items.map(decodeRow)), (decoded) => ({
-							items: decoded,
-							pageInfo: { hasMore: pageInfo.hasMore, nextCursor: pageInfo.nextCursor },
-						})),
-					),
+				decodeResult: decodeDue,
 				document: {
 					...schedule.query,
 					where: where(

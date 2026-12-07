@@ -1,6 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 const INDEX_LIMIT = 10_000;
@@ -14,12 +15,6 @@ export class PokeApiError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PokeApiError", { message: Schema.String }) {}
 
-export const stringValue = (value: unknown) =>
-	typeof value === "string" && value.trim() ? value.trim() : null;
-
-export const integerValue = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
-
 export const namedValue = (value: unknown) => stringValue(asRecord(value)?.["name"]);
 
 export const titleCase = (value: string) =>
@@ -29,17 +24,7 @@ export const titleCase = (value: string) =>
 		.join(" ");
 
 export const loadJson = (host: PokeApiHost, url: string) =>
-	host
-		.httpCall("GET", url)
-		.pipe(
-			Effect.flatMap((response) =>
-				Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(response.body).pipe(
-					Effect.mapError(
-						() => new PokeApiError({ message: `PokeAPI returned invalid JSON: ${url}` }),
-					),
-				),
-			),
-		);
+	httpCallJson(host, "PokeAPI", "GET", url);
 
 const toEntry = (value: unknown): null | PokeApiEntry => {
 	const record = asRecord(value);

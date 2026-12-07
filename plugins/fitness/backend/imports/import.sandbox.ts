@@ -7,6 +7,7 @@ import {
 	importActivityOperation,
 	type ImportSortedRun,
 	importSortedRunSchema,
+	importSummaryUnitCount,
 	sortedImportRuns,
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
@@ -30,7 +31,7 @@ import {
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
 import { fitnessImportSources } from "./sources";
 
-export class FitnessWorkflowError extends Schema.TaggedError<
+class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
 	{ readonly brand: unique symbol }
 >()("FitnessWorkflowError", { message: Schema.String }) {}
@@ -349,13 +350,7 @@ export default defineWorkflow({
 				...attribution,
 				operation: { action: "seal" },
 			});
-			const completed = sealed.summary
-				.filter((dimension) => dimension.unit === unit)
-				.reduce(
-					(sum, dimension) =>
-						sum + Object.values(dimension.counts).reduce((count, value) => count + value, 0),
-					0,
-				);
+			const completed = importSummaryUnitCount(sealed.summary, unit);
 			yield* activity("application", "writing", completed, "completed", unit);
 			return { output: { issues, summary: sealed.summary } };
 		}),

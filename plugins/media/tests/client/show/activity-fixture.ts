@@ -38,7 +38,7 @@ const specialEpisode = {
 	episodeName: "Making Adolescence",
 };
 
-export const showBacklogEventRow = {
+const showBacklogEventRow = {
 	...emptyParentProperties,
 	id: "show-backlog",
 	eventSchemaSlug: "backlog",
@@ -46,7 +46,7 @@ export const showBacklogEventRow = {
 	occurredAt: "2025-11-01T12:00:00.000Z",
 };
 
-export const showCompletionEventRow = {
+const showCompletionEventRow = {
 	...emptyParentProperties,
 	timeSpent: 240,
 	id: "show-complete",
@@ -55,7 +55,7 @@ export const showCompletionEventRow = {
 	occurredAt: "2025-11-06T12:00:00.000Z",
 };
 
-export const showReviewEventRow = {
+const showReviewEventRow = {
 	...emptyParentProperties,
 	rating: 82,
 	properties: {},
@@ -69,7 +69,7 @@ export const showReviewEventRow = {
 	occurredAt: "2025-11-07T12:00:00.000Z",
 };
 
-export const episodeReviewEventRow = {
+const episodeReviewEventRow = {
 	...emptyEventProperties,
 	...firstEpisode,
 	rating: 90,
@@ -85,7 +85,7 @@ export const episodeReviewEventRow = {
 	text: "The arrest scene is the whole show.",
 };
 
-export const collectionAddedEventRow = {
+const collectionAddedEventRow = {
 	id: "watchlist-added",
 	collectionName: "Watchlist",
 	collectionId: "collection-1",
@@ -94,7 +94,7 @@ export const collectionAddedEventRow = {
 	eventSchemaSlug: "add-entity-to-collection",
 };
 
-export const collectionRemovedEventRow = {
+const collectionRemovedEventRow = {
 	id: "watchlist-removed",
 	collectionName: "Watchlist",
 	collectionId: "collection-1",
@@ -103,29 +103,13 @@ export const collectionRemovedEventRow = {
 	eventSchemaSlug: "remove-entity-from-collection",
 };
 
-export const specialProgressRow = {
+const specialProgressRow = {
 	...specialEpisode,
 	progressPercent: 40,
 	consumedOn: ["Plex"],
 	id: "special-3-progress",
 	createdAt: "2025-11-08T12:00:05.000Z",
 	occurredAt: "2025-11-08T12:00:00.000Z",
-};
-
-export const showOnHoldEventRow = {
-	...emptyParentProperties,
-	id: "show-on-hold",
-	eventSchemaSlug: "on_hold",
-	createdAt: "2025-11-02T12:00:05.000Z",
-	occurredAt: "2025-11-02T12:00:00.000Z",
-};
-
-export const showDroppedEventRow = {
-	...emptyParentProperties,
-	id: "show-dropped",
-	eventSchemaSlug: "dropped",
-	createdAt: "2025-11-03T12:00:05.000Z",
-	occurredAt: "2025-11-03T12:00:00.000Z",
 };
 
 export const firstWatchDayRow = {
@@ -141,7 +125,7 @@ export const firstWatchDayRow = {
 	lastWatchedAt: "2025-11-04T21:00:00.000Z",
 };
 
-export const secondWatchDayRow = {
+const secondWatchDayRow = {
 	missing: 1,
 	runtime: 61,
 	minutes: null,
@@ -154,21 +138,7 @@ export const secondWatchDayRow = {
 	lastWatchedAt: "2025-11-05T21:00:00.000Z",
 };
 
-export const sameDayWatchRow = {
-	...secondWatchDayRow,
-	day: firstWatchDayRow.day,
-	lastWatchedAt: "2025-11-04T22:00:00.000Z",
-};
-
-export const rewatchWatchDayRow = {
-	...firstWatchDayRow,
-	minutes: null,
-	consumedOn: ["Netflix"],
-	day: "2026-03-01T00:00:00.000Z",
-	lastWatchedAt: "2026-03-01T21:00:00.000Z",
-};
-
-export const regularSeasonRow = {
+const regularSeasonRow = {
 	id: "season-1",
 	seasonNumber: 1,
 	episodeTotal: 4,
@@ -176,20 +146,12 @@ export const regularSeasonRow = {
 	upcomingTotal: 0,
 };
 
-export const specialsSeasonRow = {
+const specialsSeasonRow = {
 	id: "season-0",
 	seasonNumber: 0,
 	episodeTotal: 2,
 	watchedTotal: 0,
 	upcomingTotal: 0,
-};
-
-export const rewatchCompletionEventRow = {
-	...emptyParentProperties,
-	id: "show-complete-rewatch",
-	eventSchemaSlug: "complete",
-	createdAt: "2026-03-02T12:00:05.000Z",
-	occurredAt: "2026-03-02T12:00:00.000Z",
 };
 
 type ActivityRows = {
@@ -275,23 +237,3 @@ export const decodeShowActivity = (input: ActivityRows = {}) => {
 		}),
 	);
 };
-
-export const emptyShowActivity = () =>
-	decodeShowActivity({
-		watchDays: [],
-		watchCount: 0,
-		parentEvents: [],
-		episodeEvents: [],
-		episodeProgress: [],
-		collectionEvents: [],
-	});
-
-export const rewatchedShowActivity = () =>
-	decodeShowActivity({
-		watchCount: 2,
-		episodeEvents: [],
-		episodeProgress: [],
-		collectionEvents: [],
-		watchDays: [rewatchWatchDayRow, firstWatchDayRow],
-		parentEvents: [showCompletionEventRow, rewatchCompletionEventRow],
-	});

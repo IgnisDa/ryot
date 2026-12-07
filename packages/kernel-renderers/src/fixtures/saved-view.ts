@@ -79,7 +79,7 @@ const withBrowseCatalog = (catalogs: readonly PluginBridgeCatalog[]) => {
 			);
 };
 
-export const browserBrowse = {
+const browserBrowse = {
 	slug: "item",
 	pluginId: "fixture",
 	browse: {
@@ -119,7 +119,7 @@ export const browserBrowse = {
 	},
 };
 
-export const browsePage = (items: readonly Record<string, unknown>[]) => ({
+const browsePage = (items: readonly Record<string, unknown>[]) => ({
 	data: {
 		schemas: {
 			items,

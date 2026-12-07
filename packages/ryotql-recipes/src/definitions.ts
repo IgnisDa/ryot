@@ -19,7 +19,6 @@ import {
 	defineRecipe,
 	eq,
 	literal,
-	type Recipe,
 	schemaOwnerJoin,
 	selectedField,
 	selectedInclude,
@@ -134,7 +133,3 @@ export const activeSignalSchemasRecipe = defineRecipe({
 		}),
 	},
 });
-
-export type EntityDefinitionsPage = Recipe.Success<typeof entityDefinitionsRecipe>;
-export type ActiveSignalSchemasPage = Recipe.Success<typeof activeSignalSchemasRecipe>;
-export type RelationshipDefinitionsPage = Recipe.Success<typeof relationshipDefinitionsRecipe>;

@@ -18,7 +18,7 @@ import {
 	ResultsTableSavedViewSettings,
 } from "@ryot-app/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { isEntityBrowserRenderer } from "@ryot-app/definitions/saved-views";
 import {
@@ -35,7 +35,6 @@ import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import {
 	type DataReferenceError,
-	isJsonObject,
 	requiredReference,
 	rewritePropertyReferences,
 } from "#modules/data-records/references";
@@ -59,7 +58,7 @@ type JsonObject = Record<string, JsonValue>;
 type ReferenceMap = ReadonlyMap<string, string>;
 
 /** A message from a plugin the backup does not carry is archived as `message.unavailable`. */
-export const archiveMessage = (pluginKeys: ReferenceMap, message: Message): ArchiveMessage => {
+const archiveMessage = (pluginKeys: ReferenceMap, message: Message): ArchiveMessage => {
 	const pluginKey =
 		message.namespace === KERNEL_NAMESPACE ? null : pluginKeys.get(message.namespace);
 	if (pluginKey === undefined) {

@@ -1,6 +1,6 @@
 import { isMessage, Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Effect, Predicate, Schema, SchemaIssue } from "effect";
+import { Effect, PlatformError, Predicate, Schema, SchemaIssue } from "effect";
 
 import { StampedSandboxBoundaryReason } from "./modules/scripts/boundary-reason";
 import { SANDBOX_FAILURE_KINDS } from "./modules/scripts/wire";
@@ -37,9 +37,22 @@ const pgStringField = (cause: unknown, field: keyof PgErrorLike) => {
 export const messageReasonOf = (error: unknown) =>
 	Predicate.hasProperty(error, "reason") && isMessage(error.reason) ? error.reason : undefined;
 
-export const unknownToMessage = (cause: unknown) =>
-	messageReasonOf(cause)?.key ??
-	(cause instanceof Error && typeof cause.message === "string" ? cause.message : String(cause));
+const systemErrorCode = (cause: unknown) => {
+	const origin = PlatformError.isPlatformError(cause) ? cause.reason.cause : undefined;
+	return Predicate.hasProperty(origin, "code") && Predicate.isString(origin.code)
+		? origin.code
+		: undefined;
+};
+
+const errorText = (cause: unknown) => {
+	if (!(cause instanceof Error) || typeof cause.message !== "string") {
+		return String(cause);
+	}
+	const code = systemErrorCode(cause);
+	return code === undefined ? cause.message : `${cause.message} [${code}]`;
+};
+
+export const unknownToMessage = (cause: unknown) => messageReasonOf(cause)?.key ?? errorText(cause);
 
 export const unknownToDbError = (cause: unknown) =>
 	new DbError({
@@ -85,7 +98,7 @@ export class SubmissionExpired extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("SubmissionExpired", contractErrorFields) {}
 
-export const ValidationIssueCode = Schema.Literals([
+const ValidationIssueCode = Schema.Literals([
 	"forbidden",
 	"invalid-type",
 	"invalid-value",
@@ -93,7 +106,7 @@ export const ValidationIssueCode = Schema.Literals([
 	"one-of",
 	"unexpected-key",
 ]);
-export type ValidationIssueCode = typeof ValidationIssueCode.Type;
+type ValidationIssueCode = typeof ValidationIssueCode.Type;
 
 export const ValidationIssue = Schema.Struct({
 	issue: ValidationIssueCode,

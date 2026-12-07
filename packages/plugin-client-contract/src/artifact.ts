@@ -11,6 +11,7 @@ import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Schema } from "effect";
 
 export const CLIENT_ARTIFACT_FORMAT = 1 as const;
@@ -181,12 +182,7 @@ const artifactMetadata = (
 			...(staticImports.length === 0 ? {} : { staticImports }),
 			sha256: sha256Hex(contents),
 		}))
-		.sort((left, right) => {
-			if (left.name < right.name) {
-				return -1;
-			}
-			return left.name > right.name ? 1 : 0;
-		});
+		.sort((left, right) => compareCodeUnits(left.name, right.name));
 	return {
 		...versions,
 		imports: sortedImports,

@@ -6,10 +6,11 @@
 	},
 	"scripts": {
 		"dev": "bun run dev.ts",
-		"test": "bun ./test.ts",
+		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
 		"build": "bun run tooling/build.ts",
 		"assemble": "bun run tooling/assemble.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix",
 		"run-migration": "bun turbo --filter=@ryot-app/kernel-backend --filter=@ryot-app/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {

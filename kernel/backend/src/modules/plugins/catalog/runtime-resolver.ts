@@ -22,13 +22,13 @@ import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import type { PluginClientImport } from "@ryot-app/plugin-client-contract";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
 import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
-import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
 import { userSandboxProvider } from "#schema/user-catalog";
 
@@ -37,6 +37,7 @@ import {
 	type PluginInstallationHealth,
 	PluginInstallationRepository,
 } from "../installations/repository";
+import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { storedScriptFields } from "../packages/persisted-projections";
 import { PluginRepository } from "../packages/repository";
 
@@ -93,7 +94,7 @@ export const CatalogDefinitionFingerprint = Schema.Struct({
 	digest: Schema.String,
 	pluginId: Schema.NullOr(PluginId),
 });
-export type CatalogDefinitionFingerprint = typeof CatalogDefinitionFingerprint.Type;
+type CatalogDefinitionFingerprint = typeof CatalogDefinitionFingerprint.Type;
 
 export const catalogDefinitionFingerprint = (definition: {
 	readonly pluginId?: null | string | undefined;
@@ -175,7 +176,8 @@ const byPackageAndSlug = <Entry extends { readonly packageId: PluginPackageId }>
 ) =>
 	entries.sort(
 		(left, right) =>
-			left.packageId.localeCompare(right.packageId) || slug(left).localeCompare(slug(right)),
+			compareCodeUnits(left.packageId, right.packageId) ||
+			compareCodeUnits(slug(left), slug(right)),
 	);
 
 export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver>()(
@@ -201,8 +203,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			const repository = yield* PluginRepository;
 			const configs = yield* PluginConfigRevisions;
 			const catalogs = yield* DefinitionCatalog;
-			const lockCatalog = (userIds: ReadonlyArray<string>, transaction?: WriteTransaction) =>
-				repository.lockIngestionShared(userIds, transaction);
+			const lockCatalog = (yield* PluginIngestionFence).lockShared;
 
 			// A revision's row and scripts never change after ingestion, so its decoded sections stay valid.
 			const executableSections = yield* revisionCache(
@@ -298,7 +299,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 						}),
 					),
 				);
-				return result.sort((a, b) => a.packageId.localeCompare(b.packageId));
+				return result.sort((a, b) => compareCodeUnits(a.packageId, b.packageId));
 			});
 
 			const listPluginsAvailableToUser = Effect.fn(
@@ -697,8 +698,8 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					}))
 					.sort(
 						(left, right) =>
-							left.entitySchemaSlug.localeCompare(right.entitySchemaSlug) ||
-							left.provider.slug.localeCompare(right.provider.slug),
+							compareCodeUnits(left.entitySchemaSlug, right.entitySchemaSlug) ||
+							compareCodeUnits(left.provider.slug, right.provider.slug),
 					);
 			});
 			const findProviderAvailableToUser = Effect.fn(function* (
@@ -972,7 +973,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(DefinitionCatalog.layer),
+		Layer.provide(Layer.merge(DefinitionCatalog.layer, PluginIngestionFence.layer)),
 	);
 }
 

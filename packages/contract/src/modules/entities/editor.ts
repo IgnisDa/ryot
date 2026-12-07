@@ -8,8 +8,8 @@ import { EntitySchemaReference } from "../plugins/references";
 
 const properties = Schema.Record(Schema.String, Schema.Unknown);
 
-export const EntityEditorRelationshipTarget = strictStruct({ properties, entityId: EntityId });
-export type EntityEditorRelationshipTarget = typeof EntityEditorRelationshipTarget.Type;
+const EntityEditorRelationshipTarget = strictStruct({ properties, entityId: EntityId });
+type EntityEditorRelationshipTarget = typeof EntityEditorRelationshipTarget.Type;
 
 const relationships = Schema.Array(
 	strictStruct({

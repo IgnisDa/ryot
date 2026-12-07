@@ -1,13 +1,13 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 
-export type SourceWalkBudget = { files: number; totalBytes: number };
-
 export interface SourceWalkLimits {
 	readonly maxDepth: number;
 	readonly maxFiles: number;
 	readonly maxTotalBytes: number;
 }
+
+type SourceWalkBudget = { files: number; totalBytes: number };
 
 export class SourceWalkError extends Schema.TaggedError<
 	SourceWalkError,
@@ -20,7 +20,7 @@ export class SourceWalkError extends Schema.TaggedError<
 
 export const createSourceWalkBudget = (): SourceWalkBudget => ({ files: 0, totalBytes: 0 });
 
-export const unboundedSourceWalkLimits: SourceWalkLimits = {
+const unboundedSourceWalkLimits: SourceWalkLimits = {
 	maxDepth: Number.MAX_SAFE_INTEGER,
 	maxFiles: Number.MAX_SAFE_INTEGER,
 	maxTotalBytes: Number.MAX_SAFE_INTEGER,
@@ -82,7 +82,7 @@ export const readSourceWithin = (
 		return yield* fs.readFileString(file);
 	});
 
-export interface SourceWalkOptions {
+interface SourceWalkOptions {
 	readonly limits?: undefined | SourceWalkLimits;
 	readonly budget?: undefined | SourceWalkBudget;
 }

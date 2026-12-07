@@ -8,7 +8,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { MessageCatalogSource, MessageRegistry } from "#platform/messages";
 import * as schema from "#schema/tables/combined";
 
-export const PluginMessageCatalogSourceLive = Layer.effect(
+const PluginMessageCatalogSourceLive = Layer.effect(
 	MessageCatalogSource,
 	Effect.gen(function* () {
 		const database = yield* DatabaseSession;

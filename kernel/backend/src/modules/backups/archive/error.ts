@@ -1,7 +1,7 @@
 import type { BackupRunFailure } from "@ryot-app/contract/modules/backups/schemas";
 import { Schema } from "effect";
 
-export const BackupArchiveErrorReason = Schema.Literals([
+const BackupArchiveErrorReason = Schema.Literals([
 	"invalid_path",
 	"invalid_entry",
 	"missing_entry",
@@ -21,7 +21,7 @@ export const BackupArchiveErrorReason = Schema.Literals([
 	"missing_reference_mapping",
 ]);
 
-export type BackupArchiveErrorReason = typeof BackupArchiveErrorReason.Type;
+type BackupArchiveErrorReason = typeof BackupArchiveErrorReason.Type;
 
 export class BackupArchiveError extends Schema.TaggedError<
 	BackupArchiveError,

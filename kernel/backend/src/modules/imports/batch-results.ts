@@ -27,7 +27,7 @@ import {
 } from "./outcomes";
 import { ImportsRepository } from "./repository";
 
-export const IngestionOperation = Schema.Struct({
+const IngestionOperation = Schema.Struct({
 	unit: Schema.NonEmptyString,
 	recordKind: Schema.NonEmptyString,
 	attribution: IngestionAttribution,
@@ -49,7 +49,7 @@ export const operationIssue = (
 	attribution: operation.attribution,
 });
 
-export const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(function* (
+const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(function* (
 	scope: IngestionScope,
 	batch: IngestionBatch,
 	operations: ReadonlyArray<IngestionOperation>,

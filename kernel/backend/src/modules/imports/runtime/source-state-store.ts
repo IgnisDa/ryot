@@ -4,6 +4,7 @@ import {
 	type IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
@@ -61,7 +62,9 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 				files?: Readonly<Record<string, IngestionPayload>>;
 			}) {
 				const { namedArtifactPaths, ...state } = input.state;
-				const entries = Object.entries(namedArtifactPaths).sort(([a], [b]) => a.localeCompare(b));
+				const entries = Object.entries(namedArtifactPaths).sort(([a], [b]) =>
+					compareCodeUnits(a, b),
+				);
 				if (entries.length > 32) {
 					return yield* new ImportRunError({ message: "Too many ingestion input files" });
 				}

@@ -1,4 +1,5 @@
 import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Cause, Effect, FileSystem, type PlatformError, type Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 
@@ -51,11 +52,6 @@ export const ARCHIVE_LIMITS = {
 	maxTotalUncompressedBytes: 1024 * 1024 * 1024,
 } as const;
 
-export type ArchiveBinaryInput<A extends ArchiveBlobManifest | ArchiveAssetManifest> = {
-	readonly metadata: A;
-	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
-};
-
 export type CreateArchiveInput = {
 	readonly archiveId: string;
 	readonly createdAt: string;
@@ -77,6 +73,11 @@ type ZipEntryInput = {
 	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 };
 
+type ArchiveBinaryInput<A extends ArchiveBlobManifest | ArchiveAssetManifest> = {
+	readonly metadata: A;
+	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
+};
+
 const sortedIfNeeded = <A>(values: ReadonlyArray<A>, compare: (left: A, right: A) => number) => {
 	for (let index = 1; index < values.length; index += 1) {
 		const previous = values[index - 1];
@@ -91,10 +92,10 @@ const sortedIfNeeded = <A>(values: ReadonlyArray<A>, compare: (left: A, right: A
 const sortArchiveMetadata = (records: ArchiveMetadata): ArchiveMetadata => ({
 	profile: records.profile,
 	privatePlugins: sortedIfNeeded(records.privatePlugins, (left, right) =>
-		left.key.localeCompare(right.key),
+		compareCodeUnits(left.key, right.key),
 	),
 	installations: sortedIfNeeded(records.installations, (left, right) =>
-		left.packageKey.localeCompare(right.packageKey),
+		compareCodeUnits(left.packageKey, right.packageKey),
 	),
 });
 
@@ -234,7 +235,7 @@ const validatePluginKeys = (
 };
 
 const sortedRequiredPlugins = (plugins: ReadonlyArray<ArchiveRequiredPlugin>) => {
-	return [...plugins].sort((left, right) => left.packageId.localeCompare(right.packageId));
+	return [...plugins].sort((left, right) => compareCodeUnits(left.packageId, right.packageId));
 };
 
 const buildManifest = (
@@ -344,10 +345,10 @@ const buildManifest = (
 		requiredPlugins: sortedRequiredPlugins(input.requiredPlugins),
 		assets: input.assets
 			.map(({ metadata }) => metadata)
-			.sort((a, b) => a.path.localeCompare(b.path)),
+			.sort((a, b) => compareCodeUnits(a.path, b.path)),
 		blobs: (input.blobs ?? [])
 			.map(({ metadata }) => metadata)
-			.sort((a, b) => a.path.localeCompare(b.path)),
+			.sort((a, b) => compareCodeUnits(a.path, b.path)),
 	});
 	const manifestPayload = encodeArchiveJsonLine(ArchiveManifest, manifest, "manifest.json");
 	if (manifestPayload.byteLength > limits.maxMetadataEntryBytes) {
@@ -573,7 +574,7 @@ const createArchive = (input: CreateArchiveInput, overrides: Partial<ArchiveLimi
 	const { sections, manifestPayload } = buildManifest(input, records, limits);
 	const compression = input.compression ?? "deflate";
 	const assets = [...input.assets, ...(input.blobs ?? [])].sort((left, right) =>
-		left.metadata.path.localeCompare(right.metadata.path),
+		compareCodeUnits(left.metadata.path, right.metadata.path),
 	);
 	const streamedSections = new Map<string, ArchiveSectionInput>();
 	for (const section of input.sections) {

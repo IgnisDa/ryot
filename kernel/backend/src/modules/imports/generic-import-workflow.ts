@@ -108,7 +108,7 @@ export const GenericImportChunkPayload = Schema.Struct({
 	),
 );
 
-export const failureReasonByStage = {
+const failureReasonByStage = {
 	event_policy: { code: "event-policy-failed" },
 	source_fetch: { code: "source-fetch-failed" },
 	database_commit: { code: "database-commit-failed" },
@@ -226,7 +226,7 @@ const GenericImportProvider = Schema.Struct({
 	pluginScope: Schema.Literals(["system", "user"]),
 });
 
-export class GenericImportProviderError extends Schema.TaggedError<
+class GenericImportProviderError extends Schema.TaggedError<
 	GenericImportProviderError,
 	{ readonly brand: unique symbol }
 >()("GenericImportProviderError", {
@@ -276,7 +276,7 @@ const resolveGenericImportProvider = (
 		}).pipe(Effect.mapError(toWorkflowError)),
 	});
 
-export const resolveProviderEntity = Effect.fn("imports.resolveProviderEntity")(function* (
+const resolveProviderEntity = Effect.fn("imports.resolveProviderEntity")(function* (
 	intent: GenericImportWriteItem["entities"][number],
 	userId: UserId,
 	command: DomainLifecycleCommand,
@@ -1004,12 +1004,15 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 	});
 	return yield* writeItem().pipe(
 		Effect.catch((error) =>
-			Effect.succeed({
-				_tag: "failed" as const,
-				message: unknownToMessage(error),
-				stage:
-					error instanceof GenericImportProviderError ? error.stage : ("database_commit" as const),
-			}),
+			Effect.logWarning("Generic import item failed", error).pipe(
+				Effect.as({
+					_tag: "failed" as const,
+					stage:
+						error instanceof GenericImportProviderError
+							? error.stage
+							: ("database_commit" as const),
+				}),
+			),
 		),
 	);
 });

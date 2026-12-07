@@ -13,7 +13,6 @@ import {
 	literal,
 	parameters,
 	propertyText,
-	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
@@ -90,4 +89,3 @@ export const listStateSnapshotsRecipe = (input: {
 		},
 	});
 };
-export type ListStateSnapshots = Recipe.Success<ReturnType<typeof listStateSnapshotsRecipe>>;

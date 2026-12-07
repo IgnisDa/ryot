@@ -10,7 +10,8 @@ import {
 	writeSortedRecords,
 } from "./collection";
 import { MediaSourceInput, MediaSourceOutput, MediaSourceRecord } from "./collection-schemas";
-import { adaptNetflixCsv, netflixViewingContext } from "./netflix";
+import { missingCsvColumns } from "./helpers";
+import { adaptNetflixCsv, netflixColumns, netflixViewingContext } from "./netflix";
 
 const TitleContext = Schema.Struct({
 	title: Schema.String,
@@ -37,6 +38,7 @@ export default defineOperation({
 					"netflix",
 					input,
 					() => ({ failures: [], entityGroups: [] }),
+					missingCsvColumns(netflixColumns(file)),
 					"uploadToken",
 					(text, itemIndex) => {
 						const records = normalizeMediaRecords(

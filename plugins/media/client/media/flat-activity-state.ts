@@ -1,5 +1,6 @@
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import type {
 	MediaFlatActivityEvent,
@@ -32,19 +33,10 @@ import {
 	mergeProgressRuns,
 } from "./activity-timeline";
 
-export type MediaFlatActivityTimeline<Subject, Extra = unknown> = MediaActivityTimeline<
-	MediaFlatActivityRow<Subject, Extra>
->;
-
 export type MediaFlatActivityView<Subject, Extra = unknown> = {
 	readonly summary: MediaFlatActivitySummary;
 	readonly timeline: MediaFlatActivityTimeline<Subject, Extra>;
 };
-
-export type MediaFlatActivityBeat = Exclude<
-	MediaFlatActivityMediaEvent["eventSchemaSlug"],
-	"review" | "complete" | "progress" | "list-state" | "item-complete" | "add-to-media-library"
->;
 
 export type MediaFlatActivitySummary = {
 	readonly completions: number;
@@ -77,6 +69,15 @@ type MediaFlatActivitySnapshotRow<Extra> = ActivityAnchor & {
 	readonly extra: Extra;
 	readonly type: "snapshot";
 };
+
+type MediaFlatActivityTimeline<Subject, Extra = unknown> = MediaActivityTimeline<
+	MediaFlatActivityRow<Subject, Extra>
+>;
+
+type MediaFlatActivityBeat = Exclude<
+	MediaFlatActivityMediaEvent["eventSchemaSlug"],
+	"review" | "complete" | "progress" | "list-state" | "item-complete" | "add-to-media-library"
+>;
 
 type MediaFlatActivityItemRow = ActivityAnchor & {
 	readonly type: "item";
@@ -139,7 +140,7 @@ const mediaFlatActivityPredicates = {
 const latestProgressPercent = (rows: readonly MediaFlatActivityRow<unknown>[]) => {
 	const [latest] = rows
 		.flatMap((row) => (row.type === "progress" ? [row] : []))
-		.sort((left, right) => right.occurredAt.localeCompare(left.occurredAt));
+		.sort((left, right) => compareCodeUnits(right.occurredAt, left.occurredAt));
 	return latest?.percent;
 };
 

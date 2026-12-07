@@ -10,13 +10,6 @@ import { eq, isNull, or } from "drizzle-orm";
 
 import * as schema from "#schema/tables/combined";
 
-export type EntityScope = {
-	readonly entityId: EntityId;
-	readonly isBuiltin: boolean;
-	readonly entityUserId: null | UserId;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-};
-
 export type EntitySchemaScope = {
 	readonly slug: string;
 	readonly isBuiltin: boolean;

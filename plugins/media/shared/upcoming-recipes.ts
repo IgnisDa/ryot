@@ -41,19 +41,14 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import {
 	mediaImageOfPurpose,
 	mediaLocalizedImageOfPurpose,
-	mediaPresentationImageSelection,
+	syncedMediaPresentationSelection,
 } from "./entity-presentations";
-import {
-	libraryLinkExists,
-	libraryLinkJoin,
-	syncedEntityIdentitySelection,
-	type Table,
-} from "./entity-selections";
+import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
 import { joinedLibraryLink, librarySummary } from "./library-summary";
 import {
 	episodeDisplayStateExpression,
@@ -98,8 +93,7 @@ type UpcomingInput = { readonly reference: PluginIdentityReference };
 const TITLE_LIMIT = 20;
 const lastDay = dateAdd(reportingToday, upcomingParameters.value("daysAhead"), "day");
 const upcomingEntitySelection = (entity: Table) => ({
-	...syncedEntityIdentitySelection(entity),
-	...mediaPresentationImageSelection(entity),
+	...syncedMediaPresentationSelection(entity),
 	backdrop: selectedField(
 		mediaImageOfPurpose(entity, "backdrop"),
 		Schema.NullOr(MediaImageAssetSchema),
@@ -215,9 +209,9 @@ const titlesFromEpisodes = (
 	return [...titles.values()]
 		.sort(
 			([a], [b]) =>
-				a.releaseDay.localeCompare(b.releaseDay) ||
-				(a.airingAt ?? "").localeCompare(b.airingAt ?? "") ||
-				a.id.localeCompare(b.id),
+				compareCodeUnits(a.releaseDay, b.releaseDay) ||
+				compareCodeUnits(a.airingAt ?? "", b.airingAt ?? "") ||
+				compareCodeUnits(a.id, b.id),
 		)
 		.slice(0, TITLE_LIMIT)
 		.map((episodes) => {

@@ -1,6 +1,7 @@
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import { httpCallResponseSchema } from "@ryot-app/plugin-backend-sdk/core";
 import { workflowHostRequestSchema } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { Schema } from "effect";
 
 import { HttpRateLimitPolicyDeclaration } from "#modules/plugins/catalog/http-rate-limits";
@@ -27,6 +28,17 @@ export const SandboxHttpRateLimitResult = Schema.Struct({
 	}),
 });
 
+export const SandboxHttpTransientResult = Schema.Struct({
+	state: Schema.Literal("failure"),
+	error: Schema.Struct({
+		message: Schema.String,
+		data: Schema.Union([
+			Schema.Struct({ code: Schema.Literal("external-uncertain") }),
+			Schema.Struct({ ...httpCallResponseSchema.fields, status: Schema.Literals([502, 503, 504]) }),
+		]),
+	}),
+});
+
 const SandboxHttpPhase = Schema.Union([
 	Schema.TaggedStruct("Admitting", {
 		/** The slot this request already holds, so handing off to a workflow does not take a second one. */
@@ -40,6 +52,11 @@ const SandboxHttpPhase = Schema.Union([
 			Schema.isBetween({ minimum: 0, maximum: PROVIDER_HTTP_RETRY_AFTER_LIMIT_MS }),
 		),
 	}),
+	Schema.TaggedStruct("BackingOffTransientFailure", {
+		delayMs: Schema.Int.check(
+			Schema.isBetween({ minimum: 0, maximum: SANDBOX_LIMITS.http.transientBackoffMs }),
+		),
+	}),
 ]);
 
 export const SandboxHttpProgress = Schema.Struct({
@@ -50,6 +67,9 @@ export const SandboxHttpProgress = Schema.Struct({
 	admissionAttempt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 	coordinationAttempt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 	coordinationBackoffAttempt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+	transientRetry: Schema.Int.check(
+		Schema.isBetween({ minimum: 0, maximum: SANDBOX_LIMITS.http.transientRetries }),
+	),
 });
 export type SandboxHttpProgress = typeof SandboxHttpProgress.Type;
 

@@ -17,7 +17,7 @@ import {
 } from "../plugins/references";
 import { OutputFieldKey } from "../ryotql/language";
 
-export const filterValueTypes = [
+const filterValueTypes = [
 	"enum",
 	"enum-list",
 	"text",
@@ -45,7 +45,7 @@ export const linkFilterOperators = ["anyOf", "allOf", "noneOf", "empty", "notEmp
 export const filterChoice = <Text extends Schema.Top>(label: Text) =>
 	strictStruct({ label, value: Schema.NonEmptyString });
 
-export const FilterChoice = filterChoice(DisplayText);
+const FilterChoice = filterChoice(DisplayText);
 
 const filterFieldBase = {
 	label: DisplayText,
@@ -117,7 +117,7 @@ export type AuthoredFilterField = typeof AuthoredFilterField.Type;
 
 export type QueryFilterField = FilterFieldWith<{ readonly owner: QueryOwnerReference }>;
 
-export type FilterFieldWith<Owner extends object> =
+type FilterFieldWith<Owner extends object> =
 	| ValueFilterField
 	| (Omit<RelationshipFilterField, "relationship"> & {
 			readonly relationship: Owner & { readonly slug: RelationshipSchemaSlug };

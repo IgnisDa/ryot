@@ -10,7 +10,7 @@ export const CREATOR_SUMMARY_INPUT = {
 	entityId: "creator-1",
 	reference: { kind: "self" },
 } as const;
-export const creatorSummaryRecipe = bindRecipe(
+const creatorSummaryRecipe = bindRecipe(
 	creatorFixtureRecipes.summaryRecipe({ reference: CREATOR_SUMMARY_INPUT.reference }),
 	{ entityId: CREATOR_SUMMARY_INPUT.entityId },
 );

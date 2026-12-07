@@ -61,12 +61,6 @@ export type FilterTarget = {
 	readonly branches: readonly [FilterBranch, ...FilterBranch[]];
 };
 
-export type FilterBranch = {
-	readonly when?: Predicate | undefined;
-	readonly value?: undefined | ScalarExpression;
-	readonly link?: undefined | LinkFilterFieldSpec;
-};
-
 type LinkFilterFieldSpec = Exclude<FilterFieldSpec, { readonly kind: "value" }>;
 
 type ValueFilterFieldSpec = Extract<FilterFieldSpec, { readonly kind: "value" }>;
@@ -74,6 +68,12 @@ type ValueFilterFieldSpec = Extract<FilterFieldSpec, { readonly kind: "value" }>
 type WithoutOutputField<Field> = Field extends { readonly kind: "value" }
 	? Omit<Field, "field">
 	: Field;
+
+type FilterBranch = {
+	readonly when?: Predicate | undefined;
+	readonly value?: undefined | ScalarExpression;
+	readonly link?: undefined | LinkFilterFieldSpec;
+};
 
 const selectedExpression = (source: RowsQuery, key: string) =>
 	source.output.fields.find(
@@ -102,10 +102,6 @@ export const queryAliases = (source: Pick<CorrelatedQuerySet, "from" | "joins">)
 		joined.type === "jsonElements" ? joined.alias : joined.table.alias,
 	),
 ];
-
-export type FilterInput =
-	| { readonly filter: Filter; readonly now: DateTime.Utc }
-	| { readonly now?: undefined; readonly filter?: undefined };
 
 type CompileContext = Omit<CompileInput, "filter"> & { readonly aliases: Set<string> };
 
@@ -402,14 +398,6 @@ const compileNode = (
 		},
 	);
 };
-
-export const compileOptionalFilter = (
-	input: FilterInput,
-	context: Omit<CompileInput, "now" | "filter">,
-): Result.Result<Predicate | undefined, Error> =>
-	input.filter === undefined
-		? Result.succeed(undefined)
-		: compileFilter({ ...context, now: input.now, filter: input.filter });
 
 export const compileFilter = ({
 	filter,

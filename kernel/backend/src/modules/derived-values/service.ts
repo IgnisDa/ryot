@@ -20,6 +20,7 @@ import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -29,7 +30,6 @@ import { eventMutation } from "#modules/changes/changes";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import type { EventMutation } from "#modules/events/mutations";
-import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import { FoldScripts, FoldScriptsLive } from "#modules/scripts/executions/fold-scripts";
 import { DatabaseSession } from "#platform/db/session";
@@ -209,7 +209,7 @@ const pack = (prepared: ReadonlyArray<Prepared>) => {
 	}
 	return runs.map(({ subjects }) =>
 		subjects.sort((left, right) =>
-			left.entry.subject.entityId.localeCompare(right.entry.subject.entityId),
+			compareCodeUnits(left.entry.subject.entityId, right.entry.subject.entityId),
 		),
 	);
 };
@@ -241,9 +241,7 @@ export class Folds extends Context.Service<Folds>()(
 			const calls = yield* ScriptCalls;
 			const random = yield* SecureRandom.SecureRandom;
 
-			const publishUpdated = (userId: UserId) =>
-				publishDerivedDataUpdated(userId).pipe(Effect.provideService(DatabaseSession, session));
-			const { route, declarations, queuePending, queueResolved } = marks;
+			const { route, declarations, queuePending, queueResolved, publishUpdated } = marks;
 
 			const outputTargets = Effect.fn("Folds.outputTargets")(function* (
 				transaction: WriteTransaction,

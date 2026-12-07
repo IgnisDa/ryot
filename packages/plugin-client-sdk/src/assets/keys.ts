@@ -3,6 +3,7 @@ import {
 	MANAGED_ASSET_RESOLUTION_MAX_ASSETS,
 	type ManagedAssetLocator,
 } from "@ryot-app/contract/modules/assets/schemas";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 export const managedAssetKey = (locator: ManagedAssetLocator) => `${locator.type}:${locator.key}`;
 
@@ -21,7 +22,9 @@ export const collectManagedAssetLocators = (assets: readonly (undefined | AssetL
 	]);
 
 const sortedManagedAssetLocators = (locators: readonly ManagedAssetLocator[]) =>
-	[...locators].sort((left, right) => managedAssetKey(left).localeCompare(managedAssetKey(right)));
+	[...locators].sort((left, right) =>
+		compareCodeUnits(managedAssetKey(left), managedAssetKey(right)),
+	);
 
 export const canonicalAssetBatchKey = (locators: readonly ManagedAssetLocator[]) =>
 	JSON.stringify(sortedManagedAssetLocators(locators));

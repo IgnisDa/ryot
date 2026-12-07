@@ -31,7 +31,7 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { DatabaseSession } from "#platform/db/session";
 import { DownloadTickets } from "#platform/storage/download-tickets";
 
@@ -52,19 +52,19 @@ import type { ImportSourceState } from "./runtime/source-state";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
 import { ImportWorkflowPinning } from "./workflow-pinning";
 
-export type DeleteImportRunInput = { userId: UserId; runId: ImportRunId };
+type CreateImportRunResult = { readonly id: string };
 
-export type CreateManualImportRunInput = {
+type DeleteImportRunInput = { userId: UserId; runId: ImportRunId };
+
+type CreateImportRunError = DbError | ImportRequestError | ImportConflictError;
+
+type CreateManualImportRunInput = {
 	userId: UserId;
 	source: ImportRunSource;
 	admissionKey: null | string;
 	pluginInstallationId: null | string;
 	inputSummary: Record<string, unknown>;
 };
-
-type CreateImportRunResult = { readonly id: string };
-
-type CreateImportRunError = DbError | ImportRequestError | ImportConflictError;
 type DispatchImportRunInput = {
 	runId: ImportRunId;
 	plan: IngestionPlan;
@@ -94,7 +94,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const workflowPinning = yield* ImportWorkflowPinning;
 			const admission = yield* AccountAdmission.make;
 			const readiness = yield* IngestionReadinessService;
-			const pluginInstallations = yield* PluginInstallationRepository;
+			const pluginSettings = yield* PluginUserSettingsReader;
 			const execution = yield* IngestionExecution;
 
 			const createManualRun = Effect.fn("ImportsService.createManualRun")(function* (
@@ -167,8 +167,8 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					yield* cleanupUploads(uploadIntentIds);
 					return yield* failDispatch("workflow-pin", pin.failure);
 				}
-				const installation = yield* pluginInstallations
-					.findUserSettingsForRevision({
+				const installation = yield* pluginSettings
+					.forRevision({
 						userId: user.id,
 						pluginId: input.registered.pluginId,
 						installationId: input.registered.installationId,

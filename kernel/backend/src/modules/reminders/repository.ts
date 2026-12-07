@@ -8,7 +8,7 @@ import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { reminder } from "#schema/tables/reminders";
 
-export const REMINDER_BATCH_SIZE = 50;
+const REMINDER_BATCH_SIZE = 50;
 export const REMINDER_PAGE_LIMIT = 10;
 
 export class RemindersRepository extends Context.Service<RemindersRepository>()(

@@ -9,6 +9,7 @@ import {
 	type PluginIosLiveActivityRequest,
 	type PluginIosLiveActivityResult,
 } from "@ryot-app/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Context, Effect, Layer, Schema, Semaphore } from "effect";
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
@@ -111,9 +112,7 @@ export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesS
 								const encoded = yield* Schema.encodeEffect(
 									Schema.fromJsonString(IosLiveActivityContent),
 								)(request.content);
-								if (
-									new TextEncoder().encode(encoded).byteLength > IOS_LIVE_ACTIVITY_CONTENT_MAX_BYTES
-								) {
+								if (utf8ByteLength(encoded) > IOS_LIVE_ACTIVITY_CONTENT_MAX_BYTES) {
 									return { outcome: "failure", reason: "invalid-request" } as const;
 								}
 							}

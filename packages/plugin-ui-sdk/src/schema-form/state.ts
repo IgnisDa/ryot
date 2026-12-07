@@ -2,6 +2,7 @@ import { isJsonValue, type JsonValue } from "@ryot-app/contract/schema/json";
 import {
 	type AppArrayPropertyValidation,
 	type AppChoice,
+	type AppChoices,
 	type AppPropertyDefinition,
 	type AppSchema,
 	getOrderedAppSchemaFieldEntries,
@@ -25,10 +26,7 @@ import { Result } from "effect";
 
 export type SchemaFormMode = "edit" | "create";
 export type SchemaFormValue = JsonValue | undefined;
-export type SchemaFormTranslate = (message: Message) => Text;
 export type SchemaFormValues = Readonly<Record<string, unknown>>;
-export type SchemaFormTextFormat = "url" | "date" | "email" | "datetime";
-
 export type SchemaFormControl =
 	| "list"
 	| "text"
@@ -44,7 +42,6 @@ export type SchemaFormControl =
 	| "segmented"
 	| "multi-select"
 	| "oauth-connection";
-
 export type SchemaFormField = {
 	readonly key: string;
 	readonly label: Text;
@@ -55,14 +52,20 @@ export type SchemaFormField = {
 	readonly control: SchemaFormControl;
 	readonly property: AppPropertyDefinition;
 	readonly oauthProvider: string | undefined;
+	readonly choices: undefined | StaticAppChoices;
 	readonly format: undefined | SchemaFormTextFormat;
-	readonly choices: undefined | readonly AppChoice[];
 	readonly suggestions: undefined | readonly string[];
 	readonly arrayItem: undefined | AppPropertyDefinition;
 	readonly type: "assets" | AppPropertyDefinition["type"];
 	readonly allowedFileExtensions: undefined | readonly string[];
 	readonly arrayValidation: undefined | AppArrayPropertyValidation;
 };
+
+type SchemaFormTranslate = (message: Message) => Text;
+
+type SchemaFormTextFormat = "url" | "date" | "email" | "datetime";
+
+type StaticAppChoices = Extract<AppChoices, { readonly kind: "static" }>;
 
 export const schemaChoiceLabel = (
 	choice: AppChoice,
@@ -76,9 +79,12 @@ export const schemaChoiceLabel = (
 			: (choice.label ?? choice.value),
 	);
 
-/** Region choices follow the other choices, sorted by name in the locale the names render in. */
+/**
+ * Labelled choices keep their declared order unless the set asks for label order. Region choices
+ * follow, sorted by the names they render as in the viewer's locale.
+ */
 export const schemaChoiceOptions = (
-	choices: readonly AppChoice[],
+	choices: undefined | StaticAppChoices,
 	t: SchemaFormTranslate,
 	formatters: Formatters,
 ) => {
@@ -86,13 +92,16 @@ export const schemaChoiceOptions = (
 		value: choice.value,
 		label: schemaChoiceLabel(choice, t, formatters),
 	});
-	const { locale } = formatters.displayNames({ type: "region" }).resolvedOptions();
+	const byLabel = (left: ReturnType<typeof option>, right: ReturnType<typeof option>) =>
+		formatters.compareText(left.label, right.label);
+	const values = choices?.values ?? [];
+	const labelled = values.filter((choice) => choice.kind !== "region").map(option);
 	return [
-		...choices.filter((choice) => choice.kind !== "region").map(option),
-		...choices
+		...(choices?.order === "label" ? labelled.sort(byLabel) : labelled),
+		...values
 			.filter((choice) => choice.kind === "region")
 			.map(option)
-			.sort((left, right) => left.label.localeCompare(right.label, locale)),
+			.sort(byLabel),
 	];
 };
 
@@ -102,7 +111,7 @@ export const isFixedEnumProperty = (property: AppPropertyDefinition) =>
 	property.choices.kind === "static" &&
 	property.choices.values.length === 1;
 
-export const isAssetProperty = (property: AppPropertyDefinition) =>
+const isAssetProperty = (property: AppPropertyDefinition) =>
 	property.type === "object" && property.validation?.asset === true;
 
 const schemaFieldControl = (
@@ -206,7 +215,7 @@ export const describeSchemaFormField = (
 		choices:
 			(property.type === "enum" || property.type === "enum-array") &&
 			property.choices.kind === "static"
-				? property.choices.values
+				? property.choices
 				: undefined,
 	};
 };

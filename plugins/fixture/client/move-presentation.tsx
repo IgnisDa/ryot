@@ -19,7 +19,7 @@ import {
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 
-export type MovePresentationData = {
+type MovePresentationData = {
 	readonly name: string;
 	readonly type: MovePresentationSourceData["presentationType"];
 	readonly power: MovePresentationSourceData["presentationPower"];

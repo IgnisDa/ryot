@@ -18,7 +18,7 @@ const MediaMonitoringNotFoundResult = Schema.Struct({
 	status: Schema.Literal("notFound"),
 });
 
-export const MediaMonitoringResult = Schema.Union([
+const MediaMonitoringResult = Schema.Union([
 	MediaMonitoringFoundResult,
 	MediaMonitoringNotFoundResult,
 ]);
@@ -33,4 +33,4 @@ export const MediaMonitoringOutput = Schema.Struct({
 	results: Schema.Array(MediaMonitoringResult),
 });
 
-export type MediaMonitoringOutput = Schema.Schema.Type<typeof MediaMonitoringOutput>;
+type MediaMonitoringOutput = Schema.Schema.Type<typeof MediaMonitoringOutput>;

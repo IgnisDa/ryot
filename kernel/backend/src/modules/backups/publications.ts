@@ -3,7 +3,7 @@ import type { ClientPageCompositionIdentity } from "@ryot-app/contract/modules/p
 import { pluginPackageKey } from "@ryot-app/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { PluginId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
 import { kernelPublicationPage } from "@ryot-app/ryotql-recipes/publication-browse";
@@ -12,7 +12,6 @@ import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 import { managedAssetLocators } from "#modules/assets/storage/locators";
-import { isJsonObject } from "#modules/data-records/references";
 import {
 	type CapturedClientPageComposition,
 	clientPageArtifactHashes,

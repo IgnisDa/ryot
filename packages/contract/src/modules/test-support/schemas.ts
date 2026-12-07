@@ -51,7 +51,7 @@ export class TestSupportOperationFailure extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("TestSupportOperationFailure", { reason: TestSupportDiagnosticReason }) {}
 
-export const TestSupportPluginCompiledScript = strictStruct({
+const TestSupportPluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	javascript: Schema.String,
 	operation: Schema.optionalKey(PluginProviderOperation),
@@ -170,7 +170,7 @@ export const TestSupportStartWorkflowLoadGateBody = strictStruct({
 
 export type TestSupportStartWorkflowLoadGateBody = typeof TestSupportStartWorkflowLoadGateBody.Type;
 
-export const TestSupportWorkflowLoadGateExecution = Schema.Struct({
+const TestSupportWorkflowLoadGateExecution = Schema.Struct({
 	executionId: Schema.String,
 	error: Schema.optional(Schema.String),
 	output: Schema.optional(Schema.Unknown),

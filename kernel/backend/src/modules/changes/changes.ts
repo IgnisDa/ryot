@@ -281,7 +281,7 @@ const entitiesOfSchema = (
 	);
 
 /** The relationship writes that name their schema and endpoints. */
-export const relationshipWrites = ({ relationships }: Changes) => [
+const relationshipWrites = ({ relationships }: Changes) => [
 	...(relationships?.upserts ?? []),
 	...(relationships?.updates ?? []),
 	...(relationships?.ensures ?? []),

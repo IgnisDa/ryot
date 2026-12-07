@@ -23,6 +23,7 @@ import { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
@@ -88,7 +89,7 @@ const eventWriteIdentity = (command: LifecycleCommand) => ({
  * plugin writer record a kernel collection membership event and change the kernel collection events
  * the user data it owns carries.
  */
-export const EventMutation = Schema.Union([
+const EventMutation = Schema.Union([
 	Schema.Struct({
 		item: CreateEventItem,
 		kind: Schema.Literal("create"),
@@ -114,7 +115,7 @@ export const EventMutation = Schema.Union([
 ]);
 export type EventMutation = typeof EventMutation.Type;
 
-export const PreparedEventChange = Schema.Struct({
+const PreparedEventChange = Schema.Struct({
 	position: Schema.Int,
 	change: EventMutation,
 	draft: AutomationEventDraft,
@@ -132,7 +133,7 @@ export const PreparedEventChange = Schema.Struct({
 		),
 	),
 });
-export const PreparedEventChanges = Schema.Struct({
+const PreparedEventChanges = Schema.Struct({
 	items: Schema.Array(PreparedEventChange),
 	references: Schema.Record(EntityId, AutomationEntityDraft),
 	propertiesSchemas: Schema.Record(Schema.String, AppSchema),
@@ -349,7 +350,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					}
 				}
 				for (const [, account] of [...accounts].sort(([left], [right]) =>
-					left.localeCompare(right),
+					compareCodeUnits(left, right),
 				)) {
 					yield* admission.admitAccount(account, transaction);
 				}

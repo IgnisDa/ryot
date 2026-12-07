@@ -1,9 +1,9 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import {
 	combineDescription,
 	extractGiantBombGuid,
@@ -75,6 +75,12 @@ export const details = defineProviderOperation("details", (input, host) =>
 
 		return {
 			name,
+			properties: {
+				parts: franchiseGames.length,
+				images: remoteImages([primaryImage, "cover"]),
+				sourceUrl: stringValue(franchise["site_detail_url"]),
+				description: yield* combineDescription(franchise["deck"], franchise["description"]),
+			},
 			relatedEntityGroups: [
 				{
 					entities: relatedEntities,
@@ -84,14 +90,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 					relationshipSchemaSlug: "video-game-group-to-video-game",
 				},
 			],
-			properties: {
-				parts: franchiseGames.length,
-				sourceUrl: stringValue(franchise["site_detail_url"]),
-				description: yield* combineDescription(franchise["deck"], franchise["description"]),
-				images: primaryImage
-					? [{ url: primaryImage, type: "remote" as const, purpose: "cover" as const }]
-					: [],
-			},
 		};
 	}),
 );

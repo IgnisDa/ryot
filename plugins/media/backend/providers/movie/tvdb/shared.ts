@@ -1,18 +1,17 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue } from "../../../lib/records";
+import { recordsValue } from "../../../lib/records";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
 	collectCompanies,
-	collectGenres,
 	collectImages,
 	collectPeople,
 	getLocalizedArtwork,
@@ -51,7 +50,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 		}
 
 		const images = collectImages([movie["image"], movie["image_url"]], movie["artworks"], "cover");
-		const genres = yield* collectGenres(movie["genres"]);
+		const genres = yield* collectGenreNames("TVDB genres", movie["genres"], genreName);
 		const firstAired = stringValue(movie["firstAired"]);
 		const publishYear = parsePublishYear(movie["year"]) ?? parsePublishYear(firstAired);
 		const averageRuntime = numberValue(movie["averageRuntime"]);
@@ -79,18 +78,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				];
 			});
 
-		const relatedEntities = collectPeople(movie["characters"]).map((entity) => ({
-			name: entity.name,
-			externalId: entity.externalId,
-			providerSlug: entity.providerSlug,
-			relationshipProperties: entity.relationshipProperties,
-		}));
-		const companies = collectCompanies(movie["companies"]).map((entity) => ({
-			name: entity.name,
-			externalId: entity.externalId,
-			providerSlug: entity.providerSlug,
-			relationshipProperties: entity.relationshipProperties,
-		}));
+		const relatedEntities = collectPeople(movie["characters"]);
+		const companies = collectCompanies(movie["companies"]);
 		const hasPeopleInventory = Array.isArray(movie["characters"]);
 		const companiesInventory = movie["companies"];
 		const hasCompaniesInventory =

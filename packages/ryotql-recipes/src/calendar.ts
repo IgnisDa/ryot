@@ -1,6 +1,5 @@
 import { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
-import { rowsResultSchema } from "@ryot-app/contract/modules/ryotql/language";
 import {
 	RowSourcePrecision,
 	RowSourceQuery,
@@ -8,7 +7,6 @@ import {
 } from "@ryot-app/contract/modules/ryotql/row-source";
 import { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
 import { CalendarSourceSlug, PluginId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
 import { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
@@ -28,6 +26,7 @@ import {
 import { parameters } from "@ryot-app/ryotql/authoring";
 import { Result, Schema } from "effect";
 
+import { decodeJsonRowsPage, type JsonRow } from "./paging";
 import { rowSourceTimeWindow } from "./row-source-time";
 import { subjectSchemaPredicate, unusedFieldKey } from "./saved-views";
 
@@ -117,15 +116,11 @@ export type CalendarOccurrence = {
 	};
 };
 
-const occurrenceRows = rowsResultSchema(Schema.Record(Schema.String, JsonValue));
 const decodeArt = Schema.decodeUnknownResult(AssetLocator);
 
-type OccurrenceRow = Readonly<Record<string, JsonValue>>;
+const rowValue = (row: JsonRow, key: null | string) => (key === null ? null : (row[key] ?? null));
 
-const rowValue = (row: OccurrenceRow, key: null | string) =>
-	key === null ? null : (row[key] ?? null);
-
-const textValue = (row: OccurrenceRow, key: string) => {
+const textValue = (row: JsonRow, key: string) => {
 	const value = row[key];
 	return typeof value === "string"
 		? Result.succeed(value)
@@ -133,7 +128,7 @@ const textValue = (row: OccurrenceRow, key: string) => {
 };
 
 /** A caption binds each argument from its row field; a row lacking one has no caption. */
-const captionValue = (row: OccurrenceRow, caption: null | RowText): null | Message => {
+const captionValue = (row: JsonRow, caption: null | RowText): null | Message => {
 	if (caption === null) {
 		return null;
 	}
@@ -148,7 +143,7 @@ const captionValue = (row: OccurrenceRow, caption: null | RowText): null | Messa
 	return { ...caption.text, params };
 };
 
-const nullableTextValue = (row: OccurrenceRow, key: string) => {
+const nullableTextValue = (row: JsonRow, key: string) => {
 	const value = row[key];
 	return value === null || typeof value === "string"
 		? Result.succeed(value)
@@ -207,7 +202,7 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 			},
 		},
 	});
-	const decodeRow = (row: OccurrenceRow) =>
+	const decodeRow = (row: JsonRow) =>
 		Result.gen(function* () {
 			const timed =
 				source.instantAt === null ? null : yield* nullableTextValue(row, source.instantAt);
@@ -231,20 +226,13 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 				},
 			} satisfies CalendarOccurrence;
 		});
+	const decodeOccurrences = decodeJsonRowsPage(decodeRow);
 	const recipe = defineRecipe({
 		parameters: recipeParameters.schema,
 		map: (results) => Result.succeed(results[OCCURRENCES_QUERY]),
 		queries: {
 			[OCCURRENCES_QUERY]: {
-				decodeResult: (result: unknown) =>
-					Result.flatMap(
-						Schema.decodeUnknownResult(occurrenceRows)(result),
-						({ items, pageInfo }) =>
-							Result.map(Result.all(items.map(decodeRow)), (decoded) => ({
-								items: decoded,
-								pageInfo: { hasMore: pageInfo.hasMore, nextCursor: pageInfo.nextCursor },
-							})),
-					),
+				decodeResult: decodeOccurrences,
 				document: {
 					...source.query,
 					where: and(

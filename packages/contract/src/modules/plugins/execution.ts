@@ -28,7 +28,7 @@ export const kernelWorkflowTargets = [
 	KERNEL_PROVIDER_ENTITY_POPULATION_WORKFLOW,
 ];
 
-export const SourcePlanSelection = Schema.Union([
+const SourcePlanSelection = Schema.Union([
 	strictStruct({ value: name }),
 	strictStruct({ field: name, cases: Schema.Record(name, name) }),
 ]);

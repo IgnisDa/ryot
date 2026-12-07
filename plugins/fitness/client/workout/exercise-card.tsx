@@ -127,7 +127,21 @@ export function ExerciseGroups(props: {
 	);
 }
 
-export function ExerciseCardView(props: {
+function RecordStatusNote(props: { readonly card: ExerciseCard }) {
+	const text = useFitnessMessages();
+	if (props.card.recordStatus === "ready") {
+		return null;
+	}
+	return (
+		<p role="status" className="px-4 pb-2 font-ui text-[13px] text-text-muted">
+			{props.card.recordStatus === "failed"
+				? text("client.workout.records-failed")
+				: text("client.workout.records-updating")}
+		</p>
+	);
+}
+
+function ExerciseCardView(props: {
 	readonly compact: boolean;
 	readonly imperial: boolean;
 	readonly card: ExerciseCard;
@@ -249,20 +263,6 @@ export function ExerciseCardView(props: {
 				/>
 			) : null}
 		</Card>
-	);
-}
-
-function RecordStatusNote(props: { readonly card: ExerciseCard }) {
-	const text = useFitnessMessages();
-	if (props.card.recordStatus === "ready") {
-		return null;
-	}
-	return (
-		<p role="status" className="px-4 pb-2 font-ui text-[13px] text-text-muted">
-			{props.card.recordStatus === "failed"
-				? text("client.workout.records-failed")
-				: text("client.workout.records-updating")}
-		</p>
 	);
 }
 

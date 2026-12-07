@@ -108,9 +108,9 @@ const OVERLAY_DISMISS_TIMEOUT_MS = 1_000;
 
 export type PluginBridgeLocaleState = Omit<PluginBridgeLocale, "type">;
 
-export type PluginBridgeViewportInsets = Omit<PluginBridgeViewport, "type">;
-
 export type PluginBridgeNavigationState = Omit<PluginBridgeLocation, "type">;
+
+type PluginBridgeViewportInsets = Omit<PluginBridgeViewport, "type">;
 
 /**
  * Plugin and page documents receive the kernel catalog and their plugin contributors' catalogs.
@@ -232,10 +232,6 @@ const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenT
 	"change-collection-members-screen",
 ]);
 
-export type BackgroundOperationAcceptance =
-	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
-	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
-
 export type PluginBridgeHostHandlers = {
 	readonly documentKey: string;
 	readonly compositionHash: string;
@@ -300,6 +296,10 @@ export type PluginBridgeHostHandlers = {
 	) => Effect.Effect<BackgroundOperationAcceptance>;
 };
 
+type BackgroundOperationAcceptance =
+	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
+	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
+
 type PluginBridgeOptions = PluginBridgeHostHandlers & {
 	readonly port: MessagePort;
 	readonly timeoutMs?: number;
@@ -313,7 +313,7 @@ type PluginBridgeOptions = PluginBridgeHostHandlers & {
 	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
 	readonly onRyotQL: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
-	readonly onDiagnostic?: (diagnostic: {
+	readonly onDiagnostic: (diagnostic: {
 		readonly cause: unknown;
 		readonly requestId: string;
 		readonly type: PendingRequest["type"];
@@ -580,11 +580,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	}
 
 	function reportDiagnostic(type: PendingRequest["type"], requestId: string, cause: unknown) {
-		if (options.onDiagnostic) {
-			options.onDiagnostic({ type, cause, requestId });
-		} else {
-			console.error("Plugin bridge request failed", type, requestId, cause);
-		}
+		options.onDiagnostic({ type, cause, requestId });
 	}
 
 	function outgoingResult(type: PendingRequest["type"], requestId: string, outcome: object) {

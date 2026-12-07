@@ -8,7 +8,8 @@ env:
 
 permissions:
   contents: read
-  packages: write
+
+cache-mode: none
 
 concurrency:
   group: website-publication
@@ -16,7 +17,12 @@ concurrency:
 
 jobs:
   docker-release:
-    runs-on: ubuntu-latest
+    if: github.ref_protected && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,7 +43,5 @@ jobs:
         with:
           context: .
           push: true
-          cache-from: type=gha,scope=website-linux-amd64
-          cache-to: type=gha,mode=max,scope=website-linux-amd64
           file: apps/website/Dockerfile
           tags: ${{ env.GHCR_REGISTRY }}/ignisda/ryot-website:latest

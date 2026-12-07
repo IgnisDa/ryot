@@ -32,7 +32,7 @@ export type RyotQLExecutionScope = RyotQLAuthorityScope & { readonly weekStart: 
  * A table's source. Its `join` follows the table wherever the table enters a `FROM`, under
  * `sourceJoinAlias(alias)`, and supplies the fields that name one of its columns as `joined`.
  */
-export type CatalogSource = (context: {
+type CatalogSource = (context: {
 	readonly alias: string;
 	readonly source: SqlFragment;
 	readonly userId: null | string;

@@ -12,7 +12,8 @@ import {
 import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
-	definitionOwner,
+	resolveSelfOwner,
+	resolveSelfReference,
 } from "@ryot-app/contract/modules/plugins/references";
 import { resolvePluginDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { bindArguments } from "@ryot-app/contract/modules/ryotql/parameters";
@@ -82,7 +83,7 @@ export const materializeSavedView = (
 		}
 		const resolveSchema = ({ slug, owner }: AuthoredEntitySchemaReference) => ({
 			slug,
-			owner: owner.kind === "self" ? definitionOwner(pluginId) : owner,
+			owner: resolveSelfOwner(pluginId)(owner),
 		});
 		const { subject, addAction, tableColumns } = decoded.success;
 		settings = {
@@ -141,9 +142,7 @@ export const materializeCalendarSource = (
 	art: definition.art ?? null,
 	done: definition.done ?? null,
 	precision: definition.precision,
-	query: mapRowSourceQueryReferences(definition.query, (reference) =>
-		reference.kind === "self" ? { kind: "local", pluginId: PluginId.make(pluginId) } : reference,
-	),
+	query: mapRowSourceQueryReferences(definition.query, resolveSelfReference(pluginId)),
 	caption:
 		definition.caption === undefined
 			? null
@@ -155,7 +154,7 @@ export const materializeCalendarSource = (
 		entityAlias: definition.subject.entityAlias,
 		schemas: Arr.map(definition.subject.schemas, ({ slug, owner }) => ({
 			slug,
-			owner: owner.kind === "self" ? definitionOwner(pluginId) : owner,
+			owner: resolveSelfOwner(pluginId)(owner),
 		})),
 	},
 });
@@ -167,16 +166,13 @@ const materializeBrowse = (
 ): EntitySchemaBrowse => ({
 	fields: browse.fields.map((browseField) =>
 		resolveBrowseField(browseField, {
+			owner: resolveSelfOwner(pluginId),
+			reference: resolveSelfReference(pluginId),
 			text: (text) => stampNamespace(pluginId, text),
-			owner: (owner) => (owner.kind === "self" ? definitionOwner(pluginId) : owner),
 			providerChoices: providers.map(({ slug, name }) => ({
 				value: slug,
 				label: stampNamespace(pluginId, name),
 			})),
-			reference: (reference) =>
-				reference.kind === "self"
-					? { kind: "local", pluginId: PluginId.make(pluginId) }
-					: reference,
 		}),
 	),
 });

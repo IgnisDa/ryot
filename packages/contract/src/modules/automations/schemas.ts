@@ -13,7 +13,7 @@ export const SignalCatalogState = Schema.Literals(["active", "hidden"]);
 
 export type SignalCatalogState = typeof SignalCatalogState.Type;
 
-export const SignalAudiencePolicy = Schema.Union([
+const SignalAudiencePolicy = Schema.Union([
 	strictStruct({ kind: Schema.Literal("actor") }),
 	strictStruct({
 		kind: Schema.Literal("related_users"),
@@ -22,7 +22,7 @@ export const SignalAudiencePolicy = Schema.Union([
 	}),
 ]);
 
-export type SignalAudiencePolicy = typeof SignalAudiencePolicy.Type;
+type SignalAudiencePolicy = typeof SignalAudiencePolicy.Type;
 
 export const InstallNotificationRuleBody = strictStruct({ signalSchema: SignalSchemaReference });
 

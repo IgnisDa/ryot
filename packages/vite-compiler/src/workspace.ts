@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Exit, FileSystem, Path, Result, Scope } from "effect";
 
 import { viteCompilerError } from "./error";
@@ -133,15 +134,7 @@ const validateInputs = (
 		}
 		files.push({ contents: input.contents, path: validatedPath.success });
 	}
-	files.sort(({ path: left }, { path: right }) => {
-		if (left < right) {
-			return -1;
-		}
-		if (left > right) {
-			return 1;
-		}
-		return 0;
-	});
+	files.sort(({ path: left }, { path: right }) => compareCodeUnits(left, right));
 	const paths = new Set<string>();
 	for (const file of files) {
 		const components = file.path.split("/");

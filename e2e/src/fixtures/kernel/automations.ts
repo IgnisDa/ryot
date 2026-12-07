@@ -27,16 +27,8 @@ import { collectRyotQLRecipeItems, executeAdminRyotQLRecipe, executeRyotQLRecipe
 
 export type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
 
-export type AutomationRunFilter = Omit<
-	ContractPayload<"testSupport", "listAutomationRuns">,
-	"offset"
->;
 export type AutomationTriggerFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationTriggers">,
-	"offset"
->;
-export type AutomationTriggerRecipientFilter = Omit<
-	ContractPayload<"testSupport", "listAutomationRecipients">,
 	"offset"
 >;
 export type AutomationRun = ScriptRun & {
@@ -44,8 +36,13 @@ export type AutomationRun = ScriptRun & {
 	readonly hookSlug: NonNullable<ScriptRun["hookSlug"]>;
 	readonly triggerId: NonNullable<ScriptRun["triggerId"]>;
 };
-
 type ScriptRun = ContractSuccess<"testSupport", "listAutomationRuns">[number];
+type AutomationRunFilter = Omit<ContractPayload<"testSupport", "listAutomationRuns">, "offset">;
+
+type AutomationTriggerRecipientFilter = Omit<
+	ContractPayload<"testSupport", "listAutomationRecipients">,
+	"offset"
+>;
 
 const collectAutomationRecords = <Item, Error, Requirements>(
 	fetch: (offset: number) => Effect.Effect<ReadonlyArray<Item>, Error, Requirements>,
@@ -107,37 +104,15 @@ export const listAutomationTriggers = (payload: AutomationTriggerFilter, target?
 		),
 	);
 
-export const pollAutomationTriggers = (
-	payload: AutomationTriggerFilter,
-	minimumCount = 1,
-	target?: HarnessTarget,
-) =>
-	pollUntil(
-		`at least ${minimumCount} automation trigger(s) for '${automationFilterLabel(payload)}'`,
-		listAutomationTriggers(payload, target).pipe(
-			Effect.map((triggers) => (triggers.length >= minimumCount ? triggers : null)),
-		),
-	);
-
-export const pollAutomationTrigger = (payload: AutomationTriggerFilter, target?: HarnessTarget) =>
-	pollAutomationTriggers(payload, 1, target).pipe(
-		Effect.map(([trigger]) => {
-			if (!trigger) {
-				throw new Error("Automation trigger polling completed without a trigger");
-			}
-			return trigger;
-		}),
-	);
-
-export type SignalTriggerFilter = Pick<SignalPayload, "actorUserId"> & {
-	signalSchema: SignalSchemaReference;
-} & Partial<Pick<SignalPayload, "subjectEntityId">>;
 type SignalTrigger = AutomationTrigger & { readonly payload: SignalPayload };
-
 type SignalPayload = Extract<
 	NonNullable<AutomationTrigger["payload"]>,
 	{ readonly category: "signal" }
 >;
+
+type SignalTriggerFilter = Pick<SignalPayload, "actorUserId"> & {
+	signalSchema: SignalSchemaReference;
+} & Partial<Pick<SignalPayload, "subjectEntityId">>;
 
 const isSignalTrigger = (trigger: AutomationTrigger): trigger is SignalTrigger =>
 	trigger.payload?.category === "signal";
@@ -167,18 +142,6 @@ export const listAutomationTriggerRecipients = (
 	collectAutomationRecords((offset) =>
 		getApiClient(target).adminCall((c) =>
 			c.testSupport.listAutomationRecipients({ payload: { ...payload, offset } }),
-		),
-	);
-
-export const pollAutomationTriggerRecipients = (
-	payload: AutomationTriggerRecipientFilter,
-	minimumCount = 1,
-	target?: HarnessTarget,
-) =>
-	pollUntil(
-		`at least ${minimumCount} recipient(s) for automation trigger '${payload.triggerId}'`,
-		listAutomationTriggerRecipients(payload, target).pipe(
-			Effect.map((recipients) => (recipients.length >= minimumCount ? recipients : null)),
 		),
 	);
 

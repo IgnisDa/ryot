@@ -1,8 +1,6 @@
 const KiB = 1024;
 const MiB = 1024 * KiB;
 
-const encoder = new TextEncoder();
-
 export const SANDBOX_COMPILER_LIMITS = {
 	concurrency: 2,
 	cpuTimeMs: 5_000,
@@ -22,5 +20,3 @@ export const SANDBOX_COMPILER_LIMITS = {
 	goMemoryLimitBytes: 256 * MiB,
 	executionAnalysisSteps: 100_000,
 } as const;
-
-export const utf8ByteLength = (value: string) => encoder.encode(value).byteLength;

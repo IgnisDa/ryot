@@ -39,12 +39,12 @@ import { Effect, Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { seedKernelDefinitions } from "#modules/definitions/test-support";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { persistPluginPackage } from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -818,7 +818,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const plugins = yield* PluginRepository;
 				const definitions = yield* DefinitionRepository;
 				const session = yield* DatabaseSession;
 				const packageA = namespacePackage();
@@ -830,23 +829,18 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					[packageB, b],
 				] as const) {
 					const next = namespacePackage("v2", value.manifest.metadata.packageId);
-					yield* session.transaction(
-						Effect.gen(function* () {
-							yield* plugins.lockIngestion();
-							yield* plugins.persist(
-								{
-									...next,
-									manifest: {
-										...next.manifest,
-										entitySchemas: Array.from(next.manifest.entitySchemas, (entity) => ({
-											...entity,
-											name: { key: "test.current-bottle" },
-										})),
-									},
-								},
-								{ scope: "user", ownerId: owner, pluginId: installed.pluginId },
-							);
-						}),
+					yield* persistPluginPackage(
+						{
+							...next,
+							manifest: {
+								...next.manifest,
+								entitySchemas: Array.from(next.manifest.entitySchemas, (entity) => ({
+									...entity,
+									name: { key: "test.current-bottle" },
+								})),
+							},
+						},
+						{ scope: "user", ownerId: owner, pluginId: installed.pluginId },
 					);
 				}
 				const entitySchema = table("entitySchema", "schema");

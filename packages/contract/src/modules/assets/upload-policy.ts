@@ -22,6 +22,9 @@ export const uploadContentTypes = [
 
 export type UploadContentType = (typeof uploadContentTypes)[number];
 
+export const isUploadContentType = (value: string): value is UploadContentType =>
+	uploadContentTypes.some((contentType) => contentType === value);
+
 export const uploadMaxBytes = (kind: "permanent" | "temporary", contentType: string) =>
 	kind === "temporary" && contentType === "application/zip"
 		? UPLOAD_MAX_ARCHIVE_BYTES
@@ -46,8 +49,7 @@ const uploadContentTypeExtensionPolicy = {
 	"image/jpeg": ["jpg", "jpeg"],
 } as const satisfies Record<UploadContentType, readonly string[]>;
 
-export type UploadFileExtension =
-	(typeof uploadContentTypeExtensionPolicy)[UploadContentType][number];
+type UploadFileExtension = (typeof uploadContentTypeExtensionPolicy)[UploadContentType][number];
 
 export const uploadContentTypeExtensions: Readonly<Record<UploadContentType, readonly string[]>> =
 	uploadContentTypeExtensionPolicy;

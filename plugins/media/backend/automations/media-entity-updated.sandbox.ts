@@ -1,5 +1,6 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { SignalChange } from "@ryot-app/plugin-backend-sdk/core";
+import { numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
@@ -24,10 +25,6 @@ const parentMediaSlugs = new Set([
 
 /** Episode properties a title's library summary reads; the kernel refolds a title whose own content changes. */
 const summaryProperties = ["airingAt", "publishDate", "episodeNumber"];
-
-const stringValue = (value: JsonValue | undefined) => (typeof value === "string" ? value : null);
-const numberValue = (value: JsonValue | undefined) =>
-	typeof value === "number" && Number.isFinite(value) ? value : null;
 
 export default defineAutomation({
 	slug: "media.entity-updated",

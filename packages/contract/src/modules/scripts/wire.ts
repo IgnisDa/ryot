@@ -1,4 +1,4 @@
-export const CORE_SANDBOX_HOST_CAPABILITIES = [
+const CORE_SANDBOX_HOST_CAPABILITIES = [
 	"log",
 	"span",
 	"httpCall",
@@ -14,7 +14,7 @@ export const CORE_SANDBOX_HOST_CAPABILITIES = [
 ] as const;
 export type CoreSandboxHostCapability = (typeof CORE_SANDBOX_HOST_CAPABILITIES)[number];
 
-export const DOMAIN_SANDBOX_HOST_CAPABILITIES = [
+const DOMAIN_SANDBOX_HOST_CAPABILITIES = [
 	"listIntegrations",
 	"executeRyotql",
 	"invokeCapability",
@@ -62,5 +62,3 @@ export const SANDBOX_FAILURE_KINDS = [
 	"external-uncertain",
 	"script-failure",
 ] as const;
-
-export type SandboxFailureKind = (typeof SANDBOX_FAILURE_KINDS)[number];

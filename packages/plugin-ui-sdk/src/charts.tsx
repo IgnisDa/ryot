@@ -10,6 +10,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { areaY, barY, defineChart, dot, lineY } from "@tanstack/charts";
 import { serializeChartSvg } from "@tanstack/charts/export";
 import { decorative } from "@tanstack/charts/mark/decorative";
@@ -157,7 +158,7 @@ const calendarCells = <Day extends CalendarHeatmapDay>(
 	days: ReadonlyArray<Day>,
 	weekStart: WeekDay,
 ) => {
-	const sorted = [...days].sort((left, right) => left.date.localeCompare(right.date));
+	const sorted = [...days].sort((left, right) => compareCodeUnits(left.date, right.date));
 	const first = sorted[0];
 	if (first === undefined) {
 		return { weeks: 0, cells: [], days: sorted };

@@ -2,6 +2,9 @@
 	"name": "@ryot-app/testing",
 	"private": true,
 	"type": "module",
+	"bin": {
+		"ryot-test": "./src/run-package-tests.ts"
+	},
 	"exports": {
 		"./test-timeout": {
 			"types": "./src/test-timeout.ts",
@@ -14,6 +17,10 @@
 		"./runner": {
 			"types": "./src/runner.ts",
 			"default": "./src/runner.ts"
+		},
+		"./integration-test": {
+			"types": "./src/integration-test.ts",
+			"default": "./src/integration-test.ts"
 		},
 		"./postgres-container": {
 			"types": "./src/postgres-container.ts",
@@ -43,9 +50,9 @@
 			"types": "./src/random.ts",
 			"default": "./src/random.ts"
 		},
-		"./run-client-tests": {
-			"types": "./src/run-client-tests.ts",
-			"default": "./src/run-client-tests.ts"
+		"./run-package-tests": {
+			"types": "./src/run-package-tests.ts",
+			"default": "./src/run-package-tests.ts"
 		},
 		"./process": {
 			"types": "./src/process.ts",
@@ -73,8 +80,9 @@
 		}
 	},
 	"scripts": {
-		"test": "bun test --isolate",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "bun ./src/run-package-tests.ts --timeout=20000",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",

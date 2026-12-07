@@ -551,15 +551,15 @@ const makeAuthInstance = (args: {
 	return auth;
 };
 
-export type AuthUserInput = {
+type AuthInstance = ReturnType<typeof makeAuthInstance>;
+type AuthContextValue = Awaited<AuthInstance["$context"]>;
+type AuthUserInput = {
 	id: string;
 	name: string;
 	email: string;
 	emailVerified: boolean;
 	disabledAt?: Date | null;
 };
-type AuthInstance = ReturnType<typeof makeAuthInstance>;
-type AuthContextValue = Awaited<AuthInstance["$context"]>;
 type AuthUserRecord = Pick<
 	typeof authSchema.user.$inferSelect,
 	"id" | "name" | "email" | "image" | "disabledAt" | "preferences" | "bootstrapCompletedAt"

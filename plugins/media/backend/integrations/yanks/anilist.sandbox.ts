@@ -12,6 +12,7 @@ import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
+import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { captureIntegrationWindow } from "../artifacts";
@@ -105,6 +106,7 @@ const requestAniList = Effect.fn("AniList.request")(function* (
 	});
 	const response = yield* host
 		.httpCall("POST", ANILIST_GRAPHQL_URL, {
+			idempotent: true,
 			body: yield* encodeRequest({ query, ...(variables ? { variables } : {}) }).pipe(Effect.orDie),
 			headers: {
 				Accept: "application/json",
@@ -297,7 +299,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				sourceLabel,
 				sourceIdentifier,
 				stage: "input_transformation",
-				message: "AniList list entry is malformed",
+				detail: catalogMessage("import-failure.malformed-item"),
 				entitySchemaSlug: cursor.mediaType === "ANIME" ? "anime" : "manga",
 			});
 			continue;

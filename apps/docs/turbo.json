@@ -1,1 +1,13 @@
-{ "extends": ["//"], "tasks": { "build": { "dependsOn": ["^transit"] } } }
+{
+	"extends": ["//"],
+	"tasks": {
+		"generate": {
+			"outputLogs": "errors-only",
+			"dependsOn": ["^build"],
+			"outputs": ["src/data/configuration.json"]
+		},
+		"build": { "dependsOn": ["^transit", "generate"] },
+		"check": { "dependsOn": ["$TURBO_EXTENDS$", "generate"] },
+		"dev": { "dependsOn": ["generate"] }
+	}
+}

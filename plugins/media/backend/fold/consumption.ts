@@ -1,6 +1,6 @@
 import { type FoldResult, foldRollupRow } from "@ryot-app/plugin-backend-sdk/folds";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, EventId } from "@ryot-app/plugin-kit/schema";
 
 import {
 	allocateConsumptionObservation,
@@ -20,7 +20,7 @@ import {
 import { consumptionRollup, consumptionRollupRow } from "../../shared/consumption-rollup";
 import { MediaSandboxError } from "../lib/failures";
 import { type FoldEvent, isConsumption, type ProgressCompletion, sourceRunOf } from "./events";
-import { compareHistory, compareText } from "./history";
+import { compareHistory } from "./history";
 
 const groupOf = (event: FoldEvent) => {
 	const run = sourceRunOf(event);
@@ -63,7 +63,7 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 	for (const rows of byEntity.values()) {
 		rows.sort(
 			(left, right) =>
-				compareText(left.group, right.group) || compareHistory(left.event, right.event),
+				compareCodeUnits(left.group, right.group) || compareHistory(left.event, right.event),
 		);
 		const runs = new Map<
 			string,

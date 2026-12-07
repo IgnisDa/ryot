@@ -53,8 +53,9 @@
 		}
 	},
 	"scripts": {
-		"test": "bun test --isolate",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/config": "workspace:*",

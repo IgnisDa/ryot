@@ -191,6 +191,29 @@ type SandboxFileAccess = Effect.Success<ReturnType<ExecutionFiles["Service"]["op
 describe("sandbox file service", () => {
 	layer(fileServiceLayer)((test) => {
 		test.effect(
+			"opens scratch for execution IDs longer than a path component",
+			() =>
+				Effect.gen(function* () {
+					const root = yield* FileServiceRoot;
+					const service = yield* ExecutionFiles;
+					yield* Effect.scoped(
+						Effect.gen(function* () {
+							const files = yield* service.open({
+								...makeInput({}),
+								executionId: `import${"-checkpoint-0-child-merge-integration-collected-704-3-0".repeat(8)}`,
+							});
+							expect(
+								yield* files.scratchWrite({ data: "", offset: 0, final: true, name: "chunk" }),
+							).toBeNull();
+							expect(yield* scratchDirectoriesIn(root)).toHaveLength(1);
+						}),
+					);
+					expect(yield* scratchDirectoriesIn(root)).toEqual([]);
+				}),
+			testTimeout,
+		);
+
+		test.effect(
 			"caps partial scratch uploads at entry admission and allows replacement",
 			() =>
 				Effect.gen(function* () {

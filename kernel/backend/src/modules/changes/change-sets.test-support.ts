@@ -11,8 +11,8 @@ import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/referen
 import type { EntityId, EventId, UserId } from "@ryot-app/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
+import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { Folds } from "#modules/derived-values/service";
 import { unfoldedFolds } from "#modules/derived-values/test-support";
@@ -23,10 +23,9 @@ import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { EventMutations } from "#modules/events/mutations";
 import type { CommitReceipt } from "#modules/mutations/idempotency";
 import { NotificationAdmissions } from "#modules/notifications/admission";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
-import { NotificationsRepository } from "#modules/notifications/repository";
 import { NotificationsService } from "#modules/notifications/service";
 import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
+import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { PluginUserSettingsWriter } from "#modules/plugins/preferences/user-settings-writer";
 import { RelationshipsService } from "#modules/relationships/service";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
@@ -158,13 +157,12 @@ export const changeSetsLayerWithNotificationSources = (authorized: boolean) =>
 		Layer.provideMerge(
 			Layer.mergeAll(
 				EntityUserDataService.layer.pipe(Layer.provideMerge(EntityUserDataGraphRepository.layer)),
-				SignalEmissionService.layer.pipe(Layer.provideMerge(AutomationTriggerRepository.layer)),
+				SignalEmissionService.layer.pipe(Layer.provideMerge(automationTriggersLayer)),
 				NotificationsService.layer.pipe(
 					Layer.provideMerge(NotificationAdmissions.layer),
 					Layer.provideMerge(
 						Layer.mergeAll(
-							NotificationsRepository.layer,
-							NotificationDeliveryRepository.layer,
+							notificationStoreLayer,
 							Layer.succeed(NotificationSourcePolicy, {
 								authorize: () => Effect.succeed(authorized),
 							}),

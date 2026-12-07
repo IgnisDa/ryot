@@ -27,6 +27,7 @@ import {
 	occurrenceDisplay,
 	pruneSupersets,
 	resolveSetRestTime,
+	setExplicitRest,
 	supersetOf,
 	supersetOrderedIds,
 	updateOccurrence,
@@ -295,10 +296,7 @@ export const completeWorkoutSet = (
 	if (!confirmed.changed) {
 		return draft;
 	}
-	let next = updateSet(confirmed.draft, input.occurrenceId, input.setId, (currentSet) => ({
-		...currentSet,
-		restChoice: { kind: "explicit", seconds: String(rest.seconds) },
-	}));
+	let next = setExplicitRest(confirmed.draft, input.occurrenceId, input.setId, rest.seconds);
 	if (input.prompt && rest.seconds > 0) {
 		return advanceWorkout(
 			{

@@ -18,7 +18,7 @@ import { resolveApiUrl, type ServerOrigin } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
 
-export class ManagedAssetResolutionError extends Schema.TaggedError<
+class ManagedAssetResolutionError extends Schema.TaggedError<
 	ManagedAssetResolutionError,
 	{ readonly brand: unique symbol }
 >()("ManagedAssetResolutionError", { cause: Schema.Unknown }) {}

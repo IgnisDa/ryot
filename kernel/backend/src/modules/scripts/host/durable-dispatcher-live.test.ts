@@ -37,7 +37,7 @@ import {
 	References,
 	Schema,
 } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -439,7 +439,8 @@ const unmatched = (origin = providerOrigin) =>
 
 type ScriptedResolution = "fail" | HttpRateLimitAuthorityResolution;
 
-type HttpOutcome = Readonly<{ status: number; headers?: Readonly<Record<string, string>> }>;
+type HttpOutcome =
+	"transport-failure" | Readonly<{ status: number; headers?: Readonly<Record<string, string>> }>;
 
 type CapturedLog = Readonly<{
 	message: string;
@@ -556,6 +557,14 @@ const httpDispatchLayer = (options: {
 					const outcome = at(options.outcomes, call);
 					if (!outcome) {
 						return yield* Effect.die("missing HTTP outcome");
+					}
+					if (outcome === "transport-failure") {
+						return yield* new HttpClientError.HttpClientError({
+							reason: new HttpClientError.TransportError({
+								request: _request,
+								description: "connection reset",
+							}),
+						});
 					}
 					return HttpClientResponse.fromWeb(
 						_request,
@@ -862,6 +871,88 @@ describe("live HTTP settlement preserves redirect and retry semantics", () => {
 	);
 });
 
+describe("HTTP transient failures retry requests that are safe to repeat", () => {
+	httpCase(
+		"retries a transport failure and gateway errors with exponential backoff",
+		{ outcomes: ["transport-failure", { status: 503 }, { status: 200 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runHttpDispatch());
+				yield* TestClock.adjust("999 millis");
+				expect(httpEvents(yield* harness.events)).toHaveLength(1);
+				yield* TestClock.adjust("1 milli");
+				expect(httpEvents(yield* harness.events)).toHaveLength(2);
+				yield* TestClock.adjust("2 seconds");
+				expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
+				expect(httpEvents(yield* harness.events)).toHaveLength(3);
+				expect(withPrefix(yield* harness.activityNames, "DurableClock/")).toEqual([
+					"DurableClock/sandbox-http-7-transient-backoff-1",
+					"DurableClock/sandbox-http-7-transient-backoff-2",
+				]);
+			}),
+	);
+	httpCase(
+		"waits for a gateway's Retry-After",
+		{ outcomes: [{ status: 503, headers: { "Retry-After": "5" } }, { status: 200 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runHttpDispatch());
+				yield* TestClock.adjust("4999 millis");
+				expect(httpEvents(yield* harness.events)).toHaveLength(1);
+				yield* TestClock.adjust("1 milli");
+				expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
+			}),
+	);
+	httpCase(
+		"returns the last failure once the retry budget is spent",
+		{ outcomes: [{ status: 504 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runHttpDispatch());
+				yield* TestClock.adjust("7 seconds");
+				expect(yield* Fiber.join(fiber)).toMatchObject({
+					state: "failure",
+					error: { message: "HTTP 504" },
+				});
+				expect(httpEvents(yield* harness.events)).toHaveLength(4);
+			}),
+	);
+	httpCase(
+		"retries a POST the script declares idempotent",
+		{ outcomes: [{ status: 502 }, { status: 200 }] },
+		() =>
+			Effect.gen(function* () {
+				const url = `${providerOrigin}/graphql`;
+				const fiber = yield* Effect.forkChild(
+					runHttpDispatch(url, ["POST", url, { body: "{}", idempotent: true }]),
+				);
+				yield* TestClock.adjust("1 second");
+				expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
+			}),
+	);
+	for (const args of [
+		["POST", `${providerOrigin}/write`],
+		["GET", `${providerOrigin}/write`, { idempotent: false }],
+	] as const) {
+		httpCase(
+			`does not retry ${args[0]} ${args.length === 3 ? "declared non-idempotent" : "by default"}`,
+			{ outcomes: [{ status: 503 }, { status: 200 }] },
+			() =>
+				Effect.gen(function* () {
+					const harness = yield* HttpDispatchHarness;
+					expect(yield* runHttpDispatch(args[1], args)).toMatchObject({
+						state: "failure",
+						error: { message: "HTTP 503" },
+					});
+					expect(httpEvents(yield* harness.events)).toHaveLength(1);
+				}),
+		);
+	}
+});
+
 describe("HTTP continuation phase transitions", () => {
 	httpCase(
 		"returns the retained 429 when policy disappears during a resumed retry admission",
@@ -881,6 +972,7 @@ describe("HTTP continuation phase transitions", () => {
 					phase: { _tag: "Admitting", rateLimit: { error: { message: "HTTP 429" } } },
 				});
 				const progress = yield* decodeHttpProgress(retained.progress);
+				assert(progress.phase._tag === "Admitting");
 				expect(yield* runHttpDispatch(undefined, undefined, progress)).toEqual<unknown>(
 					progress.phase.rateLimit,
 				);

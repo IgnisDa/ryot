@@ -70,15 +70,15 @@ export type MediaCreditCopy = {
 	readonly companies: LocalMessage;
 };
 
-export type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
-	Pick<MediaSummaryFields, "id" | "name" | "imageCount" | "relatedPopulationStatus">;
-
 export type MediaOverviewRelationsRender<Overview> = (input: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly overview: Overview;
 	readonly safeAreaTop: number;
 }) => ReactNode;
+
+type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
+	Pick<MediaSummaryFields, "id" | "name" | "imageCount" | "relatedPopulationStatus">;
 
 export function MediaWatchProvidersSection(props: {
 	readonly region: string;
@@ -142,6 +142,7 @@ function MediaRegionWatchProvidersSection(props: {
 	readonly compact: boolean;
 	readonly media: MediaWatchProviders;
 }) {
+	const formatters = useFormatters();
 	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	if (settings.data === undefined) {
 		return null;
@@ -155,7 +156,7 @@ function MediaRegionWatchProvidersSection(props: {
 			region={region}
 			compact={props.compact}
 			link={watchProviderLink(props.media, region)}
-			groups={watchProviderGroups(props.media, region)}
+			groups={watchProviderGroups(formatters, props.media, region)}
 		/>
 	);
 }
@@ -215,21 +216,6 @@ export const mediaWatchProvidersTrailing =
 	(input: { readonly summary: Summary; readonly compact: boolean }) => (
 		<MediaRegionWatchProvidersSection compact={input.compact} media={select(input.summary)} />
 	);
-
-export function MediaRecommendationsSection(props: {
-	readonly compact: boolean;
-	readonly aspect: MediaArtworkAspect;
-	readonly recommendations: readonly MediaRecommendation[];
-}) {
-	return (
-		<MediaEntityRailSection
-			compact={props.compact}
-			aspect={() => props.aspect}
-			items={props.recommendations}
-			title={catalogMessage("overview.more-like-this")}
-		/>
-	);
-}
 
 export function MediaOverviewRelations(props: {
 	readonly compact: boolean;
@@ -421,82 +407,6 @@ export function MediaOverviewBody<Overview>(props: {
 	);
 }
 
-export function MediaCompaniesSection(props: {
-	readonly title: Text;
-	readonly compact: boolean;
-	readonly action?: ReactNode;
-	readonly companies: readonly MediaCompany[];
-	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
-}) {
-	const unlinked = props.unlinked ?? [];
-	const text = useMediaMessages();
-	const formatters = useFormatters();
-	if (props.companies.length === 0 && unlinked.length === 0) {
-		return null;
-	}
-	return (
-		<MediaOverviewSection
-			title={props.title}
-			action={props.action}
-			sync={mediaSyncCounts(props.companies, mediaCompanyAsset)}
-			className={props.compact ? undefined : COMPANY_COLUMN_CLASS}
-		>
-			<div className="flex flex-col gap-3.5">
-				{props.companies.map((company) => {
-					const roles = mediaCreditRolesLabel({ text, formatters }, company);
-					return (
-						<PluginLink
-							key={company.id}
-							to={{ kind: "entity", entityId: company.id }}
-							aria-label={text("common.open-named", { name: company.name })}
-							aria-description={company.isInMediaLibrary ? text("library.in-library") : undefined}
-							className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
-						>
-							<AssetArtWell
-								fit="contain"
-								monogram={company.name}
-								className="h-9 w-9 shrink-0"
-								asset={mediaCompanyAsset(company)}
-								state={fieldSyncState(mediaCompanyAsset(company), company)}
-							/>
-							<div className="flex min-w-0 flex-1 flex-col">
-								<MediaLibraryTitle
-									name={company.name}
-									isInMediaLibrary={company.isInMediaLibrary}
-									className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5"
-								/>
-								{roles === undefined ? null : (
-									<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
-										{roles}
-									</p>
-								)}
-							</div>
-						</PluginLink>
-					);
-				})}
-				{unlinked.map((creator) => (
-					<div className="flex items-center gap-3" key={mediaUnlinkedCreatorKey(creator)}>
-						<AssetArtWell
-							state="ready"
-							asset={undefined}
-							monogram={creator.name}
-							className="h-9 w-9 shrink-0"
-						/>
-						<div className="flex min-w-0 flex-1 flex-col">
-							<p className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5 text-text">
-								{creator.name}
-							</p>
-							<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
-								{mediaUnlinkedRoleLabel(text, creator)}
-							</p>
-						</div>
-					</div>
-				))}
-			</div>
-		</MediaOverviewSection>
-	);
-}
-
 export function MediaPeopleSection(props: {
 	readonly title: Text;
 	readonly compact: boolean;
@@ -592,6 +502,21 @@ export function MediaPeopleSection(props: {
 	);
 }
 
+function MediaRecommendationsSection(props: {
+	readonly compact: boolean;
+	readonly aspect: MediaArtworkAspect;
+	readonly recommendations: readonly MediaRecommendation[];
+}) {
+	return (
+		<MediaEntityRailSection
+			compact={props.compact}
+			aspect={() => props.aspect}
+			items={props.recommendations}
+			title={catalogMessage("overview.more-like-this")}
+		/>
+	);
+}
+
 function MediaRelatedPopulationFailure(props: {
 	readonly entityId: string;
 	readonly noticeTitle: Text;
@@ -625,6 +550,82 @@ function MediaOverviewNotice(props: {
 						{text("common.action.try-again")}
 					</Button>
 				)}
+			</div>
+		</MediaOverviewSection>
+	);
+}
+
+function MediaCompaniesSection(props: {
+	readonly title: Text;
+	readonly compact: boolean;
+	readonly action?: ReactNode;
+	readonly companies: readonly MediaCompany[];
+	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
+}) {
+	const unlinked = props.unlinked ?? [];
+	const text = useMediaMessages();
+	const formatters = useFormatters();
+	if (props.companies.length === 0 && unlinked.length === 0) {
+		return null;
+	}
+	return (
+		<MediaOverviewSection
+			title={props.title}
+			action={props.action}
+			sync={mediaSyncCounts(props.companies, mediaCompanyAsset)}
+			className={props.compact ? undefined : COMPANY_COLUMN_CLASS}
+		>
+			<div className="flex flex-col gap-3.5">
+				{props.companies.map((company) => {
+					const roles = mediaCreditRolesLabel({ text, formatters }, company);
+					return (
+						<PluginLink
+							key={company.id}
+							to={{ kind: "entity", entityId: company.id }}
+							aria-label={text("common.open-named", { name: company.name })}
+							aria-description={company.isInMediaLibrary ? text("library.in-library") : undefined}
+							className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+						>
+							<AssetArtWell
+								fit="contain"
+								monogram={company.name}
+								className="h-9 w-9 shrink-0"
+								asset={mediaCompanyAsset(company)}
+								state={fieldSyncState(mediaCompanyAsset(company), company)}
+							/>
+							<div className="flex min-w-0 flex-1 flex-col">
+								<MediaLibraryTitle
+									name={company.name}
+									isInMediaLibrary={company.isInMediaLibrary}
+									className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5"
+								/>
+								{roles === undefined ? null : (
+									<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
+										{roles}
+									</p>
+								)}
+							</div>
+						</PluginLink>
+					);
+				})}
+				{unlinked.map((creator) => (
+					<div className="flex items-center gap-3" key={mediaUnlinkedCreatorKey(creator)}>
+						<AssetArtWell
+							state="ready"
+							asset={undefined}
+							monogram={creator.name}
+							className="h-9 w-9 shrink-0"
+						/>
+						<div className="flex min-w-0 flex-1 flex-col">
+							<p className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5 text-text">
+								{creator.name}
+							</p>
+							<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
+								{mediaUnlinkedRoleLabel(text, creator)}
+							</p>
+						</div>
+					</div>
+				))}
 			</div>
 		</MediaOverviewSection>
 	);

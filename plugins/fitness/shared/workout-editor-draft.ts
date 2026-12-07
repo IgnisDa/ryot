@@ -12,12 +12,12 @@ import { DurationUnitSchema, EnergyUnitSchema } from "./workout-units";
 const nonEmptyEntityId = EntityId.pipe(Schema.check(Schema.isMinLength(1)));
 const nonEmptyEventId = EventId.pipe(Schema.check(Schema.isMinLength(1)));
 
-export const WorkoutEditorSourceSchema = Schema.Union([
+const WorkoutEditorSourceSchema = Schema.Union([
 	Schema.Struct({ entityId: nonEmptyEntityId, kind: Schema.Literal("template") }),
 	Schema.Struct({ entityId: nonEmptyEntityId, kind: Schema.Literal("repeat") }),
 ]);
 
-export const WorkoutEditorModeSchema = Schema.Union([
+const WorkoutEditorModeSchema = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("live"),
 		source: Schema.optional(WorkoutEditorSourceSchema),
@@ -38,24 +38,24 @@ export const WorkoutEditorModeSchema = Schema.Union([
 	}),
 ]);
 
-export const WorkoutEditorDisplaySchema = Schema.Struct({
+const WorkoutEditorDisplaySchema = Schema.Struct({
 	durationUnit: DurationUnitSchema,
 	weightUnit: Schema.Literals(["kg", "lb"]),
 	distanceUnit: Schema.Literals(["km", "mi"]),
 });
 
-export const WorkoutEditorLocalPreferencesSchema = Schema.Struct({
+const WorkoutEditorLocalPreferencesSchema = Schema.Struct({
 	muteSounds: Schema.optional(Schema.Boolean),
 	promptForRestTimer: Schema.optional(Schema.Boolean),
 	startTimerForDurationExercises: Schema.optional(Schema.Boolean),
 });
 
-export const WorkoutEditorRestChoiceSchema = Schema.Union([
+const WorkoutEditorRestChoiceSchema = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("inherited") }),
 	Schema.Struct({ seconds: Schema.String, kind: Schema.Literal("explicit") }),
 ]);
 
-export const WorkoutEditorSetSchema = Schema.Struct({
+const WorkoutEditorSetSchema = Schema.Struct({
 	clientId: NonBlankString,
 	included: Schema.Boolean,
 	setLot: WorkoutSetLotSchema,
@@ -86,7 +86,7 @@ export const WorkoutEditorOccurrenceSchema = Schema.Struct({
 	sourceExerciseOrder: Schema.optional(NonNegativeNumber),
 });
 
-export const WorkoutEditorSupersetSchema = Schema.Struct({
+const WorkoutEditorSupersetSchema = Schema.Struct({
 	clientId: NonBlankString,
 	color: SupersetColorSchema,
 	occurrenceIds: Schema.Array(NonBlankString),

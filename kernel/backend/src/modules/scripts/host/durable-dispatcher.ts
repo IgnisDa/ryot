@@ -63,7 +63,7 @@ export const sandboxHttpRedirectClassifier =
 			Effect.orElseSucceed(() => "stop" as const),
 		);
 
-export interface HostCallScope {
+interface HostCallScope {
 	readonly context: unknown;
 	readonly startedAt: string;
 	readonly executionId: string;

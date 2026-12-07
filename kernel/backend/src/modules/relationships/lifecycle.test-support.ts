@@ -51,13 +51,13 @@ import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import {
 	installRevisionPackage,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { PluginUserSettingsWriter } from "#modules/plugins/preferences/user-settings-writer";
+import { pluginRepositoriesLayer } from "#modules/plugins/store.test-support";
 import { unavailableScriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { PgClientLive } from "#platform/db/postgres";
 import { DatabaseSession } from "#platform/db/session";
@@ -431,8 +431,8 @@ export const relationshipDatabaseLayer = (
 				],
 			};
 			const dependencies = Layer.mergeAll(
-				PluginRepository.layer,
-				PluginInstallationRepository.layer,
+				pluginRepositoriesLayer,
+				PluginIngestionFence.layer,
 				PluginConfigRevisions.layer,
 				PluginConfigEncryptionKey.layer,
 				RelationshipsRepository.layer,

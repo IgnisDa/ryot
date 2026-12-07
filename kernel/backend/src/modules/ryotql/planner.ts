@@ -31,27 +31,10 @@ export type PlannedTable = {
 	readonly fields: ReadonlySet<string>;
 };
 
-export type HoistedSource = {
-	readonly name: string;
-	readonly local: readonly Predicate[];
-	readonly keys: ReadonlyMap<string, { readonly column: string; readonly expr: ScalarExpression }>;
-};
-
 export type AliasScope = {
 	readonly parent: undefined | AliasScope;
 	readonly execution: RyotQLExecutionScope;
 	readonly tables: ReadonlyMap<string, { readonly table: PhysicalCatalogTable }>;
-};
-
-export type AggregateGroup = {
-	readonly alias: string;
-	readonly scope: PlannedScope;
-	readonly query: CorrelatedQuerySet;
-	readonly guard: undefined | Predicate;
-	readonly measures: ReadonlyMap<
-		string,
-		{ readonly alias: string; readonly aggregation: AggregationSpec }
-	>;
 };
 
 export type PlannedScope = {
@@ -67,6 +50,23 @@ export type PlannedScope = {
 };
 
 type FirstExpression = Extract<ScalarExpression, { type: "first" }>;
+
+type HoistedSource = {
+	readonly name: string;
+	readonly local: readonly Predicate[];
+	readonly keys: ReadonlyMap<string, { readonly column: string; readonly expr: ScalarExpression }>;
+};
+
+type AggregateGroup = {
+	readonly alias: string;
+	readonly scope: PlannedScope;
+	readonly query: CorrelatedQuerySet;
+	readonly guard: undefined | Predicate;
+	readonly measures: ReadonlyMap<
+		string,
+		{ readonly alias: string; readonly aggregation: AggregationSpec }
+	>;
+};
 
 type FirstGroup = {
 	readonly alias: string;

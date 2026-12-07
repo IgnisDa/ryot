@@ -5,13 +5,14 @@ import type {
 } from "@ryot-app/contract/modules/imports/ingestion";
 import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 export const ingestionItemIdentity = (
 	runId: LifecycleCommand["causation"]["importRunId"],
 	operationId: string,
 ) => stableStringify(["ingestion", runId, operationId]);
 
-export const ingestionOperationCommand = <Command extends LifecycleCommand>(
+const ingestionOperationCommand = <Command extends LifecycleCommand>(
 	command: Command,
 	operationId: string,
 ): Command => ({
@@ -66,6 +67,6 @@ export const summarizeIngestionOutcomes = (
 		};
 	}
 	return summary.sort(
-		(a, b) => a.recordKind.localeCompare(b.recordKind) || a.unit.localeCompare(b.unit),
+		(a, b) => compareCodeUnits(a.recordKind, b.recordKind) || compareCodeUnits(a.unit, b.unit),
 	);
 };

@@ -34,9 +34,6 @@ export interface ZonedDateTimeArgument {
 /** The value of a zoned date-time argument. */
 export type ZonedDateTime = { readonly date: Date; readonly timeZone: string };
 
-/** Each argument of a message bound by name to the source of its value, such as a row field. */
-export type ArgumentBindings<Arguments> = { readonly [Name in keyof Arguments]: string };
-
 export type CatalogShape = {
 	readonly [key: string]: { readonly [argument: string]: ArgumentSpec };
 };
@@ -51,21 +48,9 @@ export type MessageBuilder<Catalog extends CatalogShape> = BuildMessage<Catalog>
 	readonly namespace: string;
 };
 
-export type MessageArguments<Arguments, Nested> = {
-	readonly [Name in keyof Arguments]: ArgumentValue<Arguments[Name], Nested>;
-};
-
 export type MessageParams<Arguments, Nested> = keyof Arguments extends never
 	? []
 	: [params: MessageArguments<Arguments, Nested>];
-
-export type ArgumentSpec =
-	| TextArgument
-	| DateArgument
-	| NumberArgument
-	| CalendarDateArgument
-	| ZonedDateTimeArgument
-	| SelectArgument<string>;
 
 /** A local builder whose result is already rendered, as returned by client message hooks. */
 export type LocalTextBuilder<Catalog extends CatalogShape> = <
@@ -89,23 +74,36 @@ export type SelectCodes<
 	Argument extends keyof Catalog[Key],
 > = Catalog[Key][Argument] extends SelectArgument<infer Code> ? Code : never;
 
-/**
- * Builds a key whose argument values are bound later, per value source: `params` names the
- * source of every argument the message declares.
- */
-export type LocalBindingBuilder<Catalog extends CatalogShape> = <
-	const Key extends string & keyof Catalog,
->(
-	key: Key,
-	params: ArgumentBindings<Catalog[Key]>,
-) => { readonly text: { readonly key: Key }; readonly params: ArgumentBindings<Catalog[Key]> };
-
 type EncodedParam<Nested> = Nested | MessageValueParam;
+
+/** Each argument of a message bound by name to the source of its value, such as a row field. */
+type ArgumentBindings<Arguments> = { readonly [Name in keyof Arguments]: string };
+
+type MessageArguments<Arguments, Nested> = {
+	readonly [Name in keyof Arguments]: ArgumentValue<Arguments[Name], Nested>;
+};
+
+type ArgumentSpec =
+	| TextArgument
+	| DateArgument
+	| NumberArgument
+	| CalendarDateArgument
+	| ZonedDateTimeArgument
+	| SelectArgument<string>;
 
 type BuildMessage<Catalog extends CatalogShape> = <const Key extends string & keyof Catalog>(
 	key: Key,
 	...params: MessageParams<Catalog[Key], Message>
 ) => Message;
+
+/**
+ * Builds a key whose argument values are bound later, per value source: `params` names the
+ * source of every argument the message declares.
+ */
+type LocalBindingBuilder<Catalog extends CatalogShape> = <const Key extends string & keyof Catalog>(
+	key: Key,
+	params: ArgumentBindings<Catalog[Key]>,
+) => { readonly text: { readonly key: Key }; readonly params: ArgumentBindings<Catalog[Key]> };
 
 type ArgumentValue<Spec, Nested> = Spec extends TextArgument
 	? string | Nested | EntityReferenceParam

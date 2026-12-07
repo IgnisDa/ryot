@@ -7,7 +7,7 @@ export const measurementReadingDeleteOperationSlug = "measurement-reading-delete
 
 export const MEASUREMENT_EVENT_BATCH_SIZE = 100;
 
-export const MeasurementEntry = Schema.Struct({
+const MeasurementEntry = Schema.Struct({
 	occurredAt: IsoTimestamp,
 	comment: Schema.optional(Schema.Trim),
 	values: Schema.Array(Schema.Struct({ value: Schema.Finite, metricId: NonBlankString })).pipe(
@@ -32,7 +32,7 @@ export const MeasurementReadingLogInput = Schema.Struct({
 	...SubmissionEnvelope.fields,
 });
 
-export type MeasurementReadingLogInput = typeof MeasurementReadingLogInput.Type;
+type MeasurementReadingLogInput = typeof MeasurementReadingLogInput.Type;
 
 export const MeasurementReadingUpdateInput = Schema.Struct({
 	...MeasurementEntry.fields,

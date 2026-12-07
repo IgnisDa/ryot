@@ -1,13 +1,13 @@
 import type { PluginLeadingIntent } from "@ryot-app/plugin-client-contract";
 
-export type EdgeIntent = PluginLeadingIntent;
-export type EdgeOwner = "kernel" | "plugin" | "iframe-overlay";
-
 export type EdgeResolution = {
 	readonly owner: EdgeOwner;
 	readonly compact: boolean;
 	readonly intent: EdgeIntent;
 };
+type EdgeIntent = PluginLeadingIntent;
+
+type EdgeOwner = "kernel" | "plugin" | "iframe-overlay";
 
 export const isSettingsPath = (pathname: string) => /^\/settings(?:\/|$)/.test(pathname);
 

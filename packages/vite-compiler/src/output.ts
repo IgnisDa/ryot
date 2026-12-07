@@ -1,4 +1,5 @@
 import { encodeExecutableText } from "@ryot-app/ts-utils/executable-text";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { posixPath } from "@ryot-app/ts-utils/path";
 import { Predicate, Result } from "effect";
 
@@ -105,14 +106,6 @@ export const collectViteOutputs = (
 			});
 		}
 	}
-	files.sort(({ path: left }, { path: right }) => {
-		if (left < right) {
-			return -1;
-		}
-		if (left > right) {
-			return 1;
-		}
-		return 0;
-	});
+	files.sort(({ path: left }, { path: right }) => compareCodeUnits(left, right));
 	return Result.succeed(files);
 };

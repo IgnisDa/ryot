@@ -18,7 +18,7 @@ type VideoGameOverviewSummary = {
 	readonly platformReleases: PlatformReleaseList;
 };
 
-export const videoGameTimeToBeatFacts = (
+const videoGameTimeToBeatFacts = (
 	{ local, formatters }: MediaCopy,
 	timeToBeat: TimeToBeatValue,
 ): readonly MediaSummaryFact[] =>
@@ -35,7 +35,7 @@ export const videoGameTimeToBeatFacts = (
 				];
 	});
 
-export function VideoGameTimeToBeatSection(props: {
+function VideoGameTimeToBeatSection(props: {
 	readonly compact: boolean;
 	readonly timeToBeat: TimeToBeatValue;
 }) {
@@ -51,13 +51,11 @@ export function VideoGameTimeToBeatSection(props: {
 	);
 }
 
-export function VideoGamePlatformsSection(props: {
-	readonly platformReleases: PlatformReleaseList;
-}) {
+function VideoGamePlatformsSection(props: { readonly platformReleases: PlatformReleaseList }) {
 	const { text, formatters } = useMediaCopy();
 	const displayText = useDisplayText();
 	const releases = [...(props.platformReleases ?? [])].sort((left, right) =>
-		left.name.localeCompare(right.name),
+		formatters.compareText(left.name, right.name),
 	);
 	if (releases.length === 0) {
 		return null;

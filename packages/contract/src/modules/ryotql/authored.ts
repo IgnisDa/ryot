@@ -83,7 +83,7 @@ const AtomicControlTarget = Schema.Union([
 		query: Schema.optional(Schema.NonEmptyString),
 	}),
 ]);
-export const ControlTarget = Schema.Union([
+const ControlTarget = Schema.Union([
 	AtomicControlTarget,
 	strictStruct({
 		kind: Schema.Literal("composite"),

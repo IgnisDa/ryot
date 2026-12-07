@@ -138,6 +138,7 @@ export const buildTemplateCards = (
 		const days = daysSince(startedAt, input.now, input.timeZone);
 		const muscles = countMuscleSets(
 			template.exerciseIds.map((id) => ({ sets: 1, targets: targets.get(id) ?? [] })),
+			formatters.compareText,
 		).map(({ name }) => name);
 		const took = template.lastWorkout === null ? null : durationOf(template.lastWorkout);
 		return {

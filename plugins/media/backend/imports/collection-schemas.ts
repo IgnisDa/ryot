@@ -87,5 +87,5 @@ export const MediaNormalizedSourceRecord = Schema.Struct({
 );
 export const MediaSourceRecord = Schema.Union([MediaRawSourceRecord, MediaNormalizedSourceRecord]);
 export type MediaSourceRecord = typeof MediaSourceRecord.Type;
-export type MediaRawSourceRecord = typeof MediaRawSourceRecord.Type;
-export type MediaNormalizedSourceRecord = typeof MediaNormalizedSourceRecord.Type;
+type MediaRawSourceRecord = typeof MediaRawSourceRecord.Type;
+type MediaNormalizedSourceRecord = typeof MediaNormalizedSourceRecord.Type;

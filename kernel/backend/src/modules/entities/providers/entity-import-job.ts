@@ -36,7 +36,7 @@ const EntityImportStage = Schema.Literals([
 	"entry-event",
 ]);
 
-export class EntityImportError extends Schema.TaggedError<
+class EntityImportError extends Schema.TaggedError<
 	EntityImportError,
 	{ readonly brand: unique symbol }
 >()("EntityImportError", { message: Schema.String, stage: EntityImportStage }) {}

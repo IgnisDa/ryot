@@ -5,6 +5,8 @@ description: Have Ryot keep a list of the movies and episodes on your Emby serve
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Emby inventory has Ryot check your Emby server regularly and record every movie and episode on it as
 an owned copy in Ryot, with details such as resolution, HDR and audio format. It does not record what
 you watch; use the [Emby](/integrations/emby) webhook integration for that.
@@ -17,6 +19,8 @@ you watch; use the [Emby](/integrations/emby) webhook integration for that.
   settings; the ID appears in the page address.
 - Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Emby" />
 
 ## Set it up
 

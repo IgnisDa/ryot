@@ -4,8 +4,8 @@ import {
 	limitSandboxCompilationDiagnostics,
 	pluginBackendCompilerDiagnostic,
 } from "@ryot-app/plugin-backend-compiler/diagnostics";
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 
 import {
 	chargeSandboxHostCall,

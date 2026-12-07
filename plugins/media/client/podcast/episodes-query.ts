@@ -4,6 +4,7 @@ import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { podcastEpisodesRecipe } from "../../shared/podcast-recipes";
 import type { MediaCursorPage } from "../media/cursor-page-state";
+import { watchEntityItems } from "../media/entity-watch";
 import type { MediaEpisodePageInput } from "../media/episodes";
 
 const PODCAST_EPISODE_PAGE_LIMIT = 40;
@@ -24,10 +25,5 @@ export const podcastEpisodesQuery = createRyotQuery<
 				pages: { episodes: { after: input.after ?? undefined, limit: PODCAST_EPISODE_PAGE_LIMIT } },
 			},
 		),
-	{
-		entityWatch: ({ data, input }) => ({
-			foreground: [input.entityId],
-			visible: data?.items.map(({ id }) => id) ?? [],
-		}),
-	},
+	{ entityWatch: watchEntityItems },
 );

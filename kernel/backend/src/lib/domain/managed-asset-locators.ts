@@ -1,5 +1,6 @@
 import { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Schema } from "effect";
 
@@ -61,7 +62,7 @@ export const collectManagedAssetLocatorsInto = (
 
 export const sortedManagedAssetLocators = (collected: ReadonlyMap<string, ManagedAssetLocator>) =>
 	[...collected.values()].sort((left, right) =>
-		managedAssetLocatorKey(left).localeCompare(managedAssetLocatorKey(right)),
+		compareCodeUnits(managedAssetLocatorKey(left), managedAssetLocatorKey(right)),
 	);
 
 export const collectManagedAssetLocators = (

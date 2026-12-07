@@ -2,16 +2,15 @@ import {
 	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { strictStruct } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { canonicalGamePlatform } from "../../../../shared/game-platforms";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, stringValue } from "../../../lib/records";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
 import {
 	buildIgdbImageUrl,
@@ -78,7 +77,7 @@ const buildPlatformReleases = (releaseDates: unknown) => {
 	if (releases.length === 0) {
 		return null;
 	}
-	releases.sort((a, b) => a.name.localeCompare(b.name));
+	releases.sort((a, b) => compareCodeUnits(a.name, b.name));
 	return releases;
 };
 const collectCompanies = (involvedCompanies: unknown) => {
@@ -336,9 +335,7 @@ const loadSearchOptions = (
 				offset += IGDB_OPTIONS_PAGE_SIZE;
 			}
 		}
-		return [...optionsByValue.values()].sort(
-			(a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value),
-		);
+		return [...optionsByValue.values()];
 	});
 export const search = defineProviderOperation("search", (input, host) =>
 	Effect.gen(function* () {

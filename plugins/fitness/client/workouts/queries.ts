@@ -31,16 +31,16 @@ import { type PeriodKey, periodOptions } from "./model";
 
 const LOOKUP_BATCH_SIZE = 100;
 
-export type WorkoutPages = {
-	readonly hasMore: boolean;
-	readonly items: readonly WorkoutListItem[];
-	readonly comparisons: readonly WorkoutComparison[];
-};
-
 export type WorkoutPage = {
 	readonly items: readonly WorkoutListItem[];
 	readonly comparisons: readonly WorkoutComparison[];
 	readonly pageInfo: { readonly hasMore: boolean; readonly nextCursor: null | string };
+};
+
+type WorkoutPages = {
+	readonly hasMore: boolean;
+	readonly items: readonly WorkoutListItem[];
+	readonly comparisons: readonly WorkoutComparison[];
 };
 
 export const batched = <A>(

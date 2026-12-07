@@ -1,6 +1,5 @@
 import { Context, Effect, Schema } from "effect";
 import { Activity, Workflow } from "effect/workflow";
-import { WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 export const ActivityBody = Context.Reference<boolean>("ryot/ActivityBody", {
 	defaultValue: () => false,
@@ -104,8 +103,3 @@ export const implementWorkflow = <
 				Effect.provideService(WorkflowStepScope, ""),
 			),
 		);
-
-export const asIndependentWorkflowRoot = <A, E>(effect: Effect.Effect<A, E>) =>
-	Effect.updateContext(effect, (context: Context.Context<never>) =>
-		Context.omit(WorkflowInstance)(context),
-	);

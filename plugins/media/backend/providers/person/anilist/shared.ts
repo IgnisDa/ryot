@@ -2,12 +2,13 @@ import {
 	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizeAnilistDescription } from "../../../lib/anilist-description";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import {
 	createRoleAccumulator,
 	type CreditRole,
@@ -218,13 +219,11 @@ export const details = defineProviderOperation("details", (input, host) => {
 					properties: {
 						alternateNames: [],
 						gender: stringValue(staffData["gender"]),
+						images: remoteImages([image, "profile"]),
 						birthPlace: stringValue(staffData["homeTown"]),
 						sourceUrl: `https://anilist.co/staff/${staffId}`,
 						birthDate: formatFuzzyDate(staffData["dateOfBirth"]),
 						deathDate: formatFuzzyDate(staffData["dateOfDeath"]),
-						images: image
-							? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-							: [],
 						description: yield* normalizeAnilistDescription(
 							staffData["description"],
 							"https://anilist.co",

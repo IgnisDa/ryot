@@ -452,7 +452,7 @@ export const mediaAnalyticsRankingRecipe = (structural: {
 		},
 	});
 };
-export const MediaConsumptionFacts = Schema.Struct({
+const MediaConsumptionFacts = Schema.Struct({
 	...MediaActivityDetails.fields,
 	position: Schema.optionalKey(MediaPosition),
 	sourceRun: Schema.optionalKey(Schema.String),

@@ -1,4 +1,5 @@
 import {
+	ImportPipelineError,
 	importRecordReader,
 	readImportCapture,
 	writeImportCapture,
@@ -40,18 +41,19 @@ export default defineOperation({
 					input,
 					() => ({ failures: [], entityGroups: [] }),
 					"exportUploadToken",
-					(row, itemIndex) => [
-						{
-							raw: row,
-							itemIndex,
-							eventIndex: 0,
-							section: input.entry?.name ?? "",
-							key:
-								classifyTraktExportName(input.entry?.name ?? "")?.kind.type === "list-metadata"
-									? "!metadata"
-									: String(itemIndex).padStart(16, "0"),
-						},
-					],
+					(row, itemIndex) =>
+						Effect.succeed([
+							{
+								raw: row,
+								itemIndex,
+								eventIndex: 0,
+								section: input.entry?.name ?? "",
+								key:
+									classifyTraktExportName(input.entry?.name ?? "")?.kind.type === "list-metadata"
+										? "!metadata"
+										: String(itemIndex).padStart(16, "0"),
+							},
+						]),
 				);
 			}
 			const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
@@ -85,11 +87,15 @@ export default defineOperation({
 				itemIndex++;
 				const record = next.record;
 				if (!record.section) {
-					throw new Error("Trakt captured record is missing its source file");
+					return yield* new ImportPipelineError({
+						message: "Trakt captured record is missing its source file",
+					});
 				}
 				const entry = classifyTraktExportName(record.section);
 				if (!entry) {
-					throw new Error(`Unrecognized Trakt captured source file: ${record.section}`);
+					return yield* new ImportPipelineError({
+						message: `Unrecognized Trakt captured source file: ${record.section}`,
+					});
 				}
 				if (entry.kind.type === "list-metadata") {
 					const list = yield* Schema.decodeUnknownEffect(ListMetadata)(record.raw);

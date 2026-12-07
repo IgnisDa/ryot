@@ -1,6 +1,7 @@
 import { readCursorPages } from "@ryot-app/plugin-client-sdk";
 import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { Array, Effect } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import { Select } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useEffect, useRef, useState } from "react";
@@ -86,7 +87,7 @@ const newestCompletion = (occurrences: readonly MediaReviewOccurrence[]) =>
 			({ eventSchemaSlug }) =>
 				eventSchemaSlug === "complete" || eventSchemaSlug === "item-complete",
 		)
-		.sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
+		.sort((left, right) => compareCodeUnits(right.createdAt, left.createdAt))[0];
 
 /**
  * Chooses which of the subject's recent occurrences a review is about. After a just-logged

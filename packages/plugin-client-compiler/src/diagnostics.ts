@@ -52,3 +52,6 @@ export const clientPluginCompilationFailure = (
 			.slice(0, CLIENT_PLUGIN_COMPILER_LIMITS.diagnosticCount)
 			.map(fitDiagnostic),
 	});
+
+export const clientPluginEntryFailure = (entry: string, code: string, message: string) =>
+	clientPluginCompilationFailure([clientPluginCompilerDiagnostic(code, entry, message)]);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { testFormatters } from "@ryot-app/kernel-messages/testing";
+
 import { countMuscleSets } from "../../shared/fitness-metrics";
 import { testFitnessText } from "../../tests/client/test-text";
 import { workoutDetails, workoutExercise, workoutSet } from "../../tests/client/workout-fixtures";
@@ -36,7 +38,7 @@ describe("workout details model", () => {
 				}),
 			),
 		});
-		expect(countMuscleSets(cardMuscleSources(groups))).toEqual([
+		expect(countMuscleSets(cardMuscleSources(groups), testFormatters.compareText)).toEqual([
 			{ sets: 1.5, id: "recorded", name: "Recorded target" },
 		]);
 	});
@@ -273,7 +275,9 @@ describe("workout details model", () => {
 				}),
 			],
 		});
-		expect(countMuscleSets(cardMuscleSources(buildExerciseGroups(workout)))).toEqual([
+		expect(
+			countMuscleSets(cardMuscleSources(buildExerciseGroups(workout)), testFormatters.compareText),
+		).toEqual([
 			{ sets: 2.5, id: "biceps", name: "Biceps" },
 			{ sets: 1, id: "lats", name: "Lats" },
 		]);

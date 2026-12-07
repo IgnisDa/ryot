@@ -3,7 +3,8 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
-import { adaptImdbCsv } from "./imdb";
+import { missingCsvColumns } from "./helpers";
+import { adaptImdbCsv, IMDB_COLUMNS } from "./imdb";
 
 export default defineOperation({
 	slug: "import.imdb",
@@ -11,7 +12,10 @@ export default defineOperation({
 	name: "Parse IMDb import",
 	output: MediaSourceOutput,
 	run: (input) =>
-		collectMediaCsv("imdb", input, (text) => adaptImdbCsv(text, input.importedAt)).pipe(
-			Effect.map((output) => ({ output })),
-		),
+		collectMediaCsv(
+			"imdb",
+			input,
+			(text) => adaptImdbCsv(text, input.importedAt),
+			missingCsvColumns(IMDB_COLUMNS),
+		).pipe(Effect.map((output) => ({ output }))),
 });

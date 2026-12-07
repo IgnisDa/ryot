@@ -13,9 +13,9 @@ import {
 	type MediaUnlinkedCreator,
 } from "./overview-state";
 
-export type MediaGroup = NonNullable<SelectedQuerySuccess<ReturnType<typeof mediaGroupQuery>>>;
-
 export type MediaGroupOverview = MediaOverviewRows & { readonly group?: undefined | MediaGroup };
+
+type MediaGroup = NonNullable<SelectedQuerySuccess<ReturnType<typeof mediaGroupQuery>>>;
 
 type SelectedQuerySuccess<Query> = Query extends SelectedQuery<infer Success> ? Success : never;
 

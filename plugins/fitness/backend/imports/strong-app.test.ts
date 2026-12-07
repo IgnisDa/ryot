@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { closeTo, objectContaining } from "@ryot-app/testing/matchers";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptStrongAppRows } from "./strong-app";
 
 const indexedRows = (csv: string) =>
@@ -31,7 +32,7 @@ describe("adaptStrongAppRows", () => {
 				unit: "workouts",
 				sourceLabel: "Row 3",
 				sourceIdentifier: "3",
-				message: 'Could not parse numeric value "bad"',
+				detail: catalogMessage("import-failure.invalid-value", { field: "Weight (kg)" }),
 			},
 		]);
 		expect(result.item).toMatchObject({
@@ -71,14 +72,14 @@ describe("adaptStrongAppRows", () => {
 					unit: "workouts",
 					sourceLabel: "Row 8",
 					sourceIdentifier: "8",
-					message: "Row is missing Date",
+					detail: catalogMessage("import-failure.missing-value", { field: "Date" }),
 				},
 				{
 					itemIndex: 12,
 					unit: "workouts",
 					sourceLabel: "Row 13",
 					sourceIdentifier: "13",
-					message: 'Could not parse numeric value "bad"',
+					detail: catalogMessage("import-failure.invalid-value", { field: "Weight (kg)" }),
 				},
 			],
 		});
@@ -129,7 +130,9 @@ describe("adaptStrongAppRows", () => {
 			);
 			expect(result.item).toBeUndefined();
 			expect(result.failures).toEqual<unknown>([
-				objectContaining({ message: `Could not parse workout duration "${duration}"` }),
+				objectContaining({
+					detail: catalogMessage("import-failure.invalid-value", { field: "Duration" }),
+				}),
 			]);
 		},
 	);
@@ -221,13 +224,12 @@ describe("adaptStrongAppRows", () => {
 			objectContaining({
 				itemIndex: 0,
 				sourceLabel: "Row 1",
-				message: 'Weight values need a unit label; use "Weight (kg)" or "Weight (lbs)"',
+				detail: catalogMessage("import-failure.weight-unit"),
 			}),
 			objectContaining({
 				itemIndex: 1,
 				sourceLabel: "Row 2",
-				message:
-					'Distance values need a unit label; use "Distance (m)", "Distance (km)", or "Distance (mi)"',
+				detail: catalogMessage("import-failure.distance-unit"),
 			}),
 		]);
 	});
@@ -245,12 +247,12 @@ describe("adaptStrongAppRows", () => {
 			objectContaining({
 				itemIndex: 0,
 				sourceLabel: "Exercise: Mystery",
-				message: "Could not determine exercise kind from 1 sets",
+				detail: catalogMessage("import-failure.exercise-kind"),
 			}),
 			objectContaining({
 				itemIndex: 0,
 				sourceLabel: "Empty (2026-01-01 10:00:00)",
-				message: "Workout has no importable exercises",
+				detail: catalogMessage("import-failure.no-exercises"),
 			}),
 		]);
 	});

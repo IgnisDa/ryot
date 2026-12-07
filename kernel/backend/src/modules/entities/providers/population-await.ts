@@ -16,9 +16,7 @@ import { makeActivity } from "#platform/workflow/scope";
 import { admitPopulation } from "./population-admission";
 import type { ProviderEntityPopulationPayload } from "./population-job";
 
-export const readEntityPopulation = Effect.fn("readEntityPopulation")(function* (
-	requestId: string,
-) {
+const readEntityPopulation = Effect.fn("readEntityPopulation")(function* (requestId: string) {
 	const requests = yield* EnrichmentRequests;
 	const repository = yield* EntitiesRepository;
 	const own = yield* requests.get(requestId);

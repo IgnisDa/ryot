@@ -5,6 +5,8 @@ description: Send movies to Radarr automatically when you add them to chosen Ryo
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 The Radarr integration sends a movie to [Radarr](https://radarr.video) whenever you add it to one of
 the Ryot collections you choose. Radarr adds the movie as monitored and starts searching for it
 straight away. Use it, for example, with a "To download" collection.
@@ -29,6 +31,8 @@ developer tools on the **Network** tab and visit these Radarr pages:
 
 You also need the ID of each Ryot collection that should send movies to Radarr. Open the collection
 in Ryot: its ID is the last part of the page address, after `/e/`.
+
+<PrivateServerAccess server="Radarr" />
 
 ## Set it up
 

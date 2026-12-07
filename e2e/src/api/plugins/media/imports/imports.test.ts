@@ -1,7 +1,7 @@
 import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { mediaPlugin } from "@ryot-app/media-plugin";
 import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
-import { stringContaining } from "@ryot-app/testing/matchers";
+import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect, Schema } from "effect";
 
@@ -107,6 +107,37 @@ describe("Watcharr Show Import E2E (episode resolution)", () => {
 					),
 				).toBe(true);
 			}),
+	);
+});
+
+describe("IMDb import with a malformed export", () => {
+	it.live("fails the run with the plugin's explanation of the missing columns", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { pluginId } = yield* findMediaEntitySchema(client, "movie");
+			const uploadToken = yield* uploadImportFile(
+				client,
+				"Const,Title\ntt0000001,Example\n",
+				"imdb.csv",
+				"text/csv",
+			);
+			const created = yield* client.call((c) =>
+				c.imports.createRun({
+					payload: { uploadToken, source: { slug: "imdb", owner: { pluginId, kind: "plugin" } } },
+				}),
+			);
+			const run = yield* pollImportRunUntilTerminal(client, created.id);
+			expect(run).toMatchObject({
+				status: "failed",
+				failureReason: {
+					code: "input-transformation-failed",
+					detail: objectContaining({
+						params: { columns: "Title Type" },
+						key: "import-failure.missing-columns",
+					}),
+				},
+			});
+		}),
 	);
 });
 

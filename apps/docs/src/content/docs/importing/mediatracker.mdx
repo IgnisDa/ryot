@@ -7,6 +7,8 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Bring over your [MediaTracker](https://github.com/bonukai/MediaTracker) library: movies, shows,
 video games, books and audiobooks, with every seen date, your ratings, each item's status and your
 lists.
@@ -18,6 +20,8 @@ lists.
 - Your Ryot server needs a TMDB access token. Games are looked up on IGDB, so add Twitch credentials
   too if you have games. See [Movies and shows](/self-hosting/providers/movies-and-shows) and
   [Video games](/self-hosting/providers/video-games).
+
+<PrivateServerAccess server="MediaTracker" />
 
 ## Import your library
 

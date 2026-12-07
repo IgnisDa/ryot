@@ -3,12 +3,12 @@ import { Schema } from "effect";
 
 import { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";
 
-export const IntegrationWebhookDelivery = Schema.Struct({
+const IntegrationWebhookDelivery = Schema.Struct({
 	rawBody: Schema.String,
 	contentType: Schema.String,
 });
 
-export type IntegrationWebhookDelivery = typeof IntegrationWebhookDelivery.Type;
+type IntegrationWebhookDelivery = typeof IntegrationWebhookDelivery.Type;
 
 export const IntegrationRunJobData = Schema.Struct({
 	userId: UserId,
@@ -19,7 +19,7 @@ export const IntegrationRunJobData = Schema.Struct({
 
 export type IntegrationRunJobData = typeof IntegrationRunJobData.Type;
 
-export const IntegrationSyncRun = Schema.Struct({
+const IntegrationSyncRun = Schema.Struct({
 	userId: UserId,
 	runId: ImportRunId,
 	accountUserId: UserId,

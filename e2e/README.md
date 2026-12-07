@@ -7,7 +7,7 @@ API and browser integration tests run with Bun's native test runner and file iso
 Do not run the entire e2e suite together. For final acceptance, run files separately so failures remain isolated:
 
 ```bash
-bun turbo --filter=@ryot-app/e2e test -- '<file1>' '<file2>'
+bun turbo --filter=@ryot-app/e2e test:e2e -- '<file1>' '<file2>'
 ```
 
 The test cache key includes workspace dependencies through Turbo transit tasks, which track source
@@ -20,11 +20,11 @@ standard files. Turbo does not pass their opt-in variables to tasks, so run them
 script:
 
 ```bash
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/imports/media-population-operational-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/imports/media-population-overlap-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/fitness/imports/checkpoint-recovery.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/integrations/checkpoint-scale.test.ts'
-RUN_LIVE_PROVIDER_TESTS=1 bun --cwd e2e run test 'src/api/plugins/media/smoke/providers-live-smoke.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-operational-gate.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-overlap-gate.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/fitness/imports/checkpoint-recovery.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/integrations/checkpoint-scale.test.ts'
+RUN_LIVE_PROVIDER_TESTS=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/smoke/providers-live-smoke.test.ts'
 ```
 
 The capacity gate exercises production-size durable execution with a 15-minute budget. The overlap
@@ -34,6 +34,16 @@ checkpoint. It verifies unique records after restart and records checkpoint and 
 The sync gate collects 101 provider windows twice and verifies that unchanged progress retains its
 event identities. Run these gates separately to keep their timing and memory samples interpretable.
 Live smoke may require credentials and tests stable provider properties, not exact upstream copy.
+
+## CI
+
+CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
+as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers, through
+`ci/images/sandbox-run.sh`, which the integration test step shares. It runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
+other API files, and browser files. Opt-in gates skip themselves there.
+`test:e2e` declares `RYOT_VERSION`, so the harness builds artifacts under the same Turbo cache keys
+as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH` through
+to the image's Chromium.
 
 ## Harness
 
@@ -46,7 +56,7 @@ The PostgreSQL container enables lock-wait and failed-statement logging with PID
 prefixes. Setup prints the retained log path. A deadlock entry contains PostgreSQL's process graph and
 the conflicting statements; inspect that file before the test teardown process exits.
 
-Up to six files, and no more than the machine's available parallelism, share the backend concurrently. Servers a file starts with `startApiProcess` are marked as the first out-of-memory victims on Linux, so memory pressure costs that file instead of the shared backend. Tests and hooks time out after 180 seconds. Tests that write 101-set workouts raise their own timeout with `LARGE_WORKOUT_BUDGET` from the Fitness fixtures, which also bounds their event-write waits for sequential production policy workflows and record processing. The opt-in media gates raise their own timeout to their gate budget plus 30 seconds. `startIsolatedApiServer` and `startIsolatedHarness` start an API with its own infrastructure and optional `extraEnv` for suites that need different server configuration; `startApiProcess` owns spawning and the health wait for suites that share infrastructure across processes. Each spawned API writes a unique `SERVER_LOG_FILE` under the OS temp directory, captures its console output beside it as `.stdout` and `.stderr`, and prints those paths. Health checks fail as soon as the API process exits.
+Up to six files, and no more than the machine's available parallelism, share the backend concurrently; browser files, which each drive a Chromium, use at most half the cores. Servers a file starts with `startApiProcess` are marked as the first out-of-memory victims on Linux, so memory pressure costs that file instead of the shared backend. Tests and hooks time out after 180 seconds. Tests that write 101-set workouts raise their own timeout with `LARGE_WORKOUT_BUDGET` from the Fitness fixtures, which also bounds their event-write waits for sequential production policy workflows and record processing. The opt-in media gates raise their own timeout to their gate budget plus 30 seconds. `startIsolatedApiServer` and `startIsolatedHarness` start an API with its own infrastructure and optional `extraEnv` for suites that need different server configuration; `startApiProcess` owns spawning and the health wait for suites that share infrastructure across processes. Each spawned API writes a unique `SERVER_LOG_FILE` under the OS temp directory, captures its console output beside it as `.stdout` and `.stderr`, and prints those paths. Health checks fail as soon as the API process exits.
 
 System plugins are instance-wide, so installing, updating, or removing one on the shared backend marks every open page stale and covers it with the update prompt. The test launcher runs browser files and `src/api/kernel/pages` before other API files. API files may change system plugins on the shared backend. A file that changes system plugins while pages in other files may be open, or whose own pages must survive such changes, calls `runFileOnIsolatedServer` at module level; the helper points the file's fixture defaults at its own server.
 
@@ -89,7 +99,7 @@ users through the admin token and only read through `databaseUrl`, so give that 
 ```bash
 E2E_TARGET_URL=http://127.0.0.1:18000 E2E_TARGET_CREDENTIALS=/path/to/credentials.json \
   RUN_LIBRARY_CHECK=1 LIBRARY_CHECK_OUT=/tmp/reads.ndjson \
-  bun run test --timeout=3600000 'src/api/perf/library-check.test.ts'
+  bun run test:e2e --timeout=3600000 'src/api/perf/library-check.test.ts'
 ```
 
 To measure a V1 backup, keep the data and the server on a Docker network created with `--internal`:
@@ -148,7 +158,7 @@ and plugin ID), shortcut key caps and the test user's data; month, weekday and l
 
 ## Capacity
 
-The shared harness uses at most six workers (no more than the available parallelism), a 3,264 MiB sandbox memory budget, which plans five sandbox slots (the derived default plans two), an API database pool of 100, and PostgreSQL `max_connections=400`. Keep production Effect Cluster expiry behavior so recovery regressions remain visible. Do not raise worker, sandbox, or pool settings without fresh load evidence.
+The shared harness uses at most six workers (no more than the available parallelism, and half of it for browser files), a 3,264 MiB sandbox memory budget, which plans five sandbox slots (the derived default plans two), an API database pool of 100, and PostgreSQL `max_connections=400`. Keep production Effect Cluster expiry behavior so recovery regressions remain visible. Do not raise worker, sandbox, or pool settings without fresh load evidence.
 
 Watch app-pool waits, cross-suite timeouts, connection ceilings, lock waits,
 stalled progress, and overlapping sandbox work.

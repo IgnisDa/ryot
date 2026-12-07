@@ -38,7 +38,7 @@ const makeHost = (overrides: Partial<IgdbVideoGameHost>) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("video-game.igdb sandbox script", () => {
-	it("loads, normalizes, deduplicates, and sorts search choices", () => {
+	it("loads, normalizes, and deduplicates search choices in the order IGDB returns them", () => {
 		const responses: Record<string, unknown> = {
 			"/v4/genres": [
 				{ id: 4, name: "Strategy" },
@@ -123,28 +123,28 @@ describe("video-game.igdb sandbox script", () => {
 					expect(result).toEqual({
 						sources: {
 							themes: [
-								{ value: "1", label: "Alpha" },
 								{ value: "2", label: "Zelda" },
+								{ value: "1", label: "Alpha" },
 							],
 							genres: [
-								{ value: "3", label: "Action" },
 								{ value: "4", label: "Strategy" },
+								{ value: "3", label: "Action" },
 							],
 							platforms: [
-								{ value: "5", label: "Linux" },
 								{ value: "6", label: "Windows" },
+								{ value: "5", label: "Linux" },
 							],
 							gameModes: [
-								{ value: "7", label: "Co-op" },
 								{ value: "8", label: "Single-player" },
+								{ value: "7", label: "Co-op" },
 							],
 							gameTypes: [
 								{ value: "10", label: "Expansion" },
 								{ value: "9", label: "Main game" },
 							],
 							releaseDateRegions: [
-								{ value: "11", label: "Europe" },
 								{ value: "12", label: "North America" },
+								{ value: "11", label: "Europe" },
 							],
 						},
 					});

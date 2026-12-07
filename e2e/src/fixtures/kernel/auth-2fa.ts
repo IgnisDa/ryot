@@ -120,10 +120,6 @@ export const enableTwoFactorForSessionEffect = (input: {
 	});
 
 // The untouched seed script is a Promise-facing command-line entrypoint.
-export const enableTwoFactorForSession = (
-	input: Parameters<typeof enableTwoFactorForSessionEffect>[0],
-) => Effect.runPromise(enableTwoFactorForSessionEffect(input));
-
 export const verifyBackupCodeForSession = (input: {
 	code: string;
 	token: string;

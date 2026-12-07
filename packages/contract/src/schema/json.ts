@@ -2,8 +2,12 @@ import { Schema } from "effect";
 
 export type JsonPrimitive = null | number | string | boolean;
 
-export type JsonValue =
-	JsonPrimitive | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+export type JsonObject = { readonly [key: string]: JsonValue };
+
+export type JsonValue = JsonObject | JsonPrimitive | readonly JsonValue[];
+
+export const isJsonObject = (value: JsonValue | undefined): value is JsonObject =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const isJsonValue = (value: unknown): value is JsonValue => {
 	const active = new WeakSet<object>();

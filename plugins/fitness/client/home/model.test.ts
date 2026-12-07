@@ -106,20 +106,20 @@ describe("buildWeekProgress", () => {
 describe("buildMuscleTiles", () => {
 	const activity: readonly MuscleActivity[] = [
 		{ id: "neck", name: "Neck", weeklySets: 0, lastTrainedAt: null },
+		{ id: "glutes", weeklySets: 0, name: "Glutes", lastTrainedAt: "2026-10-01T08:00:00.000Z" },
+		{ id: "calves", weeklySets: 0, name: "Calves", lastTrainedAt: "2026-10-14T08:00:00.000Z" },
 		{ id: "lats", name: "Lats", weeklySets: 12, lastTrainedAt: "2026-10-18T10:00:00.000Z" },
 		{ id: "chest", name: "Chest", weeklySets: 4.5, lastTrainedAt: "2026-10-21T08:00:00.000Z" },
-		{ id: "calves", weeklySets: 0, name: "Calves", lastTrainedAt: "2026-10-14T08:00:00.000Z" },
-		{ id: "glutes", weeklySets: 0, name: "Glutes", lastTrainedAt: "2026-10-01T08:00:00.000Z" },
 	];
 
-	it("bands days since the last session and labels weekly sets", () => {
+	it("keeps the recipe order, banding days and labelling weekly sets", () => {
 		expect(buildMuscleTiles(testFitnessText, activity, now, TimeZone.make("UTC"))).toEqual<unknown>(
 			[
 				{ id: "neck", name: "Neck", band: "cold", days: "Never", sets: "No sets this week" },
+				{ days: "20d", id: "glutes", band: "cold", name: "Glutes", sets: "No sets this week" },
+				{ days: "7d", id: "calves", band: "stale", name: "Calves", sets: "No sets this week" },
 				{ id: "lats", days: "3d", name: "Lats", band: "fresh", sets: "12 sets" },
 				{ days: "0d", id: "chest", name: "Chest", band: "recent", sets: "4.5 sets" },
-				{ days: "7d", id: "calves", band: "stale", name: "Calves", sets: "No sets this week" },
-				{ days: "20d", id: "glutes", band: "cold", name: "Glutes", sets: "No sets this week" },
 			],
 		);
 	});

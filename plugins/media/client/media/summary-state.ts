@@ -22,8 +22,6 @@ export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;
 
 export type MediaSummaryUnavailableReason = "missing" | "unsupported";
 
-export type MediaEntitySummaryFields = SelectedRow<MediaEntitySummarySelection>;
-
 export type MediaSummaryLink = { readonly href: string; readonly label: string };
 
 export type MediaEntitySummaryValue = MediaEntitySummaryFields & {
@@ -63,6 +61,8 @@ export type MediaSummaryState<Summary> = MappedRyotQueryState<
 	| { readonly status: "ready"; readonly summary: Summary }
 	| { readonly status: "unavailable"; readonly reason: MediaSummaryUnavailableReason }
 >;
+
+type MediaEntitySummaryFields = SelectedRow<MediaEntitySummarySelection>;
 
 export const mediaSourceLinks = (
 	{ text, display }: MediaCopy,
@@ -230,7 +230,7 @@ const MEDIA_LIFECYCLE_TONES: Record<EpisodicLifecycleState, MediaStatusTone> = {
 	in_progress: "accent",
 };
 
-export const mediaProductionStatusFact = (
+const mediaProductionStatusFact = (
 	text: MediaText,
 	media: { readonly productionStatus: null | string },
 ): undefined | MediaSummaryFact =>

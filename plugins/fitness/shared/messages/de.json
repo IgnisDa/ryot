@@ -1097,5 +1097,14 @@
 	"saved-view.all-workouts.name": "Alle Trainings",
 	"signal-schema.workout-created.name": "Training erstellt",
 	"table-column.created-at": "Erstellt am",
-	"table-column.name": "Name"
+	"table-column.name": "Name",
+	"import-failure.missing-value": "Der Zeile fehlt ein Wert für {field}.",
+	"import-failure.invalid-value": "Der Wert für {field} konnte nicht gelesen werden.",
+	"import-failure.weight-unit": "Gewichtswerte brauchen eine Einheit. Verwende eine Spalte „Weight (kg)“ oder „Weight (lbs)“.",
+	"import-failure.distance-unit": "Distanzwerte brauchen eine Einheit. Verwende eine Spalte „Distance (m)“, „Distance (km)“ oder „Distance (mi)“.",
+	"import-failure.no-date-column": "Die Datei enthält keine Datums- oder Zeitspalte.",
+	"import-failure.no-measurements": "Die Zeile enthält keine Messwerte.",
+	"import-failure.exercise-kind": "Die Art der Übung konnte aus ihren Sätzen nicht ermittelt werden.",
+	"import-failure.no-exercises": "Das Training enthält keine Übungen, die importiert werden können.",
+	"import-failure.too-large": "Der Datensatz ist zu groß für den Import."
 }

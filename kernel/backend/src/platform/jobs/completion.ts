@@ -1,7 +1,7 @@
 import type { DbError } from "@ryot-app/contract/errors";
 import { Context, type Effect, Schema } from "effect";
 
-export const DeferredCompletion = Schema.Struct({
+const DeferredCompletion = Schema.Struct({
 	executionId: Schema.String,
 	workflowName: Schema.String,
 	deferredName: Schema.String,

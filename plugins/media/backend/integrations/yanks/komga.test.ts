@@ -7,6 +7,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -145,6 +146,7 @@ describe("Komga collection", () => {
 						"POST",
 						"http://komga.test/api/v1/books/list?page=0&size=500",
 						{
+							idempotent: true,
 							body: yield* encodeJson({
 								condition: { readStatus: { operator: "is", value: "IN_PROGRESS" } },
 							}),
@@ -248,6 +250,7 @@ describe("Komga collection", () => {
 					"POST",
 					"https://api.hardcover.app/v1/graphql",
 					{
+						idempotent: true,
 						headers: { Authorization: "hardcover-key", "Content-Type": "application/json" },
 						body: yield* encodeJson({
 							variables: { slug: "dune" },
@@ -408,7 +411,7 @@ describe("Komga collection", () => {
 						itemIndex: 0,
 						stage: "source_fetch",
 						sourceIdentifier: "broken",
-						message: "Failed to resolve Komga metadata-provider link",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					},
 				]);
 				expect(result.entityGroups).toMatchObject([

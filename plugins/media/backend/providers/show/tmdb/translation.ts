@@ -1,9 +1,9 @@
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
+import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { stringValue } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	firstTranslationValue,

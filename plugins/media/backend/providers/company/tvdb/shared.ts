@@ -1,8 +1,9 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { numberValue, recordsValue, stringValue } from "../../../lib/records";
+import { recordsValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { searchTvdb, tvdbGet } from "../../../lib/vendors/tvdb";
 
 export const search = defineProviderOperation("search", (input, host) =>
@@ -51,9 +52,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 				throw new Error("TVDB returned no name for this company");
 			}
 			const primaryImage = stringValue(company["primaryImage"]);
-			const images = primaryImage
-				? [{ url: primaryImage, type: "remote" as const, purpose: "logo" as const }]
-				: [];
+			const images = remoteImages([primaryImage, "logo"]);
 			const alternateNames = Array.isArray(company["aliases"])
 				? company["aliases"].map(getAliasName).filter((alias) => alias.length > 0)
 				: [];

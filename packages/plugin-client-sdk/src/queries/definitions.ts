@@ -25,14 +25,6 @@ const mutationTypeId = Symbol("@ryot-app/plugin-client-sdk/react/mutation");
 
 export type RyotHostServices = Context.Context<never>;
 
-export type MutationContext<Input> = QueryContext<Input>;
-
-export type QueryContext<Input> = {
-	readonly input: Input;
-	readonly client: RyotClient;
-	readonly schedule: RyotSchedule;
-};
-
 export interface RyotQuery<Input, Data, Failure extends Error = RyotClientError> {
 	readonly [queryTypeId]: {
 		readonly data?: Data;
@@ -49,7 +41,15 @@ export interface RyotMutation<Input, Data, Failure extends Error = RyotClientErr
 	};
 }
 
+type MutationContext<Input> = QueryContext<Input>;
+
 type HostContext<Base, HostServices> = Base & { readonly hostServices: HostServices };
+
+type QueryContext<Input> = {
+	readonly input: Input;
+	readonly client: RyotClient;
+	readonly schedule: RyotSchedule;
+};
 
 const requireHostServices = <HostServices>(
 	hostServices: RyotHostServices,
@@ -96,24 +96,7 @@ export const makeQueryAtom = <Data, Failure extends Error>(
 	return requestSource.pipe(Atom.swr({ staleTime }), Atom.setIdleTTL(idleTTL));
 };
 
-export class MutationDefinition<Input, Data, Failure extends Error> implements RyotMutation<
-	Input,
-	Data,
-	Failure
-> {
-	readonly [mutationTypeId] = {};
-
-	constructor(
-		readonly run: (
-			input: Input,
-			client: RyotClient,
-			schedule: RyotSchedule,
-			hostServices: RyotHostServices,
-		) => Effect.Effect<Data, Failure>,
-	) {}
-}
-
-export class QueryDefinition<Input, Data, Failure extends Error> implements RyotQuery<
+class QueryDefinition<Input, Data, Failure extends Error> implements RyotQuery<
 	Input,
 	Data,
 	Failure
@@ -130,6 +113,23 @@ export class QueryDefinition<Input, Data, Failure extends Error> implements Ryot
 			cancelOnUnmount?: boolean,
 		) => ReturnType<typeof makeQueryAtom<Data, Failure>>,
 		readonly entityWatch?: RyotQueryOptions<Input, Data>["entityWatch"],
+	) {}
+}
+
+export class MutationDefinition<Input, Data, Failure extends Error> implements RyotMutation<
+	Input,
+	Data,
+	Failure
+> {
+	readonly [mutationTypeId] = {};
+
+	constructor(
+		readonly run: (
+			input: Input,
+			client: RyotClient,
+			schedule: RyotSchedule,
+			hostServices: RyotHostServices,
+		) => Effect.Effect<Data, Failure>,
 	) {}
 }
 
@@ -231,7 +231,7 @@ const defineQuery = <Input, Data, Failure extends Error>(
 	);
 };
 
-export type RecipeQueryInput<Parameters extends AuthoredAppSchema> = Omit<
+type RecipeQueryInput<Parameters extends AuthoredAppSchema> = Omit<
 	PluginExecutionRequest,
 	"source" | "arguments"
 > & { readonly arguments: Recipe.Arguments<Recipe<unknown, Parameters>> };

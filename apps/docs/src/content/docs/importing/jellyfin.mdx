@@ -7,6 +7,8 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Bring over what one Jellyfin user has already watched: every played movie and episode, dated to the
 last time it was played, and that user's favorites. Unplayed items are not imported.
 
@@ -18,6 +20,8 @@ To record what you watch from now on, set up [Jellyfin Sink](/integrations/jelly
 - You need the username and password of the Jellyfin user whose history you want.
 - Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Jellyfin" />
 
 ## Import your watch history
 

@@ -7,6 +7,7 @@ import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/bounda
 import type { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 import { type DefinitionIdentity, SANDBOX_SCRIPT_DEFINITION } from "./driver";
@@ -130,7 +131,7 @@ const stableJson = (value: unknown): string => {
 	}
 	if (value !== null && typeof value === "object") {
 		return `{${Object.entries(value)
-			.sort(([left], [right]) => left.localeCompare(right))
+			.sort(([left], [right]) => compareCodeUnits(left, right))
 			.map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`)
 			.join(",")}}`;
 	}

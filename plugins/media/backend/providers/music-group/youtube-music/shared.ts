@@ -4,7 +4,7 @@ import {
 	type ProviderRelatedInput,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import {
 	MusicPlaylistShelfContinuation,
 	type YTMusic,
@@ -13,7 +13,8 @@ import {
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import { stringValue, type UnknownRecord } from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
 	type AlbumClient,
@@ -322,9 +323,7 @@ export const buildAlbumDetails = (client: AlbumClient, externalId: string) =>
 		const coverUrl = getBestThumbnailUrl(
 			albumRecord?.["thumbnail"] ?? headerRecord?.["thumbnail"] ?? headerRecord?.["thumbnails"],
 		);
-		const images = coverUrl
-			? [{ url: coverUrl, type: "remote" as const, purpose: "cover" as const }]
-			: [];
+		const images = remoteImages([coverUrl, "cover"]);
 		const sourceUrl = playlistId ? `https://music.youtube.com/playlist?list=${playlistId}` : null;
 
 		return {

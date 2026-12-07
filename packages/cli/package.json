@@ -8,8 +8,9 @@
 		"./declare": "./src/declare.ts"
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-tests.ts --timeout=60000 ./src",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test --timeout=60000 ./src",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",
@@ -21,6 +22,7 @@
 		"@ryot-app/plugin-client-compiler": "workspace:*",
 		"@ryot-app/plugin-client-contract": "workspace:*",
 		"@ryot-app/plugin-kit": "workspace:*",
+		"@ryot-app/ts-utils": "workspace:*",
 		"@ryot-app/vite-compiler": "workspace:*",
 		"effect": "4.1.2"
 	},

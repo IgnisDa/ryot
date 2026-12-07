@@ -17,7 +17,7 @@ type NotificationChannelIdentity = {
 	readonly channel: NotificationChannelKind;
 };
 
-export const notificationChannelStateLabel = (channel: { readonly isDisabled: boolean }) =>
+const notificationChannelStateLabel = (channel: { readonly isDisabled: boolean }) =>
 	kernelMessage(
 		channel.isDisabled ? "client.notifications.state.paused" : "client.notifications.state.active",
 	);

@@ -1,12 +1,12 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { canonicalGamePlatform } from "../../../../shared/game-platforms";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
 	collectNames,
@@ -142,13 +142,11 @@ export const details = defineProviderOperation("details", (input, host) => {
 		return {
 			name,
 			properties: {
+				images: remoteImages([primaryImage, "cover"]),
 				sourceUrl: stringValue(game["site_detail_url"]),
 				publishYear: extractYear(game["original_release_date"]),
 				platformReleases: buildPlatformReleases(game["platforms"]),
 				description: yield* combineDescription(game["deck"], game["description"]),
-				images: primaryImage
-					? [{ url: primaryImage, type: "remote" as const, purpose: "cover" as const }]
-					: [],
 			},
 			relatedEntityGroups: [
 				{

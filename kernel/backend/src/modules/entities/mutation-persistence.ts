@@ -31,7 +31,7 @@ import type { WriteScope, WriteTransaction } from "#platform/db/write-transactio
 import type { EntitiesRepository, MutationEntity } from "./repository";
 import { DomainLifecycleCommand, type DomainWritePin } from "./write-context";
 
-export const PreparedEntityMutation = Schema.Struct({
+const PreparedEntityMutation = Schema.Struct({
 	entityId: EntityId,
 	draft: AutomationEntityDraft,
 	lifecycle: DomainLifecycleCommand,
@@ -75,7 +75,6 @@ const provenanceOf = (input: PreparedMutation) =>
 				},
 			];
 
-export type PersistBatch = { readonly id: string; readonly hasCandidates: boolean };
 /** A write whose final draft was validated under the catalog lock against `propertiesSchema`. */
 export type PersistItem = {
 	readonly batchIndex: number;
@@ -84,6 +83,7 @@ export type PersistItem = {
 	readonly preservePopulatedAt?: boolean;
 	readonly pin: null | undefined | DomainWritePin;
 };
+type PersistBatch = { readonly id: string; readonly hasCandidates: boolean };
 
 const effectiveDraft = (item: PersistItem, before: AutomationEntitySnapshot) =>
 	before.populatedAt !== null &&

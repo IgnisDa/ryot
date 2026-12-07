@@ -22,7 +22,7 @@ export const isCollectionMember = (input: RelationshipIdentityInput) =>
 	input.relationshipSchemaPluginId === null &&
 	input.relationshipSchemaSlug === "member-of";
 
-export const collectionRank = sql<number>`(case when ${relationship.relationshipSchemaSlug} = 'member-of' and ${relationship.relationshipSchemaPluginId} is null then (${relationship.properties} ->> 'rank')::double precision end)`;
+const collectionRank = sql<number>`(case when ${relationship.relationshipSchemaSlug} = 'member-of' and ${relationship.relationshipSchemaPluginId} is null then (${relationship.properties} ->> 'rank')::double precision end)`;
 
 const memberWhere = (scope: Scope) =>
 	and(

@@ -30,7 +30,7 @@ export const EntityImportScope = Schema.Union([
 	Schema.Struct({ userId: UserId, type: Schema.Literal("user") }),
 ]);
 
-export const EntityImportPayload = Schema.Struct({
+const EntityImportPayload = Schema.Struct({
 	...entityImportPayloadFields,
 	entityScope: EntityImportScope,
 });

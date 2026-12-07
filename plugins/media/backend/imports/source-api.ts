@@ -1,5 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export type HttpHost = Pick<ScriptHost, "httpCall">;
 type QueryValue = number | string | boolean | undefined;
@@ -26,8 +27,6 @@ export const normalizeSourceApiUrl = (value: string) => {
 	parsed.username = "";
 	return parsed.toString().replace(/\/+$/, "");
 };
-
-export const sourceApiHost = (value: string) => new URL(normalizeSourceApiUrl(value)).host;
 
 export const sourceApiUrl = (baseUrl: string, path: string, query?: Record<string, QueryValue>) => {
 	const url = new URL(path.replace(/^\/+/, ""), `${normalizeSourceApiUrl(baseUrl)}/`);
@@ -57,8 +56,9 @@ export const requestSourceResponse = (
 
 export const requestSourceJson = (
 	host: HttpHost,
+	label: string,
 	input: Parameters<typeof requestSourceResponse>[1],
 ) =>
 	requestSourceResponse(host, input).pipe(
-		Effect.flatMap(({ body }) => Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body)),
+		Effect.flatMap(({ body }) => decodeHttpJson(body, label)),
 	);

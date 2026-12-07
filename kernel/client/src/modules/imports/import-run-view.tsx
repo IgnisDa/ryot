@@ -54,8 +54,11 @@ function ImportRunContent(
 						data.reason.detail !== undefined,
 				)
 			: undefined;
-	const reason = lead?.data.reason;
-	const failureDetail = reason && "detail" in reason ? reason.detail : undefined;
+	const runReason = run.failureReason;
+	const leadReason = lead?.data.reason;
+	const failureDetail =
+		(runReason && "detail" in runReason ? runReason.detail : undefined) ??
+		(leadReason && "detail" in leadReason ? leadReason.detail : undefined);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			{provenance === undefined ? null : (

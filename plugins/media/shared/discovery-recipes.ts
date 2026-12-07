@@ -36,20 +36,10 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { mediaPresentationImageSelection } from "./entity-presentations";
-import {
-	libraryLinkExists,
-	mediaLibrarySelection,
-	syncedEntityIdentitySelection,
-	type Table,
-} from "./entity-selections";
+import { syncedMediaPresentationSelection } from "./entity-presentations";
+import { libraryLinkExists, mediaLibrarySelection, type Table } from "./entity-selections";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
-
-const discoveredMediaSelection = (entity: Table) => ({
-	...syncedEntityIdentitySelection(entity),
-	...mediaPresentationImageSelection(entity),
-});
 
 /** Unpopulated stubs carry no `isNsfw`, so null passes. */
 const isNotNsfw = (entity: Table) =>
@@ -117,12 +107,12 @@ export const latestCompletionSuggestionsRecipe = (input: {
 		queries: {
 			source: selectedOptionalRow(source, {
 				orderBy: [ascending(column(source, "id"))],
-				selection: discoveredMediaSelection(source),
+				selection: syncedMediaPresentationSelection(source),
 				where: eq(column(source, "id"), suggestionSourceId(input.reference)),
 			}),
 			items: selectedRows(suggestion, {
 				limit: 100,
-				selection: discoveredMediaSelection(target),
+				selection: syncedMediaPresentationSelection(target),
 				orderBy: [ascending(column(suggestion, "createdAt")), ascending(column(target, "id"))],
 				joins: [
 					join("inner", target, eq(column(suggestion, "targetEntityId"), column(target, "id"))),
@@ -137,10 +127,6 @@ export const latestCompletionSuggestionsRecipe = (input: {
 		},
 	});
 };
-export type LatestCompletionSuggestionsResult = Recipe.Success<
-	ReturnType<typeof latestCompletionSuggestionsRecipe>
->;
-
 const trendingFetchedAt = (relationship: Table) => propertyDate(relationship, "fetchedAt");
 
 /**
@@ -183,7 +169,7 @@ export const trendingLatestMediaRecipe = (input: {
 					ascending(column(target, "id")),
 				],
 				selection: {
-					...discoveredMediaSelection(target),
+					...syncedMediaPresentationSelection(target),
 					...mediaLibrarySelection(target),
 					rank: selectedField(rank, Schema.Finite),
 					fetchedAt: selectedField(fetchedAt, IsoDateString),
@@ -198,9 +184,6 @@ export const trendingLatestMediaRecipe = (input: {
 		},
 	});
 };
-export type TrendingLatestMediaResult = Recipe.Success<
-	ReturnType<typeof trendingLatestMediaRecipe>
->;
 const collectionMembership = (membership: Table, collectionId: Parameters<typeof eq>[1]) =>
 	and(
 		eq(column(membership, "targetEntityId"), collectionId),
@@ -336,7 +319,7 @@ export const collectionRecommendationsRecipe = (structural: {
 					ascending(column(target, "id")),
 				],
 				selection: {
-					...discoveredMediaSelection(target),
+					...syncedMediaPresentationSelection(target),
 					...mediaLibrarySelection(target),
 					suggestedBy: selectedField(suggestedBy, Schema.Finite),
 				},

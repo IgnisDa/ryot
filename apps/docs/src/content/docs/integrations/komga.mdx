@@ -5,6 +5,8 @@ description: Keep your reading progress on comics, manga and books in step betwe
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 The Komga integration has Ryot check your [Komga](https://komga.org) server regularly and update
 your progress on the books, comics and manga you are reading. Optionally, it can also mark the books
 in your library as owned copies in Ryot.
@@ -30,6 +32,8 @@ in your library as owned copies in Ryot.
 - Your Ryot server needs a TMDB access token, like every media integration. If your Hardcover links
   use a book's name (slug) rather than its number, the server also needs a Hardcover API key. See
   [Books](/self-hosting/providers/books).
+
+<PrivateServerAccess server="Komga" />
 
 ## Set it up
 

@@ -2,7 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 
-export const MINIMUM_PASSWORD_LENGTH = 8;
+const MINIMUM_PASSWORD_LENGTH = 8;
 
 export type CredentialsValues = { email: string; password: string };
 

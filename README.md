@@ -93,8 +93,6 @@ Upgrading from an earlier major release? Follow the
   [Capacitor](https://capacitorjs.com)
 - OAuth 2.1 authentication with optional external OpenID Connect login
 
-See the [architecture map](docs/architecture/README.md) for system boundaries and state ownership.
-
 ## Pro Version
 
 Ryot Pro adds profile sharing, personalized recommendations, enhanced collections,

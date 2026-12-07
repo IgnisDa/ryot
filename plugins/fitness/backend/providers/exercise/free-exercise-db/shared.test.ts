@@ -141,7 +141,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 					),
 				);
 				expect(invalidError).toMatchObject({
-					_tag: "FitnessExerciseError",
+					_tag: "HttpJsonError",
 					message: "Exercise database returned invalid JSON",
 				});
 				const unexpectedError = yield* Effect.flip(

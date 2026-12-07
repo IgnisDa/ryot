@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptStorygraphCsv } from "./storygraph";
 
 const STORYGRAPH_HEADERS =
@@ -85,7 +86,11 @@ describe("adaptStorygraphCsv", () => {
 			},
 		]);
 		expect(result.failures).toEqual([
-			{ itemIndex: 1, message: "No ISBN found", sourceLabel: "Missing ISBN" },
+			{
+				itemIndex: 1,
+				sourceLabel: "Missing ISBN",
+				detail: catalogMessage("import-failure.missing-value", { field: "ISBN/UID" }),
+			},
 		]);
 	});
 
@@ -101,7 +106,7 @@ describe("adaptStorygraphCsv", () => {
 				sourceLabel: "Bad UID",
 				sourceIdentifier: "123",
 				context: { isbn: "123" },
-				message: "ISBN/UID is not a valid ISBN",
+				detail: catalogMessage("import-failure.invalid-value", { field: "ISBN/UID" }),
 			},
 		]);
 	});

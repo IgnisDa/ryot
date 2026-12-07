@@ -47,6 +47,14 @@
 			"types": "./src/testing.ts",
 			"default": "./src/testing.ts"
 		},
+		"./http": {
+			"types": "./src/http.ts",
+			"default": "./src/http.ts"
+		},
+		"./import-source": {
+			"types": "./src/import-source.ts",
+			"default": "./src/import-source.ts"
+		},
 		"./imports": {
 			"types": "./src/imports.ts",
 			"default": "./src/imports.ts"
@@ -105,8 +113,9 @@
 		}
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-tests.ts",
-		"check": "bun --check && bun --cwd tests --check && bun fmt . --write && oxlint . --fix"
+		"test": "ryot-test",
+		"check": "bun --check && bun --cwd tests --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@nodable/entities": "3.1.0",

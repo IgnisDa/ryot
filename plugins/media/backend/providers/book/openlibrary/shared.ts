@@ -1,16 +1,12 @@
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import {
-	decodeJsonResponse,
-	numberValue,
-	stringValue,
-	type UnknownRecord,
-} from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
@@ -263,11 +259,12 @@ export const resolve = defineProviderOperation("resolve", (input, host) =>
 				message: "OpenLibrary resolve supports only isbn identifiers",
 			});
 		}
-		const response = yield* host.httpCall(
+		const payloadValue = yield* httpCallJson(
+			host,
+			"OpenLibrary",
 			"GET",
 			`https://openlibrary.org/isbn/${input.value}.json`,
 		);
-		const payloadValue = yield* decodeJsonResponse(response.body, "OpenLibrary");
 		const payload = asRecord(payloadValue);
 		const works = payload?.["works"];
 		const workKey = asArray(works)

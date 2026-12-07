@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Context, Effect, Layer } from "effect";
 
 import { ImageClientArtifacts } from "./image-artifacts";
@@ -23,7 +24,7 @@ export class ClientArtifactStore extends Context.Service<ClientArtifactStore>()(
 					clientDeclarationHash: null,
 					files: files
 						.map(({ contents: _contents, ...file }) => file)
-						.sort((left, right) => left.name.localeCompare(right.name)),
+						.sort((left, right) => compareCodeUnits(left.name, right.name)),
 				});
 			};
 			const findFile = (hash: string, fileName: string) => {

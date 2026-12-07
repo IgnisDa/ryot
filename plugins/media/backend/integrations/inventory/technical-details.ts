@@ -1,6 +1,6 @@
 import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
-import type { MediaCopyDetails } from "../../../shared/media-copy";
+import { mediaAudioChannels, type MediaCopyDetails } from "../../../shared/media-copy";
 
 type Video = {
 	readonly width?: number | undefined;
@@ -32,6 +32,37 @@ const audioCodecs: Readonly<Record<string, NonNullable<MediaCopyDetails["audioCo
 	truehd: "truehd",
 	"dts-hd ma": "dts-hd-ma",
 	"dts-hd hra": "dts-hd-hra",
+};
+
+type AudioChannels = NonNullable<MediaCopyDetails["audioChannels"]>;
+
+const audioChannelsByName: Readonly<Record<string, AudioChannels>> = {
+	mono: "1.0",
+	quad: "4.0",
+	stereo: "2.0",
+	downmix: "2.0",
+	hexagonal: "6.0",
+};
+
+const audioChannelsByCount: Readonly<Record<number, AudioChannels>> = {
+	1: "1.0",
+	2: "2.0",
+	6: "5.1",
+	8: "7.1",
+};
+
+// Height channels (`7.1.4`) are reported through the spatial format.
+const channelLayout = (audio: Audio): undefined | AudioChannels => {
+	const name =
+		audio.layout
+			?.trim()
+			.toLowerCase()
+			.replace(/\(.*\)$/, "") ?? "";
+	return (
+		audioChannelsByName[name] ??
+		mediaAudioChannels.find((layout) => name === layout || name.startsWith(`${layout}.`)) ??
+		(audio.channels === undefined ? undefined : audioChannelsByCount[audio.channels])
+	);
 };
 
 const codecWithProfile = (codec: string, profile: string) => {
@@ -139,7 +170,7 @@ export const technicalCopyDetails = (input: {
 		)[0];
 	const resolution = resolutionFor(input.video);
 	const hdr = hdrFormat(input.video?.range);
-	const audioChannels = audio?.layout?.trim();
+	const audioChannels = audio === undefined ? undefined : channelLayout(audio);
 	const addedAt = Option.getOrUndefined(
 		Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(input.addedAt),
 	);
@@ -154,7 +185,7 @@ export const technicalCopyDetails = (input: {
 		...(audio?.audioSpatialFormat === undefined
 			? {}
 			: { audioSpatialFormat: audio.audioSpatialFormat }),
-		...(audioChannels && audioChannels.length <= 64 ? { audioChannels } : {}),
+		...(audioChannels === undefined ? {} : { audioChannels }),
 		...(input.is3d === undefined ? {} : { is3d: input.is3d }),
 		...(addedAt === undefined ? {} : { sourceAddedAt: DateTime.formatIso(addedAt) }),
 	};

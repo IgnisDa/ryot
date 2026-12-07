@@ -458,7 +458,7 @@ export const rows = (
 	},
 });
 
-export type SelectedField<A, I = unknown> = {
+type SelectedField<A, I = unknown> = {
 	readonly expr: ScalarExpression;
 	readonly codec: Schema.Codec<A, I>;
 };
@@ -467,10 +467,6 @@ export const selectedField = <A, I>(
 	expr: ScalarExpression,
 	codec: Schema.Codec<A, I>,
 ): SelectedField<A, I> => ({ expr, codec });
-
-export type SelectedRowsPageInfo = RowsResult["pageInfo"];
-
-export type SelectedIncludePageInfo = IncludeResult["pageInfo"];
 
 export type SelectedSelection = Readonly<Record<string, SelectedField<unknown>>>;
 
@@ -494,40 +490,6 @@ export type SelectedIncludes = Readonly<
 	>
 >;
 
-export type SelectedRowsQuery<
-	Selection extends SelectedSelection,
-	Includes extends undefined | SelectedIncludes = undefined,
-> = SelectedQuery<
-	SelectedRowsResult<Selection, Includes>,
-	NamedQuery & { readonly output: RowsOutput }
->;
-
-export type SelectedRowsResult<
-	Selection extends SelectedSelection,
-	Includes extends undefined | SelectedIncludes = undefined,
-> = {
-	readonly pageInfo: SelectedRowsPageInfo;
-	readonly items: readonly SelectedRow<Selection, Includes>[];
-};
-
-export type SelectedIncludeResult<
-	Selection extends SelectedSelection,
-	Includes extends undefined | SelectedIncludes = undefined,
-> = {
-	readonly pageInfo: SelectedIncludePageInfo;
-	readonly items: readonly SelectedRow<Selection, Includes>[];
-};
-
-export type SelectedIncludeQuery<
-	Selection extends SelectedSelection,
-	Includes extends undefined | SelectedIncludes = undefined,
-> = {
-	readonly include: (key: string) => Include;
-	readonly decodeResult: (
-		result: unknown,
-	) => Result.Result<SelectedIncludeResult<Selection, Includes>, unknown>;
-};
-
 export type SelectedRow<
 	Selection extends SelectedSelection,
 	Includes extends undefined | SelectedIncludes = undefined,
@@ -537,7 +499,35 @@ export type SelectedRow<
 	? { readonly [Key in keyof Includes]: SelectedIncludeValue<Includes[Key]> }
 	: unknown);
 
+type SelectedRowsPageInfo = RowsResult["pageInfo"];
+
+type SelectedIncludePageInfo = IncludeResult["pageInfo"];
+
 type SelectedValue<Field> = Field extends SelectedField<infer A, infer _I> ? A : never;
+
+type SelectedRowsQuery<
+	Selection extends SelectedSelection,
+	Includes extends undefined | SelectedIncludes = undefined,
+> = SelectedQuery<
+	SelectedRowsResult<Selection, Includes>,
+	NamedQuery & { readonly output: RowsOutput }
+>;
+
+type SelectedRowsResult<
+	Selection extends SelectedSelection,
+	Includes extends undefined | SelectedIncludes = undefined,
+> = {
+	readonly pageInfo: SelectedRowsPageInfo;
+	readonly items: readonly SelectedRow<Selection, Includes>[];
+};
+
+type SelectedIncludeResult<
+	Selection extends SelectedSelection,
+	Includes extends undefined | SelectedIncludes = undefined,
+> = {
+	readonly pageInfo: SelectedIncludePageInfo;
+	readonly items: readonly SelectedRow<Selection, Includes>[];
+};
 
 type SelectedRowsInput<
 	Selection extends SelectedSelection,
@@ -545,6 +535,16 @@ type SelectedRowsInput<
 > = Omit<Parameters<typeof rows>[1], "fields" | "include"> & {
 	readonly selection: Selection;
 	readonly include?: Includes | undefined;
+};
+
+type SelectedIncludeQuery<
+	Selection extends SelectedSelection,
+	Includes extends undefined | SelectedIncludes = undefined,
+> = {
+	readonly include: (key: string) => Include;
+	readonly decodeResult: (
+		result: unknown,
+	) => Result.Result<SelectedIncludeResult<Selection, Includes>, unknown>;
 };
 
 const fail = (message: string) => Result.fail(new Error(message));
@@ -817,16 +817,6 @@ export const selectedInclude = <
 	};
 };
 
-/**
- * A recipe document keeps its parameters' text type: kernel recipes carry stamped messages, and
- * plugin recipes carry manifest text that the receiving side stamps with the plugin namespace.
- */
-export type RecipeDocument<Parameters extends AppSchema<unknown>> = {
-	readonly parameters?: Parameters;
-	readonly queries: RyotQLDocument["queries"];
-	readonly controls?: RyotQLDocument["controls"];
-};
-
 export type Recipe<
 	Success,
 	Parameters extends AppSchema<unknown> = { readonly fields: {} },
@@ -840,11 +830,21 @@ export type Recipe<
 };
 
 type AnySelectedQuery = SelectedQuery<unknown>;
+
 type RecipeQueries = Readonly<Record<string, AnySelectedQuery>>;
 type QueryResults<Queries extends RecipeQueries> = {
 	readonly [Key in keyof Queries]: NonNullable<Queries[Key]> extends SelectedQuery<infer Success>
 		? Success
 		: never;
+};
+/**
+ * A recipe document keeps its parameters' text type: kernel recipes carry stamped messages, and
+ * plugin recipes carry manifest text that the receiving side stamps with the plugin namespace.
+ */
+type RecipeDocument<Parameters extends AppSchema<unknown>> = {
+	readonly parameters?: Parameters;
+	readonly queries: RyotQLDocument["queries"];
+	readonly controls?: RyotQLDocument["controls"];
 };
 export namespace Recipe {
 	export type Success<Value> =
@@ -980,7 +980,7 @@ export const aggregate = (
 	},
 });
 
-export type SelectedMeasure<A, I = unknown> = {
+type SelectedMeasure<A, I = unknown> = {
 	readonly codec: Schema.Codec<A, I>;
 	readonly aggregation: AggregationSpec;
 };
@@ -1004,19 +1004,6 @@ export type SelectedMeasureRow<Measures extends SelectedMeasures> = {
 	readonly [Key in keyof Measures]: SelectedMeasureValue<Measures[Key]>;
 };
 
-export type SelectedAggregateRow<
-	GroupBy extends SelectedSelection,
-	Measures extends SelectedMeasures,
-> = SelectedMeasureRow<Measures> & { readonly [Key in keyof GroupBy]: SelectedValue<GroupBy[Key]> };
-
-export type SelectedAggregateResult<
-	GroupBy extends SelectedSelection,
-	Measures extends SelectedMeasures,
-> = {
-	readonly pageInfo: SelectedRowsPageInfo;
-	readonly items: readonly SelectedAggregateRow<GroupBy, Measures>[];
-};
-
 type SelectedMeasures = Readonly<Record<string, SelectedMeasure<unknown>>>;
 
 type SelectedMeasureValue<Measure> = Measure extends SelectedMeasure<infer A, infer _I> ? A : never;
@@ -1028,6 +1015,19 @@ type UngroupedMeasures<Measures extends SelectedMeasures> = {
 
 type SelectedUngroupedAggregateInput<Measures extends SelectedMeasures> =
 	UngroupedMeasures<Measures> & Omit<Parameters<typeof aggregate>[1], "groupBy" | "measures">;
+
+type SelectedAggregateRow<
+	GroupBy extends SelectedSelection,
+	Measures extends SelectedMeasures,
+> = SelectedMeasureRow<Measures> & { readonly [Key in keyof GroupBy]: SelectedValue<GroupBy[Key]> };
+
+type SelectedAggregateResult<
+	GroupBy extends SelectedSelection,
+	Measures extends SelectedMeasures,
+> = {
+	readonly pageInfo: SelectedRowsPageInfo;
+	readonly items: readonly SelectedAggregateRow<GroupBy, Measures>[];
+};
 
 type SelectedAggregateInput<
 	GroupBy extends SelectedSelection,

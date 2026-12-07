@@ -31,10 +31,10 @@ import type { page } from "#schema/tables/pages";
 
 import { composeClientPage } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
+import { publicationComposition } from "./fixtures.test-support";
 import { resolveClientPageGraph, type ResolvedClientPageGraph } from "./graph";
 import { PagesRepository } from "./repository";
 import { PagesService } from "./service";
-import { publicationComposition } from "./test-fixtures";
 
 const createdAt = new Date(0);
 const runtimeHash = "a".repeat(64);

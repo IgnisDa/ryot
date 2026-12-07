@@ -4,8 +4,8 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepositoryLive } from "#modules/plugins/packages/repository-layer";
+import { PluginHomeSavedViewReferences } from "#modules/plugins/installations/home-saved-view-references";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 
 import { SavedViewsRepository } from "./repository";
 import { SavedViewPluginReferencesLive, SavedViewsService } from "./service";
@@ -16,8 +16,8 @@ export const SavedViewsServiceLive = SavedViewsService.layer.pipe(
 			SavedViewsRepository.layer,
 			DefinitionCatalog.layer,
 			PluginRuntimeResolverLive,
-			PluginInstallationRepository.layer,
-			PluginRepositoryLive,
+			PluginHomeSavedViewReferences.layer,
+			PluginIngestionFence.layer,
 			PluginCatalogInvalidatorLive,
 		),
 	),

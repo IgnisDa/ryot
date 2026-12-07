@@ -10,7 +10,7 @@ import {
 import type { PluginClientCatalog } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
 import { Match } from "effect";
 
-export type PluginNavigationRequest = { readonly href: string; readonly replace: boolean };
+type PluginNavigationRequest = { readonly href: string; readonly replace: boolean };
 
 const dotSegment = /^(?:\.|%2e)(?:\.|%2e)?$/i;
 const safeSearch = /^[\w\-.~!$&'()*+,;=:@%/?]*$/;
@@ -19,7 +19,7 @@ const safePath = /^\/[\w\-.~!$&'()*+,;=:@%/]*$/;
 const dropTrailingSlash = (path: string) =>
 	path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 
-export const catalogPackageId = (catalog: PluginClientCatalog, pluginId: string) =>
+const catalogPackageId = (catalog: PluginClientCatalog, pluginId: string) =>
 	catalog.find((entry) => entry.pluginId === pluginId)?.packageId;
 
 export const effectiveCatalogPlugin = (catalog: PluginClientCatalog, packageId: PluginPackageId) =>

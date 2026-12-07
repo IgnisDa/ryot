@@ -1,8 +1,8 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Option } from "@ryot-app/plugin-kit/effect";
 
-import { numberValue, stringValue, type UnknownRecord } from "../records";
+import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type VndbHost = Pick<ScriptHost, "httpCall">;
@@ -37,6 +37,7 @@ export const vndbPost = (
 	failureMessage: string,
 ) =>
 	fetchVendorJson(host, "VNDB", failureMessage, "POST", `${BASE_URL}/${path}`, {
+		idempotent: true,
 		body: JSON.stringify(body),
 		headers: { Accept: "application/json", "Content-Type": "application/json" },
 	});

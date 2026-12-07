@@ -21,7 +21,6 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/ryotql";
-import type { Recipe } from "@ryot-app/ryotql";
 import { parameters } from "@ryot-app/ryotql/authoring";
 import { Result, Schema } from "effect";
 
@@ -106,5 +105,3 @@ export const eventHistoryRecipe = (input: {
 		},
 	});
 };
-
-export type EventHistoryResult = Recipe.Success<ReturnType<typeof eventHistoryRecipe>>;

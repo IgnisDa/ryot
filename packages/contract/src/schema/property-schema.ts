@@ -32,8 +32,6 @@ export type AppSchemaRulePath = ReadonlyArray<string>;
 
 export type AppSchemaRuleValue = null | number | string | boolean;
 
-export type AppPropertyRoundNormalization = { readonly scale: number };
-
 export type AppSchemaUnknownKeysPolicy = "strip" | "strict" | "passthrough";
 
 export type AppPropertyPrimitiveType = (typeof appPropertyPrimitiveTypes)[number];
@@ -49,11 +47,6 @@ export type AppArrayPropertyValidation = AppPropertyValidationBase & {
 	readonly minItems?: number | undefined;
 };
 
-export type AppStringPropertyReference = {
-	readonly required?: true | undefined;
-	readonly kind: "event-id" | "entity-id" | "entity-source" | "relationship-id";
-};
-
 export type AppDateProperty<Text = DisplayText> = AppPropertyBase<
 	AppPropertyValidationBase,
 	Text
@@ -63,10 +56,6 @@ export type AppBooleanProperty<Text = DisplayText> = AppPropertyBase<
 	AppPropertyValidationBase,
 	Text
 > & { readonly type: "boolean"; readonly defaultValue?: boolean | undefined };
-
-export type AppChoices<Text = DisplayText> =
-	| { readonly source: string; readonly kind: "dynamic" }
-	| { readonly kind: "static"; readonly values: ReadonlyArray<AppChoice<Text>> };
 
 export type AppDateTimeProperty<Text = DisplayText> = AppPropertyBase<
 	AppPropertyValidationBase,
@@ -99,6 +88,18 @@ export type AppSchemaRule = AppSchemaRuleBase &
 		| { readonly kind: "visibility"; readonly visibility: { readonly hidden: true } }
 		| { readonly kind: "validation"; readonly validation: { readonly required: true } }
 	);
+
+/**
+ * Static choices with `order: "label"` are listed by their rendered labels in the viewer's locale;
+ * resolving a dynamic source produces them.
+ */
+export type AppChoices<Text = DisplayText> =
+	| { readonly source: string; readonly kind: "dynamic" }
+	| {
+			readonly kind: "static";
+			readonly order?: "label" | undefined;
+			readonly values: ReadonlyArray<AppChoice<Text>>;
+	  };
 
 export type AppEnumArrayProperty<Text = DisplayText> = AppPropertyBase<
 	AppArrayPropertyValidation,
@@ -147,13 +148,6 @@ export type AppChoice<Text = DisplayText> = {
 	readonly entitlement?: undefined | Entitlement;
 	readonly implies?: undefined | Readonly<Record<string, JsonValue>>;
 };
-
-export type AppStringPropertyFormat =
-	| { readonly kind: "url" }
-	| { readonly kind: "email" }
-	| { readonly kind: "timezone" }
-	| { readonly provider: string; readonly kind: "oauth-connection" }
-	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
 
 export type AppNumberPropertyValidation = AppPropertyValidationBase & {
 	readonly maximum?: number | undefined;
@@ -207,6 +201,8 @@ export type AppSchemaRuleCondition =
 	| { readonly operator: "all"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> }
 	| { readonly operator: "any"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> };
 
+type AppPropertyRoundNormalization = { readonly scale: number };
+
 type AppPropertyValidationBase = { readonly required?: true | undefined };
 
 type AppObjectPropertyValidation = AppPropertyValidationBase & {
@@ -219,10 +215,22 @@ type AppSchemaRuleBase = {
 	readonly message?: string | undefined;
 };
 
+type AppStringPropertyReference = {
+	readonly required?: true | undefined;
+	readonly kind: "event-id" | "entity-id" | "entity-source" | "relationship-id";
+};
+
 type AppSchemaLeafRuleCondition<T extends string, TValue = never> = {
 	readonly operator: T;
 	readonly path: AppSchemaRulePath;
 } & ([TValue] extends [never] ? object : { readonly value: TValue });
+
+type AppStringPropertyFormat =
+	| { readonly kind: "url" }
+	| { readonly kind: "email" }
+	| { readonly kind: "timezone" }
+	| { readonly provider: string; readonly kind: "oauth-connection" }
+	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
 
 /**
  * `label` and `hint` are display text; `description` documents the field in English for models and
@@ -425,9 +433,7 @@ const enumChoicesMaterializationIssue = (
 	message: string,
 ) => ({ path, source, message });
 
-export type AppSchemaChoicesMaterializationIssue = ReturnType<
-	typeof enumChoicesMaterializationIssue
->;
+type AppSchemaChoicesMaterializationIssue = ReturnType<typeof enumChoicesMaterializationIssue>;
 
 const materializePropertyChoices = (
 	property: AppPropertyDefinition,
@@ -453,6 +459,7 @@ const materializePropertyChoices = (
 		}
 		const decoded = Schema.decodeResult(displayTextCodecs.staticAppChoicesSchema)({
 			kind: "static",
+			order: "label",
 			values: sourceValues,
 		});
 		if (Result.isFailure(decoded)) {
@@ -595,6 +602,7 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 
 	const staticAppChoicesSchema = strictStruct({
 		kind: Schema.Literal("static"),
+		order: Schema.optional(Schema.Literal("label")),
 		values: Schema.Array(AppChoiceSchema).pipe(
 			Schema.check(Schema.isMinLength(1, { message: "Expected at least one static choice" })),
 			Schema.check(
@@ -796,7 +804,7 @@ const mapChoicesText = <From, To>(
 	choices.kind === "dynamic"
 		? choices
 		: {
-				kind: "static",
+				...choices,
 				values: choices.values.map(({ label, ...choice }) =>
 					label === undefined ? choice : { ...choice, label: map(label) },
 				),
@@ -844,7 +852,7 @@ export const mapAppSchemaText = <From, To>(
 	map: (text: From) => To,
 ): AppSchema<To> => ({ ...schema, fields: mapFieldsText(schema.fields, map) });
 
-export type AppSchemaTextUse<Text> = { readonly text: Text; readonly path: string };
+type AppSchemaTextUse<Text> = { readonly text: Text; readonly path: string };
 
 const propertyTexts = <Text>(
 	property: AppPropertyDefinition<Text>,

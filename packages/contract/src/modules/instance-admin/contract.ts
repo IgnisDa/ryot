@@ -11,11 +11,11 @@ import { HttpApiEndpoint, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { ImpersonationAuthorization } from "../../oauth";
 
-export const StartUserImpersonationResponse = Schema.Struct({
+const StartUserImpersonationResponse = Schema.Struct({
 	ticket: Schema.String,
 	expiresAt: Schema.Finite,
 });
-export type StartUserImpersonationResponse = typeof StartUserImpersonationResponse.Type;
+type StartUserImpersonationResponse = typeof StartUserImpersonationResponse.Type;
 
 export const UserLifecycleRequestResponse = Schema.Struct({ operationId: Schema.String });
 

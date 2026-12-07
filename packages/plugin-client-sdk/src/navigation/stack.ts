@@ -6,21 +6,6 @@ export const PLUGIN_SCREEN_STACK_LIMIT = 5;
 
 export type ScreenRole = "hidden" | "active" | "beneath" | "leaving";
 
-export type StackTransition = "pop" | "same" | "push" | "reset" | "replace";
-
-export type PresentedScreen = { readonly role: ScreenRole; readonly screen: PluginScreen };
-
-export type StackResult = {
-	readonly transition: StackTransition;
-	readonly stack: readonly PluginScreen[];
-};
-
-export type StackEntry = {
-	readonly key: string;
-	readonly index: number;
-	readonly location: PluginLogicalLocation;
-};
-
 export type ResolvePluginScreen = (location: PluginLogicalLocation) => {
 	readonly element: ReactElement;
 	readonly params: Record<string, string>;
@@ -41,6 +26,21 @@ export type PluginScreen = {
 	readonly identity: string;
 	readonly element: ReactElement;
 	readonly params: Record<string, string>;
+	readonly location: PluginLogicalLocation;
+};
+
+type StackTransition = "pop" | "same" | "push" | "reset" | "replace";
+
+type PresentedScreen = { readonly role: ScreenRole; readonly screen: PluginScreen };
+
+type StackResult = {
+	readonly transition: StackTransition;
+	readonly stack: readonly PluginScreen[];
+};
+
+type StackEntry = {
+	readonly key: string;
+	readonly index: number;
 	readonly location: PluginLogicalLocation;
 };
 
