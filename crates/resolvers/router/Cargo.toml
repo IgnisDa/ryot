@@ -13,6 +13,7 @@ tokio = { workspace = true }
 tokio-util = { workspace = true }
 tracing = { workspace = true }
 
+application-utils = { workspace = true }
 background-models = { workspace = true }
 cache-service = { workspace = true }
 common-utils = { workspace = true }

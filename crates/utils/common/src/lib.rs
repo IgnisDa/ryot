@@ -1,4 +1,11 @@
-use std::{cmp::Ordering, convert::TryInto, fmt, time::Duration};
+use std::{
+    cmp::Ordering,
+    convert::TryInto,
+    fmt,
+    fs::remove_file,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use data_encoding::BASE32;
@@ -105,6 +112,21 @@ pub fn get_temporary_directory() -> &'static str {
         true => "/tmp",
         false => "tmp",
     }
+}
+
+pub const TEMPORARY_UPLOAD_MAX_AGE: Duration = Duration::from_secs(60 * 60 * 24);
+
+pub fn get_temporary_uploads_directory() -> PathBuf {
+    PathBuf::from(get_temporary_directory()).join("uploads")
+}
+
+pub fn remove_temporary_upload(path: &str) -> std::io::Result<()> {
+    let uploads_directory = get_temporary_uploads_directory().canonicalize()?;
+    let path = Path::new(path).canonicalize()?;
+    if path.starts_with(&uploads_directory) && path.is_file() {
+        remove_file(path)?;
+    }
+    Ok(())
 }
 
 pub fn get_first_and_last_day_of_month(year: i32, month: u32) -> (NaiveDate, NaiveDate) {
