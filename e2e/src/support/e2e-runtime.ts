@@ -1,6 +1,6 @@
 import { BunCrypto, BunPath } from "@effect/platform-bun";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
-import { Config, Context, Effect, Exit, Layer, Option } from "effect";
+import { Config, Context, Effect, Exit, Layer, Option, Scope } from "effect";
 import { chromium, Playwright, PlaywrightSpawner } from "effect-playwright";
 import { SecureRandom } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";
@@ -12,10 +12,10 @@ export const TestName = Context.Reference<string>("ryot/e2e/TestName", {
 const traceContexts = (
 	directory: string,
 	random: SecureRandom.SecureRandom["Service"],
+	scope: Scope.Scope,
 	browser: Playwright.Browser,
-): Playwright.Browser => ({
-	...browser,
-	newContext: (options) =>
+): Playwright.Browser => {
+	const newContext = (options?: Playwright.NewContextOptions) =>
 		Effect.gen(function* () {
 			const context = yield* browser.newContext(options);
 			const name = yield* TestName;
@@ -28,8 +28,18 @@ const traceContexts = (
 					.pipe(Effect.ignore({ log: true })),
 			);
 			return context;
-		}),
-});
+		});
+	return {
+		...browser,
+		newContext,
+		// A page from browser.newPage owns an implicit context, so trace one that lives with the browser.
+		newPage: (options) =>
+			newContext(options).pipe(
+				Effect.flatMap((context) => context.newPage),
+				Effect.provideService(Scope.Scope, scope),
+			),
+	};
+};
 
 // With E2E_TRACE_DIRECTORY set, every browser context records a trace, kept only when its test fails.
 const spawnerLayer = Layer.effect(
@@ -41,8 +51,10 @@ const spawnerLayer = Layer.effect(
 		return Option.isNone(directory)
 			? spawner
 			: PlaywrightSpawner.PlaywrightSpawner.of({
-					browser: Effect.map(spawner.browser, (browser) =>
-						traceContexts(directory.value, random, browser),
+					browser: Effect.flatMap(spawner.browser, (browser) =>
+						Effect.map(Effect.scope, (scope) =>
+							traceContexts(directory.value, random, scope, browser),
+						),
 					),
 				});
 	}),

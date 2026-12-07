@@ -150,15 +150,13 @@ jobs:
           skip-decompress: true
       - name: Load the test images
         run: zstd -dc "$RUNNER_TEMP/images/test-images-amd64.tar.zst" | docker load
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
       - name: Prepare the test output directory
         run: mkdir -p "$RUNNER_TEMP/e2e-output/ryot-e2e-traces"
       - name: Run the e2e shard
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
           RYOT_TEST_SHARD: ${{ matrix.shard }}/8
+          ISOLATED_NETWORK: "true"
           TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
           E2E_TRACE_DIRECTORY: ${{ runner.temp }}/e2e-output/ryot-e2e-traces
         run: bash ci/images/sandbox-run.sh ryot-e2e bun turbo --filter=@ryot-app/e2e test:e2e -- ALL

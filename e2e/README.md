@@ -39,7 +39,10 @@ Live smoke may require credentials and tests stable provider properties, not exa
 
 CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
 as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers, through
-`ci/images/sandbox-run.sh`, which the integration test jobs share. It runs whenever Turbo reports
+`ci/images/sandbox-run.sh`, which the integration test jobs share. The e2e container gets its own
+network namespace and reaches those containers through the host gateway: on the host network,
+Chromium sees every interface a container start or stop adds or removes and aborts its in-flight
+requests with `ERR_NETWORK_CHANGED`. It runs whenever Turbo reports
 this workspace affected, as eight parallel jobs that each run `test:e2e -- ALL` with
 `RYOT_TEST_SHARD`, so each job owns its backend and an eighth of every file group. Opt-in gates skip
 themselves there. Each job points the container's temp directory at a runner directory and sets
