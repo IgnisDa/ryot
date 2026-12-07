@@ -203,10 +203,14 @@ const answerChrome = (
 		});
 	});
 
-const answerCollection = (page: ReturnType<typeof mountPluginPage>, input: CollectionAnswer) =>
+const answerCollection = (
+	page: ReturnType<typeof mountPluginPage>,
+	input: CollectionAnswer,
+	index = 0,
+) =>
 	Effect.gen(function* () {
-		yield* answerChrome(page, input);
-		const members = yield* request(page, "members");
+		yield* answerChrome(page, input, index);
+		const members = yield* request(page, "members", index);
 		replyMembers(page, members.requestId, input);
 	});
 
@@ -424,6 +428,7 @@ describe("collection detail", () => {
 					requestId: command.requestId,
 					response: { orderRevision: 8, collectionId: EntityId.make("col-1") },
 				});
+				yield* answerChrome(page, { name: "Shelf" }, 1);
 				const refresh = yield* request(page, "members", 2);
 				replyMembers(page, refresh.requestId, {
 					revision: 8,
@@ -643,6 +648,7 @@ describe("collection detail", () => {
 					value: { kind: "deleted" },
 					type: "edit-collection-screen-result",
 				});
+				yield* answerCollection(page, { name: "Road Trips", description: "Long drives" }, 1);
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -709,6 +715,7 @@ describe("collection detail", () => {
 					requestId: change.requestId,
 					type: "change-collection-members-screen-result",
 				});
+				yield* answerCollection(page, { name: "Road Trips", members: [itemMember] }, 1);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(screen.queryByRole("region", { name: "Selection" })).toBeNull()),
 				);

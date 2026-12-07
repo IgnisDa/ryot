@@ -7,7 +7,8 @@ class TestRunError extends Schema.TaggedError<TestRunError, { readonly brand: un
 	{ exitCode: Schema.Finite },
 ) {}
 
-const parentEnvironment = { ...process.env };
+// A shard selects this run's files; nested runners started by those files run unsharded.
+const { RYOT_TEST_SHARD: _shard, ...parentEnvironment } = process.env;
 
 const TestWorkers = Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0));
 

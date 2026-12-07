@@ -23,9 +23,12 @@ const rows = (items: readonly Record<string, unknown>[]) => ({
 
 const replyChoices = Effect.fn("replyChoices")(function* (
 	page: ReturnType<typeof mountPluginPage>,
+	answered: number,
 ) {
-	yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(2)));
-	for (const request of page.queryRequests()) {
+	yield* Effect.promise(() =>
+		waitFor(() => expect(page.queryRequests()).toHaveLength(answered + 2)),
+	);
+	for (const request of page.queryRequests().slice(answered)) {
 		if (
 			request.request.source.kind === "inline" &&
 			"collections" in request.request.source.document.queries
@@ -58,7 +61,7 @@ describe("PokemonPicker", () => {
 					page: fixtureRoutePageContext(),
 					location: routeLocation("/", "keep=1"),
 				});
-				yield* replyChoices(page);
+				yield* replyChoices(page, 0);
 
 				fireEvent.click(
 					yield* Effect.promise(() =>
@@ -123,7 +126,7 @@ describe("PokemonPicker", () => {
 					page: fixtureRoutePageContext(),
 					location: routeLocation("/", "keep=1&dialog=add-to-collection&entityId=pokemon-2"),
 				});
-				yield* replyChoices(page);
+				yield* replyChoices(page, 0);
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("dialog", { name: "Choose a collection" })).toBeTruthy(),
@@ -187,6 +190,7 @@ describe("PokemonPicker", () => {
 						},
 					},
 				});
+				yield* replyChoices(page, 2);
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(page.clientMessages()).toContainEqual({
