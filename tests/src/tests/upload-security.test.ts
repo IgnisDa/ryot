@@ -45,7 +45,7 @@ describe("Temporary upload endpoint security", () => {
 
 		expect(response.status).toBe(200);
 		expect(paths).toHaveLength(1);
-		expect(paths[0]).toMatch(/\/uploads\/[^/]+-export\.csv$/);
+		expect(paths[0]).toMatch(/\/ryot-uploads\/[^/]+-export\.csv$/);
 	});
 
 	it("strips directory components from uploaded file names", async () => {
@@ -57,6 +57,6 @@ describe("Temporary upload endpoint security", () => {
 		const paths = (await response.json()) as string[];
 
 		expect(response.status).toBe(200);
-		expect(paths[0]).toMatch(/\/uploads\/[^/]+-config\.json$/);
+		expect(paths[0]).toMatch(/\/ryot-uploads\/[^/]+-config\.json$/);
 	});
 });

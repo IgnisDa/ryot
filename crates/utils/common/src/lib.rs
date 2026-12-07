@@ -117,7 +117,7 @@ pub fn get_temporary_directory() -> &'static str {
 pub const TEMPORARY_UPLOAD_MAX_AGE: Duration = Duration::from_secs(60 * 60 * 24);
 
 pub fn get_temporary_uploads_directory() -> PathBuf {
-    PathBuf::from(get_temporary_directory()).join("uploads")
+    PathBuf::from(get_temporary_directory()).join("ryot-uploads")
 }
 
 pub fn remove_temporary_upload(path: &str) -> std::io::Result<()> {
