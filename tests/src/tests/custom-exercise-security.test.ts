@@ -13,7 +13,10 @@ import {
 	UpdateCustomExerciseDocument,
 	UserExercisesListDocument,
 } from "@ryot/generated/graphql/backend/graphql";
-import { executeTestDatabaseSql } from "src/setup/security-database";
+import {
+	executeTestDatabaseSql,
+	queryTestDatabaseJson,
+} from "src/setup/security-database";
 import {
 	getGraphqlClient,
 	registerAdminUser,
@@ -50,6 +53,11 @@ describe("Custom exercise authorization regressions", () => {
 		);
 		return exerciseDetails;
 	};
+
+	const getStoredExercise = (exerciseId: string) =>
+		queryTestDatabaseJson<{ name: string }>(
+			`SELECT row_to_json(e) FROM exercise e WHERE id = '${exerciseId.replaceAll("'", "''")}'`,
+		);
 
 	const uploadAsset = async (
 		apiKey = ownerKey,
@@ -162,7 +170,7 @@ describe("Custom exercise authorization regressions", () => {
 				`UPDATE exercise SET source = '${source}', created_by_user_id = NULL WHERE id = '${exerciseId.replaceAll("'", "''")}'`,
 			);
 		}
-		const original = await getExercise(exerciseId);
+		const original = getStoredExercise(exerciseId);
 		const expectedError =
 			kind === "catalog"
 				? "This exercise is not custom and cannot be updated"
@@ -183,7 +191,7 @@ describe("Custom exercise authorization regressions", () => {
 					headers(attackerKey),
 				),
 			).rejects.toThrow(expectedError);
-			expect(await getExercise(exerciseId)).toEqual(original);
+			expect(getStoredExercise(exerciseId)).toEqual(original);
 			await expectAssetIntact(image);
 			await expectAssetIntact(video);
 		}
@@ -257,7 +265,7 @@ describe("Custom exercise authorization regressions", () => {
 			{ input: cleanInput },
 			headers(attackerKey),
 		);
-		const original = await getExercise(exerciseId);
+		const original = getStoredExercise(exerciseId);
 		await expect(
 			client.request(
 				UpdateCustomExerciseDocument,
@@ -265,7 +273,7 @@ describe("Custom exercise authorization regressions", () => {
 				headers(attackerKey),
 			),
 		).rejects.toThrow("You are not authorized to use this file");
-		expect(await getExercise(exerciseId)).toEqual(original);
+		expect(getStoredExercise(exerciseId)).toEqual(original);
 		await client.request(
 			UpdateCustomExerciseDocument,
 			{ input: { ...cleanInput, id: exerciseId } },

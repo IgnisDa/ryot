@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-export function executeTestDatabaseSql(sql: string) {
+function runTestDatabaseSql(sql: string, extraArgs: string[] = []) {
 	const containerId = process.env.TEST_DATABASE_CONTAINER_ID;
 	if (!containerId) {
 		throw new Error("TEST_DATABASE_CONTAINER_ID is not set");
@@ -20,11 +20,20 @@ export function executeTestDatabaseSql(sql: string) {
 			"test-db",
 			"-v",
 			"ON_ERROR_STOP=1",
+			...extraArgs,
 			"-c",
 			sql,
 		],
 		{ encoding: "utf8" },
 	);
+}
+
+export function executeTestDatabaseSql(sql: string) {
+	return runTestDatabaseSql(sql);
+}
+
+export function queryTestDatabaseJson<T>(sql: string) {
+	return JSON.parse(runTestDatabaseSql(sql, ["-t", "-A"]).trim()) as T;
 }
 
 function updateCacheRow(key: Record<string, string>, update: string) {
