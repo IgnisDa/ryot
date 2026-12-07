@@ -43,14 +43,20 @@ COPY --from=prepare /app/out/full/ .
 COPY --from=prepare /app/tsconfig.options.json /app/bunfig.toml /app/.oxlintrc.json ./
 COPY --from=prepare /app/ci/oxlint ./ci/oxlint
 
-FROM cook AS backend-toolchain
+# Test images run as UID 1001 and write under /app. Files enter owned by 1001 and later builds run
+# as 1001, because a chown -R after the fact stores a second copy of every file it touches.
+FROM chef AS backend-toolchain
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bun-node-fallback-bin/node /usr/local/bin/
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates python3 && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    install -d -o 1001 -g 1001 /app /app/kernel /app/kernel/sandbox
+COPY --from=cook /usr/local/cargo /usr/local/cargo
+COPY --from=cook --chown=1001:1001 /app/kernel/sandbox/native /app/kernel/sandbox/native
 
 FROM backend-toolchain AS backend-builder
 WORKDIR /app
-COPY --from=builder-base /app/ ./
+COPY --from=builder-base --chown=1001:1001 /app/ ./
+USER 1001:1001
 ARG RYOT_VERSION="unknown"
 RUN bun turbo --filter=@ryot-app/server build
 RUN bun run --cwd apps/server assemble
@@ -59,11 +65,11 @@ FROM backend-builder AS sandbox-test
 WORKDIR /app/kernel/sandbox/native
 RUN cargo test --no-run
 WORKDIR /app
+USER 0
 RUN bash /app/kernel/sandbox/native/provision.sh \
     /app/kernel/sandbox/dist/ryot-sandbox-launcher \
     /app/kernel/sandbox/dist/ryot-sandboxd \
-    /app/kernel/sandbox/dist/snapshots && \
-    chown -R 1001:1001 /app
+    /app/kernel/sandbox/dist/snapshots
 USER 1001:1001
 
 FROM sandbox-test AS e2e
