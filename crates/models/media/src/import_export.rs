@@ -199,3 +199,38 @@ pub struct DeployImportJobInput {
     pub url_and_key: Option<DeployUrlAndKeyImportInput>,
     pub generic_csv: Option<DeployGenericCsvImportInput>,
 }
+
+impl DeployImportJobInput {
+    pub fn uploaded_file_paths(&self) -> Vec<String> {
+        let mut paths = vec![];
+        if let Some(mal) = &self.mal {
+            paths.extend(mal.anime_path.clone());
+            paths.extend(mal.manga_path.clone());
+        }
+        if let Some(path) = &self.path {
+            paths.push(path.export_path.clone());
+        }
+        if let Some(igdb) = &self.igdb {
+            paths.push(igdb.csv_path.clone());
+        }
+        if let Some(DeployTraktImportInput::Export(export)) = &self.trakt {
+            paths.push(export.export_path.clone());
+        }
+        if let Some(movary) = &self.movary {
+            paths.push(movary.history.clone());
+            paths.push(movary.ratings.clone());
+            paths.push(movary.watchlist.clone());
+        }
+        if let Some(netflix) = &self.netflix {
+            paths.push(netflix.input.export_path.clone());
+        }
+        if let Some(strong_app) = &self.strong_app {
+            paths.extend(strong_app.data_export_path.clone());
+            paths.extend(strong_app.measurements_zip_path.clone());
+        }
+        if let Some(generic_csv) = &self.generic_csv {
+            paths.push(generic_csv.csv_path.clone());
+        }
+        paths
+    }
+}

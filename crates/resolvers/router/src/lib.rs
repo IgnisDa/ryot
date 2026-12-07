@@ -1,6 +1,7 @@
-use std::{fs::write, path::PathBuf, result::Result as StdResult, sync::Arc};
+use std::{path::Path as FsPath, result::Result as StdResult, sync::Arc};
 
 use anyhow::Result;
+use application_utils::AuthContext;
 use async_graphql::http::{GraphQLPlaygroundConfig, playground_source};
 use axum::{
     Extension, Json,
@@ -13,12 +14,12 @@ use axum::{
     response::{Html, IntoResponse},
 };
 use background_models::{ApplicationJob, SingleApplicationJob};
-use common_utils::get_temporary_directory;
+use common_utils::get_temporary_uploads_directory;
 use config_definition::MaskedConfig;
 use dependent_models::{ApplicationCacheKey, EmptyCacheValue, ExpireCacheKeyInput};
 use nanoid::nanoid;
 use supporting_service::SupportingService;
-use tokio::fs::File;
+use tokio::fs::{File, create_dir_all, write};
 use tokio_util::io::ReaderStream;
 
 pub async fn graphql_playground_handler() -> impl IntoResponse {
@@ -31,22 +32,50 @@ pub async fn config_handler(Extension(ss): Extension<Arc<SupportingService>>) ->
     Json(ss.config.masked())
 }
 
+type UploadError = (StatusCode, Json<serde_json::Value>);
+
+fn upload_error(status: StatusCode, message: impl Into<String>) -> UploadError {
+    (status, Json(serde_json::json!({ "error": message.into() })))
+}
+
+fn sanitize_upload_file_name(file_name: Option<&str>) -> String {
+    file_name
+        .and_then(|name| FsPath::new(name).file_name())
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("file.png")
+        .to_owned()
+}
+
 /// Upload a file to the temporary file system. Primarily to be used for uploading
 /// import files.
 pub async fn upload_file_handler(
+    auth: AuthContext,
     mut files: Multipart,
-) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+) -> Result<Json<serde_json::Value>, UploadError> {
+    if auth.user_id.is_none() {
+        return Err(upload_error(StatusCode::UNAUTHORIZED, "NO_SESSION_ID"));
+    }
+    let internal_error =
+        |e: std::io::Error| upload_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
+    let uploads_directory = get_temporary_uploads_directory();
+    create_dir_all(&uploads_directory)
+        .await
+        .map_err(internal_error)?;
     let mut res = vec![];
-    while let Some(file) = files.next_field().await.unwrap() {
-        let name = file
-            .file_name()
-            .map(String::from)
-            .unwrap_or_else(|| "file.png".to_string());
-        let data = file.bytes().await.unwrap();
-        let name = format!("{}-{}", nanoid!(), name);
-        let path = PathBuf::new().join(get_temporary_directory()).join(name);
-        write(&path, data).unwrap();
-        res.push(path.canonicalize().unwrap());
+    while let Some(file) = files
+        .next_field()
+        .await
+        .map_err(|e| upload_error(e.status(), e.body_text()))?
+    {
+        let name = sanitize_upload_file_name(file.file_name());
+        let data = file
+            .bytes()
+            .await
+            .map_err(|e| upload_error(e.status(), e.body_text()))?;
+        let path = uploads_directory.join(format!("{}-{}", nanoid!(), name));
+        write(&path, data).await.map_err(internal_error)?;
+        res.push(path.canonicalize().map_err(internal_error)?);
     }
     Ok(Json(serde_json::json!(res)))
 }
@@ -156,6 +185,18 @@ mod tests {
         assert!(is_multipart_content_type("multipart/form-data; boundary=x"));
         assert!(is_multipart_content_type("Multipart/Form-Data; boundary=x"));
         assert!(is_multipart_content_type(" multipart/form-data "));
+    }
+
+    #[test]
+    fn upload_file_names_are_stripped_of_directories() {
+        assert_eq!(
+            sanitize_upload_file_name(Some("../config.json")),
+            "config.json"
+        );
+        assert_eq!(sanitize_upload_file_name(Some("/etc/passwd")), "passwd");
+        assert_eq!(sanitize_upload_file_name(Some("export.csv")), "export.csv");
+        assert_eq!(sanitize_upload_file_name(Some("..")), "file.png");
+        assert_eq!(sanitize_upload_file_name(None), "file.png");
     }
 
     #[test]
