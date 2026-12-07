@@ -32,15 +32,10 @@ during PR Validation. The publishing runner handles the archived images as data.
 
 ## Repository settings
 
-- Use GitHub rulesets to require review before merging to `main` and restrict matching release tag
-  creation and updates to release maintainers.
+- Use GitHub rulesets to require a pull request before merging to `main` and restrict matching
+  release tag creation and updates to release maintainers.
 - Require the `validate / Validation result` status check before merging to `main`. It fails when
   any validation job fails or is cancelled and passes when the plan skips a job.
-- Configure the `release` environment to admit protected `main` and protected release tags. Set
-  the `RELEASE_GHCR_USERNAME` variable and the `RELEASE_GHCR_TOKEN` and `DOCKER_TOKEN` secrets
-  there. Grant the GHCR account write access to the release images and chart package.
-- Configure the `preview` environment to admit only the protected default branch. Set the
-  `PREVIEW_GHCR_USERNAME` variable and the `PREVIEW_GHCR_TOKEN` secret there. Grant that account
-  write access to the preview image package only.
-- Keep registry credentials environment-scoped. Configure registry package access so that
-  GitHub Actions' repository token cannot write the release or preview packages.
+- Publishing jobs log in to GHCR with the workflow token and request `packages: write`; they run
+  only for protected refs. Grant this repository's Actions write access to the release, preview,
+  and chart packages. Set the `DOCKER_TOKEN` secret for Docker Hub.
