@@ -44,22 +44,24 @@ BunRuntime.runMain(
 						),
 					);
 			const groups = [true, false]
-				.map((pages) =>
-					expandedArgs.filter(
+				.map((pages) => ({
+					pages,
+					files: expandedArgs.filter(
 						(argument) =>
 							!argument.endsWith(".test.ts") ||
 							/(?:^|\/)(?:browser|api\/kernel\/pages)\//.test(argument) === pages,
 					),
-				)
-				.filter((group) => group.some((argument) => argument.endsWith(".test.ts")));
-			// Both groups run even when the first fails.
+				}))
+				.filter(({ files }) => files.some((argument) => argument.endsWith(".test.ts")));
+			// Both groups run even when the first fails. Each browser worker drives its own Chromium
+			// beside the shared backend, so browser files get half the cores.
 			const results = yield* Effect.all(
-				groups.map((group) =>
+				groups.map(({ files, pages }) =>
 					runTests({
 						env,
-						args: group,
+						args: files,
 						timeout: 180_000,
-						workers: Math.min(6, availableParallelism()),
+						workers: Math.min(6, Math.max(1, Math.floor(availableParallelism() / (pages ? 2 : 1)))),
 					}),
 				),
 				{ mode: "result" },
