@@ -297,19 +297,27 @@ pub async fn regenerate_two_factor_backup_codes(
     ss: &Arc<SupportingService>,
     user_id: String,
 ) -> Result<UserTwoFactorBackupCodesResponse> {
-    let user = user_by_id(&user_id, ss).await?;
+    let (backup_codes, hashed_backup_codes) =
+        generate_hashed_backup_codes(TWO_FACTOR_BACKUP_CODES_COUNT);
+
+    let txn = ss.db.begin().await?;
+    let Some(user) = User::find_by_id(&user_id)
+        .lock_exclusive()
+        .one(&txn)
+        .await?
+    else {
+        bail!("User not found");
+    };
 
     let Some(mut two_factor_info) = user.two_factor_information.clone() else {
         bail!("Two-factor authentication is not enabled");
     };
-
-    let (backup_codes, hashed_backup_codes) =
-        generate_hashed_backup_codes(TWO_FACTOR_BACKUP_CODES_COUNT);
     two_factor_info.backup_codes = hashed_backup_codes;
 
     let mut user_active = user.into_active_model();
     user_active.two_factor_information = ActiveValue::Set(Some(two_factor_info));
-    user_active.update(&ss.db).await?;
+    user_active.update(&txn).await?;
+    txn.commit().await?;
 
     Ok(UserTwoFactorBackupCodesResponse { backup_codes })
 }
