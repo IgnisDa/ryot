@@ -15,7 +15,7 @@ import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act } from "react";
+import { act, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { exerciseOverrideUpdateOperationSlug } from "../../../shared/workout-editor-context-operations";
@@ -41,39 +41,49 @@ const pageContext: ClientPageContext = {
 	contributors: [pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID })],
 };
 
-const renderDetails = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string) => {
-	const page = mountPluginPage(
-		() => (
+type Details = ReturnType<typeof exerciseDetails>;
+
+const renderDetails = (details: Details, storedDraft: null | string) => {
+	const shown = { replace: (_next: Details) => {} };
+	function ShownDetails() {
+		const [current, setCurrent] = useState(details);
+		shown.replace = setCurrent;
+		return (
 			<ExerciseDetailsView
 				compact={false}
-				details={details}
+				details={current}
 				ratingScale="five"
 				onChanged={() => undefined}
 				timeZone={TimeZone.make("UTC")}
 				now={new Date("2026-10-12T00:00:00.000Z")}
-				exercise={details.exercise ?? exerciseRecord()}
+				exercise={current.exercise ?? exerciseRecord()}
 			/>
-		),
-		{
-			page: pageContext,
-			catalogs: fitnessCatalogs,
-			location: routeLocation("/"),
-			onClientMessage: (message) => {
-				if (message.type === "storage-request" && message.action === "get") {
-					page.send({
-						value: storedDraft,
-						outcome: "success",
-						type: "storage-result",
-						requestId: message.requestId,
-					});
-				}
-			},
+		);
+	}
+	const page = mountPluginPage(ShownDetails, {
+		page: pageContext,
+		catalogs: fitnessCatalogs,
+		location: routeLocation("/"),
+		onClientMessage: (message) => {
+			if (message.type === "storage-request" && message.action === "get") {
+				page.send({
+					value: storedDraft,
+					outcome: "success",
+					type: "storage-result",
+					requestId: message.requestId,
+				});
+			}
 		},
-	);
-	return page;
+	});
+	return Object.assign(page, {
+		replaceDetails: (next: Details) =>
+			act(() => {
+				shown.replace(next);
+			}),
+	});
 };
 
-const mountedPage = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string) =>
+const mountedPage = (details: Details, storedDraft: null | string) =>
 	Effect.gen(function* () {
 		const page = renderDetails(details, storedDraft);
 		yield* Effect.promise(() =>
@@ -84,7 +94,7 @@ const mountedPage = (details: ReturnType<typeof exerciseDetails>, storedDraft: n
 		return page;
 	});
 
-const mounted = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string = null) =>
+const mounted = (details: Details, storedDraft: null | string = null) =>
 	mountedPage(details, storedDraft).pipe(Effect.map((page) => page.container));
 
 const click = (element: Element) =>
@@ -94,7 +104,12 @@ const click = (element: Element) =>
 
 const openMenu = () => click(screen.getByRole("button", { name: "More exercise actions" }));
 
-const navigations = (page: ReturnType<typeof renderDetails>) =>
+const normalRest = () =>
+	within(screen.getByRole("dialog", { name: "Exercise preferences" })).getByLabelText(
+		"Normal rest (seconds)",
+	);
+
+const navigations = (page: ReturnType<typeof mountPluginPage>) =>
 	Effect.promise(() =>
 		waitFor(() => {
 			const sent = page.clientMessages().filter((message) => message.type === "navigate");
@@ -535,6 +550,24 @@ describe("exercise details view", () => {
 						expect(screen.queryByRole("dialog", { name: "Exercise preferences" })).toBeNull(),
 					),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows saved exercise preferences that arrive after the sheet opens",
+		() =>
+			Effect.gen(function* () {
+				const page = yield* mountedPage(exerciseDetails(), null);
+				openMenu();
+				click(screen.getByRole("menuitem", { name: "Preferences" }));
+				expect(normalRest()).toHaveProperty("value", "");
+				page.replaceDetails(
+					exerciseDetails({
+						exercise: exerciseRecord({ membershipProperties: { normalRestTime: 45 } }),
+					}),
+				);
+				expect(normalRest()).toHaveProperty("value", "45");
 			}),
 		testTimeout,
 	);

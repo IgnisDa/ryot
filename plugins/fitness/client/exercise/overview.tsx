@@ -354,6 +354,7 @@ function ExerciseActions(props: {
 					exerciseName={exercise.name}
 					overrides={overrides.success}
 					onClose={() => setAction(undefined)}
+					key={JSON.stringify(overrides.success)}
 				/>
 			) : null}
 		</div>
