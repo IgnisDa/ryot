@@ -27,6 +27,7 @@ use integration_service::{
 };
 use miscellaneous_background_service::{
     cleanup_user_and_metadata_association, invalidate_import_jobs, perform_background_jobs,
+    remove_stale_temporary_uploads,
 };
 use miscellaneous_media_translation_service::update_media_translation;
 use miscellaneous_metadata_operations_service::handle_metadata_eligible_for_smart_collection_moving;
@@ -55,6 +56,7 @@ pub async fn run_frequent_cron_jobs(
         .trace_ok();
     invalidate_import_jobs(&ss).await.trace_ok();
     cleanup_user_and_metadata_association(&ss).await.trace_ok();
+    remove_stale_temporary_uploads().trace_ok();
     Ok(())
 }
 

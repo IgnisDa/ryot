@@ -3,7 +3,7 @@ use std::sync::Arc;
 use anyhow::{Result, anyhow};
 use chrono::{Duration, Utc};
 use common_models::BackgroundJob;
-use common_utils::{MAX_IMPORT_RETRIES_FOR_PARTIAL_STATE, ryot_log};
+use common_utils::{MAX_IMPORT_RETRIES_FOR_PARTIAL_STATE, remove_temporary_upload, ryot_log};
 use database_models::{import_report, prelude::ImportReport};
 use dependent_import_utils::process_import;
 use dependent_jobs_utils::deploy_background_job;
@@ -41,6 +41,7 @@ pub async fn perform_import(
     let db_import_job = model.update(&ss.db).await?;
     let import_id = db_import_job.id.clone();
     ryot_log!(debug, "Started import job with id {import_id}");
+    let uploaded_file_paths = input.uploaded_file_paths();
     let maybe_import = match input.source {
         ImportSource::Igdb => igdb_importer_service::import(input.igdb.unwrap()).await,
         ImportSource::Plex => plex_importer_service::import(input.url_and_key.unwrap()).await,
@@ -112,6 +113,9 @@ pub async fn perform_import(
             .await
         }
     };
+    for path in uploaded_file_paths {
+        remove_temporary_upload(&path).trace_ok();
+    }
     let mut model = db_import_job.into_active_model();
     match maybe_import {
         Ok(import) => {

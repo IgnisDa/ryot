@@ -26,7 +26,9 @@ use crate::{
     summaries::regenerate_user_summaries,
 };
 
-pub use crate::user::cleanup_user_and_metadata_association;
+pub use crate::{
+    uploads::remove_stale_temporary_uploads, user::cleanup_user_and_metadata_association,
+};
 
 mod access;
 mod cache;
@@ -37,6 +39,7 @@ mod integrations;
 mod monitoring;
 mod notifications;
 mod summaries;
+mod uploads;
 mod user;
 
 pub async fn perform_background_jobs(ss: &Arc<SupportingService>) -> Result<()> {
