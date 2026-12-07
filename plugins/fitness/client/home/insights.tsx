@@ -25,7 +25,6 @@ const bandClasses: Readonly<Record<MuscleBand, string>> = {
 
 export function MusclesSection(props: { readonly now: Date; readonly timeZone: TimeZone }) {
 	const text = useFitnessMessages();
-	const formatters = useFormatters();
 	const { now, timeZone } = props;
 	const result = useRyotQuery(muscleActivityQuery, { timeZone });
 	return (
@@ -50,7 +49,7 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 				{(activity) => (
 					<>
 						<div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
-							{buildMuscleTiles(formatters, text, activity, now, timeZone).map((tile) => (
+							{buildMuscleTiles(text, activity, now, timeZone).map((tile) => (
 								<div
 									key={tile.id}
 									className={clsx(

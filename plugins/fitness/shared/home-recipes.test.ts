@@ -32,7 +32,7 @@ describe("muscleActivityRecipe", () => {
 		expect(JSON.stringify(queries["activity"])).not.toContain('muscleTarget"');
 	});
 
-	it("merges untrained targets with their activity", () => {
+	it("merges untrained targets with their activity, least recently trained first", () => {
 		const decoded = Result.getOrThrow(
 			recipe.decode({
 				data: {
@@ -52,12 +52,12 @@ describe("muscleActivityRecipe", () => {
 			}),
 		);
 		expect(decoded).toEqual([
-			{ id: "back", name: "Back", weeklySets: 1, lastTrainedAt: "2026-10-12T09:00:00.000Z" },
 			{ id: "calves", weeklySets: 0, name: "Calves", lastTrainedAt: null },
-			{ id: "chest", name: "Chest", weeklySets: 5, lastTrainedAt: "2026-10-15T09:00:00.000Z" },
-			{ id: "lats", name: "Lats", weeklySets: 2, lastTrainedAt: "2026-10-12T09:00:00.000Z" },
 			{ id: "neck", name: "Neck", weeklySets: 0, lastTrainedAt: null },
 			{ id: "triceps", weeklySets: 0, name: "Triceps", lastTrainedAt: "2026-10-08T09:00:00.000Z" },
+			{ id: "back", name: "Back", weeklySets: 1, lastTrainedAt: "2026-10-12T09:00:00.000Z" },
+			{ id: "lats", name: "Lats", weeklySets: 2, lastTrainedAt: "2026-10-12T09:00:00.000Z" },
+			{ id: "chest", name: "Chest", weeklySets: 5, lastTrainedAt: "2026-10-15T09:00:00.000Z" },
 		]);
 	});
 

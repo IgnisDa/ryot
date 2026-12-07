@@ -40,7 +40,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { projectionProperty } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
@@ -64,11 +64,17 @@ export const muscleActivityRecipe = (input: { readonly reference: Reference }) =
 		map: ({ targets, activity }) => {
 			const trained = new Map(activity.items.map((item) => [item.id, item]));
 			return Result.succeed(
-				targets.items.map((item) => ({
-					...item,
-					weeklySets: trained.get(item.id)?.weeklySets ?? 0,
-					lastTrainedAt: trained.get(item.id)?.lastTrainedAt ?? null,
-				})),
+				targets.items
+					.map((item) => ({
+						...item,
+						weeklySets: trained.get(item.id)?.weeklySets ?? 0,
+						lastTrainedAt: trained.get(item.id)?.lastTrainedAt ?? null,
+					}))
+					.sort(
+						(left, right) =>
+							compareCodeUnits(left.lastTrainedAt ?? "", right.lastTrainedAt ?? "") ||
+							left.weeklySets - right.weeklySets,
+					),
 			);
 		},
 		queries: {

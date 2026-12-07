@@ -102,20 +102,14 @@ const bandOf = (days: null | number): MuscleBand => {
 };
 
 export const buildMuscleTiles = (
-	formatters: Formatters,
 	text: FitnessText,
 	activity: readonly MuscleActivity[],
 	now: Date,
 	timeZone: TimeZone,
 ) =>
-	activity
-		.map((muscle) => ({ muscle, days: daysSince(muscle.lastTrainedAt, now, timeZone) }))
-		.sort(
-			(left, right) =>
-				(right.days ?? Number.POSITIVE_INFINITY) - (left.days ?? Number.POSITIVE_INFINITY) ||
-				formatters.compareText(left.muscle.name, right.muscle.name),
-		)
-		.map(({ days, muscle: { id, name, weeklySets } }) => ({
+	activity.map(({ id, name, weeklySets, lastTrainedAt }) => {
+		const days = daysSince(lastTrainedAt, now, timeZone);
+		return {
 			id,
 			name,
 			band: bandOf(days),
@@ -125,7 +119,8 @@ export const buildMuscleTiles = (
 				days === null
 					? text("client.home.muscle-never")
 					: text("client.home.muscle-days", { days }),
-		}));
+		};
+	});
 
 export const buildTemplateCards = (
 	formatters: Formatters,
