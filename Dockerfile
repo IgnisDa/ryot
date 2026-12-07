@@ -34,17 +34,21 @@ RUN turbo prune @ryot-app/kernel-client @ryot-app/server @ryot-app/e2e --docker 
     cd out/full && git init --quiet && git add --all && \
     git -c user.name=ryot -c user.email=build@localhost commit --quiet --message "Pruned workspace"
 
-FROM base AS builder-base
+FROM base AS dependencies
 COPY --from=prepare /app/out/json/ .
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+
+FROM dependencies AS builder-base
 COPY --from=prepare /app/out/full/ .
 COPY --from=prepare /app/tsconfig.options.json /app/bunfig.toml /app/.oxlintrc.json ./
 COPY --from=prepare /app/ci/oxlint ./ci/oxlint
 
-FROM cook AS backend-builder
+FROM cook AS backend-toolchain
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bun-node-fallback-bin/node /usr/local/bin/
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates python3 && \
     rm -rf /var/lib/apt/lists/*
+
+FROM backend-toolchain AS backend-builder
 WORKDIR /app
 COPY --from=builder-base /app/ ./
 ARG RYOT_VERSION="unknown"
@@ -72,12 +76,20 @@ FROM builder-base AS client-builder
 ARG RYOT_VERSION="unknown"
 RUN bun turbo --filter=@ryot-app/kernel-client build
 
-FROM base AS runtime-deps
+FROM base AS compiler-dependencies
 COPY --from=prepare /app/out/compilers/json/ .
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --linker hoisted --filter @ryot-app/plugin-client-compiler --filter @ryot-app/plugin-backend-compiler --production --frozen-lockfile
+
+FROM compiler-dependencies AS runtime-deps
 COPY --from=prepare /app/out/compilers/full/packages ./packages
 COPY --from=backend-builder /app/packages/kernel-messages/dist ./packages/kernel-messages/dist
+
+# Builds only the layers later commits can reuse, so CI exports them alone to the Actions cache.
+FROM scratch AS ci-dependencies
+COPY --from=backend-toolchain /app/kernel/sandbox/native/recipe.json /backend-toolchain/
+COPY --from=dependencies /app/package.json /dependencies/
+COPY --from=compiler-dependencies /app/package.json /compiler-dependencies/
 
 FROM base AS runner
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && \

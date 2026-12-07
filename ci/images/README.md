@@ -5,6 +5,20 @@ Each job checks out the triggering commit supplied by GitHub. PR Validation uses
 merge commit. The build uploads each smoke-tested architecture as a single OCI archive named for
 that revision. Validation and publication use those archives by digest.
 
+Workspace tests run in three `RYOT_TEST_SHARD` jobs. Once checks and tests pass, candidate builds
+and test images start together. One job per architecture builds the `sandbox-test` image (and, on
+amd64, the `e2e` image), runs the launcher checks, and uploads the images as a zstd archive.
+Integration tests then run in three shards per architecture and e2e in six amd64 shards, each
+loading that archive. Kubernetes acceptance runs on the amd64 candidate archive.
+
+On pull requests, the Actions cache holds only what a later commit can reuse. Image builds export
+the `ci-dependencies` target alone: the Rust toolchain and cooked crates and the pruned `bun
+install` layers. Layers built from the full source change every commit and move between jobs as
+artifacts instead. Jobs that run Turbo serve its remote cache from the Actions cache through
+`rharkor/caching-for-turbo`, including inside the test containers, which share the runner's
+network. Pull request caches are visible only to that pull request, and `PR Cache Cleanup` deletes
+them when it closes. Main Publication and other release workflows use no caches.
+
 Main Publication takes protected main pushes, protected release tags on main, and manual runs on
 protected main. It promotes both architectures from the current run. Release builds and publishers
 run with Actions caches disabled. The release tag run also publishes the chart, bundled extensions,

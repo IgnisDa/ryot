@@ -39,8 +39,10 @@ Live smoke may require credentials and tests stable provider properties, not exa
 
 CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
 as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers, through
-`ci/images/sandbox-run.sh`, which the integration test step shares. It runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
-other API files, and browser files. Opt-in gates skip themselves there.
+`ci/images/sandbox-run.sh`, which the integration test jobs share. It runs whenever Turbo reports
+this workspace affected, as six parallel jobs that each run `test:e2e -- ALL` with
+`RYOT_TEST_SHARD`, so each job owns its backend and a sixth of every file group. Opt-in gates skip
+themselves there.
 `test:e2e` declares `RYOT_VERSION`, so the harness builds artifacts under the same Turbo cache keys
 as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH` through
 to the image's Chromium.
@@ -56,7 +58,7 @@ The PostgreSQL container enables lock-wait and failed-statement logging with PID
 prefixes. Setup prints the retained log path. A deadlock entry contains PostgreSQL's process graph and
 the conflicting statements; inspect that file before the test teardown process exits.
 
-Up to six files, and no more than the machine's available parallelism, share the backend concurrently; browser files, which each drive a Chromium, use at most half the cores. Servers a file starts with `startApiProcess` are marked as the first out-of-memory victims on Linux, so memory pressure costs that file instead of the shared backend. Tests and hooks time out after 180 seconds. Tests that write 101-set workouts raise their own timeout with `LARGE_WORKOUT_BUDGET` from the Fitness fixtures, which also bounds their event-write waits for sequential production policy workflows and record processing. The import durability test, which restarts its API twice, raises its own to 600 seconds. The opt-in media gates raise their own timeout to their gate budget plus 30 seconds. `startIsolatedApiServer` and `startIsolatedHarness` start an API with its own infrastructure and optional `extraEnv` for suites that need different server configuration; `startApiProcess` owns spawning and the health wait for suites that share infrastructure across processes. Each spawned API writes a unique `SERVER_LOG_FILE` under the OS temp directory, captures its console output beside it as `.stdout` and `.stderr`, and prints those paths. Health checks fail as soon as the API process exits.
+Up to six files, and no more than the machine's available parallelism, share the backend concurrently; browser files, which each drive a Chromium, use at most half the cores. Servers a file starts with `startApiProcess` are marked as the first out-of-memory victims on Linux, so memory pressure costs that file instead of the shared backend. Tests and hooks time out after 180 seconds. Tests that write 101-set workouts raise their own timeout with `LARGE_WORKOUT_BUDGET` from the Fitness fixtures, which also bounds their event-write waits for sequential production policy workflows and record processing. The opt-in media gates raise their own timeout to their gate budget plus 30 seconds. `startIsolatedApiServer` and `startIsolatedHarness` start an API with its own infrastructure and optional `extraEnv` for suites that need different server configuration; `startApiProcess` owns spawning and the health wait for suites that share infrastructure across processes. Each spawned API writes a unique `SERVER_LOG_FILE` under the OS temp directory, captures its console output beside it as `.stdout` and `.stderr`, and prints those paths. Health checks fail as soon as the API process exits.
 
 System plugins are instance-wide, so installing, updating, or removing one on the shared backend marks every open page stale and covers it with the update prompt. The test launcher runs browser files and `src/api/kernel/pages` before other API files. API files may change system plugins on the shared backend. A file that changes system plugins while pages in other files may be open, or whose own pages must survive such changes, calls `runFileOnIsolatedServer` at module level; the helper points the file's fixture defaults at its own server.
 

@@ -5,10 +5,17 @@
 		"transit": { "dependsOn": ["^transit"] },
 		"dev": { "cache": false, "persistent": true },
 		"check:references": { "outputLogs": "errors-only" },
-		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "messages"] },
-		"test:integration": { "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
+		"test": {
+			"env": ["RYOT_TEST_SHARD"],
+			"outputLogs": "errors-only",
+			"dependsOn": ["^build", "^check", "messages"]
+		},
+		"test:integration": {
+			"env": ["RYOT_TEST_SHARD"],
+			"outputLogs": "errors-only",
+			"dependsOn": ["^build", "messages"]
+		},
 		"build": {
-			"env": ["RYOT_VERSION"],
 			"outputLogs": "errors-only",
 			"dependsOn": ["^build", "messages"],
 			"outputs": ["out/**", "dist/**", "build/**"]

@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Config, Effect, Option, Schema } from "effect";
 
 import { TestTimeout, testTimeout } from "./test-timeout.js";
 
@@ -10,6 +10,12 @@ class TestRunError extends Schema.TaggedError<TestRunError, { readonly brand: un
 const parentEnvironment = { ...process.env };
 
 const TestWorkers = Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0));
+
+const testShard = Effect.runSync(
+	Config.option(
+		Config.schema(Schema.String.check(Schema.isPattern(/^[1-9]\d*\/[1-9]\d*$/)), "RYOT_TEST_SHARD"),
+	),
+);
 
 export const testWorkers = Effect.fn(function* (
 	fallback: number,
@@ -58,6 +64,7 @@ export const runTests = Effect.fn(function* (
 					"--no-orphans",
 					`--timeout=${timeout}`,
 					...(options.workers === undefined ? [] : [`--parallel=${options.workers}`]),
+					...(Option.isSome(testShard) ? [`--shard=${testShard.value}`] : []),
 					...args,
 				],
 				{

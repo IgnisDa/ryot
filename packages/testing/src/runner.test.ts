@@ -21,6 +21,7 @@ const runClient = Effect.fn(function* (
 	files: Readonly<Record<string, string>>,
 	args: ReadonlyArray<string> = [],
 	entry?: string,
+	env?: Readonly<Record<string, string>>,
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-test-runner-" });
@@ -35,6 +36,7 @@ const runClient = Effect.fn(function* (
 				: `${directory}/${entry}`,
 			...args,
 		],
+		...(env === undefined ? {} : { env }),
 	});
 });
 
@@ -99,6 +101,21 @@ test("routes files to isolated node and DOM environments", () =>
 			expect(result.output).toContain("node environment");
 			expect(result.output).toContain("first DOM environment");
 			expect(result.output).toContain("second DOM environment");
+		}),
+	));
+
+test("splits each environment's files across shards", () =>
+	run(
+		Effect.gen(function* () {
+			const shards = yield* Effect.forEach(["1/2", "2/2"], (shard) =>
+				runClient(fixtures, [], undefined, { RYOT_TEST_SHARD: shard }),
+			);
+			for (const shard of shards) {
+				expect(shard.exitCode, shard.output).toBe(0);
+			}
+			for (const name of ["node environment", "first DOM environment", "second DOM environment"]) {
+				expect(shards.filter(({ output }) => output.includes(name))).toHaveLength(1);
+			}
 		}),
 	));
 

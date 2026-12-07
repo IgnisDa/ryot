@@ -2,7 +2,7 @@
 	"extends": ["//"],
 	"tasks": {
 		"test:e2e": {
-			"env": ["RYOT_VERSION"],
+			"env": ["RYOT_VERSION", "RYOT_TEST_SHARD"],
 			"passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
 			"dependsOn": ["^transit"]
 		}

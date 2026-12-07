@@ -34,6 +34,9 @@ after scoped teardown. Worker processes inherit the provisioned database URL. `t
 resolves the worker count the same way Bun does (the last `--parallel`, else the caller's default)
 so setup can size shared infrastructure before the runner starts.
 
+`RYOT_TEST_SHARD=<index>/<count>` passes Bun's `--shard` to every run, so CI jobs split each
+package's node, DOM, integration, and e2e files without listing them. An empty shard passes.
+
 The runner publishes the native timeout as `RYOT_TEST_TIMEOUT`. Effect tests pass `testTimeout`
 from `@ryot-app/testing/test-timeout` as their explicit registration budget. The community runner
 then interrupts their fibers and runs finalizers before Bun's backstop expires. Per-test budgets
