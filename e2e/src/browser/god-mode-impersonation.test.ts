@@ -66,9 +66,6 @@ for (const { label, viewport } of viewports) {
 			yield* actions.waitFor({ state: "visible" });
 			yield* actions.click();
 			yield* page.getByRole("menuitem", { exact: true, name: "Impersonate user" }).click();
-			const impersonationLink = page.getByLabel("Impersonation link", { exact: true });
-			yield* impersonationLink.waitFor({ state: "visible" });
-			yield* page.goto(yield* impersonationLink.inputValue());
 
 			const shell = page.getByTestId("authenticated-shell");
 			const banner = page.getByRole("status").and(page.getByTestId("impersonation-banner"));
