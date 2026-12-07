@@ -8,7 +8,7 @@ that revision. Validation and publication use those archives by digest.
 Workspace tests run in three `RYOT_TEST_SHARD` jobs. Once checks and tests pass, candidate builds
 and test images start together. One job per architecture builds the `sandbox-test` image (and, on
 amd64, the `e2e` image), runs the launcher checks, and uploads the images as a zstd archive.
-Integration tests then run in three shards per architecture and e2e in six amd64 shards, each
+Integration tests then run in three shards per architecture and e2e in eight amd64 shards, each
 loading that archive. Kubernetes acceptance runs on the amd64 candidate archive.
 
 On pull requests, the Actions cache holds only what a later commit can reuse. Image builds export
