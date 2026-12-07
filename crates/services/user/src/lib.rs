@@ -6,6 +6,7 @@ pub mod notification_operations;
 pub mod oidc_operations;
 pub mod password_change_operations;
 pub mod recommendation_operations;
+mod two_factor_codes;
 pub mod two_factor_operations;
 pub mod user_data_operations;
 pub mod user_management_operations;

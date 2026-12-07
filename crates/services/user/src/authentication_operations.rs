@@ -3,16 +3,20 @@ use std::sync::Arc;
 use anyhow::{Result, anyhow, bail};
 use argon2::{Argon2, PasswordHash, PasswordVerifier};
 use chrono::Utc;
-use common_models::StringIdObject;
 use database_models::{prelude::User, user};
 use database_utils::{revoke_user_access_link as db_revoke_user_access_link, user_by_id};
 use dependent_models::{UserDetails, UserDetailsResult};
-use media_models::{ApiKeyResponse, AuthUserInput, LoginError, LoginErrorVariant, LoginResult};
+use media_models::{
+    ApiKeyResponse, AuthUserInput, LoginError, LoginErrorVariant, LoginResult,
+    TwoFactorLoginChallenge,
+};
 use media_models::{UserDetailsError, UserDetailsErrorVariant};
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter,
 };
 use supporting_service::SupportingService;
+
+use crate::two_factor_operations::issue_two_factor_login_challenge;
 
 pub async fn generate_auth_token(ss: &Arc<SupportingService>, user_id: String) -> Result<String> {
     let session_id = session_service::create_session(ss, user_id, None, None).await?;
@@ -116,8 +120,9 @@ pub(crate) async fn login_authenticated_user(
         }));
     }
     if user.two_factor_information.is_some() && ss.config.users.validate_password {
-        return Ok(LoginResult::TwoFactorRequired(StringIdObject {
-            id: user.id.clone(),
+        let challenge_token = issue_two_factor_login_challenge(ss, &user.id).await?;
+        return Ok(LoginResult::TwoFactorRequired(TwoFactorLoginChallenge {
+            challenge_token,
         }));
     }
     let session_id = generate_auth_token(ss, user.id.clone()).await?;

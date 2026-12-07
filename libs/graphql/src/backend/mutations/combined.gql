@@ -19,8 +19,8 @@ mutation LoginUser($input: AuthUserInput!) {
 		... on ApiKeyResponse {
 			apiKey
 		}
-		... on StringIdObject {
-			id
+		... on TwoFactorLoginChallenge {
+			challengeToken
 		}
 	}
 }

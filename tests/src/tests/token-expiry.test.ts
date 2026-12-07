@@ -23,7 +23,7 @@ const CompleteOidcLoginDocument = parse(`
 			__typename
 			... on ApiKeyResponse { apiKey }
 			... on LoginError { error }
-			... on StringIdObject { id }
+			... on TwoFactorLoginChallenge { challengeToken }
 		}
 	}
 `);

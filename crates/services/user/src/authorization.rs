@@ -51,7 +51,7 @@ pub(crate) async fn revoke_user_credentials<C: ConnectionTrait>(
         .await?;
     ApplicationCache::update_many()
         .filter(Expr::cust_with_values(
-            "value -> 'UserSession' ->> 'user_id' = $1 OR value -> 'UserPasswordChangeSession' ->> 'user_id' = $1",
+            "value -> 'UserSession' ->> 'user_id' = $1 OR value -> 'UserPasswordChangeSession' ->> 'user_id' = $1 OR value -> 'UserTwoFactorLoginChallenge' ->> 'user_id' = $1",
             [user_id],
         ))
         .set(application_cache::ActiveModel {

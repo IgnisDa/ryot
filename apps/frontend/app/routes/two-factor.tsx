@@ -24,48 +24,51 @@ import {
 	combineHeaders,
 	createToastHeaders,
 	getCookiesForApplication,
+	redirectWithToast,
 	serverGqlService,
 	twoFactorSessionStorage,
 } from "~/lib/utilities.server";
 import type { Route } from "./+types/two-factor";
 
-export const loader = async ({ request }: Route.LoaderArgs) => {
+const getTwoFactorSession = async (request: Request) => {
 	const session = await twoFactorSessionStorage.getSession(
 		request.headers.get("cookie"),
 	);
-	const userId = session.get("userId") as string | undefined;
+	const challengeToken = session.get("challengeToken") as string | undefined;
+	return { session, challengeToken };
+};
 
-	if (!userId) {
-		throw redirect($path("/auth"), {
-			headers: await createToastHeaders({
-				type: "error",
-				message:
-					"Two-factor authentication session expired. Please login again.",
-			}),
-		});
-	}
+const redirectToLogin = async (
+	session: Awaited<ReturnType<typeof getTwoFactorSession>>["session"],
+	message: string,
+) =>
+	redirectWithToast(
+		$path("/auth"),
+		{ message, type: "error" },
+		{
+			headers: {
+				"set-cookie": await twoFactorSessionStorage.destroySession(session),
+			},
+		},
+	);
 
-	return { userId };
+const sessionExpiredMessage =
+	"Two-factor authentication session expired. Please login again.";
+
+export const loader = async ({ request }: Route.LoaderArgs) => {
+	const { session, challengeToken } = await getTwoFactorSession(request);
+	if (!challengeToken)
+		throw await redirectToLogin(session, sessionExpiredMessage);
+	return {};
 };
 
 export const meta = () => [{ title: "Two-Factor Authentication | Ryot" }];
 
 export const action = async ({ request }: Route.ActionArgs) => {
 	const formData = await request.formData();
-	const session = await twoFactorSessionStorage.getSession(
-		request.headers.get("cookie"),
-	);
-	const userId = session.get("userId") as string | undefined;
+	const { session, challengeToken } = await getTwoFactorSession(request);
 
-	if (!userId) {
-		return redirect($path("/auth"), {
-			headers: await createToastHeaders({
-				type: "error",
-				message:
-					"Two-factor authentication session expired. Please login again.",
-			}),
-		});
-	}
+	if (!challengeToken) return redirectToLogin(session, sessionExpiredMessage);
 
 	const submission = parseWithZod(formData, {
 		schema: verifyTwoFactorSchema,
@@ -84,7 +87,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 		VerifyTwoFactorDocument,
 		{
 			input: {
-				userId,
+				challengeToken,
 				code: submission.value.code,
 				method: submission.value.method,
 			},
@@ -105,24 +108,31 @@ export const action = async ({ request }: Route.ActionArgs) => {
 		});
 	}
 
-	const message = match(verifyTwoFactor)
-		.with({ __typename: "VerifyTwoFactorError" }, (error) =>
-			match(error.error)
-				.with(
-					VerifyTwoFactorErrorVariant.Invalid,
-					() => "Invalid verification code. Please try again.",
-				)
-				.with(
-					VerifyTwoFactorErrorVariant.RateLimited,
-					() => "Too many attempts. Please wait a few seconds and try again.",
-				)
-				.exhaustive(),
+	return match(verifyTwoFactor.error)
+		.with(VerifyTwoFactorErrorVariant.SessionExpired, () =>
+			redirectToLogin(session, sessionExpiredMessage),
 		)
-		.otherwise(() => "Verification failed. Please try again.");
-
-	return data({} as const, {
-		headers: await createToastHeaders({ message, type: "error" }),
-	});
+		.with(VerifyTwoFactorErrorVariant.AccountDisabled, () =>
+			redirectToLogin(session, "This account has been disabled."),
+		)
+		.with(VerifyTwoFactorErrorVariant.Invalid, async () =>
+			data({} as const, {
+				headers: await createToastHeaders({
+					type: "error",
+					message: "Invalid verification code. Please try again.",
+				}),
+			}),
+		)
+		.with(VerifyTwoFactorErrorVariant.RateLimited, async () =>
+			data({} as const, {
+				headers: await createToastHeaders({
+					type: "error",
+					message:
+						"Too many attempts. Please wait a few seconds and try again.",
+				}),
+			}),
+		)
+		.exhaustive();
 };
 
 const verifyTwoFactorSchema = z.object({

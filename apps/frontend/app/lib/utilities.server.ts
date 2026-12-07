@@ -195,6 +195,7 @@ const toastSessionStorage = createCookieSessionStorage({
 export const twoFactorSessionStorage = createCookieSessionStorage({
 	cookie: {
 		path: "/",
+		httpOnly: true,
 		sameSite: "lax",
 		maxAge: 60 * 10,
 		name: "TwoFactor",

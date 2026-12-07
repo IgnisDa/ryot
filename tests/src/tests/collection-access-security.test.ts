@@ -1,7 +1,6 @@
 import { faker } from "@faker-js/faker";
 import {
 	CollectionContentsDocument,
-	CreateAccessLinkDocument,
 	CreateOrUpdateCollectionDocument,
 	DeployRemoveEntitiesFromCollectionJobDocument,
 	EntityLot,
@@ -18,6 +17,7 @@ import {
 	waitFor,
 } from "src/utils";
 import { beforeAll, describe, expect, it } from "vitest";
+import { createTestAccessLink } from "../setup/security-database";
 
 describe("Collection and access link authorization regressions", () => {
 	const url = process.env.API_BASE_URL as string;
@@ -66,17 +66,7 @@ describe("Collection and access link authorization regressions", () => {
 	});
 
 	it("does not let another user revoke an access link", async () => {
-		await client.request(
-			CreateAccessLinkDocument,
-			{ input: { name: faker.string.alphanumeric(8) } },
-			headers(ownerKey),
-		);
-		const { userAccessLinks } = await client.request(
-			UserAccessLinksDocument,
-			{},
-			headers(ownerKey),
-		);
-		const link = userAccessLinks[0];
+		const link = { id: createTestAccessLink(ownerId) };
 
 		await expect(
 			client.request(

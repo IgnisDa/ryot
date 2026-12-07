@@ -137,9 +137,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				);
 				return redirect($path("/"), { headers });
 			}
-			if (loginUser.__typename === "StringIdObject") {
+			if (loginUser.__typename === "TwoFactorLoginChallenge") {
 				const session = await twoFactorSessionStorage.getSession();
-				session.set("userId", loginUser.id);
+				session.set("challengeToken", loginUser.challengeToken);
 				const twoFactorCookie =
 					await twoFactorSessionStorage.commitSession(session);
 				return redirect($path("/two-factor"), {

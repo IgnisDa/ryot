@@ -28,7 +28,7 @@ const CompleteOidcLoginDocument = parse(`
 			__typename
 			... on ApiKeyResponse { apiKey }
 			... on LoginError { error }
-			... on StringIdObject { id }
+			... on TwoFactorLoginChallenge { challengeToken }
 		}
 	}
 `);
@@ -45,7 +45,7 @@ type CompleteOidcLoginResponse = {
 	completeOidcLogin:
 		| { __typename: "ApiKeyResponse"; apiKey: string }
 		| { __typename: "LoginError"; error: string }
-		| { __typename: "StringIdObject"; id: string };
+		| { __typename: "TwoFactorLoginChallenge"; challengeToken: string };
 };
 type OidcTransaction = {
 	code: string;
