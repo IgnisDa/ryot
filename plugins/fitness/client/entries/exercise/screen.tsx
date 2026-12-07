@@ -58,12 +58,11 @@ export function ExerciseDetailsView(props: {
 	readonly now: Date;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
-	readonly onChanged: () => void;
 	readonly ratingScale: RatingScale;
 	readonly details: ExerciseDetails;
 	readonly exercise: ExerciseRecord;
 }) {
-	const { now, compact, details, exercise, timeZone, onChanged } = props;
+	const { now, compact, details, exercise, timeZone } = props;
 	const draft = useActiveEditorDraft();
 	const formatters = useFormatters();
 	const [reviewRequest, setReviewRequest] = useState(0);
@@ -89,7 +88,6 @@ export function ExerciseDetailsView(props: {
 					draft={draft}
 					compact={compact}
 					exercise={exercise}
-					onChanged={onChanged}
 					onPostReview={() => setReviewRequest((request) => request + 1)}
 				/>
 				<ExerciseOverview compact={compact} exercise={exercise} />
@@ -154,7 +152,6 @@ function ExerciseDetailsBody(props: {
 				compact={compact}
 				details={details}
 				timeZone={timeZone}
-				onChanged={result.refetch}
 				exercise={details.exercise}
 				ratingScale={props.ratingScale}
 			/>

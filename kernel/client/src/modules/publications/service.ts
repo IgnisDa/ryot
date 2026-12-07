@@ -127,7 +127,7 @@ export const publicationCommandMutation = createRyotHostMutation<
 				command = api.revokeLink(hostServices.scope, input.request);
 				break;
 		}
-		return command.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint)));
+		return command.pipe(Effect.tap(() => client.mutationCompleted.refresh));
 	},
 	{ hostServices: KernelHostServices },
 );
@@ -142,7 +142,7 @@ export const createPublicationMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(PublicationsApi)
 			.create(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -156,7 +156,7 @@ export const createPublicationLinkMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(PublicationsApi)
 			.createLink(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 

@@ -80,7 +80,7 @@ const refreshAvatarMutation = createRyotHostMutation<
 						.runSync(AuthService)
 						.settledSession(hostServices.scope.serverUrl, true),
 				),
-				Effect.tap(() => Effect.sync(() => client.mutationCompleted.hint())),
+				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.as(undefined),
 			),
 	{ hostServices: KernelHostServices },
@@ -102,7 +102,7 @@ const renameMutation = createRyotHostMutation<
 						.runSync(AuthService)
 						.settledSession(hostServices.scope.serverUrl, true),
 				),
-				Effect.tap(() => Effect.sync(() => client.mutationCompleted.hint())),
+				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.as(undefined),
 			),
 	{ hostServices: KernelHostServices },

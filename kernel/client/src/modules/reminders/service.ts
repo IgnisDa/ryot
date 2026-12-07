@@ -108,7 +108,7 @@ export const reminderSubscriptionMutation = createRyotHostMutation<
 			command = api.deactivateRule(hostServices.scope, { params: { ruleId: input.id } });
 		}
 		return command.pipe(
-			Effect.tap(() => Effect.sync(client.mutationCompleted.hint)),
+			Effect.tap(() => client.mutationCompleted.refresh),
 			Effect.asVoid,
 		);
 	},
@@ -145,7 +145,7 @@ export const reminderCommandMutation = createRyotHostMutation<
 				command = api.remove(hostServices.scope, input.request);
 				break;
 		}
-		return command.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint)));
+		return command.pipe(Effect.tap(() => client.mutationCompleted.refresh));
 	},
 	{ hostServices: KernelHostServices },
 );

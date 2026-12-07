@@ -212,7 +212,7 @@ describe("plugin catalog provider", () => {
 				);
 				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
 
-				ryot.client.mutationCompleted.hint();
+				yield* ryot.client.mutationCompleted.refresh;
 				act(() => view.events.connect("version-1"));
 				yield* Effect.promise(() => ryot.advance(250));
 

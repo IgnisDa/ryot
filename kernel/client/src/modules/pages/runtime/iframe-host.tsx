@@ -304,13 +304,15 @@ export function PageIframeHost(
 
 	useEffect(
 		() =>
-			props.mutationCompleted.subscribe(() => {
-				mutationRevision.current++;
-				if (latest.current.active) {
-					refreshedMutationRevision.current = mutationRevision.current;
-					bridge.current?.sendPageRefresh();
-				}
-			}),
+			props.mutationCompleted.subscribe(() =>
+				Effect.sync(() => {
+					mutationRevision.current++;
+					if (latest.current.active) {
+						refreshedMutationRevision.current = mutationRevision.current;
+						bridge.current?.sendPageRefresh();
+					}
+				}),
+			),
 		[props.mutationCompleted],
 	);
 	useEffect(() => {
@@ -332,7 +334,7 @@ export function PageIframeHost(
 				latest.current.documentKey === acceptedDocumentKey &&
 				bridge.current === connection.session
 			) {
-				latest.current.mutationCompleted.hint();
+				yield* latest.current.mutationCompleted.refresh;
 			}
 			return outcome;
 		});

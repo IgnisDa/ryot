@@ -510,8 +510,7 @@ it.live(
 				press(dialog, "Mark as watched");
 				yield* submitted(mounted);
 				press(getByRole(document.body, "dialog", { name: "Rate or review" }), "Cancel");
-				act(() => mounted.view.client.mutationCompleted.hint());
-				yield* Effect.promise(() => mounted.view.advance(250));
+				yield* mounted.view.client.mutationCompleted.refresh;
 				yield* eventually(() => expect(mounted.settingsReads()).toBeGreaterThan(reads));
 				const reopened = yield* openLog(mounted);
 				yield* eventually(() => expect(getByText(reopened, "Criterion")).toBeDefined());

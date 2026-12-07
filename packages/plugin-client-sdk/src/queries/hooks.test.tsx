@@ -4,7 +4,7 @@ import { PluginId } from "@ryot-app/contract/schema/brands";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Schema } from "effect";
+import { Context, Effect, Fiber, Schema } from "effect";
 import { act, type ReactNode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -224,8 +224,7 @@ describe("Effect-native React definitions", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(container.querySelector("p")?.textContent).toBe("first,second")),
 				);
-				clock.client.mutationCompleted.hint();
-				yield* Effect.promise(() => clock.advance(250));
+				const refreshed = yield* Effect.forkChild(clock.client.mutationCompleted.refresh);
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(3)));
 				expect(getByRole(container, "button", { name: "Load more" })).toBeTruthy();
 				expect(container.querySelector("output")?.textContent).toBe("refreshing");
@@ -251,6 +250,7 @@ describe("Effect-native React definitions", () => {
 					),
 				);
 				expect(container.querySelector("output")?.textContent).toBe("idle");
+				yield* Fiber.join(refreshed);
 			}),
 		testTimeout,
 	);
@@ -622,7 +622,7 @@ describe("Effect-native React definitions", () => {
 	);
 
 	it.live(
-		"uses the TestClock-backed refresh schedule after capability mutation",
+		"resolves a capability mutation after the page's queries reload",
 		() =>
 			Effect.gen(function* () {
 				let calls = 0;
@@ -640,11 +640,8 @@ describe("Effect-native React definitions", () => {
 					packageId: "test/fixture",
 					inputSchema: Schema.Struct({}),
 				});
-				yield* Effect.promise(() => clock.advance(249));
-				expect(calls).toBe(1);
-				yield* Effect.promise(() => clock.advance(1));
 				expect(calls).toBe(2);
-				expect(container.textContent).toBe("2");
+				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("2")));
 			}),
 		testTimeout,
 	);
@@ -659,7 +656,7 @@ describe("Effect-native React definitions", () => {
 					invokeOperation: ({ input }) =>
 						Effect.succeed({ value: input, committed: { events: [] } }),
 				});
-				clock.client.mutationCompleted.subscribe(() => hints++);
+				clock.client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
 				const mutation = createRyotMutation<string, string>(({ input, client }) =>
 					Effect.gen(function* () {
 						const first = yield* client.operations.invoke({

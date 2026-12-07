@@ -189,7 +189,7 @@ offers Reload; its copy says the write may have been saved if an earlier attempt
 `transport`. Retry is offered for `transport` and `malformed-result` entries while the captured
 installation is still in the catalog, and resends the identical input, idempotency key, and content
 hash. `operation-failed`, `changes-conflict` (with its conflict
-code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful results hint `mutationCompleted`, refreshing pages, and auto-dismiss
+code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful results run `mutationCompleted.refresh`, refreshing pages, and auto-dismiss
 after six seconds; failures stay until dismissed. `background-operation-settled` reaches the
 accepting document only while its bridge session is active and the document has not been replaced.
 

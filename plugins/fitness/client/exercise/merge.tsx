@@ -5,6 +5,7 @@ import {
 	type Text,
 	useRyot,
 	useRyotMutation,
+	useRyotSchedule,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
 import { DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin-ui-sdk";
@@ -26,6 +27,7 @@ const mergeMutation = createRyotMutation<
 	typeof ExerciseMergeOutputSchema.Type
 >(({ input, client }) =>
 	client.operations.invoke({
+		refreshOnSuccess: false,
 		packageId: PLUGIN_PACKAGE_ID,
 		slug: exerciseMergeOperationSlug,
 		output: ExerciseMergeOutputSchema,
@@ -56,6 +58,7 @@ export function ExerciseMergeFlow(props: {
 	const text = useFitnessMessages();
 	const labels = useExerciseLabels();
 	const client = useRyot();
+	const schedule = useRyotSchedule();
 	const applied = useRef(false);
 	const handled = useRef<unknown>(undefined);
 	const trigger = useRef<HTMLButtonElement>(null);
@@ -70,13 +73,13 @@ export function ExerciseMergeFlow(props: {
 		if (result !== undefined) {
 			handled.current = settled;
 			client.navigation.replace({ kind: "entity", entityId: result.mergeInto });
-			client.mutationCompleted.hint();
+			schedule.run(client.mutationCompleted.refresh, () => undefined);
 		} else if (isOperationRejected(error)) {
 			handled.current = settled;
 			onFailed(formatError(t, error));
 			onClose();
 		}
-	}, [client, error, onClose, onFailed, result, t]);
+	}, [client, error, onClose, onFailed, result, schedule, t]);
 	if (target === undefined) {
 		return (
 			<ExercisePicker

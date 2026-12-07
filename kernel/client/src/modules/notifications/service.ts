@@ -107,7 +107,7 @@ export const testNotificationChannelsMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(NotificationsApi)
 			.testChannels(hostServices.scope)
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -121,7 +121,7 @@ export const createNotificationChannelMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(NotificationsApi)
 			.createChannel(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -138,7 +138,7 @@ export const updateNotificationChannelMutation = createRyotHostMutation<
 				payload: { isDisabled: input.isDisabled },
 				params: { channelId: NotificationChannelId.make(input.id) },
 			})
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -154,6 +154,6 @@ export const deleteNotificationChannelMutation = createRyotHostMutation<
 			.deleteChannel(hostServices.scope, {
 				params: { channelId: NotificationChannelId.make(input) },
 			})
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

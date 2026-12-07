@@ -145,14 +145,12 @@ function mount(
 			entityPicks.push(request);
 			return Effect.succeed({ kind: "cancelled" as const });
 		});
-	const refreshListeners = new Set<() => void>();
+	const refreshListeners = new Set<() => Effect.Effect<void>>();
 	const mutationCompleted = {
-		hint: () => {
-			for (const listener of refreshListeners) {
-				listener();
-			}
-		},
-		subscribe: (listener: () => void) => {
+		refresh: Effect.suspend(() =>
+			Effect.forEach([...refreshListeners], (listener) => listener(), { discard: true }),
+		),
+		subscribe: (listener: () => Effect.Effect<void>) => {
 			refreshListeners.add(listener);
 			return () => {
 				refreshListeners.delete(listener);
@@ -284,8 +282,8 @@ function mount(
 		entityPicks,
 		backInterceptors,
 		backgroundRequests,
-		refresh: mutationCompleted.hint,
 		documentLoads: () => documentLoads,
+		refresh: () => Effect.runSync(mutationCompleted.refresh),
 		setActive: (active: boolean) =>
 			view.rerender(withCatalog(<PageIframeHost {...props(home, 0, 0, active)} />)),
 		replace: (pageKey: string) =>

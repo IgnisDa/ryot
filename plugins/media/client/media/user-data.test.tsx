@@ -106,7 +106,11 @@ it.live(
 				<MediaUserDataControl media={summary("movie", false)} />,
 			);
 			let hints = 0;
-			const unsubscribe = mounted.client.mutationCompleted.subscribe(() => hints++);
+			const unsubscribe = mounted.client.mutationCompleted.subscribe(() =>
+				Effect.sync(() => {
+					hints++;
+				}),
+			);
 			try {
 				yield* Effect.promise(() => mounted.setTime(Date.parse(submittedAt)));
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));

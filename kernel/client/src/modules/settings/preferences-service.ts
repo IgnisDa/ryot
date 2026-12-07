@@ -46,7 +46,7 @@ export const updatePreferencesMutation = createRyotHostMutation<
 								hostServices.runtime.runSync(EntityWatchService).reconnect(hostServices.scope),
 							),
 				),
-				Effect.tap(() => Effect.sync(() => client.mutationCompleted.hint())),
+				Effect.tap(() => client.mutationCompleted.refresh),
 			),
 	{ hostServices: KernelHostServices },
 );

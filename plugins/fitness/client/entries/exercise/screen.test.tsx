@@ -15,7 +15,7 @@ import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act, useState } from "react";
+import { act } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { exerciseOverrideUpdateOperationSlug } from "../../../shared/workout-editor-context-operations";
@@ -41,49 +41,38 @@ const pageContext: ClientPageContext = {
 	contributors: [pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID })],
 };
 
-type Details = ReturnType<typeof exerciseDetails>;
-
-const renderDetails = (details: Details, storedDraft: null | string) => {
-	const shown = { replace: (_next: Details) => {} };
-	function ShownDetails() {
-		const [current, setCurrent] = useState(details);
-		shown.replace = setCurrent;
-		return (
+const renderDetails = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string) => {
+	const page = mountPluginPage(
+		() => (
 			<ExerciseDetailsView
 				compact={false}
-				details={current}
+				details={details}
 				ratingScale="five"
-				onChanged={() => undefined}
 				timeZone={TimeZone.make("UTC")}
 				now={new Date("2026-10-12T00:00:00.000Z")}
-				exercise={current.exercise ?? exerciseRecord()}
+				exercise={details.exercise ?? exerciseRecord()}
 			/>
-		);
-	}
-	const page = mountPluginPage(ShownDetails, {
-		page: pageContext,
-		catalogs: fitnessCatalogs,
-		location: routeLocation("/"),
-		onClientMessage: (message) => {
-			if (message.type === "storage-request" && message.action === "get") {
-				page.send({
-					value: storedDraft,
-					outcome: "success",
-					type: "storage-result",
-					requestId: message.requestId,
-				});
-			}
+		),
+		{
+			page: pageContext,
+			catalogs: fitnessCatalogs,
+			location: routeLocation("/"),
+			onClientMessage: (message) => {
+				if (message.type === "storage-request" && message.action === "get") {
+					page.send({
+						value: storedDraft,
+						outcome: "success",
+						type: "storage-result",
+						requestId: message.requestId,
+					});
+				}
+			},
 		},
-	});
-	return Object.assign(page, {
-		replaceDetails: (next: Details) =>
-			act(() => {
-				shown.replace(next);
-			}),
-	});
+	);
+	return page;
 };
 
-const mountedPage = (details: Details, storedDraft: null | string) =>
+const mountedPage = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string) =>
 	Effect.gen(function* () {
 		const page = renderDetails(details, storedDraft);
 		yield* Effect.promise(() =>
@@ -94,7 +83,7 @@ const mountedPage = (details: Details, storedDraft: null | string) =>
 		return page;
 	});
 
-const mounted = (details: Details, storedDraft: null | string = null) =>
+const mounted = (details: ReturnType<typeof exerciseDetails>, storedDraft: null | string = null) =>
 	mountedPage(details, storedDraft).pipe(Effect.map((page) => page.container));
 
 const click = (element: Element) =>
@@ -104,12 +93,7 @@ const click = (element: Element) =>
 
 const openMenu = () => click(screen.getByRole("button", { name: "More exercise actions" }));
 
-const normalRest = () =>
-	within(screen.getByRole("dialog", { name: "Exercise preferences" })).getByLabelText(
-		"Normal rest (seconds)",
-	);
-
-const navigations = (page: ReturnType<typeof mountPluginPage>) =>
+const navigations = (page: ReturnType<typeof renderDetails>) =>
 	Effect.promise(() =>
 		waitFor(() => {
 			const sent = page.clientMessages().filter((message) => message.type === "navigate");
@@ -555,24 +539,6 @@ describe("exercise details view", () => {
 	);
 
 	it.live(
-		"shows saved exercise preferences that arrive after the sheet opens",
-		() =>
-			Effect.gen(function* () {
-				const page = yield* mountedPage(exerciseDetails(), null);
-				openMenu();
-				click(screen.getByRole("menuitem", { name: "Preferences" }));
-				expect(normalRest()).toHaveProperty("value", "");
-				page.replaceDetails(
-					exerciseDetails({
-						exercise: exerciseRecord({ membershipProperties: { normalRestTime: 45 } }),
-					}),
-				);
-				expect(normalRest()).toHaveProperty("value", "45");
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"disables merge with the reason when the active draft contains the exercise",
 		() =>
 			Effect.gen(function* () {
@@ -639,7 +605,6 @@ const mountCustomExercise = () => {
 				compact={false}
 				exercise={exercise}
 				ratingScale="hundred"
-				onChanged={() => undefined}
 				timeZone={TimeZone.make("UTC")}
 				details={exerciseDetails({ exercise })}
 				now={new Date("2026-10-12T00:00:00.000Z")}

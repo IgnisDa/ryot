@@ -273,7 +273,7 @@ function PublicationFrame(props: {
 		[desktop, entry, item, search],
 	);
 	const mutationCompleted = useMemo(
-		() => ({ hint: () => undefined, subscribe: () => () => undefined }),
+		() => ({ refresh: Effect.void, subscribe: () => () => undefined }),
 		[],
 	);
 	return (

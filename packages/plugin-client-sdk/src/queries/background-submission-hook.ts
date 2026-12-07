@@ -4,9 +4,18 @@ import type { BackgroundSubmissionOutcome } from "@ryot-app/plugin-client-contra
 import { createUuid } from "@ryot-app/ts-utils/uuid";
 import * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
-import { useEffect, useRef, useState } from "react";
+import {
+	type Dispatch,
+	type RefObject,
+	type SetStateAction,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
+import type { RyotClient } from "../client/client";
 import type { RyotClientError } from "../client/errors";
+import type { RyotSchedule } from "../schedule";
 import { useRyot, useRyotSchedule } from "./provider";
 import { type RyotSubmission, snapshotRyotSubmission } from "./submission";
 
@@ -46,6 +55,33 @@ export type RyotBackgroundSubmissionState<Input> =
 			readonly outcome: BackgroundSubmissionOutcome;
 	  };
 
+type Attempt<Input> = {
+	submissionId: string | undefined;
+	readonly submission: RyotSubmission<Input>;
+};
+
+const settleWhenFresh = <Input>(input: {
+	readonly client: RyotClient;
+	readonly submissionId: string;
+	readonly schedule: RyotSchedule;
+	readonly outcome: BackgroundSubmissionOutcome;
+	readonly latest: RefObject<undefined | Attempt<Input>>;
+	readonly setState: Dispatch<SetStateAction<RyotBackgroundSubmissionState<Input>>>;
+}) => {
+	const { outcome, submissionId } = input;
+	const apply = () => {
+		const current = input.latest.current;
+		if (current?.submissionId === submissionId) {
+			input.setState({ outcome, submissionId, status: "settled", submission: current.submission });
+		}
+	};
+	if (outcome.status === "succeeded") {
+		input.schedule.run(input.client.mutationCompleted.refresh, apply);
+	} else {
+		apply();
+	}
+};
+
 export const useBackgroundSubmission = <
 	Input,
 	OperationInput extends Schema.Codec<unknown, unknown>,
@@ -56,19 +92,17 @@ export const useBackgroundSubmission = <
 	const client = useRyot();
 	const schedule = useRyotSchedule();
 	const [state, setState] = useState<RyotBackgroundSubmissionState<Input>>({ status: "idle" });
-	const latest = useRef<undefined | { submissionId: string | undefined }>(undefined);
+	const latest = useRef<undefined | Attempt<Input>>(undefined);
 	const settled = useRef(new Map<string, BackgroundSubmissionOutcome>());
+
+	const settle = (submissionId: string, outcome: BackgroundSubmissionOutcome) =>
+		settleWhenFresh({ client, latest, outcome, schedule, setState, submissionId });
 
 	useEffect(
 		() =>
 			client.operations.backgroundSettled(({ outcome, submissionId }) => {
-				const current = latest.current;
-				if (current?.submissionId === submissionId) {
-					setState((previous) =>
-						previous.status === "accepted" || previous.status === "settled"
-							? { outcome, submissionId, status: "settled", submission: previous.submission }
-							: previous,
-					);
+				if (latest.current?.submissionId === submissionId) {
+					settleWhenFresh({ client, latest, outcome, schedule, setState, submissionId });
 					return;
 				}
 				settled.current.set(submissionId, outcome);
@@ -79,7 +113,7 @@ export const useBackgroundSubmission = <
 					settled.current.delete(key);
 				}
 			}),
-		[client],
+		[client, schedule],
 	);
 
 	const submit = (
@@ -94,7 +128,7 @@ export const useBackgroundSubmission = <
 			(options?.createId ?? createUuid)(),
 			schedule.now(),
 		);
-		const attempt: { submissionId: string | undefined } = { submissionId: undefined };
+		const attempt: Attempt<Input> = { submission, submissionId: undefined };
 		latest.current = attempt;
 		setState({ submission, status: "sending" });
 		schedule.run(
@@ -121,11 +155,10 @@ export const useBackgroundSubmission = <
 								attempt.submissionId = submissionId;
 								const outcome = settled.current.get(submissionId);
 								settled.current.delete(submissionId);
-								setState(
-									outcome === undefined
-										? { submission, submissionId, status: "accepted" }
-										: { outcome, submission, submissionId, status: "settled" },
-								);
+								setState({ submission, submissionId, status: "accepted" });
+								if (outcome !== undefined) {
+									settle(submissionId, outcome);
+								}
 							}
 							callbacks.onAccepted?.();
 						},

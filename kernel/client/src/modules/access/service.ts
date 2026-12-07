@@ -45,7 +45,7 @@ export const createApiKeyMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(AccountApi)
 			.createApiKey(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -59,7 +59,7 @@ export const revokeApiKeyMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(AccountApi)
 			.revokeApiKey(hostServices.scope, { params: { apiKeyId: input } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -73,6 +73,6 @@ export const revokeConnectedAppMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(AccountApi)
 			.revokeConnectedApp(hostServices.scope, { params: { connectedAppId: input } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

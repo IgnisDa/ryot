@@ -102,6 +102,7 @@ describe("review links", () => {
 					);
 					yield* eventually(() => expect(queries).toBe(1));
 					settled = true;
+					yield* mounted.client.mutationCompleted.refresh;
 					mounted.rerender(reviewForm("saved"));
 					yield* eventually(() => expect(queries).toBeGreaterThanOrEqual(2));
 					yield* Effect.sleep("100 millis");
@@ -305,6 +306,7 @@ describe("review links", () => {
 						getByRole(dialog, "combobox", { name: "About: Not a specific time" }),
 					).toBeDefined();
 					settled = true;
+					yield* mounted.client.mutationCompleted.refresh;
 					mounted.rerender(reviewForm("saved"));
 					yield* eventually(() =>
 						expect(

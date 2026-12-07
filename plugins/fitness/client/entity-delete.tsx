@@ -4,6 +4,7 @@ import {
 	type RyotSubmission,
 	submissionInvocation,
 	useRyot,
+	useRyotSchedule,
 	useRyotSubmission,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
@@ -52,6 +53,7 @@ export function DeleteFitnessEntity(
 	const t = useT();
 	const text = useFitnessMessages();
 	const client = useRyot();
+	const schedule = useRyotSchedule();
 	const deletion = useRyotSubmission(deleteEntity);
 	const kind = entityKinds[props.kind];
 	useEffect(() => {
@@ -64,9 +66,9 @@ export function DeleteFitnessEntity(
 					pluginId: client.pluginIdentity(PLUGIN_PACKAGE_ID).pluginId,
 				},
 			});
-			client.mutationCompleted.hint();
+			schedule.run(client.mutationCompleted.refresh, () => undefined);
 		}
-	}, [client, deletion.data, kind.savedViewSlug]);
+	}, [client, deletion.data, kind.savedViewSlug, schedule]);
 	let errorMessage;
 	if (deletion.error) {
 		errorMessage =

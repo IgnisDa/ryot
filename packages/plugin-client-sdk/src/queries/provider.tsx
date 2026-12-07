@@ -74,7 +74,7 @@ export const RyotProvider = ({
 	);
 	useEffect(() => {
 		refreshRegistry.activate();
-		const unsubscribe = value.client.mutationCompleted.subscribe(refreshRegistry.hint);
+		const unsubscribe = value.client.mutationCompleted.subscribe(refreshRegistry.refresh);
 		return () => {
 			unsubscribe();
 			refreshRegistry.dispose();

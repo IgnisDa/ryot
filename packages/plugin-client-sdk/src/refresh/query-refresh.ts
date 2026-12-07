@@ -1,7 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useContext, useEffect, useRef } from "react";
 
 import { ActiveScreenContext } from "../active-screen";
@@ -88,6 +88,9 @@ const retainQueryRefresh = <Data, Failure extends Error>(
 		};
 		const unsubscribe = registry.subscribe(atom, sync);
 		sync();
+		const settled = Effect.asVoid(
+			Effect.exit(AtomRegistry.getResult(registry, atom, { suspendOnWaiting: true })),
+		);
 		const pages = new Map<PageRefreshRegistry, { users: number; unregister: () => void }>();
 		controller = {
 			users: 0,
@@ -110,6 +113,12 @@ const retainQueryRefresh = <Data, Failure extends Error>(
 									refresh.hintNow();
 								}),
 							generation.generation,
+							() =>
+								Effect.gen(function* () {
+									generation.generation = page.generation();
+									yield* refresh.refreshNow;
+									yield* settled;
+								}),
 						),
 					};
 					pages.set(page, registration);

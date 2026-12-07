@@ -70,15 +70,11 @@ export function WorkoutEditorScreen(props: {
 	const now = useEditorNow(
 		isActive && editorDraft?.mode.kind === "live" && editorDraft.endedAt === undefined,
 	);
-	const exercises = useRyotQuery(
-		editorExercisesQuery,
-		{
-			exerciseIds: [
-				...new Set(editorDraft?.occurrences.map(({ exerciseId }) => exerciseId) ?? []),
-			].sort(),
-		},
-		{ refreshOnMutation: false },
-	);
+	const exercises = useRyotQuery(editorExercisesQuery, {
+		exerciseIds: [
+			...new Set(editorDraft?.occurrences.map(({ exerciseId }) => exerciseId) ?? []),
+		].sort(),
+	});
 	const context = snapshot.context;
 	useEffect(() => {
 		if (exercises.data !== undefined) {
@@ -472,7 +468,6 @@ export function WorkoutEditorScreen(props: {
 					onDiscarded={discardDraft}
 					scrollTo={scrollToEditorTarget}
 					onReloaded={request.markStarted}
-					refetchExercises={exercises.refetch}
 					detailsTriggerRef={detailsTriggerRef}
 					existingGuard={request.existingGuard}
 					requestBlocked={request.requestBlocked}

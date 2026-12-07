@@ -65,7 +65,6 @@ import {
 	SharePublicationRequest,
 } from "@ryot-app/plugin-client-contract";
 import type { Recipe } from "@ryot-app/ryotql";
-import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Effect, Result, Schema } from "effect";
 
 import type {
@@ -173,12 +172,20 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			};
 		},
 	};
-	const mutationCompletedListeners = createListeners();
+	const mutationRefreshes = new Set<() => Effect.Effect<void>>();
 	const mutationCompleted = {
-		subscribe: mutationCompletedListeners.subscribe,
-		hint: () => {
-			mutationCompletedListeners.notify();
+		subscribe: (refresh: () => Effect.Effect<void>) => {
+			mutationRefreshes.add(refresh);
+			return () => {
+				mutationRefreshes.delete(refresh);
+			};
 		},
+		refresh: Effect.suspend(() =>
+			Effect.forEach([...mutationRefreshes], (refresh) => refresh(), {
+				discard: true,
+				concurrency: "unbounded",
+			}),
+		),
 	};
 	const mutateCollection = <Output extends Schema.Codec<unknown, unknown>>(
 		request: unknown,
@@ -195,7 +202,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			}
 			const value = yield* adapterEffect(() => mutate(decodedRequest.success));
 			const decoded = yield* decodeCapability(outputSchema, value);
-			mutationCompleted.hint();
+			yield* mutationCompleted.refresh;
 			return decoded;
 		});
 	const setCalendarSourceVisibility = (
@@ -211,7 +218,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				return yield* new RyotClientError({ reason: "unsupported-capability" });
 			}
 			yield* adapterEffect(() => setVisibility(decodedRequest.success));
-			mutationCompleted.hint();
+			yield* mutationCompleted.refresh;
 			return undefined;
 		});
 	const saveEntity = (
@@ -231,7 +238,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				yield* adapterEffect(() => save(decodedRequest.success)),
 			);
 			if (output.kind === "saved" || output.kind === "deleted") {
-				mutationCompleted.hint();
+				yield* mutationCompleted.refresh;
 			}
 			return output;
 		});
@@ -302,7 +309,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 					}),
 				),
 			);
-			mutationCompleted.hint();
+			yield* mutationCompleted.refresh;
 			return result;
 		});
 	let themeSnapshotInput: unknown;
@@ -360,7 +367,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			| ChangeCollectionMembersOutcome,
 	) {
 		if (outcome.kind !== "cancelled") {
-			yield* Effect.sync(() => mutationCompleted.hint());
+			yield* mutationCompleted.refresh;
 		}
 	});
 	const editCollection = (request: RyotEditCollectionRequest) =>
@@ -500,7 +507,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			const { value, committed } = yield* decodeCapability(OperationAdapterResult, result);
 			const output = yield* decodeCapability(request.output, value);
 			if (request.refreshOnSuccess !== false) {
-				mutationCompleted.hint();
+				yield* mutationCompleted.refresh;
 			}
 			return { output, committed };
 		});

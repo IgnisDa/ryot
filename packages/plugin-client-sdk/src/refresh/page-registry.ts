@@ -10,7 +10,12 @@ import { createEntityRefresh } from "./entity-refresh";
 export type PageRefreshRegistry = {
 	readonly hint: () => void;
 	readonly generation: () => number;
-	readonly register: (handle: PageRefreshHandle, consumedGeneration?: number) => () => void;
+	readonly refresh: () => Effect.Effect<void>;
+	readonly register: (
+		handle: PageRefreshHandle,
+		consumedGeneration?: number,
+		awaited?: PageRefreshHandle,
+	) => () => void;
 };
 type PageRefreshHandle = () => Effect.Effect<void>;
 type ManagedPageRefreshRegistry = PageRefreshRegistry & {
@@ -37,20 +42,22 @@ const browserFocusSignal = Atom.readable((get) => {
 });
 
 export const createPageRefreshRegistry = (schedule: RyotSchedule): ManagedPageRefreshRegistry => {
-	const handles = new Set<PageRefreshHandle>();
+	const handles = new Map<PageRefreshHandle, PageRefreshHandle>();
 	const catchUps = new Set<PageRefreshHandle>();
 	let generation = 0;
 	let refreshAll = false;
-	const run = () => {
-		const selected = refreshAll
-			? [...handles]
-			: [...catchUps].filter((handle) => handles.has(handle));
-		refreshAll = false;
-		catchUps.clear();
-		return Effect.forEach(selected, (handle) => Effect.suspend(handle), {
+	const runHandles = (selected: readonly PageRefreshHandle[]) =>
+		Effect.forEach(selected, (handle) => Effect.suspend(handle), {
 			discard: true,
 			concurrency: "unbounded",
 		});
+	const run = () => {
+		const selected = refreshAll
+			? [...handles.keys()]
+			: [...catchUps].filter((handle) => handles.has(handle));
+		refreshAll = false;
+		catchUps.clear();
+		return runHandles(selected);
 	};
 	let refresh = createEntityRefresh(schedule, run);
 	let disposed = false;
@@ -77,8 +84,18 @@ export const createPageRefreshRegistry = (schedule: RyotSchedule): ManagedPageRe
 				}
 			}
 		},
-		register: (handle: PageRefreshHandle, consumedGeneration?: number) => {
-			handles.add(handle);
+		refresh: () =>
+			Effect.suspend(() => {
+				if (disposed) {
+					return Effect.void;
+				}
+				generation++;
+				refreshAll = false;
+				catchUps.clear();
+				return runHandles([...handles.values()]);
+			}),
+		register: (handle, consumedGeneration, awaited = handle) => {
+			handles.set(handle, awaited);
 			if (consumedGeneration !== undefined && consumedGeneration !== generation) {
 				catchUps.add(handle);
 				refresh.hint();

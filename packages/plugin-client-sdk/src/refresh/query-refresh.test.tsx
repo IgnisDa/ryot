@@ -4,7 +4,7 @@ import type { EntityWatch } from "@ryot-app/plugin-client-contract";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -99,6 +99,12 @@ const mountQueries = (
 	return { clock, render, watches, results, requests, hintEntity };
 };
 
+const pageHint = () => {
+	act(() => {
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
+};
+
 afterEach(() => {
 	for (const root of roots.splice(0)) {
 		act(() => root.unmount());
@@ -118,6 +124,53 @@ afterEach(() => {
 
 describe("automatic query refresh", () => {
 	it.live(
+		"resolves a mutation refresh only after a reload that starts behind in-flight work",
+		() =>
+			Effect.gen(function* () {
+				const { clock, render, results, requests } = mountQueries({ initialData: "seed" });
+				render([{ id: "view" }]);
+				act(() => results.get("view")?.refetch());
+				expect(requests).toHaveLength(1);
+				let refreshed = false;
+				yield* Effect.forkChild(
+					clock.client.mutationCompleted.refresh.pipe(
+						Effect.tap(() =>
+							Effect.sync(() => {
+								refreshed = true;
+							}),
+						),
+					),
+				);
+				yield* Effect.promise(() => clock.advance(0));
+				expect(requests).toHaveLength(1);
+				act(() => requests[0]?.resume(Effect.succeed("before-write")));
+				yield* Effect.promise(() => clock.advance(0));
+				expect(requests).toHaveLength(2);
+				expect(refreshed).toBe(false);
+				act(() => requests[1]?.resume(Effect.succeed("after-write")));
+				yield* Effect.promise(() => waitFor(() => expect(refreshed).toBe(true)));
+				expect(results.get("view")?.data).toBe("after-write");
+				expect(requests).toHaveLength(2);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"completes a mutation refresh when a query's reload dies",
+		() =>
+			Effect.gen(function* () {
+				const { clock, render, requests } = mountQueries({ initialData: "seed" });
+				render([{ id: "view" }]);
+				const refreshed = yield* Effect.forkChild(clock.client.mutationCompleted.refresh);
+				yield* Effect.promise(() => clock.advance(0));
+				expect(requests).toHaveLength(1);
+				act(() => requests[0]?.resume(Effect.die("unexpected document")));
+				yield* Fiber.join(refreshed);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"coalesces entity and page demand during initial and follow-up requests",
 		() =>
 			Effect.gen(function* () {
@@ -127,8 +180,8 @@ describe("automatic query refresh", () => {
 				expect(results.get("view")).toMatchObject({ isPending: true, isFetching: true });
 				hintEntity();
 				hintEntity();
-				clock.client.mutationCompleted.hint();
-				clock.client.mutationCompleted.hint();
+				pageHint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(500));
 				expect(requests).toHaveLength(1);
 				expect(requests[0]?.signal.aborted).toBe(false);
@@ -145,7 +198,7 @@ describe("automatic query refresh", () => {
 				expect(requests).toHaveLength(2);
 
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(2);
 				expect(requests[1]?.signal.aborted).toBe(false);
@@ -177,11 +230,11 @@ describe("automatic query refresh", () => {
 				});
 				render([{ id: "view" }]);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(1);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				act(() => results.get("view")?.refetch());
 				expect(requests).toHaveLength(2);
@@ -212,14 +265,14 @@ describe("automatic query refresh", () => {
 				});
 				render([{ id: "on" }, { id: "off", refreshOnMutation: false }]);
 				expect(watches).toHaveLength(1);
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(1);
 				render([{ id: "off", refreshOnMutation: false }]);
 				expect(watches[0]?.disposed).toBe(false);
 				act(() => requests[0]?.resume(Effect.succeed("first")));
 				yield* Effect.promise(() => clock.advance(500));
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(1);
 				expect(results.get("off")).toMatchObject({ data: "first", isFetching: false });
@@ -238,7 +291,7 @@ describe("automatic query refresh", () => {
 				expect(watches[0]?.disposed).toBe(false);
 				yield* Effect.promise(() => clock.advance(500));
 				expect(requests).toHaveLength(2);
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(3);
 			}),
@@ -264,7 +317,7 @@ describe("automatic query refresh", () => {
 				expect(watches[0]?.disposed).toBe(true);
 				expect(requests[0]?.signal.aborted).toBe(false);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(500));
 				render([{ id: "first", active: false }, { id: "second" }]);
 				expect(watches).toHaveLength(2);
@@ -291,7 +344,7 @@ describe("automatic query refresh", () => {
 					initialData: "seed",
 				});
 				render([{ id: "first" }, { id: "second", active: false }]);
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(1);
 				act(() => requests[0]?.resume(Effect.succeed("first")));
@@ -300,7 +353,7 @@ describe("automatic query refresh", () => {
 					{ id: "first", active: false },
 					{ id: "second", active: false },
 				]);
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(500));
 				expect(requests).toHaveLength(1);
 				render([{ id: "first" }, { id: "second" }]);
@@ -316,7 +369,7 @@ describe("automatic query refresh", () => {
 				yield* Effect.promise(() => clock.advance(500));
 				expect(requests).toHaveLength(2);
 				render([]);
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				render([{ id: "last" }]);
 				yield* Effect.promise(() => clock.advance(250));
@@ -345,7 +398,7 @@ describe("automatic query refresh", () => {
 				yield* Effect.promise(() => clock.advance(1000));
 				expect(requests).toHaveLength(1);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				render([]);
 				expect(watches[1]?.disposed).toBe(true);
 				yield* Effect.promise(() => clock.advance(1000));
@@ -364,11 +417,11 @@ describe("automatic query refresh", () => {
 				});
 				render([{ id: "first" }, { id: "second" }]);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				expect(requests).toHaveLength(1);
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(250));
 				render([{ id: "second" }]);
 				expect(watches[0]?.disposed).toBe(false);
@@ -378,7 +431,7 @@ describe("automatic query refresh", () => {
 				expect(watches[0]?.disposed).toBe(true);
 				act(() => requests[0]?.resume(Effect.succeed("late")));
 				hintEntity();
-				clock.client.mutationCompleted.hint();
+				pageHint();
 				yield* Effect.promise(() => clock.advance(1000));
 				expect(requests).toHaveLength(1);
 			}),

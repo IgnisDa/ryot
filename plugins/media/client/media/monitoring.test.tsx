@@ -7,7 +7,6 @@ import { anyOf } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act } from "react";
 
 import {
 	decodeFlatSummary,
@@ -70,8 +69,7 @@ it.live(
 					monitored = enable;
 					inLibrary ||= enable;
 					background.settle(`submission-${attempt}`, { status: "succeeded" });
-					act(() => mounted.client.mutationCompleted.hint());
-					yield* Effect.promise(() => mounted.advance(250));
+					yield* mounted.client.mutationCompleted.refresh;
 				});
 			try {
 				yield* Effect.promise(() => mounted.advance(0));

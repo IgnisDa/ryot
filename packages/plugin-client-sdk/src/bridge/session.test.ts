@@ -445,7 +445,7 @@ describe("plugin Effect request engine", () => {
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
 				const hints: null[] = [];
-				runtime.client.mutationCompleted.subscribe(() => hints.push(null));
+				runtime.client.mutationCompleted.subscribe(() => Effect.sync(() => hints.push(null)));
 				const hide = yield* Effect.forkChild(
 					runtime.client.calendarSources.setVisibility({
 						isHidden: true,
@@ -1053,9 +1053,11 @@ describe("plugin Effect request engine", () => {
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
 				let refreshes = 0;
-				runtime.client.mutationCompleted.subscribe(() => {
-					refreshes++;
-				});
+				runtime.client.mutationCompleted.subscribe(() =>
+					Effect.sync(() => {
+						refreshes++;
+					}),
+				);
 				expect(
 					(yield* Effect.flip(
 						runtime.client.entities.requestEnrichment({
@@ -1205,7 +1207,7 @@ describe("plugin Effect request engine", () => {
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
 				const refreshes: number[] = [];
-				runtime.client.mutationCompleted.subscribe(() => refreshes.push(1));
+				runtime.client.mutationCompleted.subscribe(() => Effect.sync(() => refreshes.push(1)));
 				expect(
 					(yield* Effect.flip(runtime.client.entities.save(entitySave("foreign-owner")))).reason,
 				).toBe("invalid-request");
@@ -1448,7 +1450,7 @@ describe("plugin Effect request engine", () => {
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
 				let hints = 0;
-				runtime.client.mutationCompleted.subscribe(() => hints++);
+				runtime.client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
 				const operation = yield* Effect.forkChild(
 					runtime.client.operations.invoke({
 						input: {},
@@ -1565,7 +1567,7 @@ describe("plugin Effect request engine", () => {
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
 				let hints = 0;
-				runtime.client.mutationCompleted.subscribe(() => hints++);
+				runtime.client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
 				const settlements: unknown[] = [];
 				const unsubscribe = runtime.client.operations.backgroundSettled((settlement) =>
 					settlements.push(settlement),
@@ -1660,7 +1662,7 @@ describe("plugin Effect request engine", () => {
 				let hints = 0;
 				const updates: unknown[] = [];
 				const unsubscribe = runtime.client.theme.subscribe(() => themes++);
-				runtime.client.mutationCompleted.subscribe(() => hints++);
+				runtime.client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
 				const subscription = runtime.client.entities.watch(
 					{ visible: [], foreground: ["entity-1"] },
 					(update) => updates.push(update),

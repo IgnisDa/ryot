@@ -101,44 +101,25 @@ export function ReviewAboutSelect(props: {
 }) {
 	const copy = useMediaCopy();
 	const result = useRyotQuery(reviewableOccurrencesQuery, { entityId: props.entityId });
-	const [refresh, setRefresh] = useState<
-		| { readonly phase: "idle" }
-		| { readonly phase: "requested"; readonly before: typeof result.data }
-		| { readonly phase: "done"; readonly added: readonly MediaReviewOccurrence[] }
-	>({ phase: "idle" });
-	const preselected = useRef(false);
-	const { data, refetch, isFetching } = result;
-	const saved = props.completion === "saved";
-	if (saved && refresh.phase === "idle") {
-		setRefresh({ before: data, phase: "requested" });
-	} else if (
-		refresh.phase === "requested" &&
-		!isFetching &&
-		data !== undefined &&
-		data !== refresh.before
-	) {
-		const known = new Set(refresh.before?.map(({ id }) => id));
-		setRefresh({
-			phase: "done",
-			added: refresh.before === undefined ? [] : data.filter(({ id }) => !known.has(id)),
-		});
+	const { data } = result;
+	const [before, setBefore] = useState<undefined | readonly MediaReviewOccurrence[]>();
+	if (props.completion === "pending" && before === undefined && data !== undefined) {
+		setBefore(data);
 	}
-	useEffect(() => {
-		if (saved) {
-			refetch();
-		}
-	}, [saved, refetch]);
+	const preselected = useRef(false);
+	const saved = props.completion === "saved";
 	const { value, onChange } = props;
 	useEffect(() => {
-		if (refresh.phase !== "done" || preselected.current || data === undefined) {
+		if (!saved || before === undefined || preselected.current || data === undefined) {
 			return;
 		}
 		preselected.current = true;
-		const completion = newestCompletion(refresh.added);
+		const known = new Set(before.map(({ id }) => id));
+		const completion = newestCompletion(data.filter(({ id }) => !known.has(id)));
 		if (value === null && completion !== undefined) {
 			onChange(completion.id);
 		}
-	}, [refresh, data, value, onChange]);
+	}, [before, data, onChange, saved, value]);
 	const loaded = data ?? [];
 	const missing = value !== null && data !== undefined && !data.some(({ id }) => id === value);
 	const linked = useRyotQuery(reviewLinksQuery, { eventIds: missing ? [value] : [] });

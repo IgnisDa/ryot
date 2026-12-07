@@ -100,10 +100,12 @@ operation returned: the root `entityId` when one was written and each written ev
 hit a stale baseline fails with a `ChangesConflict`, a `RyotClientError` whose reason is
 `changes-conflict` and whose required `conflict` names the `CommitConflictCode`; reload the data and
 let the person resubmit. `isChangesConflict(error)` from the package root recognizes it.
-A successful operation notifies
-mutation listeners by default. `refreshOnSuccess: false` suppresses that notification for read-only
-context operations, so a page-refresh handler does not trigger itself again, and for writes whose
-caller calls `mutationCompleted.hint()` itself once later steps such as navigation finish.
+A successful operation runs `mutationCompleted.refresh` before it resolves: every active query and
+`usePageRefresh` handler on the page reloads, a query waits out a request already in flight first,
+and the operation resolves after those reloads, so the next render reads its own write.
+`refreshOnSuccess: false` skips that for read-only context operations, so a page-refresh handler
+does not trigger itself again, and for writes whose caller runs `mutationCompleted.refresh` itself
+once later steps such as navigation finish.
 An operation that refuses the request fails with an `OperationRejected`, a `RyotClientError` whose
 reason is `operation-rejected` and whose required `rejection` carries the operation's explanation as
 a message; resubmitting the same input cannot succeed. `isOperationRejected(error)` recognizes it.
@@ -232,8 +234,8 @@ given; edit, field changes, and delete behind a kernel confirmation otherwise) a
 `screens.addToCollection({ entityId, collectionId? })` opens the kernel collection picker, which can
 create a collection inline, or, with a `collectionId`, that membership's details. Membership changes
 return to the list; closing reports the last change as `{ kind: "saved" }` or `{ kind: "removed" }`,
-or `{ kind: "cancelled" }` when unchanged. Both screens hint a page refresh after non-cancelled
-outcomes. Both accept IDs only;
+or `{ kind: "cancelled" }` when unchanged. Both screens refresh the page before returning a
+non-cancelled outcome. Both accept IDs only;
 collection update and delete are not otherwise exposed to plugins.
 
 `screens.manageCollectionReviews({ collectionId })` opens the host's dated collection review list
@@ -244,19 +246,19 @@ and create/edit/delete controls. It returns `changed` after a successful mutatio
 entityIds }` opens the collection picker, collects the chosen collection's membership fields once
 for every item, and adds items that are not already members. `{ kind: "remove", collectionId,
 entityIds }` confirms and removes those memberships. Both show progress and failures, and return
-`changed` when any membership changed, otherwise `cancelled`; `changed` hints a page refresh.
+`changed` when any membership changed, otherwise `cancelled`; `changed` refreshes the page first.
 
 `screens.manageReminders({ entityId, parentEntityId? })` opens the host reminder-management screen
 for an entity, optionally scoped to a parent entity. It returns `{ kind: "changed" }` or
-`{ kind: "cancelled" }`; only `changed` hints a page refresh.
+`{ kind: "cancelled" }`; only `changed` refreshes the page first.
 
 `screens.sharePublication({ source })` opens the kernel share sheet for a collection
 (`{ kind: "collection", collectionId }`) or an entity-browser saved view
 (`{ kind: "saved-view", reference }`). The owner can publish it, copy or revoke links, and open the
-publication settings there. It returns `{ kind: "closed" }` and hints no refresh.
+publication settings there. It returns `{ kind: "closed" }` and refreshes nothing.
 
 `calendarSources.setVisibility({ pluginId, slug, isHidden })` hides or shows one calendar source for
-the current user and hints a page refresh on success. Only the kernel calendar renderer is allowed to
+the current user and refreshes the page on success. Only the kernel calendar renderer is allowed to
 call it; other documents receive `invalid-request`.
 
 `screens.pickEntity({ schema, initialQuery?, library? })` opens the kernel entity picker. It
@@ -273,7 +275,8 @@ that saves through the kernel editor save and returns the created entity as sele
 creation is not offered. The kernel keeps one picker
 open at a time and the page inert while it is open. After a successful import or creation, the host
 sends one narrow `page-refresh` signal. Client pages can register their
-current source refetch with `usePageRefresh`; successful shared mutations use the same refresh registry.
+current source refetch with `usePageRefresh`; successful writes run the same handlers and wait for
+them, while `page-refresh` signals and focus changes run them after a 250 ms batching window.
 The host also sends `page-refresh`, at most once every few seconds, when the user's derived results
 or background-work status change, so computed values and job status converge without polling or
 entity interests.
@@ -356,8 +359,9 @@ the input, uses the submission ID as the idempotency key, and resolves once the 
 request; the shell then owns the attempt, its tray entry, and its Retry, so the caller may close a
 dialog or navigate away. `state` moves through `sending`, `accepted` or `rejected`, and `settled`;
 `last` is the latest submission's settled outcome while the component stays mounted, for optimistic
-rollback in toggles. Settlements never carry the operation result. A successful settlement also
-reaches the page through the normal `page-refresh` hint. Tests pass the adapter from
+rollback in toggles. Settlements never carry the operation result. A successful settlement becomes
+`settled` only after `mutationCompleted.refresh` reloads the page, so a component that sees it reads
+data that includes the write. Tests pass the adapter from
 `createTestBackgroundSubmissions` (`./testing`) and deliver settlements with its `settle`.
 
 Use background submission for tracking and other retry-safe writes whose result the flow does not

@@ -111,10 +111,10 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	useEffect(
 		() => () => {
 			if (changed.current) {
-				ryot.mutationCompleted.hint();
+				runtime.runFork(ryot.mutationCompleted.refresh);
 			}
 		},
-		[ryot],
+		[runtime, ryot],
 	);
 
 	useEffect(() => {

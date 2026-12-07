@@ -1,7 +1,12 @@
-import { formatError, useRyot, useRyotSchedule, useT } from "@ryot-app/plugin-client-sdk/react";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import {
+	createRyotMutation,
+	formatError,
+	useRyotMutation,
+	useT,
+} from "@ryot-app/plugin-client-sdk/react";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { Button, Field, FieldMessage, SegmentedControl, TextField } from "@ryot-app/plugin-ui-sdk";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -38,7 +43,6 @@ type ExerciseDefaults = ReturnType<typeof useExerciseDefaults>;
 
 type ExerciseDefaultsProps = {
 	readonly exerciseId: string;
-	readonly onSaved: () => void;
 	readonly onClose: () => void;
 	readonly exerciseName: string;
 	readonly exerciseKind: ExerciseKind;
@@ -67,14 +71,12 @@ export function ExerciseDefaultsSheet(props: ExerciseDefaultsProps) {
 
 export function UnitsAndDefaultsSheet(props: {
 	readonly onClose: () => void;
-	readonly onSaved: () => void;
 	readonly exercise: EditorExercise;
 	readonly occurrence: WorkoutEditorOccurrence;
 	readonly onDisplay: (display: WorkoutEditorDisplay) => void;
 }) {
 	const text = useFitnessMessages();
 	const defaults = useExerciseDefaults({
-		onSaved: props.onSaved,
 		onClose: props.onClose,
 		exerciseId: props.exercise.id,
 		overrides: props.exercise.overrides,
@@ -243,13 +245,26 @@ function ExerciseDefaultsForm(props: {
 	);
 }
 
+const updateOverrides = createRyotMutation<
+	typeof ExerciseOverrideUpdateInputSchema.Type,
+	typeof ExerciseOverrideUpdateOutputSchema.Type
+>(({ input, client }) =>
+	client.operations.invoke({
+		input,
+		packageId: PLUGIN_PACKAGE_ID,
+		slug: exerciseOverrideUpdateOperationSlug,
+		output: ExerciseOverrideUpdateOutputSchema,
+		inputSchema: ExerciseOverrideUpdateInputSchema,
+	}),
+);
+
 function useExerciseDefaults(
-	props: Pick<ExerciseDefaultsProps, "onSaved" | "onClose" | "overrides" | "exerciseId">,
+	props: Pick<ExerciseDefaultsProps, "onClose" | "overrides" | "exerciseId">,
 ) {
 	const t = useT();
 	const text = useFitnessMessages();
-	const client = useRyot();
-	const schedule = useRyotSchedule();
+	const update = useRyotMutation(updateOverrides);
+	const { onClose } = props;
 	const [values, setValues] = useState(() =>
 		Object.fromEntries(
 			workoutRestFields.map((field) => [
@@ -259,8 +274,12 @@ function useExerciseDefaults(
 		),
 	);
 	const [duration, setDuration] = useState(props.overrides.defaultDurationUnit ?? "inherited");
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState<string>();
+	const [invalid, setInvalid] = useState<string>();
+	useEffect(() => {
+		if (update.data !== undefined) {
+			onClose();
+		}
+	}, [onClose, update.data]);
 	const save = () => {
 		const overrides = Schema.decodeUnknownResult(WorkoutExerciseOverridesSchema)({
 			...Object.fromEntries(
@@ -272,7 +291,7 @@ function useExerciseDefaults(
 			defaultDurationUnit: duration === "inherited" ? null : duration,
 		});
 		if (overrides._tag === "Failure") {
-			setError(text("client.prefs.invalid-rest"));
+			setInvalid(text("client.prefs.invalid-rest"));
 			return;
 		}
 		const decoded = Schema.decodeResult(ExerciseOverrideUpdateInputSchema)({
@@ -280,32 +299,16 @@ function useExerciseDefaults(
 			exerciseId: props.exerciseId,
 		});
 		if (decoded._tag === "Failure") {
-			setError(text("client.prefs.invalid"));
+			setInvalid(text("client.prefs.invalid"));
 			return;
 		}
-		setPending(true);
-		schedule.run(
-			client.operations
-				.invoke({
-					input: decoded.success,
-					packageId: PLUGIN_PACKAGE_ID,
-					slug: exerciseOverrideUpdateOperationSlug,
-					output: ExerciseOverrideUpdateOutputSchema,
-					inputSchema: ExerciseOverrideUpdateInputSchema,
-				})
-				.pipe(
-					Effect.match({
-						onSuccess: () => {
-							props.onSaved();
-							props.onClose();
-						},
-						onFailure: (failure) =>
-							setError(formatError(t, failure, text("client.prefs.save-failed"))),
-					}),
-					Effect.asVoid,
-				),
-			() => setPending(false),
-		);
+		setInvalid(undefined);
+		update.mutate(decoded.success);
 	};
-	return { save, error, values, pending, duration, setValues, setDuration };
+	const error =
+		invalid ??
+		(update.error === null
+			? undefined
+			: formatError(t, update.error, text("client.prefs.save-failed")));
+	return { save, error, values, duration, setValues, setDuration, pending: update.isPending };
 }

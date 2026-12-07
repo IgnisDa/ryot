@@ -100,8 +100,8 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 		if (confirmation.action === "merge") {
 			client.navigation.replace({ kind: "entity", entityId: confirmation.target.id });
 		}
-		client.mutationCompleted.hint();
-	}, [client, confirmation, submission.data]);
+		schedule.run(client.mutationCompleted.refresh, () => undefined);
+	}, [client, confirmation, schedule, submission.data]);
 
 	const entitySchemaSlug = isMediaLibraryMemberSchemaSlug(media.schemaSlug)
 		? media.schemaSlug

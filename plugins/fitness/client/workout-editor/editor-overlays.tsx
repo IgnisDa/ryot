@@ -68,7 +68,6 @@ export function EditorOverlays(props: {
 	readonly onDiscarded: () => void;
 	readonly onCloseMedia: () => void;
 	readonly onFinishRequest: () => void;
-	readonly refetchExercises: () => void;
 	readonly scrollTo: (id: string) => void;
 	readonly names: ReadonlyMap<string, string>;
 	readonly overlay: undefined | EditorOverlay;
@@ -272,7 +271,6 @@ export function EditorOverlays(props: {
 					onClose={onClose}
 					exercise={currentExercise}
 					occurrence={currentOccurrence}
-					onSaved={props.refetchExercises}
 					onDisplay={(display) =>
 						actions.change((current) =>
 							updateOccurrence(current, currentOccurrence.clientId, (occurrence) =>

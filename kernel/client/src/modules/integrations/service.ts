@@ -214,7 +214,7 @@ export const syncIntegrationsMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.sync(hostServices.scope)
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -228,7 +228,7 @@ export const createIntegrationMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.create(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -245,7 +245,7 @@ export const updateIntegrationMutation = createRyotHostMutation<
 				payload: input.payload,
 				params: { integrationId: IntegrationId.make(input.id) },
 			})
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -259,6 +259,6 @@ export const deleteIntegrationMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.delete(hostServices.scope, { params: { integrationId: IntegrationId.make(input) } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

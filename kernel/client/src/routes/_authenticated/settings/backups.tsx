@@ -66,7 +66,7 @@ const createBackupMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(BackupsApi)
 			.createExport(hostServices.scope)
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -80,7 +80,7 @@ const deleteBackupMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(BackupsApi)
 			.deleteRun(hostServices.scope, { params: { id: input.id } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 

@@ -268,6 +268,16 @@ export function PageDocumentHost(props: {
 					currentScope: () => frameScope.current,
 				})
 			}
+			onCalendarSourceVisibility={(request) =>
+				props.runtime
+					.runSync(PluginCalendarSources)
+					.outcome(props.scope, identity, request)
+					.pipe(
+						Effect.tap((outcome) =>
+							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
+						),
+					)
+			}
 			onAccount={() =>
 				accountOutcome({
 					scope: props.scope,
@@ -277,18 +287,6 @@ export function PageDocumentHost(props: {
 						Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
 					),
 				})
-			}
-			onCalendarSourceVisibility={(request) =>
-				props.runtime
-					.runSync(PluginCalendarSources)
-					.outcome(props.scope, identity, request)
-					.pipe(
-						Effect.tap((outcome) =>
-							outcome.outcome === "success"
-								? Effect.sync(() => ryot.mutationCompleted.hint())
-								: Effect.void,
-						),
-					)
 			}
 			onNavigate={(request) => {
 				const navigation = toNavigationRequest(request, catalog);

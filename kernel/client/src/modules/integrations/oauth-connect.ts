@@ -411,11 +411,7 @@ export const useOAuthConnect = (input: {
 		return Effect.runPromise(
 			service.connect({ ...input, scope, field: request.field, signal: request.signal }).pipe(
 				Effect.tap((outcome) =>
-					Effect.sync(() => {
-						if (outcome.kind === "connected") {
-							client.mutationCompleted.hint();
-						}
-					}),
+					outcome.kind === "connected" ? client.mutationCompleted.refresh : Effect.void,
 				),
 				Effect.map((outcome): SchemaOAuthConnectOutcome =>
 					outcome.kind === "failed" ? { kind: "failed", message: t(outcome.message) } : outcome,

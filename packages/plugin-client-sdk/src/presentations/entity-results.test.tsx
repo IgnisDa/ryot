@@ -758,10 +758,8 @@ describe("EntityResults", () => {
 					});
 				}
 				expect(container.textContent).toContain("0:expanded");
-				act(() => clock.client.mutationCompleted.hint());
-				yield* Effect.promise(() => clock.advance(249));
-				expect(revisions).toEqual([0]);
-				yield* Effect.promise(() => clock.advance(1));
+				yield* clock.client.mutationCompleted.refresh;
+				yield* flush(clock);
 				expect(revisions).toEqual([0, 1]);
 				expect(container.textContent).toContain("1:expanded");
 				expect(mounts).toBe(1);

@@ -79,7 +79,6 @@ export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 
 export function ExerciseHeader(props: {
 	readonly compact: boolean;
-	readonly onChanged: () => void;
 	readonly onPostReview: () => void;
 	readonly exercise: ExerciseRecord;
 	readonly draft: undefined | ActiveEditorDraft;
@@ -125,7 +124,6 @@ export function ExerciseHeader(props: {
 				compact={compact}
 				draft={props.draft}
 				exercise={exercise}
-				onChanged={props.onChanged}
 				onPostReview={props.onPostReview}
 			/>
 		</header>
@@ -242,7 +240,6 @@ function MusclesCard(props: { readonly exercise: ExerciseRecord }) {
 
 function ExerciseActions(props: {
 	readonly compact: boolean;
-	readonly onChanged: () => void;
 	readonly onPostReview: () => void;
 	readonly exercise: ExerciseRecord;
 	readonly draft: undefined | ActiveEditorDraft;
@@ -349,12 +346,10 @@ function ExerciseActions(props: {
 			{action === "preferences" && exerciseKind !== null && overrides._tag === "Success" ? (
 				<ExerciseDefaultsSheet
 					exerciseId={exercise.id}
-					onSaved={props.onChanged}
 					exerciseKind={exerciseKind}
 					exerciseName={exercise.name}
 					overrides={overrides.success}
 					onClose={() => setAction(undefined)}
-					key={JSON.stringify(overrides.success)}
 				/>
 			) : null}
 		</div>

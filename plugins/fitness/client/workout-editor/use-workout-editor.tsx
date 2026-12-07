@@ -85,7 +85,6 @@ const createEditorSession = (
 			client.operations
 				.invokeCommitted({
 					input: submission,
-					refreshOnSuccess: false,
 					packageId: PLUGIN_PACKAGE_ID,
 					submittedAt: submission.submittedAt,
 					slug: workoutEditorSaveOperationSlug,
@@ -101,13 +100,6 @@ const createEditorSession = (
 								: Effect.succeed({ kind: "saved", entityId: committed.entityId }),
 					),
 					Effect.catchIf(isChangesConflict, () => Effect.succeed({ kind: "conflict" } as const)),
-					Effect.tap((result) =>
-						Effect.sync(() => {
-							if (result.kind === "saved") {
-								client.mutationCompleted.hint();
-							}
-						}),
-					),
 				),
 	});
 	const synchronizeAwake = () =>

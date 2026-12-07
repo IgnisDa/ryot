@@ -123,6 +123,29 @@ describe("useBackgroundSubmission", () => {
 	);
 
 	it.live(
+		"settles a success only after the page refresh finishes",
+		() =>
+			Effect.gen(function* () {
+				const background = createTestBackgroundSubmissions();
+				const { hook, clock } = mount(background);
+				const reloaded = yield* Deferred.make<void>();
+				clock.client.mutationCompleted.subscribe(() => Deferred.await(reloaded));
+				act(() => {
+					hook().submit({ values: [1] });
+				});
+				yield* Effect.promise(() => waitFor(() => expect(hook().state.status).toBe("accepted")));
+				background.settle("submission-1", { status: "succeeded" });
+				yield* Effect.promise(() => clock.advance(0));
+				expect(hook().state.status).toBe("accepted");
+				yield* Deferred.succeed(reloaded, undefined);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(hook().last).toEqual({ status: "succeeded" })),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"keeps a settlement that arrives before its acceptance resolves",
 		() =>
 			Effect.gen(function* () {

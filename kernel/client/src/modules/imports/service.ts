@@ -139,7 +139,7 @@ export const createImportRunMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.createRun(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -153,7 +153,7 @@ export const deleteImportRunMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.deleteRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -167,6 +167,6 @@ export const cancelImportRunMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.cancelRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

@@ -56,7 +56,7 @@ export const savePluginUserSettingsMutation = createRyotHostMutation<
 				payload: input.payload,
 				params: { installationId: input.installationId },
 			})
-			.pipe(Effect.tap(() => Effect.sync(() => client.mutationCompleted.hint()))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 
@@ -70,6 +70,6 @@ export const resetPluginUserSettingsMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(PluginsApi)
 			.resetUserSettings(hostServices.scope, { params: { installationId: input } })
-			.pipe(Effect.tap(() => Effect.sync(() => client.mutationCompleted.hint()))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

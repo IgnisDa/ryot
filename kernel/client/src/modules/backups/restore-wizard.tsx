@@ -30,7 +30,7 @@ const createRestoreMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(BackupsApi)
 			.createRestore(hostServices.scope, { payload: { uploadToken: input } })
-			.pipe(Effect.tap(() => Effect.sync(client.mutationCompleted.hint))),
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
 

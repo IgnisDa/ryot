@@ -55,9 +55,11 @@ describe("Effect-native client capabilities", () => {
 					const client = createRyotClient(
 						createTestRyotAdapter({ addToCollection: () => Effect.succeed(outcome) }),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe(() => {
-						refreshes++;
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(() =>
+						Effect.sync(() => {
+							refreshes++;
+						}),
+					);
 					yield* client.screens.addToCollection({ entityId: "entity-1" });
 					unsubscribe();
 				}
@@ -70,9 +72,11 @@ describe("Effect-native client capabilities", () => {
 					const client = createRyotClient(
 						createTestRyotAdapter({ editCollection: () => Effect.succeed(outcome) }),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe(() => {
-						refreshes++;
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(() =>
+						Effect.sync(() => {
+							refreshes++;
+						}),
+					);
 					yield* client.screens.editCollection({});
 					unsubscribe();
 				}
@@ -81,9 +85,11 @@ describe("Effect-native client capabilities", () => {
 					const client = createRyotClient(
 						createTestRyotAdapter({ manageReminders: () => Effect.succeed(outcome) }),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe(() => {
-						refreshes++;
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(() =>
+						Effect.sync(() => {
+							refreshes++;
+						}),
+					);
 					yield* client.screens.manageReminders({ entityId: "entity-1" });
 					unsubscribe();
 				}
@@ -92,9 +98,11 @@ describe("Effect-native client capabilities", () => {
 					const client = createRyotClient(
 						createTestRyotAdapter({ manageCollectionReviews: () => Effect.succeed(outcome) }),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe(() => {
-						refreshes++;
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(() =>
+						Effect.sync(() => {
+							refreshes++;
+						}),
+					);
 					expect(
 						yield* client.screens.manageCollectionReviews({ collectionId: "collection-1" }),
 					).toEqual(outcome);
@@ -111,9 +119,11 @@ describe("Effect-native client capabilities", () => {
 							},
 						}),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe(() => {
-						refreshes++;
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(() =>
+						Effect.sync(() => {
+							refreshes++;
+						}),
+					);
 					expect(
 						yield* client.screens.changeCollectionMembers({
 							kind: "remove",
@@ -141,9 +151,11 @@ describe("Effect-native client capabilities", () => {
 						invokeOperation: () => Effect.succeed({ value: "result", committed: { events: [] } }),
 					}),
 				);
-				const unsubscribe = client.mutationCompleted.subscribe(() => {
-					refreshes++;
-				});
+				const unsubscribe = client.mutationCompleted.subscribe(() =>
+					Effect.sync(() => {
+						refreshes++;
+					}),
+				);
 				const request = {
 					input: null,
 					slug: "context",
@@ -488,7 +500,7 @@ describe("Effect-native client capabilities", () => {
 						invokeOperation: () => Effect.succeed({ value: "saved", committed: { events: [] } }),
 					}),
 				);
-				client.mutationCompleted.subscribe(() => hints++);
+				client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
 				expect(
 					yield* client.operations.invoke({
 						input: {},

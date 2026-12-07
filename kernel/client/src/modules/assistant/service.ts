@@ -69,7 +69,7 @@ const assistantMutation = <Payload, Success>(
 	createRyotHostMutation<Payload, Success, KernelHostServices, AuthenticatedApiError>(
 		({ input, client, hostServices }) =>
 			run(hostServices.runtime.runSync(AssistantApi), hostServices.scope, input).pipe(
-				Effect.tap(() => Effect.sync(client.mutationCompleted.hint)),
+				Effect.tap(() => client.mutationCompleted.refresh),
 			),
 		{ hostServices: KernelHostServices },
 	);

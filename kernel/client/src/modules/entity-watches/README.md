@@ -5,7 +5,7 @@ disposable owner; `acquire` opens the authenticated server/user session and retu
 function; `reconnect` affects only the matching active scope. `derivedDataUpdates` is a scope
 stream that emits on each `derived-data-updated` frame and on every connection after the first,
 since a reconnect may have missed frames. The authenticated layout runs it into
-`mutationCompleted.hint`, so open pages refresh derived results and background-work status.
+`mutationCompleted.refresh`, so open pages refresh derived results and background-work status.
 
 Owners can declare interest before session acquisition. Scopes compare by `apiScopeKey`. Releasing a
 session clears its owners, and changing scope discards declarations for the previous scope.

@@ -29,6 +29,12 @@ const mergeUpdate = (updates: Map<string, EntityUpdate>, update: EntityUpdate) =
 	}
 };
 
+const complete = (finished: ReadonlyArray<() => void>) => {
+	for (const resume of finished) {
+		resume();
+	}
+};
+
 export const createEntityRefresh = <E>(
 	schedule: RyotSchedule,
 	refresh: (updates: readonly EntityUpdate[]) => Effect.Effect<void, E>,
@@ -40,6 +46,7 @@ export const createEntityRefresh = <E>(
 	let interrupt: undefined | (() => void);
 	let queued: undefined | Map<string, EntityUpdate>;
 	let immediate = false;
+	let completions: Array<() => void> = [];
 	const requeue = (batch: readonly EntityUpdate[]) => {
 		const restored = new Map(batch.map((update) => [update.entityId, update]));
 		for (const update of queued?.values() ?? []) {
@@ -57,6 +64,8 @@ export const createEntityRefresh = <E>(
 				return;
 			}
 			const batch = [...queued.values()];
+			let finished = completions;
+			completions = [];
 			const ready = immediate;
 			queued = undefined;
 			immediate = false;
@@ -71,6 +80,8 @@ export const createEntityRefresh = <E>(
 							if (blocked) {
 								requeue(batch);
 								immediate ||= ready;
+								completions = [...finished, ...completions];
+								finished = [];
 								return Effect.void;
 							}
 							return refresh(batch);
@@ -80,6 +91,7 @@ export const createEntityRefresh = <E>(
 				() => {
 					interrupt = undefined;
 					running = false;
+					complete(finished);
 					arm();
 				},
 			);
@@ -90,22 +102,17 @@ export const createEntityRefresh = <E>(
 			cancel = schedule.after(250, run);
 		}
 	};
+	const hintNow = () => {
+		queued ??= new Map();
+		immediate = true;
+		cancel?.();
+		cancel = undefined;
+		arm();
+	};
 	return {
+		hintNow,
 		block: (value: boolean) => {
 			blocked = value;
-			arm();
-		},
-		dispose: () => {
-			disposed = true;
-			queued = undefined;
-			cancel?.();
-			interrupt?.();
-		},
-		hintNow: () => {
-			queued ??= new Map();
-			immediate = true;
-			cancel?.();
-			cancel = undefined;
 			arm();
 		},
 		hint: (update?: EntityUpdate) => {
@@ -115,5 +122,26 @@ export const createEntityRefresh = <E>(
 			}
 			arm();
 		},
+		dispose: () => {
+			disposed = true;
+			queued = undefined;
+			cancel?.();
+			interrupt?.();
+			const finished = completions;
+			completions = [];
+			complete(finished);
+		},
+		refreshNow: Effect.callback<void>((resume) => {
+			if (disposed) {
+				resume(Effect.void);
+				return Effect.void;
+			}
+			const completion = () => resume(Effect.void);
+			completions.push(completion);
+			hintNow();
+			return Effect.sync(() => {
+				completions = completions.filter((candidate) => candidate !== completion);
+			});
+		}),
 	};
 };
