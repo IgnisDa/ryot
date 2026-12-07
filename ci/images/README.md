@@ -34,6 +34,8 @@ during PR Validation. The publishing runner handles the archived images as data.
 
 - Use GitHub rulesets to require review before merging to `main` and restrict matching release tag
   creation and updates to release maintainers.
+- Require the `validate / Validation result` status check before merging to `main`. It fails when
+  any validation job fails or is cancelled and passes when the plan skips a job.
 - Configure the `release` environment to admit protected `main` and protected release tags. Set
   the `RELEASE_GHCR_USERNAME` variable and the `RELEASE_GHCR_TOKEN` and `DOCKER_TOKEN` secrets
   there. Grant the GHCR account write access to the release images and chart package.

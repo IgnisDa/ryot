@@ -213,3 +213,22 @@ jobs:
       - name: Remove the acceptance cluster
         if: always()
         run: kind delete cluster --name ryot-ci
+
+  result:
+    name: Validation result
+    needs:
+      - plan
+      - check-workspaces
+      - test-workspaces
+      - validate-chart
+      - validate-website
+      - validate-docs
+      - image-candidates
+      - validate-images
+      - validate-kubernetes
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every needed validation job to succeed or be skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
