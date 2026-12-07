@@ -1,13 +1,13 @@
-# -- Ryot supports exactly one backend per database.
+# Ryot supports exactly one backend per database.
 replicaCount: 1
 
 persistence:
-  # -- Store permanent uploads on a PVC. Disable only when S3 is configured.
+  # Store permanent uploads on a PVC. Disable only when S3 is configured.
   enabled: true
-  # -- Use an existing claim instead of creating one.
+  # Use an existing claim instead of creating one.
   existingClaim: ""
   size: 8Gi
-  # -- Empty uses the cluster default; "-" requests no storage class.
+  # Empty uses the cluster default; "-" requests no storage class.
   storageClass: ""
   accessModes:
     - ReadWriteOnce
@@ -17,12 +17,12 @@ image:
   tag: ""
   pullPolicy: IfNotPresent
 
-# -- Image pull secrets for private registries.
+# Image pull secrets for private registries.
 imagePullSecrets: []
 
-# -- Override the chart name.
+# Override the chart name.
 nameOverride: ""
-# -- Override the full release name.
+# Override the full release name.
 fullnameOverride: ""
 
 # =====================================================================
@@ -30,14 +30,14 @@ fullnameOverride: ""
 # =====================================================================
 config:
   timezone: "GMT"
-  # -- Public URL the frontend is served on (FRONTEND_URL). Used for share
+  # Public URL the frontend is served on (FRONTEND_URL). Used for share
   # links etc. Example: https://ryot.your-domain.com
   frontendUrl: ""
-  # -- Disable anonymous Umami telemetry (DISABLE_TELEMETRY).
+  # Disable anonymous Umami telemetry (DISABLE_TELEMETRY).
   disableTelemetry: false
-  # -- Allow new users to register via the web UI (USERS_ALLOW_REGISTRATION).
+  # Allow new users to register via the web UI (USERS_ALLOW_REGISTRATION).
   usersAllowRegistration: true
-  # -- Extra NON-sensitive environment variables, added to the ConfigMap.
+  # Extra NON-sensitive environment variables, added to the ConfigMap.
   # Use this only for options that are safe in plaintext, e.g. DISABLE_TELEMETRY
   # or feature flags from https://docs.ryot.io/self-hosting/configuration.html
   # Provider access tokens and client IDs/secrets are sensitive - put them in
@@ -53,19 +53,19 @@ config:
 secret:
   # SERVER_ADMIN_ACCESS_TOKEN - REQUIRED. Long random string.
   adminAccessToken:
-    # -- Inline value. Used when existingSecret is empty.
+    # Inline value. Used when existingSecret is empty.
     value: ""
-    # -- Reference an existing secret instead of storing the value here.
+    # Reference an existing secret instead of storing the value here.
     existingSecret: ""
-    # -- Key inside the existing secret that holds the admin access token.
+    # Key inside the existing secret that holds the admin access token.
     existingSecretKey: SERVER_ADMIN_ACCESS_TOKEN
   # SERVER_PRO_KEY - OPTIONAL. Enables the Pro version.
   proKey:
-    # -- Inline value. Used when existingSecret is empty. Leave empty for community version.
+    # Inline value. Used when existingSecret is empty. Leave empty for community version.
     value: ""
-    # -- Reference an existing secret instead of storing the value here.
+    # Reference an existing secret instead of storing the value here.
     existingSecret: ""
-    # -- Key inside the existing secret that holds the pro key.
+    # Key inside the existing secret that holds the pro key.
     existingSecretKey: SERVER_PRO_KEY
 
 # =====================================================================
@@ -108,33 +108,33 @@ postgres:
     tag: "18-alpine"
     pullPolicy: IfNotPresent
   auth:
-    # -- Database user (POSTGRES_USER).
+    # Database user (POSTGRES_USER).
     username: postgres
-    # -- Database name (POSTGRES_DB).
+    # Database name (POSTGRES_DB).
     database: postgres
-    # -- Database password (POSTGRES_PASSWORD). REQUIRED unless existingSecret
+    # Database password (POSTGRES_PASSWORD). REQUIRED unless existingSecret
     # is set. No default is provided on purpose. Keep it URL-safe (it is embedded
     # in the DATABASE_URL connection string).
     password: ""
-    # -- Reference an existing secret holding the Postgres password instead of
+    # Reference an existing secret holding the Postgres password instead of
     # storing it here.
     existingSecret: ""
-    # -- Key inside the existing secret that holds the Postgres password.
+    # Key inside the existing secret that holds the Postgres password.
     existingSecretPasswordKey: postgres-password
   service:
     port: 5432
   persistence:
     enabled: true
-    # -- Size of the Postgres data volume.
+    # Size of the Postgres data volume.
     size: 8Gi
-    # -- StorageClass for the data volume. Empty uses the cluster default.
+    # StorageClass for the data volume. Empty uses the cluster default.
     storageClass: ""
     accessModes:
       - ReadWriteOnce
-    # -- Mount path for the data volume. Mirrors the official Ryot compose file
+    # Mount path for the data volume. Mirrors the official Ryot compose file
     # which mounts the Postgres parent data directory for the v18 image.
     mountPath: /var/lib/postgresql
-  # -- Pod-level security context for the Postgres pod. Left empty so the
+  # Pod-level security context for the Postgres pod. Left empty so the
   # official image manages ownership via its entrypoint.
   podSecurityContext: {}
   securityContext: {}
@@ -159,13 +159,13 @@ postgres:
 # =====================================================================
 externalDatabase:
   # ---- Option 1: full connection string ----
-  # -- Full connection string, e.g. postgres://user:pass@host:5432/dbname
+  # Full connection string, e.g. postgres://user:pass@host:5432/dbname
   # Stored in a chart-managed Secret when set. Takes precedence over components.
   url: ""
-  # -- Reference an existing secret holding the connection string instead.
+  # Reference an existing secret holding the connection string instead.
   # Takes precedence over components.
   existingSecret: ""
-  # -- Key inside the existing secret that holds the connection string.
+  # Key inside the existing secret that holds the connection string.
   existingSecretKey: database-url
 
   # ---- Option 2: individual components (used only when url and existingSecret
@@ -196,7 +196,7 @@ externalDatabase:
 
 service:
   type: ClusterIP
-  # -- Service port. The TypeScript backend listens on port 8000 by default.
+  # Service port. The TypeScript backend listens on port 8000 by default.
   port: 8000
 
 ingress:
@@ -213,7 +213,7 @@ ingress:
   #    hosts:
   #      - ryot.your-domain.com
 
-# -- Liveness checks the HTTP listener without depending on PostgreSQL.
+# Liveness checks the HTTP listener without depending on PostgreSQL.
 livenessProbe:
   tcpSocket:
     port: http
@@ -222,7 +222,7 @@ livenessProbe:
   timeoutSeconds: 10
   failureThreshold: 6
 
-# -- Allow up to 30 minutes for migration before applying normal probes.
+# Allow up to 30 minutes for migration before applying normal probes.
 startupProbe:
   httpGet:
     path: /api/system/health
@@ -231,7 +231,7 @@ startupProbe:
   timeoutSeconds: 5
   failureThreshold: 180
 
-# -- Readiness probe using /api/system/health.
+# Readiness probe using /api/system/health.
 readinessProbe:
   httpGet:
     path: /api/system/health
@@ -241,12 +241,12 @@ readinessProbe:
   timeoutSeconds: 10
   failureThreshold: 6
 
-# -- Pod-level security context for the Ryot pod.
+# Pod-level security context for the Ryot pod.
 podSecurityContext:
   fsGroup: 1001
   fsGroupChangePolicy: OnRootMismatch
 
-# -- Container security context. The UID 1001 backend needs the root-owned
+# Container security context. The UID 1001 backend needs the root-owned
 # setuid launcher to drop sidecars to UID 1002, so privilege escalation must
 # remain enabled.
 securityContext:
@@ -258,7 +258,7 @@ securityContext:
   seccompProfile:
     type: RuntimeDefault
 
-# -- Ryot scheduling requests. No default CPU or memory limits are set.
+# Ryot scheduling requests. No default CPU or memory limits are set.
 resources:
   requests:
     cpu: 500m

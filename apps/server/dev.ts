@@ -2,15 +2,12 @@
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
-import dotenv from "dotenv";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { assemble } from "./tooling/assemble";
 import { readShippedPlugins } from "./tooling/shipped-plugins";
 import { resolveVersion } from "./tooling/version";
-
-dotenv.config();
 
 type ProcessCommand = readonly [string, ...string[]];
 

@@ -40,7 +40,6 @@
 | `packages/languages`                                                                  | Environment-neutral ISO 639 lookup.                                                                                                                                                                         |
 | `packages/ts-utils`                                                                   | Environment-neutral, product-agnostic helpers (ordering, bytes, hashing, JSON, metrics). Plugins reach them only through Plugin Kit.                                                                        |
 | `packages/testing`                                                                    | Shared test infrastructure: runners, the PostgreSQL container, assertions, and fakes.                                                                                                                       |
-| `packages/assets`                                                                     | Static brand assets referenced by URL.                                                                                                                                                                      |
 
 ## Engineering
 

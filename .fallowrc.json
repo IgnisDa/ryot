@@ -17,7 +17,6 @@
 		"**/test-fixtures/**",
 		"**/tests/fixtures/**",
 		"apps/kodi/**",
-		"packages/assets/**",
 		"kernel/sandbox/native/**",
 		"packages/vite-compiler/src/fixtures/**"
 	],

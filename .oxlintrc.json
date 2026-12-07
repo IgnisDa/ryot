@@ -8,15 +8,12 @@
 	"plugins": ["react", "typescript", "unicorn", "import", "oxc", "node", "promise"],
 	"options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
 	"ignorePatterns": [
-		"**/out/**",
 		"**/dist/**",
 		"**/.wxt/**",
 		"**/build/**",
 		"**/.astro/**",
 		"kernel/sandbox/native/**",
-		"apps/frontend/app/styles/*.css",
-		"kernel/sandbox/protocol-fixtures/**",
-		"kernel/sandbox/src/host/test-fixtures/*.sandbox.ts"
+		"kernel/sandbox/protocol-fixtures/**"
 	],
 	"rules": {
 		"curly": "error",

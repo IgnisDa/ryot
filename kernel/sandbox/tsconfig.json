@@ -1,5 +1,5 @@
 {
-	"exclude": ["node_modules", "native", "src/host/test-fixtures/**/*.sandbox.ts"],
+	"exclude": ["node_modules", "native"],
 	"compilerOptions": {
 		"noEmit": true,
 		"strict": true,

@@ -140,7 +140,6 @@
 		"@effect/platform-bun": "4.1.2",
 		"@ryot-io/cli": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
-		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
 		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",

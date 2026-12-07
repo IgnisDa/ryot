@@ -64,7 +64,6 @@
 		"@capacitor/assets": "4.0.0",
 		"@capacitor/cli": "8.6.0",
 		"@effect/platform-bun": "4.1.2",
-		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@tanstack/devtools-vite": "0.8.6",
 		"@tanstack/router-cli": "1.167.46",

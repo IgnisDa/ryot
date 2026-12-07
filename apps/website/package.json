@@ -74,9 +74,6 @@
 		"testcontainers": "12.2.1",
 		"vite": "8.3.5"
 	},
-	"installConfig": {
-		"hoistingLimits": "workspaces"
-	},
 	"exports": {
 		"./test-harness": "./tests/e2e/support/harness.ts",
 		"./test-payments": "./tests/e2e/support/payments.ts"

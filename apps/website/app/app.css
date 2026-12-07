@@ -723,6 +723,24 @@ figcaption {
 	gap: 10px;
 }
 
+.toast-region {
+	position: fixed;
+	inset: auto var(--gut) 24px;
+	z-index: 10;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.toast {
+	padding: 12px 18px;
+	border-radius: 6px;
+	background: var(--ink);
+	color: var(--page);
+	font: 600 16px/1.35 var(--sans);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
 .seg {
 	display: inline-flex;
 	gap: 4px;

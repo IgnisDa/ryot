@@ -70,9 +70,7 @@ export const runPackageTests = (
 			)
 				.filter(
 					(file) =>
-						!file
-							.split("/")
-							.some((part) => ["out", "dist", "build", "node_modules"].includes(part)) &&
+						!file.split("/").some((part) => ["dist", "build", "node_modules"].includes(part)) &&
 						/\.integration\.test\.tsx?$/.test(file) === integration &&
 						(positionals.length === 0 || positionals.some((pattern) => file.includes(pattern))),
 				)

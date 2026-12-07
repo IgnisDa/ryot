@@ -25,6 +25,9 @@ const licenseFiles = publishedWorkspaces.map(({ directory }) =>
 	Bun.file(`${root}${directory}/LICENSE`),
 );
 const licenseExists = await Promise.all(licenseFiles.map((file) => file.exists()));
+const readmeExists = await Promise.all(
+	publishedWorkspaces.map(({ directory }) => Bun.file(`${root}${directory}/README.md`).exists()),
+);
 const licenses = await Promise.all(
 	licenseFiles.map((file, index) =>
 		licenseExists[index] === true ? file.text() : Promise.resolve(undefined),
@@ -56,6 +59,7 @@ publishedWorkspaces.forEach(({ manifest, directory }, index) => {
 		directory,
 		`license must be ${plugin ? "Elastic-2.0, like the rest of Ryot's plugins" : "MIT"}`,
 	);
+	expect(readmeExists[index] === true, directory, "needs a README.md for its npm page");
 	expect(
 		plugin ? license === rootLicense : license?.startsWith("MIT License\n") === true,
 		directory,

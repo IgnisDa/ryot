@@ -170,7 +170,7 @@ Use `helm template --debug` for render failures. For a deployment, inspect `kube
 
 ## Values
 
-See annotated [values.yaml](./values.yaml) or generated [VALUES.md](./VALUES.md). The main-branch workflow regenerates `VALUES.md` with [helm-docs](https://github.com/norwoodj/helm-docs); document values in `values.yaml` and do not edit `VALUES.md` directly.
+The commented [values.yaml](./values.yaml) documents every value. `helm show values oci://ghcr.io/ignisda/charts/ryot` prints it for a published chart version.
 
 ## Storage and upgrades
 

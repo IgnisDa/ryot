@@ -1,11 +1,26 @@
 {
-	"extends": "tsconfig-moon/tsconfig.projects.json",
 	"compilerOptions": {
 		"composite": true,
+		"declaration": true,
+		"declarationMap": true,
+		"emitDeclarationOnly": true,
 		"target": "es2022",
+		"lib": ["esnext"],
+		"module": "esnext",
+		"moduleResolution": "nodenext",
 		"incremental": true,
 		"skipLibCheck": true,
 		"noEmitOnError": true,
-		"moduleResolution": "nodenext"
+		"strict": true,
+		"isolatedModules": true,
+		"verbatimModuleSyntax": true,
+		"esModuleInterop": true,
+		"allowSyntheticDefaultImports": true,
+		"resolveJsonModule": false,
+		"forceConsistentCasingInFileNames": true,
+		"noUnusedLocals": true,
+		"noImplicitReturns": true,
+		"noImplicitOverride": true,
+		"noFallthroughCasesInSwitch": true
 	}
 }

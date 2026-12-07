@@ -18,7 +18,7 @@
 		"build": {
 			"outputLogs": "errors-only",
 			"dependsOn": ["^build", "messages"],
-			"outputs": ["out/**", "dist/**", "build/**"]
+			"outputs": ["dist/**", "build/**"]
 		},
 		"check": {
 			"outputLogs": "errors-only",

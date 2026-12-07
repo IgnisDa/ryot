@@ -63,18 +63,8 @@ export const links: LinksFunction = () => {
 			rel: "stylesheet",
 			href: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap",
 		},
-		{
-			rel: "icon",
-			sizes: "16x16",
-			type: "image/png",
-			href: "https://raw.githubusercontent.com/IgnisDa/ryot/main/packages/assets/favicon-16x16.png",
-		},
-		{
-			rel: "icon",
-			sizes: "32x32",
-			type: "image/png",
-			href: "https://raw.githubusercontent.com/IgnisDa/ryot/main/packages/assets/favicon-32x32.png",
-		},
+		{ rel: "icon", sizes: "16x16", type: "image/png", href: "/favicon-16x16.png" },
+		{ rel: "icon", sizes: "32x32", type: "image/png", href: "/favicon-32x32.png" },
 	];
 };
 
