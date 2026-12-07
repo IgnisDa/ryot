@@ -32,9 +32,9 @@ import { expect, test } from "bun:test";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import waterPlant, { manifest } from "./water-plant.sandbox";
+import waterPlant from "./water-plant.sandbox";
 
-const host = defineSandboxTestHost(manifest, {});
+const host = defineSandboxTestHost(waterPlant.manifest, {});
 const execution = { metadata: {}, sandboxScriptId: "test" };
 
 test("records a watered event on the plant", async () => {

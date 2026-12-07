@@ -54,7 +54,7 @@ scope it is installed in:
 
 ```ts title="manifest/plugin.ts"
 dependencies: {
-  catalog: { packageId: PluginPackageId.make("ryot/catalog"), scope: "system" },
+  media: { packageId: PluginPackageId.make("ryot/media"), scope: "system" },
 },
 ```
 
@@ -68,6 +68,9 @@ dependencies: {
   that ship a client.
 - `ryot plugin build` loads each dependency from an installed npm package whose
   `exports["."].default` is its manifest (see [CLI](/plugins/reference/cli#dependency-resolution)).
+  Ryot's own plugins are published as `@ryot-app/media-plugin` (`ryot/media`) and
+  `@ryot-app/fitness-plugin` (`ryot/fitness`); install them at the same version as your other
+  `@ryot-app/*` packages.
 - Dependencies do not grant read or write authority. Contributors share one JavaScript realm, so
   identity bindings do not isolate modules.
 

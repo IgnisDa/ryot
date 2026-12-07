@@ -42,9 +42,20 @@ The [CLI reference](/plugins/reference/cli) has every detail.
 
 ## Match the Ryot version
 
-Build your plugin from the same version of Ryot that will run it. An archive built from a different
-version can be refused with "This archive was not built for this version of Ryot." When a new Ryot
-version comes out, check out that version, rebuild, and publish a new archive.
+Build your plugin with the `@ryot-app/*` packages at the same version as the Ryot server that will
+run it. An archive built from a different version can be refused with "This archive was not built
+for this version of Ryot." When a new Ryot version comes out, install every `@ryot-app/*` package at
+that version, rebuild, and publish a new archive:
+
+```sh
+RYOT_VERSION=11.0.1
+bun add --exact @ryot-app/plugin-client-sdk@$RYOT_VERSION @ryot-app/plugin-kit@$RYOT_VERSION @ryot-app/plugin-ui-sdk@$RYOT_VERSION
+bun add --exact --dev @ryot-app/cli@$RYOT_VERSION
+```
+
+Include every other `@ryot-app/*` package your plugin uses, such as `@ryot-app/plugin-backend-sdk`.
+Servers that run the `develop` image use the version `develop`, which always matches the latest
+`develop` image.
 
 ## Translate it
 

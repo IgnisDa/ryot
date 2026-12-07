@@ -39,9 +39,10 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
     - messages/
       - en.json every piece of text the plugin shows
   - client/ the screens
-    - home.tsx
-    - new-plant.tsx
-    - plant-page.tsx
+    - entries/
+      - home.tsx
+      - new-plant.tsx
+      - plant-page.tsx
     - plants-recipe.ts
 
 </FileTree>
@@ -68,11 +69,14 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
    }
    ```
 
-3. Install the plugin SDK and the `ryot` command-line tool:
+3. Install the plugin SDK and the `ryot` command-line tool at the version of Ryot your server runs.
+   **Settings → Administration** shows it: for `v11.0.0`, use `11.0.0`. If your server runs the
+   `develop` image, its version looks like `v11.0.0-42-gabc123`; use `develop` instead.
 
    ```sh
-   bun add @ryot-app/plugin-client-sdk @ryot-app/plugin-kit @ryot-app/plugin-ui-sdk
-   bun add --dev @ryot-app/cli
+   RYOT_VERSION=11.0.0
+   bun add --exact @ryot-app/plugin-client-sdk@$RYOT_VERSION @ryot-app/plugin-kit@$RYOT_VERSION @ryot-app/plugin-ui-sdk@$RYOT_VERSION
+   bun add --exact --dev @ryot-app/cli@$RYOT_VERSION
    ```
 
 4. Add a `tsconfig.json` so your editor checks your code the way the build does. The build uses its
@@ -99,10 +103,9 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
 </Steps>
 
 <Aside type="note" title="Match your server's version">
-  Install the `@ryot-app/*` packages at the version of Ryot your server runs, for example
-  `bun add @ryot-app/cli@<version>`, and keep all of them on the same version. Ryot can refuse a
-  plugin built with packages from a different version, with "This archive was not built for this
-  version of Ryot."
+  Keep every `@ryot-app/*` package on the version your server runs, and install them with `--exact`
+  so an update never moves one without the others. Ryot can refuse a plugin built with packages from
+  a different version, with "This archive was not built for this version of Ryot."
 </Aside>
 
 ## 2. Give it an identity

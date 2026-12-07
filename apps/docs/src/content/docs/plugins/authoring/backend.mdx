@@ -23,7 +23,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
 1. Install the backend SDK, at the same version as your other `@ryot-app/*` packages:
 
    ```sh
-   bun add @ryot-app/plugin-backend-sdk
+   RYOT_VERSION=11.0.0
+   bun add --exact @ryot-app/plugin-backend-sdk@$RYOT_VERSION
    ```
 
 2. Describe the input and output in `shared/`, so the manifest, the backend and your screens all
