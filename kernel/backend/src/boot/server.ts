@@ -20,6 +20,7 @@ import {
 	AuthService,
 } from "#modules/accounts/auth/service";
 import { UserSettingsRoutesLive } from "#modules/accounts/preferences/routes";
+import { ReleaseNotesRoutesLive } from "#modules/accounts/release-notes/routes";
 import { UploadsRoutesLive, UploadTransfersRoutesLive } from "#modules/assets/routes";
 import { AssistantRoutesLive } from "#modules/assistant/routes";
 import { AutomationsRoutesLive } from "#modules/automations/routes";
@@ -122,7 +123,9 @@ const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
 	Layer.provide(Layer.merge(RelationshipsRoutesLive, RemindersRoutesLive)),
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
-	Layer.provide(Layer.mergeAll(EntityUserDataRoutesLive, UserSettingsRoutesLive)),
+	Layer.provide(
+		Layer.mergeAll(EntityUserDataRoutesLive, UserSettingsRoutesLive, ReleaseNotesRoutesLive),
+	),
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),
 	Layer.provide(UploadTransfersRoutesLive),

@@ -25,6 +25,7 @@ dist
 *.pem
 apps/server/client
 apps/server/plugins
+apps/server/release-notes.json
 apps/server/sandboxd
 apps/server/storage
 apps/server/work

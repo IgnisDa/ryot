@@ -1,18 +1,18 @@
 import type { Fragment } from "./fragment";
 
+export type Version = {
+	readonly major: number;
+	readonly minor: number;
+	readonly patch: number;
+	readonly prerelease: string | undefined;
+};
+
 type Bump = "major" | "minor" | "patch";
 
 type ReleaseChannel = {
 	readonly npmTag: string;
 	readonly latest: boolean;
 	readonly majorLatest: boolean;
-};
-
-type Version = {
-	readonly major: number;
-	readonly minor: number;
-	readonly patch: number;
-	readonly prerelease: string | undefined;
 };
 
 const bumps: ReadonlyArray<Bump> = ["patch", "minor", "major"];

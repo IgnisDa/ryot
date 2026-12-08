@@ -23,6 +23,7 @@ import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
 import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { WhatsNew } from "#/modules/release-notes/whats-new";
 import { loadPublicSettings } from "#/modules/server/public-settings";
 import { AuthenticatedShell } from "#/modules/shell/authenticated-shell";
 import { ClientStorage } from "#/persistence/storage";
@@ -115,7 +116,7 @@ function AuthenticatedLayout() {
 	const { ryot, i18n, scope, runtime, ryotClients, hostServices } = Route.useRouteContext();
 	const { userId, serverUrl } = scope;
 	const session = runtime.runSync(AuthService).session(serverUrl).getSnapshot();
-	const canInitializeLocale =
+	const ownSession =
 		session.status === "authenticated" &&
 		session.accessClass === "standard" &&
 		session.impersonation === undefined;
@@ -161,7 +162,7 @@ function AuthenticatedLayout() {
 						store={i18n}
 						load={loadPluginCatalogs}
 						fallback={<RestoringSession />}
-						canInitializeLocale={canInitializeLocale}
+						canInitializeLocale={ownSession}
 						onInterfaceLocale={rememberInterfaceLocale}
 					>
 						<BackgroundSubmissionsProvider
@@ -183,6 +184,7 @@ function AuthenticatedLayout() {
 									<ClientPageDocumentProvider>
 										<ClientPageDocumentHost />
 										<Outlet />
+										{ownSession && <WhatsNew />}
 									</ClientPageDocumentProvider>
 								</AnalyticsProvider>
 							</AuthenticatedShell>

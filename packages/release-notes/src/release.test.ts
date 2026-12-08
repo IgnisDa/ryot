@@ -3,7 +3,8 @@ import { describe, expect, it } from "bun:test";
 import { Result } from "effect";
 
 import type { NamedFragment } from "./release";
-import { parseRelease, renderReleaseNotes } from "./release";
+import { inAppRelease, parseRelease, parseReleases, renderReleaseNotes } from "./release";
+import { formatVersion } from "./version";
 
 const note = (name: string, fields: Partial<NamedFragment> = {}): NamedFragment => ({
 	name,
@@ -16,13 +17,15 @@ const note = (name: string, fields: Partial<NamedFragment> = {}): NamedFragment 
 describe("parseRelease", () => {
 	it("reads the release date, intro and fragments", () => {
 		const release = parseRelease([
-			{ name: "_release.md", source: "---\ndate: 2026-12-08\n---\n\nThe intro.\n" },
 			{ name: "plex-sync.md", source: "---\nkind: fix\n---\n\nPlex syncs again.\n" },
+			{ name: "_release.md", source: "---\ndate: 2026-12-08\n---\n\nThe intro.\n" },
+			{ name: "jellyfin-sync.md", source: "---\nkind: fix\n---\n\nJellyfin syncs again.\n" },
 		]);
 		expect(Result.getOrThrow(release)).toEqual({
 			date: "2026-12-08",
 			intro: "The intro.",
 			fragments: [
+				{ kind: "fix", audience: "users", name: "jellyfin-sync.md", body: "Jellyfin syncs again." },
 				{ kind: "fix", audience: "users", name: "plex-sync.md", body: "Plex syncs again." },
 			],
 		});
@@ -54,6 +57,63 @@ describe("parseRelease", () => {
 		expect(Result.isFailure(release) ? release.failure : []).toEqual([
 			"_release.md: Release-note text cannot contain headings; release notes add their own.",
 		]);
+	});
+});
+
+describe("parseReleases", () => {
+	const intro = "---\ndate: 2026-12-08\n---\n";
+
+	it("reads every release directory, newest first", () => {
+		const releases = parseReleases([
+			{ source: intro, path: "releases/11.0.10/_release.md" },
+			{ source: intro, path: "releases/11.0.9/_release.md" },
+			{ source: intro, path: "releases/11.1.0/_release.md" },
+		]);
+		expect(Result.getOrThrow(releases).map(({ version }) => formatVersion(version))).toEqual([
+			"11.1.0",
+			"11.0.10",
+			"11.0.9",
+		]);
+	});
+
+	it("names the directory of every problem", () => {
+		const releases = parseReleases([
+			{ source: intro, path: "releases/v11/_release.md" },
+			{ source: intro, path: "releases/11.0.0-beta.1/_release.md" },
+			{ source: "---\nkind: fix\n---\n", path: "releases/11.0.0/notes.md" },
+		]);
+		expect(Result.isFailure(releases) ? releases.failure : []).toEqual([
+			"releases/v11: name release directories <major>.<minor>.<patch>",
+			"releases/11.0.0-beta.1: name release directories <major>.<minor>.<patch>",
+			"releases/11.0.0/_release.md: every release has one",
+			"releases/11.0.0/notes.md: A fragment needs text after its front matter.",
+		]);
+	});
+});
+
+describe("inAppRelease", () => {
+	it("keeps the entries for users, grouped and with their credits", () => {
+		expect(
+			inAppRelease({
+				date: "2026-12-08",
+				intro: "The intro.",
+				version: { minor: 1, patch: 0, major: 11, prerelease: undefined },
+				fragments: [
+					note("sdk", { kind: "feature", audience: "developers" }),
+					note("proxy", { audience: "admins", action: "after-upgrade" }),
+					note("crash", { credits: ["dquangpt"] }),
+					note("cache", { action: "after-upgrade" }),
+				],
+			}),
+		).toEqual({
+			version: "11.1.0",
+			date: "2026-12-08",
+			intro: "The intro.",
+			sections: [
+				{ section: "after-upgrade", entries: ["cache text."] },
+				{ section: "fix", entries: ["crash text. Thanks to @dquangpt."] },
+			],
+		});
 	});
 });
 
@@ -91,16 +151,20 @@ describe("renderReleaseNotes", () => {
 		);
 	});
 
-	it("orders entries by kind, then audience, then name", () => {
+	it("orders entries by kind, then audience, keeping their given order", () => {
 		const notes = renderReleaseNotes({
 			intro: "",
 			fragments: [
 				note("b", { kind: "fix", audience: "developers" }),
 				note("c", { kind: "feature", audience: "developers" }),
 				note("a", { kind: "fix", audience: "developers" }),
+				note("d", { audience: "admins" }),
+				note("e"),
 			],
 		});
-		expect(notes).toBe("## For developers\n\n- c text.\n- a text.\n- b text.");
+		expect(notes).toBe(
+			"## For developers\n\n- c text.\n- b text.\n- a text.\n\n## Fixed\n\n- e text.\n- d text.",
+		);
 	});
 
 	it("credits reporters and links advisories", () => {

@@ -26,6 +26,7 @@ export const user = snakeCase.table(
 		retiringAt: timestamptz(),
 		twoFactorEnabled: boolean(),
 		updatedAt: updatedAtColumn(),
+		releaseNotesSeenVersion: text(),
 		email: text().notNull().unique(),
 		bootstrapCompletedAt: timestamptz(),
 		createdAt: timestamptz().defaultNow().notNull(),

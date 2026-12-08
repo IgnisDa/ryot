@@ -212,6 +212,33 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 						.where(and(eq(schema.user.id, userId), condition))
 						.returning({ preferences: schema.user.preferences }),
 				);
+			const releaseNotesState = Effect.fn("AuthRepository.releaseNotesState")(function* (
+				userId: UserId,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							createdAt: schema.user.createdAt,
+							seenVersion: schema.user.releaseNotesSeenVersion,
+						})
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.limit(1),
+				);
+				if (!row) {
+					return yield* new DbError({ message: "User not found while reading release notes" });
+				}
+				return row;
+			});
+			const setReleaseNotesSeenVersion = (userId: UserId, version: string) =>
+				database
+					.run((db) =>
+						db
+							.update(schema.user)
+							.set({ releaseNotesSeenVersion: version })
+							.where(eq(schema.user.id, userId)),
+					)
+					.pipe(Effect.asVoid);
 			const initializeInterfaceLocale = (userId: UserId, locale: string) =>
 				writeUserPreferences(
 					userId,
@@ -472,6 +499,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				listUserApiKeys,
 				deleteUserApiKey,
 				deleteUserApiKeys,
+				releaseNotesState,
 				deleteUserPasskeys,
 				deleteUserSessions,
 				updateUserDisabled,
@@ -487,6 +515,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				revokeSessionOAuthTokens,
 				initializeInterfaceLocale,
 				upsertInternalOAuthClient,
+				setReleaseNotesSeenVersion,
 				upsertInternalOAuthResource,
 				revokeUserPasswordResetLinks,
 				upsertInternalOAuthClientResource,

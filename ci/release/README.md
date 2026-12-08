@@ -48,3 +48,7 @@ moves them backwards:
 The Helm chart is published for every release at its version.
 
 `bun run check` validates every fragment in `.changes/` and every release in `releases/`.
+
+The server image bundles `releases/` when it is built (see `apps/server/README.md`), so each user
+sees the notes for the releases since they last looked in the app's "What's new" dialog, limited to
+the `users` entries.

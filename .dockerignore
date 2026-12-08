@@ -6,6 +6,7 @@
 !packages
 !plugins
 !patches
+!releases
 !.gitignore
 !package.json
 !bun.lock

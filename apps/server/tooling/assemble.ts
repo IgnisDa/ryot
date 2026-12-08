@@ -25,6 +25,7 @@ import {
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
+import { writeReleaseNotes } from "./release-notes";
 import { readShippedPlugins } from "./shipped-plugins";
 
 const serverRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
@@ -45,6 +46,7 @@ export const assemble = Effect.gen(function* () {
 	yield* prepareLayout;
 	yield* fs.remove("sandboxd", { force: true, recursive: true });
 	yield* fs.copy(path.resolve(serverRoot, "../../kernel/sandbox/dist"), "sandboxd");
+	yield* writeReleaseNotes;
 	const shippedArtifacts: PluginClientArtifact[] = [];
 	for (const plugin of plugins) {
 		const destination = path.join("plugins", `${plugin.packageId}.zip`);

@@ -34,6 +34,7 @@
 		"@ryot-io/kernel-renderers": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/sandbox": "workspace:*",

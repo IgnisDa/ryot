@@ -42,6 +42,7 @@ FROM dependencies AS builder-base
 COPY --from=prepare /app/out/full/ .
 COPY --from=prepare /app/tsconfig.options.json /app/bunfig.toml /app/.oxlintrc.json ./
 COPY --from=prepare /app/ci/oxlint ./ci/oxlint
+COPY --from=prepare /app/releases ./releases
 
 # Test images run as UID 1001 and write under /app. Files enter owned by 1001 and later builds run
 # as 1001, because a chown -R after the fact stores a second copy of every file it touches.
@@ -115,6 +116,7 @@ COPY --chown=ryot-backend:ryot-backend kernel/backend/src/drizzle ./src/drizzle
 COPY --from=client-builder --chown=ryot-backend:ryot-backend /app/kernel/client/dist ./client
 COPY --from=backend-builder --chown=ryot-backend:ryot-backend /app/apps/server/dist ./dist
 COPY --from=backend-builder --chown=ryot-backend:ryot-backend /app/apps/server/plugins ./plugins
+COPY --from=backend-builder --chown=ryot-backend:ryot-backend /app/apps/server/release-notes.json ./release-notes.json
 COPY --from=runtime-deps --chown=ryot-backend:ryot-backend /app/node_modules ./node_modules
 COPY --from=runtime-deps --chown=ryot-backend:ryot-backend /app/packages ./packages
 USER 1001:1001

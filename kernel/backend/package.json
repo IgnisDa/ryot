@@ -102,6 +102,7 @@
 		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/sandbox": "workspace:*",

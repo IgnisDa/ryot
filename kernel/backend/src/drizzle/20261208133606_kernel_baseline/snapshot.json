@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "9",
 	"dialect": "postgres",
-	"id": "58f51646-6ee4-4b96-91e6-846bed7ad06f",
+	"id": "97804dae-05d5-4315-9f7c-455f53afd1b2",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -20832,6 +20832,19 @@
 			"table": "user",
 			"name": "bootstrap_completed_at",
 			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "release_notes_seen_version",
+			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,

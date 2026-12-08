@@ -1,14 +1,10 @@
-import { sortBy } from "@ryot-io/ts-utils/lodash";
+import type { PublishedRelease } from "@ryot-io/contract/modules/release-notes/schemas";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Result, Schema } from "effect";
 
-import {
-	type Fragment,
-	fragmentAudiences,
-	fragmentKinds,
-	parseFragment,
-	readFrontMatter,
-	releaseTextProblem,
-} from "./fragment";
+import { type Fragment, parseFragment, readFrontMatter, releaseTextProblem } from "./fragment";
+import { type ReleaseSection, releaseSections } from "./sections";
+import { compareStable, formatVersion, parseVersion, type Version } from "./version";
 
 export const releaseIntroName = "_release.md";
 
@@ -44,7 +40,9 @@ export const parseFragments = (
 			fragments.push({ ...parsed.success, name });
 		}
 	}
-	return problems.length > 0 ? Result.fail(problems) : Result.succeed(fragments);
+	return problems.length > 0
+		? Result.fail(problems)
+		: Result.succeed(fragments.sort((left, right) => compareCodeUnits(left.name, right.name)));
 };
 
 export const parseRelease = (
@@ -79,16 +77,16 @@ export const parseRelease = (
 	return Result.succeed({ ...intro.success, fragments: fragments.success });
 };
 
-const sections: ReadonlyArray<readonly [string, (fragment: Fragment) => boolean]> = [
-	["Before you upgrade", ({ action }) => action === "before-upgrade"],
-	["After upgrading", ({ action }) => action === "after-upgrade"],
-	["For developers", ({ audience }) => audience === "developers"],
-	["Breaking changes", ({ kind }) => kind === "breaking"],
-	["Security", ({ kind }) => kind === "security"],
-	["Deprecations", ({ kind }) => kind === "deprecation"],
-	["New", ({ kind }) => kind === "feature"],
-	["Fixed", ({ kind }) => kind === "fix"],
-];
+const sectionTitles: Record<ReleaseSection, string> = {
+	fix: "Fixed",
+	feature: "New",
+	security: "Security",
+	deprecation: "Deprecations",
+	breaking: "Breaking changes",
+	developers: "For developers",
+	"after-upgrade": "After upgrading",
+	"before-upgrade": "Before you upgrade",
+};
 
 const handles = (credits: ReadonlyArray<string>) => {
 	const named = credits.map((name) => `@${name}`);
@@ -96,32 +94,73 @@ const handles = (credits: ReadonlyArray<string>) => {
 	return named.length === 0 ? `${last}` : `${named.join(", ")} and ${last}`;
 };
 
-const renderEntry = ({ body, credits, advisory }: NamedFragment) => {
+const renderEntryText = ({ body, credits, advisory }: Fragment) => {
 	const extras = [
 		advisory === undefined
 			? []
 			: [`See [${advisory}](${repositoryUrl}/security/advisories/${advisory}).`],
 		credits === undefined ? [] : [`Thanks to ${handles(credits)}.`],
 	].flat();
-	const text =
-		extras.length === 0 ? body : `${body}${body.includes("\n") ? "\n\n" : " "}${extras.join(" ")}`;
-	return `- ${text.replaceAll(/\n(?=.)/g, "\n  ")}`;
+	return extras.length === 0
+		? body
+		: `${body}${body.includes("\n") ? "\n\n" : " "}${extras.join(" ")}`;
 };
 
-export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes, headingLevel = 2) => {
-	const sorted = sortBy(fragments, [
-		({ kind }) => fragmentKinds.indexOf(kind),
-		({ audience }) => fragmentAudiences.indexOf(audience),
-		({ name }) => name,
-	]);
-	const blocks = sections.flatMap(([title, matches], index) => {
-		const entries = sorted.filter(
-			(fragment) =>
-				matches(fragment) && !sections.slice(0, index).some(([, earlier]) => earlier(fragment)),
+const renderEntry = (fragment: Fragment) =>
+	`- ${renderEntryText(fragment).replaceAll(/\n(?=.)/g, "\n  ")}`;
+
+export const inAppRelease = (
+	release: Release & { readonly version: Version },
+): PublishedRelease => ({
+	date: release.date,
+	intro: release.intro,
+	version: formatVersion(release.version),
+	sections: releaseSections(release.fragments.filter(({ audience }) => audience === "users")).map(
+		({ section, entries }) => ({ section, entries: entries.map(renderEntryText) }),
+	),
+});
+
+export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes, headingLevel = 2) =>
+	[
+		intro,
+		...releaseSections(fragments).map(
+			({ section, entries }) =>
+				`${"#".repeat(headingLevel)} ${sectionTitles[section]}\n\n${entries.map(renderEntry).join("\n")}`,
+		),
+	]
+		.filter((block) => block.length > 0)
+		.join("\n\n");
+
+export const parseReleases = (
+	files: ReadonlyArray<{ readonly path: string; readonly source: string }>,
+): Result.Result<ReadonlyArray<Release & { readonly version: Version }>, ReadonlyArray<string>> => {
+	const names = [...new Set(files.map(({ path }) => path.split("/")[1] ?? ""))];
+	const problems: Array<string> = [];
+	const releases: Array<Release & { readonly version: Version }> = [];
+	for (const name of names) {
+		const version = parseVersion(name);
+		if (
+			version === undefined ||
+			version.prerelease !== undefined ||
+			formatVersion(version) !== name
+		) {
+			problems.push(`releases/${name}: name release directories <major>.<minor>.<patch>`);
+			continue;
+		}
+		const release = parseRelease(
+			files.flatMap(({ path, source }) =>
+				path.startsWith(`releases/${name}/`)
+					? [{ source, name: path.slice(path.lastIndexOf("/") + 1) }]
+					: [],
+			),
 		);
-		return entries.length === 0
-			? []
-			: [`${"#".repeat(headingLevel)} ${title}\n\n${entries.map(renderEntry).join("\n")}`];
-	});
-	return [intro, ...blocks].filter((block) => block.length > 0).join("\n\n");
+		if (Result.isFailure(release)) {
+			problems.push(...release.failure.map((problem) => `releases/${name}/${problem}`));
+		} else {
+			releases.push({ ...release.success, version });
+		}
+	}
+	return problems.length > 0
+		? Result.fail(problems)
+		: Result.succeed(releases.sort((left, right) => compareStable(right.version, left.version)));
 };

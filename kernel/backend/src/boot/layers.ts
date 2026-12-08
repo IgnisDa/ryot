@@ -14,6 +14,7 @@ import {
 	UserBootstrapJobProvidedLive,
 	UserBootstrapSchedulingLive,
 } from "#modules/accounts/provisioning/layer";
+import { ReleaseNotesServiceLive } from "#modules/accounts/release-notes/layer";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import {
 	ManagedAssetCollectorLive,
@@ -297,6 +298,7 @@ const ServicesLive = Layer.mergeAll(
 	EntityGraphCollectorLive,
 	UserLifecycleServiceLive,
 	UserSettingsServiceLive,
+	ReleaseNotesServiceLive,
 	UserBootstrapSchedulingLive,
 	PagesServiceLive,
 	PageAuthoringServiceLive,

@@ -1,13 +1,15 @@
+import {
+	fragmentAudiences,
+	fragmentKinds,
+	upgradeActions,
+} from "@ryot-io/contract/modules/release-notes/schemas";
 import { Result, Schema } from "effect";
 import { parse } from "yaml";
 
-export const fragmentKinds = ["breaking", "security", "deprecation", "feature", "fix"] as const;
-export const fragmentAudiences = ["users", "admins", "developers"] as const;
-
 const FragmentFrontMatter = Schema.Struct({
 	kind: Schema.Literals(fragmentKinds),
+	action: Schema.optionalKey(Schema.Literals(upgradeActions)),
 	audience: Schema.optionalKey(Schema.Literals(fragmentAudiences)),
-	action: Schema.optionalKey(Schema.Literals(["before-upgrade", "after-upgrade"])),
 	advisory: Schema.optionalKey(
 		Schema.String.check(Schema.isPattern(/^GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}$/)),
 	),

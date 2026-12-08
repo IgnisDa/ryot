@@ -1423,6 +1423,7 @@ CREATE TABLE "user" (
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"email" text NOT NULL UNIQUE,
 	"bootstrap_completed_at" timestamp(3) with time zone,
+	"release_notes_seen_version" text,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"preferences" jsonb DEFAULT '{"weekStart":null,"interfaceLocale":null,"contentLanguage":null,"ratingScale":"hundred","reportingTimeZone":"UTC","disableIntegrations":false}' NOT NULL,

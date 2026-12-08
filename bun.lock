@@ -97,6 +97,7 @@
         "@ryot-io/kernel-renderers": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/ryotql": "workspace:*",
         "@ryot-io/ryotql-recipes": "workspace:*",
         "@ryot-io/sandbox": "workspace:*",
@@ -249,6 +250,7 @@
         "@ryot-io/plugin-client-compiler": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/ryotql": "workspace:*",
         "@ryot-io/ryotql-recipes": "workspace:*",
         "@ryot-io/sandbox": "workspace:*",
@@ -751,6 +753,7 @@
       "name": "@ryot-io/release-notes",
       "version": "0.0.0",
       "dependencies": {
+        "@ryot-io/contract": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "effect": "4.1.2",
         "yaml": "2.9.1",

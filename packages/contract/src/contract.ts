@@ -22,6 +22,7 @@ import { PageAuthoringGroup, PageBundlesGroup, PagesGroup } from "./modules/page
 import { PluginsGroup } from "./modules/plugins/contract";
 import { PublicationsGroup, PublicationVisitsGroup } from "./modules/publications/contract";
 import { RelationshipsGroup } from "./modules/relationships/contract";
+import { ReleaseNotesGroup } from "./modules/release-notes/contract";
 import { RemindersGroup } from "./modules/reminders/contract";
 import { AdminRyotQLGroup, RyotQLGroup } from "./modules/ryotql/contract";
 import { SavedViewsGroup } from "./modules/saved-views/contract";
@@ -51,6 +52,7 @@ export type AppGroups =
 	| typeof LiveUpdatesGroup
 	| typeof PublicationsGroup
 	| typeof IntegrationsGroup
+	| typeof ReleaseNotesGroup
 	| typeof PageAuthoringGroup
 	| typeof RelationshipsGroup
 	| typeof InstanceAdminGroup
@@ -101,5 +103,6 @@ export const AppContract: HttpApi.HttpApi<"ryot", AppGroups> = HttpApi.make("ryo
 	.add(PluginsGroup)
 	.add(PublicationsGroup)
 	.add(PublicationVisitsGroup)
+	.add(ReleaseNotesGroup)
 	.annotate(OpenApi.Title, "Ryot API")
 	.annotate(OpenApi.Description, "API documentation for the Ryot backend");

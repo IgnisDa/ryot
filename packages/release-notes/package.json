@@ -8,6 +8,10 @@
 			"types": "./src/fragment.ts",
 			"default": "./src/fragment.ts"
 		},
+		"./sections": {
+			"types": "./src/sections.ts",
+			"default": "./src/sections.ts"
+		},
 		"./release": {
 			"types": "./src/release.ts",
 			"default": "./src/release.ts"
@@ -23,6 +27,7 @@
 		"test": "ryot-test"
 	},
 	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.1.2",
 		"yaml": "2.9.1"

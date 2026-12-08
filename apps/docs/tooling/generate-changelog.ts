@@ -1,31 +1,20 @@
-import { parseRelease, renderReleaseNotes, repositoryUrl } from "@ryot-io/release-notes/release";
-import { compareStable, formatVersion, parseVersion } from "@ryot-io/release-notes/version";
+import { parseReleases, renderReleaseNotes, repositoryUrl } from "@ryot-io/release-notes/release";
+import { formatVersion } from "@ryot-io/release-notes/version";
 import { Result } from "effect";
 
 const root = new URL("../../../", import.meta.url).pathname;
-const paths = Array.from(new Bun.Glob("releases/*/*").scanSync({ cwd: root })).sort();
+const paths = Array.from(new Bun.Glob("releases/*/*").scanSync({ cwd: root }));
 const texts = await Promise.all(paths.map((path) => Bun.file(`${root}${path}`).text()));
-
-const releases = [...new Set(paths.map((path) => path.split("/")[1] ?? ""))]
-	.map((name) => {
-		const version = parseVersion(name);
-		const release = parseRelease(
-			paths.flatMap((path, index) =>
-				path.startsWith(`releases/${name}/`)
-					? [{ source: texts[index] ?? "", name: path.slice(path.lastIndexOf("/") + 1) }]
-					: [],
-			),
-		);
-		if (version === undefined || Result.isFailure(release)) {
-			throw new Error(`releases/${name} is not a valid release; run bun ci/release/check.ts.`);
-		}
-		return { version, release: release.success };
-	})
-	.sort((left, right) => compareStable(right.version, left.version));
+const parsed = parseReleases(paths.map((path, index) => ({ path, source: texts[index] ?? "" })));
+if (Result.isFailure(parsed)) {
+	throw new Error(parsed.failure.join("\n"));
+}
+const releases = parsed.success;
 
 const lines = releases.map(({ version }) => `${version.major}.${version.minor}`);
 
-const blocks = releases.flatMap(({ version, release }, index) => {
+const blocks = releases.flatMap((release, index) => {
+	const { version } = release;
 	const line = lines[index] ?? "";
 	return [
 		...(lines[index - 1] === line ? [] : [`## ${line}`]),

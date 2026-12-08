@@ -17,6 +17,7 @@ import { OAuthConnectionsApi } from "#/api/oauth-connections";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
 import { PublicationsApi, PublicationVisitsApi } from "#/api/publications";
+import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
 import { SavedViewsApi } from "#/api/saved-views";
@@ -212,6 +213,13 @@ const makePublicationVisitsApi = (overrides: Partial<PublicationVisitsApi["Servi
 		...overrides,
 	});
 
+export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"]> = {}) =>
+	Layer.succeed(ReleaseNotesApi, {
+		markSeen: unused,
+		unseen: () => Effect.succeed({ releases: [] }),
+		...overrides,
+	});
+
 export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =>
 	Layer.succeed(AccountApi, {
 		rename: unused,
@@ -267,4 +275,5 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	makePluginInstallationsApi(),
 	makePublicationsApi(),
 	makePublicationVisitsApi(),
+	makeReleaseNotesApi(),
 );
