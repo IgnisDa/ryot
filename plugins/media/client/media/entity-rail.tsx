@@ -164,7 +164,7 @@ export function MediaEntityTile(props: {
 			/>
 			{(props.lines ?? []).map((line) =>
 				line === undefined ? null : (
-					<p key={line} className="line-clamp-1 text-xs text-text-muted">
+					<p key={line} className="line-clamp-1 text-label text-text-muted">
 						{line}
 					</p>
 				),

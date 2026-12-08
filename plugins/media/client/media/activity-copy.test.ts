@@ -52,7 +52,7 @@ describe("media activity copy", () => {
 	});
 
 	it("shows the AniList observation state, snapshot position, and repeat metadata", () => {
-		expect(
+		expect<string | undefined>(
 			mediaListStateDetail(testMediaCopy, {
 				listState: {
 					repeatCount: 2,
@@ -64,7 +64,7 @@ describe("media activity copy", () => {
 					position: { volume: 0, position: 0, unit: "chapters" },
 				},
 			}),
-		).toBe("In progress, Ch 0 · Vol 0, Repeated 2 times");
+		).toBe("In progress · Ch 0 · Vol 0 · Repeated 2 times");
 	});
 
 	it("labels the AniList snapshot row", () => {

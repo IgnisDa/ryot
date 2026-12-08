@@ -53,7 +53,7 @@ export const mediaOverviewManagedAssets = (overview: MediaOverviewRows) =>
 export const mediaListLabel = (formatters: Formatters, values: null | readonly string[]) =>
 	values === null || values.length === 0
 		? undefined
-		: formatters.list({ type: "unit", style: "short" }).format(values);
+		: formatters.list({ type: "conjunction" }).format(values);
 
 /** Standard roles first, then the roles the provider names. */
 export const mediaCreditRolesLabel = (

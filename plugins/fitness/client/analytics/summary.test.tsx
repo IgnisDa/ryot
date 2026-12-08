@@ -150,7 +150,7 @@ const mountSummary = (
 
 describe("Fitness analytics summary UI", () => {
 	it.live(
-		"notes failed processing and leaves measurement counts out of the summary",
+		"notes failed processing and preserves entered readings",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -181,9 +181,12 @@ describe("Fitness analytics summary UI", () => {
 						}),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(metricText("Active days")).toBe("Active days0days")),
+						waitFor(() =>
+							expect(metricText("Measurement readings")).toBe("Measurement readings5readings"),
+						),
 					);
-					expect(screen.queryByText("Measurement readings", { selector: "dt" })).toBeNull();
+					expect(metricText("Active days")).toBe("Active days0days");
+					expect(metricText("Measurement entries")).toBe("Measurement entries2entries");
 					expect(metricText("Active time")).toBe("Active time—0 of 1 workout timed");
 					expect(metricText("Energy")).toBe("Energy—0 of 1 workout with energy");
 					expect(screen.queryByText("Distance", { selector: "dt" })).toBeNull();

@@ -21,7 +21,7 @@ export function PickerSelectionTray(props: {
 					{text("client.picker.selected", { count: selected.length })}
 				</p>
 				{selected.length === 0 ? (
-					<span className="text-sm text-text-muted">
+					<span className="text-body text-text-muted">
 						{replacing ? text("client.picker.choose-one") : text("client.picker.nothing")}
 					</span>
 				) : (

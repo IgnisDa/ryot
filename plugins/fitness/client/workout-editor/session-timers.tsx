@@ -79,7 +79,9 @@ function PendingRestPrompt(props: {
 			aria-label={text("client.timers.rest-prompt")}
 		>
 			<div className="min-w-0 flex-1">
-				<p className="text-xs font-semibold text-success">{text("client.timers.set-completed")}</p>
+				<p className="text-label font-semibold text-success">
+					{text("client.timers.set-completed")}
+				</p>
 				<p className="text-body font-semibold">
 					{text("client.timers.rest-for", { time: formatClock(props.seconds) })}
 				</p>
@@ -178,7 +180,7 @@ function CountdownBlock(props: {
 				<div className="min-w-0 flex-1">
 					<p
 						className={clsx(
-							"truncate text-xs font-semibold",
+							"truncate text-label font-semibold",
 							rest ? "text-accent-text" : "text-info",
 						)}
 					>
@@ -195,7 +197,7 @@ function CountdownBlock(props: {
 						>
 							{formatClock(remaining)}
 						</span>
-						<span className="text-sm font-medium text-text-subtle">
+						<span className="text-body font-medium text-text-subtle">
 							{" "}
 							{text("client.timers.of-total", { total: formatClock(total) })}
 						</span>
@@ -347,7 +349,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 					{paused ? <Badge variant="warning">{text("client.timers.paused")}</Badge> : null}
 					<span className="flex-1" />
 					{props.startedAt === undefined ? null : (
-						<span className="text-xs text-text-muted">
+						<span className="text-label text-text-muted">
 							{text("client.home.draft-started", { time: props.startedAt })}
 						</span>
 					)}
@@ -430,7 +432,7 @@ export function DockTimers(
 					</button>
 				) : null}
 				{props.nextSet === undefined ? (
-					<p className="min-w-0 flex-1 text-sm font-semibold">{text("client.timers.all-done")}</p>
+					<p className="min-w-0 flex-1 text-body font-semibold">{text("client.timers.all-done")}</p>
 				) : (
 					<button
 						type="button"
@@ -441,8 +443,10 @@ export function DockTimers(
 							}
 						}}
 					>
-						<span className="block text-xs text-text-muted">{text("client.timers.up-next")}</span>
-						<span className="block truncate text-sm font-semibold">
+						<span className="block text-label text-text-muted">
+							{text("client.timers.up-next")}
+						</span>
+						<span className="block truncate text-body font-semibold">
 							{text("client.timers.next-set", {
 								name: props.nextSet.name,
 								number: props.nextSet.number,

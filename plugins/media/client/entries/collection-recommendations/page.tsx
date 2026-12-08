@@ -228,7 +228,7 @@ function RecommendationCard(props: {
 					isInMediaLibrary={item.isInMediaLibrary}
 					className="line-clamp-2 font-display leading-5 font-semibold"
 				/>
-				<span className="line-clamp-1 text-xs text-text-muted">
+				<span className="line-clamp-1 text-label text-text-muted">
 					{item.suggestedBy > 1
 						? text("recommendations.suggested-by", { type, count: item.suggestedBy })
 						: type}

@@ -137,8 +137,8 @@ describe("podcast schema", () => {
 		row.unmount();
 
 		expect(podcastPresentationFacts(data)).toEqual(["Ended"]);
-		expect(podcastPresentationDetail(data, testMediaCopy)).toBe(
-			"400 aired episodes, 183 played, 1 episode in progress",
+		expect<string | undefined>(podcastPresentationDetail(data, testMediaCopy)).toBe(
+			"400 aired episodes · 183 played · 1 episode in progress",
 		);
 		expect(
 			podcastPresentationDetail(presentationData({ airedEpisodes: 0 }), testMediaCopy),
@@ -146,10 +146,10 @@ describe("podcast schema", () => {
 	});
 
 	it("counts the feed from the summary aggregates", () => {
-		expect(podcastEpisodeCountLine(testMediaCopy, decodePodcastSummary())).toBe(
-			"412 episodes, 183 played",
+		expect<string | undefined>(podcastEpisodeCountLine(testMediaCopy, decodePodcastSummary())).toBe(
+			"412 episodes · 183 played",
 		);
-		expect(
+		expect<string | undefined>(
 			podcastEpisodeCountLine(testMediaCopy, decodePodcastSummary({ watchedEpisodes: 0 })),
 		).toBe("412 episodes");
 		expect(

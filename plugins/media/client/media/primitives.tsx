@@ -110,13 +110,13 @@ function MediaFact(props: {
 }) {
 	return (
 		<div className="min-w-20">
-			<p className="text-sm font-semibold text-text tabular-nums">
+			<p className="text-body font-semibold text-text tabular-nums">
 				{props.value}
 				{props.suffix === undefined ? null : (
-					<span className="text-xs font-normal text-text-muted">{props.suffix}</span>
+					<span className="text-label font-normal text-text-muted">{props.suffix}</span>
 				)}
 			</p>
-			<p className="text-xs text-text-muted">{props.label}</p>
+			<p className="text-label text-text-muted">{props.label}</p>
 		</div>
 	);
 }
@@ -203,7 +203,7 @@ export function MediaOverviewSection(props: {
 				<div className="flex min-w-0 items-baseline gap-3">
 					<h2 className="text-heading font-semibold text-text">{props.title}</h2>
 					{props.sync === undefined ? null : (
-						<span className="text-xs text-text-muted">
+						<span className="text-label text-text-muted">
 							<SyncCountLine
 								populating={props.sync.populating}
 								translating={props.sync.translating}

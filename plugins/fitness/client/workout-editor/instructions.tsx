@@ -102,13 +102,13 @@ function ExerciseInstructions(props: { readonly exercise: undefined | EditorExer
 				</div>
 			</ManagedAssetProvider>
 			{instructionItems.length > 0 ? (
-				<ol className="list-decimal space-y-2 pl-5 text-sm text-text">
+				<ol className="list-decimal space-y-2 pl-5 text-body text-text">
 					{instructionItems.map(({ key, instruction }) => (
 						<li key={key}>{instruction}</li>
 					))}
 				</ol>
 			) : (
-				<p className="text-sm text-text-subtle">{text("client.instructions.none")}</p>
+				<p className="text-body text-text-subtle">{text("client.instructions.none")}</p>
 			)}
 		</div>
 	);

@@ -8,6 +8,7 @@ import {
 	useHostScreen,
 	useRyot,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Button, Card, DetailHeader, formatClock, StatusMessage } from "@ryot-io/plugin-ui-sdk";
@@ -42,10 +43,11 @@ function PlannedExercise(props: {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { exercise, occurrence } = props;
 	const name = exercise?.name ?? text("client.template.exercise-unavailable");
 	const notes = occurrence.notes.join("\n").trim();
-	const meta = exercise === undefined ? "" : formatExerciseMeta(formatters, exercise);
+	const meta = exercise === undefined ? "" : formatExerciseMeta(t, exercise);
 	const labels = setLabels(occurrence.sets.map(({ setLot }) => setLot));
 	return (
 		<Card padding="none" className="min-w-0 overflow-hidden">
@@ -73,7 +75,7 @@ function PlannedExercise(props: {
 				<ol aria-label={text("client.template.planned-sets", { name })}>
 					{occurrence.sets.map((set, index) => {
 						const lot = setLots[set.setLot];
-						const secondary = joinMeta(formatters, [
+						const secondary = joinMeta(t, [
 							set.restTime == null
 								? null
 								: text("client.template.planned-rest", { time: formatClock(set.restTime) }),
@@ -89,6 +91,7 @@ function PlannedExercise(props: {
 								</span>
 								<span className="text-text">
 									{formatSetMain(
+										t,
 										formatters,
 										text,
 										exercise?.exerciseKind ?? null,

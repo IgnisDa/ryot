@@ -1,4 +1,4 @@
-import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	clockFormat,
@@ -43,6 +43,7 @@ export function SetSheet(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { set, onChange } = props;
 	const rpeOptions = rpeValues.map((value) => ({
 		value: String(value),
@@ -51,7 +52,7 @@ export function SetSheet(props: {
 	const [rpeHelp, setRpeHelp] = useState(false);
 	const [deleteConfirmationSetId, setDeleteConfirmationSetId] = useState<string>();
 	const index = props.occurrence.sets.findIndex(({ clientId }) => clientId === set.clientId);
-	const summary = previousSummary(formatters, text, props.previous, props.occurrence);
+	const summary = previousSummary(t, formatters, text, props.previous, props.occurrence);
 	const explicit = set.restChoice.kind === "explicit" ? set.restChoice.seconds : undefined;
 	const explicitSeconds =
 		explicit === undefined || !/^\d+$/.test(explicit.trim()) ? undefined : Number(explicit);
@@ -164,7 +165,7 @@ export function SetSheet(props: {
 						{set.rpe === undefined || set.rpe === "" ? null : (
 							<button
 								type="button"
-								className="text-xs font-semibold text-text-muted"
+								className="text-label font-semibold text-text-muted"
 								onClick={() => onChange((item) => ({ ...item, rpe: undefined }))}
 							>
 								{text("client.sheet.clear-rpe")}
@@ -174,7 +175,7 @@ export function SetSheet(props: {
 							type="button"
 							aria-expanded={rpeHelp}
 							onClick={() => setRpeHelp(!rpeHelp)}
-							className="text-xs font-semibold text-accent-text"
+							className="text-label font-semibold text-accent-text"
 						>
 							{text("client.sheet.what-is-rpe")}
 						</button>
@@ -196,7 +197,7 @@ export function SetSheet(props: {
 						})}
 					/>
 					{rpeHelp ? (
-						<p className="text-xs text-text-muted">{text("client.sheet.rpe-help")}</p>
+						<p className="text-label text-text-muted">{text("client.sheet.rpe-help")}</p>
 					) : null}
 				</div>
 				<Field

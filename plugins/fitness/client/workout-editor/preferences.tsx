@@ -159,7 +159,7 @@ export function UnitsAndDefaultsSheet(props: {
 							]}
 						/>
 					) : null}
-					<p className="text-xs text-text-muted">{text("client.prefs.units-note")}</p>
+					<p className="text-label text-text-muted">{text("client.prefs.units-note")}</p>
 				</section>
 				<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.occurrence.exerciseKind} />
 			</div>
@@ -194,7 +194,7 @@ function ExerciseDefaultsForm(props: {
 		<>
 			<fieldset disabled={pending} className="grid min-w-0 gap-3 border-0 p-0">
 				<legend className={sectionHeading}>{text("client.prefs.defaults")}</legend>
-				<p className="text-xs text-text-muted">{text("client.prefs.defaults-note")}</p>
+				<p className="text-label text-text-muted">{text("client.prefs.defaults-note")}</p>
 				{workoutRestFields.map((field) => (
 					<Field key={field} label={restLabel(text, field)}>
 						{(control) => (

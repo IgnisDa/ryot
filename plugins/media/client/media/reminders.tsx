@@ -19,7 +19,7 @@ export function useMediaReminders(props: {
 		item,
 		error:
 			mutation.error === null ? null : (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{text("reminders.failed")}
 				</span>
 			),

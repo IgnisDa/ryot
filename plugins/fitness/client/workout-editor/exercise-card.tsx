@@ -1,5 +1,5 @@
 import { createUuid, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
-import { AssetArtWell, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { AssetArtWell, useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -63,6 +63,7 @@ export function ExerciseCard(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const list = formatters.list();
 	const { exercise, settings, onChange, occurrence, draft: editorDraft } = props;
 	const { compact } = useRyotViewport();
@@ -112,7 +113,7 @@ export function ExerciseCard(props: {
 					<AssetArtWell monogram="?" asset={undefined} className="size-10 shrink-0" />
 					<div className="min-w-0 flex-1">
 						<h2 className="text-body font-semibold">{name}</h2>
-						<p className="text-xs text-text-muted">{text("client.card.removed")}</p>
+						<p className="text-label text-text-muted">{text("client.card.removed")}</p>
 					</div>
 				</div>
 				<Notice
@@ -161,7 +162,7 @@ export function ExerciseCard(props: {
 						</button>
 					</h2>
 					{meta.length === 0 ? null : (
-						<p className="mt-0.5 text-xs text-text-muted">{joinMeta(formatters, meta)}</p>
+						<p className="mt-0.5 text-label text-text-muted">{joinMeta(t, meta)}</p>
 					)}
 				</div>
 				{!compact && !template ? (
@@ -340,7 +341,7 @@ export function ExerciseCard(props: {
 						</Collapse>
 						<span className="flex-1" />
 						{normalRest.kind === "resolved" ? (
-							<span className="pr-2 text-xs text-text-subtle tabular-nums">
+							<span className="pr-2 text-label text-text-subtle tabular-nums">
 								{text("client.card.rest", { time: formatClock(normalRest.seconds) })}
 							</span>
 						) : null}

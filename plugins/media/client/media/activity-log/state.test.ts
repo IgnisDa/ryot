@@ -675,7 +675,7 @@ describe("episodes and copy", () => {
 		);
 		expect(several).toEqual({
 			label: "Also mark 5 earlier unwatched episodes",
-			detail: "S2 · E3, S2 · E4, S2 · E5 and 2 more · specials never included",
+			detail: "S2 · E3, S2 · E4, S2 · E5, and 2 more · specials never included",
 		});
 		expect(single).toEqual({
 			detail: "E3 · specials never included",

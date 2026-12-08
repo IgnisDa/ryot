@@ -918,7 +918,7 @@ it.live(
 				);
 				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
 				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "250");
-				expect(getByText(dialog, "of 100 pages")).toBeDefined();
+				expect(getByText(dialog, "Listed as 100 pages")).toBeDefined();
 				expect(queryByText(dialog, "%")).toBeNull();
 				expect(getByRole(dialog, "button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
 					true,
@@ -1146,7 +1146,7 @@ it.live(
 					),
 				);
 				expect(toggle.getAttribute("aria-checked")).toBe("true");
-				expect(getByText(dialog, "S1 · E8, S1 · E9 · specials never included")).toBeDefined();
+				expect(getByText(dialog, "S1 · E8 and S1 · E9 · specials never included")).toBeDefined();
 				press(dialog, "Mark 3 episodes watched");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
@@ -1455,7 +1455,7 @@ it.live(
 				clickRyotElement(radio(dialog, "S2 · E7"));
 				yield* eventually(() =>
 					expect(
-						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5 and 1 more · specials never included"),
+						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5, and 1 more · specials never included"),
 					).toBeDefined(),
 				);
 				expect(getByRole(dialog, "button", { name: "Mark 5 episodes watched" })).toBeDefined();

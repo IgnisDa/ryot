@@ -155,7 +155,7 @@ function MeasurementTrendPanel(props: {
 			/>
 			{props.smooth ? (
 				<ReportText>
-					<p className="text-xs text-text-muted">
+					<p className="text-label text-text-muted">
 						{text("client.analytics.measurements.smooth-note")}
 					</p>
 				</ReportText>
@@ -251,7 +251,7 @@ function ReadingsTable(props: {
 					{text("client.analytics.measurements.readings-heading")}
 				</h2>
 				<ReportText>
-					<p className="text-sm text-text-muted tabular-nums">
+					<p className="text-body text-text-muted tabular-nums">
 						{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
 					</p>
 				</ReportText>
@@ -265,7 +265,7 @@ function ReadingsTable(props: {
 						rowClassName="border-t border-border"
 						cellClassName="px-3 py-2 break-words tabular-nums"
 						headerCellClassName="px-3 py-2 font-medium text-text-muted"
-						className="w-full min-w-120 border-collapse text-left text-sm"
+						className="w-full min-w-120 border-collapse text-left text-label"
 						aria-label={text("client.analytics.measurements.readings-table-label", {
 							timeZone: firstPage.reporting.resolved.timeZone,
 						})}
@@ -405,7 +405,7 @@ function MetricPicker(props: {
 									<span className="flex min-w-0 flex-col items-start">
 										<span className="truncate">{item.name}</span>
 										{item.unit === null || item.unit === "" ? null : (
-											<span className="text-xs text-text-muted">{item.unit}</span>
+											<span className="text-label text-text-muted">{item.unit}</span>
 										)}
 									</span>
 								</Button>

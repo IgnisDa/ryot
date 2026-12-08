@@ -26,6 +26,7 @@ import type {
 import { kilogramsToPounds } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
 import {
+	type FitnessT,
 	formatNumber,
 	formatSetMain,
 	formatWeightedVolume,
@@ -300,6 +301,7 @@ export const buildWorkoutCards = (
 };
 
 const formatTotals = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	totals: undefined | WorkoutPeriodTotals,
@@ -307,7 +309,7 @@ const formatTotals = (
 ) =>
 	totals === undefined
 		? null
-		: joinMeta(formatters, [
+		: joinMeta(t, [
 				countLabel(text, "workout", totals.workouts),
 				totals.activeDuration === null
 					? text("client.workouts.active-unknown")
@@ -321,6 +323,7 @@ const formatTotals = (
 export type WeekSection = ReturnType<typeof groupByWeek>[number];
 
 export const groupByWeek = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
@@ -359,7 +362,7 @@ export const groupByWeek = (
 			cards,
 			title,
 			range: title === range ? null : range,
-			totals: formatTotals(formatters, text, totals.get(key), imperial),
+			totals: formatTotals(t, formatters, text, totals.get(key), imperial),
 		};
 	});
 };
@@ -395,6 +398,7 @@ const activeDurationDetail = (
 };
 
 export const buildSummaryTiles = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	summary: WorkoutSummary,
@@ -422,7 +426,14 @@ export const buildSummaryTiles = (
 			? text("client.workouts.summary.awards-none")
 			: text("client.workouts.summary.awards-latest", {
 					name: latestRecord.exerciseName,
-					set: formatSetMain(formatters, text, latestRecord.exerciseKind, latestRecord, imperial),
+					set: formatSetMain(
+						t,
+						formatters,
+						text,
+						latestRecord.exerciseKind,
+						latestRecord,
+						imperial,
+					),
 				});
 	return [
 		{

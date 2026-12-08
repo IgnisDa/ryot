@@ -2,6 +2,7 @@ import {
 	createRyotBackgroundSubmission,
 	useBackgroundSubmission,
 	useFormatters,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
@@ -126,6 +127,7 @@ function DeleteNoteConfirmation(props: {
 function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	if (props.notes.length === 0) {
 		return null;
 	}
@@ -139,7 +141,7 @@ function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 							{text("client.exercise.notes.quote", { note: note.text })}
 						</span>
 						<span className="text-label text-text-muted">
-							{joinMeta(formatters, [
+							{joinMeta(t, [
 								note.source.kind === "set" ? text("client.sheet.note") : note.source.name,
 								note.latestAt === null ? null : formatShortDate(formatters, note.latestAt, null),
 								note.count > 1 ? text("client.exercise.notes.times", { count: note.count }) : null,

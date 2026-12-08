@@ -183,7 +183,7 @@ function RankingTable(props: RankingTableProps) {
 				rowClassName="border-t border-border"
 				aria-label={text("analytics.rankings.table-label")}
 				columns={rankingColumns(props, t, text, units, format)}
-				className="w-full min-w-190 border-collapse text-sm tabular-nums"
+				className="w-full min-w-190 border-collapse text-label tabular-nums"
 			/>
 		</Card>
 	);

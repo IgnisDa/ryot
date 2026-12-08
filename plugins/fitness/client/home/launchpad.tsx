@@ -1,5 +1,5 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { useFormatters, useRyot, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyot, useRyotQuery, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -23,8 +23,9 @@ export function ResumeBanner(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const client = useRyot();
-	const banner = draftBanner(formatters, text, props.draft, props.now, props.timeZone);
+	const banner = draftBanner(t, formatters, text, props.draft, props.now, props.timeZone);
 	return (
 		<section
 			aria-label={banner.title}
@@ -86,6 +87,7 @@ export function WeekGoalSection(props: {
 export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { card } = props;
 	const duration =
 		card.duration === null ? null : describeDuration(formatters, text, card.duration);
@@ -101,9 +103,7 @@ export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 		>
 			<div className="flex flex-col gap-0.5">
 				<span className="text-heading font-semibold text-text">{card.name}</span>
-				<span className="text-label text-text-muted">
-					{joinMeta(formatters, [card.day, card.time])}
-				</span>
+				<span className="text-label text-text-muted">{joinMeta(t, [card.day, card.time])}</span>
 			</div>
 			<dl className="grid grid-cols-3 gap-3 text-text tabular-nums">
 				<Stat value={duration?.value ?? "—"} label={duration?.label ?? text("property.duration")} />
@@ -225,7 +225,7 @@ function WeekGoalCard(props: {
 					aria-label={text("client.home.weekly-chart", {
 						weeks: 8,
 						counts: formatters
-							.list({ type: "unit", style: "long" })
+							.list({ type: "conjunction" })
 							.format(week.recent.map(({ count }) => formatters.number().format(count))),
 					})}
 				>

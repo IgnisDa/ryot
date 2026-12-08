@@ -6,7 +6,7 @@ import type { ListStateProperties } from "../../shared/list-state";
 import type { MediaReviewOccurrence } from "../../shared/review-link-recipes";
 import {
 	type MediaCopy,
-	mediaList,
+	mediaMetadata,
 	type MediaReviewKind,
 	type MediaText,
 	type MediaTitleKind,
@@ -38,12 +38,12 @@ export const mediaPositionLabel = (text: MediaText, position: MediaPosition) =>
 			});
 
 export const mediaListStateDetail = (
-	{ text, formatters }: MediaCopy,
+	{ t, text }: MediaCopy,
 	{ listState }: { readonly listState: null | ListStateProperties },
 ) =>
 	listState === null
 		? undefined
-		: mediaList(formatters, [
+		: mediaMetadata(t, [
 				text("activity.list-state", { state: listState.state }),
 				listState.position === undefined ? undefined : mediaPositionLabel(text, listState.position),
 				text("activity.repeat-count", { count: listState.repeatCount }),

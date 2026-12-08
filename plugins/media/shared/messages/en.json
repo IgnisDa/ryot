@@ -277,8 +277,8 @@
 	},
 	"analytics.record.unknown-date": "Unknown date",
 	"analytics.records.basis-total": {
-		"message": "{total} {unit, select, pages {pages} minutes {minutes} volumes {volumes} episodes {episodes} chapters {chapters} other {minutes}}",
-		"description": "The length of a title used to estimate progress. {total} is the formatted amount and {unit} is its unit."
+		"message": "{unit, select, pages {{total, plural, one {# page} other {# pages}}} minutes {{total, plural, one {# minute} other {# minutes}}} volumes {{total, plural, one {# volume} other {# volumes}}} episodes {{total, plural, one {# episode} other {# episodes}}} chapters {{total, plural, one {# chapter} other {# chapters}}} other {{total, plural, one {# minute} other {# minutes}}}}",
+		"description": "The length of a title used to estimate progress. {total} is the length and {unit} is its unit."
 	},
 	"analytics.records.close-label": "Close media analytics records",
 	"analytics.records.column-contribution": "Counted as",
@@ -1115,17 +1115,17 @@
 	"integration-provider.emby.description": "Records what you play in Emby",
 	"integration-provider.emby.name": {
 		"message": "Emby playback",
-		"description": "Name of the Emby service; usually not translated."
+		"description": "Name of an integration that records what you play in Emby. Keep \"Emby\" untranslated."
 	},
 	"integration-provider.jellyfin-push.description": "Marks titles watched in Jellyfin when you finish them in Ryot",
 	"integration-provider.jellyfin-push.name": {
 		"message": "Jellyfin watched status",
-		"description": "Name of an integration that pushes watched state to a Jellyfin server."
+		"description": "Name of an integration that marks titles watched in Jellyfin when you finish them in Ryot. Keep \"Jellyfin\" untranslated."
 	},
 	"integration-provider.jellyfin-sink.description": "Records what you play in Jellyfin",
 	"integration-provider.jellyfin-sink.name": {
 		"message": "Jellyfin playback",
-		"description": "Name of an integration that receives playback events sent by a Jellyfin server; \"sink\" means it receives data pushed from Jellyfin."
+		"description": "Name of an integration that records what you play in Jellyfin. Keep \"Jellyfin\" untranslated."
 	},
 	"integration-provider.kodi.description": "Records what you play in Kodi",
 	"integration-provider.kodi.name": {
@@ -1140,12 +1140,12 @@
 	"integration-provider.plex-sink.description": "Records what you play in Plex",
 	"integration-provider.plex-sink.name": {
 		"message": "Plex playback",
-		"description": "Name of an integration that receives playback events sent by a Plex server; \"sink\" means it receives data pushed from Plex."
+		"description": "Name of an integration that records what you play in Plex. Keep \"Plex\" untranslated."
 	},
 	"integration-provider.plex-yank.description": "Imports watched titles and owned copies from Plex",
 	"integration-provider.plex-yank.name": {
 		"message": "Plex library",
-		"description": "Name of an integration that pulls watched media from a Plex server; \"yank\" means it fetches data from Plex."
+		"description": "Name of an integration that imports watched titles and owned copies from Plex. Keep \"Plex\" untranslated."
 	},
 	"integration-provider.radarr.description": "Push collection movies to Radarr",
 	"integration-provider.radarr.name": {
@@ -1167,15 +1167,15 @@
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes} · specials never included",
-		"description": "{codes} lists the earlier episodes."
-	},
-	"log.backfill-detail-more": {
-		"message": "{codes} and {count, number} more · specials never included",
-		"description": "{codes} lists the first earlier episodes and {count} is how many more there are."
+		"description": "{codes} lists the earlier episodes, ending with how many more there are when they don't all fit."
 	},
 	"log.backfill-label": {
 		"message": "{count, plural, one {Also mark # earlier {verb, select, read {unread} play {unplayed} watch {unwatched} listen {unlistened} other {unread}} episode} other {Also mark # earlier {verb, select, read {unread} play {unplayed} watch {unwatched} listen {unlistened} other {unread}} episodes}}",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen. {count} is the number of earlier episodes."
+	},
+	"log.backfill-more": {
+		"message": "{count, number} more",
+		"description": "The last item in a list of earlier episodes. {count} is how many episodes the list leaves out."
 	},
 	"log.close": "Close log activity",
 	"log.completion-extent.unrecorded": "Not recorded",
@@ -1237,6 +1237,10 @@
 	"log.flat.hint-of": {
 		"message": "of {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field. {total} is the total and {field} says what is counted."
+	},
+	"log.flat.hint-listed-total": {
+		"message": "Listed as {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
+		"description": "Hint under the amount field when the amount entered is more than the title's listed length. {total} is the listed length and {field} says what is counted."
 	},
 	"log.flat.hint-total": {
 		"message": "{total, number} {field, select, pages {pages} runtime {minutes} other {pages}} in total",
@@ -2623,7 +2627,7 @@
 	"user-data.merge": "Merge my data into…",
 	"user-data.merge-action": "Merge data",
 	"user-data.merge-detail": {
-		"message": "Merge your data from “{name}” into “{target}”? Your history, reviews, owned copies, monitoring, collections, and episode progress move. Title details aren't affected. Connected apps may add data back.",
+		"message": "Merge your data from “{name}” into “{target}”? Your history, reviews, owned copies, monitoring, and collections move. Title details aren't affected. Connected apps may add data back.",
 		"description": "{name} is the title being merged and {target} is the destination title."
 	},
 	"user-data.merge-title": "Merge your data?",
@@ -2632,14 +2636,14 @@
 	"user-data.pick-one": "Choose one title to merge into.",
 	"user-data.pick-same-type": "Choose a title of the same type.",
 	"user-data.picker-failed": "Couldn't open the title picker. Try again.",
-	"user-data.remove": "Remove your data…",
-	"user-data.remove-action": "Remove data",
-	"user-data.remove-detail": {
-		"message": "Remove all your data for “{name}”? This removes your history, reviews, owned copies, monitoring, collections, and episode progress. Title details aren't affected. Connected apps may add data back.",
-		"description": "{name} is the title whose data is removed."
+	"user-data.delete": "Delete your data…",
+	"user-data.delete-action": "Delete data",
+	"user-data.delete-detail": {
+		"message": "Delete all your data for “{name}”? This permanently deletes your history, reviews, owned copies, and monitoring, and removes the title from your collections. Title details aren't affected. Connected apps may add data back.",
+		"description": "{name} is the title whose data is deleted."
 	},
-	"user-data.remove-title": "Remove your data?",
-	"user-data.removing": "Removing…",
+	"user-data.delete-title": "Delete your data?",
+	"user-data.deleting": "Deleting…",
 	"user-setting.consumed-on.anime": "Anime sources",
 	"user-setting.consumed-on.anime-hint": "Suggested when you log anime.",
 	"user-setting.consumed-on.audiobook": "Audiobook sources",

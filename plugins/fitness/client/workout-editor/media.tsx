@@ -153,7 +153,7 @@ export function WorkoutMediaOverlay(props: {
 						{text("client.editor-media.pro-body")}
 					</Notice>
 				)}
-				<p className="text-xs text-text-muted">{text("client.editor-media.limits")}</p>
+				<p className="text-label text-text-muted">{text("client.editor-media.limits")}</p>
 				{props.canUpload ? (
 					<>
 						<input

@@ -8,6 +8,7 @@ import {
 	useFormatters,
 	useRyotInfiniteQuery,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
@@ -38,7 +39,7 @@ import type {
 } from "../../shared/workout-history-recipes";
 import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
-import { formatMeasure, joinMeta } from "../workout/format";
+import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
 import { type DraftChange, pruneSupersets, supersetOf } from "./draft-ops";
 import { EditorSheet } from "./editor-sheet";
@@ -51,12 +52,13 @@ const historySetsQuery = createRyotQuery<
 >(({ input, client }) => readHistorySets(client, input.workoutId, input.exerciseId));
 
 const historySetText = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	set: WorkoutHistorySetResult["items"][number],
 	imperial: boolean,
 ) =>
-	joinMeta(formatters, [
+	joinMeta(t, [
 		set.weight === null ? null : formatMeasure(formatters, text, set.weight, "weight", imperial),
 		set.reps === null ? null : formatMeasure(formatters, text, set.reps, "reps"),
 		set.duration === null ? null : formatMeasure(formatters, text, set.duration, "duration"),
@@ -219,6 +221,7 @@ function HistorySession(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const [confirming, setConfirming] = useState(false);
 	const result = useRyotQuery(historySetsQuery, {
 		workoutId: props.session.id,
@@ -229,7 +232,7 @@ function HistorySession(props: {
 			<div className="flex items-start gap-2">
 				<div className="min-w-0 flex-1">
 					<h3 className="font-semibold [overflow-wrap:anywhere]">{props.session.name}</h3>
-					<p className="text-xs text-text-muted">
+					<p className="text-label text-text-muted">
 						{formatters
 							.dateTime({ timeStyle: "short", dateStyle: "medium" })
 							.format(new Date(props.session.startedAt))}
@@ -246,7 +249,7 @@ function HistorySession(props: {
 				</Button>
 			</div>
 			{props.session.comment ? (
-				<p className="text-sm text-text-muted">{props.session.comment}</p>
+				<p className="text-body text-text-muted">{props.session.comment}</p>
 			) : null}
 			{result.data === undefined && !result.isError ? (
 				<div
@@ -259,9 +262,9 @@ function HistorySession(props: {
 				</div>
 			) : null}
 			{result.data === undefined ? null : (
-				<ol className="grid list-decimal gap-0.5 pl-5 text-sm tabular-nums">
+				<ol className="grid list-decimal gap-0.5 pl-5 text-body tabular-nums">
 					{result.data.map((set) => (
-						<li key={set.id}>{historySetText(formatters, text, set, props.imperial)}</li>
+						<li key={set.id}>{historySetText(t, formatters, text, set, props.imperial)}</li>
 					))}
 				</ol>
 			)}
@@ -371,14 +374,14 @@ export function ReorderOverlay(
 							>
 								{handle}
 								<div className="min-w-0 flex-1">
-									<p className="truncate text-sm font-semibold">
+									<p className="truncate text-body font-semibold">
 										{props.names.get(item.exerciseId) ??
 											text("client.overlays.exercise-unavailable")}
 									</p>
-									<p className="text-xs text-text-muted">{progress}</p>
+									<p className="text-label text-text-muted">{progress}</p>
 								</div>
 								{group === undefined ? null : (
-									<span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-text-muted">
+									<span className="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-text-muted">
 										<span
 											aria-hidden="true"
 											className="size-2.5 rounded-[3px]"
@@ -574,7 +577,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 											className="size-2.5 shrink-0 rounded-[3px]"
 											style={{ backgroundColor: supersetColorVariable(group.color) }}
 										/>
-										<div className="min-w-0 flex-1 text-sm">
+										<div className="min-w-0 flex-1 text-body">
 											<p className="font-semibold">{name}</p>
 											<p className="text-text-muted [overflow-wrap:anywhere]">
 												{memberNames(group.occurrenceIds)}
@@ -615,7 +618,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 								})}
 					</h3>
 					{editing === undefined ? (
-						<p className="text-xs text-text-muted">{text("client.supersets.pick-hint")}</p>
+						<p className="text-label text-text-muted">{text("client.supersets.pick-hint")}</p>
 					) : null}
 					<RowGroup className="grid px-3">
 						{props.draft.occurrences.map((occurrence) => {
@@ -675,7 +678,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 							})}
 						/>
 					</div>
-					<p className="text-xs text-text-muted">{text("client.supersets.note")}</p>
+					<p className="text-label text-text-muted">{text("client.supersets.note")}</p>
 				</section>
 			</div>
 			{deleting === undefined ? null : (

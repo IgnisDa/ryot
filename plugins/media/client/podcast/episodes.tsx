@@ -12,7 +12,7 @@ import {
 	type MediaEpisodeRender,
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
-import { type MediaCopy, mediaList, type MediaText, useMediaCopy } from "../messages";
+import { type MediaCopy, mediaMetadata, type MediaText, useMediaCopy } from "../messages";
 import { type PodcastEpisode, podcastEpisodesQuery } from "./episodes-query";
 
 type PodcastSummary = MediaSummaryOf<typeof podcastRecipes>;
@@ -46,7 +46,7 @@ const podcastEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 });
 
 export const podcastEpisodeCountLine = (
-	{ text, formatters }: MediaCopy,
+	{ t, text }: MediaCopy,
 	summary: undefined | PodcastSummary,
 ) => {
 	if (summary === undefined) {
@@ -60,7 +60,7 @@ export const podcastEpisodeCountLine = (
 		summary.watchedEpisodes === 0
 			? undefined
 			: text("podcast.played", { count: summary.watchedEpisodes });
-	return mediaList(formatters, [text("podcast.episode-count", { count: total }), played]);
+	return mediaMetadata(t, [text("podcast.episode-count", { count: total }), played]);
 };
 
 export function PodcastEpisodesTab(props: {

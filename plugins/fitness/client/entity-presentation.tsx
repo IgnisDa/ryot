@@ -212,13 +212,13 @@ function FitnessFacts(props: {
 				</PluginLink>
 				{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
 			</span>
-			<span className="truncate text-xs text-text-muted">{schemaName(props.reference)}</span>
-			{primary !== null && <span className="truncate text-xs text-text-muted">{primary}</span>}
+			<span className="truncate text-label text-text-muted">{schemaName(props.reference)}</span>
+			{primary !== null && <span className="truncate text-label text-text-muted">{primary}</span>}
 			{props.data.secondary !== null && (
-				<span className="truncate text-xs text-text-subtle">{props.data.secondary}</span>
+				<span className="truncate text-label text-text-subtle">{props.data.secondary}</span>
 			)}
 			{props.data.callout !== null && (
-				<span className="truncate text-xs font-semibold text-accent-text">
+				<span className="truncate text-label font-semibold text-accent-text">
 					{props.data.callout}
 				</span>
 			)}

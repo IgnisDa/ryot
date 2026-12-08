@@ -10,7 +10,7 @@ export function FirstRun(props: { readonly compact: boolean }) {
 	return (
 		<section className="flex min-h-96 flex-col items-center justify-center gap-3 px-6 text-center">
 			<h2 className="text-heading font-semibold text-text">{text("home.first-run.title")}</h2>
-			<p className="max-w-md text-sm text-text-muted">{text("home.first-run.description")}</p>
+			<p className="max-w-md text-body text-text-muted">{text("home.first-run.description")}</p>
 			<div className={clsx("flex gap-3 pt-2", props.compact && "w-full flex-col")}>
 				<PluginLink
 					className={buttonClassName("primary", "md")}

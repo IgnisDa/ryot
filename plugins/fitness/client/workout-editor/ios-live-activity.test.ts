@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import type { PluginIosLiveActivityRequest } from "@ryot-io/plugin-client-sdk/plugin";
 import { Effect, SecureRandom } from "@ryot-io/plugin-kit/effect";
 import { PluginId } from "@ryot-io/plugin-kit/schema";
@@ -48,8 +48,14 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 				}),
 			],
 		});
-		const content = workoutIosActivityContent(testFormatters, testFitnessText, draft, names);
-		expect(content.detail).toBe("Next: Bench Press · Set 1 · 80 kg, 8 reps");
+		const content = workoutIosActivityContent(
+			testKernelText,
+			testFormatters,
+			testFitnessText,
+			draft,
+			names,
+		);
+		expect(content.detail).toBe("Next: Bench Press · Set 1 · 80 kg · 8 reps");
 		expect(content.primary).toEqual({ kind: "elapsed", label: "Active", startedAt: startTime });
 		expect(content.metrics).toEqual([{ value: "0/1", label: "Sets" }]);
 		expect(JSON.stringify(content)).not.toContain("private");
@@ -64,13 +70,15 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 				),
 			],
 		};
-		expect(workoutIosActivityContent(testFormatters, testFitnessText, imperial, names).detail).toBe(
-			"Next: Bench Press · Set 1 · 175 lb, 8 reps",
-		);
+		expect(
+			workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, imperial, names)
+				.detail,
+		).toBe("Next: Bench Press · Set 1 · 175 lb · 8 reps");
 	});
 
 	it("preserves independent workout and countdown pauses without per-second publications", () => {
 		const content = workoutIosActivityContent(
+			testKernelText,
 			testFormatters,
 			testFitnessText,
 			liveDraft({
@@ -91,6 +99,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 		expect(content.staleAt).toBe(countdown.deadline);
 		expect(content.staleMessage).toBe("Rest complete");
 		const paused = workoutIosActivityContent(
+			testKernelText,
 			testFormatters,
 			testFitnessText,
 			liveDraft({ restCountdown: { ...countdown, pausedRemainingSeconds: 21 } }),
@@ -123,7 +132,13 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 				},
 			],
 		});
-		const content = workoutIosActivityContent(testFormatters, testFitnessText, draft, names);
+		const content = workoutIosActivityContent(
+			testKernelText,
+			testFormatters,
+			testFitnessText,
+			draft,
+			names,
+		);
 		expect(content.metrics).toEqual([
 			{ value: "1/2", label: "Sets" },
 			{ label: "Volume", value: "640 kg" },
@@ -141,10 +156,12 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 			stopwatchStartedAt: startTime,
 			pendingRest: { ...countdown, seconds: 60 },
 		});
-		expect(workoutIosActivityContent(testFormatters, testFitnessText, base, names).status).toBe(
-			"Set completed · Rest for 1:00?",
-		);
+		expect(
+			workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, base, names)
+				.status,
+		).toBe("Set completed · Rest for 1:00?");
 		const working = workoutIosActivityContent(
+			testKernelText,
 			testFormatters,
 			testFitnessText,
 			{ ...base, executionCountdown: countdown },
@@ -181,10 +198,12 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 			settings: { normalRestTime: 0 },
 		});
 		expect(
-			workoutIosActivityContent(testFormatters, testFitnessText, advanced, names).detail,
+			workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, advanced, names)
+				.detail,
 		).toContain("Set 1");
 		expect(advanced.activeOccurrenceId).toBe(second.clientId);
 		const unsaved = workoutIosActivityContent(
+			testKernelText,
 			testFormatters,
 			testFitnessText,
 			{ ...advanced, endedAt: countdown.deadline, activeDurationStartedAt: undefined },
@@ -233,6 +252,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 				for (const activityState of ["active", "stale", "dismissed", "ended"] as const) {
 					const native = iosLiveActivityHarness({ activities: [{ key, state: activityState }] });
 					const sync = createWorkoutIosActivitySynchronizer(testFormatters, {
+						t: testKernelText,
 						text: testFitnessText,
 						now: Effect.succeed(now),
 						iosLiveActivities: native.api,
@@ -246,6 +266,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 				}
 				const native = iosLiveActivityHarness();
 				const old = createWorkoutIosActivitySynchronizer(testFormatters, {
+					t: testKernelText,
 					text: testFitnessText,
 					iosLiveActivities: native.api,
 					pluginId: PluginId.make("fitness"),
@@ -286,6 +307,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 						],
 					});
 					const sync = createWorkoutIosActivitySynchronizer(testFormatters, {
+						t: testKernelText,
 						text: testFitnessText,
 						now: Effect.succeed(now),
 						iosLiveActivities: native.api,
@@ -320,6 +342,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 			Effect.gen(function* () {
 				const native = iosLiveActivityHarness();
 				const sync = createWorkoutIosActivitySynchronizer(testFormatters, {
+					t: testKernelText,
 					text: testFitnessText,
 					now: Effect.succeed(now),
 					iosLiveActivities: native.api,
@@ -331,6 +354,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 					listResult: () => ({ status: "unsupported" }),
 				});
 				const unavailable = createWorkoutIosActivitySynchronizer(testFormatters, {
+					t: testKernelText,
 					text: testFitnessText,
 					now: Effect.succeed(now),
 					iosLiveActivities: unsupported.api,
@@ -371,6 +395,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 					pluginId: PluginId.make("fitness-installation"),
 				});
 				const saved = createWorkoutIosActivitySynchronizer(testFormatters, {
+					t: testKernelText,
 					text: testFitnessText,
 					iosLiveActivities: native.api,
 					now: Effect.succeed(now + 90000),

@@ -185,7 +185,7 @@ describe("anime schema", () => {
 		);
 		expect(container.textContent).toContain("Synced from AniList");
 		expect(container.textContent).toContain("In progress");
-		expect(container.textContent).toContain("In progress, E0, Repeated 2 times");
+		expect(container.textContent).toContain("In progress · E0 · Repeated 2 times");
 		expect(container.textContent).not.toContain("Finished the anime");
 		unmount();
 	});

@@ -152,7 +152,7 @@ function AllDerivatives(props: {
 					<div className="flex flex-col gap-6">
 						{derivativesByKind(items).map(([kind, games]) => (
 							<section key={kind} className="flex flex-col gap-3">
-								<h3 className="font-ui font-medium text-sm text-text">
+								<h3 className="font-ui font-medium text-body text-text">
 									{titleText(kindTitle(kind))}
 								</h3>
 								<div className="flex flex-wrap gap-3">

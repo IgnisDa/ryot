@@ -700,7 +700,7 @@
 	"client.home.import-description": "{source, select, hevy {Workouts from a Hevy CSV export} strong {Workouts from a Strong CSV export} openscale {Measurements from an OpenScale CSV export} other {Data from a CSV export}}",
 	"client.home.import-label": {
 		"message": "{source, select, hevy {Hevy export} strong {Strong export} openscale {OpenScale export} other {Export}}",
-		"description": "Import source names (Hevy, Strong App, OpenScale) are product names and are not translated."
+		"description": "Import source names (Hevy, Strong, OpenScale) are product names and are not translated."
 	},
 	"client.home.import-upload": "Upload CSV",
 	"client.home.import-upload-label": {

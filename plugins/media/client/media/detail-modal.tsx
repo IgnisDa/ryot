@@ -77,7 +77,7 @@ export function MediaDetailModal({
 				className="flex items-center justify-between gap-4 px-4 pt-4 pb-3"
 			>
 				<div className="flex min-w-0 items-baseline gap-3">
-					<h2 className="font-display font-semibold text-lg text-text">{title}</h2>
+					<h2 className="font-display font-semibold text-heading text-text">{title}</h2>
 					{headerAside}
 				</div>
 				<button

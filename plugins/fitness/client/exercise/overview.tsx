@@ -4,6 +4,7 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import type { AssetLocator } from "@ryot-io/plugin-kit/schema";
@@ -48,6 +49,42 @@ export function ExerciseOverview(props: {
 	);
 }
 
+export function ExerciseHeader(props: {
+	readonly compact: boolean;
+	readonly onPostReview: () => void;
+	readonly exercise: ExerciseRecord;
+	readonly draft: undefined | ActiveEditorDraft;
+}) {
+	const text = useFitnessMessages();
+	const labels = useExerciseLabels();
+	const t = useT();
+	const { compact, exercise } = props;
+	const meta = joinMeta(t, [
+		exercise.kind === null ? null : labels.kind(exercise.kind),
+		exercise.mechanic === null ? null : labels.mechanic(exercise.mechanic),
+		exercise.force === null ? null : labels.force(exercise.force),
+		exercise.level === null ? null : labels.level(exercise.level),
+		...exercise.equipment.items.map((item) => item.name),
+		isCustomExercise(exercise) ? text("client.exercise.created-by-you") : null,
+	]);
+	return (
+		<DetailHeader
+			compact={compact}
+			className="font-ui"
+			title={exercise.name}
+			meta={meta === "" ? undefined : <span>{meta}</span>}
+			actions={
+				<ExerciseActions
+					compact={compact}
+					draft={props.draft}
+					exercise={exercise}
+					onPostReview={props.onPostReview}
+				/>
+			}
+		/>
+	);
+}
+
 export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 	const text = useFitnessMessages();
 	const steps = props.exercise.instructions ?? [];
@@ -80,42 +117,6 @@ export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 				)}
 			</section>
 		</Card>
-	);
-}
-
-export function ExerciseHeader(props: {
-	readonly compact: boolean;
-	readonly onPostReview: () => void;
-	readonly exercise: ExerciseRecord;
-	readonly draft: undefined | ActiveEditorDraft;
-}) {
-	const text = useFitnessMessages();
-	const labels = useExerciseLabels();
-	const formatters = useFormatters();
-	const { compact, exercise } = props;
-	const meta = joinMeta(formatters, [
-		exercise.kind === null ? null : labels.kind(exercise.kind),
-		exercise.mechanic === null ? null : labels.mechanic(exercise.mechanic),
-		exercise.force === null ? null : labels.force(exercise.force),
-		exercise.level === null ? null : labels.level(exercise.level),
-		...exercise.equipment.items.map((item) => item.name),
-		isCustomExercise(exercise) ? text("client.exercise.created-by-you") : null,
-	]);
-	return (
-		<DetailHeader
-			compact={compact}
-			className="font-ui"
-			title={exercise.name}
-			meta={meta === "" ? undefined : <span>{meta}</span>}
-			actions={
-				<ExerciseActions
-					compact={compact}
-					draft={props.draft}
-					exercise={exercise}
-					onPostReview={props.onPostReview}
-				/>
-			}
-		/>
 	);
 }
 

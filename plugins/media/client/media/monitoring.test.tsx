@@ -34,7 +34,6 @@ function Header(props: { readonly media: MediaEntitySummaryValue }) {
 	);
 }
 
-/** Opens the header's More menu and returns one of its items. */
 const menuItem = (container: HTMLElement, name: string) => {
 	if (queryByRole(document.body, "menu") === null) {
 		clickRyotElement(getByRole(container, "button", { name: "More actions" }));

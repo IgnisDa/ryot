@@ -32,7 +32,6 @@ const disableMonitoring = createRyotBackgroundSubmission({
 	input: ({ input }: { readonly input: MonitoringTarget }) => ({ entityIds: [input.entityId] }),
 });
 
-/** The monitoring toggle as a menu item, with optimistic state that rolls back visibly on failure. */
 export function useMediaMonitoring(props: {
 	readonly entityId: string;
 	readonly monitored: boolean;
@@ -64,7 +63,7 @@ export function useMediaMonitoring(props: {
 		item,
 		error:
 			optimistic !== null && rolledBack ? (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{text("monitoring.failed")}
 				</span>
 			) : null,

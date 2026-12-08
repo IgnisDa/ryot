@@ -1,4 +1,4 @@
-import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { type Formatters, joinMetadata, type useT } from "@ryot-io/plugin-client-sdk/react";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
@@ -6,12 +6,15 @@ import { displayMeasure } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
 import type { WorkoutSet } from "./details-model";
 
+export type FitnessT = ReturnType<typeof useT>;
+
 export type Measure = "reps" | "weight" | "volume" | "distance" | "duration";
 
-export const joinMeta = (formatters: Formatters, parts: readonly (null | string | undefined)[]) =>
-	formatters
-		.list({ type: "unit", style: "short" })
-		.format(parts.filter((part): part is string => typeof part === "string" && part !== ""));
+export const joinMeta = (t: FitnessT, parts: readonly (null | string | undefined)[]) =>
+	joinMetadata(
+		t,
+		parts.filter((part): part is string => typeof part === "string" && part !== ""),
+	);
 
 export const formatNumber = (formatters: Formatters, value: number) =>
 	formatters.number({ maximumFractionDigits: 2 }).format(value);
@@ -74,13 +77,13 @@ export const displayUnit = (
 ) => (display.weightedVolume ? text("common.unit.volume", { unit: display.unit }) : display.unit);
 
 export const formatExerciseMeta = (
-	formatters: Formatters,
+	t: FitnessT,
 	exercise: {
 		readonly equipment: readonly { readonly name: string }[];
 		readonly targets: readonly { readonly name: string; readonly role: null | string }[];
 	},
 ) =>
-	joinMeta(formatters, [
+	joinMeta(t, [
 		...exercise.targets
 			.filter((target) => target.role === null || target.role === "primary")
 			.map((target) => target.name),
@@ -147,6 +150,7 @@ const weightReps = (
 };
 
 export const formatSetMain = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	kind: null | ExerciseKind,
@@ -177,7 +181,7 @@ export const formatSetMain = (
 			? text("client.format.distance-in-duration", { distance, duration })
 			: (distance ?? duration ?? "");
 	}
-	return joinMeta(formatters, [distance, reps, duration]);
+	return joinMeta(t, [distance, reps, duration]);
 };
 
 export const parseDate = (value: null | string) => {

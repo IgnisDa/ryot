@@ -171,8 +171,8 @@ function WorkoutTable(props: {
 				getRowId={(workout) => workout.id}
 				rowClassName="border-t border-border"
 				aria-label={text("client.analytics.drill.table-label")}
-				className="w-full min-w-125 border-collapse text-sm tabular-nums"
 				columns={workoutColumns(format, formatters, text, props.timeZone)}
+				className="w-full min-w-125 border-collapse text-label tabular-nums"
 			/>
 		</Card>
 	);

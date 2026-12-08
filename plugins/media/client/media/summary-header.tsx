@@ -97,8 +97,10 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
 	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
 	const meta = [
-		...(detail.identityDetail === undefined ? [] : [detail.identityDetail]),
-		...inlineFacts.map((fact) => `${fact.value}${fact.suffix ?? ""}`),
+		...(detail.identityDetail === undefined
+			? []
+			: [{ key: "identity", value: detail.identityDetail }]),
+		...inlineFacts.map((fact) => ({ key: fact.label, value: `${fact.value}${fact.suffix ?? ""}` })),
 	];
 	const { status } = detail.rail;
 	const text = useMediaMessages();
@@ -126,8 +128,8 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 						meta.length === 0
 							? undefined
 							: meta.map((part) => (
-									<span key={part} className="tabular-nums">
-										{part}
+									<span key={part.key} className="tabular-nums">
+										{part.value}
 									</span>
 								))
 					}
@@ -168,32 +170,6 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	);
 }
 
-function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig["status"]> }) {
-	const { status } = props;
-	const text = useMediaMessages();
-	return (
-		<>
-			<Badge variant={status.tone}>{status.label}</Badge>
-			{status.progress === undefined ? null : (
-				<>
-					<ProgressBar
-						max={100}
-						tone="success"
-						className="w-16"
-						value={status.progress.percent}
-						label={text("primitives.progress")}
-					/>
-					<span className="text-xs text-text-muted tabular-nums">
-						{text("activity.figure-percent", {
-							percent: Math.round(status.progress.percent) / 100,
-						})}
-					</span>
-				</>
-			)}
-		</>
-	);
-}
-
 function MediaDescription(props: { readonly text: string }) {
 	const text = useMediaMessages();
 	const [isExpanded, setIsExpanded] = useState(false);
@@ -212,6 +188,32 @@ function MediaDescription(props: { readonly text: string }) {
 				</Button>
 			</div>
 		</div>
+	);
+}
+
+function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig["status"]> }) {
+	const { status } = props;
+	const text = useMediaMessages();
+	return (
+		<>
+			<Badge variant={status.tone}>{status.label}</Badge>
+			{status.progress === undefined ? null : (
+				<>
+					<ProgressBar
+						max={100}
+						tone="success"
+						className="w-16"
+						value={status.progress.percent}
+						label={text("primitives.progress")}
+					/>
+					<span className="text-label text-text-muted tabular-nums">
+						{text("activity.figure-percent", {
+							percent: Math.round(status.progress.percent) / 100,
+						})}
+					</span>
+				</>
+			)}
+		</>
 	);
 }
 

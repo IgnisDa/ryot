@@ -161,7 +161,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 					</button>
 				</h1>
 				{props.live ? (
-					<p className="-mt-2.5 text-xs text-text-muted">
+					<p className="-mt-2.5 text-label text-text-muted">
 						{clockTime(formatters, draft.startedAt) === undefined
 							? text("client.editor.started-now")
 							: text("client.home.draft-started", {
@@ -187,7 +187,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				<AppIcon name="plus" />
 				{text("client.editor.add-exercises")}
 			</Button>
-			<p className="text-center text-xs text-text-subtle">
+			<p className="text-center text-label text-text-subtle">
 				{props.live ? text("client.editor.footnote-live") : null}
 				{props.historical ? text("client.editor.footnote-historical") : null}
 				{props.template ? text("client.editor.footnote-template") : null}
@@ -296,7 +296,7 @@ export function WideEditor({
 							aria-label={text("client.measurements.log")}
 							disabled={locked || measurement.unavailable}
 							trailing={
-								<span className="text-xs text-text-muted">
+								<span className="text-label text-text-muted">
 									{measurement.error
 										? text("client.editor.measurement-load-failed")
 										: text("client.editor.saves-separately")}
@@ -363,7 +363,7 @@ function RailButton(
 			className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-hover disabled:opacity-50"
 		>
 			<AppIcon name={icon} className="shrink-0 text-text-muted" />
-			<span className="flex-1 text-sm font-medium">{label}</span>
+			<span className="flex-1 text-body font-medium">{label}</span>
 			{trailing}
 		</button>
 	);

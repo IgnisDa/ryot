@@ -13,7 +13,6 @@ import { useMediaEnrichment } from "./enrichment";
 
 const active = (state: string) => state === "queued" || state === "running" || state === "retrying";
 
-/** Refreshing a title's details as a menu item; while a refresh runs the page polls for its result. */
 export function useMediaProviderRefresh(
 	media: EntitySyncFields & { readonly id: string; readonly providerCheckedAt?: null | string },
 ) {
@@ -53,7 +52,7 @@ export function useMediaProviderRefresh(
 	return {
 		item,
 		error: refresh.error ? (
-			<span role="alert" className="text-xs text-danger">
+			<span role="alert" className="text-label text-danger">
 				{text("refresh.failed")}
 			</span>
 		) : null,

@@ -275,14 +275,7 @@ function ShowOrderGroupHeader(props: {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1">
-				<p
-					className={clsx(
-						"font-display font-semibold text-text",
-						props.compact ? "text-heading" : "text-xl",
-					)}
-				>
-					{props.group.name}
-				</p>
+				<p className="font-display text-heading font-semibold text-text">{props.group.name}</p>
 				{meta === undefined ? null : <p className="font-ui text-label text-text-subtle">{meta}</p>}
 			</div>
 			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
@@ -365,7 +358,7 @@ function ShowSeasonBrowser(props: {
 	const season = selectedShowSeason(props.seasons, props.selectedId);
 	return (
 		<ManagedAssetProvider assets={showSeasonsManagedAssets(props.seasons)}>
-			<p className="font-ui text-xs text-text-muted">
+			<p className="font-ui text-label text-text-muted">
 				{text("show.season-count", { count: props.seasonTotal })}
 			</p>
 			{props.seasons.length === 1 ? null : (
@@ -493,12 +486,7 @@ function ShowSeasonHeader(props: {
 					className={clsx("aspect-2/3 shrink-0", props.compact ? "w-11" : "w-14")}
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<p
-						className={clsx(
-							"font-display font-semibold text-text",
-							props.compact ? "text-heading" : "text-xl",
-						)}
-					>
+					<p className="font-display text-heading font-semibold text-text">
 						{showSeasonLabel(text, season)}
 						{isTitleProvisional(season) && <SyncPip className="ml-1.5" reason="translating" />}
 					</p>

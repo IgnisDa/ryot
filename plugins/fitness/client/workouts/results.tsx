@@ -82,7 +82,7 @@ export function WorkoutWeeks(props: {
 
 export function WorkoutGridCard(props: { readonly card: WorkoutCard }) {
 	const { card } = props;
-	const { best, text, volume, muscles, duration, formatters } = useCardText(card);
+	const { t, best, text, volume, muscles, duration, formatters } = useCardText(card);
 	return (
 		<Card padding="none" className="flex min-w-0 flex-col overflow-hidden">
 			<article
@@ -96,7 +96,7 @@ export function WorkoutGridCard(props: { readonly card: WorkoutCard }) {
 						<WorkoutName card={card} className="text-heading" />
 						{card.day === null ? null : (
 							<span className="text-label text-text-muted tabular-nums">
-								{joinMeta(formatters, [card.day, card.time])}
+								{joinMeta(t, [card.day, card.time])}
 							</span>
 						)}
 					</div>
@@ -191,14 +191,12 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 						<span className="text-label text-text-subtle tabular-nums">{card.time}</span>
 						{muscles.length === 0 ? null : (
 							<span className="text-label text-text-muted">
-								{formatters.list({ type: "unit", style: "long" }).format(muscles)}
+								{formatters.list({ type: "conjunction" }).format(muscles)}
 							</span>
 						)}
 					</div>
 					<span className="truncate text-label text-text-muted">
-						{formatters
-							.list({ type: "unit", style: "long" })
-							.format(card.lines.map(({ name }) => name))}
+						{formatters.list({ type: "conjunction" }).format(card.lines.map(({ name }) => name))}
 					</span>
 				</div>
 				<div className="grid flex-[1_1_420px] grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-3 text-right text-body tabular-nums">
@@ -342,13 +340,15 @@ function RecordCount(props: { readonly className?: string; readonly count: null 
 function useCardText(card: WorkoutCard) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	return {
+		t,
 		text,
 		formatters,
 		volume: cardVolume(formatters, text, card),
 		duration: card.duration === null ? null : describeDuration(formatters, text, card.duration),
 		best: (line: WorkoutCard["lines"][number]) =>
-			formatSetMain(formatters, text, line.best.exerciseKind, line.best, card.imperial),
+			formatSetMain(t, formatters, text, line.best.exerciseKind, line.best, card.imperial),
 		muscles:
 			card.moreMuscles > 0
 				? [...card.muscles, text("client.format.more-count", { count: card.moreMuscles })]
@@ -438,7 +438,7 @@ export function WorkoutTable(props: {
 							<td className="px-3 py-2.5 text-label text-text-muted">
 								{card.muscles.length === 0
 									? "—"
-									: formatters.list({ type: "unit", style: "long" }).format(card.muscles)}
+									: formatters.list({ type: "conjunction" }).format(card.muscles)}
 							</td>
 							<td className="px-3 py-2.5 text-right">
 								{card.duration === null ? "—" : formatDuration(formatters, card.duration.seconds)}

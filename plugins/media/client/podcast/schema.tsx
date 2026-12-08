@@ -12,7 +12,7 @@ import {
 } from "../media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../media/episodic-schema";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../media/summary-state";
-import { type MediaCopy, mediaList } from "../messages";
+import { type MediaCopy, mediaMetadata } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 import { podcastEpisodeOriginLabel, PodcastEpisodesTab } from "./episodes";
 
@@ -52,14 +52,11 @@ export const podcastSummaryFacts = (
 export const podcastPresentationFacts = (podcast: PodcastPresentation) =>
 	podcast.productionStatus === null ? [] : [podcast.productionStatus];
 
-export const podcastPresentationDetail = (
-	podcast: PodcastPresentation,
-	{ text, formatters }: MediaCopy,
-) => {
+export const podcastPresentationDetail = (podcast: PodcastPresentation, { t, text }: MediaCopy) => {
 	if (podcast.airedEpisodes === 0) {
 		return undefined;
 	}
-	return mediaList(formatters, [
+	return mediaMetadata(t, [
 		mediaCountLabel(text, podcast.airedEpisodes, "aired_episode"),
 		podcast.watchedEpisodes === 0
 			? undefined

@@ -1,11 +1,13 @@
 import {
 	type Formatters,
+	joinMetadata,
 	type Text,
 	useDisplayText,
 	useFormatters,
 	useLocalMessage,
 	useMessages,
 	useStampedMessages,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { DisplayText, LocalMessage, SelectCodes } from "@ryot-io/plugin-kit/messages";
 import { useMemo } from "react";
@@ -18,6 +20,8 @@ export const useMediaMessages = () => useMessages(PLUGIN_PACKAGE_ID, catalogMess
 /** The plugin's messages stamped for the host, such as screen titles. */
 export const useMediaMessageBuilder = () => useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 
+export type MediaT = ReturnType<typeof useT>;
+
 export type MediaText = ReturnType<typeof useMediaMessages>;
 
 export type CountKind = SelectCodes<Catalog, "count.value", "kind">;
@@ -29,22 +33,27 @@ export type MediaTitleKind = SelectCodes<Catalog, "activity.row-completion", "ki
 export type MediaReviewKind = SelectCodes<Catalog, "activity.row-review-this", "kind">;
 
 export type MediaCopy = {
+	readonly t: MediaT;
 	readonly text: MediaText;
 	readonly formatters: Formatters;
 	readonly display: (text: DisplayText) => Text;
 	readonly local: (message: LocalMessage) => Text;
 };
 
-/** Joins short labels with the locale's list format instead of a fixed separator. */
-export const mediaList = (formatters: Formatters, parts: readonly (string | undefined)[]) =>
-	formatters
-		.list({ type: "unit", style: "short" })
-		.format(parts.filter((part) => part !== undefined));
+export const mediaMetadata = (t: MediaT, parts: readonly (string | undefined)[]) =>
+	joinMetadata(
+		t,
+		parts.filter((part) => part !== undefined),
+	);
 
 export const useMediaCopy = (): MediaCopy => {
+	const t = useT();
 	const text = useMediaMessages();
 	const formatters = useFormatters();
 	const local = useLocalMessage(PLUGIN_PACKAGE_ID);
 	const display = useDisplayText();
-	return useMemo(() => ({ text, local, display, formatters }), [text, formatters, local, display]);
+	return useMemo(
+		() => ({ t, text, local, display, formatters }),
+		[t, text, formatters, local, display],
+	);
 };

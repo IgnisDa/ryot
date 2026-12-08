@@ -1055,7 +1055,7 @@ describe("measurements page", () => {
 				expect(failed).toMatchObject({
 					packageId: PLUGIN_PACKAGE_ID,
 					operationSlug: "measurement-reading-log",
-					label: { key: "client.measurements.logged", params: { names: "Weight, Sugar level" } },
+					label: { key: "client.measurements.logged", params: { names: "Weight and Sugar level" } },
 					input: {
 						comment: "Fasted",
 						occurredAt: loggedAt,
@@ -1152,7 +1152,7 @@ describe("measurements page", () => {
 				assert(first?.type === "background-operation-request");
 				expect(first.label).toEqual({
 					key: "client.measurements.logged",
-					params: { names: "Weight, Waist" },
+					params: { names: "Weight and Waist" },
 				});
 				expect(dialog.getByRole("button", { name: "Cancel" }).hasAttribute("disabled")).toBe(true);
 				page.send({

@@ -131,7 +131,7 @@ describe("media overview state", () => {
 				roleCodes: ["creator"],
 				roles: ["Director", "Guest Star"],
 			}),
-		).toBe("Creator, Director, Guest Star");
+		).toBe("Creator, Director, and Guest Star");
 		expect(mediaCreditRolesLabel(testMediaCopy, { roles: [], roleCodes: null })).toBeUndefined();
 		expect(mediaCreditRolesLabel(testMediaCopy, { roles: null, roleCodes: null })).toBeUndefined();
 		expect<string | undefined>(mediaCharacterLabel(testMediaText, "Jamie")).toBe("as Jamie");

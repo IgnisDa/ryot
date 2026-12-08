@@ -215,7 +215,7 @@ export function PositionProgress(props: {
 				)}
 			</div>
 			{props.error === undefined ? (
-				<p className="text-xs text-text-muted">
+				<p className="text-label text-text-muted">
 					{percent === undefined
 						? text("log.position.hint", { unit, verb: logger.copy.verb })
 						: text("log.position.hint-percent", { unit, percent, verb: logger.copy.verb })}
@@ -255,10 +255,15 @@ export function FlatProgress(props: {
 	}
 	let hint: string | undefined;
 	if (unit !== undefined && total !== null) {
-		hint =
-			draft.amountUnit === "unit"
-				? text("log.flat.hint-of", { total, field: unit.field })
-				: text("log.flat.hint-total", { total, field: unit.field });
+		const amount = draft.amount.trim() === "" ? Number.NaN : Number(draft.amount);
+		if (exactPages && Number.isFinite(amount) && amount > total) {
+			hint = text("log.flat.hint-listed-total", { total, field: unit.field });
+		} else {
+			hint =
+				draft.amountUnit === "unit"
+					? text("log.flat.hint-of", { total, field: unit.field })
+					: text("log.flat.hint-total", { total, field: unit.field });
+		}
 	}
 	return (
 		<div className="flex flex-col items-start gap-2">
@@ -595,7 +600,7 @@ function StatusPicker(props: {
 							/>
 							<span className="flex min-w-0 flex-col">
 								<span className="font-medium text-text">{option.label}</span>
-								<span className="text-xs text-text-muted">{option.detail}</span>
+								<span className="text-label text-text-muted">{option.detail}</span>
 							</span>
 						</>
 					),

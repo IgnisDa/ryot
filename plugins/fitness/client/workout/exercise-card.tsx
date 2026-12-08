@@ -1,5 +1,10 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { AssetArtWell, useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import {
+	AssetArtWell,
+	useDisplayText,
+	useFormatters,
+	useT,
+} from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Card, formatClock } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
@@ -134,8 +139,9 @@ function ExerciseCardView(props: {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { card, compact } = props;
-	const meta = formatExerciseMeta(formatters, {
+	const meta = formatExerciseMeta(t, {
 		targets: card.exercise.targets.items,
 		equipment: card.exercise.equipment.items,
 	});
@@ -239,6 +245,7 @@ function SetTable(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { card, compact } = props;
 	const labels = setLabels(card.sets.map((set) => set.setLot));
 	const showRpe = card.sets.some((set) => set.rpe !== null);
@@ -272,7 +279,7 @@ function SetTable(props: {
 			{card.sets.map((set, index) => {
 				const hasRecords = set.recordStatus === "ready" && (set.personalBests?.length ?? 0) > 0;
 				const lot = setLots[set.setLot ?? "normal"];
-				const secondary = joinMeta(formatters, [
+				const secondary = joinMeta(t, [
 					showOneRm && set.recordStatus === "ready" && set.oneRm !== null
 						? text("client.workout.one-rm-value", {
 								value: formatMeasure(formatters, text, set.oneRm, "weight", props.imperial),
@@ -307,6 +314,7 @@ function SetTable(props: {
 						</span>
 						<span role="cell" className="font-medium text-text">
 							{formatSetMain(
+								t,
 								formatters,
 								text,
 								card.kind,

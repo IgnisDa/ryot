@@ -1,10 +1,5 @@
 import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
-import {
-	type Formatters,
-	useFormatters,
-	useT,
-	useUserPreferences,
-} from "@ryot-io/plugin-client-sdk/react";
+import { joinMetadata, useT, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
 	ChartCard,
@@ -22,7 +17,7 @@ import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { consumptionMeasureUnits } from "../../shared/consumption-allocation";
-import { mediaList, useMediaMessages } from "../messages";
+import { type MediaT, useMediaMessages } from "../messages";
 import {
 	measureLabel,
 	type reviewModel,
@@ -36,13 +31,13 @@ type AnalyticsUnits = ReturnType<typeof useAnalyticsUnits>;
 type PeriodModel = ReturnType<typeof summaryModel>["current"];
 
 const typeAmounts = (
-	formatters: Formatters,
+	t: MediaT,
 	units: AnalyticsUnits,
 	format: MetricFormat,
 	row: PeriodModel["types"][number],
 ) =>
-	mediaList(
-		formatters,
+	joinMetadata(
+		t,
 		consumptionMeasureUnits
 			.filter((unit) => unit !== "minutes" && row.quantities[unit].value !== null)
 			.map((unit) => format.formatMetric(row.quantities[unit].value, units.measureUnits[unit])),
@@ -63,7 +58,6 @@ const useReviewUnits = () => {
 export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 	const periodCaption = usePeriodCaption();
 	const format = useMetricFormat();
-	const formatters = useFormatters();
 	const { formatMetric, formatNumber } = format;
 	const { compact } = useRyotViewport();
 	const t = useT();
@@ -254,7 +248,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 								{
 									id: "amounts",
 									header: text("analytics.summary.column-other-amounts"),
-									cell: (row) => typeAmounts(formatters, units, format, row) || "—",
+									cell: (row) => typeAmounts(t, units, format, row) || "—",
 								},
 							]}
 						/>

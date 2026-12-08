@@ -54,7 +54,7 @@ it.live(
 					),
 				);
 				expect(
-					getByRole(document.body, "menuitem", { name: "Remove your data…" }).getAttribute(
+					getByRole(document.body, "menuitem", { name: "Delete your data…" }).getAttribute(
 						"aria-disabled",
 					),
 				).toBeNull();
@@ -95,7 +95,7 @@ it.live(
 			try {
 				const trigger = getByRole(mounted.container, "button", { name: "More actions" });
 				clickRyotElement(trigger);
-				expect(queryByRole(document.body, "menuitem", { name: "Remove your data…" })).toBeNull();
+				expect(queryByRole(document.body, "menuitem", { name: "Delete your data…" })).toBeNull();
 				expect(queryByRole(document.body, "menuitem", { name: "Merge my data into…" })).toBeNull();
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
 				yield* Effect.promise(() =>

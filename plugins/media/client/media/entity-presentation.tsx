@@ -10,7 +10,7 @@ import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
-	useFormatters,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
 
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
-import { mediaList } from "../messages";
+import { mediaMetadata } from "../messages";
 import { MediaLibraryTitle } from "./library-title";
 
 export type MediaArtworkAspect = "still" | "poster" | "square";
@@ -179,7 +179,7 @@ function MediaPresentationTitle(props: {
 						isInMediaLibrary={props.isInMediaLibrary ?? false}
 						className={clsx(
 							"line-clamp-2 font-semibold",
-							props.layout === "grid" ? "font-display leading-5" : "text-sm",
+							props.layout === "grid" ? "font-display leading-5" : "text-body",
 						)}
 					/>
 				</PluginLink>
@@ -247,7 +247,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 				)}
 			>
 				{props.position === undefined ? null : (
-					<span className="text-right text-xs font-medium text-text-subtle tabular-nums">
+					<span className="text-right text-label font-medium text-text-subtle tabular-nums">
 						{props.position}
 					</span>
 				)}
@@ -353,7 +353,7 @@ const prepareEntityMedia: EntityPresentationPrepare<EntityMediaData> = (context)
 export const mediaEntityPresentation = (aspect: MediaArtworkAspect, layout: "grid" | "list") => {
 	const Presentation = ({ data, reference }: EntityPresentationComponentProps<EntityMediaData>) => {
 		const { compact } = useRyotViewport();
-		const formatters = useFormatters();
+		const t = useT();
 		const Content = layout === "grid" ? MediaCardContent : MediaRowContent;
 		return (
 			<Content
@@ -361,7 +361,7 @@ export const mediaEntityPresentation = (aspect: MediaArtworkAspect, layout: "gri
 				aspect={aspect}
 				compact={compact}
 				entityId={reference.entityId}
-				facts={mediaList(formatters, [data.primary ?? undefined, data.secondary ?? undefined])}
+				facts={mediaMetadata(t, [data.primary ?? undefined, data.secondary ?? undefined])}
 			/>
 		);
 	};

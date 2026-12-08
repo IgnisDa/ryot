@@ -28,7 +28,7 @@ export function MediaCollectionsControl(props: {
 				{mediaCollectionsLabel(copy, props.collections)}
 			</ChipButton>
 			{mutation.error === null ? null : (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{copy.text("collections.open-failed")}
 				</span>
 			)}

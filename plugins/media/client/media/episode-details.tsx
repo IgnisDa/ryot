@@ -60,6 +60,19 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 		? episode.airingSourceUrl
 		: undefined;
 	const refresh = useMediaProviderRefresh(episode);
+	const artwork = (
+		<AssetArtWell
+			asset={asset}
+			fit="contain"
+			monogram={episode.name}
+			state={fieldSyncState(asset, episode)}
+			className={clsx(
+				"w-full overflow-hidden rounded-lg bg-bg shadow-card",
+				mediaAspectClass(render.aspect),
+				compact && render.aspect === "square" && "mx-auto max-w-80",
+			)}
+		/>
+	);
 	return (
 		<MediaDetailModal
 			compact={compact}
@@ -70,9 +83,12 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 			closeLabel={text("episode.close")}
 			title={copy.local(render.originLabel(episode))}
 		>
+			{compact ? <div className="mx-auto mb-4 w-full max-w-4xl">{artwork}</div> : null}
 			<DetailHeader
+				headingLevel={2}
 				compact={compact}
 				className="mx-auto max-w-4xl"
+				media={compact ? undefined : artwork}
 				title={
 					<>
 						{episode.name}
@@ -80,21 +96,9 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 					</>
 				}
 				status={
-					episode.state === "complete" && state !== undefined ? (
-						<Badge variant="success">{state}</Badge>
-					) : undefined
-				}
-				media={
-					<AssetArtWell
-						asset={asset}
-						fit="contain"
-						monogram={episode.name}
-						state={fieldSyncState(asset, episode)}
-						className={clsx(
-							"w-full overflow-hidden rounded-lg bg-bg shadow-card",
-							mediaAspectClass(render.aspect),
-						)}
-					/>
+					state === undefined ? undefined : (
+						<Badge variant={episode.state === "complete" ? "success" : "accent"}>{state}</Badge>
+					)
 				}
 				meta={
 					metadata === "" && airingSource === undefined ? undefined : (

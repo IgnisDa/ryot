@@ -276,7 +276,7 @@ export function EpisodeList(props: {
 								)}
 							</span>
 							{option.state === undefined ? null : (
-								<span className="shrink-0 text-xs text-text-subtle">{option.state}</span>
+								<span className="shrink-0 text-label text-text-subtle">{option.state}</span>
 							)}
 						</>
 					),

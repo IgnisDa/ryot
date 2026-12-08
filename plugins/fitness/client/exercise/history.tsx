@@ -1,5 +1,5 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Badge, Card, formatDuration, RowGroup, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
@@ -66,8 +66,10 @@ function StatTiles(props: {
 	readonly kind: ExerciseRecord["kind"];
 }) {
 	const formatters = useFormatters();
+	const t = useT();
 	const text = useFitnessMessages();
 	const tiles = buildStatTiles(
+		t,
 		formatters,
 		text,
 		props.kind,
@@ -273,9 +275,10 @@ export function RecentSessions(props: {
 			<h2 id="exercise-sessions" className={sectionHeadingClass}>
 				{text("client.exercise.history.recent-sessions")}
 			</h2>
-			<RowGroup className="font-ui">
+			<RowGroup role="list" className="font-ui">
 				{props.details.sessions.map((session) => (
 					<div
+						role="listitem"
 						key={session.id}
 						className={clsx(
 							"flex gap-3 p-4",
@@ -319,6 +322,7 @@ export function HistorySection(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { now, compact, details, exercise, timeZone } = props;
 	const { totals } = details;
 	if (totals.sets === 0) {
@@ -344,7 +348,7 @@ export function HistorySection(props: {
 					{text("client.exercise.history.title")}
 				</h2>
 				<span className="text-body text-text-muted">
-					{joinMeta(formatters, [
+					{joinMeta(t, [
 						since === null ? null : text("client.exercise.history.since", { date: since }),
 						days === null
 							? null
@@ -383,12 +387,13 @@ export function HistorySection(props: {
 function SessionSet(props: { readonly set: Session["sets"]["items"][number] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { set } = props;
 	const lot = setLots[set.setLot ?? "normal"];
 	return (
 		<li data-set-lot={set.setLot ?? "normal"}>
 			<Badge variant={lot.badge} className="tabular-nums">
-				{formatSetMain(formatters, text, set.exerciseKind, set)}
+				{formatSetMain(t, formatters, text, set.exerciseKind, set)}
 				{lot.tag === undefined ? null : (
 					<span className="font-semibold">{setLotLabel(text, set.setLot ?? "normal")}</span>
 				)}
@@ -431,6 +436,7 @@ function BestWeightByReps(props: { readonly details: ExerciseDetails }) {
 function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const entries = latestPersonalBests(props.rows)
 		.map((entry) => ({ entry, value: personalBestValues(formatters, text)[entry.type](entry.row) }))
 		.filter(({ value }) => value !== null);
@@ -451,7 +457,7 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 							>
 								{text("client.exercise.history.best-detail", {
 									date: formatShortDate(formatters, entry.row.occurredAt, null),
-									set: formatSetMain(formatters, text, entry.row.exerciseKind, entry.row),
+									set: formatSetMain(t, formatters, text, entry.row.exerciseKind, entry.row),
 								})}
 							</PluginLink>
 						</div>

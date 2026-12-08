@@ -14,7 +14,7 @@ import type { ActiveEditorDraft } from "../exercise/active-draft";
 import { daysSince, personalBestTitle } from "../exercise/details-model";
 import { formatDay, formatValue } from "../measurements/model";
 import type { FitnessText } from "../messages";
-import { formatSetMain, joinMeta, parseDate } from "../workout/format";
+import { type FitnessT, formatSetMain, joinMeta, parseDate } from "../workout/format";
 import {
 	buildHeatmap,
 	countLabel,
@@ -123,6 +123,7 @@ export const buildMuscleTiles = (
 	});
 
 export const buildTemplateCards = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
@@ -150,7 +151,7 @@ export const buildTemplateCards = (
 				days === null
 					? text("client.home.never-done")
 					: text("client.home.last-done", { ago: formatDaysAgo(formatters, days) }),
-			meta: joinMeta(formatters, [
+			meta: joinMeta(t, [
 				countLabel(text, "exercise", template.exerciseCount),
 				took === null
 					? null
@@ -161,6 +162,7 @@ export const buildTemplateCards = (
 };
 
 export const buildPersonalBests = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
@@ -179,9 +181,9 @@ export const buildPersonalBests = (
 			id: item.id,
 			name: item.exerciseName,
 			exerciseId: item.exerciseId,
-			value: formatSetMain(formatters, text, item.exerciseKind, item, imperial),
+			value: formatSetMain(t, formatters, text, item.exerciseKind, item, imperial),
 			badge: formatters
-				.list({ type: "unit", style: "long" })
+				.list({ type: "conjunction" })
 				.format(item.personalBests.map((type) => personalBestTitle(text, type))),
 			when: formatters
 				.dateTime({
@@ -197,6 +199,7 @@ export const buildPersonalBests = (
 };
 
 export const draftBanner = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	draft: ActiveEditorDraft,
@@ -216,7 +219,7 @@ export const draftBanner = (
 		return {
 			title: text("client.home.draft-live-title"),
 			resumeLabel: text("client.home.draft-live-resume"),
-			detail: joinMeta(formatters, [
+			detail: joinMeta(t, [
 				started === null
 					? null
 					: text("client.home.draft-started", {

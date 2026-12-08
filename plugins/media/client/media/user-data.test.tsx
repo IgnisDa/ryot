@@ -40,7 +40,7 @@ const chooseMenuItem = (container: HTMLElement, name: string) => {
 	return waitFor(() => getByRole(document.body, "menuitem", { name }));
 };
 
-const chooseRemove = (container: HTMLElement) => chooseMenuItem(container, "Remove your data…");
+const chooseRemove = (container: HTMLElement) => chooseMenuItem(container, "Delete your data…");
 
 const entityQuery = () =>
 	Effect.succeed({
@@ -78,7 +78,9 @@ it.live(
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
 				expect(getByRole(document.body, "alertdialog").textContent).toContain("Source Film");
-				expect(getByRole(document.body, "alertdialog").textContent).toContain("episode progress");
+				expect(getByRole(document.body, "alertdialog").textContent).toContain(
+					"permanently deletes",
+				);
 				expect(getByRole(document.body, "alertdialog").textContent).toContain(
 					"Title details aren't affected",
 				);
@@ -118,7 +120,7 @@ it.live(
 			try {
 				yield* Effect.promise(() => mounted.setTime(Date.parse(submittedAt)));
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(queryByRole(document.body, "alertdialog")).toBeNull()),
@@ -182,7 +184,6 @@ it.live(
 				expect(detail).toContain("owned copies");
 				expect(detail).toContain("monitoring");
 				expect(detail).toContain("collections");
-				expect(detail).toContain("episode progress");
 				expect(detail).toContain("Title details aren't affected");
 				expect(detail).toContain("Connected apps may add data back");
 				clickRyotElement(getByRole(document.body, "button", { name: "Merge data" }));
@@ -331,7 +332,7 @@ it.live(
 			);
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(document.body, "alert").textContent).toBe(
@@ -366,7 +367,7 @@ it.live(
 			);
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(document.body, "alert").textContent).toBe(

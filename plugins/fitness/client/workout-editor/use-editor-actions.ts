@@ -184,7 +184,7 @@ export function useEditorActions(input: {
 							blocked(
 								text("client.actions.check-workout", {
 									issues: formatters
-										.list({ type: "unit", style: "long" })
+										.list({ type: "conjunction" })
 										.format([
 											...new Set(built.issues.map(({ code }) => text(checkIssueMessages[code]))),
 										]),

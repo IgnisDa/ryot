@@ -15,7 +15,7 @@ import {
 import { defineEpisodicMediaSchema } from "../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../media/overview";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../media/summary-state";
-import { type MediaCopy, mediaList, type MediaText } from "../messages";
+import { type MediaCopy, mediaMetadata, type MediaText } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 import { ShowEpisodesTab } from "./episodes";
 import { isSpecialsSeason, seasonOrder, showEpisodeOriginLabel } from "./episodes-state";
@@ -66,12 +66,12 @@ const episodeProgressLabel = (text: MediaText, show: ShowPresentation) => {
 	return text("show.aired-watched", { aired: show.airedEpisodes, watched: show.watchedEpisodes });
 };
 
-export const showPresentationDetail = (show: ShowPresentation, { text, formatters }: MediaCopy) => {
+export const showPresentationDetail = (show: ShowPresentation, { t, text }: MediaCopy) => {
 	const progress = episodeProgressLabel(text, show);
 	if (show.storedSeasons === 0 && progress === undefined) {
 		return undefined;
 	}
-	return mediaList(formatters, [
+	return mediaMetadata(t, [
 		show.storedSeasons === 0
 			? undefined
 			: mediaCountLabel(text, show.storedSeasons, "stored_season"),

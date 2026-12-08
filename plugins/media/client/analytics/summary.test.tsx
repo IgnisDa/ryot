@@ -167,13 +167,13 @@ describe("Media analytics summary UI", () => {
 						waitFor(() =>
 							expect(
 								screen.getByRole("img", {
-									name: "Pages sources: Recorded 70.1 pages, Estimated 29.9 pages",
+									name: "Pages sources: Recorded 70.1 pages and Estimated 29.9 pages",
 								}),
 							).toBeDefined(),
 						),
 					);
 					expect(
-						screen.getByRole("img", { name: "Time spent sources: Recorded 20m, Estimated 0s" }),
+						screen.getByRole("img", { name: "Time spent sources: Recorded 20m and Estimated 0s" }),
 					).toBeDefined();
 					expect(screen.getAllByText("100 pages").length).toBeGreaterThan(0);
 				} finally {

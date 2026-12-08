@@ -10,6 +10,7 @@ import type { ExerciseKind } from "../../shared/exercise-kinds";
 import type { PersonalBest } from "../../shared/workout-records";
 import type { ExerciseLabels, FitnessText } from "../messages";
 import {
+	type FitnessT,
 	formatNumber,
 	formatUnitValue,
 	formatWeightedVolume,
@@ -219,6 +220,7 @@ const maxMonth = (months: readonly Month[], pick: (month: Month) => null | numbe
 	months.reduce((best, month) => Math.max(best, pick(month) ?? 0), 0);
 
 export const buildStatTiles = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	kind: null | ExerciseKind,
@@ -294,7 +296,7 @@ export const buildStatTiles = (
 			label: label("sets"),
 			value: formatNumber(formatters, sets),
 			detail:
-				joinMeta(formatters, [
+				joinMeta(t, [
 					totals.warmUpSets === null || totals.warmUpSets === 0
 						? null
 						: text("client.exercise.tile.warm-up", { count: totals.warmUpSets }),

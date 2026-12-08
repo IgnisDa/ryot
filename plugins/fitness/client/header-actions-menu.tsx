@@ -27,7 +27,7 @@ export function HeaderActionsMenu(props: {
 				]}
 			/>
 			{reminders.error === null ? null : (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{text("client.header.reminders-failed")}
 				</span>
 			)}

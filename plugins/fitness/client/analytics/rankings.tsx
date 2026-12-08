@@ -166,7 +166,7 @@ function RankingTable(props: RankingTableProps) {
 				getRowId={(row) => row.id}
 				rowClassName="border-t border-border"
 				columns={rankingColumns(props, format, text, units)}
-				className="w-full min-w-190 border-collapse text-sm tabular-nums"
+				className="w-full min-w-190 border-collapse text-label tabular-nums"
 				aria-label={text("client.analytics.rankings.table-label", { kind: props.kind })}
 			/>
 		</Card>

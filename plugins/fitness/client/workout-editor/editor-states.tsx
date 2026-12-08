@@ -48,7 +48,7 @@ export function EditorStates(props: {
 								{text("client.home.setup.template-action")}
 							</Button>
 							{context !== undefined && !context.pro ? (
-								<p className="text-xs text-text-muted">{text("client.editor.templates-pro")}</p>
+								<p className="text-label text-text-muted">{text("client.editor.templates-pro")}</p>
 							) : null}
 						</div>
 					}

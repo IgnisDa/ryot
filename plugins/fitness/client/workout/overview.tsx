@@ -5,6 +5,7 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Card, DetailHeader, formatDuration } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
@@ -424,8 +425,8 @@ function MusclesWorked(props: {
 	readonly muscles: readonly MuscleCount[];
 	readonly equipment: readonly { readonly name: string; readonly exercises: number }[];
 }) {
+	const t = useT();
 	const text = useFitnessMessages();
-	const formatters = useFormatters();
 	const most = props.muscles[0]?.sets ?? 1;
 	return (
 		<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
@@ -455,7 +456,7 @@ function MusclesWorked(props: {
 			{props.equipment.length === 0 ? null : (
 				<p className="border-t border-border pt-3 text-label text-text-muted">
 					{joinMeta(
-						formatters,
+						t,
 						props.equipment.map(({ name, exercises }) =>
 							text("client.workout.equipment-occurrences", { name, count: exercises }),
 						),

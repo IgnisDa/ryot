@@ -152,7 +152,14 @@ describe("buildWorkoutCards", () => {
 		expect(
 			card?.top.map(({ best, ...line }) => ({
 				...line,
-				best: formatSetMain(testFormatters, testFitnessText, best.exerciseKind, best, false),
+				best: formatSetMain(
+					testKernelText,
+					testFormatters,
+					testFitnessText,
+					best.exerciseKind,
+					best,
+					false,
+				),
 			})),
 		).toEqual([
 			{ sets: 2, record: true, name: "squat", key: "0:squat", best: "110 kg × 3" },
@@ -184,7 +191,7 @@ describe("buildWorkoutCards", () => {
 
 describe("groupByWeek", () => {
 	it("titles the current and previous weeks and attaches their totals", () => {
-		const sections = groupByWeek(testFormatters, testFitnessText, {
+		const sections = groupByWeek(testKernelText, testFormatters, testFitnessText, {
 			now,
 			weekStart: 1,
 			imperial: false,
@@ -210,7 +217,7 @@ describe("groupByWeek", () => {
 				{
 					title: "This week",
 					range: stringMatching(/^Oct 12\s–\s18$/u),
-					totals: "3 workouts, 4h 43m active, 34.7K kg × reps, 1 personal best",
+					totals: "3 workouts · 4h 43m active · 34.7K kg × reps · 1 personal best",
 				},
 				{ totals: null, title: "Last week", range: stringMatching(/^Oct 5\s–\s11$/u) },
 				{ range: null, totals: null, title: stringMatching(/^Sep 28\s–\sOct 4$/u) },
@@ -265,8 +272,14 @@ describe("buildHeatmap", () => {
 });
 
 const tiles = (overrides: Partial<WorkoutSummary> = {}) =>
-	buildSummaryTiles(testFormatters, testFitnessText, summary(overrides), "1M", false, (delta) =>
-		metricDeltaDisplay(testKernelText, testFormat, delta),
+	buildSummaryTiles(
+		testKernelText,
+		testFormatters,
+		testFitnessText,
+		summary(overrides),
+		"1M",
+		false,
+		(delta) => metricDeltaDisplay(testKernelText, testFormat, delta),
 	);
 
 describe("buildSummaryTiles", () => {

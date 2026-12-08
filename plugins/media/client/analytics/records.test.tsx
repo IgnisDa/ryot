@@ -208,7 +208,7 @@ describe("Media analytics records drill", () => {
 					);
 					expect(
 						screen.getByText(
-							"Period: Sep 1 – 7, 2026 · Time zone: America/New_York · Type: Book, Hour: 1 AM, With activity only",
+							"Period: Sep 1 – 7, 2026 · Time zone: America/New_York · Type: Book · Hour: 1 AM · With activity only",
 						),
 					).toBeDefined();
 					const table = screen.getByRole("table", { name: "Media analytics records" });

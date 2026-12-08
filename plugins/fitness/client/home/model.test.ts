@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import type { HomeTemplate, MuscleActivity } from "../../shared/home-recipes";
@@ -166,7 +166,7 @@ describe("buildMuscleTiles", () => {
 
 describe("buildTemplateCards", () => {
 	it("keeps the recipe order and describes last session, duration and muscles", () => {
-		const cards = buildTemplateCards(testFormatters, testFitnessText, {
+		const cards = buildTemplateCards(testKernelText, testFormatters, testFitnessText, {
 			now,
 			timeZone: TimeZone.make("UTC"),
 			templates: [
@@ -198,7 +198,7 @@ describe("buildTemplateCards", () => {
 		expect(cards[1]).toMatchObject({
 			moreChips: 0,
 			last: "Last done 6 days ago",
-			meta: "2 exercises, last took 1h 21m",
+			meta: "2 exercises · last took 1h 21m",
 			chips: ["Quadriceps", "Shoulders", "Glutes"],
 		});
 	});
@@ -208,6 +208,7 @@ describe("draftBanner", () => {
 	it("describes a live session with its progress", () => {
 		expect(
 			draftBanner(
+				testKernelText,
 				testFormatters,
 				testFitnessText,
 				draft({ kind: "live" }),
@@ -217,13 +218,14 @@ describe("draftBanner", () => {
 		).toEqual<unknown>({
 			title: "Workout in progress",
 			resumeLabel: "Resume workout",
-			detail: "Started 11:26 AM, 34 min elapsed, 12 of 28 sets confirmed",
+			detail: "Started 11:26 AM · 34 min elapsed · 12 of 28 sets confirmed",
 		});
 	});
 
 	it("names the edited record for historical and template drafts", () => {
 		expect(
 			draftBanner(
+				testKernelText,
 				testFormatters,
 				testFitnessText,
 				draft({ kind: "historical", conflictToken: "c", entityId: EntityId.make("w") }),
@@ -233,6 +235,7 @@ describe("draftBanner", () => {
 		).toMatchObject({ title: "Editing workout", resumeLabel: "Resume editing" });
 		expect(
 			draftBanner(
+				testKernelText,
 				testFormatters,
 				testFitnessText,
 				draft({ kind: "template-create" }),

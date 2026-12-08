@@ -1,5 +1,5 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { useFormatters, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyotQuery, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { RowGroup } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
@@ -75,6 +75,7 @@ export function PersonalBestsSection(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { now, imperial, timeZone } = props;
 	const result = useRyotQuery(recentPersonalBestsQuery, { timeZone });
 	return (
@@ -94,7 +95,7 @@ export function PersonalBestsSection(props: {
 						<p className="text-label text-text-muted">{text("client.home.prs-empty")}</p>
 					) : (
 						<RowGroup>
-							{buildPersonalBests(formatters, text, {
+							{buildPersonalBests(t, formatters, text, {
 								now,
 								imperial,
 								timeZone,

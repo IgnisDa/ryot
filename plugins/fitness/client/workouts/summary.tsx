@@ -59,7 +59,7 @@ export function WorkoutSummarySection(props: {
 		content = (
 			<div className="flex flex-wrap gap-4">
 				<div className="grid min-w-0 flex-[999_1_560px] grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-					{buildSummaryTiles(formatters, text, summary, period, props.imperial, (delta) =>
+					{buildSummaryTiles(t, formatters, text, summary, period, props.imperial, (delta) =>
 						metricDeltaDisplay(t, format, delta),
 					).map((tile) => (
 						<Card key={tile.label} className="flex min-w-0 flex-col gap-1.5">

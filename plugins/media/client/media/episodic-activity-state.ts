@@ -588,7 +588,7 @@ export const mediaEpisodicRangeSummary = (
 			ranges.push([episode]);
 		}
 	}
-	return formatters.list({ type: "unit", style: "short" }).format(
+	return formatters.list({ type: "conjunction" }).format(
 		ranges
 			.map((range) => {
 				const first = range[0]?.origin;

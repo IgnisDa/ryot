@@ -9,10 +9,10 @@ import {
 	PaginationError,
 	paginationItems,
 	type Text,
-	useFormatters,
 	type useRyot,
 	useRyotInfiniteQuery,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-io/plugin-ui-sdk";
@@ -445,8 +445,8 @@ function ExerciseOption(props: {
 	readonly exercise: PickerExercise;
 }) {
 	const labels = useExerciseLabels();
-	const formatters = useFormatters();
-	const meta = joinMeta(formatters, [
+	const t = useT();
+	const meta = joinMeta(t, [
 		labels.kind(props.exercise.kind),
 		...props.exercise.targets.items.map(({ name }) => name),
 		...props.exercise.equipment.items.map(({ name }) => name),
@@ -473,7 +473,7 @@ function ExerciseOption(props: {
 				<span className="block font-semibold text-text [overflow-wrap:anywhere]">
 					{props.exercise.name}
 				</span>
-				<span className="block text-xs text-text-muted">{meta}</span>
+				<span className="block text-label text-text-muted">{meta}</span>
 			</span>
 			<span
 				aria-hidden="true"

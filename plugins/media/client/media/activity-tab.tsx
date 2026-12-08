@@ -96,10 +96,10 @@ function MediaActivityEmpty(props: {
 	const text = useMediaMessages();
 	return (
 		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
-			<p className="text-center font-ui font-medium text-base text-text">
+			<p className="text-center font-ui font-medium text-body text-text">
 				{text("activity.empty-title")}
 			</p>
-			<p className="max-w-xl text-center font-ui text-sm text-text-muted">{props.detail}</p>
+			<p className="max-w-xl text-center font-ui text-body text-text-muted">{props.detail}</p>
 			{props.action === "write-review" ? (
 				<MediaReviewButton link entityId={props.entityId} />
 			) : (

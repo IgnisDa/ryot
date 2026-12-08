@@ -11,6 +11,7 @@ import {
 	useFormatters,
 	useRyot,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { useMemo, useState } from "react";
@@ -83,42 +84,6 @@ function SummaryLoader(props: ReportingCalendar & { readonly now: Date }) {
 	);
 }
 
-function WeekResults(props: {
-	readonly now: Date;
-	readonly imperial: boolean;
-	readonly timeZone: TimeZone;
-	readonly layout: "grid" | "list";
-	readonly cards: readonly WorkoutCard[];
-	readonly weekStart: ReportingCalendar["weekStart"];
-	readonly results: BrowserResultsInput<WorkoutPage>;
-	readonly window: { readonly endAt: string; readonly startAt: string };
-}) {
-	const text = useFitnessMessages();
-	const formatters = useFormatters();
-	const { now, cards, imperial, timeZone, weekStart } = props;
-	const weeks = useRyotQuery(workoutWeeksQuery, {
-		timeZone,
-		...props.window,
-		filter: props.results.controls.filter,
-		search: props.results.controls.searchText,
-	});
-	const sections = useMemo(
-		() =>
-			groupByWeek(formatters, text, {
-				now,
-				cards,
-				imperial,
-				timeZone,
-				weekStart,
-				totals: weeks.data ?? [],
-			}),
-		[formatters, text, now, cards, imperial, timeZone, weekStart, weeks.data],
-	);
-	return (
-		<WorkoutWeeks sections={sections} layout={props.layout} selection={props.results.selection} />
-	);
-}
-
 function WorkoutCards(props: {
 	readonly now: Date;
 	readonly imperial: boolean;
@@ -156,6 +121,43 @@ function WorkoutCards(props: {
 			timeZone={timeZone}
 			weekStart={weekStart}
 		/>
+	);
+}
+
+function WeekResults(props: {
+	readonly now: Date;
+	readonly imperial: boolean;
+	readonly timeZone: TimeZone;
+	readonly layout: "grid" | "list";
+	readonly cards: readonly WorkoutCard[];
+	readonly weekStart: ReportingCalendar["weekStart"];
+	readonly results: BrowserResultsInput<WorkoutPage>;
+	readonly window: { readonly endAt: string; readonly startAt: string };
+}) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const t = useT();
+	const { now, cards, imperial, timeZone, weekStart } = props;
+	const weeks = useRyotQuery(workoutWeeksQuery, {
+		timeZone,
+		...props.window,
+		filter: props.results.controls.filter,
+		search: props.results.controls.searchText,
+	});
+	const sections = useMemo(
+		() =>
+			groupByWeek(t, formatters, text, {
+				now,
+				cards,
+				imperial,
+				timeZone,
+				weekStart,
+				totals: weeks.data ?? [],
+			}),
+		[t, formatters, text, now, cards, imperial, timeZone, weekStart, weeks.data],
+	);
+	return (
+		<WorkoutWeeks sections={sections} layout={props.layout} selection={props.results.selection} />
 	);
 }
 

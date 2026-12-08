@@ -1,5 +1,6 @@
 import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
+	joinMetadata,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
@@ -50,6 +51,7 @@ export function MediaAnalyticsRecords(props: {
 	readonly request: RecordsDrillRequest;
 }) {
 	const viewport = useRyotViewport();
+	const t = useT();
 	const text = useMediaMessages();
 	const formatters = useFormatters();
 	const result = useReportedPages(mediaAnalyticsRecordsQuery, {
@@ -119,8 +121,8 @@ export function MediaAnalyticsRecords(props: {
 						? text("analytics.records.context", { timeZone, period: props.request.periodCaption })
 						: text("analytics.records.context-filtered", {
 								timeZone,
+								filters: joinMetadata(t, filters),
 								period: props.request.periodCaption,
-								filters: formatters.list({ type: "unit", style: "short" }).format(filters),
 							})}
 				</p>
 				<PagedReport
@@ -286,7 +288,7 @@ function RecordTable(props: RecordTableProps) {
 				rowClassName="border-t border-border align-top"
 				aria-label={text("analytics.records.table-label")}
 				data={props.items.map((row) => recordModel(text, row))}
-				className="w-full min-w-240 border-collapse text-sm tabular-nums"
+				className="w-full min-w-240 border-collapse text-label tabular-nums"
 			/>
 		</Card>
 	);
@@ -351,7 +353,7 @@ function SourceFacts(props: {
 								? text("analytics.records.measure", { unit: facts.consumptionBasis.unit })
 								: text("analytics.records.basis-total", {
 										unit: facts.consumptionBasis.unit,
-										total: exact(text, format, facts.consumptionBasis.total),
+										total: facts.consumptionBasis.total,
 									}),
 					},
 				]),
@@ -363,7 +365,7 @@ function SourceFacts(props: {
 			: [
 					{
 						label: text("analytics.records.fact-consumed-on"),
-						value: formatters.list({ type: "unit", style: "short" }).format(facts.consumedOn),
+						value: formatters.list({ type: "conjunction" }).format(facts.consumedOn),
 					},
 				]),
 		...(facts.platform === undefined

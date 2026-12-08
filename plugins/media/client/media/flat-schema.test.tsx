@@ -162,7 +162,6 @@ const presentationData = (overrides: Record<string, unknown> = {}) => {
 	return { ...decoded.success, batchAssets: [] };
 };
 
-/** Opens the header's More menu and returns its refresh item. */
 const refreshItem = (container: HTMLElement, name: string) => {
 	if (queryByRole(document.body, "menu") === null) {
 		clickRyotElement(getByRole(container, "button", { name: "More actions" }));
