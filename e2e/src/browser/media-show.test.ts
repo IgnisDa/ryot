@@ -129,7 +129,10 @@ it.live("reviews an episode from its details and a season from its header", () =
 		const episodeEvent = yield* waitForEventWithSchema(client, seeded.episodeId(1, 3), "review");
 		expect(episodeEvent.properties).toEqual({ rating: 80 });
 
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
+		yield* media
+			.getByRole("tabpanel", { name: "Episodes" })
+			.getByRole("button", { exact: true, name: "Rate or review" })
+			.click();
 		const seasonReview = media.getByRole("dialog", { name: "Rate or review" });
 		yield* seasonReview.getByText(/^Review of Season 1/).waitFor({ state: "visible" });
 		yield* seasonReview.getByLabel("Rating (out of 100, optional)").fill("65");

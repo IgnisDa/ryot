@@ -108,10 +108,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 			exact: true,
 			name: "Workout trend",
 		});
-		const trendChart = frame.getByRole("img", {
-			exact: true,
-			name: "Workouts by workout-start period",
-		});
+		const trendChart = frame.getByRole("img", { exact: true, name: "Workouts over time" });
 		const hourChart = frame.getByRole("img", { exact: true, name: "Workout starts by hour" });
 		yield* trendHeading.waitFor({ state: "visible" });
 		yield* trendChart.waitFor({ state: "visible" });
@@ -176,13 +173,13 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 
 		const workoutDisplay = frame.getByRole("radiogroup", {
 			exact: true,
-			name: "Workouts by workout-start period display",
+			name: "Workouts over time display",
 		});
 		yield* workoutDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 		yield* trendChart.waitFor({ state: "detached" });
 		const workoutTable = frame.getByRole("table", {
 			exact: true,
-			name: "Workouts by workout-start period exact values",
+			name: "Workouts over time exact values",
 		});
 		yield* workoutTable.waitForFunction((table) => table.querySelectorAll("tr").length === 8);
 		expect(yield* workoutTable.getByRole("row").count).toBe(8);
@@ -219,12 +216,12 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 
 		const hourDisplay = frame.getByRole("radiogroup", {
 			exact: true,
-			name: "Workout starts by reporting hour display",
+			name: "Workout starts by hour display",
 		});
 		yield* hourDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 		const hourTable = frame.getByRole("table", {
 			exact: true,
-			name: "Workout starts by reporting hour exact values",
+			name: "Workout starts by hour exact values",
 		});
 		expect(yield* hourTable.getByRole("row").count).toBe(25);
 		expect(yield* hourTable.getByRole("button").count).toBe(0);
@@ -239,19 +236,16 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 		yield* workoutTable.waitFor({ state: "detached" });
 		yield* frame.getByRole("combobox", { exact: true, name: "Show: Workouts" }).click();
 		yield* frame.getByRole("option", { exact: true, name: "Volume" }).click();
-		const volumeChart = frame.getByRole("img", {
-			exact: true,
-			name: "Volume by workout-start period",
-		});
+		const volumeChart = frame.getByRole("img", { exact: true, name: "Volume over time" });
 		yield* volumeChart.waitFor({ state: "visible" });
 		const volumeDisplay = frame.getByRole("radiogroup", {
 			exact: true,
-			name: "Volume by workout-start period display",
+			name: "Volume over time display",
 		});
 		yield* volumeDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 		const volumeTable = frame.getByRole("table", {
 			exact: true,
-			name: "Volume by workout-start period exact values",
+			name: "Volume over time exact values",
 		});
 		for (const { date, value } of volumeWorkoutRows) {
 			const row = volumeTable.getByRole("row").filter({ hasText: date });

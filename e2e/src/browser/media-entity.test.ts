@@ -97,8 +97,7 @@ it.live("automatically populates and translates a partial Show in the compiled M
 			.getByRole("heading", { level: 1, exact: true, name: translatedName })
 			.waitFor({ state: "visible", timeout: 150_000 });
 		yield* expectVisibleText(media.locator("body"), translatedDescription);
-		yield* expectVisibleText(media.locator("body"), "3 seasons");
-		yield* expectVisibleText(media.locator("body"), "24 episodes");
+		yield* expectVisibleText(media.locator("body"), "3 seasons · 24 episodes");
 		expect((yield* getEntity(client, show.id)).populatedAt).not.toBeNull();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -273,8 +272,7 @@ it.live("opens a Media Show entity from the canonical saved-view route", () =>
 		yield* frame.waitFor({ state: "visible" });
 		const media = frame.contentFrame();
 		yield* media.getByRole("heading", { level: 1, name: SHOW_NAME }).waitFor({ state: "visible" });
-		yield* expectVisibleText(media.locator("body"), "2 seasons");
-		yield* expectVisibleText(media.locator("body"), "12 episodes");
+		yield* media.locator("header").getByText("2025 · 2 seasons · 12 episodes").waitFor();
 		yield* expectVisibleText(media.locator("body"), "Returning Series");
 		yield* expectVisibleText(media.locator("body"), "A deterministic browser tracer show.");
 		const coverImage = media.locator('img[alt=""]').first();

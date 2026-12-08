@@ -237,7 +237,7 @@ it.live("shows a Plex parser error in the same run detail as imports", () =>
 		yield* page.getByRole("heading", { level: 1, name: "Plex" }).waitFor();
 		yield* page.getByRole("heading", { name: "Record issues" }).waitFor();
 		yield* page.getByRole("heading", { exact: true, name: "Failed" }).waitFor();
-		yield* page.getByText("The Plex payload is missing a TMDB identifier.").waitFor();
+		yield* page.getByText("Plex didn't send a TMDB ID.", { exact: true }).waitFor();
 		yield* page.getByText("Nothing was added or updated.").waitFor();
 		yield* page.getByRole("progressbar").waitFor({ state: "hidden" });
 		expect(yield* page.getByText("Private webhook title").count).toBe(0);

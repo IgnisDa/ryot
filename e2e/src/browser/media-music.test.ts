@@ -118,7 +118,7 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 			.waitFor({ state: "visible", timeout: 150_000 });
 
 		const body = media.locator("body");
-		yield* body.getByText("1997·3:42·MusicBrainz", { exact: true }).waitFor({ state: "visible" });
+		yield* body.getByText("1997 · 3:42", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Alternative Rock", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Various artists", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });

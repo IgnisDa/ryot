@@ -36,7 +36,8 @@ websiteTest((test) => {
 						.getByText("Couldn't sign you in with that code.")
 						.waitFor(),
 				);
-				yield* fromPromise(() => codeInput.fill(code));
+				yield* fromPromise(() => codeInput.press("ControlOrMeta+a"));
+				yield* fromPromise(() => codeInput.pressSequentially(code));
 				yield* fromPromise(() => verify.click());
 				yield* fromPromise(() => page.waitForURL("**/me"));
 				yield* fromPromise(() => page.getByRole("button", { name: "Sign out" }).click());

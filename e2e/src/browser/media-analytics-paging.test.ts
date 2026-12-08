@@ -235,7 +235,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		yield* dialog.getByText("100+ records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
 		expect(yield* dialog.innerText()).toContain(
-			"Period: Sep 1 – 7, 2026 · Time zone: UTC · Type: Anime, With activity only",
+			"Period: Sep 1 – 7, 2026 · Time zone: UTC · Type: Anime · With activity only",
 		);
 		const table = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* table.locator("tbody tr").count).toBe(100);

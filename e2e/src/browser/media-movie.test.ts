@@ -144,9 +144,8 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 			.getByRole("menuitem", { exact: true, name: "Refresh details" })
 			.waitFor({ state: "visible" });
 		yield* page.keyboard.press("Escape");
-		yield* body.getByText("1999", { exact: true }).waitFor({ state: "visible" });
+		yield* body.getByText("1999 · 2h 49m", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Drama", { exact: true }).waitFor({ state: "visible" });
-		yield* body.getByText("2h 49m", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("TMDB rating", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Seasons", { exact: true }).count).toBe(0);

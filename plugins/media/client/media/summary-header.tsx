@@ -4,6 +4,7 @@ import {
 	type Text,
 	useAssetUrl,
 	useDisplayText,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -20,7 +21,7 @@ import { useState } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
-import { useMediaMessages } from "../messages";
+import { mediaMetadata, useMediaMessages } from "../messages";
 import { MediaLogActivityButton } from "./activity-log/button";
 import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
@@ -96,14 +97,13 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	);
 	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
 	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
-	const meta = [
-		...(detail.identityDetail === undefined
-			? []
-			: [{ key: "identity", value: detail.identityDetail }]),
-		...inlineFacts.map((fact) => ({ key: fact.label, value: `${fact.value}${fact.suffix ?? ""}` })),
-	];
 	const { status } = detail.rail;
+	const t = useT();
 	const text = useMediaMessages();
+	const meta = mediaMetadata(t, [
+		detail.identityDetail,
+		...inlineFacts.map((fact) => `${fact.value}${fact.suffix ?? ""}`),
+	]);
 	const display = useDisplayText();
 	return (
 		<div
@@ -121,17 +121,9 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 					compact={compact}
 					title={media.name}
 					status={status === undefined ? undefined : <MediaStatus status={status} />}
+					meta={meta === "" ? undefined : <span className="tabular-nums">{meta}</span>}
 					actions={
 						<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
-					}
-					meta={
-						meta.length === 0
-							? undefined
-							: meta.map((part) => (
-									<span key={part.key} className="tabular-nums">
-										{part.value}
-									</span>
-								))
 					}
 				>
 					{detail.chips.length === 0 ? null : (

@@ -37,7 +37,7 @@ const savedViewSection = (page: Playwright.Page) =>
 const workspaceList = (page: Playwright.Page) =>
 	sidebar(page).getByRole("list", { name: "Workspaces" });
 
-// A fresh account already owns the builtin "All Collections" saved view, so every assertion is
+// A fresh account already owns the builtin "All collections" saved view, so every assertion is
 // scoped to this suite's own views rather than to the whole section.
 const sidebarSavedViews = (page: Playwright.Page) =>
 	Effect.gen(function* () {
