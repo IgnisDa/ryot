@@ -7,7 +7,7 @@ import type { EntitySyncFields } from "../../shared/entity-selections";
 import type { EpisodeLifecycleState } from "../../shared/lifecycle-expressions";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
-import type { MediaCopy, MediaText } from "../messages";
+import { type MediaCopy, mediaMetadata, type MediaText } from "../messages";
 import { optionalText } from "./activity-timeline";
 import { formatDateOnlyLabel } from "./date";
 
@@ -55,13 +55,14 @@ export const mediaEpisodeRuntimeLabel = (text: MediaText, episode: MediaEpisode)
 	episode.runtime === null ? undefined : text("episode.runtime", { minutes: episode.runtime });
 
 export const mediaEpisodeMetadataLabel = (
-	{ text, formatters }: MediaCopy,
+	{ t, text, formatters }: MediaCopy,
 	episode: MediaEpisode,
 	timeZone: TimeZone,
 ) =>
-	[mediaEpisodeAirDateLabel(formatters, episode, timeZone), mediaEpisodeRuntimeLabel(text, episode)]
-		.filter((part) => part !== undefined)
-		.join(" · ");
+	mediaMetadata(t, [
+		mediaEpisodeAirDateLabel(formatters, episode, timeZone),
+		mediaEpisodeRuntimeLabel(text, episode),
+	]);
 
 export const mediaEpisodeNumberLabel = (episode: { readonly episodeNumber: number }) =>
 	catalogMessage("episode.number", { episode: episode.episodeNumber });

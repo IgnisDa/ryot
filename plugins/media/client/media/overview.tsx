@@ -33,7 +33,6 @@ import {
 	type MediaCreditPerson,
 	mediaCreditRolesLabel,
 	mediaListLabel,
-	mediaOverviewError,
 	type MediaOverviewState,
 	mediaPersonAsset,
 	type MediaRecommendation,
@@ -103,7 +102,7 @@ export function MediaWatchProvidersSection(props: {
 			<div className="flex flex-col gap-5">
 				{props.groups.map((group) => (
 					<div key={group.offer} className="flex flex-col gap-2.5">
-						<p className="font-ui font-medium text-[12px] text-text-subtle">
+						<p className="font-ui font-medium text-label text-text-subtle">
 							{text("watch.offer", { offer: group.offer })}
 						</p>
 						<Shelf
@@ -122,7 +121,7 @@ export function MediaWatchProvidersSection(props: {
 										className="aspect-square w-full"
 										asset={watchProviderAsset(provider)}
 									/>
-									<p className="line-clamp-2 text-center font-ui text-[12px] leading-4.25 text-text">
+									<p className="line-clamp-2 text-center font-ui text-label text-text">
 										{provider.name}
 									</p>
 								</div>
@@ -130,7 +129,7 @@ export function MediaWatchProvidersSection(props: {
 						</Shelf>
 					</div>
 				))}
-				<p className="font-ui text-[11px] leading-3.75 text-text-subtle">
+				<p className="font-ui text-micro text-text-subtle">
 					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
 				</p>
 			</div>
@@ -289,12 +288,66 @@ export function MediaCreditColumns(props: {
 	);
 }
 
+export function MediaOverviewBody<Overview>(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly safeAreaTop: number;
+	readonly refresh: () => void;
+	readonly noticeTitle: LocalMessage;
+	readonly state: MediaOverviewState<Overview>;
+	readonly relations: MediaOverviewRelationsRender<Overview>;
+	readonly related: MediaOverviewSubject["relatedPopulationStatus"];
+}) {
+	const { state } = props;
+	const { text, local } = useMediaCopy();
+	const noticeTitle = local(props.noticeTitle);
+	let notice: ReactNode = null;
+	if (props.related.state === "failed") {
+		notice = <MediaRelatedPopulationFailure entityId={props.entityId} noticeTitle={noticeTitle} />;
+	} else if (isEnrichmentActive(props.related)) {
+		notice = <MediaOverviewNotice title={noticeTitle} status={text("summary.loading-title")} />;
+	}
+	if (state.status === "loading") {
+		return (
+			notice ?? (
+				<MediaOverviewNotice
+					title={noticeTitle}
+					status={
+						props.related.state === "idle" && props.related.availability === "missing"
+							? text("overview.not-loaded")
+							: text("summary.loading-title")
+					}
+				/>
+			)
+		);
+	}
+	if (state.status === "transport-error" || state.status === "malformed") {
+		return (
+			<MediaOverviewNotice
+				title={noticeTitle}
+				onRetry={props.refresh}
+				status={text("summary.error-load-title")}
+			/>
+		);
+	}
+	return (
+		<>
+			{notice}
+			{props.relations({
+				compact: props.compact,
+				entityId: props.entityId,
+				overview: state.overview,
+				safeAreaTop: props.safeAreaTop,
+			})}
+		</>
+	);
+}
+
 export function MediaOverview<Overview>(props: {
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
 	readonly noticeTitle: LocalMessage;
 	readonly refreshStatus?: ReactNode;
-	readonly loadingDetail: LocalMessage;
 	readonly refreshOverview: () => void;
 	readonly media: MediaOverviewSubject;
 	readonly empty?: undefined | MediaStatusCopy;
@@ -334,76 +387,9 @@ export function MediaOverview<Overview>(props: {
 				safeAreaTop={props.safeAreaTop}
 				noticeTitle={props.noticeTitle}
 				refresh={props.refreshOverview}
-				loadingDetail={props.loadingDetail}
 			/>
 			{props.trailing?.({ compact: props.compact })}
 		</div>
-	);
-}
-
-export function MediaOverviewBody<Overview>(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly safeAreaTop: number;
-	readonly refresh: () => void;
-	readonly noticeTitle: LocalMessage;
-	readonly loadingDetail: LocalMessage;
-	readonly state: MediaOverviewState<Overview>;
-	readonly relations: MediaOverviewRelationsRender<Overview>;
-	readonly related: MediaOverviewSubject["relatedPopulationStatus"];
-}) {
-	const { state } = props;
-	const { text, local } = useMediaCopy();
-	const noticeTitle = local(props.noticeTitle);
-	const loadingDetail = local(props.loadingDetail);
-	let notice: ReactNode = null;
-	if (props.related.state === "failed") {
-		notice = <MediaRelatedPopulationFailure entityId={props.entityId} noticeTitle={noticeTitle} />;
-	} else if (isEnrichmentActive(props.related)) {
-		notice = (
-			<MediaOverviewNotice
-				title={noticeTitle}
-				detail={loadingDetail}
-				status={text("summary.loading-title")}
-			/>
-		);
-	}
-	if (state.status === "loading") {
-		return (
-			notice ?? (
-				<MediaOverviewNotice
-					title={noticeTitle}
-					detail={loadingDetail}
-					status={
-						props.related.state === "idle" && props.related.availability === "missing"
-							? text("overview.not-loaded")
-							: text("summary.loading-title")
-					}
-				/>
-			)
-		);
-	}
-	if (state.status === "transport-error" || state.status === "malformed") {
-		const error = mediaOverviewError(text, state, noticeTitle);
-		return (
-			<MediaOverviewNotice
-				title={noticeTitle}
-				status={error.title}
-				detail={error.detail}
-				onRetry={props.refresh}
-			/>
-		);
-	}
-	return (
-		<>
-			{notice}
-			{props.relations({
-				compact: props.compact,
-				entityId: props.entityId,
-				overview: state.overview,
-				safeAreaTop: props.safeAreaTop,
-			})}
-		</>
 	);
 }
 
@@ -454,20 +440,20 @@ export function MediaPeopleSection(props: {
 								<MediaLibraryTitle
 									name={person.name}
 									isInMediaLibrary={person.isInMediaLibrary}
-									className="line-clamp-2 text-center font-ui font-medium text-[13px] leading-4.5"
+									className="line-clamp-2 text-center font-ui font-medium text-label"
 								/>
 								{roles === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-[11px] leading-3.75 text-text-subtle">
+									<p className="line-clamp-1 text-center font-ui text-micro text-text-subtle">
 										{roles}
 									</p>
 								)}
 								{character === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-[11px] leading-3.75 text-text-muted">
+									<p className="line-clamp-1 text-center font-ui text-micro text-text-muted">
 										{character}
 									</p>
 								)}
 								{departments === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-[11px] text-text-muted">
+									<p className="line-clamp-1 text-center font-ui text-micro text-text-muted">
 										{departments}
 									</p>
 								)}
@@ -488,10 +474,10 @@ export function MediaPeopleSection(props: {
 							className="aspect-square w-full"
 						/>
 						<div className="flex flex-col gap-1">
-							<p className="line-clamp-2 text-center font-ui font-medium text-[13px] leading-4.5 text-text">
+							<p className="line-clamp-2 text-center font-ui font-medium text-label text-text">
 								{creator.name}
 							</p>
-							<p className="line-clamp-1 text-center font-ui text-[11px] leading-3.75 text-text-subtle">
+							<p className="line-clamp-1 text-center font-ui text-micro text-text-subtle">
 								{mediaUnlinkedRoleLabel(text, creator)}
 							</p>
 						</div>
@@ -527,7 +513,6 @@ function MediaRelatedPopulationFailure(props: {
 		<MediaOverviewNotice
 			title={props.noticeTitle}
 			status={text("overview.population-failed")}
-			detail={text("overview.population-failed-detail", { subject: props.noticeTitle })}
 			{...(retry.isPending ? {} : { onRetry: retry.submit })}
 		/>
 	);
@@ -535,7 +520,6 @@ function MediaRelatedPopulationFailure(props: {
 
 function MediaOverviewNotice(props: {
 	readonly title: Text;
-	readonly detail: Text;
 	readonly status: string;
 	readonly onRetry?: () => void;
 }) {
@@ -543,8 +527,7 @@ function MediaOverviewNotice(props: {
 	return (
 		<MediaOverviewSection title={props.title}>
 			<div className="flex flex-col items-start gap-2">
-				<p className="font-ui text-[13px] text-text-muted">{props.status}</p>
-				<p className="max-w-xl font-ui text-[13px] text-text-subtle">{props.detail}</p>
+				<p className="text-label text-text-muted">{props.status}</p>
 				{props.onRetry === undefined ? null : (
 					<Button variant="link" onClick={props.onRetry}>
 						{text("common.action.try-again")}
@@ -597,12 +580,10 @@ function MediaCompaniesSection(props: {
 								<MediaLibraryTitle
 									name={company.name}
 									isInMediaLibrary={company.isInMediaLibrary}
-									className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5"
+									className="line-clamp-1 font-ui font-medium text-label"
 								/>
 								{roles === undefined ? null : (
-									<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
-										{roles}
-									</p>
+									<p className="line-clamp-1 font-ui text-micro text-text-subtle">{roles}</p>
 								)}
 							</div>
 						</PluginLink>
@@ -617,10 +598,10 @@ function MediaCompaniesSection(props: {
 							className="h-9 w-9 shrink-0"
 						/>
 						<div className="flex min-w-0 flex-1 flex-col">
-							<p className="line-clamp-1 font-ui font-medium text-[13px] leading-4.5 text-text">
+							<p className="line-clamp-1 font-ui font-medium text-label text-text">
 								{creator.name}
 							</p>
-							<p className="line-clamp-1 font-ui text-[11px] leading-3.75 text-text-subtle">
+							<p className="line-clamp-1 font-ui text-micro text-text-subtle">
 								{mediaUnlinkedRoleLabel(text, creator)}
 							</p>
 						</div>

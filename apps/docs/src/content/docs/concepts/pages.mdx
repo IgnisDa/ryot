@@ -4,7 +4,6 @@ description: Build your own screens in Ryot, with Ryo's help or by uploading you
 sidebar:
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -20,7 +19,7 @@ Creating and publishing pages needs [Ryot Pro](/self-hosting/pro-key).
   [plugin](/plugins/overview) instead.
 </Aside>
 
-## The easy way: ask Ryo
+## Ask Ryo
 
 You do not need to write any code. Open [Ryo](/concepts/ryo), describe the page you want ("a page that
 summarizes my recent activity"), preview the draft it writes, ask for changes, then choose
@@ -101,7 +100,7 @@ page, its write access is revoked, so you can review the change before granting 
 
 ## Delete a page
 
-First remove any saved views and [publications](/concepts/sharing) that use the page. Then open the
+First remove any saved views and [shared pages](/concepts/sharing) that use the page. Then open the
 page in **Settings → Pages** and choose **Delete page**. The draft and the published page are both
 deleted permanently.
 
@@ -122,10 +121,10 @@ scope in [Settings → Plugins](/plugins/installing).
 **"The page compiler is temporarily unavailable."**
 Wait a moment and choose **Compile draft** again.
 
-**"This page is used by a saved view or publication."**
-Remove those first, then delete the page.
+**"A saved view or shared page uses this page. Remove those first, then delete it."**
+Remove the shared pages and saved views that use it, then delete the page.
 
-**A button on my page says "Page write access is required".**
+**A button on my page says "This page needs permission to make changes."**
 Grant the page write access, as described above.
 
 **I am using the demo.**

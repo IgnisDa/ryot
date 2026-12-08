@@ -181,7 +181,7 @@ export function PositionProgress(props: {
 		total === null || draft.position === undefined ? undefined : draft.position / total;
 	return (
 		<div className="flex flex-col gap-2">
-			<span className="text-[13px] font-medium text-text">{label}</span>
+			<span className="text-label font-medium text-text">{label}</span>
 			{logger.units.length > 1 ? (
 				<SegmentedControl
 					value={unit}
@@ -204,8 +204,8 @@ export function PositionProgress(props: {
 					className="w-44"
 					value={draft.position}
 					invalid={props.error !== undefined}
-					incrementIcon={<AppIcon size={16} name="plus" />}
-					decrementIcon={<AppIcon size={16} name="minus" />}
+					incrementIcon={<AppIcon name="plus" />}
+					decrementIcon={<AppIcon name="minus" />}
 					parse={(input) => parsePositionNumber(unit, input)}
 					onChange={(position) => props.onChange({ position })}
 					inputMode={unit === "episodes" ? "numeric" : "decimal"}
@@ -215,7 +215,7 @@ export function PositionProgress(props: {
 				)}
 			</div>
 			{props.error === undefined ? (
-				<p className="text-xs text-text-muted">
+				<p className="text-label text-text-muted">
 					{percent === undefined
 						? text("log.position.hint", { unit, verb: logger.copy.verb })
 						: text("log.position.hint-percent", { unit, percent, verb: logger.copy.verb })}
@@ -255,12 +255,9 @@ export function FlatProgress(props: {
 	}
 	let hint: string | undefined;
 	if (unit !== undefined && total !== null) {
-		if (exactPages) {
-			const amount = draft.amount.trim() === "" ? Number.NaN : Number(draft.amount);
-			hint =
-				Number.isFinite(amount) && amount <= total
-					? text("log.flat.hint-of", { total, field: unit.field })
-					: text("log.flat.hint-provider-total", { total, field: unit.field });
+		const amount = draft.amount.trim() === "" ? Number.NaN : Number(draft.amount);
+		if (exactPages && Number.isFinite(amount) && amount > total) {
+			hint = text("log.flat.hint-listed-total", { total, field: unit.field });
 		} else {
 			hint =
 				draft.amountUnit === "unit"
@@ -344,8 +341,8 @@ export function WhenField(props: {
 		? text("log.when.episode-on", { verb: logger.copy.verb })
 		: text("log.when.finished");
 	const icons = {
-		checkIcon: <AppIcon size={16} name="check" />,
-		chevronIcon: <AppIcon size={16} name="chevron-down" />,
+		checkIcon: <AppIcon name="check" />,
+		chevronIcon: <AppIcon name="chevron-down" />,
 	};
 	const dateTimeField = (
 		key: "started" | "finished",
@@ -372,7 +369,7 @@ export function WhenField(props: {
 	);
 	return (
 		<div className="flex flex-col gap-2">
-			<span className="text-[13px] font-medium text-text">{whenLabel}</span>
+			<span className="text-label font-medium text-text">{whenLabel}</span>
 			<SegmentedControl
 				fill
 				value={draft.when}
@@ -603,7 +600,7 @@ function StatusPicker(props: {
 							/>
 							<span className="flex min-w-0 flex-col">
 								<span className="font-medium text-text">{option.label}</span>
-								<span className="text-xs text-text-muted">{option.detail}</span>
+								<span className="text-label text-text-muted">{option.detail}</span>
 							</span>
 						</>
 					),

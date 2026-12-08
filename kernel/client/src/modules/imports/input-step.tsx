@@ -28,8 +28,10 @@ export function ImportInputStep(props: {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-display text-lg font-semibold text-text">{t(props.source.name)}</h3>
-				<p className="text-sm leading-6 text-text-muted">{t(props.source.description)}</p>
+				<h3 className="font-display text-heading font-semibold text-text">
+					{t(props.source.name)}
+				</h3>
+				<p className="text-body leading-6 text-text-muted">{t(props.source.description)}</p>
 			</div>
 			{props.source.exportHelp === undefined ? null : (
 				<ImportExportHelp help={props.source.exportHelp} />
@@ -65,7 +67,7 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 	const docsUrl = props.help.docsUrl;
 	const helpLabel = t(kernelMessage("client.imports.input.help"));
 	return (
-		<div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+		<div className="flex flex-col gap-2 border-y border-border py-3">
 			<button
 				type="button"
 				aria-expanded={isOpen}
@@ -73,9 +75,8 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 				onClick={() => setIsOpen(!isOpen)}
 				className="flex items-center justify-between gap-2 text-left"
 			>
-				<span className="min-w-0 flex-1 text-sm font-medium text-text">{helpLabel}</span>
+				<span className="min-w-0 flex-1 text-body font-medium text-text">{helpLabel}</span>
 				<AppIcon
-					size={16}
 					className="shrink-0 text-text-subtle"
 					name={isOpen ? "chevron-up" : "chevron-down"}
 				/>
@@ -84,10 +85,10 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 				<div className="flex flex-col gap-2">
 					{(props.help.steps ?? []).map((step, index) => (
 						<div key={step.key} className="flex gap-2">
-							<span className="text-xs tabular-nums text-text-subtle">
+							<span className="text-label tabular-nums text-text-subtle">
 								{t(kernelMessage("client.imports.input.step-number", { position: index + 1 }))}
 							</span>
-							<span className="min-w-0 flex-1 text-xs leading-5 text-text-muted">{t(step)}</span>
+							<span className="min-w-0 flex-1 text-label leading-5 text-text-muted">{t(step)}</span>
 						</div>
 					))}
 					{docsUrl === undefined ? null : (
@@ -98,10 +99,10 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 							className="flex items-center gap-1.5 self-start py-1"
 							aria-label={t(kernelMessage("client.imports.input.guide"))}
 						>
-							<span className="text-sm font-medium text-accent-text">
+							<span className="text-body font-medium text-accent-text">
 								{t(kernelMessage("client.imports.input.guide"))}
 							</span>
-							<AppIcon size={14} name="arrow-right" className="text-accent-text" />
+							<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 						</a>
 					)}
 				</div>

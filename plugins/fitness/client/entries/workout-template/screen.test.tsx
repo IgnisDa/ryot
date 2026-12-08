@@ -215,10 +215,10 @@ it.live(
 			expect(screen.getByText("“Slow descent”")).toBeTruthy();
 			const sets = within(screen.getByRole("list", { name: "Planned sets for Bench press" }));
 			expect(sets.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
-				"1220.46 lb · Planned rest 0:00 · RPE 8“Slow descent”",
+				"1220.46 lbPlanned rest 0:00 · RPE 8“Slow descent”",
 				"WMeasurements not specified",
 			]);
-			expect(screen.getByRole("button", { name: "Edit template (Pro)" })).toBeTruthy();
+			expect(screen.getByRole("button", { name: "Edit template · Pro" })).toBeTruthy();
 			expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
 			expect(page.clientMessages().filter(({ type }) => type === "device-request")).toEqual([]);
 			act(() => {
@@ -290,12 +290,12 @@ it.live.each([
 			);
 			expect(screen.getByLabelText("Row video 1")).toBeTruthy();
 			expect(screen.getAllByText(/Superset [AB]/).map(({ textContent }) => textContent)).toEqual([
-				" · Superset A",
-				" · Superset B",
+				"Superset A",
+				"Superset B",
 			]);
 			expect(
 				screen.getByRole("button", {
-					name: input.proAvailable ? "Edit template" : "Edit template (Pro)",
+					name: input.proAvailable ? "Edit template" : "Edit template · Pro",
 				}),
 			).toBeTruthy();
 		}),
@@ -342,7 +342,7 @@ it.live.each([
 			);
 			expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
 			expect(screen.queryByRole("button", { name: /Edit template/ })).toBeNull();
-			expect(screen.getByRole("button", { name: "Retry template" })).toBeTruthy();
+			expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
 		}),
 	testTimeout,
 );

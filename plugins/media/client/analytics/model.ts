@@ -218,7 +218,7 @@ export const recordModel = (text: MediaText, row: MediaAnalyticsRecord) => ({
 		row.facts.sourceProgress === undefined
 			? null
 			: text("analytics.record.source-progress", {
-					percent: row.facts.sourceProgress.percent,
+					percent: row.facts.sourceProgress.percent / 100,
 					position: mediaPositionLabel(text, row.facts.sourceProgress),
 				}),
 });

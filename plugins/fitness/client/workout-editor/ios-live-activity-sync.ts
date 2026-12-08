@@ -14,7 +14,10 @@ const maximumActivityMillis = 8 * 60 * 60 * 1000;
 
 export const createWorkoutIosActivitySynchronizer = (
 	formatters: Formatters,
-	ports: Pick<WorkoutEditorControllerPorts, "now" | "text" | "pluginId" | "iosLiveActivities">,
+	ports: Pick<
+		WorkoutEditorControllerPorts,
+		"t" | "now" | "text" | "pluginId" | "iosLiveActivities"
+	>,
 ) => {
 	let lastPublished: string | undefined;
 	let lastKey: string | undefined;
@@ -34,7 +37,7 @@ export const createWorkoutIosActivitySynchronizer = (
 		const content =
 			live === undefined
 				? undefined
-				: workoutIosActivityContent(formatters, ports.text, live, names, imperial);
+				: workoutIosActivityContent(ports.t, formatters, ports.text, live, names, imperial);
 		const serialized =
 			content === undefined
 				? undefined
@@ -93,7 +96,7 @@ export const createWorkoutIosActivitySynchronizer = (
 			dismissalSeconds: saved ? 30 : 0,
 			key: workoutIosActivityKey(draft),
 			content: saved
-				? savedWorkoutIosActivityContent(formatters, ports.text, draft, names, imperial)
+				? savedWorkoutIosActivityContent(ports.t, formatters, ports.text, draft, names, imperial)
 				: undefined,
 		});
 	});
@@ -108,7 +111,7 @@ export const createWorkoutIosActivityPublisher = (
 	formatters: Formatters,
 	ports: Pick<
 		WorkoutEditorControllerPorts,
-		"now" | "text" | "pluginId" | "schedule" | "iosLiveActivities"
+		"t" | "now" | "text" | "pluginId" | "schedule" | "iosLiveActivities"
 	>,
 ) => {
 	const synchronizer = createWorkoutIosActivitySynchronizer(formatters, ports);

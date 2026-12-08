@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 
+import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 import { PageTitleProvider, usePageTitle } from "#/modules/navigation/page-title";
 
 function Titled(props: { readonly title: string }) {
@@ -53,13 +54,14 @@ describe("PageTitleProvider", () => {
 			<PageTitleProvider>
 				<Titled title="Account" />
 			</PageTitleProvider>,
+			{ wrapper: testI18nWrapper() },
 		);
 
 		expect(document.title).toBe("Account — Ryot");
 	});
 
 	it("falls back to the application name alone when no caller registers", () => {
-		render(<PageTitleProvider>{null}</PageTitleProvider>);
+		render(<PageTitleProvider>{null}</PageTitleProvider>, { wrapper: testI18nWrapper() });
 
 		expect(document.title).toBe("Ryot");
 	});
@@ -69,6 +71,7 @@ describe("PageTitleProvider", () => {
 			<PageTitleProvider>
 				<Swap />
 			</PageTitleProvider>,
+			{ wrapper: testI18nWrapper() },
 		);
 		expect(document.title).toBe("Items — Ryot");
 
@@ -82,6 +85,7 @@ describe("PageTitleProvider", () => {
 			<PageTitleProvider>
 				<Interleaved />
 			</PageTitleProvider>,
+			{ wrapper: testI18nWrapper() },
 		);
 
 		fireEvent.click(screen.getByRole("button", { name: "settle" }));
@@ -94,6 +98,7 @@ describe("PageTitleProvider", () => {
 			<PageTitleProvider>
 				<Navigating />
 			</PageTitleProvider>,
+			{ wrapper: testI18nWrapper() },
 		);
 		expect(screen.getByTestId("route-announcer").textContent).toBe("");
 

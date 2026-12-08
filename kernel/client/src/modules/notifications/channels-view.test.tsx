@@ -21,7 +21,6 @@ const renderView = (isDemoProtected: boolean) => {
 		<NotificationChannelsView
 			enabledCount={1}
 			isTesting={false}
-			testSucceeded={false}
 			testDetail={undefined}
 			onRetry={() => undefined}
 			isFetchingNextPage={false}
@@ -46,14 +45,12 @@ describe("notification channel demo protection", () => {
 		const actions = renderView(true);
 		const controls = [
 			screen.getByRole("button", { name: "Add a channel" }),
-			screen.getByRole("button", { name: "Send a test notification to every enabled channel" }),
+			screen.getByRole("button", { name: "Send a test notification to your channels" }),
 			screen.getByRole("switch", { name: "Pause the Discord channel" }),
 			screen.getByRole("button", { name: "Delete the Discord channel" }),
 		];
 
-		expect(
-			screen.getByText("This operation is unavailable while using the shared demo account."),
-		).toBeTruthy();
+		expect(screen.getByText("This action isn't available in the demo.")).toBeTruthy();
 		for (const control of controls) {
 			expect(control.hasAttribute("disabled")).toBe(true);
 			fireEvent.click(control);
@@ -65,7 +62,7 @@ describe("notification channel demo protection", () => {
 		const actions = renderView(false);
 		fireEvent.click(screen.getByRole("button", { name: "Add a channel" }));
 		fireEvent.click(
-			screen.getByRole("button", { name: "Send a test notification to every enabled channel" }),
+			screen.getByRole("button", { name: "Send a test notification to your channels" }),
 		);
 		fireEvent.click(screen.getByRole("switch", { name: "Pause the Discord channel" }));
 		fireEvent.click(screen.getByRole("button", { name: "Delete the Discord channel" }));

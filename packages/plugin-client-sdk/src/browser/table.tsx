@@ -32,11 +32,11 @@ const rowThumbnail = (item: BrowserItem) => item.cells.find(isAssetCell)?.value.
 const VALUE_COLUMN = {
 	text: {
 		header: "w-2/5 px-0 py-3 text-left font-semibold",
-		cell: "w-2/5 px-0 py-1 text-left text-sm text-text-muted",
+		cell: "w-2/5 px-0 py-1 text-left text-body text-text-muted",
 	},
 	compact: {
 		header: "w-20 px-0 py-3 text-right font-semibold whitespace-nowrap @2xl:w-28",
-		cell: "w-20 px-0 py-1 text-right text-sm whitespace-nowrap text-text-muted @2xl:w-28",
+		cell: "w-20 px-0 py-1 text-right text-body whitespace-nowrap text-text-muted @2xl:w-28",
 	},
 } as const;
 
@@ -150,7 +150,7 @@ export function BrowserTable({
 					getRowId={(item) => item.entityId}
 					rowClassName="h-15 border-b border-border"
 					className="w-full border-collapse text-left"
-					headerClassName="border-b border-border text-xs text-text-muted"
+					headerClassName="border-b border-border text-label text-text-muted"
 					columns={
 						renderItemActions === undefined || selection !== undefined
 							? declared

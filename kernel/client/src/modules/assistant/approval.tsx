@@ -2,7 +2,7 @@ import type { AssistantApprovalDecision } from "@ryot-io/contract/modules/assist
 import { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
-import { useT } from "@ryot-io/i18n/react";
+import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, JsonSchemaValues, Notice } from "@ryot-io/plugin-ui-sdk";
@@ -44,6 +44,7 @@ export function AssistantApproval(props: {
 	readonly conversationId: AssistantConversationId;
 }) {
 	const t = useT();
+	const richText = useRichText(kernelMessage);
 	const decide = useRyotMutation(decideMutation);
 	const [raw, setRaw] = useState(false);
 	const { call } = props;
@@ -62,10 +63,13 @@ export function AssistantApproval(props: {
 		const outcome = settled[props.state];
 		return (
 			<div className="flex items-center gap-2 rounded-lg border border-border-card bg-surface px-3 py-2 text-label text-text-muted">
-				<AppIcon size={14} name={outcome.icon} className={outcome.tone} />
-				<span>{t(outcome.label)}</span>
-				<span aria-hidden="true">·</span>
-				<span className="min-w-0 truncate font-medium text-text">{subject.title}</span>
+				<AppIcon size="sm" name={outcome.icon} className={outcome.tone} />
+				<span className="min-w-0 truncate">
+					{richText("client.assistant.approval.settled", {
+						outcome: t(outcome.label),
+						title: <span className="font-medium text-text">{subject.title}</span>,
+					})}
+				</span>
 			</div>
 		);
 	}
@@ -96,16 +100,19 @@ export function AssistantApproval(props: {
 				<div className="grid gap-1">
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="font-semibold text-text">{subject.title}</h3>
-						<Badge size="sm" variant={subject.destructive ? "danger" : "info"}>
-							{t(
-								subject.destructive
-									? kernelMessage("client.assistant.approval.may-remove-data")
-									: kernelMessage("client.assistant.approval.changes-data"),
-							)}
-						</Badge>
+						{subject.destructive ? (
+							<Badge size="sm" variant="danger">
+								{t(kernelMessage("client.assistant.approval.can-delete-data"))}
+							</Badge>
+						) : null}
 					</div>
 					<p className="text-label text-text-subtle">
-						{subject.source} · {subject.description}
+						{t(
+							kernelMessage("client.assistant.approval.subject-detail", {
+								source: subject.source,
+								description: subject.description,
+							}),
+						)}
 					</p>
 				</div>
 				<div className="rounded-md bg-bg p-3">

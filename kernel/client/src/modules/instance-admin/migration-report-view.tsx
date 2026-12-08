@@ -2,7 +2,7 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, EmptyState, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Effect } from "effect";
@@ -57,11 +57,8 @@ export function MigrationReportView(props: {
 	}
 
 	return (
-		<section aria-labelledby="migration-report-title" className="ui-card w-full overflow-hidden">
-			<Eyebrow as="p" tone="accent" className="mb-2">
-				{t(kernelMessage("client.settings.section.administration"))}
-			</Eyebrow>
-			<h1 id="migration-report-title" className="font-display text-3xl font-semibold">
+		<section className="w-full" aria-labelledby="migration-report-title">
+			<h1 id="migration-report-title" className="font-display text-title font-semibold">
 				{t(kernelMessage("client.instance-admin.migration-report.title"))}
 			</h1>
 			<p className="ui-subtitle mb-5">
@@ -69,26 +66,22 @@ export function MigrationReportView(props: {
 			</p>
 			{entries.length > 0 && <MigrationReportTable entries={entries} />}
 			{entries.length === 0 && pagination.pages.length > 0 && !pagination.isFetching && (
-				<div className="grid justify-items-center gap-2 py-12 text-center">
-					<AppIcon size={36} name="clipboard-list" className="text-text-subtle" />
-					<h2 className="font-display text-lg font-semibold">
-						{t(kernelMessage("client.instance-admin.migration-report.empty-title"))}
-					</h2>
-					<p className="text-sm text-text-muted">
-						{t(kernelMessage("client.instance-admin.migration-report.empty-detail"))}
-					</p>
-				</div>
+				<EmptyState
+					icon={<AppIcon size="xl" name="clipboard-list" />}
+					title={t(kernelMessage("client.instance-admin.migration-report.empty-title"))}
+					description={t(kernelMessage("client.instance-admin.migration-report.empty-detail"))}
+				/>
 			)}
 			{pagination.isPending || pagination.isFetchingNextPage ? (
-				<StatusMessage tone="pending" className="py-12 text-center text-sm">
+				<StatusMessage tone="pending" className="py-12 text-center text-body">
 					{t(kernelMessage("client.instance-admin.migration-report.loading"))}
 				</StatusMessage>
 			) : null}
 			{pagination.errorOperation !== null && (
 				<StatusMessage
 					tone="error"
-					className="text-sm"
-					action={{ onClick: pagination.retry, label: t(kernelMessage("common.action.retry")) }}
+					className="text-body"
+					action={{ onClick: pagination.retry, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.instance-admin.migration-report.load-failed"))}
 				</StatusMessage>
@@ -113,7 +106,7 @@ function MigrationReportTable(props: { readonly entries: ReadonlyArray<Migration
 	const t = useT();
 	return (
 		<div className="overflow-x-auto">
-			<table className="w-full min-w-225 border-collapse text-left text-xs">
+			<table className="w-full min-w-225 border-collapse text-left text-label">
 				<thead>
 					<tr className="border-b border-border text-text-muted">
 						<th scope="col" className="w-44 px-2 py-3 font-semibold">
@@ -161,7 +154,7 @@ function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
 				</td>
 				<td className="px-2 py-3">
 					<span className={clsx("flex items-center gap-1.5 font-semibold", level.tone)}>
-						<AppIcon size={13} name={level.icon} />
+						<AppIcon size="xs" name={level.icon} />
 						{t(level.label)}
 					</span>
 				</td>
@@ -179,7 +172,7 @@ function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
 						>
 							<span className="min-w-0 flex-1">{entry.message}</span>
 							<AppIcon
-								size={14}
+								size="sm"
 								className="mt-0.5 shrink-0 text-text-subtle"
 								name={isExpanded ? "chevron-up" : "chevron-down"}
 							/>
@@ -216,7 +209,7 @@ function DetailList(props: { readonly entry: MigrationReportEntry }) {
 	return (
 		<div className="grid gap-3 p-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{details.length === 0
 						? t(kernelMessage("client.instance-admin.migration-report.no-detail"))
 						: remaining > 0 &&
@@ -244,7 +237,7 @@ function DetailList(props: { readonly entry: MigrationReportEntry }) {
 						)
 					}
 				>
-					<AppIcon size={14} name="copy" />
+					<AppIcon name="copy" />
 					{t(kernelMessage("client.instance-admin.migration-report.copy-details"))}
 				</Button>
 			</div>
@@ -256,14 +249,14 @@ function DetailList(props: { readonly entry: MigrationReportEntry }) {
 							className="grid gap-2 rounded-md border border-border bg-surface px-3 py-2.5"
 						>
 							<div className="grid gap-0.5">
-								<span className="text-xs font-medium text-text">{detail.label}</span>
-								<span className="text-xs leading-5 text-text-muted">{detail.sentence}</span>
+								<span className="text-label font-medium text-text">{detail.label}</span>
+								<span className="text-label leading-5 text-text-muted">{detail.sentence}</span>
 							</div>
 							<dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-2">
 								{migrationReportDetailProvenance(detail).map((provenance) => (
 									<div key={provenance.key} className="grid min-w-0 gap-0.5">
-										<dt className="text-[11px] text-text-subtle">{provenance.key}</dt>
-										<dd className="font-mono text-[11px] break-all text-text-muted">
+										<dt className="text-micro text-text-subtle">{provenance.key}</dt>
+										<dd className="font-mono text-micro break-all text-text-muted">
 											{provenance.value}
 										</dd>
 									</div>

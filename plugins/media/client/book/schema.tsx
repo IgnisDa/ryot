@@ -36,7 +36,6 @@ export const bookSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.book,
 	presentationFacts: bookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	overviewLoadingDetail: catalogMessage("overview.loading.book"),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "book" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.pages") },
 	logActivity: {

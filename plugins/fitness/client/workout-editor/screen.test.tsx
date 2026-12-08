@@ -460,7 +460,7 @@ describe("WorkoutEditorScreen", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => {
 							answerPending();
-							expect(screen.getByText(/not in your library/)).toBeTruthy();
+							expect(screen.getByText(/isn't in your library/)).toBeTruthy();
 							expect(page.clientMessages().some(({ type }) => type === "navigate")).toBe(true);
 						}),
 					);
@@ -504,7 +504,9 @@ describe("WorkoutEditorScreen", () => {
 					yield* waitForEditor(answerPending);
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(screen.getByRole("dialog", { name: "Templates require Pro" })).toBeTruthy(),
+							expect(
+								screen.getByRole("dialog", { name: "Templates require Ryot Pro" }),
+							).toBeTruthy(),
 						),
 					);
 					expect(screen.queryByRole("button", { name: "Discard and start" })).toBeNull();
@@ -973,7 +975,7 @@ describe("WorkoutEditorScreen", () => {
 
 					click(screen.getByRole("button", { name: "Finish" }));
 					const review = screen.getByRole("dialog", { name: "Finish workout?" });
-					expect(review.textContent).toContain("Sets saved1");
+					expect(review.textContent).toContain("Completed1");
 					expect(review.textContent).toContain("1 unfinished set won't be saved");
 					click(within(review).getByRole("button", { name: "Keep logging" }));
 

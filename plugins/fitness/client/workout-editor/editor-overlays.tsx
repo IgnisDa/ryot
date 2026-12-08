@@ -134,7 +134,6 @@ export function EditorOverlays(props: {
 				title={text("client.overlays.pro-title")}
 				closeLabel={text("client.overlays.return")}
 				open={props.requestBlocked && !props.requestHandled}
-				description={text("client.overlays.pro-description")}
 				footer={
 					<Button onClick={props.onFinishRequest}>
 						{draft === undefined

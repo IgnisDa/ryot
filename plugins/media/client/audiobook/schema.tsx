@@ -35,7 +35,6 @@ export const audiobookSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.audiobook,
 	presentationFacts: audiobookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	overviewLoadingDetail: catalogMessage("overview.loading.audiobook"),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "listen", kind: "audiobook" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	logActivity: {

@@ -155,7 +155,7 @@ export function BrowserSelectionBar({
 				danger: action.danger,
 				label: t(action.label),
 				run: () => run(action),
-				icon: <AppIcon size={15} name={action.icon} />,
+				icon: <AppIcon name={action.icon} />,
 			}))}
 		/>
 	);

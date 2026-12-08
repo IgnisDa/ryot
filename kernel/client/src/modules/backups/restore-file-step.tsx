@@ -17,7 +17,7 @@ export function BackupRestoreFileStep(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.backups.file.intro"))}
 			</p>
 			<SchemaFileField

@@ -33,7 +33,7 @@ export function Appearance(props: { readonly theme: ThemeStore }) {
 				label: t(kernelMessage("client.settings.appearance.use", { theme: option.value })),
 				content: (
 					<>
-						<AppIcon size={15} name={option.icon} />
+						<AppIcon name={option.icon} />
 						{t(kernelMessage("client.settings.appearance.theme", { theme: option.value }))}
 					</>
 				),

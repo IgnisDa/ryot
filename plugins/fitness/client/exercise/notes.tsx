@@ -2,10 +2,12 @@ import {
 	createRyotBackgroundSubmission,
 	useBackgroundSubmission,
 	useFormatters,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
+	Card,
 	DestructiveConfirmation,
 	RatingInput,
 	RatingValue,
@@ -26,7 +28,7 @@ import {
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { type FitnessText, useFitnessMessages } from "../messages";
-import { formatShortDate } from "../workout/format";
+import { formatShortDate, joinMeta } from "../workout/format";
 import type { WorkoutNote } from "./details-model";
 import { cardHeadingClass, sectionHeadingClass } from "./styles";
 
@@ -59,8 +61,8 @@ const deleteNote = createRyotBackgroundSubmission({
 		catalogMessage("client.exercise.notes.deleted"),
 });
 
-const failureMessage = (text: FitnessText, error: null | Error) =>
-	error === null ? undefined : text("client.exercise.notes.failure");
+const failureMessage = (text: FitnessText, error: null | Error, action: "save" | "delete") =>
+	error === null ? undefined : text("client.exercise.notes.failure", { action });
 
 export function NotesSection(props: {
 	readonly exerciseId: string;
@@ -72,30 +74,29 @@ export function NotesSection(props: {
 	const text = useFitnessMessages();
 	const [composerKey, setComposerKey] = useState(0);
 	return (
-		<section
-			aria-label={text("client.exercise.notes.title")}
-			className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-5 font-ui"
-		>
-			<div className="flex items-baseline justify-between">
+		<Card padding="lg">
+			<section
+				className="flex min-w-0 flex-col gap-4 font-ui"
+				aria-label={text("client.exercise.notes.title")}
+			>
 				<h2 className={sectionHeadingClass}>{text("client.exercise.notes.title")}</h2>
-				<span className="text-[13px] text-text-muted">{text("client.exercise.notes.private")}</span>
-			</div>
-			<NoteComposer
-				key={composerKey}
-				exerciseId={props.exerciseId}
-				ratingScale={props.ratingScale}
-				focusRequest={props.focusRequest}
-				onSaved={() => setComposerKey((key) => key + 1)}
-			/>
-			{props.notes.length === 0 ? null : (
-				<ul className="flex flex-col gap-3">
-					{props.notes.map((note) => (
-						<NoteRow note={note} key={note.id} ratingScale={props.ratingScale} />
-					))}
-				</ul>
-			)}
-			<WorkoutNotes notes={props.workoutNotes} />
-		</section>
+				<NoteComposer
+					key={composerKey}
+					exerciseId={props.exerciseId}
+					ratingScale={props.ratingScale}
+					focusRequest={props.focusRequest}
+					onSaved={() => setComposerKey((key) => key + 1)}
+				/>
+				{props.notes.length === 0 ? null : (
+					<ul className="flex flex-col divide-y divide-border border-t border-border">
+						{props.notes.map((note) => (
+							<NoteRow note={note} key={note.id} ratingScale={props.ratingScale} />
+						))}
+					</ul>
+				)}
+				<WorkoutNotes notes={props.workoutNotes} />
+			</section>
+		</Card>
 	);
 }
 
@@ -114,10 +115,10 @@ function DeleteNoteConfirmation(props: {
 			pending={remove.isSending}
 			triggerRef={props.triggerRef}
 			pendingLabel={text("common.status.deleting")}
-			errorMessage={failureMessage(text, remove.error)}
 			title={text("client.exercise.notes.delete-title")}
 			detail={text("client.exercise.notes.delete-detail")}
 			actionLabel={text("client.exercise.notes.delete-action")}
+			errorMessage={failureMessage(text, remove.error, "delete")}
 			onConfirm={() => remove.submit({ note: { noteId: props.noteId } }, { onAccepted: onDeleted })}
 		/>
 	);
@@ -126,31 +127,25 @@ function DeleteNoteConfirmation(props: {
 function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	if (props.notes.length === 0) {
 		return null;
 	}
 	return (
 		<div className="flex flex-col gap-3 border-t border-border pt-4">
-			<div className="flex items-baseline justify-between">
-				<h3 className={cardHeadingClass}>{text("client.exercise.notes.from-workouts")}</h3>
-				<span className="text-[13px] text-text-muted">
-					{text("client.exercise.notes.read-only")}
-				</span>
-			</div>
+			<h3 className={cardHeadingClass}>{text("client.exercise.notes.from-workouts")}</h3>
 			<ul className="flex flex-col gap-3">
 				{props.notes.map((note) => (
 					<li key={note.text} className="flex flex-col gap-0.5">
-						<span className="whitespace-pre-wrap break-words text-[15px] text-text">
+						<span className="whitespace-pre-wrap break-words text-body text-text">
 							{text("client.exercise.notes.quote", { note: note.text })}
 						</span>
-						<span className="text-[13px] text-text-muted">
-							{[
+						<span className="text-label text-text-muted">
+							{joinMeta(t, [
 								note.source.kind === "set" ? text("client.sheet.note") : note.source.name,
 								note.latestAt === null ? null : formatShortDate(formatters, note.latestAt, null),
 								note.count > 1 ? text("client.exercise.notes.times", { count: note.count }) : null,
-							]
-								.filter((part) => part !== null)
-								.join(" · ")}
+							])}
 						</span>
 					</li>
 				))}
@@ -180,7 +175,7 @@ function NoteEditor(props: {
 			);
 		}
 	};
-	const message = failureMessage(messages, update.error);
+	const message = failureMessage(messages, update.error, "save");
 	return (
 		<div className="flex flex-col gap-3">
 			<label htmlFor={inputId} className="sr-only">
@@ -224,7 +219,7 @@ function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale
 	const hasText = note.text !== null && note.text.trim() !== "";
 	if (editing) {
 		return (
-			<li className="rounded-lg border border-border bg-surface-2 p-3">
+			<li className="py-3">
 				<NoteEditor
 					note={note}
 					ratingScale={props.ratingScale}
@@ -235,8 +230,8 @@ function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale
 		);
 	}
 	return (
-		<li className="flex flex-col gap-2 rounded-lg border border-border p-3">
-			<div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-text-muted">
+		<li className="flex flex-col gap-2 py-3">
+			<div className="flex flex-wrap items-center justify-between gap-2 text-label text-text-muted">
 				<span>{formatShortDate(formatters, note.occurredAt, null)}</span>
 				{note.rating === null ? null : (
 					<RatingValue
@@ -248,7 +243,7 @@ function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale
 			</div>
 			<p
 				className={clsx(
-					"whitespace-pre-wrap break-words text-[15px]",
+					"whitespace-pre-wrap break-words text-body",
 					hasText ? "text-text" : "text-text-muted italic",
 				)}
 			>
@@ -319,10 +314,10 @@ function NoteComposer(props: {
 			);
 		}
 	};
-	const message = failureMessage(messages, create.error);
+	const message = failureMessage(messages, create.error, "save");
 	return (
 		<div className="flex flex-col gap-3">
-			<label htmlFor={inputId} className="text-[14px] font-semibold text-text-muted">
+			<label htmlFor={inputId} className="text-label font-semibold text-text-muted">
 				{messages("client.exercise.notes.new-label")}
 			</label>
 			<TextArea

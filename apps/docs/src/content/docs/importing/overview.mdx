@@ -6,7 +6,7 @@ sidebar:
   label: Overview
 ---
 
-import { Aside, CardGrid, LinkCard, Steps } from "@astrojs/starlight/components";
+import { Aside, Steps } from "@astrojs/starlight/components";
 
 An import copies your history from another app into Ryot in one go: what you watched, read,
 played or lifted, plus ratings, reviews and lists where the other app exports them. Use it once,
@@ -23,22 +23,20 @@ when you move to Ryot. To keep Ryot up to date from now on, set up an
 - **It matches items for you.** Ryot looks up each movie, book or game with a metadata provider,
   such as TMDB for movies and shows. Items it cannot match are listed in the import report so you
   can add them by hand.
-- **It uses the setup it started with.** An import keeps the plugin version and server settings
-  that were active when it started. If your administrator changes a setting, start a new import to
-  use it.
+- **Settings changes apply to new imports.** If your server administrator changes a setting, start
+  a new import to use it.
 
 ## Is it safe to run again?
 
 Usually not. Ryot does not check whether you imported the same history before.
 
-| You do this                                                              | What happens                                                          |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Import the same file twice                                               | Plays, reads and reviews are added a second time.                     |
-| Import a period an integration already synced                            | That period is recorded twice.                                        |
-| Re-run an import that failed or was cancelled                            | Whatever the first run already added is added again.                  |
-| Cancel an import                                                         | Safe. Work stops; what was already added stays.                       |
-| Delete an import report                                                  | Safe. Only the report goes; your library is untouched.                |
-| Retry a [Data import](/importing/data-json) with the same submission key | Safe. Ryot returns the original import instead of starting a new one. |
+| You do this                                   | What happens                                           |
+| --------------------------------------------- | ------------------------------------------------------ |
+| Import the same file twice                    | Plays, reads and reviews are added a second time.      |
+| Import a period an integration already synced | That period is recorded twice.                         |
+| Re-run an import that failed or was cancelled | Whatever the first run already added is added again.   |
+| Cancel an import                              | Safe. Work stops; what was already added stays.        |
+| Delete an import report                       | Safe. Only the report goes; your library is untouched. |
 
 <Aside type="caution" title="Back up first">
   An import cannot be undone in one click. Before a large import, make a
@@ -81,7 +79,7 @@ Open an import from **Settings → Import data** to see its report.
   was **added**, **updated**, **unchanged**, **skipped** or **failed**. "Nothing was added or
   updated" means the import ran but saved nothing.
 - **Record issues** lists each record that failed or produced a warning, with the item's name and
-  the reason, such as "Could not find a match for this record."
+  the reason, such as "Couldn't find a match for this record."
 - **Download issues** saves the full list of issues, including why the import stopped. The file
   does not contain your uploaded data or any credentials.
 - **Technical details** shows each step and its last activity. It helps when you ask for support.
@@ -102,151 +100,67 @@ Open the import and select **Import actions**:
 
 ### Movies and shows
 
-<CardGrid>
-  <LinkCard
-    title="Trakt"
-    description="History, ratings, watchlist, lists and your Trakt collection."
-    href="/importing/trakt"
-  />
-  <LinkCard title="IMDb" description="Your watchlist or ratings list." href="/importing/imdb" />
-  <LinkCard
-    title="Netflix"
-    description="Viewing activity, ratings and My List."
-    href="/importing/netflix"
-  />
-  <LinkCard
-    title="Plex"
-    description="Movies and episodes you have watched on your Plex server."
-    href="/importing/plex"
-  />
-  <LinkCard
-    title="Jellyfin"
-    description="Watched movies and episodes, and favorites."
-    href="/importing/jellyfin"
-  />
-  <LinkCard
-    title="Movary"
-    description="Movie history, ratings and watchlist."
-    href="/importing/movary"
-  />
-  <LinkCard
-    title="Watcharr"
-    description="Movies, shows, episode history and reviews."
-    href="/importing/watcharr"
-  />
-  <LinkCard
-    title="MediaTracker"
-    description="Movies, shows, books, audiobooks and games, with history and lists."
-    href="/importing/mediatracker"
-  />
-</CardGrid>
+| Service                                 | What comes across                                                   |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| [Trakt](/importing/trakt)               | History, ratings, watchlist, lists and your Trakt collection.       |
+| [IMDb](/importing/imdb)                 | Your watchlist or ratings list.                                     |
+| [Netflix](/importing/netflix)           | Viewing activity, ratings and My List.                              |
+| [Plex](/importing/plex)                 | Movies and episodes you have watched on your Plex server.           |
+| [Jellyfin](/importing/jellyfin)         | Watched movies and episodes, and favorites.                         |
+| [Movary](/importing/movary)             | Movie history, ratings and watchlist.                               |
+| [Watcharr](/importing/watcharr)         | Movies, shows, episode history and reviews.                         |
+| [MediaTracker](/importing/mediatracker) | Movies, shows, books, audiobooks and games, with history and lists. |
 
 ### Books and audiobooks
 
-<CardGrid>
-  <LinkCard
-    title="Goodreads"
-    description="Books, read dates, ratings, reviews and shelves."
-    href="/importing/goodreads"
-  />
-  <LinkCard
-    title="StoryGraph"
-    description="Books, read dates, ratings, reviews and tags."
-    href="/importing/storygraph"
-  />
-  <LinkCard
-    title="Hardcover"
-    description="Books, reading dates, reviews, lists and owned books."
-    href="/importing/hardcover"
-  />
-  <LinkCard
-    title="Audiobookshelf"
-    description="Finished audiobooks, ebooks and podcast episodes."
-    href="/importing/audiobookshelf"
-  />
-</CardGrid>
+| Service                                     | What comes across                                     |
+| ------------------------------------------- | ----------------------------------------------------- |
+| [Goodreads](/importing/goodreads)           | Books, read dates, ratings, reviews and shelves.      |
+| [StoryGraph](/importing/storygraph)         | Books, read dates, ratings, reviews and tags.         |
+| [Hardcover](/importing/hardcover)           | Books, reading dates, reviews, lists and owned books. |
+| [Audiobookshelf](/importing/audiobookshelf) | Finished audiobooks, ebooks and podcast episodes.     |
 
 ### Anime and manga
 
-<CardGrid>
-  <LinkCard
-    title="AniList"
-    description="Anime and manga progress, scores, reviews, favorites and custom lists."
-    href="/importing/anilist"
-  />
-  <LinkCard
-    title="MyAnimeList"
-    description="Anime and manga progress, scores and status."
-    href="/importing/myanimelist"
-  />
-</CardGrid>
+| Service                               | What comes across                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| [AniList](/importing/anilist)         | Anime and manga progress, scores, reviews, favorites and custom lists. |
+| [MyAnimeList](/importing/myanimelist) | Anime and manga progress, scores and status.                           |
 
 ### Music
 
-<CardGrid>
-  <LinkCard
-    title="Spotify"
-    description="Every song you finished, from your extended streaming history."
-    href="/importing/spotify"
-  />
-</CardGrid>
+| Service                       | What comes across                                              |
+| ----------------------------- | -------------------------------------------------------------- |
+| [Spotify](/importing/spotify) | Every song you finished, from your extended streaming history. |
 
 ### Video games
 
-<CardGrid>
-  <LinkCard
-    title="Grouvee"
-    description="Games, play dates, reviews, ratings and shelves."
-    href="/importing/grouvee"
-  />
-  <LinkCard
-    title="IGDB"
-    description="One IGDB list at a time, into a collection."
-    href="/importing/igdb"
-  />
-</CardGrid>
+| Service                       | What comes across                                |
+| ----------------------------- | ------------------------------------------------ |
+| [Grouvee](/importing/grouvee) | Games, play dates, reviews, ratings and shelves. |
+| [IGDB](/importing/igdb)       | One IGDB list at a time, into a collection.      |
 
 ### Fitness
 
-<CardGrid>
-  <LinkCard
-    title="Strong"
-    description="Completed workouts and their sets."
-    href="/importing/strong-app"
-  />
-  <LinkCard title="Hevy" description="Completed workouts and their sets." href="/importing/hevy" />
-  <LinkCard
-    title="OpenScale"
-    description="Body measurements such as weight."
-    href="/importing/open-scale"
-  />
-</CardGrid>
+| Service                            | What comes across                  |
+| ---------------------------------- | ---------------------------------- |
+| [Strong](/importing/strong-app)    | Completed workouts and their sets. |
+| [Hevy](/importing/hevy)            | Completed workouts and their sets. |
+| [OpenScale](/importing/open-scale) | Body measurements such as weight.  |
 
 ### Ryot's own formats
 
-<CardGrid>
-  <LinkCard
-    title="Media history (JSON)"
-    description="Write watch history and reviews yourself, or from a script."
-    href="/importing/media-history"
-  />
-  <LinkCard
-    title="Data import (JSON)"
-    description="Ryot's general format for any app's records."
-    href="/importing/data-json"
-  />
-  <LinkCard
-    title="Community importers"
-    description="Tools other Ryot users built for more services."
-    href="/importing/community"
-  />
-</CardGrid>
+| Format                                           | What it is                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------ |
+| [Media history (JSON)](/importing/media-history) | Watch history and reviews you write yourself or in a script. |
+| [Data import (JSON)](/importing/data-json)       | Ryot's general format for any plugin's records.              |
+| [Community importers](/importing/community)      | Tools other Ryot users built for more services.              |
 
 ## Troubleshooting
 
-**Many items failed with "Could not find a match for this record."** Ryot could not find the item
+**Many items failed with "Couldn't find a match for this record."** Ryot could not find the item
 with the metadata provider. Check that your server has that provider set up (see
-[Metadata providers](/self-hosting/providers/movies-and-shows)), then add the missing items by hand.
+[Metadata providers](/self-hosting/providers)), then add the missing items by hand.
 Re-running the whole import would duplicate everything that did succeed.
 
 **The import is slow.** Ryot fetches details for every new title from its provider, and providers

@@ -2,7 +2,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
-import { Button, CopyField, Eyebrow, FieldMessage, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
+import { Button, CopyField, FieldMessage, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import type {
 	SchemaFileUpload,
 	SchemaFormApi,
@@ -49,7 +49,7 @@ export function IntegrationDetailView(props: {
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			{props.integration.webhookUrl === undefined ? (
-				<p className="text-sm leading-6 text-text-muted">
+				<p className="text-body leading-6 text-text-muted">
 					{props.provider === undefined ? "" : t(integrationLotDetail(props.provider.lot))}
 				</p>
 			) : (
@@ -60,12 +60,12 @@ export function IntegrationDetailView(props: {
 				/>
 			)}
 			{props.integration.pluginId === null ? (
-				<p className="text-sm leading-6 text-text-muted">
+				<p className="text-body leading-6 text-text-muted">
 					{t(kernelMessage("client.integrations.detail.webhook-help"))}
 				</p>
 			) : null}
 			{props.provider === undefined ? (
-				<p className="text-sm text-text-muted">
+				<p className="text-body text-text-muted">
 					{t(kernelMessage("client.integrations.detail.provider-gone"))}
 				</p>
 			) : (
@@ -109,9 +109,11 @@ export function IntegrationDetailView(props: {
 				</div>
 			)}
 			<div className="flex flex-col gap-2">
-				<Eyebrow>{t(kernelMessage("client.integrations.detail.recent-runs"))}</Eyebrow>
+				<span className="text-label font-semibold text-text-muted">
+					{t(kernelMessage("client.integrations.detail.recent-runs"))}
+				</span>
 				{props.runs.length === 0 ? (
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.integrations.detail.no-runs"))}
 					</p>
 				) : (
@@ -128,8 +130,8 @@ export function IntegrationDetailView(props: {
 						onClick={props.onShowOlderRuns}
 						disabled={props.isFetchingRuns}
 						isFetchingNextPage={props.isFetchingNextRuns}
-						className="self-start py-2 text-sm font-medium text-accent-text"
 						label={t(kernelMessage("client.integrations.detail.older-runs"))}
+						className="self-start py-2 text-body font-medium text-accent-text"
 						aria-label={t(kernelMessage("client.integrations.detail.older-runs"))}
 						loadingLabel={t(kernelMessage("client.integrations.detail.loading-older"))}
 					/>
@@ -157,10 +159,10 @@ function IntegrationRunRow(props: {
 				)}
 			>
 				<RunStatusGlyph status={props.run.status} />
-				<span className="min-w-0 flex-1 truncate text-xs text-text-subtle">
+				<span className="min-w-0 flex-1 truncate text-label text-text-subtle">
 					{formatRelativeTime(formatters, t, props.run.createdAt, props.nowMs)}
 				</span>
-				<span className="max-w-40 text-right text-xs tabular-nums text-text-muted">
+				<span className="max-w-40 text-right text-label tabular-nums text-text-muted">
 					{importRunOutcomeLabel(t, formatters, props.run)}
 				</span>
 			</Link>
@@ -168,7 +170,9 @@ function IntegrationRunRow(props: {
 			props.run.status === "running" ||
 			props.run.status === "pending" ||
 			props.run.status === "expired" ? (
-				<IngestionRunReport run={props.run} />
+				<div className="border-b border-border py-3">
+					<IngestionRunReport run={props.run} />
+				</div>
 			) : null}
 		</div>
 	);

@@ -30,7 +30,7 @@ export function ExerciseNotesSheet(props: {
 		>
 			<div className="grid gap-5">
 				<section className="grid gap-2">
-					<h3 className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
+					<h3 className="text-label font-semibold text-text-muted">
 						{text("client.exercise.instructions.title")}
 					</h3>
 					<ExerciseInstructions exercise={props.exercise} />
@@ -102,13 +102,13 @@ function ExerciseInstructions(props: { readonly exercise: undefined | EditorExer
 				</div>
 			</ManagedAssetProvider>
 			{instructionItems.length > 0 ? (
-				<ol className="list-decimal space-y-2 pl-5 text-sm text-text">
+				<ol className="list-decimal space-y-2 pl-5 text-body text-text">
 					{instructionItems.map(({ key, instruction }) => (
 						<li key={key}>{instruction}</li>
 					))}
 				</ol>
 			) : (
-				<p className="text-sm text-text-subtle">{text("client.instructions.none")}</p>
+				<p className="text-body text-text-subtle">{text("client.instructions.none")}</p>
 			)}
 		</div>
 	);

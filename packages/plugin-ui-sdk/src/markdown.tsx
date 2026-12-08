@@ -215,7 +215,7 @@ const documentComponents: Components = {
 	h2: ({ children }) => <h3 className={`${heading} text-heading`}>{children}</h3>,
 	td: ({ children }) => <td className="border-b border-border px-2 py-1.5">{children}</td>,
 	code: ({ children }) => (
-		<code className="rounded-sm bg-surface-2 px-1 py-px font-mono text-[0.9em]">{children}</code>
+		<code className="rounded-sm bg-surface-2 px-1 py-px font-mono text-label">{children}</code>
 	),
 	th: ({ children }) => (
 		<th className="border-b border-border-emphasis px-2 py-1.5 text-left font-medium text-text-subtle">

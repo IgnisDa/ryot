@@ -1,8 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { ScreenFrame } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { ScreenFrame, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useRef } from "react";
 
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -17,12 +16,10 @@ export function ClientPagePending() {
 
 export function ClientPageLoading(props: {
 	readonly title: Text;
-	readonly icon?: string;
 	readonly compact: boolean;
 	readonly leading: ReactNode;
 	readonly safeAreaTop: number;
 }) {
-	const t = useT();
 	const scrollRootRef = useRef<HTMLDivElement>(null);
 	return (
 		<div
@@ -43,30 +40,12 @@ export function ClientPageLoading(props: {
 				<section
 					role="status"
 					aria-atomic="true"
-					className="flex max-w-full flex-col items-center text-center"
+					className="flex max-w-full items-center gap-2.5 text-text-muted"
 				>
-					<div
-						aria-hidden="true"
-						className="relative mb-5 flex size-14 items-center justify-center rounded-2xl border border-accent/20 bg-accent/10 text-accent"
-					>
-						<AppIcon size={26} name={props.icon ?? "puzzle"} />
-						<span className="absolute -right-1 bottom-2 size-2 animate-pulse rounded-full border-2 border-bg bg-accent motion-reduce:animate-none" />
-					</div>
-					<h1 className="max-w-full text-base font-medium wrap-break-word text-text">
+					<Spinner />
+					<h1 className="max-w-full text-body font-medium wrap-break-word text-text">
 						{props.title}
 					</h1>
-					<p className="mt-2 text-sm text-text-muted">
-						{t(kernelMessage("client.pages.loading.detail"))}
-					</p>
-					<div aria-hidden="true" className="mt-6 flex gap-1.5 text-accent/60">
-						{[0, 1, 2].map((index) => (
-							<span
-								key={index}
-								style={{ animationDelay: `${index * 160}ms` }}
-								className="size-1 animate-pulse rounded-full bg-current motion-reduce:animate-none"
-							/>
-						))}
-					</div>
 				</section>
 			</div>
 		</div>

@@ -129,7 +129,7 @@ describe("company and media-group association variants", () => {
 
 			const delivered = yield* pollNotificationBody("company-monitor");
 			expect(requireObjectRecord(delivered[0]?.body, "Missing notification body").body).toBe(
-				`${companyName} has been associated with ${movieName} as a production company`,
+				`${companyName} is credited on ${movieName} as a production company`,
 			);
 		}),
 	);
@@ -257,10 +257,10 @@ describe("company and media-group association variants", () => {
 				pollNotificationBody("media-group-company-monitor"),
 			]);
 			expect(requireObjectRecord(personDelivered[0]?.body, "Missing notification body").body).toBe(
-				`${personName} has been associated with ${musicGroupName} as Artist`,
+				`${personName} is credited on ${musicGroupName} as Artist`,
 			);
 			expect(requireObjectRecord(companyDelivered[0]?.body, "Missing notification body").body).toBe(
-				`${companyName} has been associated with ${musicGroupName} as Label`,
+				`${companyName} is credited on ${musicGroupName} as Label`,
 			);
 		}),
 	);

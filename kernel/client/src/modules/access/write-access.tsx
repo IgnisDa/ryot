@@ -59,7 +59,7 @@ export function WriteAccessField(props: {
 					}
 				}}
 			/>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{selected === undefined ? null : t(selected.detail)}
 			</p>
 		</div>

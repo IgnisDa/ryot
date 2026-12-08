@@ -160,7 +160,7 @@ describe("filter entitlements", () => {
 					},
 				);
 				const add = yield* Effect.promise(() =>
-					waitFor(() => screen.getByRole("combobox", { name: "Add filter: Add filter (Pro)" })),
+					waitFor(() => screen.getByRole("combobox", { name: "Add filter: Add filter · Pro" })),
 				);
 				expect(add).toHaveProperty("disabled", true);
 				fireEvent.click(screen.getByRole("combobox", { name: /^Filter 1 field: / }));
@@ -175,7 +175,7 @@ describe("filter entitlements", () => {
 					),
 				);
 				const after = yield* Effect.promise(() =>
-					waitFor(() => screen.getByRole("option", { name: "is after (Pro)" })),
+					waitFor(() => screen.getByRole("option", { name: "is after · Pro" })),
 				);
 				expect(after.getAttribute("aria-disabled")).toBe("true");
 			}),

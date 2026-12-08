@@ -179,7 +179,7 @@ describe("Hosted OAuth login", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Server configuration mismatch"));
+				yield* Effect.promise(() => screen.findByText("Wrong server address"));
 				expect(
 					screen.getByText(
 						"This server is configured for https://configured.example. Open that address to sign in.",
@@ -213,10 +213,8 @@ describe("Hosted OAuth login", () => {
 					systemConfig(window.location.origin, { oidcEnabled: false, localAuthDisabled: true }),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Authentication unavailable"));
-				expect(
-					screen.getByText("This server has no browser sign-in method enabled."),
-				).not.toBeNull();
+				yield* Effect.promise(() => screen.findByText("Sign-in unavailable"));
+				expect(screen.getByText("Browser sign-in is turned off on this server.")).not.toBeNull();
 			}),
 		testTimeout,
 	);

@@ -52,7 +52,7 @@ describe("episodic activity state", () => {
 			watches: "Watches",
 			episodes: "Episodes",
 		});
-		expect(figures).toContainEqual({ value: "Updating", detail: undefined, label: "Consumption" });
+		expect(figures).toContainEqual({ label: "Totals", detail: undefined, value: "Updating…" });
 		expect(figures.some((figure) => figure.label === "Time" || figure.label === "Watches")).toBe(
 			false,
 		);
@@ -114,7 +114,7 @@ describe("episodic activity state", () => {
 		});
 	});
 
-	it("shows every source of a watch day joined", () => {
+	it("carries every source of a watch day", () => {
 		const day = view({
 			parentEvents: [],
 			episodeEvents: [],
@@ -125,7 +125,7 @@ describe("episodic activity state", () => {
 		assert(day.timeline.layout === "flat");
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
-		expect(row.source).toBe("Plex, Netflix");
+		expect(row.sources).toEqual(["Plex", "Netflix"]);
 	});
 
 	it("labels a watch day once with the sources of every record and carries their event ids", () => {
@@ -150,7 +150,7 @@ describe("episodic activity state", () => {
 		assert(day.timeline.layout === "flat");
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
-		expect(row.source).toBe("Plex, Netflix");
+		expect(row.sources).toEqual(["Plex", "Netflix"]);
 		expect(row.consumptionEventIds).toEqual(["watch-1", "watch-2"]);
 		expect(row.events).toEqual([]);
 	});
@@ -167,7 +167,7 @@ describe("episodic activity state", () => {
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
 
-		expect(row.source).toBe("Jellyfin");
+		expect(row.sources).toEqual(["Jellyfin"]);
 		expect(row.episodes.map(({ name }) => name)).toEqual([
 			"Episode 1: The Arrest",
 			"Episode 2: The Interview",
@@ -221,7 +221,7 @@ describe("episodic activity state", () => {
 			episodicFixtureSchema.activityRowLabel(testMediaCopy, row),
 		);
 
-		expect(labels).toEqual(["Played Ep 1 · Episode 1: The Arrest"]);
+		expect(labels).toEqual(["Played E1 · Episode 1: The Arrest"]);
 	});
 
 	it("labels every row kind from the schema's own copy", () => {
@@ -233,7 +233,7 @@ describe("episodic activity state", () => {
 		expect(labels).toContain("Reviewed the item");
 		expect(labels).toContain("Finished the item");
 		expect(labels).toContain("Reviewed Episode 1: The Arrest");
-		expect(labels).toContain("40% through Ep 3 · Behind the scenes");
+		expect(labels).toContain("40% through E3 · Behind the scenes");
 		expect(labels).toContain("Added to the Watchlist collection");
 		expect(labels).toContain("Added to media library");
 	});

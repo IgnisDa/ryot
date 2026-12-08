@@ -101,7 +101,6 @@ describe("group detail screen", () => {
 	it("reports completed members on the rail and the parts as a fact", () => {
 		const { unmount, container } = renderBody();
 
-		expect(container.textContent).toContain("Status: ");
 		expect(container.textContent).toContain("2 of 5 watched");
 		expect(container.querySelector('[style="width: 40%;"]')).not.toBeNull();
 		expect(container.textContent).toContain("5 books");
@@ -113,7 +112,7 @@ describe("group detail screen", () => {
 			decodeGroupSummary({ memberCount: 0, completedMemberCount: 0 }),
 		);
 
-		expect(container.textContent).not.toContain("Status: ");
+		expect(container.textContent).not.toContain("watched");
 		unmount();
 	});
 
@@ -237,7 +236,7 @@ describe("group activity tab", () => {
 		);
 
 		expect(container.textContent).toContain("Reviews");
-		expect(container.textContent).toContain("Reviewed this collection");
+		expect(container.textContent).toContain("Reviewed this movie series");
 		unmount();
 	});
 

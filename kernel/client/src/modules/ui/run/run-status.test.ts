@@ -61,7 +61,7 @@ describe("run status presentation", () => {
 				.map(runStatusPill)
 				.map((pill) => ({ icon: pill.icon, tone: pill.tone, label: testKernelText(pill.label) })),
 		).toEqual([
-			{ icon: "clock", tone: "muted", label: "Queued" },
+			{ icon: "clock", tone: "muted", label: "Waiting" },
 			{ icon: "clock", tone: "muted", label: "Setup required" },
 			{ tone: "muted", icon: "circle-x", label: "Expired" },
 			{ tone: "info", label: "Running", icon: "rotate-ccw" },

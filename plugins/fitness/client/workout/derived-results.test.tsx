@@ -81,8 +81,8 @@ const mountProcessing = (children: ReactNode) => {
 				} else {
 					expect(text).toContain(
 						status === "failed"
-							? "Calculated results could not be updated. Values shown may be incomplete."
-							: "Updating calculated results. Values shown may change.",
+							? "Some totals couldn't be updated and may be incomplete."
+							: "Totals are updating and may change.",
 					);
 				}
 				assertion();
@@ -270,7 +270,7 @@ describe("calculated display readiness", () => {
 						expect(document.body.textContent).toContain("Total reps15");
 						expect(body.getAllByText("1,000 kg × reps")).toHaveLength(2);
 						expect(body.getByRole("heading", { name: "Personal bests" })).toBeTruthy();
-						expect(body.getByRole("img", { name: /Est. one-rep max.*120 kg/ })).toBeTruthy();
+						expect(body.getByRole("img", { name: /Est. 1RM per month.*120 kg/ })).toBeTruthy();
 					});
 				}),
 			testTimeout,
@@ -327,7 +327,7 @@ describe("calculated display readiness", () => {
 					const text = document.body.textContent;
 					expect(text).toContain("Sets1");
 					expect(text).toContain("100 kg × 10");
-					expect(text).toContain("Updating records…");
+					expect(text).toContain("Updating personal bests…");
 					expect(text).not.toContain("Retained biceps");
 					expect(text).not.toContain("Retained dumbbell");
 					expect(

@@ -13,7 +13,7 @@ export function MediaTranslationFailure(props: { readonly entityId: string }) {
 		<EnrichmentFailure
 			kind="translation"
 			entityId={props.entityId}
-			label={text("enrichment.retry-translation")}
+			label={text("common.action.try-again")}
 		>
 			{text("enrichment.translation-failed")}
 		</EnrichmentFailure>
@@ -50,7 +50,7 @@ function EnrichmentFailure(props: {
 		<Notice
 			tone="warning"
 			className="items-center"
-			icon={<AppIcon size={16} name="circle-alert" />}
+			icon={<AppIcon name="circle-alert" />}
 			action={
 				<Button
 					size="sm"
@@ -59,7 +59,7 @@ function EnrichmentFailure(props: {
 					onClick={retry.submit}
 					disabled={retry.isPending}
 				>
-					<AppIcon size={14} name="refresh-cw" />
+					<AppIcon name="refresh-cw" />
 					{props.label}
 				</Button>
 			}

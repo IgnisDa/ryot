@@ -104,10 +104,10 @@ describe("SetSheet", () => {
 				const deleted: string[] = [];
 				yield* mountSheet(propsFor(makeSet(false), { onDelete: () => deleted.push("set") }));
 
-				click(screen.getByRole("button", { name: "Delete set" }));
+				click(screen.getByRole("button", { name: "Remove set" }));
 
 				expect(deleted).toEqual(["set"]);
-				expect(screen.queryByRole("alertdialog", { name: "Delete completed set?" })).toBeNull();
+				expect(screen.queryByRole("alertdialog", { name: "Remove completed set?" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -119,9 +119,9 @@ describe("SetSheet", () => {
 				const deleted: string[] = [];
 				yield* mountSheet(propsFor(makeSet(true), { onDelete: () => deleted.push("set") }));
 
-				click(screen.getByRole("button", { name: "Delete set" }));
+				click(screen.getByRole("button", { name: "Remove set" }));
 
-				const confirmation = screen.getByRole("alertdialog", { name: "Delete completed set?" });
+				const confirmation = screen.getByRole("alertdialog", { name: "Remove completed set?" });
 				expect(
 					within(confirmation).getByText(
 						"This completed set will be removed. This action cannot be undone.",
@@ -132,7 +132,7 @@ describe("SetSheet", () => {
 				expect(deleted).toEqual([]);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByRole("alertdialog", { name: "Delete completed set?" })).toBeNull(),
+						expect(screen.queryByRole("alertdialog", { name: "Remove completed set?" })).toBeNull(),
 					),
 				);
 			}),
@@ -147,10 +147,10 @@ describe("SetSheet", () => {
 				const render = yield* mountSheet(
 					propsFor(makeSet(true), { onDelete: () => deleted.push("stale") }),
 				);
-				click(screen.getByRole("button", { name: "Delete set" }));
+				click(screen.getByRole("button", { name: "Remove set" }));
 
-				const confirmation = screen.getByRole("alertdialog", { name: "Delete completed set?" });
-				const confirm = within(confirmation).getByRole("button", { name: "Delete set" });
+				const confirmation = screen.getByRole("alertdialog", { name: "Remove completed set?" });
+				const confirm = within(confirmation).getByRole("button", { name: "Remove set" });
 
 				render(propsFor(makeSet(false), { onDelete: () => deleted.push("not-included") }));
 				expect(confirm.hasAttribute("disabled")).toBe(true);

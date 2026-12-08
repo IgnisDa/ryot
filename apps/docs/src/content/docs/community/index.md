@@ -1,5 +1,5 @@
 ---
-title: Get Help
+title: Get help
 description: Where to ask questions, report bugs, suggest features and try Ryot before installing it.
 sidebar:
   order: 1

@@ -82,8 +82,8 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 					value={mediaType ?? ""}
 					className="w-full max-w-xs"
 					label={text("analytics.rankings.type-label")}
-					checkIcon={<AppIcon size={14} name="check" />}
-					chevronIcon={<AppIcon size={14} name="chevron-down" />}
+					checkIcon={<AppIcon size="sm" name="check" />}
+					chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					onChange={(value) => setMediaType(value === "" ? undefined : value)}
 				/>
 			</header>
@@ -183,7 +183,7 @@ function RankingTable(props: RankingTableProps) {
 				rowClassName="border-t border-border"
 				aria-label={text("analytics.rankings.table-label")}
 				columns={rankingColumns(props, t, text, units, format)}
-				className="w-full min-w-190 border-collapse text-sm tabular-nums"
+				className="w-full min-w-190 border-collapse text-label tabular-nums"
 			/>
 		</Card>
 	);

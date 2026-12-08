@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { getByRole } from "@testing-library/dom";
 
 import {
 	creatorActivityData,
@@ -25,7 +26,7 @@ import {
 	rowsResult,
 	transportErrorQueryResult,
 } from "../../tests/client/query-result-fixture";
-import { mountRyotClient } from "../../tests/client/test-support";
+import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
 import { mapMediaOverview } from "./overview-state";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
@@ -86,18 +87,17 @@ describe("creator detail screen", () => {
 		unmount();
 	});
 
-	it("keeps monitoring, media library, collections and reviews on a rail without status or logging", () => {
+	it("offers monitoring, collections and reviews in the header without status or logging", () => {
 		const { unmount, container } = renderBody(
 			undefined,
 			readyState({ ...creatorSummaryRow, schemaSlug: "person" }),
 		);
 		const text = container.textContent;
 
-		expect(text).toContain("Monitor");
-		expect(text).toContain("In your library");
 		expect(text).toContain("1 collection");
 		expect(text).toContain("Rate or review");
-		expect(text).not.toContain("Status: ");
+		clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+		expect(getByRole(document.body, "menuitem", { name: "Monitor" })).toBeDefined();
 		expect(text).not.toContain("Owned copies");
 		expect(text).not.toContain("Log activity");
 		unmount();
@@ -216,7 +216,7 @@ describe("creator activity tab", () => {
 		expect(text).toContain("Reviews");
 		expect(text).toContain("Span");
 		expect(text).toContain("Reviewed this person");
-		expect(text).toContain("Added to media library");
+		expect(text).toContain("Added to library");
 		expect(text).toContain("Added to the Favourites collection");
 		expect(container.querySelector('[aria-label="Activity record"]')).not.toBeNull();
 		unmount();
@@ -249,13 +249,13 @@ describe("creator activity tab", () => {
 		unmount();
 	});
 
-	it("separates transport failures from malformed activity", () => {
+	it("reports transport and malformed activity failures as one load error", () => {
 		const transport = renderActivity(creatorFixtureSchema.mapActivity(transportErrorQueryResult()));
-		expect(transport.container.textContent).toContain("Unable to load activity");
+		expect(transport.container.textContent).toContain("Couldn't load activity");
 		transport.unmount();
 
 		const malformed = renderActivity(creatorFixtureSchema.mapActivity(malformedQueryResult()));
-		expect(malformed.container.textContent).toContain("could not be displayed");
+		expect(malformed.container.textContent).toContain("Couldn't load activity");
 		malformed.unmount();
 	});
 });

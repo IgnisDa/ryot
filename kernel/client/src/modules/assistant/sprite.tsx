@@ -16,7 +16,8 @@ export const assistantMoodLabels: Record<AssistantMood, Message> = {
 	waiting: kernelMessage("client.assistant.activity.needs-approval"),
 };
 
-const INK = "#2a1606";
+const INK = "fill-accent-ink";
+const INK_STROKE = "stroke-accent-ink";
 const CELEBRATION_MS = 2400;
 
 const conversationMoods: Record<AssistantConversationStatus, AssistantMood> = {
@@ -56,16 +57,16 @@ const line = (d: string, width = 3.2) => (
 	<path
 		d={d}
 		fill="none"
-		stroke={INK}
 		strokeWidth={width}
 		strokeLinecap="round"
+		className={INK_STROKE}
 		strokeLinejoin="round"
 	/>
 );
 
-const sparkle = (x: number, y: number, r: number, fill: string) => (
+const sparkle = (x: number, y: number, r: number, className: string) => (
 	<path
-		fill={fill}
+		className={className}
 		d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`}
 	/>
 );
@@ -126,7 +127,7 @@ export function AssistantSprite(props: {
 						cy={89}
 						rx={5.6}
 						ry={3.2}
-						fill="#ff5c8a"
+						className="fill-group-crimson"
 						opacity={mood === "done" ? 0.7 : 0.45}
 					/>
 				))}
@@ -141,16 +142,19 @@ export function AssistantSprite(props: {
 function Mouth(props: { readonly mood: AssistantMood }) {
 	const [x, y] = [60, 91];
 	if (props.mood === "thinking") {
-		return <circle r={2.5} cx={x + 3} cy={y + 1} fill={INK} />;
+		return <circle r={2.5} cx={x + 3} cy={y + 1} className={INK} />;
 	}
 	if (props.mood === "waiting") {
-		return <ellipse cx={x} rx={3.6} ry={4.4} fill={INK} cy={y + 1.5} />;
+		return <ellipse cx={x} rx={3.6} ry={4.4} cy={y + 1.5} className={INK} />;
 	}
 	if (props.mood === "done") {
 		return (
 			<>
-				<path fill={INK} d={`M${x - 8} ${y - 1}Q${x} ${y + 12} ${x + 8} ${y - 1}Z`} />
-				<path fill="#ff8787" d={`M${x - 4} ${y + 4.6}Q${x} ${y + 8.4} ${x + 4} ${y + 4.6}Z`} />
+				<path className={INK} d={`M${x - 8} ${y - 1}Q${x} ${y + 12} ${x + 8} ${y - 1}Z`} />
+				<path
+					className="fill-group-crimson"
+					d={`M${x - 4} ${y + 4.6}Q${x} ${y + 8.4} ${x + 4} ${y + 4.6}Z`}
+				/>
 			</>
 		);
 	}
@@ -166,7 +170,7 @@ function Mouth(props: { readonly mood: AssistantMood }) {
 function Flourish(props: { readonly mood: AssistantMood }) {
 	if (props.mood === "thinking") {
 		return (
-			<g fill="#9775fa" className="assistant-sprite-think">
+			<g className="assistant-sprite-think fill-text-muted">
 				<circle r={3} cx={93} cy={34} />
 				<circle cy={24} r={4.2} cx={102} />
 				<circle cy={12} r={5.4} cx={112} />
@@ -176,36 +180,35 @@ function Flourish(props: { readonly mood: AssistantMood }) {
 	if (props.mood === "working") {
 		return (
 			<g className="assistant-sprite-orbit">
-				{sparkle(12, 50, 6.5, "#20c997")}
-				{sparkle(108, 44, 5.5, "#4dabf7")}
-				{sparkle(100, 104, 4.5, "#fcc419")}
+				{sparkle(12, 50, 6.5, "fill-group-teal")}
+				{sparkle(108, 44, 5.5, "fill-group-blue")}
+				{sparkle(100, 104, 4.5, "fill-accent")}
 			</g>
 		);
 	}
 	if (props.mood === "waiting") {
 		return (
-			<g className="assistant-sprite-alert">
-				<rect y={1} x={86} rx={10} width={29} height={26} fill="#fcc419" />
-				<path fill="#fcc419" d="M93 25L90 33L100 26Z" />
-				<rect y={6} x={98.8} rx={1.8} fill={INK} width={3.6} height={11.5} />
-				<circle r={2.1} cy={21.4} cx={100.6} fill={INK} />
+			<g>
+				<rect y={1} x={86} rx={10} width={29} height={26} className="fill-accent" />
+				<path className="fill-accent" d="M93 25L90 33L100 26Z" />
+				<rect y={6} x={98.8} rx={1.8} width={3.6} height={11.5} className={INK} />
+				<circle r={2.1} cy={21.4} cx={100.6} className={INK} />
 			</g>
 		);
 	}
 	if (props.mood === "done") {
 		return (
-			<g className="assistant-sprite-twinkle">
-				{sparkle(14, 32, 6.5, "#fcc419")}
-				{sparkle(106, 30, 5.5, "#f783ac")}
-				{sparkle(98, 8, 4, "#69db7c")}
+			<g>
+				{sparkle(14, 32, 6.5, "fill-accent")}
+				{sparkle(106, 30, 5.5, "fill-group-crimson")}
+				{sparkle(98, 8, 4, "fill-group-teal")}
 			</g>
 		);
 	}
 	if (props.mood === "oops") {
 		return (
 			<path
-				fill="#74c0fc"
-				className="assistant-sprite-sweat"
+				className="assistant-sprite-sweat fill-group-blue"
 				d="M101 42C105 50 107 54 107 57a6 6 0 0 1-12 0C95 54 97 50 101 42Z"
 			/>
 		);
@@ -226,8 +229,8 @@ function Eyes(props: { readonly mood: AssistantMood }) {
 	if (props.mood === "oops") {
 		return (
 			<>
-				<circle r={4} cx={left} cy={y + 1} fill={INK} />
-				<circle r={4} cx={right} cy={y + 1} fill={INK} />
+				<circle r={4} cx={left} cy={y + 1} className={INK} />
+				<circle r={4} cx={right} cy={y + 1} className={INK} />
 				{line(`M${left - 6} ${y - 7}L${left + 5} ${y - 10}`, 2.6)}
 				{line(`M${right - 5} ${y - 10}L${right + 6} ${y - 7}`, 2.6)}
 			</>
@@ -240,7 +243,7 @@ function Eyes(props: { readonly mood: AssistantMood }) {
 			<g className="assistant-sprite-eyes">
 				{[left, right].map((x) => (
 					<g key={x}>
-						<circle r={radius} fill={INK} cx={x + dx} cy={y + dy} />
+						<circle r={radius} cx={x + dx} cy={y + dy} className={INK} />
 						<circle fill="#fff" cx={x + dx - 1.9} cy={y + dy - 2.1} r={radius * 0.34} />
 					</g>
 				))}

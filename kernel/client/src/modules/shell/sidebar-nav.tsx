@@ -1,10 +1,10 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
-import { Eyebrow, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { ShortcutHint } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
@@ -66,7 +66,6 @@ type SidebarNavProps = {
 
 export function SidebarNav(props: SidebarNavProps) {
 	const t = useT();
-	const formatters = useFormatters();
 	const href = (item: SidebarItem) => {
 		if (item.kind === "home") {
 			return props.current === null ? "/" : pluginPath(props.current.packageId);
@@ -120,8 +119,8 @@ export function SidebarNav(props: SidebarNavProps) {
 				aria-keyshortcuts={props.showSearchShortcut ? KERNEL_SHORTCUTS.commandCenter : undefined}
 				className="flex h-8 items-center gap-2.5 rounded-md bg-surface-2 px-2.5 text-left transition-colors duration-100 hover:bg-surface-3 motion-reduce:transition-none"
 			>
-				<AppIcon size={16} name="search" className="text-text-muted" />
-				<span className="min-w-0 flex-1 text-sm text-text-subtle">
+				<AppIcon name="search" className="text-text-muted" />
+				<span className="min-w-0 flex-1 text-body text-text-subtle">
 					{t(kernelMessage("common.action.search"))}
 				</span>
 				{props.showSearchShortcut && <ShortcutHint shortcut={KERNEL_SHORTCUTS.commandCenter} />}
@@ -131,19 +130,23 @@ export function SidebarNav(props: SidebarNavProps) {
 				type="button"
 				onClick={props.assistant.onOpen}
 				aria-keyshortcuts={props.showSearchShortcut ? KERNEL_SHORTCUTS.assistant : undefined}
-				className="flex h-10 items-center gap-2 rounded-md bg-accent-soft px-1.5 text-left transition-colors duration-100 hover:bg-surface-3 motion-reduce:transition-none"
+				className="flex h-10 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
 			>
 				<AssistantSprite className="w-7" mood={props.assistant.mood} />
 				<span className="grid min-w-0 flex-1 leading-tight">
-					<span className="text-sm font-medium text-text">
+					<span className="text-body font-medium text-text">
 						{t(kernelMessage("client.shell.sidebar.ask", { name: ASSISTANT_NAME }))}
 					</span>
 					{props.assistant.mood === "idle" ? null : (
 						<span className="truncate text-micro font-medium text-accent-text">
-							{t(assistantMoodLabels[props.assistant.mood])}
 							{props.assistant.attention > 1
-								? ` · ${formatters.number().format(props.assistant.attention)}`
-								: ""}
+								? t(
+										kernelMessage("client.shell.sidebar.assistant-attention", {
+											count: props.assistant.attention,
+											status: assistantMoodLabels[props.assistant.mood],
+										}),
+									)
+								: t(assistantMoodLabels[props.assistant.mood])}
 						</span>
 					)}
 				</span>
@@ -230,26 +233,19 @@ function SidebarRow(props: {
 			onClick={activateLink(props.onNavigate)}
 			aria-current={props.active ? "page" : undefined}
 			className={clsx(
-				"group/row flex min-h-8 items-center gap-2.5 rounded-md px-2.5 transition-colors duration-100 motion-reduce:transition-none",
+				"flex min-h-8 items-center gap-2.5 rounded-md px-2.5 transition-colors duration-100 motion-reduce:transition-none",
 				props.active ? "bg-nav-indicator" : "hover:bg-hover",
 			)}
 		>
-			<AppIcon size={16} name={props.item.icon} className="text-text-muted" />
+			<AppIcon name={props.item.icon} className="text-text-muted" />
 			<span
 				className={clsx(
-					"min-w-0 flex-1 truncate text-sm font-medium",
+					"min-w-0 flex-1 truncate text-body font-medium",
 					props.active ? "text-text" : "text-text-muted",
 				)}
 			>
 				{formatDisplayText(t, props.item.name)}
 			</span>
-			{props.item.kind !== "home" && (
-				<AppIcon
-					size={14}
-					name="chevron-right"
-					className="text-text-subtle pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100"
-				/>
-			)}
 		</a>
 	);
 }
@@ -271,9 +267,11 @@ function SidebarSection(props: {
 	return (
 		<section className="group flex flex-col gap-1">
 			<header className="flex items-center gap-2 px-1">
-				<Eyebrow as="h2">{t(props.title)}</Eyebrow>
+				<h2 className="min-w-0 truncate text-label font-semibold text-text-muted">
+					{t(props.title)}
+				</h2>
 				{props.count !== undefined && (
-					<span className="text-[11px] text-text-subtle tabular-nums">{props.count}</span>
+					<span className="text-micro text-text-subtle tabular-nums">{props.count}</span>
 				)}
 				{props.onEdit !== undefined && (
 					<button
@@ -282,7 +280,7 @@ function SidebarSection(props: {
 						aria-label={t(
 							kernelMessage("client.shell.sidebar.edit-section", { title: props.title }),
 						)}
-						className="ml-auto rounded px-1.5 py-0.5 text-xs font-medium text-text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+						className="ml-auto rounded px-1.5 py-0.5 text-label font-medium text-text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
 					>
 						{t(kernelMessage("client.shell.sidebar.edit"))}
 					</button>
@@ -297,13 +295,13 @@ function SidebarSection(props: {
 							props.onEdit === undefined && "ml-auto",
 						)}
 					>
-						<AppIcon size={14} name="plus" />
+						<AppIcon size="sm" name="plus" />
 					</button>
 				)}
 			</header>
 			<div className={clsx("flex flex-col gap-0.5 overflow-y-auto", props.className)}>
 				{props.isEmpty ? (
-					<p className="px-2 py-1 text-xs text-text-subtle">
+					<p className="px-2 py-1 text-label text-text-subtle">
 						{props.emptyMessage === undefined ? null : t(props.emptyMessage)}
 					</p>
 				) : (

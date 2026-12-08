@@ -73,7 +73,7 @@ export function CompactDock(props: {
 						disabled={props.locked}
 						onClick={() => props.onOverlay("picker")}
 					>
-						<AppIcon size={16} name="plus" />
+						<AppIcon name="plus" />
 						{text("client.editor.exercise")}
 					</Button>
 					<span className="flex-1" />
@@ -110,7 +110,7 @@ export function CompactBarActions(props: {
 					onClick={props.onTogglePause}
 					label={props.paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
 				>
-					<AppIcon size={20} name={props.paused ? "play" : "pause"} />
+					<AppIcon size="lg" name={props.paused ? "play" : "pause"} />
 				</ScreenBarButton>
 			) : null}
 			<MenuButton
@@ -147,7 +147,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 	return (
 		<div ref={editorRoot} className="grid gap-4 pb-44 font-ui">
 			<header className="grid gap-3">
-				<h1 className="text-xl leading-[26px] font-semibold text-balance">
+				<h1 className="text-heading font-semibold text-balance">
 					<button
 						type="button"
 						className="text-left [overflow-wrap:anywhere]"
@@ -161,7 +161,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 					</button>
 				</h1>
 				{props.live ? (
-					<p className="-mt-2.5 text-xs text-text-muted">
+					<p className="-mt-2.5 text-label text-text-muted">
 						{clockTime(formatters, draft.startedAt) === undefined
 							? text("client.editor.started-now")
 							: text("client.home.draft-started", {
@@ -184,10 +184,10 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				disabled={props.locked}
 				onClick={() => onOverlay("picker")}
 			>
-				<AppIcon size={16} name="plus" />
+				<AppIcon name="plus" />
 				{text("client.editor.add-exercises")}
 			</Button>
-			<p className="text-center text-xs text-text-subtle">
+			<p className="text-center text-label text-text-subtle">
 				{props.live ? text("client.editor.footnote-live") : null}
 				{props.historical ? text("client.editor.footnote-historical") : null}
 				{props.template ? text("client.editor.footnote-template") : null}
@@ -232,7 +232,7 @@ export function WideEditor({
 			onClick={() => onOverlay(overlay)}
 			variant={extra.primary === true ? "primary" : "ghost"}
 		>
-			<AppIcon size={15} name={icon} />
+			<AppIcon name={icon} />
 			{label}
 		</Button>
 	);
@@ -245,9 +245,7 @@ export function WideEditor({
 				<header className="grid gap-3.5">
 					<div className="flex items-start gap-3">
 						<div className="min-w-0 flex-1">
-							<p className="text-[11px] font-semibold tracking-wider text-accent-text uppercase">
-								{eyebrow}
-							</p>
+							<p className="text-label font-semibold text-accent-text">{eyebrow}</p>
 							<h1 className="mt-1 font-display text-title font-semibold text-balance [overflow-wrap:anywhere]">
 								{props.title}
 							</h1>
@@ -258,7 +256,7 @@ export function WideEditor({
 							disabled={locked}
 							onClick={(event) => props.onOpenDetails(event.currentTarget)}
 						>
-							<AppIcon size={14} name="pencil" />
+							<AppIcon name="pencil" />
 							{text("client.editor.details")}
 						</Button>
 					</div>
@@ -298,7 +296,7 @@ export function WideEditor({
 							aria-label={text("client.measurements.log")}
 							disabled={locked || measurement.unavailable}
 							trailing={
-								<span className="text-xs text-text-muted">
+								<span className="text-label text-text-muted">
 									{measurement.error
 										? text("client.editor.measurement-load-failed")
 										: text("client.editor.saves-separately")}
@@ -320,13 +318,13 @@ export function WideEditor({
 							icon="sliders-horizontal"
 							onClick={() => onOverlay("preferences")}
 							label={text("client.editor.preferences")}
-							trailing={<AppIcon size={15} name="chevron-right" className="text-text-subtle" />}
+							trailing={<AppIcon name="chevron-right" className="text-text-subtle" />}
 						/>
 					) : null}
 				</RowGroup>
 				{props.live && measurement.error ? (
 					<Button size="sm" variant="secondary" onClick={measurement.retry}>
-						{text("client.editor.retry-measurements")}
+						{text("common.action.try-again")}
 					</Button>
 				) : null}
 				<Button
@@ -364,8 +362,8 @@ function RailButton(
 			{...button}
 			className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-hover disabled:opacity-50"
 		>
-			<AppIcon size={17} name={icon} className="shrink-0 text-text-muted" />
-			<span className="flex-1 text-sm font-medium">{label}</span>
+			<AppIcon name={icon} className="shrink-0 text-text-muted" />
+			<span className="flex-1 text-body font-medium">{label}</span>
 			{trailing}
 		</button>
 	);

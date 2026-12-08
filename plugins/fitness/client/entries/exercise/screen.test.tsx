@@ -392,7 +392,7 @@ describe("exercise details view", () => {
 					expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
 						"Reminders",
 						"Preferences",
-						"Post a review",
+						"Rate or review",
 						"Duplicate",
 						"Merge into…",
 					]);
@@ -414,7 +414,7 @@ describe("exercise details view", () => {
 			Effect.gen(function* () {
 				yield* mounted(exerciseDetails());
 				openMenu();
-				click(screen.getByRole("menuitem", { name: "Post a review" }));
+				click(screen.getByRole("menuitem", { name: "Rate or review" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("New note"))),
 				);
@@ -733,7 +733,9 @@ describe("exercise merge", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(
-							screen.getByText("Exercises can only be merged into an exercise of the same kind."),
+							screen.getByText(
+								"Exercises can only be merged into an exercise tracked the same way.",
+							),
 						).toBeTruthy(),
 					),
 				);

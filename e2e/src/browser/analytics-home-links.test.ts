@@ -72,7 +72,7 @@ for (const testCase of cases) {
 				.waitFor();
 			if (testCase.needsLibrary) {
 				yield* home
-					.getByRole("status", { exact: true, name: "Loading your media" })
+					.getByRole("status", { exact: true, name: "Loading your media…" })
 					.waitFor({ state: "hidden" });
 				yield* home.locator("main > div").evaluate((body) => {
 					body.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });

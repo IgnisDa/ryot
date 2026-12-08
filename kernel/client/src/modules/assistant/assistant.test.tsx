@@ -214,7 +214,7 @@ it.live(
 				);
 				expect(approve.hasAttribute("disabled")).toBe(true);
 				expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
-				expect(screen.getByText("Declined")).toBeDefined();
+				expect(screen.getByText(/^Declined/)).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -270,10 +270,10 @@ it.live(
 				expect(screen.getByText("7%").tagName).toBe("STRONG");
 				const trail = screen.getByRole("button", { name: /Worked for 12 s · 2 steps/ });
 				expect(trail.getAttribute("aria-expanded")).toBe("false");
-				expect(screen.queryByText("Searched capabilities")).toBeNull();
+				expect(screen.queryByText("Looked up what it can do")).toBeNull();
 				fireEvent.click(trail);
 				expect(
-					yield* Effect.promise(() => screen.findByText("Searched capabilities")),
+					yield* Effect.promise(() => screen.findByText("Looked up what it can do")),
 				).toBeDefined();
 				expect(screen.getByText("Compare monthly totals")).toBeDefined();
 			} finally {
@@ -425,7 +425,7 @@ it.live(
 				expect(address).toHaveProperty("value", "weekly-entries");
 				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
 				yield* Effect.promise(() =>
-					screen.findByText("Ryo could not complete this request. Try again."),
+					screen.findByText("Ryo couldn't complete this request. Try again."),
 				);
 				expect(screen.getByRole("textbox", { name: "Page name" }).hasAttribute("disabled")).toBe(
 					true,
@@ -589,7 +589,7 @@ it.live(
 				fireEvent.click(screen.getByLabelText("Entries"));
 				fireEvent.click(screen.getByLabelText("Tasks"));
 				fireEvent.change(screen.getByRole("textbox", { name: "Which charts?" }), {
-					target: { value: "and notes" },
+					target: { value: "Notes" },
 				});
 				expect(send.hasAttribute("disabled")).toBe(true);
 				fireEvent.change(screen.getByRole("textbox", { name: "What title?" }), {
@@ -603,7 +603,7 @@ it.live(
 								turnId,
 								conversationId,
 								toolCallId: asked.id,
-								answers: ["Entries, Tasks, and notes", "Activity"],
+								answers: ["Entries, Tasks, and Notes", "Activity"],
 							},
 						]),
 					),
@@ -643,6 +643,6 @@ it.live("names typed provider, stale approval and demo failures", () =>
 					}),
 				),
 			),
-		).toContain("demo sessions");
+		).toContain("the demo");
 	}),
 );

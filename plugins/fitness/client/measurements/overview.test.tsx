@@ -78,7 +78,7 @@ describe("measurement overview source labels", () => {
 						dataSources: { queries: {} },
 						rendererName: "measurements",
 						savedViewId: "all-measurements",
-						view: { icon: "ruler", name: "All Measurements" },
+						view: { icon: "ruler", name: "All measurements" },
 					}),
 				});
 				const body = within(document.body);
@@ -89,11 +89,8 @@ describe("measurement overview source labels", () => {
 					"5 readings in 30 days",
 				);
 				const chart = body.getByRole("region", { name: "Metric chart" });
-				expect(chart.textContent).toContain("3- or 7-bucket smoothing within continuous runs");
-				expect(chart.textContent).toContain(
-					"Dots and the shaded low-to-high band show grouped averages",
-				);
-				expect(chart.textContent).toContain("Smoothing restarts after missing buckets");
+				expect(chart.textContent).toContain("The line is smoothed");
+				expect(chart.textContent).toContain("Dots and the band show averages");
 				expect(chart.textContent).not.toContain("dots are readings");
 				expect(chart.textContent).toContain("mg/dL");
 			}),

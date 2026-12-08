@@ -1,6 +1,5 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
-import { arrayContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -232,9 +231,8 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 			yield* page
 				.getByRole("heading", { level: 1, exact: true, name: "Opening Fixture" })
 				.waitFor({ state: "visible" });
-			const status = page.getByRole("status").filter({ hasText: "Getting your view ready" });
+			const status = page.getByRole("status").filter({ hasText: "Opening Fixture" });
 			expect(yield* page.getByRole("main").count).toBe(1);
-			expect(yield* status.locator('[data-app-icon="puzzle"]').count).toBe(1);
 			expect(yield* page.getByRole("heading", { level: 1 }).count).toBe(1);
 			const layout = yield* status.evaluate((element) => {
 				const main = element.closest("main");
@@ -252,13 +250,13 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 			});
 			expect(Math.abs(layout.horizontalOffset)).toBeLessThan(2);
 			expect(Math.abs(layout.verticalOffset)).toBeLessThan(50);
-			expect(layout.titleSize).toBe(16);
+			expect(layout.titleSize).toBe(15);
 			const animations = yield* status
-				.locator('[aria-hidden="true"] span')
+				.locator('[aria-hidden="true"]')
 				.evaluateAll((elements) =>
 					elements.map((element) => getComputedStyle(element).animationName),
 				);
-			expect(animations.every((animation) => animation === "none")).toBe(compact);
+			expect(animations).toEqual(["spin"]);
 			if (compact) {
 				yield* page.getByRole("button", { name: "Open navigation" }).click();
 				yield* page.getByRole("dialog", { name: "Navigation" }).waitFor({ state: "visible" });
@@ -332,11 +330,8 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		);
 		expect(yield* page.evaluate(() => history.length)).toBe(historyLength + 1);
 
-		yield* page.getByRole("button", { name: /workspace,/ }).click();
-		yield* page
-			.getByRole("menuitemradio", { name: "Switch to Fixture workspace" })
-			.and(page.getByTitle(`${installed.packageId} · `))
-			.click();
+		yield* page.getByRole("button", { name: / workspace$/ }).click();
+		yield* page.getByRole("menuitemradio", { name: "Switch to Fixture workspace" }).click();
 		yield* page.waitForURL(fixtureUrl);
 		yield* frame.waitFor({ state: "visible" });
 
@@ -348,22 +343,18 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 		const typography = yield* home.evaluate(async (element) => {
 			const heading = element.querySelector("h1");
-			const uiFaces = await document.fonts.load('16px "Geist Variable"', "Fixture");
-			const displayFaces = await document.fonts.load('16px "Lora Variable"', "Fixture");
+			const faces = await document.fonts.load('16px "Geist Variable"', "Fixture");
 			return {
 				hasHeading: heading !== null,
 				uiFamily: getComputedStyle(element).fontFamily,
-				displayFamily: heading ? getComputedStyle(heading).fontFamily : "",
-				uiLoaded: uiFaces.length > 0 && uiFaces.every(({ status }) => status === "loaded"),
-				displayLoaded:
-					displayFaces.length > 0 && displayFaces.every(({ status }) => status === "loaded"),
+				headingFamily: heading ? getComputedStyle(heading).fontFamily : "",
+				loaded: faces.length > 0 && faces.every(({ status }) => status === "loaded"),
 			};
 		});
 		expect(typography.hasHeading).toBe(true);
 		expect(typography.uiFamily).toContain("Geist Variable");
-		expect(typography.displayFamily).toContain("Lora Variable");
-		expect(typography.uiLoaded).toBe(true);
-		expect(typography.displayLoaded).toBe(true);
+		expect(typography.headingFamily).toContain("Geist Variable");
+		expect(typography.loaded).toBe(true);
 		expect(
 			yield* fixture.getByRole("region", { name: "Theme snapshot" }).getAttribute("class"),
 		).toBe("w-full max-w-md rounded-lg border border-border bg-surface p-4");
@@ -372,7 +363,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		const shellFrame = Option.getOrThrow(yield* frame.elementHandle());
 		const sameFrame = () => frame.evaluate((current, initial) => current === initial, shellFrame);
 
-		const switcherTrigger = page.getByRole("button", { name: /workspace,/ });
+		const switcherTrigger = page.getByRole("button", { name: / workspace$/ });
 		const switcherMenu = page.getByRole("menu", { name: "Workspaces" });
 		yield* switcherTrigger.click();
 		yield* switcherMenu.waitFor({ state: "visible" });
@@ -404,9 +395,10 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			.getByText(/^Installed client plugins: /)
 			.filter({ visible: true });
 		yield* installedPlugins.waitFor({ state: "visible" });
-		expect(
-			(yield* installedPlugins.innerText()).replace("Installed client plugins: ", "").split(", "),
-		).toEqual<unknown>(arrayContaining(["ryot/fitness", "ryot/media", installed.packageId]));
+		const installedText = yield* installedPlugins.innerText();
+		for (const packageId of ["ryot/fitness", "ryot/media", installed.packageId]) {
+			expect(installedText).toContain(packageId);
+		}
 		yield* fixture.getByRole("button", { name: "Fetch greeting" }).click();
 		yield* expectVisibleText(home, "Hello, Ryot");
 		yield* fixture.getByRole("button", { name: "Fetch with invalid payload" }).click();
@@ -461,18 +453,18 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			});
 
 		yield* openSettings;
-		yield* page.getByRole("radio", { name: "Use Light theme" }).click();
+		yield* page.getByRole("radio", { name: "Use light theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBe("light");
 		yield* returnToFixture("light");
 
 		yield* openSettings;
-		yield* page.getByRole("radio", { name: "Use Dark theme" }).click();
+		yield* page.getByRole("radio", { name: "Use dark theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBe("dark");
 		yield* returnToFixture("dark");
 
 		yield* openSettings;
 		yield* page.emulateMedia({ colorScheme: "dark" });
-		yield* page.getByRole("radio", { name: "Use System theme" }).click();
+		yield* page.getByRole("radio", { name: "Use system theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBeNull();
 		yield* returnToFixture("dark");
 
@@ -501,7 +493,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 
 		yield* fixture.getByRole("button", { name: "Crash during render" }).click();
 		yield* expectVisibleText(page.locator("body"), "This plugin stopped working.");
-		const reload = page.getByRole("button", { name: "Retry" });
+		const reload = page.getByRole("button", { name: "Try again" });
 		yield* reload.waitFor({ state: "visible" });
 		yield* reload.click();
 		yield* frame.waitFor({ state: "visible" });
@@ -528,7 +520,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		yield* updateFixtureClientPlugin(client, "B");
 		yield* expectVisibleText(
 			page.locator("body"),
-			"An update is available. Reloading will discard unsaved local state.",
+			"Reload to get the latest version. Unsaved changes will be lost.",
 		);
 		yield* home.locator(fixtureClientRevisionSelector("A")).waitFor({ state: "visible" });
 		yield* expectVisibleText(home, "Greeted 1 time.");

@@ -94,7 +94,7 @@ it.live(
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(mounted.container, "alert").textContent).toBe(
-							"Unable to open collections. Try again.",
+							"Couldn't open collections. Try again.",
 						),
 					),
 				);

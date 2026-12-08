@@ -86,7 +86,7 @@ it.live(
 			});
 
 			yield* page.getByRole("button", { name: "Refresh" }).click();
-			yield* page.locator("summary").filter({ hasText: packageId }).click();
+			yield* page.locator("details").filter({ hasText: packageId }).locator("summary").click();
 			yield* page.getByText("Leave blank to keep the current value.").waitFor();
 			yield* page.getByLabel("Greeting").fill("bonjour");
 			yield* page.getByRole("button", { name: "Save configuration" }).click();
@@ -95,13 +95,13 @@ it.live(
 				label: "run:bonjour",
 			});
 
-			yield* page.getByRole("button", { name: "Update package" }).click();
+			yield* page.getByRole("button", { exact: true, name: "Update" }).click();
 			yield* chooseArchive(
 				page,
 				privatePluginPackage({ packageId, transform: "value.toUpperCase()" }),
 			);
 			yield* wizard(page).getByRole("button", { name: "Update plugin" }).click();
-			yield* page.getByText("Package updated.").waitFor();
+			yield* page.getByText("Plugin updated.").waitFor();
 			yield* pollUntil(
 				"updated private plugin operation",
 				invokePrivatePluginOperation(operation).pipe(
@@ -115,7 +115,7 @@ it.live(
 			yield* page.getByRole("button", { name: "Uninstall" }).click();
 			yield* page.getByRole("button", { name: "Uninstall plugin" }).click();
 			yield* page.getByText("Plugin uninstalled.").waitFor();
-			yield* page.locator("summary").filter({ hasText: packageId }).waitFor({ state: "detached" });
+			yield* page.locator("details").filter({ hasText: packageId }).waitFor({ state: "detached" });
 			expect(
 				(yield* listNamespaceInstallations(owner.client)).some(({ id }) => id === installed.id),
 			).toBe(false);

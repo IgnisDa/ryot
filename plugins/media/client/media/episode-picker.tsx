@@ -175,9 +175,9 @@ export function ActivitySeasonSelector(props: {
 						id={control.id}
 						choices={choices}
 						label={text("episodes.season")}
+						checkIcon={<AppIcon name="check" />}
 						value={String(props.seasonNumber ?? "")}
-						checkIcon={<AppIcon size={16} name="check" />}
-						chevronIcon={<AppIcon size={16} name="chevron-down" />}
+						chevronIcon={<AppIcon name="chevron-down" />}
 						onChange={(value) => {
 							const season = seasons.find((candidate) => candidate.seasonNumber === Number(value));
 							if (season !== undefined) {
@@ -276,7 +276,7 @@ export function EpisodeList(props: {
 								)}
 							</span>
 							{option.state === undefined ? null : (
-								<span className="shrink-0 text-xs text-text-subtle">{option.state}</span>
+								<span className="shrink-0 text-label text-text-subtle">{option.state}</span>
 							)}
 						</>
 					),

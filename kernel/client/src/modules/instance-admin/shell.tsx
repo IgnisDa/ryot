@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Eyebrow, Field, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Field, TextField } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
@@ -22,7 +22,7 @@ const sections = [
 		label: kernelMessage("client.instance-admin.users.title"),
 	},
 	{
-		icon: "file-text",
+		icon: "clipboard-list",
 		path: "/instance-admin/migration-report",
 		label: kernelMessage("client.instance-admin.migration-report.title"),
 	},
@@ -134,9 +134,6 @@ function InstanceAdminTokenGate(props: {
 				aria-labelledby="instance-admin-title"
 				className="mx-auto w-[min(100%,460px)] md:mx-0"
 			>
-				<Eyebrow as="p" tone="accent" className="mb-2">
-					{t(kernelMessage("client.instance-admin.shell.overline"))}
-				</Eyebrow>
 				<h1 className="ui-heading" id="instance-admin-title">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</h1>
@@ -199,16 +196,19 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 	usePageTitle(t(active.label));
 
 	return (
-		<div className="flex min-h-dvh bg-surface-2 text-text">
+		<div className="flex min-h-dvh bg-bg text-text">
 			<aside
 				data-testid="instance-admin-sidebar"
 				className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface px-4 py-6 md:flex"
 			>
-				<Link to="/" className="mb-8 flex min-h-11 items-center gap-2 px-3 text-sm text-text-muted">
+				<Link
+					to="/"
+					className="mb-8 flex min-h-11 items-center gap-2 px-3 text-body text-text-muted"
+				>
 					<AppIcon name="chevron-left" />
 					{t(kernelMessage("client.instance-admin.shell.back"))}
 				</Link>
-				<p className="px-3 font-display text-2xl font-semibold">
+				<p className="px-3 font-display text-heading font-semibold">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</p>
 				<nav
@@ -221,11 +221,11 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 							key={section.path}
 							aria-current={section === active ? "page" : undefined}
 							className={clsx(
-								"flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-text-muted",
+								"flex min-h-11 items-center gap-3 rounded-lg px-3 text-body text-text-muted",
 								section === active && "bg-nav-indicator text-text",
 							)}
 						>
-							<AppIcon size={17} name={section.icon} />
+							<AppIcon name={section.icon} />
 							{t(section.label)}
 						</Link>
 					))}
@@ -238,13 +238,9 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 						className="flex size-11 items-center justify-center md:hidden"
 						aria-label={t(kernelMessage("client.instance-admin.shell.back"))}
 					>
-						<AppIcon size={20} name="chevron-left" />
+						<AppIcon size="lg" name="chevron-left" />
 					</Link>
-					<div className="min-w-0 flex-1">
-						<p className="truncate font-display text-lg font-semibold md:text-xl">
-							{t(active.label)}
-						</p>
-					</div>
+					<div className="min-w-0 flex-1" />
 					<Button type="button" variant="ghost" onClick={onLock}>
 						<span className="flex items-center gap-2">
 							<AppIcon name="lock" /> {t(kernelMessage("client.instance-admin.shell.lock"))}
@@ -262,7 +258,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 							aria-current={section === active ? "page" : undefined}
 							onClick={() => void navigate({ replace: true, to: section.path })}
 							className={clsx(
-								"shrink-0 rounded-lg px-3 py-2 text-sm text-text-muted",
+								"shrink-0 rounded-lg px-3 py-2 text-body text-text-muted",
 								section === active && "bg-nav-indicator text-text",
 							)}
 						>

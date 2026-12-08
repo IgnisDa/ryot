@@ -1,8 +1,8 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { formatDuration, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Card, formatDuration, RowGroup, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
 import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { useState } from "react";
@@ -20,6 +20,7 @@ import {
 	formatShortDate,
 	formatUnitValue,
 	formatWeightedVolume,
+	joinMeta,
 } from "../workout/format";
 import {
 	bestWeightByReps,
@@ -38,7 +39,7 @@ import {
 	type SeriesRange,
 	seriesRanges,
 } from "./details-model";
-import { cardClass, cardHeadingClass, sectionHeadingClass } from "./styles";
+import { cardContentClass, cardHeadingClass, sectionHeadingClass } from "./styles";
 
 type Session = ExerciseDetails["sessions"][number];
 
@@ -65,8 +66,10 @@ function StatTiles(props: {
 	readonly kind: ExerciseRecord["kind"];
 }) {
 	const formatters = useFormatters();
+	const t = useT();
 	const text = useFitnessMessages();
 	const tiles = buildStatTiles(
+		t,
 		formatters,
 		text,
 		props.kind,
@@ -76,23 +79,23 @@ function StatTiles(props: {
 	return (
 		<div
 			className={clsx(
-				"grid gap-px overflow-hidden rounded-xl border border-border bg-border",
+				"grid gap-px overflow-hidden rounded-lg border border-border-card bg-border",
 				props.compact ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
 			)}
 		>
 			{tiles.map((tile) => (
 				<div key={tile.label} className="flex flex-col gap-1 bg-surface p-4 font-ui">
-					<span className="text-[13px] text-text-muted">{tile.label}</span>
+					<span className="text-label text-text-muted">{tile.label}</span>
 					<span
 						className={clsx(
-							"font-semibold leading-tight text-text tabular-nums",
-							props.compact ? "text-xl" : "text-[28px]",
+							"font-semibold text-text tabular-nums",
+							props.compact ? "text-heading" : "text-metric",
 						)}
 					>
 						{tile.value}
 					</span>
 					{tile.detail === null || props.compact ? null : (
-						<span className="text-[13px] text-text-muted">{tile.detail}</span>
+						<span className="text-label text-text-muted">{tile.detail}</span>
 					)}
 				</div>
 			))}
@@ -109,7 +112,7 @@ function MonthChart(props: { readonly metric: Metric; readonly points: readonly 
 	const last = points.at(-1);
 	if (peak === null || first === undefined || last === undefined) {
 		return (
-			<p className="py-10 text-center text-[14px] text-text-muted">
+			<p className="py-10 text-center text-body text-text-muted">
 				{text("client.exercise.history.no-results")}
 			</p>
 		);
@@ -151,7 +154,7 @@ function MonthChart(props: { readonly metric: Metric; readonly points: readonly 
 					/>
 				))}
 			</div>
-			<div aria-hidden="true" className="flex justify-between text-[12px] text-text-muted">
+			<div aria-hidden="true" className="flex justify-between text-label text-text-muted">
 				<span>{first.label}</span>
 				<span>{last.label}</span>
 			</div>
@@ -190,13 +193,13 @@ function ProgressChart(props: {
 					value: formatMetric(formatters, text, peak.value, metric.unit),
 				});
 	return (
-		<div className={cardClass}>
+		<Card className={cardContentClass}>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="flex flex-col gap-1">
 					<h3 className={cardHeadingClass}>
 						{text("client.exercise.metric.title", { metric: metric.key })}
 					</h3>
-					<span className="text-[13px] text-text-muted">{peakLabel}</span>
+					<span className="text-label text-text-muted">{peakLabel}</span>
 				</div>
 				<div className="flex flex-wrap gap-2">
 					{metrics.length > 1 ? (
@@ -209,7 +212,7 @@ function ProgressChart(props: {
 								value: entry.key,
 								label: text("client.exercise.metric.label", { metric: entry.key }),
 								content: (
-									<span className="text-[13px] font-semibold">
+									<span className="text-label font-semibold">
 										{text("client.exercise.metric.label", { metric: entry.key })}
 									</span>
 								),
@@ -225,7 +228,7 @@ function ProgressChart(props: {
 							value: entry,
 							label: text("client.exercise.range", { range: entry }),
 							content: (
-								<span className="text-[13px] font-semibold">
+								<span className="text-label font-semibold">
 									{text("client.exercise.range", { range: entry })}
 								</span>
 							),
@@ -234,7 +237,7 @@ function ProgressChart(props: {
 				</div>
 			</div>
 			<MonthChart metric={metric} points={points} />
-		</div>
+		</Card>
 	);
 }
 
@@ -272,9 +275,10 @@ export function RecentSessions(props: {
 			<h2 id="exercise-sessions" className={sectionHeadingClass}>
 				{text("client.exercise.history.recent-sessions")}
 			</h2>
-			<ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface font-ui">
+			<RowGroup role="list" className="font-ui">
 				{props.details.sessions.map((session) => (
-					<li
+					<div
+						role="listitem"
 						key={session.id}
 						className={clsx(
 							"flex gap-3 p-4",
@@ -284,11 +288,11 @@ export function RecentSessions(props: {
 						<div className="flex min-w-0 flex-col">
 							<PluginLink
 								to={{ kind: "entity", entityId: session.id }}
-								className="truncate font-semibold text-[15px] text-accent-text"
+								className="truncate text-body font-semibold text-accent-text"
 							>
 								{session.name}
 							</PluginLink>
-							<span className="text-[13px] text-text-muted">
+							<span className="text-label text-text-muted">
 								{session.startedAt === null
 									? null
 									: formatShortDate(formatters, session.startedAt, null)}
@@ -302,9 +306,9 @@ export function RecentSessions(props: {
 								<SessionSet set={set} key={set.id} />
 							))}
 						</ul>
-					</li>
+					</div>
 				))}
-			</ul>
+			</RowGroup>
 		</section>
 	);
 }
@@ -318,6 +322,7 @@ export function HistorySection(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { now, compact, details, exercise, timeZone } = props;
 	const { totals } = details;
 	if (totals.sets === 0) {
@@ -326,9 +331,9 @@ export function HistorySection(props: {
 				<h2 id="exercise-history" className={sectionHeadingClass}>
 					{text("client.exercise.history.title")}
 				</h2>
-				<p className={clsx(cardClass, "text-[15px] text-text-muted")}>
+				<Card className="font-ui text-body text-text-muted">
 					{text("client.exercise.history.empty")}
-				</p>
+				</Card>
 			</section>
 		);
 	}
@@ -342,23 +347,21 @@ export function HistorySection(props: {
 				<h2 id="exercise-history" className={sectionHeadingClass}>
 					{text("client.exercise.history.title")}
 				</h2>
-				<span className="text-[14px] text-text-muted">
-					{[
+				<span className="text-body text-text-muted">
+					{joinMeta(t, [
 						since === null ? null : text("client.exercise.history.since", { date: since }),
 						days === null
 							? null
 							: text("client.exercise.history.last-trained", {
 									ago: formatDaysAgo(formatters, days),
 								}),
-					]
-						.filter((part) => part !== null)
-						.join(" · ")}
+					])}
 				</span>
 			</div>
 			{lapsed ? (
 				<p
 					role="status"
-					className="rounded-xl border border-accent-border bg-accent-soft p-4 font-ui text-[15px] text-text"
+					className="rounded-lg border border-accent-border bg-accent-soft p-4 font-ui text-body text-text"
 				>
 					<strong>
 						{days === null
@@ -384,22 +387,17 @@ export function HistorySection(props: {
 function SessionSet(props: { readonly set: Session["sets"]["items"][number] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { set } = props;
 	const lot = setLots[set.setLot ?? "normal"];
 	return (
-		<li
-			data-set-lot={set.setLot ?? "normal"}
-			className={clsx(
-				"flex items-center gap-1.5 rounded-pill border px-3 py-1 text-[13px] tabular-nums",
-				lot.pill,
-			)}
-		>
-			{formatSetMain(formatters, text, set.exerciseKind, set)}
-			{lot.tag === undefined ? null : (
-				<span className="text-[11px] font-semibold uppercase">
-					{setLotLabel(text, set.setLot ?? "normal")}
-				</span>
-			)}
+		<li data-set-lot={set.setLot ?? "normal"}>
+			<Badge variant={lot.badge} className="tabular-nums">
+				{formatSetMain(t, formatters, text, set.exerciseKind, set)}
+				{lot.tag === undefined ? null : (
+					<span className="font-semibold">{setLotLabel(text, set.setLot ?? "normal")}</span>
+				)}
+			</Badge>
 		</li>
 	);
 }
@@ -412,35 +410,33 @@ function BestWeightByReps(props: { readonly details: ExerciseDetails }) {
 		return null;
 	}
 	return (
-		<div className={cardClass}>
+		<Card className={cardContentClass}>
 			<div className="flex flex-col gap-1">
 				<h3 className={cardHeadingClass}>{text("client.exercise.history.best-weight")}</h3>
-				<span className="text-[13px] text-text-muted">
+				<span className="text-label text-text-muted">
 					{text("client.exercise.history.best-weight-note")}
 				</span>
 			</div>
-			<ul className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+			<dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-x-4 gap-y-3">
 				{rows.map(({ reps, weight }) => (
-					<li
-						key={reps}
-						className="flex flex-col gap-1 rounded-lg border border-border bg-surface-2 p-3"
-					>
-						<span className="text-[13px] text-text-muted">
+					<div key={reps} className="flex flex-col-reverse gap-0.5">
+						<dt className="text-label text-text-muted">
 							{text("client.format.reps", { count: reps })}
-						</span>
-						<span className="font-semibold text-[16px] text-text tabular-nums">
+						</dt>
+						<dd className="text-body font-semibold text-text tabular-nums">
 							{formatMeasure(formatters, text, weight, "weight")}
-						</span>
-					</li>
+						</dd>
+					</div>
 				))}
-			</ul>
-		</div>
+			</dl>
+		</Card>
 	);
 }
 
 function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const entries = latestPersonalBests(props.rows)
 		.map((entry) => ({ entry, value: personalBestValues(formatters, text)[entry.type](entry.row) }))
 		.filter(({ value }) => value !== null);
@@ -448,25 +444,27 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 		return null;
 	}
 	return (
-		<div className={cardClass}>
+		<Card className={cardContentClass}>
 			<h3 className={cardHeadingClass}>{text("client.exercise.history.personal-bests")}</h3>
 			<ul className="flex flex-col divide-y divide-border">
 				{entries.map(({ entry, value }) => (
 					<li key={entry.type} className="flex items-baseline justify-between gap-4 py-2">
 						<div className="flex min-w-0 flex-col">
-							<span className="text-[14px] text-text">{personalBestTitle(text, entry.type)}</span>
+							<span className="text-body text-text">{personalBestTitle(text, entry.type)}</span>
 							<PluginLink
-								className="truncate text-[13px] text-accent-text"
+								className="truncate text-label text-accent-text"
 								to={{ kind: "entity", entityId: entry.row.workoutId }}
 							>
-								{formatSetMain(formatters, text, entry.row.exerciseKind, entry.row)} ·{" "}
-								{formatShortDate(formatters, entry.row.occurredAt, null)}
+								{text("client.exercise.history.best-detail", {
+									date: formatShortDate(formatters, entry.row.occurredAt, null),
+									set: formatSetMain(t, formatters, text, entry.row.exerciseKind, entry.row),
+								})}
 							</PluginLink>
 						</div>
-						<span className="font-semibold text-[16px] text-text tabular-nums">{value}</span>
+						<span className="text-body font-semibold text-text tabular-nums">{value}</span>
 					</li>
 				))}
 			</ul>
-		</div>
+		</Card>
 	);
 }

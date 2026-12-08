@@ -12,6 +12,7 @@ import {
 	type useRyot,
 	useRyotInfiniteQuery,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-io/plugin-ui-sdk";
@@ -27,6 +28,7 @@ import {
 	workoutExercisePickerRecipe,
 } from "../../shared/workout-exercise-recipes";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
+import { joinMeta } from "../workout/format";
 import { EditorSheet } from "./editor-sheet";
 import {
 	emptyFilters,
@@ -111,12 +113,6 @@ const pickerExercisesQuery = createRyotQuery(
 			{ pages: { exercises: { after: input.after } } },
 		),
 );
-
-const metaForExercise = (exercise: PickerExercise) =>
-	[
-		...exercise.targets.items.map(({ name }) => name),
-		...exercise.equipment.items.map(({ name }) => name),
-	].join(" · ");
 
 export function ExercisePicker(props: ExercisePickerProps) {
 	const text = useFitnessMessages();
@@ -300,10 +296,10 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{presets.status === "error" ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.reload}>
-								{text("client.presets.retry-load")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -313,10 +309,10 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{presets.writeError ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.retryWrite}>
-								{text("client.presets.retry-save")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -326,10 +322,10 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{options.isError ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={options.refetch}>
-								{text("client.picker.retry-filters")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -337,14 +333,14 @@ export function ExercisePicker(props: ExercisePickerProps) {
 					</Notice>
 				) : null}
 				{providerSearch.notice ? (
-					<Notice tone="info" icon={<AppIcon size={16} name="info" />}>
+					<Notice tone="info" icon={<AppIcon name="info" />}>
 						{providerSearch.notice}
 					</Notice>
 				) : null}
 				{providerSearch.failed ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button
 								size="sm"
@@ -373,10 +369,10 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						{exercises.isError && !invalidCursor ? (
 							<Notice
 								tone="danger"
-								icon={<AppIcon size={16} name="circle-alert" />}
+								icon={<AppIcon name="circle-alert" />}
 								action={
 									<Button size="sm" variant="secondary" onClick={exercises.retry}>
-										{text("common.action.retry")}
+										{text("common.action.try-again")}
 									</Button>
 								}
 							>
@@ -385,7 +381,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						) : null}
 						{noMatches ? (
 							<EmptyState
-								icon={<AppIcon size={20} name="search-x" />}
+								icon={<AppIcon size="lg" name="search-x" />}
 								description={text("client.picker.no-match-hint")}
 								title={
 									search.trim() === ""
@@ -428,7 +424,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 									text("client.picker.searching")
 								) : (
 									<>
-										<AppIcon size={15} name="external-link" />
+										<AppIcon name="external-link" />
 										{text("client.picker.add-from-provider")}
 									</>
 								)}
@@ -449,7 +445,12 @@ function ExerciseOption(props: {
 	readonly exercise: PickerExercise;
 }) {
 	const labels = useExerciseLabels();
-	const meta = metaForExercise(props.exercise);
+	const t = useT();
+	const meta = joinMeta(t, [
+		labels.kind(props.exercise.kind),
+		...props.exercise.targets.items.map(({ name }) => name),
+		...props.exercise.equipment.items.map(({ name }) => name),
+	]);
 	return (
 		<button
 			type="button"
@@ -472,10 +473,7 @@ function ExerciseOption(props: {
 				<span className="block font-semibold text-text [overflow-wrap:anywhere]">
 					{props.exercise.name}
 				</span>
-				<span className="block text-xs text-text-muted">
-					{labels.kind(props.exercise.kind)}
-					{meta === "" ? "" : ` · ${meta}`}
-				</span>
+				<span className="block text-label text-text-muted">{meta}</span>
 			</span>
 			<span
 				aria-hidden="true"
@@ -485,7 +483,7 @@ function ExerciseOption(props: {
 					props.selected ? "border-accent-deep bg-accent text-accent-ink" : "border-border-strong",
 				)}
 			>
-				{props.selected ? <AppIcon size={14} name="check" /> : null}
+				{props.selected ? <AppIcon size="sm" name="check" /> : null}
 			</span>
 		</button>
 	);

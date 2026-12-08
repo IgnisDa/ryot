@@ -62,7 +62,7 @@ export default function AnalyticsPage() {
 						value: analyticsSectionKey(section),
 						content: (
 							<>
-								<AppIcon size={16} name={section.icon} />
+								<AppIcon name={section.icon} />
 								{t(section.name)}
 							</>
 						),
@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
 	const content = (timeZone: TimeZone) =>
 		active === undefined ? (
 			<EmptyState
-				icon={<AppIcon size={18} name="chart-column" />}
+				icon={<AppIcon size="lg" name="chart-column" />}
 				title={t(kernelMessage("renderer.analytics.empty-title"))}
 				description={t(kernelMessage("renderer.analytics.empty-description"))}
 			/>
@@ -95,7 +95,7 @@ export default function AnalyticsPage() {
 		);
 	return (
 		<PluginScreenFrame
-			titleIcon={<AppIcon size={22} name={page.view?.icon ?? "chart-column"} />}
+			titleIcon={page.view?.icon ?? "chart-column"}
 			title={page.view ? page.view.name : kernelMessage("definition.saved-view.analytics")}
 		>
 			<div

@@ -74,7 +74,7 @@ const commonSchema = {
 		name: { ...described("Name"), type: "string" },
 		isDisabled: { ...described("Disabled"), type: "boolean", defaultValue: false },
 		disableOnContinuousErrors: {
-			...described("Disable on continuous errors"),
+			...described("Pause after repeated errors"),
 			type: "boolean",
 			defaultValue: false,
 		},
@@ -576,9 +576,7 @@ describe("integrations list", () => {
 				yield* Effect.promise(() =>
 					screen.findByRole("link", { name: "Open the Sample Library integration" }),
 				);
-				expect(
-					screen.getByText("This operation is unavailable while using the shared demo account."),
-				).not.toBeNull();
+				expect(screen.getByText("This action isn't available in the demo.")).not.toBeNull();
 				expect(
 					screen.getByRole("button", { name: "Connect a service" }).hasAttribute("disabled"),
 				).toBe(true);
@@ -625,13 +623,13 @@ describe("integrations list", () => {
 				expect(pause.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(pause);
-				yield* Effect.promise(() => screen.findByText("Could not update integrations. Try again."));
+				yield* Effect.promise(() => screen.findByText("Couldn't update integrations. Try again."));
 				expect(pause.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(pause);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByText("Could not update integrations. Try again.")).toBeNull(),
+						expect(screen.queryByText("Couldn't update integrations. Try again.")).toBeNull(),
 					),
 				);
 				expect(
@@ -665,7 +663,7 @@ describe("integrations list", () => {
 				const row = yield* Effect.promise(() =>
 					screen.findByRole("link", { name: "Open the Sample Library integration" }),
 				);
-				expect(row.textContent).toContain("Active · Never synced");
+				expect(row.textContent).toContain("Never synced");
 				expect(row.textContent).toContain("Scheduled");
 				expect(
 					screen.getByRole("link", { name: "Open the Paused one integration" }).textContent,
@@ -761,7 +759,7 @@ describe("integrations list", () => {
 				);
 				fireEvent.click(syncAll);
 				yield* Effect.promise(() =>
-					screen.findByText("Integration sync could not be started. Try again."),
+					screen.findByText("Integration sync couldn't be started. Try again."),
 				);
 
 				fireEvent.click(syncAll);
@@ -864,7 +862,7 @@ describe("integrations list", () => {
 					screen.findByRole("dialog", { name: "Connect a service" }),
 				);
 
-				expect(within(dialog).getByText("Unable to load services")).not.toBeNull();
+				expect(within(dialog).getByText("Couldn't load services")).not.toBeNull();
 				expect(within(dialog).queryByText(/down/)).toBeNull();
 			}),
 		testTimeout,
@@ -902,12 +900,12 @@ describe("integration detail", () => {
 				);
 				current = null;
 				fireEvent.click(screen.getByRole("button", { name: "Check setup again" }));
-				yield* Effect.promise(() => screen.findByText("Could not check setup."));
+				yield* Effect.promise(() => screen.findByText("Couldn't check setup."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(
 					"https://edited.example",
 				);
 				current = [libraryProvider];
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Check setup again" }));
 				expect(screen.queryByText("This service is no longer available.")).toBeNull();
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(
@@ -937,9 +935,7 @@ describe("integration detail", () => {
 				);
 
 				yield* Effect.promise(() => screen.findByText("Integration configuration unavailable"));
-				expect(
-					screen.getByText("This operation is unavailable while using the shared demo account."),
-				).not.toBeNull();
+				expect(screen.getByText("This action isn't available in the demo.")).not.toBeNull();
 				expect(gets).toBe(0);
 				expect(screen.queryByRole("textbox", { name: "Webhook URL" })).toBeNull();
 				expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
@@ -1011,7 +1007,7 @@ describe("integration detail", () => {
 				expect(screen.getByRole("img", { name: "Completed" })).not.toBeNull();
 				expect(
 					screen.getByText(
-						"logged events: 12 created · 0 updated · 0 unchanged · 0 skipped · 0 unsuccessful",
+						"logged events: 12 added · 0 updated · 0 unchanged · 0 skipped · 0 failed",
 					),
 				).not.toBeNull();
 			}),

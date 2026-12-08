@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 
@@ -62,13 +62,15 @@ function ImportRunContent(
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			{provenance === undefined ? null : (
-				<p className="line-clamp-2 text-sm text-text-muted">{provenance}</p>
+				<p className="line-clamp-2 text-body text-text-muted">{provenance}</p>
 			)}
-			<IngestionRunReport
-				run={run}
-				failureDetail={failureDetail}
-				hasIssues={issues.issues.length > 0}
-			/>
+			<Card padding="lg">
+				<IngestionRunReport
+					run={run}
+					failureDetail={failureDetail}
+					hasIssues={issues.issues.length > 0}
+				/>
+			</Card>
 			<IngestionIssues {...issues} leadIssueId={lead?.id}>
 				<Button
 					type="button"
@@ -76,9 +78,9 @@ function ImportRunContent(
 					onClick={props.onDownloadIssues}
 					disabled={props.isDownloadingIssues}
 					aria-label={t(kernelMessage("client.imports.download-issues"))}
-					className="flex min-h-9 self-start items-center gap-1.5 px-3 py-1.5 text-sm"
+					className="flex min-h-9 self-start items-center gap-1.5 px-3 py-1.5 text-body"
 				>
-					<AppIcon size={15} name="download" className="text-text-muted" />
+					<AppIcon name="download" className="text-text-muted" />
 					{t(
 						props.isDownloadingIssues
 							? kernelMessage("client.imports.preparing-download")
@@ -86,13 +88,13 @@ function ImportRunContent(
 					)}
 				</Button>
 				{props.downloadIssuesFailed ? (
-					<p role="alert" className="text-sm text-danger">
+					<p role="alert" className="text-body text-danger">
 						{t(kernelMessage("client.imports.download-issues-failed"))}
 					</p>
 				) : null}
 			</IngestionIssues>
 			{run.status === "running" || run.status === "pending" || run.status === "cancelling" ? (
-				<p className="text-xs text-text-muted">
+				<p className="text-label text-text-muted">
 					{t(kernelMessage("client.imports.keeps-running"))}
 				</p>
 			) : null}

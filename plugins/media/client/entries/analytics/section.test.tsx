@@ -159,13 +159,13 @@ describe("media analytics section", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(screen.getByRole("alert").textContent).toContain(
-								"Could not load this content.",
+								"Couldn't load this content.",
 							),
 						),
 					);
 
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					});
 					const retry = yield* Effect.promise(() =>
 						waitFor(() => {
@@ -222,9 +222,7 @@ describe("media analytics section", () => {
 					replyReport(page, first.requestId, 1);
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(
-								screen.getByText("Consumption is still processing. Values shown may change."),
-							).toBeDefined(),
+							expect(screen.getByText("Totals are updating and may change.")).toBeDefined(),
 						),
 					);
 					yield* Effect.promise(() => clock.advance(5000));
@@ -243,9 +241,7 @@ describe("media analytics section", () => {
 					replyReport(page, ready.requestId);
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(
-								screen.queryByText("Consumption is still processing. Values shown may change."),
-							).toBeNull(),
+							expect(screen.queryByText("Totals are updating and may change.")).toBeNull(),
 						),
 					);
 					yield* Effect.promise(() => clock.advance(5000));
@@ -290,14 +286,14 @@ describe("media analytics section", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(screen.getByRole("alert").textContent).toContain(
-								"Could not refresh. Showing the last loaded values.",
+								"Couldn't refresh. Showing the last loaded values.",
 							),
 						),
 					);
 					expect(screen.getByRole("tablist")).toBeDefined();
 
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					});
 					const retry = yield* Effect.promise(() =>
 						waitFor(() => {
@@ -309,9 +305,7 @@ describe("media analytics section", () => {
 					replyReport(page, retry.requestId);
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(
-								screen.queryByText("Consumption is still processing. Values shown may change."),
-							).toBeNull(),
+							expect(screen.queryByText("Totals are updating and may change.")).toBeNull(),
 						),
 					);
 				} finally {

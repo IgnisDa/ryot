@@ -4,8 +4,9 @@ import {
 	type Text,
 	useAssetUrl,
 	useDisplayText,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import {
@@ -16,19 +17,18 @@ import {
 } from "@ryot-io/plugin-ui-sdk/sync";
 import { ImageTintOverlay, useImageTint } from "@ryot-io/plugin-ui-sdk/tint";
 import clsx from "clsx";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
-import { useMediaMessages } from "../messages";
+import { mediaMetadata, useMediaMessages } from "../messages";
 import { MediaLogActivityButton } from "./activity-log/button";
-import type { MediaActivityLogger } from "./activity-log/state";
 import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
-import { MediaMonitoringControl } from "./monitoring";
+import { useMediaMonitoring } from "./monitoring";
 import { MediaOwnershipControl } from "./ownership";
 import { MediaExternalLink, MediaFactRow, MediaMarkdown } from "./primitives";
-import { MediaProviderRefreshControl } from "./provider-refresh";
+import { useMediaProviderRefresh } from "./provider-refresh";
 import { MediaReviewButton } from "./review";
 import {
 	awaitsLocalizedArtwork,
@@ -36,7 +36,6 @@ import {
 	type MediaStatusRailConfig,
 	type MediaSummaryArtwork,
 	mediaSummaryArtworkAsset,
-	type MediaSummaryFact,
 	type MediaSummaryHeaderDetail,
 } from "./summary-state";
 import { MediaUserDataControl } from "./user-data";
@@ -49,11 +48,7 @@ type MediaSummaryHeaderProps = {
 	readonly settled: undefined | EntitySettleReason;
 };
 
-export function MediaSummarySkeleton(props: {
-	readonly title: Text;
-	readonly detail: Text;
-	readonly compact: boolean;
-}) {
+export function MediaSummarySkeleton(props: { readonly title: Text; readonly compact: boolean }) {
 	const lines = (
 		<div className="grid min-w-0 flex-1 content-start gap-3">
 			<Skeleton className={clsx("h-9", props.compact ? "w-4/5" : "w-2/3")} />
@@ -68,9 +63,7 @@ export function MediaSummarySkeleton(props: {
 	);
 	return (
 		<div role="status" className={clsx("flex gap-8", props.compact && "flex-col gap-5")}>
-			<span className="sr-only">
-				{props.title} {props.detail}
-			</span>
+			<span className="sr-only">{props.title}</span>
 			<Skeleton
 				className={clsx("shrink-0 rounded-lg", props.compact ? "h-42 w-28" : "h-72 w-48")}
 			/>
@@ -102,24 +95,18 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 			}
 		/>
 	);
-	const identity = (
-		<MediaIdentity media={media} detail={detail} compact={compact} settled={props.settled} />
-	);
-	const content = (
-		<>
-			{media.description === null ? null : <MediaDescription text={media.description} />}
-			{isTitleProvisional(media) && (
-				<div className="flex items-start">
-					<TranslationChip icon={<AppIcon size={13} name="globe" />} />
-				</div>
-			)}
-			<MediaActions media={media} compact={compact} logActivity={detail.rail.logActivity} />
-			<MediaLibraryStrip media={media} compact={compact} config={detail.rail} />
-		</>
-	);
+	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
 	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
+	const { status } = detail.rail;
+	const t = useT();
+	const text = useMediaMessages();
+	const meta = mediaMetadata(t, [
+		detail.identityDetail,
+		...inlineFacts.map((fact) => `${fact.value}${fact.suffix ?? ""}`),
+	]);
+	const display = useDisplayText();
 	return (
-		<header
+		<div
 			className={clsx(
 				"relative isolate",
 				compact ? "-mx-4 -mt-4 px-4 pt-4 pb-1" : "-mx-8 -mt-8 px-8 pt-8 pb-2",
@@ -128,48 +115,49 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 			<div className="absolute inset-0 -z-10 overflow-hidden">
 				<ImageTintOverlay direction="vertical" gradientStops={gradientStops} />
 			</div>
-			{compact ? (
-				<div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-					<div className="flex items-end gap-4">
-						<div className="w-28 shrink-0">{art}</div>
-						{identity}
-					</div>
-					{labelledFacts.length === 0 ? null : <MediaFactRow compact facts={labelledFacts} />}
-					{content}
-				</div>
-			) : (
-				<div className="grid grid-cols-[12rem_minmax(0,1fr)] gap-8">
-					{art}
-					<div className="grid min-w-0 content-start gap-4">
-						{identity}
-						{content}
-					</div>
-				</div>
-			)}
-		</header>
-	);
-}
-
-function MediaActions(props: {
-	readonly compact: boolean;
-	readonly media: MediaEntitySummaryValue;
-	readonly logActivity: undefined | MediaActivityLogger;
-}) {
-	return (
-		<div className="flex flex-wrap items-center gap-2">
-			{props.logActivity === undefined ? null : (
-				<MediaLogActivityButton
-					compact={props.compact}
-					entityId={props.media.id}
-					logger={props.logActivity}
-				/>
-			)}
-			<MediaReviewButton entityId={props.media.id} logger={props.logActivity} />
-			<MediaEntityEditAction
-				entityId={props.media.id}
-				isCustom={props.media.isCustom}
-				entitySchemaSlug={props.media.schemaSlug}
-			/>
+			<SettleHighlight reason={props.settled} className="rounded-lg">
+				<DetailHeader
+					media={art}
+					compact={compact}
+					title={media.name}
+					status={status === undefined ? undefined : <MediaStatus status={status} />}
+					meta={meta === "" ? undefined : <span className="tabular-nums">{meta}</span>}
+					actions={
+						<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
+					}
+				>
+					{detail.chips.length === 0 ? null : (
+						<div className="flex flex-wrap gap-1.5">
+							{detail.chips.map((chip) => (
+								<Badge key={chip} variant="neutral">
+									{chip}
+								</Badge>
+							))}
+						</div>
+					)}
+					{labelledFacts.length === 0 ? null : (
+						<MediaFactRow compact={compact} facts={labelledFacts} />
+					)}
+					{detail.links.length > 0 ? (
+						<div className="flex flex-wrap gap-x-4 gap-y-2">
+							{detail.links.map((link) => (
+								<MediaExternalLink key={link.href} href={link.href} label={link.label} />
+							))}
+						</div>
+					) : null}
+					{detail.links.length === 0 && media.providerName !== null ? (
+						<p className="text-label text-text-muted">
+							{text("source.details-from", { provider: display(media.providerName) })}
+						</p>
+					) : null}
+					{media.description === null ? null : <MediaDescription text={media.description} />}
+					{isTitleProvisional(media) && (
+						<div className="flex items-start">
+							<TranslationChip icon={<AppIcon size="xs" name="globe" />} />
+						</div>
+					)}
+				</DetailHeader>
+			</SettleHighlight>
 		</div>
 	);
 }
@@ -195,129 +183,63 @@ function MediaDescription(props: { readonly text: string }) {
 	);
 }
 
-function MediaIdentityLine(props: {
-	readonly detail: string | undefined;
-	readonly media: MediaEntitySummaryValue;
-	readonly facts: readonly MediaSummaryFact[];
-}) {
-	const display = useDisplayText();
-	const { providerName } = props.media;
-	const parts = [
-		...(props.detail === undefined ? [] : [{ key: "detail", text: props.detail }]),
-		...props.facts.map((fact) => ({ key: fact.label, text: `${fact.value}${fact.suffix ?? ""}` })),
-		...(providerName === null ? [] : [{ key: "provider", text: display(providerName) }]),
-	];
-	if (parts.length === 0) {
-		return null;
-	}
+function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig["status"]> }) {
+	const { status } = props;
+	const text = useMediaMessages();
 	return (
-		<p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-text-muted">
-			{parts.map((part, index) => (
-				<Fragment key={part.key}>
-					{index === 0 ? null : <span aria-hidden="true">·</span>}
-					<span className="tabular-nums">{part.text}</span>
-				</Fragment>
-			))}
-		</p>
+		<>
+			<Badge variant={status.tone}>{status.label}</Badge>
+			{status.progress === undefined ? null : (
+				<>
+					<ProgressBar
+						max={100}
+						tone="success"
+						className="w-16"
+						value={status.progress.percent}
+						label={text("primitives.progress")}
+					/>
+					<span className="text-label text-text-muted tabular-nums">
+						{text("activity.figure-percent", {
+							percent: Math.round(status.progress.percent) / 100,
+						})}
+					</span>
+				</>
+			)}
+		</>
 	);
 }
 
-function MediaIdentity(props: {
-	readonly compact: boolean;
-	readonly media: MediaEntitySummaryValue;
-	readonly detail: MediaSummaryHeaderDetail;
-	readonly settled: undefined | EntitySettleReason;
-}) {
-	const { media, detail, compact } = props;
-	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
-	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
-	return (
-		<SettleHighlight reason={props.settled} className="grid min-w-0 content-start gap-3 rounded-lg">
-			<h1
-				className={clsx(
-					"font-display font-semibold tracking-tight text-balance text-text",
-					compact ? "text-title" : "text-display",
-				)}
-			>
-				{media.name}
-			</h1>
-			<MediaIdentityLine media={media} facts={inlineFacts} detail={detail.identityDetail} />
-			{detail.chips.length === 0 ? null : (
-				<div className="flex flex-wrap gap-1.5">
-					{detail.chips.map((chip) => (
-						<Badge key={chip} variant="neutral">
-							{chip}
-						</Badge>
-					))}
-				</div>
-			)}
-			{compact || labelledFacts.length === 0 ? null : (
-				<MediaFactRow compact={false} facts={labelledFacts} />
-			)}
-			{detail.links.length === 0 ? null : (
-				<div className="flex flex-wrap gap-x-4 gap-y-2">
-					{detail.links.map((link) => (
-						<MediaExternalLink key={link.href} href={link.href} label={link.label} />
-					))}
-				</div>
-			)}
-		</SettleHighlight>
-	);
-}
-
-function MediaLibraryStrip(props: {
+function MediaActions(props: {
 	readonly compact: boolean;
 	readonly config: MediaStatusRailConfig;
 	readonly media: MediaEntitySummaryValue;
 }) {
 	const { media, config } = props;
-	const text = useMediaMessages();
-	const { status, ownership } = config;
+	const monitoring = useMediaMonitoring({ entityId: media.id, monitored: media.isMonitored });
+	const refresh = useMediaProviderRefresh(media);
+	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
 	return (
-		<div
-			role="group"
-			aria-label={text("library.group-label")}
-			className="flex flex-wrap items-center gap-2"
-		>
-			{status === undefined ? null : (
-				<span className="inline-flex items-center gap-2">
-					<Badge dot variant={status.tone}>
-						<span className="sr-only">{text("library.status", { status: status.label })}</span>
-						<span aria-hidden>{status.label}</span>
-					</Badge>
-					{status.progress === undefined ? null : (
-						<>
-							<ProgressBar
-								max={100}
-								tone="success"
-								className="w-16"
-								value={status.progress.percent}
-								label={text("primitives.progress")}
-							/>
-							<span className="text-xs text-text-muted tabular-nums">
-								{text("activity.figure-percent", {
-									percent: Math.round(status.progress.percent) / 100,
-								})}
-							</span>
-						</>
-					)}
-				</span>
-			)}
-			<span className="inline-flex items-center gap-1.5 px-1 text-xs text-text-muted">
-				<AppIcon
-					size={14}
-					name={media.isInMediaLibrary ? "circle-check" : "library"}
-					className={media.isInMediaLibrary ? "text-success" : "text-text-subtle"}
+		<>
+			{config.logActivity === undefined ? null : (
+				<MediaLogActivityButton
+					entityId={media.id}
+					compact={props.compact}
+					logger={config.logActivity}
 				/>
-				{media.isInMediaLibrary ? text("library.in-library") : text("library.not-in-library")}
-			</span>
-			{ownership === undefined ? null : (
+			)}
+			<MediaReviewButton entityId={media.id} logger={config.logActivity} />
+			<MediaEntityEditAction
+				entityId={media.id}
+				isCustom={media.isCustom}
+				entitySchemaSlug={media.schemaSlug}
+			/>
+			{config.ownership === undefined ? null : (
 				<MediaOwnershipControl
 					entityId={media.id}
-					owned={ownership.owned}
 					entityName={media.name}
 					compact={props.compact}
 					key={`ownership:${media.id}`}
+					owned={config.ownership.owned}
 				/>
 			)}
 			<MediaCollectionsControl
@@ -325,15 +247,16 @@ function MediaLibraryStrip(props: {
 				key={`collections:${media.id}`}
 				collections={media.collections}
 			/>
-			{media.providerName === null || !isMediaMonitorable(media.schemaSlug) ? null : (
-				<MediaMonitoringControl
-					entityId={media.id}
-					monitored={media.isMonitored}
-					key={`monitoring:${media.id}`}
-				/>
-			)}
-			<MediaProviderRefreshControl media={media} />
-			<MediaUserDataControl media={media} key={`user-data:${media.id}`} />
-		</div>
+			<MediaUserDataControl
+				media={media}
+				key={`user-data:${media.id}`}
+				items={[
+					...(monitorable ? [monitoring.item] : []),
+					...(refresh.item === undefined ? [] : [refresh.item]),
+				]}
+			/>
+			{monitoring.error}
+			{refresh.error}
+		</>
 	);
 }

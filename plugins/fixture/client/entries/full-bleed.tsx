@@ -19,10 +19,10 @@ const FullBleed = () => {
 				style={{ paddingTop: safeAreaTop }}
 				className="flex flex-col items-center gap-2 bg-accent-soft px-4 pb-6"
 			>
-				<p data-testid="fixture-safe-area" className="pt-4 text-sm text-text-muted">
+				<p data-testid="fixture-safe-area" className="pt-4 text-body text-text-muted">
 					{text("full-bleed.safe-area-inset", { inset: safeAreaTop })}
 				</p>
-				<h1 className="font-display text-2xl">{text("full-bleed.heading")}</h1>
+				<h1 className="font-display text-title">{text("full-bleed.heading")}</h1>
 			</div>
 			<div className="flex flex-col items-center gap-4 px-4 py-6">
 				<p className="max-w-md text-center text-text-muted">{text("full-bleed.description")}</p>

@@ -22,13 +22,13 @@ export function MediaCollectionsControl(props: {
 			<ChipButton
 				pressed={inAny}
 				disabled={mutation.isPending}
-				icon={<AppIcon size={13} name="layers-3" />}
+				icon={<AppIcon name="layers-3" />}
 				onClick={() => mutation.mutate({ entityId: props.entityId })}
 			>
 				{mediaCollectionsLabel(copy, props.collections)}
 			</ChipButton>
 			{mutation.error === null ? null : (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{copy.text("collections.open-failed")}
 				</span>
 			)}

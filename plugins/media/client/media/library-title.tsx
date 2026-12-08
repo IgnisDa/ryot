@@ -10,15 +10,15 @@ export function MediaLibraryTitle(props: {
 }) {
 	const text = useMediaMessages();
 	return (
-		<span className={clsx(props.className, props.isInMediaLibrary ? "text-warning" : "text-text")}>
+		<span className={clsx(props.className, "text-text")}>
 			{props.isInMediaLibrary && (
 				<span
 					role="img"
-					className="mr-1"
+					className="mr-1 text-text-subtle"
 					title={text("library.in-library")}
 					aria-label={text("library.in-library")}
 				>
-					<AppIcon size={12} name="circle-check" className="inline-block align-baseline" />
+					<AppIcon size="xs" name="circle-check" className="inline-block align-baseline" />
 				</span>
 			)}
 			{props.name}

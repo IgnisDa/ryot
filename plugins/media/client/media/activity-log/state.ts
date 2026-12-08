@@ -704,15 +704,16 @@ export const backfillSummary = (
 	logger: MediaActivityLogger,
 	earlier: readonly Pick<ActivityEpisode, "seasonNumber" | "episodeNumber">[],
 ) => {
-	const codes = formatters
-		.list({ type: "unit", style: "short" })
-		.format(earlier.slice(0, 3).map((episode) => episodeCode(text, logger, episode)));
+	const codes = earlier.slice(0, 3).map((episode) => episodeCode(text, logger, episode));
+	const listed =
+		earlier.length > 3
+			? [...codes, text("log.backfill-more", { count: earlier.length - 3 })]
+			: codes;
 	return {
 		label: text("log.backfill-label", { count: earlier.length, verb: logger.copy.verb }),
-		detail:
-			earlier.length > 3
-				? text("log.backfill-detail-more", { codes, count: earlier.length - 3 })
-				: text("log.backfill-detail", { codes }),
+		detail: text("log.backfill-detail", {
+			codes: formatters.list({ type: "conjunction" }).format(listed),
+		}),
 	};
 };
 

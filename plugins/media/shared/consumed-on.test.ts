@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 
-import { ConsumedOn, consumedOnLabel, mergeConsumedOn } from "./consumed-on";
+import { ConsumedOn, mergeConsumedOn } from "./consumed-on";
 
 const decode = (value: unknown) =>
 	Option.getOrUndefined(Schema.decodeUnknownOption(ConsumedOn)(value));
@@ -30,13 +30,5 @@ describe("mergeConsumedOn", () => {
 			"Netflix",
 			"Kindle",
 		]);
-	});
-});
-
-describe("consumedOnLabel", () => {
-	it("joins sources and is undefined without any", () => {
-		expect(consumedOnLabel(["Plex", "Netflix"])).toBe("Plex, Netflix");
-		expect(consumedOnLabel([])).toBeUndefined();
-		expect(consumedOnLabel(null)).toBeUndefined();
 	});
 });

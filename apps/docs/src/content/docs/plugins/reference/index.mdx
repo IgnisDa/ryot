@@ -6,60 +6,25 @@ sidebar:
   order: 0
 ---
 
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
-
 This reference is the canonical specification for plugin authors and for the tools and agents that
 build plugins. Each page lists the rules, limits and contracts for one area. If you are new to
 plugins, start with the [quick start](/plugins/authoring/quick-start) and come back here when you
 need the exact rules.
 
-<CardGrid>
-  <LinkCard
-    title="Package layout"
-    description="Package identity, source roots, provider scripts, script discovery and shared sources."
-    href="/plugins/reference/package-layout"
-  />
-  <LinkCard
-    title="Manifest"
-    description="Every manifest section, relationship schemas, client entry, browse fields, calendar sources and signal schedules."
-    href="/plugins/reference/manifest"
-  />
-  <LinkCard
-    title="Data contracts"
-    description="Configuration and user settings, property schemas, operations, change sets and review content."
-    href="/plugins/reference/data-contracts"
-  />
-  <LinkCard
-    title="Queries and recipes"
-    description="Declared queries, recipe helpers, operation recipes and entity presentation sources."
-    href="/plugins/reference/queries"
-  />
-  <LinkCard
-    title="Execution and authority"
-    description="Execution subjects, user bootstrap, memberships, folds, HTTP rate limits and checkpoint workflows."
-    href="/plugins/reference/execution"
-  />
-  <LinkCard
-    title="Lifecycle hooks"
-    description="Before-policies and after-hooks, input projections, retries, causation and installation."
-    href="/plugins/reference/lifecycle-hooks"
-  />
-  <LinkCard
-    title="Imports and ingestion"
-    description="Submissions, import sources, configuration and integration access, setup readiness and run reports."
-    href="/plugins/reference/imports-and-ingestion"
-  />
-  <LinkCard
-    title="Messages and languages"
-    description="Message catalogs, keys, the generated builder, manifest text and client rendering."
-    href="/plugins/reference/messages"
-  />
-  <LinkCard
-    title="CLI"
-    description="ryot plugin build and ryot plugin messages: flags, validation steps and archive output."
-    href="/plugins/reference/cli"
-  />
-</CardGrid>
+Throughout the reference, the **kernel** is Ryot's core: the server and client code that hosts
+plugins, stores their data and enforces their rules, independent of any one plugin.
+
+| Page                                                              | Covers                                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [Package layout](/plugins/reference/package-layout)               | Package identity, source roots, provider scripts, script discovery and shared sources.                            |
+| [Manifest](/plugins/reference/manifest)                           | Every manifest section, relationship schemas, client entry, browse fields, calendar sources and signal schedules. |
+| [Data contracts](/plugins/reference/data-contracts)               | Configuration and user settings, property schemas, operations, change sets and review content.                    |
+| [Queries and recipes](/plugins/reference/queries)                 | Declared queries, recipe helpers, operation recipes and entity presentation sources.                              |
+| [Execution and authority](/plugins/reference/execution)           | Execution subjects, user bootstrap, memberships, folds, HTTP rate limits and checkpoint workflows.                |
+| [Lifecycle hooks](/plugins/reference/lifecycle-hooks)             | Before-policies and after-hooks, input projections, retries, causation and installation.                          |
+| [Imports and ingestion](/plugins/reference/imports-and-ingestion) | Submissions, import sources, configuration and integration access, setup readiness and run reports.               |
+| [Messages and languages](/plugins/reference/messages)             | Message catalogs, keys, the generated builder, manifest text and client rendering.                                |
+| [CLI](/plugins/reference/cli)                                     | `ryot plugin build` and `ryot plugin messages`: flags, validation steps and archive output.                       |
 
 ## Packages
 

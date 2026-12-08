@@ -10,7 +10,6 @@ import {
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Badge,
 	ChipRadioGroup,
 	LoadMoreButton,
 	Modal,
@@ -110,7 +109,7 @@ function GalleryCloseButton(props: { readonly label: string; readonly onClick: (
 			aria-label={props.label}
 			className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
 		>
-			<AppIcon size={22} name="circle-x" />
+			<AppIcon size="lg" name="circle-x" />
 		</button>
 	);
 }
@@ -317,7 +316,7 @@ function GalleryView(
 				}
 				headerAside={
 					props.status === undefined && (
-						<span className="font-ui text-[12px] text-text-muted">
+						<span className="font-ui text-label text-text-muted">
 							{text("gallery.count", { count: props.total })}
 						</span>
 					)
@@ -419,10 +418,9 @@ function GalleryLightboxBody(props: {
 				style={{ paddingTop: props.compact ? props.safeAreaTop + 12 : undefined }}
 			>
 				<div className="flex items-center gap-3">
-					<span className="font-ui font-medium text-[13px] text-text tabular-nums">
+					<span className="font-ui font-medium text-label text-text tabular-nums">
 						{text("gallery.counter", { index: index + 1, total: props.total })}
 					</span>
-					<Badge variant="outline">{text("gallery.purpose", { purpose: image.purpose })}</Badge>
 				</div>
 				<GalleryCloseButton onClick={props.onClose} label={text("gallery.close-image")} />
 			</div>
@@ -451,7 +449,7 @@ function GalleryLightboxBody(props: {
 						aria-label={text("gallery.previous")}
 						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
 					>
-						<AppIcon size={18} name="chevron-left" />
+						<AppIcon size="lg" name="chevron-left" />
 					</button>
 				)}
 				<ManagedAssetProvider assets={collectManagedAssetLocators([image])}>
@@ -471,7 +469,7 @@ function GalleryLightboxBody(props: {
 						disabled={index === props.total - 1}
 						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
 					>
-						<AppIcon size={18} name="chevron-right" />
+						<AppIcon size="lg" name="chevron-right" />
 					</button>
 				)}
 			</div>

@@ -393,8 +393,8 @@ function TrendRegion(props: {
 						value={props.metric}
 						onChange={props.onMetricChange}
 						label={text("analytics.charts.metric-select")}
-						checkIcon={<AppIcon size={14} name="check" />}
-						chevronIcon={<AppIcon size={14} name="chevron-down" />}
+						checkIcon={<AppIcon size="sm" name="check" />}
+						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 						choices={analyticsMetrics.map((value) => ({ value, label: metricLabel(text, value) }))}
 					/>
 					<Select
@@ -402,8 +402,8 @@ function TrendRegion(props: {
 						value={props.selectedType}
 						onChange={props.onTypeChange}
 						label={text("property.type")}
-						checkIcon={<AppIcon size={14} name="check" />}
-						chevronIcon={<AppIcon size={14} name="chevron-down" />}
+						checkIcon={<AppIcon size="sm" name="check" />}
+						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 						choices={[
 							{ value: "all", label: text("analytics.charts.all-types") },
 							...props.types.map((row) => ({ label: t(row.label), value: row.mediaType })),

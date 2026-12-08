@@ -5,10 +5,11 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import {
+	Badge,
 	Button,
 	CopyField,
 	DestructiveConfirmation,
-	Eyebrow,
+	EmptyState,
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
@@ -85,7 +86,7 @@ function UserPageStatus(props: {
 	return (
 		<StatusMessage
 			tone="error"
-			action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+			action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 		>
 			{t(kernelMessage("client.instance-admin.users.load-failed"))}
 		</StatusMessage>
@@ -195,11 +196,8 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				];
 
 	return (
-		<section className="ui-card max-w-6xl" aria-labelledby="instance-admin-users-title">
-			<Eyebrow as="p" tone="accent" className="mb-2">
-				{t(kernelMessage("client.settings.section.administration"))}
-			</Eyebrow>
-			<h1 id="instance-admin-users-title" className="font-display text-3xl font-semibold">
+		<section className="max-w-6xl" aria-labelledby="instance-admin-users-title">
+			<h1 id="instance-admin-users-title" className="font-display text-title font-semibold">
 				{t(kernelMessage("client.instance-admin.users.title"))}
 			</h1>
 			<p className="ui-subtitle">{t(kernelMessage("client.instance-admin.users.subtitle"))}</p>
@@ -226,8 +224,8 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 					columns={userColumns(t)}
 					bodyEndRows={bodyEndRows}
 					getRowId={(user) => user.id}
-					className="w-full border-collapse text-left text-sm"
-					headerClassName="border-b border-border text-xs text-text-muted"
+					className="w-full border-collapse text-left text-body"
+					headerClassName="border-b border-border text-label text-text-muted"
 					renderRow={(user) => (
 						<UserRow
 							user={user}
@@ -240,19 +238,17 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				/>
 			</div>
 			{pagination.pages.length > 0 && loaded === 0 && !pagination.isFetching && (
-				<div className="py-12 text-center">
-					<h2 className="font-display text-lg font-semibold">
-						{t(kernelMessage("client.instance-admin.users.empty-title"))}
-					</h2>
-					<p className="mt-1 text-sm text-text-muted">
-						{query === ""
+				<EmptyState
+					title={t(kernelMessage("client.instance-admin.users.empty-title"))}
+					description={
+						query === ""
 							? t(kernelMessage("client.instance-admin.users.empty-all"))
-							: t(kernelMessage("client.instance-admin.users.empty-search", { query }))}
-					</p>
-				</div>
+							: t(kernelMessage("client.instance-admin.users.empty-search", { query }))
+					}
+				/>
 			)}
 			{pagination.pages.length > 0 && loaded > 0 && (
-				<p className="mt-4 text-center text-sm text-text-muted">
+				<p className="mt-4 text-center text-body text-text-muted">
 					{t(kernelMessage("client.instance-admin.users.showing", { total, loaded }))}
 				</p>
 			)}
@@ -269,20 +265,6 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				</div>
 			)}
 		</section>
-	);
-}
-
-function Badge(props: { readonly children: string; readonly tone?: "danger" | "success" }) {
-	return (
-		<span
-			className={clsx(
-				"inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold",
-				props.tone === "success" && "bg-success-soft text-success",
-				props.tone === "danger" && "text-danger",
-			)}
-		>
-			{props.children}
-		</span>
 	);
 }
 
@@ -507,11 +489,16 @@ function UserRow(props: {
 					<p className={clsx("font-semibold", isDisabled && "text-text-muted line-through")}>
 						{props.user.email}
 					</p>
-					<p className="mt-0.5 text-xs text-text-muted md:hidden">
-						{props.user.name} · {t(authLabel(props.user.authState))}
+					<p className="mt-0.5 text-label text-text-muted md:hidden">
+						{t(
+							kernelMessage("client.instance-admin.users.summary", {
+								name: props.user.name,
+								auth: t(authLabel(props.user.authState)),
+							}),
+						)}
 					</p>
 					{props.user.disabledAt && (
-						<p className="mt-1 text-xs text-text-subtle">
+						<p className="mt-1 text-label text-text-subtle">
 							{t(
 								kernelMessage("client.instance-admin.users.disabled-since", {
 									date: new Date(props.user.disabledAt),
@@ -521,17 +508,15 @@ function UserRow(props: {
 					)}
 				</td>
 				<td className="hidden px-2 py-4 text-text-muted md:table-cell">{props.user.name}</td>
-				<td className="hidden px-2 py-4 md:table-cell">
-					<Badge>{t(authLabel(props.user.authState))}</Badge>
+				<td className="hidden px-2 py-4 text-text-muted md:table-cell">
+					{t(authLabel(props.user.authState))}
 				</td>
 				<td className="px-2 py-4">
-					<Badge tone={isDisabled ? "danger" : "success"}>
-						{t(
-							isDisabled
-								? kernelMessage("client.instance-admin.users.status.disabled")
-								: kernelMessage("client.instance-admin.users.status.enabled"),
-						)}
-					</Badge>
+					{isDisabled && (
+						<Badge variant="danger">
+							{t(kernelMessage("client.instance-admin.users.status.disabled"))}
+						</Badge>
+					)}
 				</td>
 				<td className="hidden px-2 py-4 whitespace-nowrap text-text-muted lg:table-cell">
 					{formatDate(formatters, props.user.createdAt)}
@@ -553,7 +538,7 @@ function UserRow(props: {
 								)}
 								className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-strong bg-raised text-text-muted hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-text-subtle"
 							>
-								<AppIcon size={18} name="more-horizontal" />
+								<AppIcon size="lg" name="more-horizontal" />
 							</button>
 						}
 					/>
@@ -563,12 +548,12 @@ function UserRow(props: {
 				<tr className="border-b border-border">
 					<td colSpan={6} className="px-2 py-3">
 						{error && (
-							<p role="alert" className="text-sm text-danger">
+							<p role="alert" className="text-body text-danger">
 								{t(error)}
 							</p>
 						)}
 						{result?.resetUrl === null && (
-							<p role="status" className="text-sm text-success">
+							<p role="status" className="text-body text-success">
 								{t(kernelMessage("client.instance-admin.users.reset-completed"))}
 							</p>
 						)}

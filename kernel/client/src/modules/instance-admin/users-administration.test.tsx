@@ -158,7 +158,7 @@ describe("Instance Admin users administration", () => {
 						expect(within(dialog).queryByRole("alert")).toBeNull();
 					} else {
 						expect(within(dialog).getByRole("alert").textContent).toBe(
-							"Could not reset this user. Try again.",
+							"Couldn't reset this user. Try again.",
 						);
 					}
 					fireEvent.click(within(dialog).getByRole("button", { name: "Reset account" }));
@@ -331,7 +331,7 @@ describe("Instance Admin users administration", () => {
 				yield* Effect.promise(() => screen.findByText("reader-0@example.com"));
 				fireEvent.click(screen.getByRole("button", { name: "Load more users" }));
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Retry" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 				);
 				expect(screen.getByText("reader-0@example.com")).toBeTruthy();
 				yield* Effect.promise(() => screen.findByText("reader-50@example.com"));
@@ -345,7 +345,7 @@ describe("Instance Admin users administration", () => {
 		() =>
 			Effect.gen(function* () {
 				renderUsers([]);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "No users found" }));
+				yield* Effect.promise(() => screen.findByText("No users found"));
 				expect(screen.queryByRole("button", { name: "Load more users" })).toBeNull();
 			}),
 		testTimeout,
@@ -696,7 +696,7 @@ describe("Instance Admin users administration", () => {
 
 				yield* Effect.promise(() => screen.findByRole("alert"));
 				expect(screen.getByText("reader-0@example.com")).toBeTruthy();
-				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Retry" })));
+				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Try again" })));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toBe(3)));
 				yield* Effect.promise(() =>
 					waitFor(() => {
@@ -705,7 +705,7 @@ describe("Instance Admin users administration", () => {
 					}),
 				);
 				expect(requests).toBe(3);
-				expect(screen.getByText("Enabled")).toBeTruthy();
+				expect(screen.queryByText("Disabled")).toBeNull();
 			}),
 		testTimeout,
 	);

@@ -25,7 +25,6 @@ type MediaEpisodeCreditRows = Recipe.Success<
 type MediaEpisodeCreditCopy = {
 	readonly crew: LocalMessage;
 	readonly title: LocalMessage;
-	readonly loading: LocalMessage;
 	readonly guestStars: LocalMessage;
 	readonly fullCredits: LocalMessage;
 };
@@ -119,7 +118,6 @@ export function MediaEpisodeCreditsSection(props: {
 			safeAreaTop={props.safeAreaTop}
 			noticeTitle={credits.copy.title}
 			state={mapMediaOverview(result)}
-			loadingDetail={credits.copy.loading}
 			related={episode.relatedPopulationStatus}
 		/>
 	);

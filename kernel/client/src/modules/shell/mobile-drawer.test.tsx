@@ -191,7 +191,7 @@ describe("mobile drawer", () => {
 			Effect.gen(function* () {
 				render(<Harness />, { wrapper: wrapper });
 				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				expect(screen.getByRole("menu", { name: "Workspaces" })).toBeTruthy();
 
 				fireEvent.keyDown(screen.getByRole("menu", { name: "Workspaces" }), { key: "Escape" });
@@ -245,7 +245,7 @@ describe("mobile drawer", () => {
 				yield* Effect.promise(() => waitFor(() => expect(homeOpen).toBe(false)));
 
 				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				fireEvent.click(screen.getByRole("menuitemradio", { name: /^Switch to Journal / }));
 
 				yield* Effect.promise(() =>

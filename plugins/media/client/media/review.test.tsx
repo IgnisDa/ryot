@@ -321,7 +321,7 @@ it.live(
 				clickRyotElement(within(dialog).getByRole("button", { name: "Save review" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(getByRole(dialog, "alert").textContent).toContain("Couldn't start saving"),
+						expect(getByRole(dialog, "alert").textContent).toContain("Couldn't save your review"),
 					),
 				);
 				expect(getByLabelText(dialog, "Review (optional)")).toHaveProperty("value", "Thoughts");

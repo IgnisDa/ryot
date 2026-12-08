@@ -1,3 +1,4 @@
+import { joinMetadata } from "@ryot-io/plugin-client-sdk/react";
 import { Badge } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
@@ -10,7 +11,7 @@ export function MediaCopyVersion(props: {
 	readonly details: typeof MediaCopyProperties.Type;
 }) {
 	const { details } = props;
-	const { text, local, formatters } = useMediaCopy();
+	const { t, text, local, formatters } = useMediaCopy();
 	const scanSuffix = { interlaced: "i", progressive: "p" };
 	const resolution =
 		details.resolution === undefined
@@ -26,13 +27,13 @@ export function MediaCopyVersion(props: {
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
 			<div className="grid min-w-0 gap-2">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-					<span className="text-sm font-semibold text-text">
+					<span className="text-body font-semibold text-text">
 						{details.format === undefined
 							? text("ownership.unknown-format")
 							: local(mediaCopySpecification(details.format))}
 					</span>
 					{resolution !== undefined && (
-						<Badge size="sm" variant="accent">
+						<Badge size="sm" variant="neutral">
 							{resolution}
 						</Badge>
 					)}
@@ -46,22 +47,23 @@ export function MediaCopyVersion(props: {
 							{text("ownership.video-3d")}
 						</Badge>
 					)}
-					{details.origin === "integration" && (
-						<Badge size="sm" variant="outline">
-							{text("ownership.synced")}
-						</Badge>
-					)}
 				</div>
-				{audio.length > 0 && <p className="text-xs text-text-muted">{audio.join(" · ")}</p>}
+				{audio.length > 0 && <p className="text-label text-text-muted">{joinMetadata(t, audio)}</p>}
 				{details.acquiredOn !== undefined && (
-					<p className="text-xs text-text-subtle">
-						{text("property.owned-on")} {formatDateOnlyLabel(formatters, details.acquiredOn)}
+					<p className="text-label text-text-subtle">
+						{text("ownership.owned-on-date", {
+							date: formatDateOnlyLabel(formatters, details.acquiredOn),
+						})}
 					</p>
 				)}
+				{details.origin === "integration" && details.sourceAddedAt === undefined && (
+					<p className="text-label text-text-subtle">{text("ownership.from-integration")}</p>
+				)}
 				{details.sourceAddedAt !== undefined && (
-					<p className="text-xs text-text-subtle">
-						{text("ownership.source-added")}{" "}
-						{formatDateOnlyLabel(formatters, details.sourceAddedAt.slice(0, 10))}
+					<p className="text-label text-text-subtle">
+						{text("ownership.source-added-on", {
+							date: formatDateOnlyLabel(formatters, details.sourceAddedAt.slice(0, 10)),
+						})}
 					</p>
 				)}
 			</div>

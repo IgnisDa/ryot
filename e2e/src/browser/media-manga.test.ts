@@ -67,8 +67,9 @@ it.live("suggests the next volume of a volume-only Manga and completes at its vo
 			consumptionBasis: { total: 10, unit: "volumes", property: "volumes" },
 		});
 		yield* media
-			.getByRole("group", { name: "Your library" })
-			.getByText("Status: Completed", { exact: true })
+			.locator("header")
+			.getByText("Completed", { exact: true })
+			.first()
 			.waitFor({ state: "visible" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

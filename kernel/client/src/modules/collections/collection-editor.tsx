@@ -475,10 +475,10 @@ function CollectionEditorForm(props: {
 					aria-label={t(kernelMessage("client.collections.editor.member-fields"))}
 				>
 					<div>
-						<h3 className="text-sm font-semibold text-text">
+						<h3 className="text-body font-semibold text-text">
 							{t(kernelMessage("client.collections.editor.member-fields"))}
 						</h3>
-						<p className="text-xs text-text-muted">
+						<p className="text-label text-text-muted">
 							{t(kernelMessage("client.collections.editor.member-fields-hint"))}
 						</p>
 					</div>

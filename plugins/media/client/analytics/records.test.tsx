@@ -204,11 +204,11 @@ describe("Media analytics records drill", () => {
 						response: recordsResponse("opaque-records/next?cursor=kept", firstRows),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("100+ records loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("100+ records")).toBeDefined()),
 					);
 					expect(
 						screen.getByText(
-							"Period: Sep 1 – 7, 2026 · Time zone: America/New_York · Type: Book · Hour: 1 AM · Active observations only",
+							"Period: Sep 1 – 7, 2026 · Time zone: America/New_York · Type: Book · Hour: 1 AM · With activity only",
 						),
 					).toBeDefined();
 					const table = screen.getByRole("table", { name: "Media analytics records" });
@@ -232,7 +232,7 @@ describe("Media analytics records drill", () => {
 						response: recordsResponse(null, [recordRow("record-101", "Record 101")]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("101 records loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("101 records")).toBeDefined()),
 					);
 					expect(within(table).getAllByRole("row")).toHaveLength(102);
 					expect(within(table).getByText("Record 101")).toBeDefined();
@@ -298,34 +298,24 @@ describe("Media analytics records drill", () => {
 					);
 					const table = screen.getByRole("table", { name: "Media analytics records" });
 					const itemRow = within(table).getByRole("row", { name: /Independent episode item/ });
-					expect(within(itemRow).getByText("Show Episode")).toBeDefined();
-					expect(within(itemRow).getByText("Item consumed")).toBeDefined();
-					expect(within(itemRow).getByText("Consumed item position:")).toBeDefined();
-					expect(within(itemRow).getByText("Ep 12")).toBeDefined();
-					expect(within(itemRow).getByText("Manually recorded time:")).toBeDefined();
+					expect(within(itemRow).getByText("Show episode")).toBeDefined();
+					expect(within(itemRow).getByText("Part finished")).toBeDefined();
+					expect(within(itemRow).getByText("Part:")).toBeDefined();
+					expect(within(itemRow).getByText("E12")).toBeDefined();
+					expect(within(itemRow).getByText("Time entered:")).toBeDefined();
 					expect(within(itemRow).getByText("0s")).toBeDefined();
-					expect(within(itemRow).getByText("Source progress:")).toBeDefined();
-					expect(within(itemRow).getByText(/not an allocated amount/)).toBeDefined();
-					expect(within(itemRow).getByText("Source progress pages:")).toBeDefined();
+					expect(within(itemRow).getByText("Progress:")).toBeDefined();
+					expect(within(itemRow).getByText(/^Progress: E12, /)).toBeDefined();
+					expect(within(itemRow).getAllByText("Pages:")).toHaveLength(2);
 					expect(within(itemRow).getByText("0 pages")).toBeDefined();
-					expect(within(itemRow).getByText("Source progress percent:")).toBeDefined();
+					expect(within(itemRow).getByText("Percent:")).toBeDefined();
 					expect(within(itemRow).getByText("42.5%")).toBeDefined();
-					expect(within(itemRow).getByText("Frozen consumption basis:")).toBeDefined();
-					expect(
-						within(itemRow).getByText("episodes · total 24 · source property episodes"),
-					).toBeDefined();
+					expect(within(itemRow).getByText("Length used for estimate:")).toBeDefined();
+					expect(within(itemRow).getByText("24 episodes")).toBeDefined();
 					expect(within(itemRow).getByText("Title completions:")).toBeDefined();
 					expect(within(itemRow).getByText("Episode completions:")).toBeDefined();
-					expect(
-						within(itemRow).getByText(
-							"0.25 recorded · 1.75 estimated · missing: yes · superseded estimate: no",
-						),
-					).toBeDefined();
-					expect(
-						within(itemRow).getByText(
-							"0 recorded · 0 estimated · missing: no · superseded estimate: no",
-						),
-					).toBeDefined();
+					expect(within(itemRow).getByText("0.25 recorded · 1.75 estimated")).toBeDefined();
+					expect(within(itemRow).getByText("0 recorded · 0 estimated")).toBeDefined();
 					const dateRow = within(table).getByRole("row", { name: /Unknown date source/ });
 					expect(within(dateRow).getByText("Unknown date")).toBeDefined();
 					expect(within(dateRow).queryByText(/^Sep 4, 2026(?:,| at)\s10:00\sAM$/u)).toBeNull();
@@ -363,10 +353,10 @@ describe("Media analytics records drill", () => {
 					const row = within(
 						screen.getByRole("table", { name: "Media analytics records" }),
 					).getByRole("row", { name: /Pending source title/ });
-					expect(within(row).getByText("Item consumed")).toBeDefined();
+					expect(within(row).getByText("Part finished")).toBeDefined();
 					expect(within(row).getByText("Ch 3")).toBeDefined();
 					expect(within(row).getByText("0s")).toBeDefined();
-					expect(within(row).getByText("Active observation:")).toBeDefined();
+					expect(within(row).getByText("Has activity:")).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -431,7 +421,7 @@ describe("Media analytics records drill", () => {
 							expect(screen.getByText("The records couldn't be refreshed.")).toBeDefined(),
 						),
 					);
-					expect(screen.getByText("2 records loaded")).toBeDefined();
+					expect(screen.getByText("2 records")).toBeDefined();
 					expect(screen.getByText("Original first record")).toBeDefined();
 					expect(screen.getByText("Original second record")).toBeDefined();
 					act(() => {
@@ -457,7 +447,7 @@ describe("Media analytics records drill", () => {
 					);
 					expect(screen.queryByText("Original first record")).toBeNull();
 					expect(screen.queryByText("Original second record")).toBeNull();
-					expect(screen.getByText("2 records loaded")).toBeDefined();
+					expect(screen.getByText("2 records")).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

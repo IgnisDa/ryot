@@ -144,7 +144,7 @@ describe("sidebar navigation", () => {
 		renderSidebar(true);
 
 		expect(screen.getByRole("heading", { name: "Views" })).toBeTruthy();
-		const savedViews = screen.getByRole("heading", { name: "Saved Views" }).parentElement;
+		const savedViews = screen.getByRole("heading", { name: "Saved views" }).parentElement;
 		const collections = screen.getByRole("heading", { name: "Collections" }).parentElement;
 		assert(savedViews);
 		assert(collections);
@@ -220,7 +220,7 @@ describe("sidebar navigation", () => {
 		renderSidebar(true);
 
 		expect(screen.queryByRole("button", { name: "Edit Views section" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Edit Saved Views section" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Edit Saved views section" })).toBeNull();
 	});
 
 	it("names the edited section on each header's Edit control", () => {
@@ -228,7 +228,7 @@ describe("sidebar navigation", () => {
 		renderSidebar(true, { onEditSection: (section) => edited.push(section) });
 
 		fireEvent.click(screen.getByRole("button", { name: "Edit Views section" }));
-		fireEvent.click(screen.getByRole("button", { name: "Edit Saved Views section" }));
+		fireEvent.click(screen.getByRole("button", { name: "Edit Saved views section" }));
 
 		expect(edited).toEqual(["views", "savedViews"]);
 	});

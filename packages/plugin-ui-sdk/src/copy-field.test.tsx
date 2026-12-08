@@ -51,7 +51,7 @@ it.effect(
 
 				fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(alert.textContent).toBe("Could not copy. Select the text and copy it manually.");
+				expect(alert.textContent).toBe("Couldn't copy. Select the text and copy it manually.");
 
 				attempts.fail = false;
 				fireEvent.click(screen.getByRole("button", { name: "Copy" }));

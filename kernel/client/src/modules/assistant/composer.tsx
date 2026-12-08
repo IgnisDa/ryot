@@ -78,7 +78,7 @@ export function AssistantComposer(props: {
 			<div className="mx-auto w-full max-w-2xl">
 				<EntitlementNotice
 					entitlement="pro"
-					icon={<AppIcon size={16} name="sparkles" />}
+					icon={<AppIcon name="sparkles" />}
 					detail={t(kernelMessage("client.assistant.pro-required", { name: ASSISTANT_NAME }))}
 				/>
 			</div>
@@ -129,7 +129,7 @@ export function AssistantComposer(props: {
 							disabled={props.stop.pending}
 							label={t(kernelMessage("client.assistant.composer.stop"))}
 						>
-							<AppIcon size={14} name="square" />
+							<AppIcon size="sm" name="square" />
 						</IconButton>
 					)}
 					{props.stop !== undefined && submit.text.trim() === "" && !submit.retrying ? null : (
@@ -143,7 +143,7 @@ export function AssistantComposer(props: {
 									: kernelMessage("client.assistant.composer.send"),
 							)}
 						>
-							<AppIcon size={16} name={submit.retrying ? "rotate-ccw" : "arrow-up"} />
+							<AppIcon name={submit.retrying ? "rotate-ccw" : "arrow-up"} />
 						</IconButton>
 					)}
 				</div>

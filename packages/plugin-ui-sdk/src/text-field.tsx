@@ -17,7 +17,7 @@ const fieldClassName = (
 	className: string | undefined,
 ) =>
 	clsx(
-		"rounded-md border bg-surface text-base text-text transition-[border-color,box-shadow] duration-100 placeholder:text-text-subtle hover:border-text-subtle disabled:border-border disabled:bg-surface-2 disabled:text-text-subtle motion-reduce:transition-none pointer-fine:text-sm",
+		"rounded-md border bg-surface text-base text-text transition-[border-color,box-shadow] duration-100 placeholder:text-text-subtle hover:border-text-subtle disabled:border-border disabled:bg-surface-2 disabled:text-text-subtle motion-reduce:transition-none pointer-fine:text-body",
 		focusRing,
 		invalid === true
 			? "border-danger focus-visible:border-danger focus-visible:ring-danger/25"
@@ -36,7 +36,7 @@ type FieldControl = {
 
 export function FieldMessage({ className, ...props }: ComponentProps<"p">) {
 	return (
-		<p role="alert" className={clsx("text-xs font-medium text-danger", className)} {...props} />
+		<p role="alert" className={clsx("text-label font-medium text-danger", className)} {...props} />
 	);
 }
 
@@ -129,7 +129,7 @@ export function Field(props: {
 			})}
 			{props.error !== undefined && <FieldMessage id={errorId}>{props.error}</FieldMessage>}
 			{props.hint !== undefined && (
-				<p id={hintId} className="text-xs text-text-muted">
+				<p id={hintId} className="text-label text-text-muted">
 					{props.hint}
 				</p>
 			)}
@@ -138,7 +138,7 @@ export function Field(props: {
 }
 
 const choiceLabel =
-	"inline-flex items-center gap-2.5 text-sm text-text has-disabled:opacity-50 pointer-coarse:min-h-11";
+	"inline-flex items-center gap-2.5 text-body text-text has-disabled:opacity-50 pointer-coarse:min-h-11";
 
 export function Radio({ label, className, ...props }: ChoiceProps) {
 	return (

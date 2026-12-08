@@ -38,8 +38,7 @@ const defineFixtureSchema = (overviewRails?: () => readonly MediaOverviewRail[])
 		logActivity: fixtureLogger,
 		recipes: flatFixtureRecipes,
 		presentationFacts: () => [],
-		overviewLoadingDetail: catalogMessage("overview.loading.book"),
-		group: { actionLabel: catalogMessage("group.view-collection") },
+		group: { actionLabel: catalogMessage("group.view-movie-series") },
 		facts: () => [{ value: "3", icon: "hash", label: "Fixture count" }],
 		measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 		creditCopy: {
@@ -91,7 +90,6 @@ export const ungroupedFixtureSchema = defineFlatMediaSchema({
 	logActivity: fixtureLogger,
 	presentationFacts: () => [],
 	recipes: flatUngroupedFixtureRecipes,
-	overviewLoadingDetail: catalogMessage("overview.loading.book"),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.people"),

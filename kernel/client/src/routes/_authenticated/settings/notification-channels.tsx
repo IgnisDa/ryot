@@ -73,7 +73,7 @@ function NotificationChannelsPending() {
 	const t = useT();
 	return (
 		<NotificationChannelsFrame>
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.notification-channels.loading"))}
 			</StatusMessage>
 		</NotificationChannelsFrame>
@@ -100,7 +100,6 @@ function NotificationChannelsRoute() {
 	const navigate = Route.useNavigate();
 	const { create } = Route.useSearch();
 	const [testDetail, setTestDetail] = useState<Message | undefined>();
-	const [testSucceeded, setTestSucceeded] = useState(false);
 	const [testNotificationId, setTestNotificationId] = useState<string>();
 	const [deleteFailedId, setDeleteFailedId] = useState<string | undefined>();
 	const [pendingChannelId, setPendingChannelId] = useState<string | undefined>();
@@ -123,7 +122,6 @@ function NotificationChannelsRoute() {
 
 	const sendTest = () => {
 		setTestDetail(undefined);
-		setTestSucceeded(false);
 		setTestNotificationId(undefined);
 		return Effect.runPromise(
 			Effect.gen(function* () {
@@ -132,10 +130,9 @@ function NotificationChannelsRoute() {
 					Effect.as(true),
 					Effect.catchCause(() => Effect.succeed(false)),
 				);
-				setTestSucceeded(queued);
 				setTestDetail(
 					queued
-						? kernelMessage("client.route.settings.notification-channels.test-queued")
+						? undefined
 						: kernelMessage("client.route.settings.notification-channels.test-failed"),
 				);
 			}),
@@ -200,7 +197,6 @@ function NotificationChannelsRoute() {
 				onRetry={listed.refetch}
 				enabledCount={enabledCount}
 				onShowMore={listed.loadMore}
-				testSucceeded={testSucceeded}
 				isFetching={listed.isFetching}
 				deleteFailedId={deleteFailedId}
 				isDemoProtected={isDemoProtected}

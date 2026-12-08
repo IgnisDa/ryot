@@ -27,7 +27,7 @@ Descriptors supply vocabulary, facts, artwork, and extra sections, not engine co
 live in `client/media/` and shared recipe tests; schema tests cover descriptor output.
 Related rails, credit lists, series members, and trending tiles use
 `mediaLibrarySelection` to read the current user's `in-media-library` membership. Member titles
-use a theme-aware amber tint and a small check mark labelled "In your library"; activity,
+show a small muted check mark labelled "In your library"; activity,
 monitoring, and collection membership alone do not set this indicator.
 Library-only saved views and home rails keep their normal titles.
 Title table views (every entity-browser view except people, companies, and groups) end with a
@@ -76,7 +76,7 @@ An episode descriptor may supply `credits` from `createMediaEpisodeCredits`, bui
 `mediaEpisodeCreditsRecipe` and the full-list `mediaPeopleRecipe`; only Show does. When the episode's
 related availability is not `none`, its details modal shows bounded guest-star and crew sections
 with the shared related-status notices, opens the full cast and crew in the credits modal, and
-offers the provider refresh control. Opening the modal foregrounds the episode, which populates its
+offers **Refresh details** in its More menu. Opening the modal foregrounds the episode, which populates its
 credits once; later changes need an explicit refresh. Episode lists are top-level cursor-paged queries,
 never includes. Shared SDK pagination appends individual requests and preserves page-local asset
 scopes; container counts come from aggregates rather than loaded pages. Show episodes ascend;
@@ -461,8 +461,9 @@ result as durable workflow activity evidence before refreshing bounded provider 
 deterministic child IDs. It does not build a global in-memory snapshot or deduplicate across the sweep;
 user-owned fields are not exposed by the global query.
 
-Provider-backed root detail screens expose **Refresh provider data**, request activity, retry, and
-the last successful details check. The control appears whenever related availability is not `none`. Shared population admission coalesces matching monitoring and
+Provider-backed root detail screens offer **Refresh details** in the header's More menu, shown as
+**Refreshing…** while work is queued, running, or retrying, with the last successful details check as
+its tooltip. The item appears whenever related availability is not `none`. Shared population admission coalesces matching monitoring and
 manual work; a completed manual refresh has a one-minute cooldown. Full refresh includes the root,
 child inventory and declared related groups, not recursive graph refresh. Current-language translation
 is checked even when canonical content is unchanged. Custom entities stay on the editor path, and
@@ -498,8 +499,9 @@ Imports populate media at the `base` level, without credits or other relationshi
 association notifications for imported media therefore arrive when the media is first opened in the
 foreground (which populates its `full` level) or at the next monitoring sweep, not at import time.
 
-The detail header's **Your data** menu uses the protected `media-user-data` operation. **Remove from
-library** is a confirmed destructive clear, not a membership-only toggle: it removes the caller's
+The detail header's More menu holds monitoring, **Refresh details**, reminders, and the user-data
+actions, which use the protected `media-user-data` operation. **Remove your data** is a confirmed
+destructive clear, not a membership-only toggle: it removes the caller's
 history, reviews, ownership, monitoring, and collection memberships. Shows,
 seasons and podcasts include their child data, including sessionless specials and retained historical
 children. Provider metadata, custom metadata, and structural relationships remain. Imports and

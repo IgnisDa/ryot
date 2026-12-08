@@ -464,7 +464,7 @@ describe("command center results", () => {
 
 		expect(groupLabels(commit)).toEqual([
 			["Top results", ["Dark", "Darkness", "Dark chocolate", "Fix dark theme", "Notes after dark"]],
-			["Actions", ['Search providers for "dark"']],
+			["Actions", ['Find "dark" to add']],
 		]);
 	});
 
@@ -509,7 +509,7 @@ describe("command center results", () => {
 
 		expect(groupLabels(commit, "tasks")).toEqual([
 			["View tasks", ["Dark", "Dark roast"]],
-			["Actions", ['Search providers for "dark"']],
+			["Actions", ['Find "dark" to add']],
 		]);
 		expect(groupLabels(commit, "journals")).toEqual([["View journals", ["Darkness"]]]);
 	});

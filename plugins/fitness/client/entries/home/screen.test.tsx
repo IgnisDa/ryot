@@ -281,13 +281,13 @@ describe("fitness home", () => {
 					);
 					answerCurrent = answerPending;
 					yield* settle(() => {
-						expect(body.getByText("3 sets with awards in the last 30 days")).toBeTruthy();
+						expect(body.getByText("3 sets with personal bests in the last 30 days")).toBeTruthy();
 						expect(
 							within(body.getByRole("region", { name: "Weekly goal" })).getByText("of 5 workouts"),
 						).toBeTruthy();
 						expect(
 							body.getByText(
-								"From logged sets. A set counts 1 toward primary targets and ½ toward secondary; stabilizers excluded.",
+								"From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
 							),
 						).toBeTruthy();
 					});
@@ -305,7 +305,7 @@ describe("fitness home", () => {
 					expect(
 						body.queryByText(/Loading (weekly goal|muscle activity|personal bests|measurements)/),
 					).toBeNull();
-					expect(body.getByText("3 sets with awards in the last 30 days")).toBeTruthy();
+					expect(body.getByText("3 sets with personal bests in the last 30 days")).toBeTruthy();
 					expect(
 						within(body.getByRole("region", { name: "Weekly goal" })).getByText("of 5 workouts"),
 					).toBeTruthy();
@@ -327,7 +327,7 @@ describe("fitness home", () => {
 					);
 					answerPending();
 					yield* settle(() =>
-						expect(body.getByText("3 sets with awards in the last 30 days")).toBeTruthy(),
+						expect(body.getByText("3 sets with personal bests in the last 30 days")).toBeTruthy(),
 					);
 				}).pipe(
 					Effect.ensuring(
@@ -351,7 +351,7 @@ describe("fitness home", () => {
 					metrics: [pinnedMetric],
 				}).answerPending;
 				yield* settle(() => {
-					expect(body.getByRole("heading", { name: "Your training starts here" })).toBeTruthy();
+					expect(body.getByRole("heading", { name: "Log your first workout" })).toBeTruthy();
 					expect(body.getByText("2 of 4 done")).toBeTruthy();
 				});
 				expect(body.getByRole("link", { name: "Start your first workout" })).toBeTruthy();
@@ -387,9 +387,9 @@ describe("fitness home", () => {
 						within(body.getByRole("region", { name: "Pinned measurements" })).getByText("73.6 kg"),
 					).toBeTruthy();
 					expect(body.getByText("Most reps · ", { exact: false })).toBeTruthy();
-					expect(body.getByText("3 sets with awards in the last 30 days")).toBeTruthy();
+					expect(body.getByText("3 sets with personal bests in the last 30 days")).toBeTruthy();
 				});
-				expect(body.queryByRole("heading", { name: "Your training starts here" })).toBeNull();
+				expect(body.queryByRole("heading", { name: "Log your first workout" })).toBeNull();
 				fireEvent.click(body.getByRole("link", { name: "Edit goal" }));
 				yield* settle(() =>
 					expect(
@@ -485,7 +485,7 @@ describe("fitness home", () => {
 				expect(body.queryByRole("button", { name: "Start empty workout" })).toBeNull();
 				fireEvent.click(
 					within(body.getByRole("region", { name: "Workout in progress" })).getByRole("button", {
-						name: "Resume",
+						name: "Resume workout",
 					}),
 				);
 				yield* settle(() =>

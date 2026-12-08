@@ -2,6 +2,8 @@ import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 import { type ComponentProps, type ReactNode, type RefObject, useEffect, useState } from "react";
 
+import { AppIcon } from "./icon";
+
 export const SCREEN_BAR_HEIGHT = 54;
 
 type ScreenBarButtonProps = ComponentProps<"button"> & { readonly label: Text };
@@ -15,9 +17,9 @@ type ScreenFrameProps = {
 	readonly actions?: ReactNode;
 	readonly safeAreaTop: number;
 	readonly searchRow?: ReactNode;
-	readonly titleIcon?: ReactNode;
 	readonly barActions?: ReactNode;
 	readonly width?: "full" | "readable";
+	readonly titleIcon?: string | undefined;
 	readonly hideTitle?: boolean | undefined;
 	readonly scrollRootRef: RefObject<null | HTMLElement>;
 	readonly hero?: undefined | { readonly height: number; readonly node: ReactNode };
@@ -107,7 +109,9 @@ export function ScreenFrame({
 
 	const heading = (
 		<div className="flex min-w-0 items-center gap-2.5">
-			{titleIcon}
+			{titleIcon === undefined ? null : (
+				<AppIcon size="lg" name={titleIcon} className="shrink-0 text-text-muted" />
+			)}
 			<h1 className="min-w-0 flex-1 truncate font-display text-title font-semibold text-text">
 				{title}
 			</h1>

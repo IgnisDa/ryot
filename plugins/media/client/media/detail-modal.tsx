@@ -77,7 +77,7 @@ export function MediaDetailModal({
 				className="flex items-center justify-between gap-4 px-4 pt-4 pb-3"
 			>
 				<div className="flex min-w-0 items-baseline gap-3">
-					<h2 className="font-display font-semibold text-lg text-text">{title}</h2>
+					<h2 className="font-display font-semibold text-heading text-text">{title}</h2>
 					{headerAside}
 				</div>
 				<button
@@ -86,7 +86,7 @@ export function MediaDetailModal({
 					aria-label={closeLabel}
 					className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
 				>
-					<AppIcon size={22} name="circle-x" />
+					<AppIcon size="lg" name="circle-x" />
 				</button>
 			</div>
 			{toolbar}

@@ -6,7 +6,7 @@ import {
 } from "@ryot-io/contract/modules/ryotql/entity-source";
 import { type EntityId, PublicationId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	SharePublicationOutcome,
@@ -98,7 +98,10 @@ export function ShareSheet(props: {
 		content = publications.isError ? (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: publications.refetch, label: t(kernelMessage("common.action.retry")) }}
+				action={{
+					onClick: publications.refetch,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
 			>
 				{t(kernelMessage("client.publications.share.load-failed"))}
 			</StatusMessage>
@@ -108,7 +111,7 @@ export function ShareSheet(props: {
 			</StatusMessage>
 		);
 	} else if (publication === undefined && !pro) {
-		content = <EntitlementNotice entitlement="pro" icon={<AppIcon size={16} name="share" />} />;
+		content = <EntitlementNotice entitlement="pro" icon={<AppIcon name="share" />} />;
 	} else if (publication === undefined) {
 		content = (
 			<PublishForm
@@ -211,7 +214,7 @@ function PublishDefaultsGate(
 		return props.isError ? (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.publications.share.defaults-failed"))}
 			</StatusMessage>
@@ -247,7 +250,7 @@ function SharedPublication(props: {
 					disabled={preview.isPending}
 					onClick={() => preview.open(publication.id)}
 				>
-					<AppIcon size={16} name="eye" />
+					<AppIcon name="eye" />
 					{t(kernelMessage("client.publications.share.preview"))}
 				</Button>
 				<Button
@@ -267,7 +270,6 @@ function SharedPublication(props: {
 
 function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDefaults }) {
 	const t = useT();
-	const formatters = useFormatters();
 	const publish = useRyotMutation(createPublicationMutation);
 	const createLink = useRyotMutation(createPublicationLinkMutation);
 	const [title, setTitle] = useState(props.defaults.name);
@@ -299,7 +301,7 @@ function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDe
 			}).pipe(
 				Effect.match({
 					onSuccess: (url) => props.onCreated({ url, title }),
-					onFailure: (failure) => setError(publicationFailureText(t, formatters, failure)),
+					onFailure: (failure) => setError(publicationFailureText(t, failure)),
 				}),
 			),
 		);
@@ -320,7 +322,7 @@ function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDe
 					type="submit"
 					disabled={props.disabled || publish.isPending || createLink.isPending}
 				>
-					<AppIcon size={16} name="link" />
+					<AppIcon name="link" />
 					{t(kernelMessage("client.publications.share.publish"))}
 				</Button>
 			</div>

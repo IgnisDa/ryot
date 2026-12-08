@@ -35,12 +35,12 @@ it.live(
 			);
 			try {
 				expect(queryByRole(mounted.container, "button", { name: "Reminders" })).toBeNull();
-				const trigger = getByRole(mounted.container, "button", { name: "Your data" });
+				const trigger = getByRole(mounted.container, "button", { name: "More actions" });
 				clickRyotElement(trigger);
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(queryByRole(document.body, "menu", { name: "Your data" })).toBeNull(),
+						expect(queryByRole(document.body, "menu", { name: "More actions" })).toBeNull(),
 					),
 				);
 				clickRyotElement(trigger);
@@ -54,7 +54,7 @@ it.live(
 					),
 				);
 				expect(
-					getByRole(document.body, "menuitem", { name: "Remove from library" }).getAttribute(
+					getByRole(document.body, "menuitem", { name: "Delete your data…" }).getAttribute(
 						"aria-disabled",
 					),
 				).toBeNull();
@@ -93,15 +93,15 @@ it.live(
 				/>,
 			);
 			try {
-				const trigger = getByRole(mounted.container, "button", { name: "Your data" });
+				const trigger = getByRole(mounted.container, "button", { name: "More actions" });
 				clickRyotElement(trigger);
-				expect(queryByRole(document.body, "menuitem", { name: "Remove from library" })).toBeNull();
+				expect(queryByRole(document.body, "menuitem", { name: "Delete your data…" })).toBeNull();
 				expect(queryByRole(document.body, "menuitem", { name: "Merge my data into…" })).toBeNull();
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(mounted.container, "alert").textContent).toBe(
-							"Unable to open reminders. Try again.",
+							"Couldn't open reminders. Try again.",
 						),
 					),
 				);

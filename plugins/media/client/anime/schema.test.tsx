@@ -129,8 +129,8 @@ describe("anime schema", () => {
 			/>,
 		);
 
-		expect(container.textContent).toContain("Ep 12");
-		expect(container.textContent).toContain("Ep 13");
+		expect(container.textContent).toContain("E12");
+		expect(container.textContent).toContain("E13");
 		expect(container.textContent).not.toContain("62% through");
 		expect(container.textContent).toContain("Episodes");
 		expect(container.textContent).toContain("24");
@@ -185,7 +185,7 @@ describe("anime schema", () => {
 		);
 		expect(container.textContent).toContain("Synced from AniList");
 		expect(container.textContent).toContain("In progress");
-		expect(container.textContent).toContain("In progress · Ep 0 · Repeat count 2");
+		expect(container.textContent).toContain("In progress · E0 · Repeated 2 times");
 		expect(container.textContent).not.toContain("Finished the anime");
 		unmount();
 	});
@@ -243,9 +243,9 @@ describe("anime schema", () => {
 			<AnimeAiringScheduleSection schedule={[AIRED_EPISODE, ...UPCOMING_EPISODES]} />,
 		);
 		expect(container.textContent).toContain("Airing schedule");
-		expect(container.textContent).toContain("Episode 2");
-		expect(container.textContent).not.toContain("Episode 1");
-		expect(container.textContent).not.toContain("Episode 8");
+		expect(container.textContent).toContain("E2");
+		expect(container.textContent).not.toMatch(/E1(?!\d)/);
+		expect(container.textContent).not.toMatch(/E8(?!\d)/);
 		unmount();
 	});
 

@@ -5,7 +5,6 @@ import {
 	Button,
 	DestructiveConfirmation,
 	EmptyState,
-	Eyebrow,
 	LoadMoreButton,
 	StatusMessage,
 	Switch,
@@ -45,7 +44,6 @@ type NotificationChannelsViewProps = {
 	readonly isFetching?: boolean;
 	readonly enabledCount: number;
 	readonly onSendTest: () => void;
-	readonly testSucceeded: boolean;
 	readonly onShowMore: () => void;
 	readonly isDemoProtected: boolean;
 	readonly isFetchingNextPage: boolean;
@@ -71,7 +69,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.notifications.intro"))}
 			</p>
 			{props.isDemoProtected ? <DemoProtectionMessage /> : null}
@@ -83,15 +81,14 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 					disabled={props.isDemoProtected}
 					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
-					<AppIcon size={16} name="plus" className="text-accent-ink" />
+					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.notifications.add"))}
 				</Button>
 			)}
 			{ready === undefined ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="inbox" />}
+					icon={<AppIcon size="lg" name="inbox" />}
 					title={t(kernelMessage("client.notifications.empty.title"))}
-					description={t(kernelMessage("client.notifications.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -107,16 +104,18 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<Eyebrow>{t(kernelMessage("client.notifications.channels"))}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">
+							{t(kernelMessage("client.notifications.channels"))}
+						</span>
 						<Button
 							type="button"
 							variant="secondary"
 							onClick={props.onSendTest}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
+							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.notifications.send-test-aria"))}
 							disabled={props.isDemoProtected || props.isTesting || props.enabledCount === 0}
 						>
-							<AppIcon size={14} name="send" className="text-text" />
+							<AppIcon name="send" className="text-text" />
 							{t(
 								props.isTesting
 									? kernelMessage("client.notifications.sending")
@@ -125,9 +124,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 						</Button>
 					</div>
 					{props.testDetail === undefined ? null : (
-						<StatusMessage className="text-sm" tone={props.testSucceeded ? "success" : "error"}>
-							{props.testDetail}
-						</StatusMessage>
+						<StatusMessage tone="error">{props.testDetail}</StatusMessage>
 					)}
 					<div>
 						{ready.channels.map((channel, index) => (
@@ -152,7 +149,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 							disabled={props.isFetching}
 							isFetchingNextPage={props.isFetchingNextPage}
 							label={t(kernelMessage("client.notifications.show-more"))}
-							className="self-start py-2 text-sm font-medium text-accent-text"
+							className="self-start py-2 text-body font-medium text-accent-text"
 							aria-label={t(kernelMessage("client.notifications.show-more-aria"))}
 						/>
 					) : null}
@@ -187,8 +184,8 @@ function NotificationChannelRow(props: {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-sm font-medium text-text">{name}</span>
-				<span className="truncate text-xs text-text-subtle">
+				<span className="truncate text-body font-medium text-text">{name}</span>
+				<span className="truncate text-label text-text-subtle">
 					{notificationChannelDetail(t, formatters, props.channel, props.nowMs)}
 				</span>
 			</span>
@@ -210,7 +207,7 @@ function NotificationChannelRow(props: {
 				className="shrink-0 p-1.5 text-text-subtle disabled:opacity-50"
 				aria-label={t(kernelMessage("client.notifications.delete-aria", { name }))}
 			>
-				<AppIcon size={16} name="trash-2" />
+				<AppIcon name="trash-2" />
 			</button>
 			{isConfirming && (
 				<DestructiveConfirmation

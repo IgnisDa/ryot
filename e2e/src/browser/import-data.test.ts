@@ -191,6 +191,9 @@ it.live("downloads failures beyond the first page from an import detail", () =>
 			yield* row.waitFor({ state: "visible" });
 			yield* row.click();
 			yield* page.getByRole("heading", { level: 1, name: "E2E harvest handle import" }).waitFor();
+			yield* page
+				.getByText("Completed with issues", { exact: true })
+				.waitFor({ timeout: 60_000, state: "visible" });
 			yield* page.getByRole("button", { name: "Show more record issues" }).waitFor();
 
 			const downloadFiber = yield* page
@@ -237,7 +240,7 @@ it.live("shows a Plex parser error in the same run detail as imports", () =>
 		yield* page.getByRole("heading", { level: 1, name: "Plex" }).waitFor();
 		yield* page.getByRole("heading", { name: "Record issues" }).waitFor();
 		yield* page.getByRole("heading", { exact: true, name: "Failed" }).waitFor();
-		yield* page.getByText("The Plex payload is missing a TMDB identifier.").waitFor();
+		yield* page.getByText("Plex didn't send a TMDB ID.", { exact: true }).waitFor();
 		yield* page.getByText("Nothing was added or updated.").waitFor();
 		yield* page.getByRole("progressbar").waitFor({ state: "hidden" });
 		expect(yield* page.getByText("Private webhook title").count).toBe(0);
@@ -252,7 +255,7 @@ it.live("keeps the wizard in the URL so closing it returns to the list", () =>
 			yield* wizard(page).waitFor({ state: "visible" });
 
 			yield* wizard(page).getByLabel("Search services").fill(`nomatch${SUITE_ID}`);
-			yield* wizard(page).getByText("Nothing matches that").waitFor({ state: "visible" });
+			yield* wizard(page).getByText("No matches").waitFor({ state: "visible" });
 
 			yield* wizard(page).getByRole("button", { name: "Close the import wizard" }).click();
 			yield* wizard(page).waitFor({ state: "hidden" });

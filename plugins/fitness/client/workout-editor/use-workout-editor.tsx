@@ -14,6 +14,7 @@ import {
 	usePageRefresh,
 	useRyot,
 	useRyotSchedule,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Semaphore } from "@ryot-io/plugin-kit/effect";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -25,6 +26,7 @@ import {
 	WorkoutEditorSaveOutputSchema,
 } from "../../shared/workout-editor-operations";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import type { FitnessT } from "../workout/format";
 import { invokeWorkoutEditorContext } from "./context-query";
 import { createWorkoutEditorController } from "./controller";
 import { isWorkoutEditorSaving, type WorkoutEditorSaveResult } from "./controller-types";
@@ -34,6 +36,7 @@ import { createWorkoutEditorSounds } from "./sounds";
 const noop = () => {};
 
 const createEditorSession = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	client: RyotClient,
@@ -65,6 +68,7 @@ const createEditorSession = (
 			yield* client.device({ kind: "impact", action: "haptic" }).pipe(Effect.ignore);
 		});
 	const controller = createWorkoutEditorController(formatters, {
+		t,
 		text,
 		target,
 		pluginId,
@@ -198,6 +202,7 @@ const createEditorSession = (
 const sessions = new WeakMap<RyotClient, ReturnType<typeof createEditorSession>>();
 
 export const useWorkoutEditor = (target: PluginNavigationTarget) => {
+	const t = useT();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const client = useRyot();
@@ -210,10 +215,10 @@ export const useWorkoutEditor = (target: PluginNavigationTarget) => {
 		if (existing !== undefined) {
 			return existing;
 		}
-		const created = createEditorSession(formatters, text, client, schedule, resumeTarget);
+		const created = createEditorSession(t, formatters, text, client, schedule, resumeTarget);
 		sessions.set(client, created);
 		return created;
-	}, [client, formatters, resumeTarget, schedule, text]);
+	}, [client, formatters, resumeTarget, schedule, t, text]);
 	const snapshot = useSyncExternalStore(
 		session.controller.subscribe,
 		session.controller.getSnapshot,

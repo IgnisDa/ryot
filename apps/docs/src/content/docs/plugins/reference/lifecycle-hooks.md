@@ -7,8 +7,7 @@ sidebar:
 
 Lifecycle hooks let a plugin react to writes. A before hook (a policy) can allow, reject or transform
 a submitted mutation before it is written. An after hook (an automation) runs as a job after a write
-commits and may return its own changes. This page covers how hooks are declared and targeted, what
-input each receives, how they are batched and retried, and how installation pins what they run.
+commits and may return its own changes.
 
 ## Declaring hooks
 

@@ -157,7 +157,7 @@ describe("publication renderer", () => {
 							(message) => message.type === "ryotql-request" && message.action === "page-describe",
 						);
 				yield* Effect.promise(() => waitFor(() => expect(descriptions()).toHaveLength(1)));
-				expect(screen.getByText("Loading publication…")).toBeTruthy();
+				expect(screen.getByText("Loading shared page…")).toBeTruthy();
 				expect(page.queryRequests("items")).toHaveLength(0);
 				expect(
 					page.clientMessages().filter((message) => message.type === "page-search"),
@@ -167,9 +167,7 @@ describe("publication renderer", () => {
 					throw new Error("Missing metadata request");
 				}
 				page.replyQuery(first.requestId, { outcome: "failure", reason: "query-failed" });
-				yield* Effect.promise(() =>
-					screen.findByText("The publication controls could not be loaded."),
-				);
+				yield* Effect.promise(() => screen.findByText("The page controls couldn't be loaded."));
 				expect(page.queryRequests("items")).toHaveLength(0);
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => waitFor(() => expect(descriptions()).toHaveLength(2)));
@@ -242,7 +240,7 @@ describe("publication renderer", () => {
 			Effect.gen(function* () {
 				const page = openPublication("item=entity-alpha", { manualControls: true });
 				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Alpha" }));
-				expect(screen.queryByText("Loading publication…")).toBeNull();
+				expect(screen.queryByText("Loading shared page…")).toBeNull();
 				expect(page.queryRequests("count")).toHaveLength(0);
 			}),
 		testTimeout,
@@ -299,9 +297,7 @@ describe("publication renderer", () => {
 				);
 				yield* Effect.promise(() => screen.findByText("Beta"));
 				expect(
-					screen.getByText(
-						"This snapshot shows only the first page captured when it was published.",
-					),
+					screen.getByText("This is a saved copy, so it may not show everything."),
 				).toBeTruthy();
 				expect(screen.queryByRole("searchbox")).toBeNull();
 				expect(screen.queryByRole("button", { name: "Filters" })).toBeNull();

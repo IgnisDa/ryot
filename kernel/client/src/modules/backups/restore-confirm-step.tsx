@@ -20,17 +20,14 @@ export function BackupRestoreConfirmStep(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.backups.confirm.intro"))}
 			</p>
-			<div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+			<ul className="flex list-disc flex-col gap-2 pl-5 text-label text-text-muted marker:text-text-subtle">
 				{PRECONDITIONS.map((line) => (
-					<div key={line.key} className="flex gap-2">
-						<span className="text-xs text-text-subtle">·</span>
-						<span className="min-w-0 flex-1 text-xs leading-5 text-text-muted">{t(line)}</span>
-					</div>
+					<li key={line.key}>{t(line)}</li>
 				))}
-			</div>
+			</ul>
 			{props.failureDetail === undefined ? null : (
 				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
 			)}

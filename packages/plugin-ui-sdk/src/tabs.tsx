@@ -73,7 +73,7 @@ export function Tabs<T extends string>(props: {
 							tabs.current[index] = element;
 						}}
 						className={clsx(
-							"flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 motion-reduce:transition-none",
+							"flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-body font-medium whitespace-nowrap transition-colors duration-100 motion-reduce:transition-none",
 							selected
 								? "border-text text-text"
 								: "border-transparent text-text-muted hover:text-text",

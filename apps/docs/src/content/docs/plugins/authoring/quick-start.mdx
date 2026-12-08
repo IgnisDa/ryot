@@ -8,7 +8,7 @@ sidebar:
 
 import { Aside, FileTree, Steps } from "@astrojs/starlight/components";
 
-In this guide you build **Houseplants**, a small plugin that adds a new kind of item, a Plant, with
+You build **Houseplants**, a small plugin that adds a new kind of item, a Plant, with
 a home screen that lists your plants, a form to add one and a page for each plant. It takes about
 fifteen minutes, and at the end you install it on your own Ryot server.
 
@@ -403,7 +403,7 @@ If something is wrong, the build stops and prints the file, line and reason.
 1. In Ryot, open **Settings → Plugins**, choose **Install plugin** and pick
    `houseplants.zip`. See [Install a private plugin](/plugins/installing) for every step.
 
-2. Wait until the plugin shows **Ready**. Choose **Refresh** to check.
+2. Wait until the plugin no longer shows **Installing**. Choose **Refresh** to check.
 
 3. Open the workspace switcher at the top of the sidebar and choose **Houseplants**. You see
    **My plants** and "No plants yet."
@@ -425,15 +425,15 @@ If something is wrong, the build stops and prints the file, line and reason.
 
 3. Run `bun run build`.
 
-4. In **Settings → Plugins**, select **Houseplants**, choose **Update package** and pick the new
+4. In **Settings → Plugins**, select **Houseplants**, choose **Update** and pick the new
    archive. Your plants are kept.
 
 </Steps>
 
 <Aside type="caution" title="Data types can only grow">
   Once a plugin is installed, an update can add item types, properties and history types, but it
-  cannot remove or change the ones that exist. Ryot refuses an update that does, with "The update
-  cannot migrate this plugin's existing schemas."
+  cannot remove or change the ones that exist. Ryot refuses an update that does, with "This update
+  can't keep your existing data from this plugin."
 </Aside>
 
 ## Troubleshooting
@@ -453,7 +453,7 @@ what you need. The [manifest reference](/plugins/reference/manifest) lists every
 Every `catalogMessage("...")` and `text("...")` key must exist in `en.json`, and every key in
 `en.json` must be used somewhere.
 
-**"Entity page not registered" when you open a plant.**
+**"This item can't be shown" when you open a plant.**
 The manifest's `client.entities` must name a detail page for the schema, as `plant-page` does here.
 
 ## Next steps

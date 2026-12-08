@@ -189,7 +189,7 @@ describe("MigrationReportView", () => {
 				yield* Effect.promise(() => screen.findByText("Skipped malformed item"));
 				fireEvent.click(screen.getByRole("button", { name: "Load more reports" }));
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Retry" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 				);
 				expect(screen.getByText("Skipped malformed item")).toBeTruthy();
 				yield* Effect.promise(() => screen.findByText("Completed another phase"));
@@ -218,9 +218,9 @@ describe("MigrationReportView", () => {
 				);
 
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Retry" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 				);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "No migration report" }));
+				yield* Effect.promise(() => screen.findByText("No migration report"));
 				expect(calls).toBe(2);
 			}),
 		testTimeout,
@@ -244,7 +244,7 @@ describe("MigrationReportView", () => {
 				);
 
 				yield* Effect.promise(() => waitFor(() => expect(relocks).toBe(1)));
-				expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+				expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 				expect(screen.queryByRole("heading", { name: "Migration report" })).toBeNull();
 			}),
 		testTimeout,

@@ -157,10 +157,10 @@ describe("Hosted OAuth consent", () => {
 				});
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Approve access" }));
 				expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-					"openid — Identify your account.",
-					"email — Read your email address and whether it is verified.",
-					"profile — Read your name and profile picture.",
-					"offline_access — Keep access through refresh tokens when you are away.",
+					"Identify your account.",
+					"Read your email address and whether it is verified.",
+					"Read your name and profile picture.",
+					"Stay connected until you revoke access.",
 				]);
 			}),
 		testTimeout,
@@ -257,7 +257,7 @@ describe("Hosted OAuth consent", () => {
 				);
 				yield* Effect.promise(() => userEvent.click(button));
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(alert.textContent).toBe("Could not submit your decision. Try again.");
+				expect(alert.textContent).toBe("Couldn't submit your decision. Try again.");
 				expect(screen.getByRole<HTMLButtonElement>("button", { name: "Deny" }).disabled).toBe(
 					false,
 				);

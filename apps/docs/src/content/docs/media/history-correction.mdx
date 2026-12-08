@@ -1,0 +1,70 @@
+---
+title: Fix your media history
+description: Edit or delete activity records for a title, and understand how Ryot updates completions when you do.
+sidebar:
+  label: Fix your history
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can edit or delete any activity record on a Media title, for example when you logged the wrong
+episode, picked the wrong date or imported a duplicate. Ryot then works out again whether the title counts as finished, so
+your stats stay right.
+
+## Edit a record
+
+<Steps>
+
+1. Open the title and go to its **Activity** tab. For older records, choose **View complete history**.
+2. Open the record's **Record actions** menu and choose **Edit**.
+3. Change what you need, such as the date, progress or time spent, then choose **Save changes**.
+
+</Steps>
+
+**Edit** appears when a row stands for a single completion, progress update or review. Rows that
+group several episode watches of one day cannot be edited directly; open **View complete history** to
+edit each record.
+
+For a show or podcast, you can move a watch or listen record to another episode of the same show or
+podcast.
+
+## Delete records
+
+Open the record's **Record actions** menu and choose **Delete**. If a row stands for several records,
+Ryot tells you how many will be removed. Deleting is permanent.
+
+## How completions update
+
+Ryot marks a title complete automatically when your progress reaches the end, or when you have watched
+every episode. When you correct history, it updates those automatic completions for you:
+
+- Raising progress to 100% can mark the title complete. Lowering it can remove an automatic
+  completion.
+- Correcting or deleting an episode watch updates whether the show or podcast counts as complete.
+- A completion you logged yourself is never removed automatically. Edit or delete it yourself.
+- Editing an automatic completion turns it into your own record, and Ryot stops adjusting it.
+- Deleting an automatic completion keeps the activity behind it, and Ryot will not recreate that same
+  completion. A later rewatch or reread can still complete the title again.
+
+## What stays the same
+
+- The title stays in your library, and its monitoring setting does not change.
+- Completions that Ryot adds or updates while you correct history do not send notifications or push
+  anything to connected services such as Jellyfin.
+- Updates from the title's data provider never erase your past completions, although newly released
+  episodes can change how much of a show you have covered.
+
+## Troubleshooting
+
+**The save failed.**
+Your changes are applied all together or not at all, so your previous history is still intact. Try
+saving again. If Ryot says the record changed elsewhere, reload the title first.
+
+**Ryot says a field can't be changed on this record.**
+Some details are fixed for certain records. For example, the progress a record was imported with
+cannot be changed. Delete the record and log the activity again if it is wrong.
+
+**I deleted records and the title is no longer complete.**
+That is expected when the deleted records were what completed it. Log a completion again if you did
+finish it.

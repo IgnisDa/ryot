@@ -7,9 +7,7 @@ sidebar:
 
 User-facing text crosses every boundary as a message, never as a rendered string. A plugin owns one
 message catalog per locale, references keys through a generated typed builder, and lets the kernel
-and client render them in the viewer's language. This page covers catalog files and keys, the
-generated builder, which manifest fields take catalog keys, how backend and client code use messages,
-testing helpers, and the shared language catalog.
+and client render them in the viewer's language.
 
 ## Catalogs
 
@@ -52,8 +50,10 @@ unit.
 `shared/messages.generated.ts` for editors, type checks and local tests (see
 [CLI](/plugins/reference/cli#ryot-plugin-messages)).
 
-- Validation uses the kernel's rules: limits, no markup, no currency or unit styles, and
-  translations matching English arguments.
+- Validation uses the kernel's rules: limits, no markup, no currency or unit styles,
+  translations matching English arguments, and the
+  [copy rules](https://github.com/IgnisDa/ryot/blob/main/packages/i18n/README.md#catalog-compiler)
+  for English text (see [Copy and UI](/plugins/authoring/copy-and-ui)).
 - It fails on keys that no plugin source references and on `catalogMessage("…")` calls naming
   unknown keys.
 - The module is git-ignored. Monorepo plugins run it through their `messages` Turbo task, which

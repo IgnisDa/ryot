@@ -95,7 +95,7 @@ describe("two-factor management", () => {
 					user.click(screen.getByRole("button", { name: "Turn on two-factor authentication" })),
 				);
 				expect((yield* Effect.promise(() => screen.findByRole("alert"))).textContent).toBe(
-					"Could not verify that code.",
+					"Couldn't verify that code. Try again.",
 				);
 
 				yield* Effect.promise(() => user.clear(codeInput));
@@ -134,7 +134,7 @@ describe("two-factor management", () => {
 				);
 
 				expect((yield* Effect.promise(() => screen.findByRole("alert"))).textContent).toBe(
-					"Could not start two-factor setup.",
+					"Couldn't start two-factor setup. Try again.",
 				);
 				expect(screen.queryByRole("img")).toBeNull();
 			}),
@@ -148,7 +148,7 @@ describe("two-factor management", () => {
 				const { user, calls } = renderManagement(true);
 
 				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Regenerate backup codes" })),
+					user.click(screen.getByRole("button", { name: "Generate new backup codes" })),
 				);
 				expect(screen.queryByLabelText("Password")).toBeNull();
 				yield* Effect.promise(() =>
@@ -175,7 +175,7 @@ describe("two-factor management", () => {
 				const { user, done, calls } = renderManagement(true);
 
 				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Disable two-factor authentication" })),
+					user.click(screen.getByRole("button", { name: "Turn off two-factor authentication" })),
 				);
 				expect(screen.queryByLabelText("Password")).toBeNull();
 				yield* Effect.promise(() =>

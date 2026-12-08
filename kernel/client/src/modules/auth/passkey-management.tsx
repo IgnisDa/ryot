@@ -9,7 +9,6 @@ import {
 	StatusMessage,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -115,21 +114,23 @@ export function PasskeyManagement(props: {
 			{list.kind === "failed" && (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: load, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: load, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(list.reason)}
 				</StatusMessage>
 			)}
 			{list.kind === "ready" && list.passkeys.length === 0 && (
-				<p className="text-sm text-text-muted">{t(kernelMessage("client.auth.passkeys.empty"))}</p>
+				<p className="text-body text-text-muted">
+					{t(kernelMessage("client.auth.passkeys.empty"))}
+				</p>
 			)}
 			{list.kind === "ready" && list.passkeys.length > 0 && (
-				<ul className="ui-stack" aria-label={t(kernelMessage("client.auth.passkeys.list-label"))}>
+				<ul
+					className="divide-y divide-border border-y border-border"
+					aria-label={t(kernelMessage("client.auth.passkeys.list-label"))}
+				>
 					{list.passkeys.map((passkey) => (
-						<li
-							key={passkey.id}
-							className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3"
-						>
+						<li key={passkey.id} className="flex flex-wrap items-center gap-3 py-3">
 							{editing === passkey.id ? (
 								<RenamePasskeyForm
 									initialName={label(passkey)}
@@ -143,12 +144,9 @@ export function PasskeyManagement(props: {
 								/>
 							) : (
 								<>
-									<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-										<AppIcon size={18} name="key-round" />
-									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-semibold text-text">{label(passkey)}</span>
-										<span className="block text-sm text-text-muted">
+										<span className="block text-body text-text-muted">
 											{t(kernelMessage("client.auth.passkeys.added", { date: passkey.createdAt }))}
 										</span>
 									</span>

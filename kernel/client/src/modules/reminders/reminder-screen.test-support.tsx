@@ -72,8 +72,8 @@ export const defaultReminderQueryResponse = (document: HostedTestQueryRequest): 
 
 const defaultReminderDeliveryConfiguration: ReminderDeliveryConfiguration = {
 	deliveryEnabled: true,
+	scanIntervalMinutes: 5,
 	dispatchersEnabled: true,
-	scanSchedule: "every 5 minutes",
 };
 
 export const mountReminderTestScreen = (

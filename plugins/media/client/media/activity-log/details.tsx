@@ -95,7 +95,7 @@ export function ActivityDetailFields(props: {
 						{...control}
 						maxItems={1}
 						values={draft.platform}
-						removeIcon={<AppIcon name="x" size={14} />}
+						removeIcon={<AppIcon name="x" size="sm" />}
 						placeholder={text("log.platform.placeholder")}
 						onChange={(platform) => props.onChange({ platform })}
 						suggestions={rememberedDetailSuggestions({
@@ -117,7 +117,7 @@ export function ActivityDetailFields(props: {
 					<TagInput
 						{...control}
 						values={draft.consumedOn}
-						removeIcon={<AppIcon name="x" size={14} />}
+						removeIcon={<AppIcon name="x" size="sm" />}
 						onChange={(consumedOn) => props.onChange({ consumedOn })}
 						placeholder={
 							storefront ? text("log.storefront.placeholder") : text("log.source.placeholder")
@@ -132,7 +132,7 @@ export function ActivityDetailFields(props: {
 		),
 		completionExtent: (
 			<div key="completionExtent" className="flex flex-col gap-2">
-				<span className="text-[13px] font-medium text-text">
+				<span className="text-label font-medium text-text">
 					{text("property.completion-extent")}
 				</span>
 				<ChipRadioGroup

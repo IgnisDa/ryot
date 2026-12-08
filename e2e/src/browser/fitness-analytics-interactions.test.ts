@@ -110,7 +110,7 @@ it.live(
 			);
 
 			const rankingsTab = yield* goToRankingsWithKeyboard(frame);
-			const targetsTable = frame.getByRole("table", { exact: true, name: "targets rankings" });
+			const targetsTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
 			yield* targetsTable.getByRole("row").first().waitFor({ state: "visible" });
 			expect(yield* targetsTable.getByRole("row").count).toBe(4);
 			for (const target of targetNames) {
@@ -133,7 +133,7 @@ it.live(
 
 			const exercises = frame.getByRole("radiogroup", { exact: true, name: "Ranking kind" });
 			yield* exercises.getByRole("radio", { exact: true, name: "Exercises" }).click();
-			const exercisesTable = frame.getByRole("table", { exact: true, name: "exercises rankings" });
+			const exercisesTable = frame.getByRole("table", { exact: true, name: "Exercise rankings" });
 			const exerciseRow = rowWithName(exercisesTable, exercise.name);
 			yield* exerciseRow.waitFor({ state: "visible" });
 			expect(yield* exercisesTable.getByRole("row").count).toBe(2);
@@ -263,18 +263,18 @@ it.live(
 			const trend = frame.getByRole("region", { exact: true, name: "Measurement trend" });
 			const chart = trend.getByRole("img", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages`,
+				name: `${fixture.measurementMetricName} averages`,
 			});
 			yield* chart.waitFor({ state: "visible" });
 			yield* trend.getByText("Sep 1 – 7, 2026", { exact: true }).waitFor({ state: "visible" });
 			const trendDisplay = trend.getByRole("radiogroup", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages display`,
+				name: `${fixture.measurementMetricName} averages display`,
 			});
 			yield* trendDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 			const trendTable = trend.getByRole("table", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages exact values`,
+				name: `${fixture.measurementMetricName} averages exact values`,
 			});
 			expect(yield* trendTable.getByRole("row").count).toBe(8);
 			const zeroBucket = rowWithName(trendTable, "Sep 2, 2026");
@@ -293,7 +293,7 @@ it.live(
 
 			const readingsTable = frame.getByRole("table", {
 				exact: true,
-				name: "Loaded measurement readings in UTC",
+				name: "Measurement readings in UTC",
 			});
 			yield* readingsTable.getByRole("row").first().waitFor({ state: "visible" });
 			expect(yield* readingsTable.getByRole("row").count).toBe(4);
@@ -305,17 +305,12 @@ it.live(
 
 			const exactRowsBeforeSmooth = yield* trendTable.getByRole("row").count;
 			const readingRowsBeforeSmooth = yield* readingsTable.innerText();
-			const smoothing = trend.getByRole("checkbox", {
-				exact: true,
-				name: "Smooth bucket averages (3/7-point)",
-			});
+			const smoothing = trend.getByRole("checkbox", { exact: true, name: "Smooth line" });
 			expect(yield* smoothing.isChecked()).toBe(false);
 			yield* smoothing.check();
 			expect(yield* smoothing.isChecked()).toBe(true);
 			yield* trend
-				.getByText(
-					"Smoothing uses rolling averages of the grouped bucket averages. It uses 3 or 7 points, does not cross missing buckets or unit changes, and leaves exact readings unchanged.",
-				)
+				.getByText("Smooths short-term swings. Exact readings are unchanged.")
 				.waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
 			for (const [date, value] of expectedMeasurementRows) {
@@ -382,17 +377,17 @@ it.live(
 			});
 			const refreshedChart = refreshedTrend.getByRole("img", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages`,
+				name: `${fixture.measurementMetricName} averages`,
 			});
 			yield* refreshedChart.waitFor({ state: "visible" });
 			const refreshedTrendDisplay = refreshedTrend.getByRole("radiogroup", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages display`,
+				name: `${fixture.measurementMetricName} averages display`,
 			});
 			yield* refreshedTrendDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 			const refreshedTrendTable = refreshedTrend.getByRole("table", {
 				exact: true,
-				name: `${fixture.measurementMetricName} bucket averages exact values`,
+				name: `${fixture.measurementMetricName} averages exact values`,
 			});
 			expect(
 				yield* rowWithName(refreshedTrendTable, "Sep 4, 2026").getByRole("cell").nth(1).innerText(),
@@ -402,7 +397,7 @@ it.live(
 			).toMatch(/^0 widgets\s+Average of 1 reading$/);
 			const refreshedReadingsTable = refreshedFrame.getByRole("table", {
 				exact: true,
-				name: "Loaded measurement readings in UTC",
+				name: "Measurement readings in UTC",
 			});
 			expect(yield* refreshedReadingsTable.getByRole("row").count).toBe(4);
 			expect(yield* rowWithName(refreshedReadingsTable, "Sep 4, 2026").innerText()).toContain(
@@ -457,7 +452,7 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		);
 		const targetEntity = yield* getEntity(fixture.account.client, target.entityId);
 		const rankingsTab = yield* goToRankingsWithKeyboard(frame);
-		const targetTable = frame.getByRole("table", { exact: true, name: "targets rankings" });
+		const targetTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
 		const row = rowWithName(targetTable, targetEntity.name);
 		yield* row.waitFor({ state: "visible" });
 
@@ -466,7 +461,7 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		);
 		yield* frame.getByRole("button", { exact: true, name: "Refresh" }).click();
 		yield* frame
-			.getByText("The targets rankings couldn't be refreshed.", { exact: true })
+			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "visible" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,
@@ -480,7 +475,7 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		yield* page.use((native) => native.unroute("**/api/ryotql/plugin/execute"));
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* frame
-			.getByText("The targets rankings couldn't be refreshed.", { exact: true })
+			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "hidden" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,

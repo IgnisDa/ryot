@@ -116,7 +116,7 @@ export function SchemaAssetField(props: {
 						{index === 0 ? null : (
 							<button
 								type="button"
-								className="absolute bottom-1 left-1 rounded-pill bg-surface px-2 py-1 text-xs text-text"
+								className="absolute bottom-1 left-1 rounded-pill bg-surface px-2 py-1 text-label text-text"
 								aria-label={t(
 									kernelMessage("ui.asset-field.move-up-item", {
 										label: props.label,
@@ -162,7 +162,7 @@ export function SchemaAssetField(props: {
 						) : (
 							<span aria-hidden="true">{props.icons.upload}</span>
 						)}
-						<span className="text-xs">
+						<span className="text-label">
 							{t(kernelMessage(replacing ? "ui.asset-field.replace" : "common.action.add"))}
 						</span>
 					</button>

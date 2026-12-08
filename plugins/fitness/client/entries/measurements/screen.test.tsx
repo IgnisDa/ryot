@@ -146,7 +146,7 @@ function MeasurementLoggerPage() {
 			</button>
 			{error ? (
 				<>
-					<p>Your measurements couldn&apos;t be loaded.</p>
+					<p>Couldn&apos;t load your measurements.</p>
 					<button type="button" onClick={retry}>
 						Try again
 					</button>
@@ -188,7 +188,7 @@ const openPage = (
 				dataSources: { queries: {} },
 				rendererName: "measurements",
 				savedViewId: "all-measurements",
-				view: { icon: "ruler", name: "All Measurements" },
+				view: { icon: "ruler", name: "All measurements" },
 			}),
 			contributors: [
 				pluginContributor({
@@ -429,7 +429,7 @@ describe("measurements page", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(text(body.getByRole("region", { name: "Log" }))).toContain("2 readings");
+						expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
 						expect(body.queryByRole("button", { name: "Show more readings" })).toBeNull();
 					}),
 				);
@@ -450,13 +450,15 @@ describe("measurements page", () => {
 					waitFor(() => {
 						answerPending();
 						expect(body.getByRole("group", { name: "Pinned metrics" })).toBeTruthy();
-						expect(body.getByRole("region", { name: "Log" }).querySelector("table")).not.toBeNull();
+						expect(
+							body.getByRole("region", { name: "Readings" }).querySelector("table"),
+						).not.toBeNull();
 					}),
 				);
 				const chart = body.getByRole("region", { name: "Metric chart" });
 				const metricList = body.getByRole("region", { name: "All metrics" });
-				const log = body.getByRole("region", { name: "Log" });
-				expect(page.container?.querySelector("h1")?.textContent).toBe("All Measurements");
+				const log = body.getByRole("region", { name: "Readings" });
+				expect(page.container?.querySelector("h1")?.textContent).toBe("All measurements");
 				const pinned = body.getByRole("group", { name: "Pinned metrics" });
 				const tiles = within(pinned).getAllByRole("button");
 				expect(tiles.map((tile) => text(tile))).toEqual<unknown>([
@@ -705,7 +707,7 @@ describe("measurements page", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(body.getByText("Your measurements couldn't be loaded.")).toBeTruthy();
+						expect(body.getByText("Couldn't load your measurements.")).toBeTruthy();
 					}),
 				);
 				const trigger = body.getByRole("button", { name: "Log measurement" });
@@ -771,9 +773,7 @@ describe("measurements page", () => {
 					type: "background-operation-accepted",
 				});
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(dialog.getByRole("alert").textContent).toContain("couldn't be deleted"),
-					),
+					waitFor(() => expect(dialog.getByRole("alert").textContent).toContain("Couldn't delete")),
 				);
 				fireEvent.click(dialog.getByRole("button", { name: "Delete measurement" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests()).toHaveLength(2)));
@@ -903,9 +903,7 @@ describe("measurements page", () => {
 					requestId: request.requestId,
 				});
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(dialog.getByRole("alert").textContent).toContain("couldn't be added"),
-					),
+					waitFor(() => expect(dialog.getByRole("alert").textContent).toContain("Couldn't add")),
 				);
 				expect(dialog.getByLabelText("Name").getAttribute("value")).toBe("Mood");
 				fireEvent.click(dialog.getByRole("button", { name: "Add metric" }));
@@ -950,26 +948,26 @@ describe("measurements page", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(body.getByText("More readings couldn't be loaded.")).toBeTruthy();
+						expect(body.getByText("Couldn't load more readings.")).toBeTruthy();
 					}),
 				);
-				expect(text(body.getByRole("region", { name: "Log" }))).toContain("1+ reading");
+				expect(text(body.getByRole("region", { name: "Readings" }))).toContain("1+ reading");
 				failOlder = false;
 				fireEvent.click(
-					within(body.getByRole("region", { name: "Log" })).getByRole("button", {
+					within(body.getByRole("region", { name: "Readings" })).getByRole("button", {
 						name: "Try again",
 					}),
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(text(body.getByRole("region", { name: "Log" }))).toContain("2 readings");
-						expect(body.queryByText("More readings couldn't be loaded.")).toBeNull();
+						expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
+						expect(body.queryByText("Couldn't load more readings.")).toBeNull();
 					}),
 				);
-				expect(within(body.getByRole("region", { name: "Log" })).getAllByRole("row")).toHaveLength(
-					4,
-				);
+				expect(
+					within(body.getByRole("region", { name: "Readings" })).getAllByRole("row"),
+				).toHaveLength(4);
 			}),
 		testTimeout,
 	);
@@ -983,7 +981,7 @@ describe("measurements page", () => {
 					waitFor(() => {
 						answerPending();
 						expect(
-							within(document.body).getByText("Your measurements couldn't be loaded."),
+							within(document.body).getByText("Couldn't load your measurements."),
 						).toBeTruthy();
 					}),
 				);
@@ -1057,7 +1055,7 @@ describe("measurements page", () => {
 				expect(failed).toMatchObject({
 					packageId: PLUGIN_PACKAGE_ID,
 					operationSlug: "measurement-reading-log",
-					label: { key: "client.measurements.logged", params: { names: "Weight, Sugar level" } },
+					label: { key: "client.measurements.logged", params: { names: "Weight and Sugar level" } },
 					input: {
 						comment: "Fasted",
 						occurredAt: loggedAt,
@@ -1076,7 +1074,7 @@ describe("measurements page", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(text(dialog.getByRole("form"))).toContain(
-							"The measurement couldn't be saved. Try again.",
+							"Couldn't save the measurement. Try again.",
 						),
 					),
 				);
@@ -1154,7 +1152,7 @@ describe("measurements page", () => {
 				assert(first?.type === "background-operation-request");
 				expect(first.label).toEqual({
 					key: "client.measurements.logged",
-					params: { names: "Weight, Waist" },
+					params: { names: "Weight and Waist" },
 				});
 				expect(dialog.getByRole("button", { name: "Cancel" }).hasAttribute("disabled")).toBe(true);
 				page.send({
@@ -1185,7 +1183,7 @@ describe("measurements page", () => {
 						expect(body.getByRole("region", { name: "All metrics" })).toBeTruthy();
 					}),
 				);
-				const log = within(body.getByRole("region", { name: "Log" }));
+				const log = within(body.getByRole("region", { name: "Readings" }));
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();

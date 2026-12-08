@@ -58,13 +58,13 @@ export function Menu(props: {
 				}
 			},
 			className: clsx(
-				"flex min-h-8 w-full cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11",
+				"flex min-h-8 w-full cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11",
 				item.destructive === true ? "text-danger" : "text-text",
 			),
 			children: item.content ?? (
 				<>
 					{item.icon === undefined ? null : (
-						<AppIcon size={16} name={item.icon} className="shrink-0 text-text-muted" />
+						<AppIcon name={item.icon} className="shrink-0 text-text-muted" />
 					)}
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
 					{item.checked === true && (
@@ -137,7 +137,7 @@ export function Menu(props: {
 								items
 							)}
 							{props.note !== undefined && (
-								<p className="mt-1 border-t border-border px-2.5 pt-2 pb-1 text-xs text-text-subtle">
+								<p className="mt-1 border-t border-border px-2.5 pt-2 pb-1 text-label text-text-subtle">
 									{props.note}
 								</p>
 							)}

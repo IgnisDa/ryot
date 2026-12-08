@@ -170,11 +170,11 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 					.click();
 				yield* frame
 					.getByRole("dialog", { exact: true, name: "Set 1" })
-					.getByRole("button", { exact: true, name: "Delete set" })
+					.getByRole("button", { exact: true, name: "Remove set" })
 					.click();
 				const confirmation = frame.getByRole("alertdialog", {
 					exact: true,
-					name: "Delete completed set?",
+					name: "Remove completed set?",
 				});
 				yield* confirmation.getByRole("button", { exact: true, name: "Cancel" }).click();
 				yield* confirmation.waitFor({ state: "hidden" });

@@ -46,7 +46,7 @@ export function LogMeasurementDialog(props: {
 						entry,
 						label: catalogMessage("client.measurements.logged", {
 							names: formatters
-								.list({ type: "unit", style: "long" })
+								.list({ type: "conjunction" })
 								.format(
 									entry.values.map(
 										({ metricId }) =>

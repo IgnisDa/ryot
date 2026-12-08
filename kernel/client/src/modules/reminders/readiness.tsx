@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 
 import { reminderReadinessQuery, reminderSubscriptionMutation } from "./service";
 
-const warningIcon = <AppIcon size={16} name="circle-alert" />;
+const warningIcon = <AppIcon name="circle-alert" />;
 
 export function ReminderReadiness(props: { readonly disabled?: boolean | undefined }) {
 	const t = useT();
@@ -26,7 +26,7 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 					icon={warningIcon}
 					action={
 						<Button size="sm" variant="secondary" onClick={query.refetch}>
-							{t(kernelMessage("common.action.retry"))}
+							{t(kernelMessage("common.action.try-again"))}
 						</Button>
 					}
 				>
@@ -47,7 +47,6 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 					) : null}
 					<RowGroup>
 						<Row
-							leading={<RowIcon name="send" />}
 							title={t(kernelMessage("client.settings.section.notification-channels"))}
 							description={t(
 								result.channels.enabledChannels === 0
@@ -67,7 +66,6 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 							}
 						/>
 						<Row
-							leading={<RowIcon name="clock" />}
 							title={t(kernelMessage("client.reminders.readiness.subscription"))}
 							description={t(
 								result.channels.subscriptionEnabled
@@ -90,10 +88,10 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 							}
 						/>
 					</RowGroup>
-					<p className="text-xs text-text-subtle">
+					<p className="text-label text-text-subtle">
 						{t(
 							kernelMessage("client.reminders.readiness.schedule-note", {
-								schedule: result.configuration.scanSchedule,
+								minutes: result.configuration.scanIntervalMinutes,
 							}),
 						)}
 					</p>
@@ -105,13 +103,5 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 				</Notice>
 			) : null}
 		</section>
-	);
-}
-
-function RowIcon(props: { readonly name: string }) {
-	return (
-		<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-text-muted">
-			<AppIcon size={16} name={props.name} />
-		</span>
 	);
 }

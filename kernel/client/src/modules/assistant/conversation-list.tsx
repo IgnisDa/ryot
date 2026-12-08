@@ -72,7 +72,7 @@ export function AssistantConversationList(props: {
 					tone="error"
 					action={{
 						onClick: conversations.refetch,
-						label: t(kernelMessage("common.action.retry")),
+						label: t(kernelMessage("common.action.try-again")),
 					}}
 				>
 					{t(kernelMessage("client.assistant.conversations.load-failed"))}

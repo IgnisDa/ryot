@@ -93,7 +93,7 @@ export function WorkoutPreferencesSheet(props: {
 					) : (
 						<>
 							{text("client.wsheets.ask-rest")}{" "}
-							<span className="rounded-sm bg-accent-soft px-1 text-[10px] font-bold text-accent-text">
+							<span className="rounded-sm bg-accent-soft px-1 text-micro font-bold text-accent-text">
 								{text("client.wsheets.pro")}
 							</span>
 						</>
@@ -294,7 +294,7 @@ export function FinishReview(props: {
 				{!template && omitted > 0 ? (
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						title={text("client.wsheets.omitted", {
 							count: omitted,
 							kind: historical ? "excluded" : "unfinished",
@@ -308,12 +308,12 @@ export function FinishReview(props: {
 				{!template && unsavedAttachments.length > 0 ? (
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="image" />}
+						icon={<AppIcon name="image" />}
 						title={text("client.wsheets.attachments-title")}
 					>
 						{text("client.wsheets.attachments-body", {
 							names: formatters
-								.list({ type: "unit", style: "long" })
+								.list({ type: "conjunction" })
 								.format(
 									unsavedAttachments.map(
 										({ exerciseId }) =>
@@ -327,11 +327,11 @@ export function FinishReview(props: {
 					<RowGroup>
 						{draft.occurrences.map((occurrence) => (
 							<div key={occurrence.clientId} className="flex items-center gap-3 px-3.5 py-2.5">
-								<span className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">
+								<span className="min-w-0 flex-1 text-body font-semibold [overflow-wrap:anywhere]">
 									{props.names.get(occurrence.exerciseId) ??
 										text("client.overlays.exercise-unavailable")}
 								</span>
-								<span className="text-sm text-text-muted tabular-nums">
+								<span className="text-body text-text-muted tabular-nums">
 									{template
 										? text("client.card.sets", { count: occurrence.sets.length })
 										: text("client.wsheets.fraction", {

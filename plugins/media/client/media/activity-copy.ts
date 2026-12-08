@@ -4,7 +4,13 @@ import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
 import type { MediaPosition } from "../../shared/consumption";
 import type { ListStateProperties } from "../../shared/list-state";
 import type { MediaReviewOccurrence } from "../../shared/review-link-recipes";
-import type { MediaCopy, MediaReviewKind, MediaText, MediaTitleKind } from "../messages";
+import {
+	type MediaCopy,
+	mediaMetadata,
+	type MediaReviewKind,
+	type MediaText,
+	type MediaTitleKind,
+} from "../messages";
 import type { ActivityVerb } from "./activity-log/state";
 import type { MediaActivityProgressRun } from "./activity-timeline";
 import { formatDateOnlyLabel } from "./date";
@@ -32,20 +38,19 @@ export const mediaPositionLabel = (text: MediaText, position: MediaPosition) =>
 			});
 
 export const mediaListStateDetail = (
-	{ text }: MediaCopy,
+	{ t, text }: MediaCopy,
 	{ listState }: { readonly listState: null | ListStateProperties },
 ) =>
 	listState === null
 		? undefined
-		: [
+		: mediaMetadata(t, [
 				text("activity.list-state", { state: listState.state }),
-				...(listState.position === undefined ? [] : [mediaPositionLabel(text, listState.position)]),
+				listState.position === undefined ? undefined : mediaPositionLabel(text, listState.position),
 				text("activity.repeat-count", { count: listState.repeatCount }),
-			].join(" · ");
+			]);
 
 const mediaActivityCopy = (text: MediaText, input: ActivityCopyTarget) => ({
 	segment: input.verb,
-	loadingDetail: text("activity.loading-detail"),
 	libraryLabel: text("event-schema.add-to-media-library.name"),
 	emptyDetail: text("activity.empty-detail", { verb: input.verb }),
 	recordLabel: text("activity.record-label", { segment: input.verb }),
@@ -115,7 +120,6 @@ export const mediaEpisodicActivityCopy = (
 
 export const mediaReviewActivityCopy = (text: MediaText, kind: MediaReviewKind) => ({
 	segment: "activity" as const,
-	loadingDetail: text("activity.loading-detail"),
 	emptyDetail: text("activity.empty-detail-review"),
 	libraryLabel: text("event-schema.add-to-media-library.name"),
 	rowLabels: { review: text("activity.row-review-this", { kind }) },

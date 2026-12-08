@@ -24,11 +24,11 @@ function PluginPreferencesRoute() {
 	if (settings.data !== undefined) {
 		content =
 			settings.data.length === 0 ? (
-				<p role="status" className="text-sm text-text-muted">
+				<p role="status" className="text-body text-text-muted">
 					{t(kernelMessage("client.route.settings.plugin-preferences.none"))}
 				</p>
 			) : (
-				<ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+				<ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border-card bg-surface">
 					{settings.data
 						.map((setting) => ({ setting, name: t(setting.name) }))
 						.sort((left, right) => formatters.compareText(left.name, right.name))
@@ -37,11 +37,11 @@ function PluginPreferencesRoute() {
 								<Link
 									params={{ installationId: setting.id }}
 									to="/settings/plugin-preferences/$installationId"
-									className="flex min-h-14 items-center gap-3 px-4 text-sm text-text hover:bg-surface-2"
+									className="flex min-h-14 items-center gap-3 px-4 text-body text-text hover:bg-hover"
 								>
-									<AppIcon size={18} name={setting.icon} className="shrink-0 text-text-muted" />
+									<AppIcon size="lg" name={setting.icon} className="shrink-0 text-text-muted" />
 									<span className="min-w-0 flex-1 truncate">{name}</span>
-									<AppIcon size={15} name="chevron-right" className="text-text-subtle" />
+									<AppIcon name="chevron-right" className="text-text-subtle" />
 								</Link>
 							</li>
 						))}

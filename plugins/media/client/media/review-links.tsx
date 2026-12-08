@@ -1,4 +1,5 @@
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 import type { MediaLinkedReview, MediaReviewLinks } from "../../shared/review-link-recipes";
@@ -100,9 +101,11 @@ export function MediaReviewedBadge(props: { readonly review: MediaLinkedReview }
 				type="button"
 				ref={triggerRef}
 				onClick={() => setOpen(true)}
-				className="rounded-pill border border-accent-border px-1.5 text-micro font-medium text-accent-text hover:bg-hover"
+				className="rounded-pill focus-visible:outline-2 focus-visible:outline-accent"
 			>
-				{text("review.reviewed")}
+				<Badge size="sm" variant="accent">
+					{text("review.reviewed")}
+				</Badge>
 			</button>
 			{open ? (
 				<MediaReviewEditForm

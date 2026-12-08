@@ -1,13 +1,13 @@
 import { MotionList } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ReactNode } from "react";
 
 import type {
 	WorkoutEditorDraft,
 	WorkoutEditorOccurrence,
 } from "../../shared/workout-editor-draft";
-import { supersetColorVariable, supersetName } from "../group-colors";
+import { supersetName } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import { SupersetRail } from "../superset-rail";
 import { supersetOf } from "./draft-ops";
 
 type Superset = WorkoutEditorDraft["supersets"][number];
@@ -54,27 +54,13 @@ export function SupersetGroup(props: {
 	readonly children: ReactNode;
 }) {
 	const text = useFitnessMessages();
-	const color = supersetColorVariable(props.color);
 	return (
-		<section aria-label={props.name} className="relative grid gap-2 pl-3.5">
-			<span
-				aria-hidden="true"
-				style={{ backgroundColor: color }}
-				className="absolute top-8 bottom-1.5 left-0.5 w-0.75 rounded-pill"
-			/>
-			<div className="flex min-h-7 items-center gap-2">
-				<span
-					style={{ color }}
-					className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase"
-				>
-					<AppIcon size={13} name="link" />
-					{props.name}
-				</span>
-				<span className="text-xs text-text-muted">
-					{text("client.superset.group-note", { count: props.count })}
-				</span>
-			</div>
+		<SupersetRail
+			name={props.name}
+			color={props.color}
+			note={text("client.superset.group-note", { count: props.count })}
+		>
 			<MotionList className="grid gap-2">{props.children}</MotionList>
-		</section>
+		</SupersetRail>
 	);
 }

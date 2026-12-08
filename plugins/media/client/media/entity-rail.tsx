@@ -74,7 +74,7 @@ export function MediaSectionFrame(
 			) : null}
 			{status.kind === "error" ? (
 				<div role="alert" className="flex flex-col items-start gap-2">
-					<p className="font-ui text-[13px] text-text-muted">{text("section.load-failed")}</p>
+					<p className="font-ui text-label text-text-muted">{text("section.load-failed")}</p>
 					<Button variant="link" onClick={status.retry}>
 						{text("common.action.try-again")}
 					</Button>
@@ -159,12 +159,12 @@ export function MediaEntityTile(props: {
 			</div>
 			<MediaLibraryTitle
 				name={item.name}
+				className="line-clamp-2 text-label font-medium"
 				isInMediaLibrary={props.isInMediaLibrary ?? false}
-				className="line-clamp-2 text-[13px] leading-[18px] font-medium"
 			/>
 			{(props.lines ?? []).map((line) =>
 				line === undefined ? null : (
-					<p key={line} className="line-clamp-1 text-xs text-text-muted">
+					<p key={line} className="line-clamp-1 text-label text-text-muted">
 						{line}
 					</p>
 				),

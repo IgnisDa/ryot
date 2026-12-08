@@ -86,7 +86,7 @@ it.live("opens kernel Analytics from global saved views and command-center keybo
 		const savedViews = page
 			.getByTestId("desktop-sidebar")
 			.locator("section")
-			.filter({ hasText: "Saved Views" });
+			.filter({ hasText: "Saved views" });
 		const analytics = savedViews.getByRole("link", { exact: true, name: "Analytics" });
 		yield* analytics.waitFor({ state: "visible" });
 		expect(yield* analytics.getAttribute("href")).toBe("/v/k/analytics");
@@ -185,7 +185,7 @@ it.live(
 			yield* page.waitForURL((url) =>
 				hasAnalyticsLocation(url, unComparedSelection, { section: failureSection }),
 			);
-			yield* frame.getByText("Could not load this section.", { exact: true }).waitFor();
+			yield* frame.getByText("Couldn't load this section.", { exact: true }).waitFor();
 			expect(yield* frame.locator("html").getAttribute("data-mounted-activity-initial")).toBeNull();
 			expect(
 				yield* frame.getByRole("heading", { exact: true, name: "activity-initial" }).count,
@@ -197,8 +197,8 @@ it.live(
 				hasAnalyticsLocation(url, yearSelection, { section: failureSection }),
 			);
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Year" }).waitFor();
-			yield* frame.getByText("Could not load this section.", { exact: true }).waitFor();
-			yield* frame.getByRole("button", { exact: true, name: "Retry" }).click();
+			yield* frame.getByText("Couldn't load this section.", { exact: true }).waitFor();
+			yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 			yield* frame.getByRole("heading", { exact: true, name: "failure" }).waitFor();
 			yield* expectReportingSelection(frame, yearSelection);
 			expect(yield* frame.getByTestId("analytics-owner").textContent()).toBe(installed.pluginId);
@@ -220,7 +220,7 @@ it.live(
 				hasAnalyticsLocation(url, unComparedSelection, { section: failureSection }),
 			);
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Auto" }).waitFor();
-			yield* frame.getByText("Could not load this section.", { exact: true }).waitFor();
+			yield* frame.getByText("Couldn't load this section.", { exact: true }).waitFor();
 			yield* updatePluginState(client, installed.installationId, { isHidden: true });
 			const reload = page.getByRole("button", { exact: true, name: "Reload updated page" });
 			yield* reload.waitFor();
@@ -249,7 +249,7 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 			.getByRole("button", { name: "Open navigation" })
 			.tap();
 		yield* drawer.waitFor({ state: "visible" });
-		const savedViews = drawer.locator("section").filter({ hasText: "Saved Views" });
+		const savedViews = drawer.locator("section").filter({ hasText: "Saved views" });
 		const analytics = savedViews.getByRole("link", { exact: true, name: "Analytics" });
 		expect(yield* analytics.isVisible()).toBe(true);
 		expect(yield* analytics.getAttribute("href")).toBe("/v/k/analytics");

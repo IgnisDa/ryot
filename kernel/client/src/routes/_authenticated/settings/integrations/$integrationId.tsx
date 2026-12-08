@@ -99,7 +99,7 @@ function IntegrationPending() {
 			backFallbackHref="/settings/integrations"
 			title={t(kernelMessage("client.route.settings.integration.title"))}
 		>
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.integration.loading"))}
 			</StatusMessage>
 		</SettingsFrame>
@@ -114,8 +114,8 @@ function DemoIntegrationDetail() {
 			title={t(kernelMessage("client.route.settings.integration.title"))}
 		>
 			<StatusState
+				className="py-16"
 				detail={t(demoProtectionMessage)}
-				className="rounded-xl border border-border bg-surface p-6"
 				title={t(kernelMessage("client.route.settings.integration.demo-unavailable"))}
 			/>
 		</SettingsFrame>
@@ -148,7 +148,7 @@ function IntegrationNotFound() {
 		>
 			<StatusState
 				className="py-16"
-				icon={<AppIcon size={36} name="search-x" className="text-text-subtle" />}
+				icon={<AppIcon size="2xl" name="search-x" className="text-text-subtle" />}
 				title={t(kernelMessage("client.route.settings.integration.not-found-title"))}
 				detail={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
 			/>
@@ -278,7 +278,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 			title={title}
 			backFallbackHref="/settings/integrations"
 			meta={
-				<p className="text-xs text-text-subtle">
+				<p className="text-label text-text-subtle">
 					{t(
 						kernelMessage("client.route.settings.integration.meta", {
 							lot: integrationLotLabel(integration.lot),
@@ -299,7 +299,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 							aria-label={t(kernelMessage("client.route.settings.integration.actions"))}
 							className="flex size-11 shrink-0 items-center justify-center text-text-muted"
 						>
-							<AppIcon size={20} name="more-horizontal" />
+							<AppIcon size="lg" name="more-horizontal" />
 						</button>
 					}
 				/>

@@ -1,7 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Badge, EmptyState, Eyebrow, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { EmptyState, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
@@ -22,10 +22,10 @@ export type CatalogPickerState<Source> =
 type CatalogPickerCopy = {
 	readonly emptyTitle: Text;
 	readonly errorTitle: Text;
-	readonly emptyDetail: Text;
 	readonly errorDetail: Text;
 	readonly searchLabel: Text;
 	readonly loadingDetail: Text;
+	readonly emptyDetail?: Text | undefined;
 };
 
 export function CatalogPicker<Source>(props: {
@@ -42,7 +42,7 @@ export function CatalogPicker<Source>(props: {
 
 	if (props.state.status === "loading") {
 		return (
-			<StatusMessage tone="pending" className="py-12 text-center text-sm">
+			<StatusMessage tone="pending" className="py-12 text-center text-body">
 				{props.copy.loadingDetail}
 			</StatusMessage>
 		);
@@ -61,7 +61,7 @@ export function CatalogPicker<Source>(props: {
 			<EmptyState
 				title={props.copy.emptyTitle}
 				description={props.copy.emptyDetail}
-				icon={<AppIcon size={20} name="inbox" />}
+				icon={<AppIcon size="lg" name="inbox" />}
 			/>
 		);
 	}
@@ -102,14 +102,14 @@ export function CatalogPicker<Source>(props: {
 			</form>
 			{groups.length === 0 ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="search-x" />}
+					icon={<AppIcon size="lg" name="search-x" />}
 					title={t(kernelMessage("client.ui.catalog.no-match-title"))}
 					description={t(kernelMessage("client.ui.catalog.no-match-detail"))}
 				/>
 			) : (
 				groups.map((group) => (
 					<div key={group.key} className="flex flex-col gap-1.5">
-						<Eyebrow>{group.heading}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">{group.heading}</span>
 						<div>
 							{group.entries.map((entry, index) => (
 								<CatalogOption
@@ -147,15 +147,17 @@ function CatalogOption(props: {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-sm font-medium text-text">{props.entry.name}</span>
-				<span className="line-clamp-2 text-xs text-text-muted">{props.entry.description}</span>
+				<span className="truncate text-body font-medium text-text">{props.entry.name}</span>
+				<span className="line-clamp-2 text-label text-text-muted">{props.entry.description}</span>
 				{props.entry.requirement === undefined ? null : (
-					<span className="text-xs text-danger">{props.entry.requirement}</span>
+					<span className="text-label text-danger">{props.entry.requirement}</span>
 				)}
 			</span>
-			<Badge variant="outline">{props.entry.badge}</Badge>
+			{props.entry.kind === undefined ? null : (
+				<span className="shrink-0 text-label text-text-subtle">{props.entry.kind}</span>
+			)}
 			{props.entry.isAvailable ? (
-				<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
+				<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
 			) : null}
 		</button>
 	);

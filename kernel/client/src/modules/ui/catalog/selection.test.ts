@@ -37,7 +37,6 @@ it("distinguishes equal plugin names with exact owner keys and scoped package la
 	const first = pluginCatalogGroup(
 		{
 			pluginScope: "system",
-			packageId: PluginPackageId.make("acme/whiskey"),
 			pluginName: { key: "plugin.name", namespace: "owner-a" },
 			reference: { slug: "common", owner: { kind: "plugin", pluginId: PluginId.make("owner-a") } },
 		},
@@ -46,19 +45,17 @@ it("distinguishes equal plugin names with exact owner keys and scoped package la
 	const second = pluginCatalogGroup(
 		{
 			pluginScope: "user",
-			packageId: PluginPackageId.make("home/whiskey"),
 			pluginName: { key: "plugin.name", namespace: "owner-b" },
 			reference: { slug: "common", owner: { kind: "plugin", pluginId: PluginId.make("owner-b") } },
 		},
 		t,
 	);
 	expect(first.key).not.toBe(second.key);
-	expect<string>(first.heading).toBe("Whiskey · System · acme/whiskey");
-	expect<string>(second.heading).toBe("Whiskey · Private · home/whiskey");
+	expect<string>(first.heading).toBe("Whiskey");
+	expect<string>(second.heading).toBe("Whiskey · Private");
 });
 
 const toEntry = (item: ReturnType<typeof source>): CatalogEntry => ({
-	badge: "Badge",
 	key: item.slug,
 	name: item.name,
 	description: item.description,
@@ -96,7 +93,6 @@ describe("catalog selection", () => {
 			],
 			"",
 			(item): CatalogEntry => ({
-				badge: "Badge",
 				key: item.slug,
 				name: item.name,
 				isAvailable: true,

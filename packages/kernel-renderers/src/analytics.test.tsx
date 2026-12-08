@@ -176,13 +176,13 @@ it.effect(
 				waitFor(() => {
 					expect(attempts).toBe(2);
 					const alert = screen.getByRole("alert");
-					expect(alert.textContent).toContain("Could not refresh. Showing the last loaded values.");
+					expect(alert.textContent).toContain("Couldn't refresh. Showing the last loaded values.");
 					expect(screen.getByText("· times in UTC")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
 			);
 
-			fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 			yield* Effect.promise(() =>
 				answerUserPreferences(page, 3, {
 					outcome: "success",
@@ -285,10 +285,10 @@ it.effect(
 				}),
 			);
 			yield* Effect.promise(() =>
-				waitFor(() => expect(screen.getByText("Could not load this section.")).toBeDefined()),
+				waitFor(() => expect(screen.getByText("Couldn't load this section.")).toBeDefined()),
 			);
 			expect(loaded).toEqual(["second"]);
-			fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 			yield* Effect.promise(() =>
 				waitFor(() =>
 					expect(screen.getByText("second-local / all-time / Europe/Paris")).toBeDefined(),
@@ -370,7 +370,7 @@ it.effect(
 				yield* Effect.promise(() => screen.findByRole("combobox", { name: "Range: Last 30 days" })),
 			);
 			const locked = yield* Effect.promise(() =>
-				screen.findByRole("option", { name: "Last 90 days (Pro)" }),
+				screen.findByRole("option", { name: "Last 90 days · Pro" }),
 			);
 			expect(locked.getAttribute("aria-disabled")).toBe("true");
 			expect(

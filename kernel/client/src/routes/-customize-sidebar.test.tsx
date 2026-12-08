@@ -120,9 +120,7 @@ describe("customize sidebar route", () => {
 				});
 				const panel = yield* Effect.promise(() => openPanel());
 
-				expect(
-					panel.getByText("This operation is unavailable while using the shared demo account."),
-				).not.toBeNull();
+				expect(panel.getByText("This action isn't available in the demo.")).not.toBeNull();
 				expect(
 					panel
 						.getByRole("switch", { name: "Show Fixture View in sidebar" })
@@ -222,11 +220,13 @@ describe("customize sidebar route", () => {
 				fireEvent.click(panel.getByRole("button", { name: "Cancel sidebar customization" }));
 
 				yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Discard sidebar changes?" }),
+					screen.findByRole("alertdialog", { name: "Discard sidebar changes?" }),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
 
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull()),
+				);
 				expect(view.router.state.location.pathname).toBe("/customize-sidebar");
 			}).pipe(Effect.ensuring(Effect.sync(restore)));
 		},

@@ -162,7 +162,7 @@ export function RatingInput(props: {
 								<span
 									aria-hidden="true"
 									className={clsx(
-										"block w-8 text-center text-[1.75rem] leading-9 pointer-coarse:w-10 pointer-coarse:leading-11",
+										"block w-8 text-center text-title leading-9 pointer-coarse:w-10 pointer-coarse:leading-11",
 										option.value.endsWith(".5") ? "" : "-translate-x-1/2",
 										selected !== undefined && Number(option.value) <= Number(selected)
 											? "text-accent"

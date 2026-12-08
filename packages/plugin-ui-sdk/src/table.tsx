@@ -34,7 +34,7 @@ export const displayValueText = (
 		case "text":
 			return isDisplayTextList(value.value)
 				? formatters
-						.list({ type: "unit", style: "short" })
+						.list({ style: "narrow" })
 						.format(value.value.map((item) => formatDisplayText(t, item)))
 				: formatDisplayText(t, value.value);
 		case "number":

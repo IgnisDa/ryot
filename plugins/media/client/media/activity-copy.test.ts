@@ -22,7 +22,6 @@ describe("media activity copy", () => {
 			segment: copy.segment,
 			recordLabel: copy.recordLabel,
 			emptyDetail: copy.emptyDetail,
-			loadingDetail: copy.loadingDetail,
 			completionsLabel: copy.completionsLabel,
 			beats: { dropped: copy.beats.dropped, on_hold: copy.beats.on_hold },
 		};
@@ -30,10 +29,8 @@ describe("media activity copy", () => {
 			segment: "read",
 			completionsLabel: "Reads",
 			recordLabel: "Reading record",
-			loadingDetail: "Fetching everything you have recorded.",
+			emptyDetail: "Your reading history will appear here.",
 			beats: { on_hold: "Put on hold", dropped: "Stopped reading" },
-			emptyDetail:
-				"Nothing has been recorded yet. Whatever you read will appear here as your reading record.",
 		});
 		expect<string>(copy.rowLabels.review).toBe("Reviewed the book");
 		expect<string>(copy.rowLabels.completion).toBe("Finished the book");
@@ -42,7 +39,7 @@ describe("media activity copy", () => {
 	});
 
 	it("names positions by unit, with chapter volume context", () => {
-		expect<string>(label({ position: 5, unit: "episodes" })).toBe("Ep 5");
+		expect<string>(label({ position: 5, unit: "episodes" })).toBe("E5");
 		expect<string>(label({ position: 10.5, unit: "chapters" })).toBe("Ch 10.5");
 		expect<string>(label({ position: 3, unit: "volumes" })).toBe("Vol 3");
 		expect<string>(label({ volume: 2, position: 12, unit: "chapters" })).toBe("Ch 12 · Vol 2");
@@ -55,7 +52,7 @@ describe("media activity copy", () => {
 	});
 
 	it("shows the AniList observation state, snapshot position, and repeat metadata", () => {
-		expect(
+		expect<string | undefined>(
 			mediaListStateDetail(testMediaCopy, {
 				listState: {
 					repeatCount: 2,
@@ -67,7 +64,7 @@ describe("media activity copy", () => {
 					position: { volume: 0, position: 0, unit: "chapters" },
 				},
 			}),
-		).toBe("In progress · Ch 0 · Vol 0 · Repeat count 2");
+		).toBe("In progress · Ch 0 · Vol 0 · Repeated 2 times");
 	});
 
 	it("labels the AniList snapshot row", () => {
@@ -112,8 +109,6 @@ describe("media activity copy", () => {
 				watches: "Completed listens",
 			},
 		});
-		expect<string>(copy.emptyDetail).toBe(
-			"Nothing has been recorded yet. Whatever you listen to will appear here as your listen record.",
-		);
+		expect<string>(copy.emptyDetail).toBe("Your listening history will appear here.");
 	});
 });

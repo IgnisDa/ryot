@@ -461,12 +461,12 @@ describe("import data list", () => {
 				);
 				current = null;
 				fireEvent.click(screen.getByRole("button", { name: "Check setup again" }));
-				yield* Effect.promise(() => screen.findByText("Could not check setup."));
+				yield* Effect.promise(() => screen.findByText("Couldn't check setup."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
 				);
 				current = catalogSources;
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => screen.findByText("Set TOKEN on your server."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
@@ -500,10 +500,10 @@ describe("import data list", () => {
 				const row = yield* Effect.promise(() =>
 					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
 				);
-				expect(row.textContent).toContain("12 created");
+				expect(row.textContent).toContain("12 added");
 				expect(
 					screen.getByRole("link", { name: /Open the Unknown source import from/ }).textContent,
-				).toContain("9 created · 0 updated · 0 unchanged · 0 skipped · 3 unsuccessful");
+				).toContain("9 added · 0 updated · 0 unchanged · 0 skipped · 3 failed");
 
 				fireEvent.click(row);
 				yield* Effect.promise(() =>
@@ -594,7 +594,7 @@ describe("import data list", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load imports"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load imports"));
 				available = true;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -792,7 +792,7 @@ describe("import data list", () => {
 				);
 
 				yield* Effect.promise(() =>
-					screen.findByText("Some of these details could not be used. Check them and try again."),
+					screen.findByText("Some of these details couldn't be used. Check them and try again."),
 				);
 				expect(screen.getByLabelText("Username")).not.toBeNull();
 			}),
@@ -864,7 +864,7 @@ describe("import data list", () => {
 					screen.findByRole("dialog", { name: "Start an import" }),
 				);
 
-				expect(within(dialog).getByText("Unable to load services")).not.toBeNull();
+				expect(within(dialog).getByText("Couldn't load services")).not.toBeNull();
 				expect(within(dialog).queryByText(/down/)).toBeNull();
 			}),
 		testTimeout,
@@ -923,7 +923,7 @@ describe("import run detail", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load this import"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load this import"));
 				expect(loads).toBe(1);
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -954,7 +954,7 @@ describe("import run detail", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load this import"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load this import"));
 				retry = true;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -1008,7 +1008,7 @@ describe("import run detail", () => {
 				expect(screen.getByRole("heading", { name: "Completed with issues" })).not.toBeNull();
 				expect(screen.getByText("11 added")).not.toBeNull();
 				yield* Effect.promise(() => screen.findByText("Morning entry · error"));
-				expect(screen.getByText("Could not read this record.")).not.toBeNull();
+				expect(screen.getByText("Couldn't read this record.")).not.toBeNull();
 				expect(screen.getByText("Technical details").closest("details")?.hasAttribute("open")).toBe(
 					false,
 				);
@@ -1070,7 +1070,7 @@ describe("import run detail", () => {
 				fireEvent.click(downloadButton);
 				yield* Effect.promise(() => screen.findByRole("alert"));
 				expect(screen.getByRole("alert").textContent).toBe(
-					"Could not download these issues. Try again.",
+					"Couldn't download these issues. Try again.",
 				);
 
 				fireEvent.click(screen.getByRole("button", { name: "Download issues" }));
@@ -1100,7 +1100,7 @@ describe("import run detail", () => {
 				yield* Effect.promise(() => screen.findByText("Source unavailable"));
 				expect(
 					screen.getByText(
-						"The source could not be read. Check its availability, then start the import again.",
+						"The source couldn't be read. Check its availability, then start the import again.",
 					),
 				).not.toBeNull();
 			}),
@@ -1163,7 +1163,7 @@ describe("import run detail", () => {
 				);
 				const dialog = yield* Effect.promise(() => screen.findByRole("alertdialog"));
 				expect(
-					within(dialog).getByText(/All committed changes remain in your library/),
+					within(dialog).getByText(/Everything it added stays in your library/),
 				).not.toBeNull();
 				fireEvent.click(within(dialog).getByRole("button", { name: "Delete record" }));
 
@@ -1215,11 +1215,7 @@ describe("import run detail", () => {
 				expect(confirm.disabled).toBe(false);
 				fireEvent.click(confirm);
 				yield* Effect.promise(() => waitFor(() => expect(cancelled).toEqual(["run_1"])));
-				expect(
-					screen.getByText(
-						"This keeps running on your server, even if you close Ryot or the server restarts.",
-					),
-				).not.toBeNull();
+				expect(screen.getByText("You can close Ryot. The import keeps going.")).not.toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1246,7 +1242,7 @@ describe("import run detail", () => {
 					}),
 				);
 				yield* Effect.promise(() => screen.findByText("Set CLIENT_ID for this source."));
-				expect(screen.getByText(/The deadline does not extend/)).not.toBeNull();
+				expect(screen.getByText(/^Finish setup by /)).not.toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Import actions" }));
 				fireEvent.click(
 					yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Cancel import" })),
@@ -1280,7 +1276,7 @@ describe("import run detail", () => {
 							),
 					}),
 				);
-				yield* Effect.promise(() => screen.findByText(/Fix setup, then send a new delivery/));
+				yield* Effect.promise(() => screen.findByText(/Fix setup, then send the data again/));
 				expect(screen.getByText("Nothing was added or updated.")).not.toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Import actions" }));
 				yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Delete record" }));

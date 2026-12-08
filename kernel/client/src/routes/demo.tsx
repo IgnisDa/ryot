@@ -65,12 +65,7 @@ export const Route = createFileRoute("/demo")({
 
 function DemoPending() {
 	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.demo.opening-title"))}
-			message={t(kernelMessage("client.route.demo.preparing-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.demo.opening-title"))} />;
 }
 
 function DemoUnavailable() {
@@ -99,10 +94,5 @@ function DemoLaunch() {
 		}
 	}, []);
 
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.demo.opening-title"))}
-			message={t(kernelMessage("client.route.demo.opening-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.demo.opening-title"))} />;
 }

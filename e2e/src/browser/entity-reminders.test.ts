@@ -25,8 +25,8 @@ const visible = (locator: Playwright.Locator) => locator.waitFor({ state: "visib
 
 const chooseUtc = (page: Playwright.Page, editor: Playwright.Locator) =>
 	Effect.gen(function* () {
-		yield* editor.getByRole("combobox", { name: /^Timezone:/ }).click();
-		yield* page.getByRole("combobox", { exact: true, name: "Search Timezone" }).fill("UTC");
+		yield* editor.getByRole("combobox", { name: /^Time zone:/ }).click();
+		yield* page.getByRole("combobox", { exact: true, name: "Search Time zone" }).fill("UTC");
 		yield* page.getByRole("option", { exact: true, name: "UTC" }).click();
 	});
 
@@ -64,7 +64,7 @@ it.live("manages entity reminders from media and fitness pages", () =>
 		yield* visible(
 			mediaFrame.getByRole("heading", { level: 1, exact: true, name: media.movie.name }),
 		);
-		yield* mediaFrame.getByRole("button", { exact: true, name: "Your data" }).click();
+		yield* mediaFrame.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* mediaFrame.getByRole("menuitem", { exact: true, name: "Reminders" }).click();
 		const mediaHost = page.getByRole("dialog", { exact: true, name: "Reminders" });
 		yield* visible(mediaHost.getByRole("button", { exact: true, name: "Close reminders" }));
@@ -72,7 +72,7 @@ it.live("manages entity reminders from media and fitness pages", () =>
 		yield* mediaHost.getByRole("button", { exact: true, name: "Close reminders" }).click();
 		yield* mediaHost.waitFor({ state: "hidden" });
 		expect(yield* mediaIframe.getAttribute("inert")).toBeNull();
-		yield* mediaFrame.getByRole("button", { exact: true, name: "Your data" }).click();
+		yield* mediaFrame.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* mediaFrame.getByRole("menuitem", { exact: true, name: "Reminders" }).click();
 		yield* visible(mediaHost);
 		yield* mediaHost.getByRole("button", { exact: true, name: "Close reminders" }).click();
@@ -144,7 +144,9 @@ it.live("manages entity reminders from media and fitness pages", () =>
 		const travelEditor = travelPage.getByRole("dialog", { exact: true, name: "Edit reminder" });
 		yield* visible(travelEditor);
 		expect(
-			yield* travelEditor.getByRole("combobox", { exact: true, name: "Timezone: UTC" }).isVisible(),
+			yield* travelEditor
+				.getByRole("combobox", { exact: true, name: "Time zone: UTC" })
+				.isVisible(),
 		).toBe(true);
 		yield* travelEditor.getByRole("button", { exact: true, name: "Save reminder" }).click();
 		yield* travelEditor.waitFor({ state: "hidden" });
@@ -246,7 +248,7 @@ it.live("restores an imported reminder as needs-scheduling until it is reschedul
 		yield* visible(page.getByText(message, { exact: true }));
 		yield* page.getByRole("button", { exact: true, name: "Schedule reminder" }).click();
 		const editor = page.getByRole("dialog", { exact: true, name: "Schedule reminder" });
-		yield* visible(editor.getByText(/Original schedule:/));
+		yield* visible(editor.getByText(/Originally scheduled for/));
 		const messageField = editor.getByLabel("Message", { exact: true });
 		expect(yield* messageField.inputValue()).toBe(message);
 		const dateTimeField = editor.getByLabel("Date and time", { exact: true });

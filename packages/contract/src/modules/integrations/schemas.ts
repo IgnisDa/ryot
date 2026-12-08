@@ -64,24 +64,22 @@ const IntegrationExtraSettings = Schema.Struct({ disableOnContinuousErrors: Sche
 export type IntegrationExtraSettings = typeof IntegrationExtraSettings.Type;
 
 const baseCommonFields = {
+	name: {
+		type: "string",
+		description: "Optional name for this integration",
+		label: kernelMessage("definition.property.integration-name"),
+	},
 	isDisabled: {
 		type: "boolean",
 		defaultValue: false,
 		description: "Disable this integration",
 		label: kernelMessage("definition.property.integration-disabled"),
 	},
-	name: {
-		type: "string",
-		description: "Optional name for this integration",
-		label: kernelMessage("definition.property.integration-name"),
-		hint: kernelMessage("definition.property.integration-name-hint"),
-	},
 	disableOnContinuousErrors: {
 		type: "boolean",
 		defaultValue: false,
 		description: "Disable this integration after continuous errors",
 		label: kernelMessage("definition.property.integration-disable-on-errors"),
-		hint: kernelMessage("definition.property.integration-disable-on-errors-hint"),
 	},
 } satisfies AppSchema["fields"];
 

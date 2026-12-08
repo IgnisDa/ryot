@@ -5,7 +5,7 @@ import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/test
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -34,6 +34,15 @@ function Header(props: { readonly media: MediaEntitySummaryValue }) {
 	);
 }
 
+const menuItem = (container: HTMLElement, name: string) => {
+	if (queryByRole(document.body, "menu") === null) {
+		clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+	}
+	return getByRole(document.body, "menuitem", { name });
+};
+
+const closeMenu = () => fireEvent.keyDown(getByRole(document.body, "menu"), { key: "Escape" });
+
 const monitoringRequest = (enable: boolean) => ({
 	packageId: "ryot/media",
 	submittedAt: anyOf(String),
@@ -44,19 +53,14 @@ const monitoringRequest = (enable: boolean) => ({
 });
 
 it.live(
-	"enables and disables monitoring optimistically and keeps library state from refreshes",
+	"enables and disables monitoring optimistically from the More menu",
 	() =>
 		Effect.gen(function* () {
 			let monitored = false;
-			let inLibrary = false;
 			const background = createTestBackgroundSubmissions();
 			const query = createRyotQuery(() =>
 				Effect.sync(() =>
-					decodeFlatSummary(fixtureSummaryRecipe, {
-						schemaSlug: "movie",
-						isMonitored: monitored,
-						isInMediaLibrary: inLibrary,
-					}),
+					decodeFlatSummary(fixtureSummaryRecipe, { schemaSlug: "movie", isMonitored: monitored }),
 				),
 			);
 			function View() {
@@ -67,30 +71,26 @@ it.live(
 			const commit = (attempt: number, enable: boolean) =>
 				Effect.gen(function* () {
 					monitored = enable;
-					inLibrary ||= enable;
 					background.settle(`submission-${attempt}`, { status: "succeeded" });
 					yield* mounted.client.mutationCompleted.refresh;
 				});
 			try {
 				yield* Effect.promise(() => mounted.advance(0));
-				const control = getByRole(mounted.container, "button", { name: "Monitor" });
-				expect(control.getAttribute("aria-pressed")).toBe("false");
-				clickRyotElement(control);
+				clickRyotElement(menuItem(mounted.container, "Monitor"));
 				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
 				expect(background.requests).toEqual<unknown>([monitoringRequest(true)]);
-				expect(control.getAttribute("aria-pressed")).toBe("true");
-				expect(control.textContent).toBe("Monitoring");
+				expect(menuItem(mounted.container, "Stop monitoring")).toBeDefined();
+				closeMenu();
 				yield* commit(1, true);
-				expect(control.getAttribute("aria-pressed")).toBe("true");
-				expect(mounted.container.textContent).toContain("In your library");
+				expect(menuItem(mounted.container, "Stop monitoring")).toBeDefined();
 
-				clickRyotElement(control);
+				clickRyotElement(getByRole(document.body, "menuitem", { name: "Stop monitoring" }));
 				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(2)));
 				expect(background.requests[1]).toEqual<unknown>(monitoringRequest(false));
-				expect(control.getAttribute("aria-pressed")).toBe("false");
+				expect(menuItem(mounted.container, "Monitor")).toBeDefined();
+				closeMenu();
 				yield* commit(2, false);
-				expect(control.getAttribute("aria-pressed")).toBe("false");
-				expect(mounted.container.textContent).toContain("In your library");
+				expect(menuItem(mounted.container, "Monitor")).toBeDefined();
 			} finally {
 				mounted.unmount();
 			}
@@ -108,20 +108,19 @@ it.live(
 				<Header media={decodeFlatSummary(fixtureSummaryRecipe, { schemaSlug: "movie" })} />,
 			);
 			try {
-				const control = getByRole(mounted.container, "button", { name: "Monitor" });
-				clickRyotElement(control);
+				clickRyotElement(menuItem(mounted.container, "Monitor"));
 				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
-				expect(control.getAttribute("aria-pressed")).toBe("true");
+				expect(menuItem(mounted.container, "Stop monitoring")).toBeDefined();
+				closeMenu();
 				background.settle("submission-1", {
 					status: "failed",
 					reason: "operation-rejected",
 					message: { namespace: "media", key: "monitoring.provider-required" },
 				});
-				expect(control.getAttribute("aria-pressed")).toBe("false");
 				expect(getByRole(mounted.container, "alert").textContent).toBe(
-					"Unable to change monitoring. Try again.",
+					"Couldn't change monitoring. Try again.",
 				);
-				clickRyotElement(control);
+				clickRyotElement(menuItem(mounted.container, "Monitor"));
 				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(2)));
 				expect(queryByRole(mounted.container, "alert")).toBeNull();
 			} finally {
@@ -137,7 +136,8 @@ it("hides monitoring for media without a provider", () => {
 		<Header media={decodeFlatSummary(fixtureSummaryRecipe, { providerName: null })} />,
 	);
 	try {
-		expect(queryByRole(mounted.container, "button", { name: "Monitor" })).toBeNull();
+		clickRyotElement(getByRole(mounted.container, "button", { name: "More actions" }));
+		expect(queryByRole(document.body, "menuitem", { name: "Monitor" })).toBeNull();
 	} finally {
 		mounted.unmount();
 	}

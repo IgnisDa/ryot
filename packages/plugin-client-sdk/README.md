@@ -45,8 +45,8 @@ lists as pending render the neutral `message.loading` text instead of `message.u
 `useMessages(packageId, messages)` takes the `LocalMessageBuilder` from `@ryot-io/plugin-kit/messages`
 and returns a `LocalTextBuilder` that stamps the contributor's resolved plugin namespace before
 rendering. It also renders a curated set of kernel `common.*` messages, so plugin catalogs do not
-copy them: `common.action.{back,cancel,close,delete,done,refresh,retry,save,try-again}`,
-`common.status.{deleting,loading,saving}` and `common.value.{no,yes}`. The list is
+copy them: `common.action.{back,cancel,close,delete,done,refresh,save,try-again}`,
+`common.format.metadata`, `common.status.{deleting,loading,saving}` and `common.value.{no,yes}`. The list is
 `PLUGIN_COMMON_MESSAGE_KEYS` in `@ryot-io/contract/modules/plugins/common-messages`; plugin
 catalogs must not define these keys, and `ryot plugin messages`, `ryot plugin build` and
 installation reject catalogs that do. `testPluginText(pluginId, catalogMessage, catalog)` from `./testing` renders
@@ -68,6 +68,13 @@ number, date, list and relative time with them, in the active locale. Pure helpe
 `formatters` as a parameter. Entity presentation `prepare` receives `formatters` for the same reason.
 Cached formatters keep the time zone they were created in, so zone-sensitive formatting passes an
 explicit `timeZone` (`deviceTimeZone()` for the device's).
+
+`joinMetadata(t, parts)` from `./react` separates short, already rendered metadata parts, such as a
+year, a runtime and a rating, with the active locale's separator from `common.format.metadata`
+(`"2024 · 2h 10m · PG-13"`). Pass the `t` from `useT()`; no parts render as empty text. Use it instead
+of a unit list format, which drops the separator in some locales and reads "and" in others, and
+instead of joining with `" · "` in code. A sentence with a fixed shape still belongs in a catalog
+message.
 
 `TestI18nProvider` from `./testing` renders components outside the bridge with the English kernel
 catalog plus optional catalogs. `testFormatters` and `testText(value)` (a literal branded as `Text`
@@ -474,7 +481,7 @@ and sync count line, Count all, pagination, empty and error states, and the scre
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
 declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
-well, eyebrow, linked title and an optional detail line. `count` reads the total for the current
+well, linked title, muted type name (`typeName`) and an optional detail line. `count` reads the total for the current
 search and filter on demand. An `add` action names its button and states whether it searches
 online; only online-search actions offer "Search online" from empty and no-match states.
 

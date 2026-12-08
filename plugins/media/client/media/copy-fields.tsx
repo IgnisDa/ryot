@@ -23,8 +23,8 @@ export function MediaCopySelectField(
 				<Select
 					{...props}
 					id={id}
-					checkIcon={<AppIcon size={16} name="check" />}
-					chevronIcon={<AppIcon size={16} name="chevron-down" />}
+					checkIcon={<AppIcon name="check" />}
+					chevronIcon={<AppIcon name="chevron-down" />}
 				/>
 			)}
 		</Field>

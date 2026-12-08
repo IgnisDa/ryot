@@ -4,10 +4,11 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import type { AssetLocator } from "@ryot-io/plugin-kit/schema";
-import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, Card, DetailHeader } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -16,6 +17,7 @@ import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { HeaderActionsMenu } from "../header-actions-menu";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
 import { ExerciseDefaultsSheet } from "../workout-editor/preferences";
+import { joinMeta } from "../workout/format";
 import { type ActiveEditorDraft, addToDraftLabel } from "./active-draft";
 import {
 	exerciseFacts,
@@ -24,7 +26,7 @@ import {
 	isCustomExercise,
 } from "./details-model";
 import { ExerciseMergeFlow, mergeBlockedReason, MergeFailureMessage } from "./merge";
-import { cardClass, cardHeadingClass, sectionHeadingClass } from "./styles";
+import { cardHeadingClass, sectionHeadingClass } from "./styles";
 
 const assetKey = (asset: AssetLocator) => (asset.type === "remote" ? asset.url : asset.key);
 
@@ -47,36 +49,6 @@ export function ExerciseOverview(props: {
 	);
 }
 
-export function Instructions(props: { readonly exercise: ExerciseRecord }) {
-	const text = useFitnessMessages();
-	const steps = props.exercise.instructions ?? [];
-	if (steps.length === 0 && !isCustomExercise(props.exercise)) {
-		return null;
-	}
-	return (
-		<section className={cardClass} aria-label={text("client.exercise.instructions.title")}>
-			<h2 className={sectionHeadingClass}>{text("client.exercise.instructions.title")}</h2>
-			{steps.length === 0 ? (
-				<p className="text-[14px] text-text-muted">{text("client.exercise.instructions.empty")}</p>
-			) : (
-				<ol className="flex flex-col gap-3">
-					{steps.map((step, index) => (
-						<li key={step} className="flex gap-3 text-[15px] text-text">
-							<span
-								aria-hidden="true"
-								className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-[13px] font-semibold text-accent-text"
-							>
-								{index + 1}
-							</span>
-							<p>{step}</p>
-						</li>
-					))}
-				</ol>
-			)}
-		</section>
-	);
-}
-
 export function ExerciseHeader(props: {
 	readonly compact: boolean;
 	readonly onPostReview: () => void;
@@ -85,63 +57,66 @@ export function ExerciseHeader(props: {
 }) {
 	const text = useFitnessMessages();
 	const labels = useExerciseLabels();
+	const t = useT();
 	const { compact, exercise } = props;
-	const custom = isCustomExercise(exercise);
-	const pills = [
+	const meta = joinMeta(t, [
 		exercise.kind === null ? null : labels.kind(exercise.kind),
 		exercise.mechanic === null ? null : labels.mechanic(exercise.mechanic),
 		exercise.force === null ? null : labels.force(exercise.force),
 		exercise.level === null ? null : labels.level(exercise.level),
 		...exercise.equipment.items.map((item) => item.name),
-	].filter((label) => label !== null);
+		isCustomExercise(exercise) ? text("client.exercise.created-by-you") : null,
+	]);
 	return (
-		<header
-			className={clsx(
-				"flex gap-4",
-				compact ? "flex-col" : "flex-row flex-wrap items-end justify-between",
-			)}
-		>
-			<div className="flex min-w-0 flex-col gap-3">
-				<span className="font-ui font-semibold text-[13px] tracking-wide text-accent-text uppercase">
-					{text(custom ? "client.exercise.eyebrow-custom" : "client.editor.exercise")}
-				</span>
-				<h1
-					className={clsx(
-						"font-display font-semibold text-text",
-						compact ? "text-[34px] leading-tight" : "text-5xl leading-none",
-					)}
-				>
-					{exercise.name}
-				</h1>
-				<div className="flex flex-wrap gap-2 font-ui">
-					{pills.map((label, index) => (
-						<Pill key={label} label={label} tone={index === 0 ? "accent" : "plain"} />
-					))}
-					{custom ? <Pill label={text("client.exercise.created-by-you")} /> : null}
-				</div>
-			</div>
-			<ExerciseActions
-				compact={compact}
-				draft={props.draft}
-				exercise={exercise}
-				onPostReview={props.onPostReview}
-			/>
-		</header>
+		<DetailHeader
+			compact={compact}
+			className="font-ui"
+			title={exercise.name}
+			meta={meta === "" ? undefined : <span>{meta}</span>}
+			actions={
+				<ExerciseActions
+					compact={compact}
+					draft={props.draft}
+					exercise={exercise}
+					onPostReview={props.onPostReview}
+				/>
+			}
+		/>
 	);
 }
 
-function Pill(props: { readonly label: string; readonly tone?: "plain" | "accent" }) {
+export function Instructions(props: { readonly exercise: ExerciseRecord }) {
+	const text = useFitnessMessages();
+	const steps = props.exercise.instructions ?? [];
+	if (steps.length === 0 && !isCustomExercise(props.exercise)) {
+		return null;
+	}
 	return (
-		<span
-			className={clsx(
-				"rounded-pill border px-3 py-1 text-[13px] font-medium",
-				props.tone === "accent"
-					? "border-accent-border bg-accent-soft text-accent-text"
-					: "border-border-strong text-text-muted",
-			)}
-		>
-			{props.label}
-		</span>
+		<Card padding="lg">
+			<section
+				className="flex min-w-0 flex-col gap-3 font-ui"
+				aria-label={text("client.exercise.instructions.title")}
+			>
+				<h2 className={sectionHeadingClass}>{text("client.exercise.instructions.title")}</h2>
+				{steps.length === 0 ? (
+					<p className="text-body text-text-muted">{text("client.exercise.instructions.empty")}</p>
+				) : (
+					<ol className="flex flex-col gap-3">
+						{steps.map((step, index) => (
+							<li key={step} className="flex gap-3 text-body text-text">
+								<span
+									aria-hidden="true"
+									className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-label font-semibold text-accent-text"
+								>
+									{index + 1}
+								</span>
+								<p>{step}</p>
+							</li>
+						))}
+					</ol>
+				)}
+			</section>
+		</Card>
 	);
 }
 
@@ -201,40 +176,43 @@ function MusclesCard(props: { readonly exercise: ExerciseRecord }) {
 		return null;
 	}
 	return (
-		<aside className={cardClass} aria-label={text("client.editor.details")}>
-			{groups.length === 0 && !custom ? null : (
-				<h2 className={cardHeadingClass}>{text("client.exercise.muscles-worked")}</h2>
-			)}
-			{groups.length === 0 && custom ? (
-				<p className="text-[14px] text-text-muted">{text("client.exercise.no-muscles")}</p>
-			) : null}
-			{groups.map((group) => (
-				<div key={group.label ?? "all"} className="flex flex-col gap-2">
-					{group.label === null ? null : (
-						<span className="text-[12px] font-semibold tracking-wide text-text-muted uppercase">
-							{group.label}
-						</span>
-					)}
-					<ul className="flex flex-wrap gap-2">
-						{group.names.map((name) => (
-							<li key={name}>
-								<Pill label={name} tone={group.primary ? "accent" : "plain"} />
-							</li>
+		<Card padding="lg">
+			<aside
+				aria-label={text("client.editor.details")}
+				className="flex min-w-0 flex-col gap-3 font-ui"
+			>
+				{groups.length === 0 && !custom ? null : (
+					<h2 className={cardHeadingClass}>{text("client.exercise.muscles-worked")}</h2>
+				)}
+				{groups.length === 0 && custom ? (
+					<p className="text-body text-text-muted">{text("client.exercise.no-muscles")}</p>
+				) : null}
+				{groups.map((group) => (
+					<div key={group.label ?? "all"} className="flex flex-col gap-2">
+						{group.label === null ? null : (
+							<span className="text-label font-semibold text-text-muted">{group.label}</span>
+						)}
+						<ul className="flex flex-wrap gap-2">
+							{group.names.map((name) => (
+								<li key={name}>
+									<Badge variant={group.primary ? "accent" : "neutral"}>{name}</Badge>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+				{facts.length === 0 ? null : (
+					<dl className="grid gap-2 border-t border-border pt-3 text-body">
+						{facts.map((fact) => (
+							<div key={fact.label} className="flex justify-between gap-4">
+								<dt className="text-text-muted">{fact.label}</dt>
+								<dd className="text-right text-text">{fact.value}</dd>
+							</div>
 						))}
-					</ul>
-				</div>
-			))}
-			{facts.length === 0 ? null : (
-				<dl className="grid gap-2 border-t border-border pt-3 text-[14px]">
-					{facts.map((fact) => (
-						<div key={fact.label} className="flex justify-between gap-4">
-							<dt className="text-text-muted">{fact.label}</dt>
-							<dd className="text-right text-text">{fact.value}</dd>
-						</div>
-					))}
-				</dl>
-			)}
-		</aside>
+					</dl>
+				)}
+			</aside>
+		</Card>
 	);
 }
 

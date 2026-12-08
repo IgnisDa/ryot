@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Cause, Effect } from "effect";
 import { useState } from "react";
@@ -36,7 +36,7 @@ export function AccountProfile(props: AccountProfileProps) {
 				) : (
 					<StatusMessage
 						tone="error"
-						action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+						action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 					>
 						{t(kernelMessage("client.settings.account.profile.load-failed"))}
 					</StatusMessage>
@@ -55,14 +55,14 @@ export function AccountProfile(props: AccountProfileProps) {
 			title={t(kernelMessage("client.settings.account.profile.title"))}
 			detail={t(kernelMessage("client.settings.account.profile.detail"))}
 		>
-			<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+			<Card className="flex flex-col gap-3">
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-center">
 					<div className="flex min-w-0 items-center gap-3 sm:flex-1">
-						<Avatar name={user.name} image={user.image} className="size-16 text-base" />
+						<Avatar name={user.name} image={user.image} className="size-16 text-body" />
 						<div className="min-w-0 flex-1">
-							<p className="truncate text-base font-semibold text-text">{user.name}</p>
-							<p className="truncate text-sm text-text-muted">{user.email}</p>
-							<p className="truncate text-xs text-text-subtle">
+							<p className="truncate text-body font-semibold text-text">{user.name}</p>
+							<p className="truncate text-body text-text-muted">{user.email}</p>
+							<p className="truncate text-label text-text-subtle">
 								{t(kernelMessage("client.settings.account.profile.id", { id: user.id }))}
 							</p>
 						</div>
@@ -74,7 +74,7 @@ export function AccountProfile(props: AccountProfileProps) {
 						onClick={props.onGenerateAvatar}
 						className="flex items-center justify-center gap-2 self-start sm:self-auto"
 					>
-						<AppIcon size={15} name="rotate-ccw" className="text-text-muted" />
+						<AppIcon name="rotate-ccw" className="text-text-muted" />
 						{t(
 							props.isGenerating
 								? kernelMessage("client.settings.account.profile.generating")
@@ -86,7 +86,7 @@ export function AccountProfile(props: AccountProfileProps) {
 					<AccountNameForm key={user.id} name={user.name} onRename={props.onRename} />
 				)}
 				{props.generationError !== null && (
-					<StatusMessage tone="error" className="text-xs">
+					<StatusMessage tone="error" className="text-label">
 						{formatError(
 							t,
 							props.generationError,
@@ -94,7 +94,7 @@ export function AccountProfile(props: AccountProfileProps) {
 						)}
 					</StatusMessage>
 				)}
-			</div>
+			</Card>
 		</SettingsSection>
 	);
 }
@@ -161,7 +161,7 @@ function AccountNameForm(props: {
 					{t(kernelMessage(saving ? "common.status.saving" : "common.action.save"))}
 				</Button>
 			</div>
-			<div aria-live="polite" className="mt-2 min-h-5 text-xs text-text-muted">
+			<div aria-live="polite" className="mt-2 min-h-5 text-label text-text-muted">
 				{failure !== undefined && (
 					<StatusMessage tone="error">
 						{formatError(
@@ -173,7 +173,7 @@ function AccountNameForm(props: {
 				)}
 				{status === "saved" && (
 					<span className="inline-flex items-center gap-1.5 text-success">
-						<AppIcon size={14} name="check" />{" "}
+						<AppIcon size="sm" name="check" />{" "}
 						{t(kernelMessage("client.settings.account.profile.saved"))}
 					</span>
 				)}

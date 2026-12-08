@@ -12,7 +12,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
-import { DestructiveConfirmation, MenuButton } from "@ryot-io/plugin-ui-sdk";
+import { DestructiveConfirmation, MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
@@ -76,7 +76,10 @@ const submissionErrorFallback = (text: MediaText, error: Error, retained: boolea
 	return text("user-data.error-failed");
 };
 
-export function MediaUserDataControl(props: { readonly media: MediaEntitySummaryValue }) {
+export function MediaUserDataControl(props: {
+	readonly media: MediaEntitySummaryValue;
+	readonly items?: undefined | readonly MenuItem[];
+}) {
 	const { media } = props;
 	const t = useT();
 	const text = useMediaMessages();
@@ -211,8 +214,9 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 			<MenuButton
 				disabled={isPicking}
 				triggerRef={triggerRef}
-				label={text("user-data.menu")}
+				label={text("summary.more-actions")}
 				items={[
+					...(props.items ?? []),
 					reminders.item,
 					...(entitySchemaSlug === undefined
 						? []
@@ -221,7 +225,7 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 									key: "remove",
 									destructive: true,
 									onSelect: beginRemove,
-									label: text("user-data.remove"),
+									label: text("user-data.delete"),
 								},
 								{ key: "merge", onSelect: beginMerge, label: text("user-data.merge") },
 							]),
@@ -229,7 +233,7 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 			/>
 			{reminders.error}
 			{pickerError === undefined ? null : (
-				<span role="alert" className="text-xs text-danger">
+				<span role="alert" className="text-label text-danger">
 					{pickerError}
 				</span>
 			)}
@@ -242,22 +246,22 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 					pending={submission.isPending}
 					pendingLabel={
 						activeConfirmation.action === "remove"
-							? text("user-data.removing")
+							? text("user-data.deleting")
 							: text("user-data.merging")
 					}
 					title={
 						activeConfirmation.action === "remove"
-							? text("user-data.remove-title")
+							? text("user-data.delete-title")
 							: text("user-data.merge-title")
 					}
 					actionLabel={
 						activeConfirmation.action === "remove"
-							? text(retained ? "user-data.retry-removal" : "user-data.remove-action")
-							: text(retained ? "user-data.retry-merge" : "user-data.merge-action")
+							? text(retained ? "common.action.try-again" : "user-data.delete-action")
+							: text(retained ? "common.action.try-again" : "user-data.merge-action")
 					}
 					detail={
 						activeConfirmation.action === "remove"
-							? text("user-data.remove-detail", { name: media.name })
+							? text("user-data.delete-detail", { name: media.name })
 							: text("user-data.merge-detail", {
 									name: media.name,
 									target: activeConfirmation.target.name,

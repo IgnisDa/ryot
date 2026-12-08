@@ -60,7 +60,7 @@ describe("movie schema", () => {
 
 		expect(container.textContent).toContain("Cast & crew");
 		expect(container.textContent).toContain("Production companies");
-		expect(container.textContent).toContain("View collection");
+		expect(container.textContent).toContain("View movie series");
 		unmount();
 	});
 

@@ -120,7 +120,7 @@ export function backgroundSubmissionTrayEntry(options: {
 	} else if (isRetryable(state) && installed) {
 		action = {
 			onClick: () => tray.retry(entry.id, catalog),
-			label: options.t(kernelMessage("common.action.retry")),
+			label: options.t(kernelMessage("common.action.try-again")),
 		};
 	}
 	return {
@@ -150,7 +150,7 @@ function TrayEntries(props: {
 		<ActivityTray
 			compact={props.compact}
 			safeAreaBottom={props.safeAreaBottom}
-			dismissIcon={<AppIcon name="x" size={14} />}
+			dismissIcon={<AppIcon name="x" size="sm" />}
 			label={t(kernelMessage("client.background-submissions.tray-label"))}
 			announcement={snapshot.announcement === undefined ? "" : t(snapshot.announcement)}
 			entries={[

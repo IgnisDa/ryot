@@ -123,7 +123,7 @@ describe("Hosted two-factor management", () => {
 			Effect.gen(function* () {
 				mountTwoFactor("/oauth/two-factor", {}, systemConfig("https://configured.example"));
 
-				yield* Effect.promise(() => screen.findByText("Server configuration mismatch"));
+				yield* Effect.promise(() => screen.findByText("Wrong server address"));
 				expect(screen.queryByLabelText("Password")).toBeNull();
 			}),
 		testTimeout,
@@ -201,9 +201,9 @@ describe("Hosted two-factor management", () => {
 				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Verify" })));
 
 				yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Disable two-factor authentication" }),
+					screen.findByRole("button", { name: "Turn off two-factor authentication" }),
 				);
-				expect(screen.getByRole("button", { name: "Regenerate backup codes" })).not.toBeNull();
+				expect(screen.getByRole("button", { name: "Generate new backup codes" })).not.toBeNull();
 				expect(verified).toEqual(["totp:123456"]);
 				expect(queries).toEqual([signedOAuthQuery, signedOAuthQuery]);
 			}),

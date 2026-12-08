@@ -132,9 +132,9 @@ function TrendRegion(props: {
 					variant="compact"
 					value={props.metric}
 					onChange={props.onMetricChange}
-					checkIcon={<AppIcon size={14} name="check" />}
+					checkIcon={<AppIcon size="sm" name="check" />}
 					label={text("client.analytics.workouts.trend-show")}
-					chevronIcon={<AppIcon size={14} name="chevron-down" />}
+					chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					choices={analyticsMetrics.map((value) => ({
 						value,
 						label: text("client.analytics.metric.label", { metric: value }),

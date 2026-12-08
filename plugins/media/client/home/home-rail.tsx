@@ -4,6 +4,7 @@ import {
 	type RyotQueryResult,
 	type Text,
 } from "@ryot-io/plugin-client-sdk/react";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
@@ -26,9 +27,9 @@ export type HomeTile = {
 
 export function HomeTileBadge(props: { readonly label: string }) {
 	return (
-		<span className="absolute top-1.5 left-1.5 rounded-pill bg-surface/90 px-2 py-0.5 font-ui font-semibold text-[11px] text-text">
+		<Badge variant="neutral" className="absolute top-1.5 left-1.5">
 			{props.label}
-		</span>
+		</Badge>
 	);
 }
 

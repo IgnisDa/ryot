@@ -1,7 +1,7 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { useFormatters, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyotQuery, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { RowGroup } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { useFitnessMessages } from "../messages";
@@ -33,10 +33,7 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 			title={text("browse.field.muscles")}
 			hint={text("client.home.muscles-hint")}
 			link={
-				<span
-					aria-hidden="true"
-					className="flex items-center gap-1.5 text-[11.5px] text-text-subtle"
-				>
+				<span aria-hidden="true" className="flex items-center gap-1.5 text-micro text-text-subtle">
 					{text("client.home.muscles-longer-ago")}
 					{muscleBands.map((band) => (
 						<span key={band} className={clsx("size-3 rounded-xs", bandClasses[band])} />
@@ -57,15 +54,13 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 										bandClasses[tile.band],
 									)}
 								>
-									<span className="truncate text-[12.5px] font-medium">{tile.name}</span>
-									<span className="text-[18px] leading-tight font-semibold tabular-nums">
-										{tile.days}
-									</span>
-									<span className="text-[11.5px] opacity-80">{tile.sets}</span>
+									<span className="truncate text-label font-medium">{tile.name}</span>
+									<span className="text-heading font-semibold tabular-nums">{tile.days}</span>
+									<span className="text-micro opacity-80">{tile.sets}</span>
 								</div>
 							))}
 						</div>
-						<p className="text-[12px] text-text-subtle">{text("client.home.muscles-note")}</p>
+						<p className="text-label text-text-subtle">{text("client.home.muscles-note")}</p>
 					</>
 				)}
 			</QueryBody>
@@ -80,6 +75,7 @@ export function PersonalBestsSection(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { now, imperial, timeZone } = props;
 	const result = useRyotQuery(recentPersonalBestsQuery, { timeZone });
 	return (
@@ -96,10 +92,10 @@ export function PersonalBestsSection(props: {
 			<QueryBody result={result} noun="personal_bests">
 				{(data) =>
 					data.items.length === 0 ? (
-						<p className="text-[13px] text-text-muted">{text("client.home.prs-empty")}</p>
+						<p className="text-label text-text-muted">{text("client.home.prs-empty")}</p>
 					) : (
-						<div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
-							{buildPersonalBests(formatters, text, {
+						<RowGroup>
+							{buildPersonalBests(t, formatters, text, {
 								now,
 								imperial,
 								timeZone,
@@ -110,26 +106,18 @@ export function PersonalBestsSection(props: {
 									to={{ kind: "entity", entityId: row.exerciseId }}
 									className="flex items-center justify-between gap-3 px-4 py-3"
 								>
-									<span className="flex min-w-0 items-center gap-3">
-										<span
-											aria-hidden="true"
-											className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-text"
-										>
-											<AppIcon size={14} name="star" />
-										</span>
-										<span className="flex min-w-0 flex-col">
-											<span className="truncate text-[14px] font-medium text-text">{row.name}</span>
-											<span className="text-[12px] text-text-muted">
-												{row.badge} · {row.when}
-											</span>
+									<span className="flex min-w-0 flex-col">
+										<span className="truncate text-body font-medium text-text">{row.name}</span>
+										<span className="text-label text-text-muted">
+											{text("client.home.pr-detail", { when: row.when, records: row.badge })}
 										</span>
 									</span>
-									<span className="shrink-0 text-[14px] font-semibold text-text tabular-nums">
+									<span className="shrink-0 text-body font-semibold text-text tabular-nums">
 										{row.value}
 									</span>
 								</PluginLink>
 							))}
-						</div>
+						</RowGroup>
 					)
 				}
 			</QueryBody>

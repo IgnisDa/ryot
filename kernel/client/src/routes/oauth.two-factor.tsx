@@ -154,7 +154,7 @@ function OAuthTwoFactor() {
 							onSubmit={submitCredentials}
 							onModeChange={() => undefined}
 						/>
-						<p className="text-center text-xs text-text-subtle">
+						<p className="text-center text-label text-text-subtle">
 							{t(
 								kernelMessage("client.route.oauth-two-factor.sign-in-again", {
 									hostname: new URL(server).hostname,

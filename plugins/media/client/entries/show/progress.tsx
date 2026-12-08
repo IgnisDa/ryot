@@ -13,8 +13,8 @@ const ShowProgress = ({ name, totalEpisodes, watchedEpisodes }: ShowProgressProp
 
 	return (
 		<section className="rounded-lg border border-border bg-surface p-4 text-text">
-			<h3 className="font-display text-lg">{name}</h3>
-			<p className="mt-1 text-sm text-text-muted">
+			<h3 className="font-display text-heading">{name}</h3>
+			<p className="mt-1 text-body text-text-muted">
 				{remaining > 0
 					? text("show.progress-remaining", { remaining, watched: boundedWatched })
 					: text("show.progress-complete", { watched: boundedWatched })}

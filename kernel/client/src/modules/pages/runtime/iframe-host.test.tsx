@@ -389,7 +389,7 @@ describe("PageIframeHost", () => {
 				mount({ onLoadDocument: () => Deferred.await(document) });
 
 				expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Opening Fixture");
-				expect(screen.getByRole("status").textContent).toContain("Getting your view ready");
+				expect(screen.getByRole("status").textContent).toContain("Opening Fixture");
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
 
 				yield* Deferred.succeed(document, composition);
@@ -1038,9 +1038,10 @@ describe("PageIframeHost", () => {
 
 				host.move(home, 0, 1);
 
-				yield* Effect.promise(() =>
-					screen.findByText("An update is available. Reloading will discard unsaved local state."),
+				const notice = yield* Effect.promise(() =>
+					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
+				expect(notice.getAttribute("role")).toBe("alert");
 				expect(checks).toBe(1);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
 				expect(reloads).toBe(0);
@@ -1104,7 +1105,7 @@ describe("PageIframeHost", () => {
 				host.setScreens({});
 				host.move(home, 0, 1);
 				yield* Effect.promise(() =>
-					screen.findByText("An update is available. Reloading will discard unsaved local state."),
+					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
 				submit("update-pending");
 				yield* Effect.promise(() => waitFor(() => expect(reply("update-pending")).toBeDefined()));
@@ -1142,7 +1143,7 @@ describe("PageIframeHost", () => {
 				});
 
 				yield* Effect.promise(() =>
-					screen.findByText("An update is available. Reloading will discard unsaved local state."),
+					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
 				expect(reloads).toBe(0);
@@ -1182,7 +1183,7 @@ describe("PageIframeHost", () => {
 
 				yield* Effect.promise(() => screen.findByText("This plugin stopped working."));
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
 				expect(parentReloads).toBe(1);
 				host.unmount();
@@ -1204,7 +1205,7 @@ describe("PageIframeHost", () => {
 				});
 				yield* Effect.promise(() => screen.findByText("This plugin stopped working."));
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				expect(reloads).toBe(1);
 			}),
 		testTimeout,
@@ -1220,7 +1221,7 @@ it.live(
 				onLoadDocument: () => Effect.fail(new AuthenticatedApiError({ cause: "unavailable" })),
 			});
 			try {
-				yield* Effect.promise(() => screen.findByText("This preview could not be opened."));
+				yield* Effect.promise(() => screen.findByText("This preview couldn't be opened."));
 				expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 				expect(screen.getByRole("button", { name: "Retry preview" })).toBeDefined();
 			} finally {

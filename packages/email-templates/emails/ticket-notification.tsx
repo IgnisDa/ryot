@@ -35,7 +35,7 @@ const TicketNotificationEmail = (props: TicketNotificationEmailProps) => (
 			</Button>
 		</Section>
 		<Text className="text-xs text-[#8a8f98]">
-			Replies to this email are not monitored. Please respond using the link above.
+			Reply on ryot.io. Replies to this email aren't read.
 		</Text>
 	</Layout>
 );

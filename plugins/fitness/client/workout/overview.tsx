@@ -5,8 +5,9 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Card, formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, DetailHeader, formatDuration } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -33,6 +34,7 @@ import {
 	formatShortDate,
 	formatSignedMeasure,
 	formatTimeRange,
+	joinMeta,
 } from "./format";
 
 type Stat = {
@@ -48,31 +50,25 @@ export function WorkoutHeader(props: {
 	readonly proAvailable: boolean;
 	readonly workout: WorkoutDetails;
 }) {
-	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const { workout } = props;
 	const date = formatLongDate(formatters, workout.startedAt);
 	const time = formatTimeRange(formatters, workout.startedAt, workout.endedAt);
 	return (
-		<header
-			className={clsx(
-				"flex gap-4",
-				props.compact ? "flex-col" : "flex-row flex-wrap items-end justify-between",
-			)}
-		>
-			<div className="flex min-w-0 flex-col gap-2">
-				<span className="font-ui font-semibold text-[13px] tracking-wide text-accent-text uppercase">
-					{text("client.workouts.column-workout")}
-				</span>
-				<h1
-					className={clsx(
-						"font-display font-semibold text-text",
-						props.compact ? "text-[34px] leading-tight" : "text-5xl leading-none",
-					)}
-				>
-					{workout.name}
-				</h1>
-				<p className="flex flex-wrap gap-x-3 gap-y-1 font-ui text-[15px] text-text-muted">
+		<DetailHeader
+			className="font-ui"
+			title={workout.name}
+			compact={props.compact}
+			actions={
+				<WorkoutActions
+					name={workout.name}
+					entityId={workout.id}
+					compact={props.compact}
+					proAvailable={props.proAvailable}
+				/>
+			}
+			meta={
+				<>
 					{date === null ? null : <span>{date}</span>}
 					{time === null ? null : <span>{time}</span>}
 					<LinkedWorkout
@@ -85,15 +81,9 @@ export function WorkoutHeader(props: {
 						linked={workout.template.items[0]}
 						workoutStartedAt={workout.startedAt}
 					/>
-				</p>
-			</div>
-			<WorkoutActions
-				name={workout.name}
-				entityId={workout.id}
-				compact={props.compact}
-				proAvailable={props.proAvailable}
-			/>
-		</header>
+				</>
+			}
+		/>
 	);
 }
 
@@ -205,7 +195,7 @@ const summaryStats = (
 	energyUnit: EnergyUnit,
 ) => {
 	const preferences = { energyUnit, unitSystem: imperial ? "imperial" : "metric" } as const;
-	const stats: ReadonlyArray<Stat | null> = [
+	const headline: ReadonlyArray<Stat | null> = [
 		{
 			label: text("client.workout.active-duration"),
 			value:
@@ -213,13 +203,6 @@ const summaryStats = (
 					? text("client.editor.stat.unknown")
 					: formatDuration(formatters, workout.activeDuration),
 		},
-		summary.durationSeconds === null
-			? null
-			: {
-					label: text("client.workout.elapsed-duration"),
-					value: formatDuration(formatters, summary.durationSeconds),
-					detail: formatTimeRange(formatters, workout.startedAt, workout.endedAt),
-				},
 		summary.volume !== null && summary.volume > 0
 			? {
 					label: text("property.volume"),
@@ -244,6 +227,22 @@ const summaryStats = (
 			value: formatNumber(formatters, summary.sets),
 			detail: countLabel(text, "exercise", summary.exercises),
 		},
+		summary.records !== null && summary.records > 0
+			? {
+					tone: "accent",
+					label: text("client.workouts.summary.awards"),
+					value: formatNumber(formatters, summary.records),
+					detail: text("client.workout.across-sets", { count: summary.recordSets ?? 0 }),
+				}
+			: null,
+	];
+	const details: ReadonlyArray<Stat | null> = [
+		summary.durationSeconds === null
+			? null
+			: {
+					label: text("client.workout.elapsed-duration"),
+					value: formatDuration(formatters, summary.durationSeconds),
+				},
 		summary.reps > 0
 			? { label: text("property.reps"), value: formatNumber(formatters, summary.reps) }
 			: null,
@@ -251,14 +250,6 @@ const summaryStats = (
 			? {
 					label: text("property.planned-rest"),
 					value: formatDuration(formatters, summary.restSeconds),
-				}
-			: null,
-		summary.records !== null && summary.records > 0
-			? {
-					tone: "accent",
-					label: text("client.workouts.summary.awards"),
-					value: formatNumber(formatters, summary.records),
-					detail: text("client.workout.across-sets", { count: summary.recordSets ?? 0 }),
 				}
 			: null,
 		workout.caloriesBurnt !== null && workout.caloriesBurnt >= 0
@@ -272,7 +263,10 @@ const summaryStats = (
 				}
 			: null,
 	];
-	return stats.filter((stat) => stat !== null);
+	return {
+		details: details.filter((stat) => stat !== null),
+		headline: headline.filter((stat) => stat !== null),
+	};
 };
 
 export function WorkoutSummaryRow(props: {
@@ -284,49 +278,65 @@ export function WorkoutSummaryRow(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const stats = summaryStats(
+		formatters,
+		text,
+		props.workout,
+		props.summary,
+		props.imperial,
+		props.energyUnit,
+	);
 	return (
-		<section
-			aria-label={text("client.workouts.summary.label")}
-			className={clsx(
-				"grid gap-px overflow-hidden rounded-lg border border-border-card bg-border",
-				props.compact ? "grid-cols-3" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
-			)}
-		>
-			{summaryStats(
-				formatters,
-				text,
-				props.workout,
-				props.summary,
-				props.imperial,
-				props.energyUnit,
-			).map((stat) => (
-				<div key={stat.label} className="flex flex-col gap-1 bg-surface p-4 font-ui">
-					<span className="text-[13px] text-text-muted">{stat.label}</span>
-					<span
-						className={clsx(
-							"font-semibold leading-tight text-text tabular-nums",
-							props.compact ? "text-xl" : "text-[28px]",
-						)}
-					>
-						{stat.value}
-						{stat.unit === undefined ? null : (
-							<span className="ml-1 font-medium text-[14px] text-text-muted">{stat.unit}</span>
-						)}
-					</span>
-					{stat.detail === undefined || stat.detail === null || props.compact ? null : (
-						<span
+		<section className="flex flex-col gap-3" aria-label={text("client.workouts.summary.label")}>
+			<dl
+				className={clsx(
+					"grid gap-px overflow-hidden rounded-lg border border-border-card bg-border",
+					props.compact ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
+				)}
+			>
+				{stats.headline.map((stat) => (
+					<div key={stat.label} className="flex flex-col gap-1 bg-surface p-4 font-ui">
+						<dt className="text-label text-text-muted">{stat.label}</dt>
+						<dd
 							className={clsx(
-								"text-[13px]",
-								stat.tone === "success" && "text-success",
-								stat.tone === "accent" && "text-accent-text",
-								stat.tone === undefined && "text-text-muted",
+								"font-semibold text-text tabular-nums",
+								props.compact ? "text-heading" : "text-metric",
 							)}
 						>
-							{stat.detail}
-						</span>
-					)}
-				</div>
-			))}
+							{stat.value}
+							{stat.unit === undefined ? null : (
+								<span className="ml-1 text-label font-medium text-text-muted">{stat.unit}</span>
+							)}
+						</dd>
+						{stat.detail === undefined || stat.detail === null || props.compact ? null : (
+							<dd
+								className={clsx(
+									"text-label",
+									stat.tone === "success" && "text-success",
+									stat.tone === "accent" && "text-accent-text",
+									stat.tone === undefined && "text-text-muted",
+								)}
+							>
+								{stat.detail}
+							</dd>
+						)}
+					</div>
+				))}
+			</dl>
+			{stats.details.length === 0 ? null : (
+				<dl className="flex flex-wrap gap-x-6 gap-y-1 font-ui text-label">
+					{stats.details.map((stat) => (
+						<div key={stat.label} className="flex gap-1.5">
+							<dt className="text-text-muted">{stat.label}</dt>
+							<dd className="font-medium text-text tabular-nums">
+								{stat.unit === undefined
+									? stat.value
+									: text("common.unit.value", { unit: stat.unit, value: stat.value })}
+							</dd>
+						</div>
+					))}
+				</dl>
+			)}
 			<ProcessingNote />
 		</section>
 	);
@@ -343,7 +353,7 @@ export function WorkoutComment(props: { readonly comment: null | string }) {
 	if (props.comment === null || props.comment.trim() === "") {
 		return null;
 	}
-	return <Card className="font-ui text-[15px] whitespace-pre-wrap text-text">{props.comment}</Card>;
+	return <Card className="font-ui text-body whitespace-pre-wrap text-text">{props.comment}</Card>;
 }
 
 export function WorkoutSession(props: {
@@ -382,10 +392,8 @@ function SessionTimeline(props: { readonly timeline: WorkoutTimeline }) {
 	return (
 		<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 className="font-semibold text-[16px] text-text">
-					{text("client.workout.session-flow")}
-				</h2>
-				<span className="text-[13px] text-text-muted">
+				<h2 className="text-body font-semibold text-text">{text("client.workout.session-flow")}</h2>
+				<span className="text-label text-text-muted">
 					{text("client.workout.rest-total", {
 						duration: formatDuration(formatters, timeline.restSeconds),
 					})}
@@ -401,7 +409,7 @@ function SessionTimeline(props: { readonly timeline: WorkoutTimeline }) {
 							duration: formatDuration(formatters, segment.seconds),
 						})}
 						className={clsx(
-							"flex min-w-0 basis-0 items-center justify-center overflow-hidden rounded-sm px-1 text-[12px] font-semibold whitespace-nowrap",
+							"flex min-w-0 basis-0 items-center justify-center overflow-hidden rounded-sm px-1 text-label font-semibold whitespace-nowrap",
 							segmentTone(segment, index),
 						)}
 					>
@@ -417,21 +425,22 @@ function MusclesWorked(props: {
 	readonly muscles: readonly MuscleCount[];
 	readonly equipment: readonly { readonly name: string; readonly exercises: number }[];
 }) {
+	const t = useT();
 	const text = useFitnessMessages();
 	const most = props.muscles[0]?.sets ?? 1;
 	return (
 		<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
 			<div className="flex items-baseline justify-between">
-				<h2 className="font-semibold text-[16px] text-text">
+				<h2 className="text-body font-semibold text-text">
 					{text("client.exercise.muscles-worked")}
 				</h2>
-				<span className="text-[13px] text-text-muted">{text("client.workout.weighted-sets")}</span>
+				<span className="text-label text-text-muted">{text("client.workout.weighted-sets")}</span>
 			</div>
 			<ul className="grid gap-2">
 				{props.muscles.map((muscle) => (
 					<li
 						key={muscle.id}
-						className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-[14px]"
+						className="grid grid-cols-[6rem_minmax(0,1fr)_2rem] items-center gap-3 text-body"
 					>
 						<span className="truncate text-text">{muscle.name}</span>
 						<span className="h-2 overflow-hidden rounded-pill bg-surface-2">
@@ -445,12 +454,13 @@ function MusclesWorked(props: {
 				))}
 			</ul>
 			{props.equipment.length === 0 ? null : (
-				<p className="border-t border-border pt-3 text-[13px] text-text-muted">
-					{props.equipment
-						.map(({ name, exercises }) =>
+				<p className="border-t border-border pt-3 text-label text-text-muted">
+					{joinMeta(
+						t,
+						props.equipment.map(({ name, exercises }) =>
 							text("client.workout.equipment-occurrences", { name, count: exercises }),
-						)
-						.join(" · ")}
+						),
+					)}
 				</p>
 			)}
 		</Card>

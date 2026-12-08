@@ -182,10 +182,7 @@ export function ActivitySectionView(props: {
 					{props.preferencesRefreshingFailed && props.retryPreferences !== undefined ? (
 						<StatusMessage
 							tone="error"
-							action={{
-								onClick: props.retryPreferences,
-								label: text("home.activity.retry-preferences"),
-							}}
+							action={{ onClick: props.retryPreferences, label: text("common.action.try-again") }}
 						>
 							{text("home.activity.preferences-failed")}
 						</StatusMessage>
@@ -218,7 +215,7 @@ function AnalyticsLink() {
 	return (
 		<PluginLink
 			to={{ kind: "saved-view", reference: { kind: "kernel", slug: "analytics" } }}
-			className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+			className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-body font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
 		>
 			{text("home.activity.analytics-link")}
 		</PluginLink>

@@ -170,9 +170,7 @@ function MediaNextUpCard<Episode extends MediaEpisode>(props: {
 			)}
 		>
 			<div className="flex items-center gap-2">
-				<p className="text-micro font-semibold tracking-widest text-accent-text uppercase">
-					{text("episodes.next-up")}
-				</p>
+				<p className="text-label font-semibold text-accent-text">{text("episodes.next-up")}</p>
 				<p className="text-micro text-text-subtle">
 					{local(props.render.originLabel(props.episode))}
 				</p>
@@ -234,16 +232,16 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<div className="flex items-baseline gap-2">
-						<span className="text-xs font-medium text-text-subtle tabular-nums">
+						<span className="text-label font-medium text-text-subtle tabular-nums">
 							{copy.local(render.numberLabel(episode))}
 						</span>
-						<span className="line-clamp-1 min-w-0 flex-1 text-sm font-medium text-text group-hover:text-accent-text">
+						<span className="line-clamp-1 min-w-0 flex-1 text-body font-medium text-text group-hover:text-accent-text">
 							{episode.name}
 							{isTitleProvisional(episode) && <SyncPip className="ml-1.5" reason="translating" />}
 						</span>
 					</div>
 					{meta === "" ? null : (
-						<span className="text-xs text-text-subtle tabular-nums">{meta}</span>
+						<span className="text-label text-text-subtle tabular-nums">{meta}</span>
 					)}
 					{synopsis === undefined || props.compact ? null : (
 						<span className="line-clamp-1 text-label text-text-muted">
@@ -254,11 +252,11 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				{lifecycle === undefined ? null : (
 					<span
 						className={clsx(
-							"flex shrink-0 items-center gap-1 text-xs font-medium",
+							"flex shrink-0 items-center gap-1 text-label font-medium",
 							watched ? "text-success" : "text-accent-text",
 						)}
 					>
-						<AppIcon size={16} name={watched ? "circle-check" : "play"} />
+						<AppIcon name={watched ? "circle-check" : "play"} />
 						<span className={clsx(watched && "sr-only")}>{lifecycle}</span>
 					</span>
 				)}

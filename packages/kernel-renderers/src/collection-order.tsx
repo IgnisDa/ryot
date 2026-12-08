@@ -16,13 +16,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import {
-	Button,
-	Eyebrow,
-	IconButton,
-	ReorderableList,
-	StatusMessage,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, IconButton, ReorderableList, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	collectionArguments,
@@ -109,7 +103,7 @@ export const CollectionOrder = ({
 	};
 	return (
 		<PluginScreenFrame
-			titleIcon={<AppIcon size={20} name="library" />}
+			titleIcon="library"
 			title={kernelMessage("renderer.collection-order.title", { name })}
 			actions={
 				<Button onClick={onClose} disabled={move.isPending}>
@@ -117,7 +111,7 @@ export const CollectionOrder = ({
 				</Button>
 			}
 		>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("renderer.collection-order.instructions"))}
 			</p>
 			{move.error !== null && (
@@ -163,7 +157,7 @@ export const CollectionOrder = ({
 					itemKey={(item) => item.entityId}
 					onPickUp={() => feedback("impact")}
 					onDrop={() => feedback("selection")}
-					handleIcon={<AppIcon size={18} name="grip-vertical" />}
+					handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 					label={t(kernelMessage("renderer.collection-order.label"))}
 					onReorder={(from, to) => {
 						const reordered = [...items];
@@ -190,12 +184,12 @@ export const CollectionOrder = ({
 							)}
 						>
 							{handle}
-							<span className="w-7 shrink-0 text-right text-xs text-text-subtle tabular-nums">
+							<span className="w-7 shrink-0 text-right text-label text-text-subtle tabular-nums">
 								{index + 1}
 							</span>
 							<div className="grid min-w-0 flex-1 gap-0.5 pl-2">
-								<span className="truncate text-sm font-medium text-text">{item.name}</span>
-								<Eyebrow>{schemaName(item)}</Eyebrow>
+								<span className="truncate text-body font-medium text-text">{item.name}</span>
+								<span className="truncate text-label text-text-muted">{schemaName(item)}</span>
 							</div>
 							<div className="flex shrink-0 items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
 								{jumps.map(({ kind, icon }) => (
@@ -210,7 +204,7 @@ export const CollectionOrder = ({
 											kernelMessage("renderer.collection-order.jump", { kind, name: item.name }),
 										)}
 									>
-										<AppIcon size={16} name={icon} />
+										<AppIcon name={icon} />
 									</IconButton>
 								))}
 							</div>

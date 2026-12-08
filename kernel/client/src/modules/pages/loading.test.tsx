@@ -9,7 +9,7 @@ import { ClientPageLoading } from "#/modules/pages/loading";
 
 describe("client page loading", () => {
 	it("shows a neutral interstitial before page metadata is available", () => {
-		const view = render(
+		render(
 			<ClientPageLoading
 				leading={null}
 				compact={false}
@@ -20,18 +20,15 @@ describe("client page loading", () => {
 		);
 		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 		expect(screen.getByRole("heading").textContent).toBe("Opening your page");
-		expect(screen.getByRole("status").textContent).toContain("Getting your view ready");
-		expect(view.container.querySelector('[data-app-icon="puzzle"]')).not.toBeNull();
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
-	it("keeps compact navigation available while showing the page icon", () => {
+	it("keeps compact navigation available while loading", () => {
 		let opened = false;
-		const view = render(
+		render(
 			<ClientPageLoading
 				compact
 				safeAreaTop={24}
-				icon="book-open"
 				title={testText("Opening Library")}
 				leading={
 					<ScreenBarButton
@@ -50,6 +47,5 @@ describe("client page loading", () => {
 		expect(opened).toBe(true);
 		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 		expect(screen.getByRole("heading").textContent).toBe("Opening Library");
-		expect(view.container.querySelector('[data-app-icon="book-open"]')).not.toBeNull();
 	});
 });

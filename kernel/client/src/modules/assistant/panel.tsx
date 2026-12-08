@@ -135,29 +135,31 @@ function PanelLayout(
 				<div className="grid min-w-0 flex-1">
 					<h2 className="truncate text-body font-semibold text-text">{props.title}</h2>
 					<span className="truncate text-micro text-text-subtle">
-						{t(
-							kernelMessage("client.assistant.panel.subtitle", {
-								name: ASSISTANT_NAME,
-								mood: assistantMoodLabels[props.mood],
-							}),
-						)}
+						{props.mood === "idle"
+							? ASSISTANT_NAME
+							: t(
+									kernelMessage("client.assistant.panel.subtitle", {
+										name: ASSISTANT_NAME,
+										mood: assistantMoodLabels[props.mood],
+									}),
+								)}
 					</span>
 				</div>
 				{props.actions}
 				<IconButton onClick={props.onNew} label={t(kernelMessage("client.assistant.new-chat"))}>
-					<AppIcon size={16} name="plus" />
+					<AppIcon name="plus" />
 				</IconButton>
 				<IconButton
 					onClick={props.onHistory}
 					label={t(kernelMessage("client.assistant.panel.all-conversations"))}
 				>
-					<AppIcon size={16} name="history" />
+					<AppIcon name="history" />
 				</IconButton>
 				<IconButton
 					onClick={props.onClose}
 					label={t(kernelMessage("client.assistant.panel.close", { name: ASSISTANT_NAME }))}
 				>
-					<AppIcon name="x" size={16} />
+					<AppIcon name="x" />
 				</IconButton>
 			</header>
 			<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4">

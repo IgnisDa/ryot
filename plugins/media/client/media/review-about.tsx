@@ -133,8 +133,8 @@ export function ReviewAboutSelect(props: {
 				disabled={data === undefined}
 				value={value ?? NO_OCCURRENCE}
 				label={copy.text("review.about")}
-				checkIcon={<AppIcon size={16} name="check" />}
-				chevronIcon={<AppIcon size={16} name="chevron-down" />}
+				checkIcon={<AppIcon name="check" />}
+				chevronIcon={<AppIcon name="chevron-down" />}
 				onChange={(choice) => onChange(choice === NO_OCCURRENCE ? null : choice)}
 				choices={[
 					{ value: NO_OCCURRENCE, label: copy.text("review.about-none") },

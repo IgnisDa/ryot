@@ -3,6 +3,7 @@ import { Link, Text } from "react-email";
 import Layout from "../layout";
 
 const applicationLink = "https://app.ryot.io";
+const proKeyGuideLink = "https://docs.ryot.io/self-hosting/pro-key.html#activate-pro";
 
 export type PurchaseCompleteEmailProps = {
 	planType: string;
@@ -17,43 +18,48 @@ export type PurchaseCompleteEmailProps = {
 		  };
 };
 
-const subject = "Thank you for buying Ryot!";
+type PurchaseKind = NonNullable<PurchaseCompleteEmailProps["details"]>["kind"];
 
-const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) =>
-	props.details ? (
-		<Layout lang="en" dir="ltr" headingText={subject} previewText="Message from Ryot">
-			<Text>
-				You have successfully purchased a {props.planType} plan for Ryot Pro ({props.details.kind}).{" "}
-				{props.renewOn ? `Your subscription will renew on ${props.renewOn}.` : null}
-			</Text>
+const subject = (kind: PurchaseKind) =>
+	kind === "self_hosted" ? "Your Ryot Pro purchase" : "Your Ryot Cloud plan";
+
+const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) => {
+	if (!props.details) {
+		return null;
+	}
+	const purchase =
+		props.details.kind === "self_hosted"
+			? `Your ${props.planType} Ryot Pro key for your own server is ready.`
+			: `Your Ryot Cloud ${props.planType} plan is active.`;
+	const summary = props.renewOn ? `${purchase} It renews on ${props.renewOn}.` : purchase;
+	return (
+		<Layout lang="en" dir="ltr" previewText={summary} headingText={subject(props.details.kind)}>
+			<Text>{summary}</Text>
 			<Text>
 				{props.details.kind === "self_hosted" ? (
 					<>
-						Your Pro Key is <strong>{props.details.key}</strong>. Please follow{" "}
-						<Link href="https://docs.ryot.io/self-hosting/pro-key.html#activate-pro">these</Link>{" "}
-						instructions to install/upgrade Ryot with your key.
+						Your key is <strong>{props.details.key}</strong>. Activate it using the{" "}
+						<Link href={proKeyGuideLink}>Pro key guide</Link>.
 					</>
 				) : (
 					<>
-						Your account has been created on <Link href={applicationLink}>{applicationLink}</Link>{" "}
-						with{" "}
+						Your account is ready at <Link href={applicationLink}>{applicationLink}</Link>
 						{props.details.auth.provider === "google" ? (
-							`Google using the email ${props.details.auth.email}. Please login to get started`
+							`. Sign in with Google using ${props.details.auth.email}.`
 						) : (
 							<>
-								the username <strong>{props.details.auth.username}</strong>. Please{" "}
-								<Link href={props.details.auth.passwordChangeUrl}>
-									click here to set your password
-								</Link>{" "}
-								and then login to get started
+								{" "}
+								with the username <strong>{props.details.auth.username}</strong>.{" "}
+								<Link href={props.details.auth.passwordChangeUrl}>Set your password</Link>, then
+								sign in.
 							</>
 						)}
-						.
 					</>
 				)}
 			</Text>
 		</Layout>
-	) : null;
+	);
+};
 
 PurchaseCompleteEmail.subject = subject;
 

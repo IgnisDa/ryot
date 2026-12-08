@@ -24,8 +24,8 @@ it.live("provisions a Cloud purchase and lets the customer sign into the instanc
 		expect((yield* deliverPaddleEvent(website.origin, delivery)).status).toBe(503);
 		expect((yield* deliverPaddleEvent(website.origin, delivery)).status).toBe(200);
 		expect((yield* deliverPaddleEvent(website.origin, delivery)).status).toBe(200);
-		const message = yield* website.inbox.findMessage(email, "Thank you for buying Ryot!");
-		const resetUrl = message.text?.match(/https?:[^\s)]+\/reset-password\?token=[^\s)]+/)?.[0];
+		const message = yield* website.inbox.findMessage(email, "Your Ryot Cloud plan");
+		const resetUrl = message.text?.match(/https?:[^\s)]+\/reset-password\?token=[\w-]+/)?.[0];
 		assert(resetUrl, "Expected an instance password reset link in the purchase email");
 		const token = new URL(resetUrl).searchParams.get("token");
 		assert(token, "Expected a reset token");

@@ -78,16 +78,14 @@ export function Toast(props: {
 			aria-label={t(
 				kernelMessage("ui.activity-tray.entry", { title: entry.title, source: entry.source }),
 			)}
-			className="pointer-events-auto flex w-full gap-3 rounded-lg border border-border-card bg-raised p-3 text-sm text-text shadow-card"
+			className="pointer-events-auto flex w-full gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-card"
 		>
 			<span
 				aria-hidden="true"
 				className={clsx("mt-1.5 size-2 shrink-0 rounded-full", markerClasses[entry.tone])}
 			/>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<p className="truncate text-micro font-medium tracking-wide text-text-subtle uppercase">
-					{entry.source}
-				</p>
+				<p className="truncate text-label font-medium text-text-muted">{entry.source}</p>
 				<p className="font-medium break-words">{entry.title}</p>
 				<p className={toneClasses[entry.tone]}>{entry.status}</p>
 				{entry.detail === undefined ? null : (

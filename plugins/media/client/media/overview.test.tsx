@@ -67,7 +67,6 @@ const overviewScreen = (input: {
 			relations={relationsRender}
 			isEmpty={mediaRelationsAreEmpty}
 			noticeTitle={catalogMessage("credits.cast-crew")}
-			loadingDetail={catalogMessage("overview.loading.show")}
 			refreshOverview={input.refreshOverview ?? (() => undefined)}
 			trailing={input.trailing ?? ((slot) => watchProvidersTrailing({ ...slot, summary: media }))}
 		/>
@@ -266,7 +265,7 @@ describe("MediaOverview", () => {
 					}),
 				);
 
-				expect(container.textContent).toContain("Unable to load these details");
+				expect(container.textContent).toContain("Couldn't load these details");
 				const retry = Array.from(container.querySelectorAll("button")).find(
 					(button) => button.textContent === "Try again",
 				);

@@ -147,7 +147,7 @@ function IntegrationsRoute() {
 			title={t(kernelMessage("client.settings.section.integrations"))}
 		>
 			{state === undefined ? (
-				<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				<StatusMessage tone="pending" className="py-16 text-center text-body">
 					{t(kernelMessage("client.route.settings.integrations.loading"))}
 				</StatusMessage>
 			) : (

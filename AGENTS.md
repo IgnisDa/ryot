@@ -53,11 +53,21 @@
 - Model-written `execute` code is a platform boundary: its generated wrapper exposes an async/await `ryot.call` client over the Effect host.
 - Resolve dependencies in service constructors and feature-owned Layers; boot Layers compose features. Use `Effect.fn`/`Effect.fnUntraced` for reusable operations and `Effect.gen` for local flow.
 - Derive types from Effect Schema and existing types. Build queries with `@ryot-io/ryotql` and named recipes; colocate result schemas, decoders, and types with recipes. Consumers never parse generic `RowItem` values; reusable wire codecs belong in `@ryot-io/contract`.
-- User-facing text crosses boundaries (HTTP, iframe bridge, sandbox host calls, the database) only as a `Message`, rendered at the edge; boundary errors carry `reason: Message` (see `packages/contract/README.md`).
+- User-facing text crosses boundaries (HTTP, iframe bridge, sandbox host calls, the database) only as a `Message`, rendered at the edge, and is composed with ICU arguments or locale formatters, never string joins; boundary errors carry `reason: Message` (see `packages/contract/README.md`).
 - Key rolling queries by stable selections; compute moving timestamps from the supplied clock during execution.
 - User-facing pagination uses shared SDK primitives; load-more indicators follow `isFetchingNextPage`, never generic `isFetching`.
 - Plugin layouts use bridged `compact` and safe-area values, not iframe media queries or `env()`.
 - Reordering uses shared platform haptics; plugins never invoke native APIs.
+
+## Copy And UI
+
+- Follow the [copy and UI guide](apps/docs/src/content/docs/plugins/authoring/copy-and-ui.md) for interface text, terminology, layout, and motion.
+- User-facing text describes the person's task, never the machinery: no IDs, slugs, package IDs, revisions, schema names, queue or provider states, or byte limits. Administration screens may show technical detail an administrator needs.
+- Hints, descriptions, empty states, and loading states never repeat their label, title, button, or the page intro; disabled buttons never carry instructions.
+- Badges mark only exceptional or non-default states; normal states get none.
+- In the kernel client and plugins, build UI from UI SDK primitives, theme tokens, the theme type scale, and `AppIcon` size tokens: no arbitrary pixel sizes, CSS uppercase on translated text, or cards inside cards.
+- Animate continuously only while work is in flight and once only on a state change or user action; never present sample data as the user's.
+- When an English message changes meaning, or a key is renamed or deleted, apply it to every locale of that catalog.
 
 ## Testing
 

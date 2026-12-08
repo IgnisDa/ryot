@@ -75,7 +75,7 @@ it.live("keeps account locale and reporting zone across devices", () =>
 		yield* secondPage
 			.getByRole("combobox", { name: "Interface language: Australian English" })
 			.click();
-		yield* secondPage.getByRole("option", { name: "Use device locale" }).click();
+		yield* secondPage.getByRole("option", { name: "Use device language" }).click();
 		yield* secondPage.getByRole("button", { name: "Save changes" }).click();
 		yield* secondPage.getByText("Preferences saved.", { exact: true }).waitFor();
 		yield* secondPage
@@ -87,7 +87,7 @@ it.live("keeps account locale and reporting zone across devices", () =>
 
 		yield* secondZone.fill("Not/AZone");
 		yield* secondPage
-			.getByText("Enter a valid IANA time zone.", { exact: true })
+			.getByText("Enter a time zone such as America/New_York.", { exact: true })
 			.waitFor({ state: "visible" });
 		expect(yield* secondPage.getByRole("button", { name: "Save changes" }).isDisabled()).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),

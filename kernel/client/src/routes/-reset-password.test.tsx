@@ -149,7 +149,7 @@ describe("Reset password route", () => {
 				makeView("/reset-password");
 
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Invalid reset link" }));
-				expect(screen.getByText(/missing its token/)).not.toBeNull();
+				expect(screen.getByText(/link is incomplete/)).not.toBeNull();
 			}),
 		testTimeout,
 	);
@@ -231,7 +231,7 @@ describe("Reset password route", () => {
 						screen.findByText("This password reset link is invalid or has expired."),
 					),
 				).not.toBeNull();
-				expect(screen.queryByText("Could not reset your password.")).toBeNull();
+				expect(screen.queryByText("Couldn't reset your password.")).toBeNull();
 			}),
 		testTimeout,
 	);

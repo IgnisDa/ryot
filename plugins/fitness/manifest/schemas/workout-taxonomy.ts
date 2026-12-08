@@ -9,9 +9,9 @@ import { exerciseTargetRoles } from "../../shared/taxonomy";
 const reference: AppPropertyDefinition<AuthoredSchemaText> = {
 	type: "string",
 	validation: { required: true },
+	label: catalogMessage("property.item"),
 	description: "Retained taxonomy identity",
 	reference: { required: true, kind: "entity-id" },
-	label: catalogMessage("property.taxonomy-entity"),
 };
 
 export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
@@ -21,7 +21,7 @@ export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
 			type: "integer",
 			validation: { minimum: 0, required: true },
 			description: "Exercise occurrence position",
-			label: catalogMessage("property.exercise-order-2"),
+			label: catalogMessage("property.exercise-order"),
 		},
 		equipment: {
 			type: "array",

@@ -52,7 +52,7 @@ describe("account summary", () => {
 		);
 	});
 
-	it("crowns the account avatar for a Pro instance", () => {
+	it("marks the account avatar for a Pro instance", () => {
 		render(
 			<AccountSummary
 				isPro

@@ -24,7 +24,7 @@ it.effect(
 				yield* notificationInput("workout.created", { workoutName: "Morning Run" }),
 			);
 			expect(result.changes.notifications.map(englishRenderer(englishCatalog))).toEqual([
-				"Workout Morning Run was created",
+				"Workout Morning Run saved",
 			]);
 		}),
 	testTimeout,

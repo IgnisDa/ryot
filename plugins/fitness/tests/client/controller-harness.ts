@@ -1,4 +1,4 @@
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import {
 	type ManagedAssetLocator,
 	RyotClientError,
@@ -57,6 +57,7 @@ export const controllerHarness = (
 	const writes: string[] = [];
 	const submissions: Parameters<WorkoutEditorControllerPorts["save"]>[0][] = [];
 	const controller = createWorkoutEditorController(testFormatters, {
+		t: testKernelText,
 		text: testFitnessText,
 		feedback: () => Effect.void,
 		target: options.target ?? defaultTarget,

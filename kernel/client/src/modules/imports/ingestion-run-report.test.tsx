@@ -111,13 +111,13 @@ describe("ingestion reports", () => {
 		);
 		expect(screen.getByText("Set CLIENT_ID for this source.")).toBeTruthy();
 		expect(screen.getByText("Connect account for this account.")).toBeTruthy();
-		expect(screen.getByText(/The deadline does not extend/)).toBeTruthy();
+		expect(screen.getByText(/^Finish setup by /)).toBeTruthy();
 		view.rerender(
 			<IngestionRunReport
 				run={{ ...run, status: "expired", expiryReason: "setup-deadline-expired" }}
 			/>,
 		);
-		expect(screen.getByText(/Fix setup, then send a new delivery/)).toBeTruthy();
+		expect(screen.getByText(/Fix setup, then send the data again/)).toBeTruthy();
 		expect(screen.queryByText("Waiting for setup")).toBeNull();
 	});
 });

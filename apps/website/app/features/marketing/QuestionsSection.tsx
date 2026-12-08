@@ -19,7 +19,7 @@ const questions = [
 	{
 		question: "Can Ryot track something it doesn't know about?",
 		answer:
-			"Yes. A plugin can add any kind of thing, with its own fields and screens. For a single missing film or book, add it as your own entry; no code needed.",
+			"Yes. A plugin can add any kind of thing, with its own fields and screens. For a single missing movie or book, add it as your own entry; no code needed.",
 	},
 	{
 		question: "Can I move from Cloud to my own server?",

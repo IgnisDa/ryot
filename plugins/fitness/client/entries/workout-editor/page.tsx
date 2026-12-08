@@ -50,9 +50,7 @@ export default function WorkoutEditorPage() {
 			const source = yield* loadEditorSource(client, { draftId, entityId, kind: sourceKind });
 			if (source.kind === "blocked") {
 				return yield* prepareFailure(
-					catalogMessage("client.prepare.blocked", {
-						ids: [...new Set(source.blockers.map(({ exerciseId }) => exerciseId))].join(", "),
-					}),
+					catalogMessage("client.prepare.blocked", { kind: sourceKind }),
 				);
 			}
 			if (path.endsWith("/edit")) {

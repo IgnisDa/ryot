@@ -291,7 +291,7 @@ const CollectionBrowser = ({
 								}),
 							)}
 						>
-							<AppIcon size={16} name="more-horizontal" />
+							<AppIcon name="more-horizontal" />
 						</IconButton>
 					)}
 					items={results.items.map((item) =>
@@ -313,11 +313,11 @@ const CollectionBrowser = ({
 			renderSummary={() => (
 				<>
 					{header?.description ? (
-						<p className="text-sm text-text-muted">{header.description}</p>
+						<p className="text-body text-text-muted">{header.description}</p>
 					) : null}
 					<section
 						aria-label={t(kernelMessage("renderer.collection-detail.summary"))}
-						className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted"
+						className="flex flex-wrap items-center gap-1.5 text-label text-text-muted"
 					>
 						<strong className="mr-1 font-semibold text-text">
 							{t(kernelMessage("renderer.collection-detail.total", { count: total }))}
@@ -411,9 +411,7 @@ export default function CollectionDetailPage() {
 	const location = usePluginLocation();
 	return location.kind !== "entity" ? (
 		<PluginScreenFrame title={kernelMessage("definition.entity-schema.collection")}>
-			<StatusMessage tone="error">
-				{t(kernelMessage("renderer.collection-detail.invalid"))}
-			</StatusMessage>
+			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
 		</PluginScreenFrame>
 	) : (
 		<CollectionDetail collectionId={location.entityId} />

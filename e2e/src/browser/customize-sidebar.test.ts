@@ -32,12 +32,12 @@ let provider: InstalledTestProvider;
 const sidebar = (page: Playwright.Page) => page.getByTestId("desktop-sidebar");
 
 const savedViewSection = (page: Playwright.Page) =>
-	sidebar(page).locator("section").filter({ hasText: "Saved Views" });
+	sidebar(page).locator("section").filter({ hasText: "Saved views" });
 
 const workspaceList = (page: Playwright.Page) =>
 	sidebar(page).getByRole("list", { name: "Workspaces" });
 
-// A fresh account already owns the builtin "All Collections" saved view, so every assertion is
+// A fresh account already owns the builtin "All collections" saved view, so every assertion is
 // scoped to this suite's own views rather than to the whole section.
 const sidebarSavedViews = (page: Playwright.Page) =>
 	Effect.gen(function* () {
@@ -47,7 +47,7 @@ const sidebarSavedViews = (page: Playwright.Page) =>
 
 const openPanel = (page: Playwright.Page) =>
 	Effect.gen(function* () {
-		yield* page.getByRole("button", { name: /workspace,/ }).click();
+		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
 		yield* page.getByRole("heading", { name: "Customize sidebar" }).waitFor({ state: "visible" });
 	});

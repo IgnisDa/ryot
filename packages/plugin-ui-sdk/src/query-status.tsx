@@ -12,7 +12,7 @@ export type QueryStatusProps<Data> = {
 
 export function QueryStatus<Data>({ query, onRetry, children }: QueryStatusProps<Data>) {
 	const t = useT();
-	const retry = { onClick: onRetry, label: t(kernelMessage("common.action.retry")) };
+	const retry = { onClick: onRetry, label: t(kernelMessage("common.action.try-again")) };
 	if (query.data === undefined) {
 		return query.isError ? (
 			<StatusMessage blocked tone="error" action={retry}>

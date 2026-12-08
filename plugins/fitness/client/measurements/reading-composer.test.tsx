@@ -56,7 +56,7 @@ const open = (occurredAt: string) => {
 				dataSources: { queries: {} },
 				rendererName: "measurements",
 				savedViewId: "all-measurements",
-				view: { icon: "ruler", name: "All Measurements" },
+				view: { icon: "ruler", name: "All measurements" },
 			}),
 		},
 	);

@@ -40,7 +40,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 			{provider.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.assistant.provider.load-failed"))}
 				</StatusMessage>
@@ -158,7 +158,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							/>
 						)}
 					</Field>
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.assistant.provider.key-help"))}
 					</p>
 					<div className="flex gap-2">

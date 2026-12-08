@@ -46,7 +46,7 @@ it.live("creates an all-field-controls item from a saved view on plain HTTP", ()
 		const createPath = pluginPath(installation.packageId, "/all-field-controls/new");
 		yield* page.waitForURL((url) => url.pathname === createPath);
 		yield* provider.waitFor({ state: "hidden" });
-		const form = frame.getByRole("form", { exact: true, name: "New All field controls" });
+		const form = frame.getByRole("form", { exact: true, name: "All field controls" });
 		const nameInput = form.getByLabel("Name", { exact: true });
 		yield* nameInput.waitFor({ state: "visible" });
 		expect(yield* form.evaluate(() => window.isSecureContext)).toBe(false);
@@ -54,7 +54,7 @@ it.live("creates an all-field-controls item from a saved view on plain HTTP", ()
 		yield* form.getByLabel("Text", { exact: true }).fill("Dedicated page item");
 		yield* form.getByLabel("Decimal", { exact: true }).fill("1.5");
 		yield* form.getByLabel("Integer", { exact: true }).fill("2");
-		yield* form.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		const entityId = yield* page.evaluate(() => location.pathname.slice("/e/".length));
 		const entity = yield* getEntity(client, entityId);

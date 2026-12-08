@@ -71,7 +71,7 @@ for (const mode of ["live", "snapshot"] as const) {
 				yield* shared.getByText(`Beta ${suffix}`).first().waitFor({ state: "visible" });
 			} else {
 				yield* shared
-					.getByText("This snapshot shows only the first page captured when it was published.")
+					.getByText("This is a saved copy, so it may not show everything.")
 					.waitFor({ state: "visible" });
 				yield* shared
 					.getByText(`Alpha ${suffix}`, { exact: true })
@@ -247,9 +247,9 @@ for (const mode of ["live", "snapshot"] as const) {
 			for (const name of names) {
 				yield* shared.getByText(name, { exact: true }).first().waitFor({ state: "visible" });
 			}
-			expect(
-				yield* shared.getByText("This entity could not be loaded.", { exact: true }).count,
-			).toBe(0);
+			expect(yield* shared.getByText("This item couldn't be loaded.", { exact: true }).count).toBe(
+				0,
+			);
 			expect(yield* shared.locator("article[data-entity-id]").count).toBe(4);
 		}).pipe(PlaywrightSpawner.withBrowser),
 	);

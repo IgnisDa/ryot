@@ -33,7 +33,7 @@ export function TimelineGroup(props: {
 		<section className={clsx("grid gap-2", !props.compact && "grid-cols-[7rem_minmax(0,1fr)]")}>
 			<h3
 				className={clsx(
-					"text-micro font-medium tracking-wide text-text-subtle uppercase",
+					"text-label font-semibold text-text-muted",
 					!props.compact && "sticky top-2 self-start pt-0.5",
 				)}
 			>
@@ -84,7 +84,7 @@ export function TimelineEntry(props: {
 						{props.title}
 					</p>
 					{props.meta === undefined ? null : (
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-text-muted">
 							{props.meta}
 						</div>
 					)}

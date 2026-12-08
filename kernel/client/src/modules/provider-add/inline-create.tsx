@@ -103,14 +103,12 @@ export function InlineEntityCreate(props: {
 
 	return (
 		<ActionForm
+			label={definitionName}
 			className="flex min-h-0 flex-1 flex-col"
 			onSubmit={() => void form.handleSubmit()}
-			label={t(kernelMessage("client.provider-add.create.new", { name: definitionName }))}
 		>
 			<div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-				<h2 className="text-base font-semibold text-text">
-					{t(kernelMessage("client.provider-add.create.new", { name: definitionName }))}
-				</h2>
+				<h2 className="text-body font-semibold text-text">{definitionName}</h2>
 				<Field error={nameError} label={t(kernelMessage("client.provider-add.create.name"))}>
 					{(control) => (
 						<TextField

@@ -1,14 +1,18 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { AssetArtWell, useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
-import { Card, formatClock } from "@ryot-io/plugin-ui-sdk";
+import {
+	AssetArtWell,
+	useDisplayText,
+	useFormatters,
+	useT,
+} from "@ryot-io/plugin-client-sdk/react";
+import { Badge, Card, formatClock } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
-import { supersetColor } from "../../shared/superset-colors";
 import { durationDisplayUnit } from "../../shared/workout-units";
-import { supersetColorVariable } from "../group-colors";
 import { WorkoutMediaViewer } from "../media-viewer";
 import { useFitnessMessages } from "../messages";
 import { setLabels, setLotName, setLots } from "../set-lots";
+import { SupersetRail } from "../superset-rail";
 import {
 	type CardGroup,
 	type ExerciseCard,
@@ -22,6 +26,7 @@ import {
 	formatSetMain,
 	formatShortDate,
 	formatSignedMeasure,
+	joinMeta,
 } from "./format";
 
 function ExerciseArtwork(props: { readonly compact: boolean; readonly card: ExerciseCard }) {
@@ -42,12 +47,9 @@ function RecordBadges(props: { readonly set: WorkoutSet }) {
 	return (
 		<span className="flex flex-wrap gap-1">
 			{(props.set.personalBests ?? []).map((record) => (
-				<span
-					key={record}
-					className="rounded-pill bg-accent-soft px-2 py-0.5 font-ui font-semibold text-[12px] text-accent-text"
-				>
+				<Badge size="sm" key={record} variant="accent" className="font-ui">
 					{personalBestLabel(text, record)}
-				</span>
+				</Badge>
 			))}
 		</span>
 	);
@@ -85,42 +87,29 @@ export function ExerciseGroups(props: {
 						workoutStartedAt={props.workoutStartedAt}
 					/>
 				) : (
-					<section
-						className="col-span-full grid gap-3"
+					<SupersetRail
+						color={group.color}
+						className="col-span-full"
 						key={group.cards.map((card) => card.key).join("+")}
-						aria-label={text("client.superset.name", { letter: group.label })}
+						name={text("client.superset.name", { letter: group.label })}
+						note={text("client.superset.alternate", {
+							tags: formatters
+								.list({ style: "long", type: "conjunction" })
+								.format(group.cards.map((card) => card.supersetTag ?? "")),
+						})}
 					>
-						<div className="flex items-center gap-3 font-ui">
-							<span
-								className="rounded-pill px-2.5 py-1 font-semibold text-[13px]"
-								style={{
-									color: supersetColorVariable(group.color),
-									backgroundColor: supersetColorVariable(group.color, { soft: true }),
-								}}
-							>
-								{text("client.superset.name", { letter: group.label })}
-							</span>
-							<span className="text-[14px] text-text-muted">
-								{text("client.superset.alternate", {
-									tags: formatters
-										.list({ style: "long", type: "conjunction" })
-										.format(group.cards.map((card) => card.supersetTag ?? "")),
-								})}
-							</span>
-						</div>
 						<div className={clsx("grid items-start gap-4", !props.compact && "grid-cols-2")}>
 							{group.cards.map((card) => (
 								<ExerciseCardView
 									card={card}
 									key={card.key}
 									compact={props.compact}
-									groupColor={group.color}
 									imperial={props.imperial}
 									workoutStartedAt={props.workoutStartedAt}
 								/>
 							))}
 						</div>
-					</section>
+					</SupersetRail>
 				),
 			)}
 		</div>
@@ -133,7 +122,7 @@ function RecordStatusNote(props: { readonly card: ExerciseCard }) {
 		return null;
 	}
 	return (
-		<p role="status" className="px-4 pb-2 font-ui text-[13px] text-text-muted">
+		<p role="status" className="px-4 pb-2 font-ui text-label text-text-muted">
 			{props.card.recordStatus === "failed"
 				? text("client.workout.records-failed")
 				: text("client.workout.records-updating")}
@@ -145,24 +134,19 @@ function ExerciseCardView(props: {
 	readonly compact: boolean;
 	readonly imperial: boolean;
 	readonly card: ExerciseCard;
-	readonly groupColor?: string;
 	readonly workoutStartedAt: null | string;
 }) {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { card, compact } = props;
-	const meta = formatExerciseMeta({
+	const meta = formatExerciseMeta(t, {
 		targets: card.exercise.targets.items,
 		equipment: card.exercise.equipment.items,
 	});
 	return (
-		<Card
-			padding="none"
-			data-exercise-id={card.exercise.id}
-			className="min-w-0 overflow-hidden"
-			groupColor={props.groupColor === undefined ? undefined : supersetColor(props.groupColor)}
-		>
+		<Card padding="none" data-exercise-id={card.exercise.id} className="min-w-0 overflow-hidden">
 			<div className="flex items-start gap-3 px-4 pt-4 pb-3">
 				<PluginLink
 					to={{ kind: "entity", entityId: card.exercise.id }}
@@ -173,36 +157,24 @@ function ExerciseCardView(props: {
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<div className="flex min-w-0 items-center gap-2">
 						{card.supersetTag === null ? null : (
-							<span
-								className="shrink-0 rounded-sm px-1.5 py-0.5 font-ui font-bold text-[12px]"
-								style={
-									props.groupColor === undefined
-										? undefined
-										: {
-												color: supersetColorVariable(props.groupColor),
-												backgroundColor: supersetColorVariable(props.groupColor, { soft: true }),
-											}
-								}
-							>
+							<span className="shrink-0 font-ui text-label font-semibold text-text-muted">
 								{card.supersetTag}
 							</span>
 						)}
 						<PluginLink className="min-w-0" to={{ kind: "entity", entityId: card.exercise.id }}>
-							<h3 className="font-ui font-semibold text-[16px] text-text">{card.exercise.name}</h3>
+							<h3 className="font-ui text-body font-semibold text-text">{card.exercise.name}</h3>
 						</PluginLink>
 					</div>
 					{meta === "" || card.recordStatus !== "ready" ? null : (
-						<p className="font-ui text-[13px] text-text-muted">{meta}</p>
+						<p className="font-ui text-label text-text-muted">{meta}</p>
 					)}
 				</div>
 				<div className="flex shrink-0 flex-col items-end gap-0.5 text-right font-ui">
 					{card.kind === "reps_and_weight" && card.total === null ? (
-						<span className="text-[15px] text-text-muted">
-							{text("client.editor.stat.unknown")}
-						</span>
+						<span className="text-body text-text-muted">{text("client.editor.stat.unknown")}</span>
 					) : null}
 					{card.total === null ? null : (
-						<span className="font-semibold text-[15px] text-text">
+						<span className="text-body font-semibold text-text">
 							{formatMeasure(
 								formatters,
 								text,
@@ -215,7 +187,7 @@ function ExerciseCardView(props: {
 					{card.comparison === null ? null : (
 						<span
 							className={clsx(
-								"text-[13px]",
+								"text-label",
 								card.comparison.delta > 0 ? "text-success" : "text-text-muted",
 							)}
 						>
@@ -248,7 +220,7 @@ function ExerciseCardView(props: {
 			{card.notes.map((note) => (
 				<p
 					key={note}
-					className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 font-ui text-[14px] text-text-muted"
+					className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 font-ui text-body text-text-muted"
 				>
 					{note}
 				</p>
@@ -273,6 +245,7 @@ function SetTable(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { card, compact } = props;
 	const labels = setLabels(card.sets.map((set) => set.setLot));
 	const showRpe = card.sets.some((set) => set.rpe !== null);
@@ -289,7 +262,7 @@ function SetTable(props: {
 				<div
 					role="row"
 					className={clsx(
-						"grid gap-2 border-t border-border px-4 py-2 text-[11px] font-semibold tracking-wide text-text-muted uppercase",
+						"grid gap-2 border-t border-border px-4 py-2 text-label font-semibold text-text-muted",
 						columns,
 					)}
 				>
@@ -306,21 +279,21 @@ function SetTable(props: {
 			{card.sets.map((set, index) => {
 				const hasRecords = set.recordStatus === "ready" && (set.personalBests?.length ?? 0) > 0;
 				const lot = setLots[set.setLot ?? "normal"];
-				const secondary = [
+				const secondary = joinMeta(t, [
 					showOneRm && set.recordStatus === "ready" && set.oneRm !== null
 						? text("client.workout.one-rm-value", {
 								value: formatMeasure(formatters, text, set.oneRm, "weight", props.imperial),
 							})
 						: null,
 					set.rpe === null ? null : text("client.template.rpe", { rpe: set.rpe }),
-				].filter((part) => part !== null);
+				]);
 				return (
 					<div
 						role="row"
 						key={set.id}
 						data-record={hasRecords}
 						className={clsx(
-							"grid items-center gap-x-2 gap-y-0.5 border-t border-border px-4 py-2.5 text-[15px]",
+							"grid items-center gap-x-2 gap-y-0.5 border-t border-border px-4 py-2.5 text-body",
 							columns,
 							hasRecords && "bg-accent-soft/40",
 						)}
@@ -333,7 +306,7 @@ function SetTable(props: {
 								name: setLotName(text, set.setLot ?? "normal"),
 							})}
 							className={clsx(
-								"flex size-6.5 items-center justify-center rounded-pill bg-surface-2 text-[13px] font-semibold",
+								"flex size-6.5 items-center justify-center rounded-pill bg-surface-2 text-label font-semibold",
 								lot.tone ?? "text-text-muted",
 							)}
 						>
@@ -341,6 +314,7 @@ function SetTable(props: {
 						</span>
 						<span role="cell" className="font-medium text-text">
 							{formatSetMain(
+								t,
 								formatters,
 								text,
 								card.kind,
@@ -348,11 +322,8 @@ function SetTable(props: {
 								props.imperial,
 								durationDisplayUnit(card.exercise.defaultDurationUnit),
 							)}
-							{compact && secondary.length > 0 ? (
-								<span className="font-normal text-[13px] text-text-muted">
-									{" "}
-									· {secondary.join(" · ")}
-								</span>
+							{compact && secondary !== "" ? (
+								<span className="ml-2 text-label font-normal text-text-muted">{secondary}</span>
 							) : null}
 						</span>
 						{compact ? null : (
@@ -369,7 +340,7 @@ function SetTable(props: {
 										{set.rpe === null ? "—" : formatNumber(formatters, set.rpe)}
 									</span>
 								) : null}
-								<span role="cell" className="text-[14px] text-text-muted">
+								<span role="cell" className="text-body text-text-muted">
 									{set.restTime === null ? "—" : formatClock(set.restTime)}
 								</span>
 							</>
@@ -378,7 +349,7 @@ function SetTable(props: {
 							<RecordBadges set={set} />
 						</span>
 						{set.note === null ? null : (
-							<span className="col-start-2 col-end-[-1] text-[13px] text-text-muted italic">
+							<span className="col-start-2 col-end-[-1] text-label text-text-muted italic">
 								{text("client.exercise.notes.quote", { note: set.note })}
 							</span>
 						)}

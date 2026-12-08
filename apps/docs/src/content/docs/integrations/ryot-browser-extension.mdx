@@ -1,10 +1,9 @@
 ---
-title: Ryot Browser Extension
+title: Ryot browser extension
 description: Record movies and shows you watch on streaming websites in Ryot, using the Ryot browser extension.
 sidebar:
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -20,7 +19,7 @@ out which title it is, and sends your progress to Ryot as you watch. This integr
 
 ## Before you start
 
-- Your Ryot server needs Ryot Pro and a TMDB access token. See
+- Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 - You need Chrome, Edge, Brave or another Chromium browser, or Firefox.
 
@@ -40,12 +39,12 @@ out which title it is, and sends your progress to Ryot as you watch. This integr
    - **Firefox:** open `about:debugging`, select **This Firefox**, then **Load Temporary Add-on**,
      and choose the ZIP file. Firefox removes temporary add-ons when it restarts, so repeat this
      after each restart.
-6. Open the extension from your browser's toolbar, paste the webhook URL and select **Submit**.
+6. Open the extension from your browser's toolbar, paste the webhook URL and select **Save**.
 
 </Steps>
 
-Start a video. The extension's popup shows its status, from "Idle, please watch a video to start"
-to "Tracking active".
+Start a video. The extension's popup shows its status, from "Play a video on a streaming site to
+track it." to "Tracking" followed by the title.
 
 ## What gets synced
 
@@ -59,14 +58,14 @@ To stop tracking on certain websites, open the integration in Ryot and add them 
 
 ## Troubleshooting
 
-**The popup says "Metadata lookup failed - extension inactive".** The extension could not match the
-page's title to a movie or show on TMDB. This page will not be tracked.
+**The popup says "Couldn't find this video in Ryot, so it isn't being tracked."** The extension
+could not match the page's title to a movie or show on TMDB. This page will not be tracked.
 
-**The popup stays on "Idle, please watch a video to start".** The extension has not found a video
-player on the page, or the video is shorter than 10 minutes.
+**The popup stays on "Play a video on a streaming site to track it."** The extension has not found a
+video player on the page, or the video is shorter than 10 minutes.
 
 **"URL must start with http:// or https://".** Paste the full webhook URL, exactly as Ryot shows
 it.
 
-For more detail, open the extension's **Settings** and turn on **Debug Mode**, then check the
-browser's developer console.
+For more detail, open the extension's **Settings** and turn on
+**Log details to the browser console**, then check the browser's developer console.

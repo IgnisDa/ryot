@@ -34,7 +34,7 @@ import type { EditorExercise } from "./queries";
 const restLabel = (text: FitnessText, field: WorkoutRestField) =>
 	text("client.prefs.rest-label", { field });
 
-const sectionHeading = "text-[11px] font-semibold tracking-wider text-text-subtle uppercase";
+const sectionHeading = "text-label font-semibold text-text-muted";
 
 const validRest = (value: string | undefined) =>
 	value === undefined || value.trim() === "" || /^\d+$/.test(value.trim());
@@ -127,8 +127,8 @@ export function UnitsAndDefaultsSheet(props: {
 							options={[
 								{
 									value: "km",
-									label: text("client.prefs.kilometres"),
-									content: text("client.prefs.kilometres"),
+									label: text("client.prefs.kilometers"),
+									content: text("client.prefs.kilometers"),
 								},
 								{
 									value: "mi",
@@ -159,7 +159,7 @@ export function UnitsAndDefaultsSheet(props: {
 							]}
 						/>
 					) : null}
-					<p className="text-xs text-text-muted">{text("client.prefs.units-note")}</p>
+					<p className="text-label text-text-muted">{text("client.prefs.units-note")}</p>
 				</section>
 				<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.occurrence.exerciseKind} />
 			</div>
@@ -194,7 +194,7 @@ function ExerciseDefaultsForm(props: {
 		<>
 			<fieldset disabled={pending} className="grid min-w-0 gap-3 border-0 p-0">
 				<legend className={sectionHeading}>{text("client.prefs.defaults")}</legend>
-				<p className="text-xs text-text-muted">{text("client.prefs.defaults-note")}</p>
+				<p className="text-label text-text-muted">{text("client.prefs.defaults-note")}</p>
 				{workoutRestFields.map((field) => (
 					<Field key={field} label={restLabel(text, field)}>
 						{(control) => (
@@ -212,7 +212,7 @@ function ExerciseDefaultsForm(props: {
 				))}
 				{requiredWorkoutMeasurementsByKind[props.exerciseKind].includes("duration") ? (
 					<div className="grid gap-1.5">
-						<span className="text-[13px] font-medium">{text("client.prefs.default-duration")}</span>
+						<span className="text-label font-medium">{text("client.prefs.default-duration")}</span>
 						<SegmentedControl
 							fill
 							value={duration}

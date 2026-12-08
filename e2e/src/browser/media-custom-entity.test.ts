@@ -38,11 +38,11 @@ it.live("creates a custom movie from the saved view's Create custom handoff", ()
 		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
-		const form = editor.getByRole("form", { exact: true, name: "New Movie" });
+		const form = editor.getByRole("form", { exact: true, name: "Movie" });
 		const name = form.getByLabel("Name", { exact: true });
 		yield* name.waitFor({ state: "visible" });
 		expect(yield* name.inputValue()).toBe(movieName);
-		yield* form.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* mediaPluginFrame(page, { visible: true })
@@ -71,7 +71,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
-		const form = editor.getByRole("form", { exact: true, name: "New Movie" });
+		const form = editor.getByRole("form", { exact: true, name: "Movie" });
 		const name = form.getByLabel("Name", { exact: true });
 		yield* name.waitFor({ state: "visible" });
 		expect(yield* name.inputValue()).toBe(movieName);
@@ -80,11 +80,11 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		const picker = page.getByRole("dialog", { exact: true, name: "Choose Genre" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(genreName);
 		yield* picker.getByRole("button", { exact: true, name: `Create "${genreName}"` }).click();
-		const inlineGenre = page.getByRole("form", { exact: true, name: "New Genre" });
+		const inlineGenre = page.getByRole("form", { exact: true, name: "Genre" });
 		expect(yield* inlineGenre.getByLabel("Name", { exact: true }).inputValue()).toBe(genreName);
 		yield* inlineGenre.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* form.getByText(genreName, { exact: true }).waitFor({ state: "visible" });
-		yield* form.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		const detail = mediaPluginFrame(page, { visible: true }).contentFrame();
@@ -98,7 +98,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		yield* detail.getByRole("button", { exact: true, name: "Edit" }).click();
 		const editForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
-			.getByRole("form", { exact: true, name: "Edit Movie" });
+			.getByRole("form", { exact: true, name: "Movie" });
 		yield* editForm.getByText(genreName, { exact: true }).waitFor({ state: "visible" });
 		yield* editForm.getByLabel("Name", { exact: true }).fill(`${movieName} edited`);
 		yield* editForm.getByRole("button", { exact: true, name: "Save" }).click();
@@ -111,7 +111,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		yield* editedDetail.getByRole("button", { exact: true, name: "Edit" }).click();
 		const clearForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
-			.getByRole("form", { exact: true, name: "Edit Movie" });
+			.getByRole("form", { exact: true, name: "Movie" });
 		yield* clearForm
 			.getByRole("button", { exact: true, name: `Remove ${genreName} from Genres` })
 			.click();
@@ -146,7 +146,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
-		const form = editor.getByRole("form", { exact: true, name: "New Show" });
+		const form = editor.getByRole("form", { exact: true, name: "Show" });
 		const name = form.getByLabel("Name", { exact: true });
 		yield* name.waitFor({ state: "visible" });
 		expect(yield* name.inputValue()).toBe(showName);
@@ -188,7 +188,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 			.getByRole("button", { exact: true, name: "Remove Images 1" })
 			.waitFor({ state: "visible" });
 		yield* form.getByRole("radio", { exact: true, name: "cover" }).click();
-		yield* form.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		const entityId = requireString(
@@ -219,7 +219,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 		yield* detail.getByRole("button", { exact: true, name: "Edit" }).click();
 		const editForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
-			.getByRole("form", { exact: true, name: "Edit Show" });
+			.getByRole("form", { exact: true, name: "Show" });
 		const editName = editForm.getByLabel("Name", { exact: true }).first();
 		expect(yield* editName.inputValue()).toBe(showName);
 		yield* editName.fill(`${showName} edited`);
@@ -237,7 +237,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 			.click();
 		const datedForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
-			.getByRole("form", { exact: true, name: "Edit Show" });
+			.getByRole("form", { exact: true, name: "Show" });
 		yield* datedForm.getByLabel("Publish date", { exact: true }).fill("2026-10-26");
 		yield* datedForm.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* page.waitForURL((url) => url.pathname === `/e/${entityId}`);
@@ -252,7 +252,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 for (const [slug, label] of [
 	["person", "Person"],
 	["company", "Company"],
-	["movie-group", "Movie Collection"],
+	["movie-group", "Movie series"],
 ] as const) {
 	it.live(`edits an owned custom ${slug} and preserves its properties`, () =>
 		Effect.gen(function* () {
@@ -275,7 +275,7 @@ for (const [slug, label] of [
 				.click();
 			const form = mediaPluginFrame(page, { visible: true })
 				.contentFrame()
-				.getByRole("form", { exact: true, name: `Edit ${label}` });
+				.getByRole("form", { exact: true, name: label });
 			yield* form.getByLabel("Name", { exact: true }).fill(`${name} edited`);
 			yield* form.getByRole("button", { exact: true, name: "Save" }).click();
 			yield* page.waitForURL((url) => url.pathname === `/e/${entity.id}`);
@@ -307,25 +307,24 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 
 		yield* media().getByRole("tab", { name: "Episodes" }).click();
 		yield* media().getByRole("button", { exact: true, name: "Add season" }).click();
-		const seasonForm = media().getByRole("form", { exact: true, name: "New Show Season" });
+		const seasonForm = media().getByRole("form", { exact: true, name: "Show season" });
 		yield* seasonForm.getByText(showName, { exact: true }).waitFor({ state: "visible" });
 		expect(yield* seasonForm.getByLabel("Season number", { exact: true }).inputValue()).toBe("1");
 		expect(
-			yield* seasonForm.getByRole("button", { name: `Remove ${showName} from Show to Show Season` })
-				.count,
+			yield* seasonForm.getByRole("button", { name: `Remove ${showName} from Seasons` }).count,
 		).toBe(0);
 		yield* seasonForm.getByLabel("Name", { exact: true }).fill("First season");
-		yield* seasonForm.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* seasonForm.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* page.waitForURL((url) => url.pathname === `/e/${show.id}`);
 
 		yield* media().getByRole("tab", { name: "Episodes" }).click();
 		yield* media().getByRole("button", { exact: true, name: "Add episode" }).click();
-		const episodeForm = media().getByRole("form", { exact: true, name: "New Show Episode" });
+		const episodeForm = media().getByRole("form", { exact: true, name: "Show episode" });
 		yield* episodeForm.getByText("First season", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* episodeForm.getByLabel("Season number", { exact: true }).inputValue()).toBe("1");
 		expect(yield* episodeForm.getByLabel("Episode number", { exact: true }).inputValue()).toBe("1");
 		yield* episodeForm.getByLabel("Name", { exact: true }).fill("Pilot");
-		yield* episodeForm.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* episodeForm.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* page.waitForURL((url) => url.pathname === `/e/${show.id}`);
 
 		yield* media().getByRole("tab", { name: "Episodes" }).click();
@@ -335,7 +334,7 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 		yield* details.getByText("Watched", { exact: true }).waitFor({ state: "visible" });
 		yield* details.getByRole("button", { exact: true, name: "Edit episode" }).click();
 
-		const editForm = media().getByRole("form", { exact: true, name: "Edit Show Episode" });
+		const editForm = media().getByRole("form", { exact: true, name: "Show episode" });
 		yield* editForm.getByRole("button", { exact: true, name: "Delete" }).click();
 		const confirmation = media().getByRole("alertdialog", { name: "Delete this item?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Delete" }).click();

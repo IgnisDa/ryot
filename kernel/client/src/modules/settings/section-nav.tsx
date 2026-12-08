@@ -1,5 +1,4 @@
 import { useT } from "@ryot-io/i18n/react";
-import { Eyebrow } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
@@ -28,12 +27,16 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 					aria-label={t(group.label)}
 					className={clsx("flex flex-col", isIndex ? "gap-2" : "gap-1")}
 				>
-					<Eyebrow className={isIndex ? "px-4" : "px-3"}>{t(group.label)}</Eyebrow>
+					<span
+						className={clsx("text-label font-semibold text-text-muted", isIndex ? "px-4" : "px-3")}
+					>
+						{t(group.label)}
+					</span>
 					<div
 						className={clsx(
 							"flex flex-col",
 							isIndex
-								? "divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface"
+								? "divide-y divide-border overflow-hidden rounded-lg border border-border-card bg-surface"
 								: "gap-1",
 						)}
 					>
@@ -46,18 +49,16 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 									aria-current={isActive ? "page" : undefined}
 									onClick={activateLink(() => props.onSelect(section))}
 									className={clsx(
-										"flex items-center gap-3 text-sm",
+										"flex items-center gap-3 text-body",
 										isIndex ? "min-h-13 px-4" : "min-h-11 rounded-lg px-3",
 										isActive && "bg-nav-indicator text-text",
 										!isActive && "hover:bg-surface-2",
 										!isActive && (isIndex ? "text-text" : "text-text-muted"),
 									)}
 								>
-									<AppIcon size={17} name={section.icon} className="text-text-muted" />
+									<AppIcon name={section.icon} className="text-text-muted" />
 									<span className="flex-1">{t(section.label)}</span>
-									{isIndex && (
-										<AppIcon size={15} name="chevron-right" className="text-text-subtle" />
-									)}
+									{isIndex && <AppIcon name="chevron-right" className="text-text-subtle" />}
 								</a>
 							);
 						})}

@@ -7,9 +7,8 @@ sidebar:
 ---
 
 A plugin's screens are React components in `client/`. Ryot compiles them, loads them into an
-isolated frame inside the app and gives them a small SDK to read data, run actions and navigate. This
-page walks through the pieces, using the Houseplants plugin from the
-[quick start](/plugins/authoring/quick-start).
+isolated frame inside the app and gives them a small SDK to read data, run actions and navigate. The
+examples use the Houseplants plugin from the [quick start](/plugins/authoring/quick-start).
 
 ## Register screens in the manifest
 
@@ -61,7 +60,8 @@ image area.
 Build the content with components from `@ryot-io/plugin-ui-sdk`, such as `Button`,
 `StatusMessage`, `QueryStatus`, `Modal`, `Tabs` and `TextField`, and style it with Tailwind utility
 classes. Ryot's colors are available as classes such as `text-text`, `text-text-muted`, `bg-surface`
-and `border-border`, and they follow the user's light or dark theme.
+and `border-border`, and they follow the user's light or dark theme. Follow
+[Copy and UI](/plugins/authoring/copy-and-ui) for wording, status and layout.
 
 :::caution[Use the SDK's layout values]
 Your code runs in a frame, so CSS media queries measure the frame, not the device. Read

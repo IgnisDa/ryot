@@ -50,8 +50,8 @@ const mountEditor = (
 const waitForEditor = () => screen.findByLabelText("Message");
 
 const chooseTimezone = (zone: string) => {
-	fireEvent.click(screen.getByRole("combobox", { name: /^Timezone:/ }));
-	fireEvent.change(screen.getByRole("combobox", { name: "Search Timezone" }), {
+	fireEvent.click(screen.getByRole("combobox", { name: /^Time zone:/ }));
+	fireEvent.change(screen.getByRole("combobox", { name: "Search Time zone" }), {
 		target: { value: zone },
 	});
 	fireEvent.click(screen.getByRole("option", { name: zone }));
@@ -115,7 +115,7 @@ it.live(
 			});
 			fireEvent.click(screen.getByRole("button", { name: "Schedule reminder" }));
 			fireEvent.click(
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Retry submission" })),
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 			);
 			yield* Effect.promise(() => waitFor(() => expect(editor.outcomes).toEqual(["saved"])));
 			expect(editor.requests).toHaveLength(2);

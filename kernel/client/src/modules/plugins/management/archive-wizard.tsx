@@ -5,7 +5,7 @@ import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { I18nProvider, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, Checkbox, FieldMessage, Notice, RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	pickBrowserUploadFile,
@@ -112,7 +112,7 @@ export function PluginArchiveWizard(props: {
 	const stepBody = Match.value(step).pipe(
 		Match.when("choose", () => (
 			<div className="flex flex-col gap-4">
-				<p className="text-sm leading-6 text-text-muted">
+				<p className="text-body leading-6 text-text-muted">
 					{t(
 						props.installation === undefined
 							? kernelMessage("client.plugins.archive.choose")
@@ -161,10 +161,10 @@ export function PluginArchiveWizard(props: {
 					<InspectionSummary inspection={inspection} installation={props.installation} />
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						title={t(kernelMessage("client.plugins.archive.trust-title"))}
 					>
-						<ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-sm text-text-muted">
+						<ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-body text-text-muted">
 							{RISKS.map((risk) => (
 								<li key={risk.key}>{t(risk)}</li>
 							))}
@@ -204,7 +204,7 @@ export function PluginArchiveWizard(props: {
 		Match.when("configure", () =>
 			inspection === undefined || uploadToken === undefined ? null : (
 				<div className="flex flex-col gap-4">
-					<p className="text-sm leading-6 text-text-muted">
+					<p className="text-body leading-6 text-text-muted">
 						{t(
 							isUpdate
 								? kernelMessage("client.plugins.archive.configure-update")
@@ -303,16 +303,14 @@ function InspectionDetails(props: {
 	const { metadata, operations } = props.inspection;
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-				<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text">
-					<AppIcon size={20} name={metadata.icon} />
-				</span>
+			<div className="flex items-start gap-3">
+				<AppIcon size="lg" name={metadata.icon} className="mt-0.5 shrink-0 text-text-muted" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-						<span className="truncate text-base font-semibold text-text">
+						<span className="truncate text-heading font-semibold text-text">
 							{t(stampNamespace(INSPECTION_NAMESPACE, metadata.name))}
 						</span>
-						<span className="text-xs text-text-subtle">
+						<span className="text-label text-text-subtle">
 							{t(
 								props.installation === undefined
 									? kernelMessage("client.plugins.version", { version: metadata.version })
@@ -323,37 +321,43 @@ function InspectionDetails(props: {
 							)}
 						</span>
 					</p>
-					<p className="truncate font-mono text-xs text-text-subtle">{metadata.packageId}</p>
-					<p className="text-sm leading-6 text-text-muted">
+					<p className="truncate font-mono text-label text-text-subtle">{metadata.packageId}</p>
+					<p className="text-body text-text-muted">
 						{t(stampNamespace(INSPECTION_NAMESPACE, metadata.description))}
 					</p>
 				</div>
 			</div>
 			<section className="flex flex-col gap-2">
-				<Eyebrow as="h3">{t(kernelMessage("client.plugins.archive.operations"))}</Eyebrow>
+				<h3 className="text-label font-semibold text-text-muted">
+					{t(kernelMessage("client.plugins.archive.operations"))}
+				</h3>
 				{operations.length === 0 ? (
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.plugins.archive.no-operations"))}
 					</p>
 				) : (
-					<ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+					<RowGroup role="list">
 						{operations.map((operation) => {
 							const hint = operationHint(operation.hints);
 							return (
-								<li key={operation.slug} className="flex items-start gap-3 px-3 py-2.5">
+								<div
+									role="listitem"
+									key={operation.slug}
+									className="flex items-start gap-3 px-3 py-2.5"
+								>
 									<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-										<span className="text-sm font-medium text-text">{operation.title}</span>
-										<span className="text-xs leading-5 text-text-muted">
+										<span className="text-body font-medium text-text">{operation.title}</span>
+										<span className="text-label leading-5 text-text-muted">
 											{operation.description}
 										</span>
 									</div>
 									<Badge size="sm" variant={hint.variant}>
 										{t(hint.label)}
 									</Badge>
-								</li>
+								</div>
 							);
 						})}
-					</ul>
+					</RowGroup>
 				)}
 			</section>
 		</div>

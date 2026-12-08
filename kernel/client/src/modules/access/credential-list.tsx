@@ -2,7 +2,6 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	Badge,
 	Button,
 	DestructiveConfirmation,
 	LoadMoreButton,
@@ -99,18 +98,16 @@ export function CredentialList<Id extends string>(props: {
 									: "bg-accent-soft text-accent-text",
 							)}
 						>
-							<AppIcon size={18} name={row.icon} />
+							<AppIcon size="lg" name={row.icon} />
 						</span>
 						<div className="grid min-w-0 flex-1 gap-0.5">
 							<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-								<span className="truncate text-sm font-medium text-text">{row.name}</span>
-								<Badge size="sm" variant="outline">
-									{row.access}
-								</Badge>
+								<span className="truncate text-body font-medium text-text">{row.name}</span>
+								<span className="text-label text-text-muted">{row.access}</span>
 								{row.badges}
 							</div>
 							{row.secondary}
-							<p className="text-xs text-text-muted">{row.detail}</p>
+							<p className="text-label text-text-muted">{row.detail}</p>
 						</div>
 						<Button
 							size="sm"

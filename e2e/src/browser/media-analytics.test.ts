@@ -101,9 +101,9 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		);
 		expect(yield* termDefinition(summary, "Active days", 2).innerText()).toBe("5 entries");
 		for (const name of [
-			"Pages sources: Recorded 40 pages, Estimated 60 pages",
-			"Episodes sources: Recorded 1 episode, Estimated 0 episodes",
-			"Time spent sources: Recorded 0s, Estimated 0s",
+			"Pages sources: Recorded 40 pages and Estimated 60 pages",
+			"Episodes sources: Recorded 1 episode and Estimated 0 episodes",
+			"Time spent sources: Recorded 0s and Estimated 0s",
 		]) {
 			expect(yield* summary.getByRole("img", { name, exact: true }).count).toBe(1);
 		}
@@ -224,14 +224,14 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		yield* trendDrill.focus();
 		yield* trendDrill.press("Enter");
 		const dayDialog = frame.getByRole("dialog");
-		yield* dayDialog.getByText("3 records loaded", { exact: true }).waitFor();
+		yield* dayDialog.getByText("3 records", { exact: true }).waitFor();
 		expect(yield* dayDialog.count).toBe(1);
 		expect(
 			yield* dayDialog.getByText("Activity entries · Sep 2, 2026 · Sep 2, 2026", { exact: true })
 				.count,
 		).toBe(1);
 		expect(yield* dayDialog.innerText()).toContain(
-			"Period: Sep 2, 2026 · Time zone: UTC · Active observations only",
+			"Period: Sep 2, 2026 · Time zone: UTC · With activity only",
 		);
 		const dayRecords = dayDialog.getByRole("table", {
 			exact: true,
@@ -305,9 +305,9 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		});
 		yield* dailyDrill.focus();
 		yield* dailyDrill.tap();
-		yield* dayDialog.getByText("1 record loaded", { exact: true }).waitFor();
+		yield* dayDialog.getByText("1 record", { exact: true }).waitFor();
 		expect(yield* dayDialog.innerText()).toContain(
-			"Period: Sep 4, 2026 · Time zone: UTC · Active observations only",
+			"Period: Sep 4, 2026 · Time zone: UTC · With activity only",
 		);
 		expect(
 			yield* dayDialog.getByRole("link", { exact: true, name: fixture.entities.book.name }).count,
@@ -481,7 +481,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(yield* frame.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(
 			yield* rankingsTab.getAttribute("id"),
 		);
-		const rankingTable = frame.getByRole("table", { exact: true, name: "Media entity rankings" });
+		const rankingTable = frame.getByRole("table", { exact: true, name: "Title rankings" });
 		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
 		expect(yield* rankingTable.getByRole("link").allTextContents()).toEqual<unknown>(
 			ranking.items.map(({ name }) => name),
@@ -512,14 +512,14 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		});
 		yield* bookDrill.click();
 		const dialog = frame.getByRole("dialog");
-		yield* dialog.getByText("2 records loaded", { exact: true }).waitFor();
+		yield* dialog.getByText("2 records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
 		expect(
 			yield* dialog.getByText(`${fixture.entities.book.name} · ${currentRange}`, { exact: true })
 				.count,
 		).toBe(1);
 		expect(yield* dialog.innerText()).toContain(
-			`Period: ${currentRange} · Time zone: UTC · Type: Book · Active observations only`,
+			`Period: ${currentRange} · Time zone: UTC · Type: Book · With activity only`,
 		);
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
@@ -534,18 +534,14 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 				`/e/${encodeURIComponent(fixture.entities.book.id)}`,
 			);
 			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(
-				"Frozen consumption basis: pages · total 100 · source property pages",
+				"Length used for estimate: 100 pages",
 			);
-			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(
-				`Source calendar date: ${date}`,
-			);
+			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(`Calendar date: ${date}`);
 			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded · ${estimated} estimated · missing: no · superseded estimate: no`,
+				`Pages: ${recorded} recorded · ${estimated} estimated`,
 			);
 		}
-		expect(
-			yield* bookRecords.getByRole("row", { name: "Source progress pages: 40 pages" }).count,
-		).toBe(1);
+		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(1);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
 		expect(
@@ -554,7 +550,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 
 		const allRecordsButton = frame.getByRole("button", { exact: true, name: "All records" });
 		yield* allRecordsButton.click();
-		yield* dialog.getByText(`${records.items.length} records loaded`, { exact: true }).waitFor();
+		yield* dialog.getByText(`${records.items.length} records`, { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
 		expect(yield* dialog.getByText(`All records · ${currentRange}`, { exact: true }).count).toBe(1);
 		const allRecordsTable = dialog.getByRole("table", {
@@ -593,28 +589,24 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			.getByRole("row", { name: fixture.entities.anime.name })
 			.filter({ hasText: itemCompleteLabel });
 		expect(yield* animeRow.getByRole("cell").nth(2).innerText()).toBe(itemCompleteLabel);
-		expect(yield* animeRow.getByRole("cell").nth(4).innerText()).toContain(
-			"Consumed item position: Ep 7",
-		);
+		expect(yield* animeRow.getByRole("cell").nth(4).innerText()).toContain("Part: E7");
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain("Title completions: 0");
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Episodes: 1 recorded · 0 estimated · missing: no",
+			"Episodes: 1 recorded · 0 estimated",
 		);
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).not.toContain("7 recorded");
 		const movieZeroRow = allRecordsTable.locator(
 			'tbody tr:has(time[datetime="2026-09-02T18:00:00.000Z"])',
 		);
-		expect(yield* movieZeroRow.getByRole("cell").nth(4).innerText()).toContain(
-			"Manually recorded time: 0s",
-		);
+		expect(yield* movieZeroRow.getByRole("cell").nth(4).innerText()).toContain("Time entered: 0s");
 		expect(yield* movieZeroRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded · 0 estimated · missing: no",
+			"Minutes: 0 recorded · 0 estimated",
 		);
 		const movieMissingRow = allRecordsTable.locator(
 			'tbody tr:has(time[datetime="2026-09-05T18:00:00.000Z"])',
 		);
 		expect(yield* movieMissingRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded · 0 estimated · missing: yes",
+			"Minutes: 0 recorded · 0 estimated",
 		);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
@@ -701,7 +693,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* refreshedSummary
 			.getByRole("img", {
 				exact: true,
-				name: "Pages sources: Recorded 50 pages, Estimated 50 pages",
+				name: "Pages sources: Recorded 50 pages and Estimated 50 pages",
 			})
 			.waitFor();
 		expect(yield* termDefinition(refreshedSummary, "Active days").innerText()).toMatch(
@@ -773,7 +765,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		);
 		const refreshedRankingTable = refreshedFrame.getByRole("table", {
 			exact: true,
-			name: "Media entity rankings",
+			name: "Title rankings",
 		});
 		yield* refreshedRankingTable.waitForFunction(
 			(table) => table.querySelectorAll("tbody tr").length === 3,
@@ -785,7 +777,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		});
 		yield* refreshedBookDrill.click();
 		const refreshedDialog = refreshedFrame.getByRole("dialog");
-		yield* refreshedDialog.getByText("2 records loaded", { exact: true }).waitFor();
+		yield* refreshedDialog.getByText("2 records", { exact: true }).waitFor();
 		expect(yield* refreshedDialog.count).toBe(1);
 		expect(
 			yield* refreshedDialog.getByText(`${fixture.entities.book.name} · ${currentRange}`, {
@@ -804,18 +796,14 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			expect(yield* row.count).toBe(1);
 			expect(yield* row.locator("time").innerText()).toBe(date);
 			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(
-				"Frozen consumption basis: pages · total 100 · source property pages",
+				"Length used for estimate: 100 pages",
 			);
 			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded · ${estimated} estimated · missing: no`,
+				`Pages: ${recorded} recorded · ${estimated} estimated`,
 			);
 		}
-		expect(
-			yield* correctedBookTable.getByRole("row", { name: "Source progress pages: 50 pages" }).count,
-		).toBe(1);
-		expect(
-			yield* correctedBookTable.getByRole("row", { name: "Source progress pages: 40 pages" }).count,
-		).toBe(0);
+		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 50 pages" }).count).toBe(1);
+		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(0);
 		yield* page.keyboard.press("Escape");
 		yield* refreshedDialog.waitFor({ state: "hidden" });
 		expect(
@@ -849,7 +837,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(
 			yield* refreshedSummary.getByRole("img", {
 				exact: true,
-				name: "Pages sources: Recorded 50 pages, Estimated 50 pages",
+				name: "Pages sources: Recorded 50 pages and Estimated 50 pages",
 			}).count,
 		).toBe(1);
 		expect(hasAnalyticsLocation(new URL(page.url()), fixture.reportingSelection, section)).toBe(

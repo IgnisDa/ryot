@@ -8,7 +8,6 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
-	Eyebrow,
 	type ItemSelection,
 	resultsLayoutClasses,
 	SelectableItem,
@@ -216,12 +215,12 @@ export const EntityCard = ({
 	title,
 	layout,
 	detail,
-	eyebrow,
+	typeName,
 	reference,
 }: {
 	readonly title: string;
 	readonly detail?: ReactNode;
-	readonly eyebrow: ReactNode;
+	readonly typeName: ReactNode;
 	readonly reference: EntityReference;
 	readonly layout: EntityResultsLayout;
 }) => {
@@ -247,15 +246,13 @@ export const EntityCard = ({
 				/>
 			</PluginLink>
 			<div className="grid min-w-0 flex-1 gap-1">
-				<Eyebrow>{eyebrow}</Eyebrow>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink className="min-w-0" to={{ kind: "entity", entityId: reference.entityId }}>
-						<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
-							{title}
-						</span>
+						<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">{title}</span>
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>
+				<span className="truncate text-label text-text-muted">{typeName}</span>
 				{detail}
 			</div>
 		</article>
@@ -275,7 +272,7 @@ const GenericEntityCard = ({
 		<EntityCard
 			layout={layout}
 			reference={reference}
-			eyebrow={schemaName(reference)}
+			typeName={schemaName(reference)}
 			title={reference.name ?? t(untitled)}
 		/>
 	);
@@ -297,7 +294,7 @@ const ItemFailure = ({
 			<BasicEntityLink reference={reference} />
 			{onRetry && (
 				<Button type="button" variant="ghost" onClick={onRetry}>
-					{t(kernelMessage("common.action.retry"))}
+					{t(kernelMessage("common.action.try-again"))}
 				</Button>
 			)}
 		</article>

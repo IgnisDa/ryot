@@ -212,3 +212,64 @@ ruleTester.run("no-hot-manifest-read", plugin.rules["no-hot-manifest-read"], {
 		{ filename: manifestFile, code: "db.update(schema.plugin).set({ status });" },
 	],
 });
+
+const jsxTester = new RuleTester({
+	languageOptions: { sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } },
+});
+const textSizeError = { message: /theme type scale size/ };
+
+jsxTester.run("no-off-scale-text-size", plugin.rules["no-off-scale-text-size"], {
+	invalid: [
+		{ errors: [textSizeError], code: 'const a = <p className="font-medium text-[13px]" />;' },
+		{ errors: [textSizeError], code: 'const a = clsx("block", compact && "md:text-[1.75rem]");' },
+		{ errors: [textSizeError], code: "const a = `rounded ${tone} text-[0.9em]`;" },
+		{ errors: [textSizeError], code: 'const base = "pointer-coarse:!text-[16px] px-2";' },
+		{ errors: [textSizeError], code: 'const a = <p className="text-sm text-text-muted" />;' },
+		{ errors: [textSizeError], code: 'const a = clsx("font-medium", compact && "md:text-xs");' },
+		{ errors: [textSizeError], code: "const a = `${tone} text-lg/7`;" },
+		{ errors: [textSizeError], code: 'const a = "font-semibold text-2xl";' },
+		{ errors: [textSizeError], code: 'const a = "text-label pointer-fine:text-sm";' },
+		{ errors: [textSizeError], code: 'const a = "rounded-md text-base text-text";' },
+		{ errors: [textSizeError], code: 'const a = "text-base md:text-body";' },
+		{ errors: [textSizeError], code: 'const a = "text-body sm:text-base";' },
+	],
+	valid: [
+		'const a = <p className="text-label text-text-muted pointer-fine:text-body" />;',
+		'const a = <input className="bg-surface text-base pointer-fine:text-body" />;',
+		'const a = "text-body pointer-coarse:text-base";',
+		'const a = "text-[var(--size)] text-[color:var(--tone)] min-w-[13px]";',
+		'const a = "context-[13px] rounded-sm shadow-lg max-w-xl text-smaller";',
+	],
+});
+
+const uppercaseError = { message: /Do not uppercase or letter-space labels/ };
+
+jsxTester.run("no-uppercase-tracking", plugin.rules["no-uppercase-tracking"], {
+	invalid: [
+		{ errors: [uppercaseError], code: 'const a = <h3 className="text-micro uppercase" />;' },
+		{ errors: [uppercaseError], code: 'const a = cva("font-semibold sm:tracking-widest");' },
+		{ errors: [uppercaseError], code: "const a = `${base} tracking-wide`;" },
+		{ errors: [uppercaseError], code: 'const a = "uppercase!";' },
+	],
+	valid: [
+		'const a = <h3 className="text-label font-semibold tracking-tight normal-case" />;',
+		'const a = t("settings.uppercase-title");',
+		'const a = "tracking-wide-ish not-uppercase";',
+	],
+});
+
+const separatorError = { message: /Compose separated text in an ICU message/ };
+
+jsxTester.run("no-dot-separator", plugin.rules["no-dot-separator"], {
+	invalid: [
+		{ errors: [separatorError], code: 'const META_SEPARATOR = " \\u00b7 ";' },
+		{ errors: [separatorError], code: "const a = `${name} · ${caption}`;" },
+		{ errors: [separatorError], code: 'const a = parts.join("·");' },
+		{ errors: [separatorError], code: "const a = <p>{name} · {caption}</p>;" },
+	],
+	valid: [
+		'const a = <span aria-hidden="true">·</span>;',
+		'const a = text("item.summary", { name, caption });',
+		'const a = "Middle·dot inside a word";',
+	],
+});

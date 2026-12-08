@@ -36,13 +36,13 @@ export function ShortcutKeys({ shortcut }: { readonly shortcut: HotkeyChord }) {
 	return shortcut.split("+").map((key) => {
 		if (key === "Mod") {
 			return platform === "mac" ? (
-				<AppIcon key={key} size={12} name="command" />
+				<AppIcon key={key} size="xs" name="command" />
 			) : (
 				<span key={key}>{t(kernelMessage("ui.shortcut.control-key"))}</span>
 			);
 		}
 		if (key === "Shift") {
-			return <AppIcon key={key} size={12} name="arrow-big-up" />;
+			return <AppIcon key={key} size="xs" name="arrow-big-up" />;
 		}
 		return key === "Space" ? t(kernelMessage("ui.shortcut.space-key")) : key;
 	});

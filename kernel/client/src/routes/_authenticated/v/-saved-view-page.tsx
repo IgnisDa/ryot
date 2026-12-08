@@ -222,7 +222,7 @@ function SavedViewError() {
 			message={kernelMessage("client.route.saved-view.load-failed")}
 			action={
 				<Button onClick={() => void router.invalidate()}>
-					{t(kernelMessage("common.action.retry"))}
+					{t(kernelMessage("common.action.try-again"))}
 				</Button>
 			}
 		/>
@@ -247,10 +247,10 @@ function SavedViewNotice(props: {
 				className="grid w-[min(100%,480px)] justify-items-center gap-2"
 			>
 				<div>
-					<h1 id="saved-view-notice-title" className="text-xl font-semibold">
+					<h1 id="saved-view-notice-title" className="text-heading font-semibold">
 						{t(props.title)}
 					</h1>
-					<p role="status" className="mt-1 text-sm text-text-muted">
+					<p role="status" className="mt-1 text-body text-text-muted">
 						{t(props.message)}
 					</p>
 				</div>

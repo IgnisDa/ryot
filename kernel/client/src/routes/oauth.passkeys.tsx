@@ -209,7 +209,7 @@ function OAuthPasskeys() {
 							onModeChange={() => undefined}
 						/>
 						<div className="ui-stack">
-							<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-xs text-text-subtle uppercase before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
+							<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-subtle before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
 								{t(kernelMessage("client.route.oauth-login.or"))}
 							</p>
 							<PasskeySignIn
@@ -235,7 +235,7 @@ function OAuthPasskeys() {
 								</Button>
 							)}
 						</div>
-						<p className="text-center text-xs text-text-subtle">
+						<p className="text-center text-label text-text-subtle">
 							{t(
 								kernelMessage("client.route.oauth-passkeys.sign-in-again", {
 									hostname: new URL(server).hostname,

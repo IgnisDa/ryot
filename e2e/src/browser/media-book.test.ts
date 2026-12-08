@@ -134,9 +134,7 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 		yield* spoiler.waitFor({ state: "visible" });
 		yield* body.getByRole("button", { exact: true, name: "Less" }).click();
 		expect(yield* body.getByText("Hidden browser story detail.", { exact: true }).count).toBe(0);
-		yield* body
-			.getByText("1997·320 pages·Hardcover", { exact: true })
-			.waitFor({ state: "visible" });
+		yield* body.getByText("1997 · 320 pages", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Science Fiction", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Compilation", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("No", { exact: true }).waitFor({ state: "visible" });
@@ -147,9 +145,11 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 		expect(yield* body.getByText("Length", { exact: true }).count).toBe(0);
 		expect(yield* body.getByText("Seasons", { exact: true }).count).toBe(0);
 
-		const library = media.getByRole("group", { name: "Your library" });
-		yield* library.getByText("Status: Completed", { exact: true }).waitFor({ state: "visible" });
-		yield* library.getByText("In your library", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.locator("header")
+			.getByText("Completed", { exact: true })
+			.first()
+			.waitFor({ state: "visible" });
 
 		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Overview", "Activity"]);
 

@@ -56,7 +56,7 @@ export const ingestionActivityProgressText = (t: Translate, activity: IngestionA
 
 const ingestionSummaryLabel = (t: Translate, formatters: Formatters, summary: IngestionSummary) =>
 	formatters
-		.list({ type: "unit", style: "long" })
+		.list()
 		.format(
 			summary.map(({ unit, counts }) =>
 				t(
@@ -133,12 +133,12 @@ export const importRunFailureNotice = (
 	}
 	return Match.value(reason).pipe(
 		Match.when({ code: "captured-input-unavailable" }, () => ({
+			detail: kernelMessage("client.imports.failure.captured-input.detail"),
 			label: kernelMessage("client.imports.failure.captured-input-unavailable.label"),
-			detail: kernelMessage("client.imports.failure.captured-input-unavailable.detail"),
 		})),
 		Match.when({ code: "captured-input-corrupt" }, () => ({
+			detail: kernelMessage("client.imports.failure.captured-input.detail"),
 			label: kernelMessage("client.imports.failure.captured-input-corrupt.label"),
-			detail: kernelMessage("client.imports.failure.captured-input-corrupt.detail"),
 		})),
 		Match.when({ code: "source-fetch-failed" }, () => ({
 			label: kernelMessage("client.imports.failure.source-fetch-failed.label"),
@@ -241,11 +241,7 @@ export const importRunProvenanceLabel = (
 	const names = importRunFileNames(inputSummary);
 	return names.length === 0
 		? undefined
-		: t(
-				kernelMessage("client.imports.provenance", {
-					files: formatters.list({ type: "unit", style: "long" }).format(names),
-				}),
-			);
+		: t(kernelMessage("client.imports.provenance", { files: formatters.list().format(names) }));
 };
 
 export const liveImportRun = <Run extends Pick<ImportRunSummary, "status">>(runs: readonly Run[]) =>

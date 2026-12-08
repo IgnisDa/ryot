@@ -1,5 +1,6 @@
 import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
+	joinMetadata,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
@@ -50,6 +51,7 @@ export function MediaAnalyticsRecords(props: {
 	readonly request: RecordsDrillRequest;
 }) {
 	const viewport = useRyotViewport();
+	const t = useT();
 	const text = useMediaMessages();
 	const formatters = useFormatters();
 	const result = useReportedPages(mediaAnalyticsRecordsQuery, {
@@ -119,7 +121,7 @@ export function MediaAnalyticsRecords(props: {
 						? text("analytics.records.context", { timeZone, period: props.request.periodCaption })
 						: text("analytics.records.context-filtered", {
 								timeZone,
-								filters: filters.join(" · "),
+								filters: joinMetadata(t, filters),
 								period: props.request.periodCaption,
 							})}
 				</p>
@@ -208,10 +210,8 @@ function Contribution(props: { readonly contribution: MediaAnalyticsRecord["cont
 						<Term label={text("analytics.records.measure", { unit })} />{" "}
 						<dd className="inline">
 							{text("analytics.records.measure-detail", {
-								missing: measure.missing ? "yes" : "no",
 								recorded: exact(text, format, measure.recorded),
 								estimated: exact(text, format, measure.estimated),
-								superseded: measure.supersededEstimate ? "yes" : "no",
 							})}
 						</dd>
 					</div>
@@ -288,7 +288,7 @@ function RecordTable(props: RecordTableProps) {
 				rowClassName="border-t border-border align-top"
 				aria-label={text("analytics.records.table-label")}
 				data={props.items.map((row) => recordModel(text, row))}
-				className="w-full min-w-240 border-collapse text-sm tabular-nums"
+				className="w-full min-w-240 border-collapse text-label tabular-nums"
 			/>
 		</Card>
 	);
@@ -313,7 +313,7 @@ function SourceFacts(props: {
 						label:
 							props.row.eventType === "item-complete"
 								? text("analytics.records.fact-item-position")
-								: text("property.source-position"),
+								: text("property.position"),
 					},
 				]),
 		...(props.modeled.manualMinutes === null
@@ -348,23 +348,13 @@ function SourceFacts(props: {
 			: [
 					{
 						label: text("analytics.records.fact-basis"),
-						value: [
-							facts.consumptionBasis.unit,
-							...(facts.consumptionBasis.total === undefined
-								? []
-								: [
-										text("analytics.records.basis-total", {
-											total: exact(text, format, facts.consumptionBasis.total),
-										}),
-									]),
-							...(facts.consumptionBasis.property === undefined
-								? []
-								: [
-										text("analytics.records.basis-property", {
-											property: facts.consumptionBasis.property,
-										}),
-									]),
-						].join(" · "),
+						value:
+							facts.consumptionBasis.total === undefined
+								? text("analytics.records.measure", { unit: facts.consumptionBasis.unit })
+								: text("analytics.records.basis-total", {
+										unit: facts.consumptionBasis.unit,
+										total: facts.consumptionBasis.total,
+									}),
 					},
 				]),
 		...(facts.calendarDate === undefined
@@ -375,7 +365,7 @@ function SourceFacts(props: {
 			: [
 					{
 						label: text("analytics.records.fact-consumed-on"),
-						value: formatters.list({ type: "unit", style: "short" }).format(facts.consumedOn),
+						value: formatters.list({ type: "conjunction" }).format(facts.consumedOn),
 					},
 				]),
 		...(facts.platform === undefined
@@ -397,9 +387,6 @@ function SourceFacts(props: {
 					},
 				]
 			: []),
-		...(facts.completionKey === undefined
-			? []
-			: [{ value: facts.completionKey, label: text("analytics.records.fact-completion-key") }]),
 	];
 	return lines.length === 0 ? (
 		<span>{text("analytics.records.none")}</span>

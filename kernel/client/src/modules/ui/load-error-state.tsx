@@ -13,10 +13,10 @@ export function LoadErrorState(props: {
 	const t = useT();
 	return (
 		<StatusState
+			className="py-10"
 			detailTone="danger"
 			title={props.title}
 			detail={props.detail}
-			className="rounded-xl border border-border bg-surface p-6"
 			action={
 				props.onRetry === undefined ? undefined : (
 					<Button type="button" variant="secondary" onClick={props.onRetry}>

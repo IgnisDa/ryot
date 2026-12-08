@@ -8,7 +8,7 @@ sidebar:
 
 **Data import** is Ryot's own, general-purpose import format. One JSON document can add entities
 (things you track), relationships between them and events (things that happened to them), for any
-app installed on your server. It is built into Ryot, so it works without a plugin's importer. Use it
+plugin installed on your server. It is built into Ryot, so it works without a plugin's importer. Use it
 to bring data from a service Ryot has no importer for, or to feed Ryot from your own scripts.
 
 You can send a document in two ways:
@@ -22,7 +22,7 @@ This page is a technical reference. For movie and show history, the simpler
 ## The document
 
 A document is a JSON object with three arrays. All three are required; use `[]` for any you do not
-need. A document can be up to 32 MiB.
+need. A document can be up to 32 MB.
 
 ```json title="data.json"
 { "entities": [], "relationships": [], "events": [] }
@@ -43,7 +43,7 @@ Entity schemas, relationship schemas and providers are named by an `owner` and a
 { "owner": { "kind": "plugin", "pluginId": "PLUGIN_ID" }, "slug": "movie" }
 ```
 
-- For schemas that come with an app (plugin), the owner is `{ "kind": "plugin", "pluginId": "…" }`.
+- For schemas that come with a plugin, the owner is `{ "kind": "plugin", "pluginId": "…" }`.
   Plugin IDs are different on every server. Find yours in **Settings → Plugins**: open the plugin
   and look under **Technical details** for **Plugin ID**.
 - For schemas built into Ryot itself, the owner is `{ "kind": "kernel" }`.
@@ -59,7 +59,7 @@ Each entity has a `key`, an `entitySchema` and one of three `kind` values:
 | `provider` | `provider`, `identifierType`, `value` | Looks the entity up with a metadata provider. If the lookup fails, the record fails; no custom entity is made instead. |
 
 `provider` is an owner and slug, like a schema. The identifier types each provider accepts depend on
-the provider. For example, the Media app's `movie.tmdb` provider accepts `"identifierType": "imdb"`
+the provider. For example, the Media plugin's `movie.tmdb` provider accepts `"identifierType": "imdb"`
 with an IMDb ID such as `tt0133093` as the `value`.
 
 ### Relationships
@@ -165,10 +165,10 @@ an entity reference and `details.creditRelationship` as a relationship reference
 1. Save your document as a `.json` file.
 2. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Data import**.
 3. Upload the file under **JSON file**.
-4. Optional: fill in **Submission key** (see [Retries and submission keys](#retries-and-submission-keys)).
+4. Optional: fill in **Retry key** (see [Retry safely](#retry-safely)).
 5. Select **Continue**, then **Start import**.
 
-Uploading the same file again without a submission key starts a new import, which can add the same
+Uploading the same file again without a retry key starts a new import, which can add the same
 records twice.
 
 ## Send a webhook
@@ -192,9 +192,9 @@ curl --fail \
 Each request starts an import, which you can follow under the integration's **Recent runs** or in
 **Settings → Import data**.
 
-## Retries and submission keys
+## Retry safely
 
-The `Idempotency-Key` header (or the **Submission key** field when uploading) makes retries safe:
+The `Idempotency-Key` header (or the **Retry key** field when uploading) makes retries safe:
 
 - Sending the **same document with the same key** returns the original import instead of starting a
   new one. This holds even after that import finished, failed or was cancelled.
@@ -211,6 +211,6 @@ Use a new key for each new document, and reuse a key only to retry the same docu
   still go ahead.
 - A record that refers to a key not in the document fails with "Unknown reference".
 - Records that refer to each other in a loop cannot be created and fail.
-- A single record can be up to about 3 MiB. A larger record fails, and the rest of the document
+- A single record can be up to about 3 MB. A larger record fails, and the rest of the document
   still imports.
 - Each failed record is listed with its reason in the import report.

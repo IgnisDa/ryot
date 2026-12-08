@@ -26,11 +26,11 @@ export const PokemonDetails = ({ height, weight, abilities }: PokemonDetailsData
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const formatters = useFormatters();
 	return (
-		<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+		<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body">
 			<dt className="text-text-muted">{text("property.abilities")}</dt>
 			<dd>
 				{abilities && abilities.length > 0
-					? formatters.list({ type: "unit", style: "short" }).format(abilities)
+					? formatters.list({ type: "conjunction" }).format(abilities)
 					: text("common.status.unavailable")}
 			</dd>
 			<dt className="text-text-muted">{text("property.height")}</dt>

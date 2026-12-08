@@ -11,7 +11,7 @@ import {
 } from "../../tests/client/podcast/fixtures";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
-import { testMediaCopy, testMediaText } from "../../tests/client/test-text";
+import { testMediaCopy } from "../../tests/client/test-text";
 import { mapMediaOverview } from "../media/overview-state";
 import { podcastEpisodeCountLine } from "./episodes";
 import {
@@ -137,7 +137,7 @@ describe("podcast schema", () => {
 		row.unmount();
 
 		expect(podcastPresentationFacts(data)).toEqual(["Ended"]);
-		expect(podcastPresentationDetail(data, testMediaCopy)).toBe(
+		expect<string | undefined>(podcastPresentationDetail(data, testMediaCopy)).toBe(
 			"400 aired episodes · 183 played · 1 episode in progress",
 		);
 		expect(
@@ -146,19 +146,19 @@ describe("podcast schema", () => {
 	});
 
 	it("counts the feed from the summary aggregates", () => {
-		expect(podcastEpisodeCountLine(testMediaText, decodePodcastSummary())).toBe(
+		expect<string | undefined>(podcastEpisodeCountLine(testMediaCopy, decodePodcastSummary())).toBe(
 			"412 episodes · 183 played",
 		);
-		expect(
-			podcastEpisodeCountLine(testMediaText, decodePodcastSummary({ watchedEpisodes: 0 })),
+		expect<string | undefined>(
+			podcastEpisodeCountLine(testMediaCopy, decodePodcastSummary({ watchedEpisodes: 0 })),
 		).toBe("412 episodes");
 		expect(
 			podcastEpisodeCountLine(
-				testMediaText,
+				testMediaCopy,
 				decodePodcastSummary({ airedEpisodes: 0, totalEpisodes: null }),
 			),
 		).toBeUndefined();
-		expect(podcastEpisodeCountLine(testMediaText, undefined)).toBeUndefined();
+		expect(podcastEpisodeCountLine(testMediaCopy, undefined)).toBeUndefined();
 	});
 
 	it("shows one Episodes coverage bar for the whole feed", () => {

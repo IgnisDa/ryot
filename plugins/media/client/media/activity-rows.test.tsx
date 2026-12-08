@@ -80,7 +80,7 @@ describe("activity timeline rendering", () => {
 		);
 
 		expect(container.textContent).toContain("Played 5 episodes");
-		expect(container.textContent).toContain("Ep 1 – Ep 4, Ep 6");
+		expect(container.textContent).toContain("E1 – E4 and E6");
 		expect(container.textContent).not.toContain("Episode 3");
 		const toggle = getByRole(container, "button", { name: "Show 5 episodes" });
 		expect(toggle.getAttribute("aria-expanded")).toBe("false");

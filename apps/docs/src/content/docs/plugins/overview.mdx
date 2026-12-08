@@ -5,14 +5,12 @@ sidebar:
   label: What are plugins?
 ---
 
-import { Aside, CardGrid, LinkCard } from "@astrojs/starlight/components";
-
 Ryot on its own does not know what a movie, a book or a squat is. **Plugins** teach it. Almost
-everything you track in Ryot comes from a plugin: [Media](/apps/media) and [Fitness](/apps/fitness)
+everything you track in Ryot comes from a plugin: [Media](/media) and [Fitness](/fitness)
 are plugins too. You can also install plugins made by other people, or build your own.
 
-In the app, a plugin usually shows up as a **workspace**: its own area of the sidebar that you pick
-from the [workspace switcher](/concepts/sidebar). Ryot also calls plugins **apps**.
+In Ryot, a plugin usually shows up as a **workspace**: its own area of the sidebar that you pick
+from the [workspace switcher](/concepts/sidebar).
 
 ## What a plugin can add
 
@@ -24,7 +22,7 @@ A plugin can bring any mix of these:
 | History for those items | Watching an episode, logging a set, taking a measurement                               |
 | Links between items     | The episodes of a show, the exercises in a workout                                     |
 | Screens                 | A workspace home, item pages, editors such as the workout logger                       |
-| Views                   | **All Workouts**, **All Shows** and the other views in the sidebar                     |
+| Views                   | **All workouts**, **All shows** and the other views in the sidebar                     |
 | Ways to add items       | Searching online sources for metadata, [imports](/importing/overview) from other apps  |
 | Integrations            | Scrobbling from Plex or Jellyfin, see [Integrations](/integrations/overview)           |
 | Actions                 | **Log measurement**, which its screens, [Ryo](/concepts/ryo) and AI tools can run      |
@@ -52,8 +50,8 @@ A plugin is code, so it helps to know what Ryot does and does not protect you fr
 
 **What Ryot does:**
 
-- **Screens run in an isolated frame.** A plugin's screens cannot see the rest of the Ryot app,
-  your login session or your browser's storage. They can only ask Ryot to do things through a fixed
+- **Screens run in an isolated frame.** A plugin's screens cannot see the rest of Ryot, your
+  sign-in session or your browser's storage. They can only ask Ryot to do things through a fixed
   set of requests, such as "run this query" or "run this action".
 - **Server-side code runs in a sandbox.** Each run starts in a fresh, isolated JavaScript engine
   with no direct access to files, the database or the network. Everything it does goes through
@@ -80,11 +78,6 @@ A plugin is code, so it helps to know what Ryot does and does not protect you fr
 So install a private plugin only when you trust the person who made it, just as you would with a
 browser extension.
 
-<Aside type="tip" title="Several people on one server?">
-  Each person's private plugins are visible only to them. Plugin code from everyone on the server
-  runs in the same shared processes, and every run starts in a fresh, isolated environment.
-</Aside>
-
 ## Plugin or page?
 
 A [page](/concepts/pages) is a lighter way to add a screen of your own. Choose the one that fits:
@@ -94,27 +87,5 @@ A [page](/concepts/pages) is a lighter way to add a screen of your own. Choose t
 - **Use a plugin** when you want to track a new kind of thing, add several screens, import from
   another app, connect a service or add your own settings.
 
-## Next steps
-
-<CardGrid>
-  <LinkCard
-    title="Install a private plugin"
-    description="Add a plugin to your account from a .zip archive."
-    href="/plugins/installing"
-  />
-  <LinkCard
-    title="Build your first plugin"
-    description="Make, build and install a small working plugin."
-    href="/plugins/authoring/quick-start"
-  />
-  <LinkCard
-    title="How plugins work"
-    description="The parts of a plugin, explained for developers."
-    href="/plugins/authoring/how-plugins-work"
-  />
-  <LinkCard
-    title="Plugin reference"
-    description="The complete rules and limits for plugin authors."
-    href="/plugins/reference"
-  />
-</CardGrid>
+Next, [install a private plugin](/plugins/installing) or
+[build your first plugin](/plugins/authoring/quick-start).

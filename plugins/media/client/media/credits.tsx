@@ -91,8 +91,8 @@ export function MediaCreditsButton<Scope extends object>(props: {
 			<div className="flex flex-col gap-3">
 				{props.unlinked?.map((creator) => (
 					<div className="py-3" key={mediaUnlinkedCreatorKey(creator)}>
-						<p className="font-ui font-medium text-sm text-text">{creator.name}</p>
-						<p className="font-ui text-xs text-text-muted">
+						<p className="font-ui font-medium text-body text-text">{creator.name}</p>
+						<p className="font-ui text-label text-text-muted">
 							{mediaUnlinkedRoleLabel(text, creator)}
 						</p>
 					</div>
@@ -106,8 +106,8 @@ export function MediaCreditsButton<Scope extends object>(props: {
 					}
 					copy={{
 						empty: text("credits.empty"),
-						error: (state) => mediaCursorPageError(text, { state, kind: "credits" }),
-						loading: { title: text("credits.loading"), detail: text("credits.loading-detail") },
+						loading: { title: text("credits.loading") },
+						error: mediaCursorPageError(text, "credits"),
 					}}
 					renderItems={(items) => (
 						<div className="divide-y divide-border">
@@ -153,12 +153,12 @@ function CreditRow(props: {
 			<div className="flex min-w-0 flex-col gap-1">
 				<MediaLibraryTitle
 					name={credit.name}
-					className="font-ui font-medium text-sm"
+					className="font-ui font-medium text-body"
 					isInMediaLibrary={credit.isInMediaLibrary}
 				/>
 				{Object.entries(lines).map(([key, line]) =>
 					line === undefined ? null : (
-						<p key={key} className="font-ui text-xs text-text-muted">
+						<p key={key} className="font-ui text-label text-text-muted">
 							{line}
 						</p>
 					),

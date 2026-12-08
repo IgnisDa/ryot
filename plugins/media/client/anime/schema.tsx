@@ -50,7 +50,6 @@ export const animeSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.anime,
 	overviewTrailing: animeAiringTrailing,
 	presentationFacts: animePresentationFacts,
-	overviewLoadingDetail: catalogMessage("overview.loading.anime"),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.episodes") },
 	logActivity: {
 		units: ["episodes"],

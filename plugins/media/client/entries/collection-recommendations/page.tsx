@@ -129,6 +129,62 @@ function RecommendationsSkeleton() {
 	);
 }
 
+function CollectionRecommendationsScreen(props: { readonly collectionId: string }) {
+	const { collectionId } = props;
+	const { compact } = useRyotViewport();
+	const text = useMediaMessages();
+	const message = useMediaMessageBuilder();
+	const sources = useRyotQuery(sourcesQuery, collectionId);
+	const pro = useEntitlement("pro");
+	const collection = sources.data;
+	let body: ReactNode;
+	if (collection === null) {
+		body = <Unavailable />;
+	} else if (collection === undefined) {
+		body = sources.isError ? (
+			<MediaStatusMessage onRetry={sources.refetch} title={text("recommendations.error-title")} />
+		) : (
+			<RecommendationsSkeleton />
+		);
+	} else if (pro.granted) {
+		body = (
+			<Recommendations compact={compact} collection={collection} collectionId={collectionId} />
+		);
+	} else if (pro.data !== undefined) {
+		body = (
+			<EntitlementNotice
+				entitlement="pro"
+				icon={<AppIcon name="layers-3" />}
+				detail={text("recommendations.pro-required")}
+			/>
+		);
+	} else {
+		body = pro.isError ? (
+			<MediaStatusMessage onRetry={pro.refetch} title={text("recommendations.error-title")} />
+		) : (
+			<RecommendationsSkeleton />
+		);
+	}
+	return (
+		<PluginScreenFrame
+			titleIcon="layers-3"
+			title={message("collection-page.recommendations.label")}
+			meta={
+				collection ? (
+					<PluginLink
+						to={{ kind: "entity", entityId: collection.id }}
+						className="font-ui text-label text-text-muted hover:text-text"
+					>
+						{text("recommendations.from", { name: collection.name })}
+					</PluginLink>
+				) : undefined
+			}
+		>
+			<div className={clsx("@container flex flex-col", compact ? "gap-4" : "gap-5")}>{body}</div>
+		</PluginScreenFrame>
+	);
+}
+
 function RecommendationCard(props: {
 	readonly compact: boolean;
 	readonly item: CollectionRecommendation;
@@ -139,6 +195,7 @@ function RecommendationCard(props: {
 	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const art = item.image ?? undefined;
 	const aspect = mediaAspectOf(item.schemaSlug);
+	const type = schemaName({ ownerPluginId: pluginId, entitySchemaSlug: item.schemaSlug });
 	const image = (
 		<AssetArtWell
 			asset={art}
@@ -171,11 +228,10 @@ function RecommendationCard(props: {
 					isInMediaLibrary={item.isInMediaLibrary}
 					className="line-clamp-2 font-display leading-5 font-semibold"
 				/>
-				<span className="line-clamp-1 text-xs text-text-muted">
-					<span>{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: item.schemaSlug })}</span>
+				<span className="line-clamp-1 text-label text-text-muted">
 					{item.suggestedBy > 1
-						? text("recommendations.suggested-by", { count: item.suggestedBy })
-						: null}
+						? text("recommendations.suggested-by", { type, count: item.suggestedBy })
+						: type}
 				</span>
 			</span>
 		</PluginLink>
@@ -205,7 +261,7 @@ function Recommendations(props: {
 		<>
 			{sourceCount === 0 ? null : (
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<p className="font-ui text-[13px] text-text-muted">
+					<p className="font-ui text-label text-text-muted">
 						{text("recommendations.sources", { count: sourceCount })}
 					</p>
 					<SearchField
@@ -214,16 +270,16 @@ function Recommendations(props: {
 						onChange={setDraft}
 						className="h-9 sm:w-72"
 						onSubmit={() => commit(draft)}
+						icon={<AppIcon name="search" />}
 						label={text("recommendations.search")}
-						icon={<AppIcon size={15} name="search" />}
-						clearIcon={<AppIcon name="x" size={14} />}
+						clearIcon={<AppIcon name="x" size="sm" />}
 					/>
 				</div>
 			)}
 			{sourceCount === 0 ? (
 				<EmptyState
 					title={text("recommendations.none-title")}
-					icon={<AppIcon size={18} name="sparkles" />}
+					icon={<AppIcon size="lg" name="layers-3" />}
 					description={text("recommendations.none-description")}
 				/>
 			) : (
@@ -238,70 +294,6 @@ function Recommendations(props: {
 				/>
 			)}
 		</>
-	);
-}
-
-function CollectionRecommendationsScreen(props: { readonly collectionId: string }) {
-	const { collectionId } = props;
-	const { compact } = useRyotViewport();
-	const text = useMediaMessages();
-	const message = useMediaMessageBuilder();
-	const sources = useRyotQuery(sourcesQuery, collectionId);
-	const pro = useEntitlement("pro");
-	const collection = sources.data;
-	let body: ReactNode;
-	if (collection === null) {
-		body = <Unavailable />;
-	} else if (collection === undefined) {
-		body = sources.isError ? (
-			<MediaStatusMessage
-				onRetry={sources.refetch}
-				title={text("recommendations.error-title")}
-				detail={text("recommendations.error-collection")}
-			/>
-		) : (
-			<RecommendationsSkeleton />
-		);
-	} else if (pro.granted) {
-		body = (
-			<Recommendations compact={compact} collection={collection} collectionId={collectionId} />
-		);
-	} else if (pro.data !== undefined) {
-		body = (
-			<EntitlementNotice
-				entitlement="pro"
-				icon={<AppIcon size={16} name="sparkles" />}
-				detail={text("recommendations.pro-required")}
-			/>
-		);
-	} else {
-		body = pro.isError ? (
-			<MediaStatusMessage
-				onRetry={pro.refetch}
-				title={text("recommendations.error-title")}
-				detail={text("recommendations.error-account")}
-			/>
-		) : (
-			<RecommendationsSkeleton />
-		);
-	}
-	return (
-		<PluginScreenFrame
-			titleIcon={<AppIcon size={22} name="sparkles" />}
-			title={message("collection-page.recommendations.label")}
-			meta={
-				collection ? (
-					<PluginLink
-						to={{ kind: "entity", entityId: collection.id }}
-						className="font-ui text-[13px] text-text-muted hover:text-text"
-					>
-						{text("recommendations.from", { name: collection.name })}
-					</PluginLink>
-				) : undefined
-			}
-		>
-			<div className={clsx("@container flex flex-col", compact ? "gap-4" : "gap-5")}>{body}</div>
-		</PluginScreenFrame>
 	);
 }
 
@@ -323,11 +315,7 @@ function RecommendationResults(props: {
 	);
 	if (result.pages.length === 0 && result.isError) {
 		return (
-			<MediaStatusMessage
-				onRetry={result.retry}
-				title={text("recommendations.error-title")}
-				detail={text("recommendations.error-list")}
-			/>
+			<MediaStatusMessage onRetry={result.retry} title={text("recommendations.error-title")} />
 		);
 	}
 	if (result.pages.length === 0) {
@@ -338,12 +326,12 @@ function RecommendationResults(props: {
 		return props.searchText === "" ? (
 			<EmptyState
 				title={text("recommendations.nothing-title")}
-				icon={<AppIcon size={18} name="circle-check" />}
+				icon={<AppIcon size="lg" name="circle-check" />}
 				description={text("recommendations.nothing-description")}
 			/>
 		) : (
 			<EmptyState
-				icon={<AppIcon size={18} name="search" />}
+				icon={<AppIcon size="lg" name="search" />}
 				title={text("recommendations.no-match", { search: props.searchText })}
 				action={
 					<Button variant="secondary" onClick={props.onClearSearch}>
@@ -373,7 +361,6 @@ function RecommendationResults(props: {
 			{result.errorOperation === "append" && result.isError ? (
 				<MediaStatusMessage
 					onRetry={result.retry}
-					detail={text("recommendations.error-more")}
 					title={text("recommendations.error-more-title")}
 				/>
 			) : null}

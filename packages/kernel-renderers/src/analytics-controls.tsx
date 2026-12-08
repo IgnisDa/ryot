@@ -91,8 +91,8 @@ export function AnalyticsControls({
 		label: t(kernelMessage("renderer.analytics.comparison", { comparison: code })),
 	}));
 	const icons = {
-		checkIcon: <AppIcon size={14} name="check" />,
-		chevronIcon: <AppIcon size={14} name="chevron-down" />,
+		checkIcon: <AppIcon size="sm" name="check" />,
+		chevronIcon: <AppIcon size="sm" name="chevron-down" />,
 	};
 
 	const changeRange = (value: string) => {
@@ -197,7 +197,7 @@ export function AnalyticsControls({
 						<p
 							role="alert"
 							id={`${id}-date-error`}
-							className="w-full text-xs font-medium text-danger"
+							className="w-full text-label font-medium text-danger"
 						>
 							{t(kernelMessage("renderer.analytics.invalid-dates"))}
 						</p>

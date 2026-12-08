@@ -45,7 +45,6 @@ export const musicSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.music,
 	presentationFacts: musicPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-album") },
-	overviewLoadingDetail: catalogMessage("overview.loading.music"),
 	logActivity: { family: "flat", copy: { kind: "music", verb: "listen" } },
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { kind: "music", verb: "listen" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },

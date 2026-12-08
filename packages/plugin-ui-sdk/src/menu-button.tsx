@@ -19,7 +19,7 @@ export function MenuButton({
 	readonly triggerRef?: Ref<null | HTMLButtonElement>;
 }) {
 	const icon = props.icon ?? (
-		<AppIcon name="more-horizontal" size={props.trigger === "bar" ? 22 : 16} />
+		<AppIcon name="more-horizontal" size={props.trigger === "bar" ? "lg" : "md"} />
 	);
 	const trigger =
 		props.triggerElement ??

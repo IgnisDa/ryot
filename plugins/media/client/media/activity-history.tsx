@@ -62,8 +62,8 @@ export function MediaHistoryButton<Event>(props: {
 					renderItems={(items) => props.renderItems(items, props.compact)}
 					copy={{
 						empty: text("history.empty"),
-						error: (state) => mediaCursorPageError(text, { state, kind: "activities" }),
-						loading: { title: text("activity.loading"), detail: text("history.loading-detail") },
+						loading: { title: text("activity.loading") },
+						error: mediaCursorPageError(text, "activities"),
 					}}
 				/>
 			</div>

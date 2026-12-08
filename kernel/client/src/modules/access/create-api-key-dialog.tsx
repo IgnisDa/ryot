@@ -137,7 +137,7 @@ export function CreateApiKeyDialog(props: {
 							content: t(option.label),
 						}))}
 					/>
-					<p className="text-xs text-text-muted">
+					<p className="text-label text-text-muted">
 						{t(
 							days === null
 								? kernelMessage("client.access.create.expiry-never-hint")
@@ -170,14 +170,14 @@ function RevealedKey(props: { readonly created: Created }) {
 				<span className="text-label font-medium text-text">
 					{t(kernelMessage("client.access.create.usage-title"))}
 				</span>
-				<p className="text-xs text-text-muted">
+				<p className="text-label text-text-muted">
 					{t(kernelMessage("client.access.create.usage-detail"))}
 				</p>
-				<code className="rounded-md bg-surface-2 px-3 py-2 font-mono text-xs text-text">
+				<code className="rounded-md bg-surface-2 px-3 py-2 font-mono text-label text-text">
 					{t(kernelMessage("client.access.create.usage-header"))}
 				</code>
 			</div>
-			<Notice tone="warning" icon={<AppIcon size={16} name="lock" />}>
+			<Notice tone="warning" icon={<AppIcon name="lock" />}>
 				{t(kernelMessage("client.access.create.leak-warning"))}
 			</Notice>
 		</div>

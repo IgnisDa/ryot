@@ -65,9 +65,9 @@ describe("provider search result row", () => {
 				entry={{ status: "queued" }}
 			/>,
 		);
-		expect(screen.getByRole("status", { name: "Queued Fixture item" }).textContent).toContain(
-			"Queued",
-		);
+		expect(
+			screen.getByRole("status", { name: "Waiting to add Fixture item" }).textContent,
+		).toContain("Waiting to add");
 		expect(screen.queryByRole("button", { name: "Add Fixture item" })).toBeNull();
 
 		view.rerender(
@@ -119,7 +119,7 @@ describe("provider search result row", () => {
 		);
 		expect(screen.queryByRole("status")).toBeNull();
 		expect(
-			screen.getByText("The provider could not import this item. Try again later."),
+			screen.getByText("The provider couldn't import this item. Try again later."),
 		).toBeTruthy();
 		expect(view.container.firstElementChild?.getAttribute("aria-busy")).toBeNull();
 

@@ -5,29 +5,21 @@ sidebar:
   order: 1
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
-
 Ryot (short for **R**oll **Y**our **O**wn **T**racker, said like "riot") keeps a record of the things you do: the
 shows you watch, the books you read, the games you play and the workouts you finish. Everything
 lives in one private library that you can search, organize and look back on.
 
 ## What you can track
 
-Ryot itself is a general-purpose tracker. The kinds of things it knows about come from **apps**
-(also called plugins). Two apps ship with every Ryot server:
+Ryot itself is a general-purpose tracker. The kinds of things it knows about come from
+**plugins**. Two plugins ship with every Ryot server:
 
-<CardGrid>
-  <Card title="Media" icon="open-book">
-    Movies, shows, books, comic books, anime, manga, audiobooks, podcasts, video games, visual
-    novels and music. Log what you finish, track progress, rate and review.
-  </Card>
-  <Card title="Fitness" icon="rocket">
-    Workouts, exercises, workout templates and body measurements, with personal bests and weekly
-    goals.
-  </Card>
-</CardGrid>
+- [Media](/media): movies, shows, books, comic books, anime, manga, audiobooks, podcasts, video
+  games, visual novels and music. Log what you finish, track progress, rate and review.
+- [Fitness](/fitness): workouts, exercises, workout templates and body measurements, with personal
+  bests and weekly goals.
 
-Every app adds its own home page, views and item types. Around them, Ryot gives you shared tools
+Every plugin adds its own home page, views and item types. Around them, Ryot gives you shared tools
 that work the same everywhere: [collections](/concepts/collections), a
 [calendar](/concepts/calendar), [analytics](/concepts/analytics),
 [reminders](/concepts/reminders), [notifications](/concepts/notifications) and
@@ -47,45 +39,16 @@ You can move from Ryot Cloud to your own server later by restoring a backup ther
 
 ## Community and Pro
 
-Self-hosted Ryot runs as the free **Community** version. A **Pro** key unlocks extra features, for
-example:
+Self-hosted Ryot runs as the free **Community** version. A Ryot Pro key adds extra features, such
+as [Ryo](/concepts/ryo), the built-in assistant, your own [pages](/concepts/pages) and private
+[plugins](/plugins/overview). Features that need Pro are marked **Pro** in Ryot and in these docs.
+[Ryot Pro](/self-hosting/pro-key#what-pro-unlocks) lists them all and explains how to add a key to
+your own server.
 
-- [Ryo](/concepts/ryo), the built-in assistant.
-- Writing and publishing your own [pages](/concepts/pages).
-- Connecting AI assistants over [MCP](/concepts/mcp).
-- Installing private [plugins](/plugins/overview).
-- Longer date ranges in [analytics](/concepts/analytics).
-- Some integrations, and some app features such as Fitness workout templates.
+## On the web and your phone
 
-Features that need Pro are marked **Pro** in the app and in these docs. To add a key to your own
-server, see [Pro key](/self-hosting/pro-key).
+Ryot runs in any modern browser, including on your phone. Apps for iPhone and Android are coming
+soon. See [Mobile apps](/concepts/mobile-apps).
 
-## Web and mobile apps
-
-Ryot runs in any modern browser. There are also apps for iPhone (iOS 15 or later) and Android
-that connect to Ryot Cloud or to your own server. See [Mobile apps](/concepts/mobile-apps).
-
-## Where to go next
-
-<CardGrid>
-  <LinkCard
-    title="Install Ryot"
-    description="Run your own server with Docker Compose."
-    href="/getting-started/installation"
-  />
-  <LinkCard
-    title="First steps"
-    description="Create your account and add your first items."
-    href="/getting-started/first-steps"
-  />
-  <LinkCard
-    title="How Ryot works"
-    description="Apps, items, views and collections in plain words."
-    href="/concepts/how-ryot-works"
-  />
-  <LinkCard
-    title="Bring your data"
-    description="Import your history from other services."
-    href="/importing/overview"
-  />
-</CardGrid>
+Next, [install Ryot](/getting-started/installation) or go straight to
+[First steps](/getting-started/first-steps).

@@ -11,6 +11,7 @@ import type { WorkoutEditorContextOutputSchema } from "../../shared/workout-edit
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutEditorSaveInput } from "../../shared/workout-editor-operations";
 import type { FitnessText } from "../messages";
+import type { FitnessT } from "../workout/format";
 
 export type TimerName = "rest" | "execution";
 export type WorkoutEditorContext = {
@@ -62,6 +63,7 @@ export type WorkoutEditorControllerSnapshot =
 	  });
 
 export type WorkoutEditorControllerPorts = {
+	readonly t: FitnessT;
 	readonly text: FitnessText;
 	readonly pluginId: PluginId;
 	readonly foreground: () => boolean;

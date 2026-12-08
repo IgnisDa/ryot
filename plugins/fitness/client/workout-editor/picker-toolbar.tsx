@@ -22,9 +22,9 @@ import {
 } from "./picker-model";
 
 const chip =
-	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-[13px] font-medium whitespace-nowrap hover:bg-hover pointer-coarse:h-10";
+	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-label font-medium whitespace-nowrap hover:bg-hover pointer-coarse:h-10";
 
-const chevron = <AppIcon size={13} name="chevron-down" />;
+const chevron = <AppIcon size="xs" name="chevron-down" />;
 
 type FilterOption = { readonly id: string; readonly name: string };
 
@@ -107,7 +107,7 @@ export function PickerToolbar({
 					aria-hidden="true"
 					className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
 				>
-					<AppIcon size={16} name="search" />
+					<AppIcon name="search" />
 				</span>
 				<TextField
 					type="search"
@@ -127,27 +127,25 @@ export function PickerToolbar({
 			>
 				<MenuButton
 					label={text("client.picker.sort-label")}
+					items={sortOrder.map((value) => ({
+						key: value,
+						checked: value === props.sort,
+						label: sortLabel(text, value),
+						onSelect: () => props.onSort(value),
+					}))}
 					triggerElement={
 						<button type="button" className={chip} aria-label={text("client.picker.sort-label")}>
-							<AppIcon size={14} name="arrow-up-down" />
+							<AppIcon size="sm" name="arrow-up-down" />
 							{sortLabel(text, props.sort)}
 							{chevron}
 						</button>
 					}
-					items={sortOrder.map((value) => ({
-						key: value,
-						onSelect: () => props.onSort(value),
-						label:
-							value === props.sort
-								? text("client.picker.checked", { label: sortLabel(text, value) })
-								: sortLabel(text, value),
-					}))}
 				/>
 				{props.replacementKind === undefined ? (
 					<MultiSelect
 						variant="chip"
 						selected={filters.kinds}
-						label={text("property.kind")}
+						label={text("property.exercise-kind")}
 						onChange={(kinds) => onFilter("kinds", kinds)}
 						choices={exerciseKinds.map((value) => ({ value, label: labels.kind(value) }))}
 					/>
@@ -211,7 +209,7 @@ export function PickerToolbar({
 										"border-accent-border bg-accent-soft text-accent-text",
 								)}
 							>
-								<AppIcon size={14} name="layers-3" />
+								<AppIcon size="sm" name="layers-3" />
 								{appliedPreset?.name ?? text("client.presets.title")}
 								{chevron}
 							</button>
@@ -219,11 +217,9 @@ export function PickerToolbar({
 						items={[
 							...props.presets.map(({ id, name }) => ({
 								key: id,
+								label: displayText(name),
+								checked: id === props.activePresetId,
 								onSelect: () => props.onApplyPreset(id),
-								label:
-									id === props.activePresetId
-										? text("client.picker.checked", { label: name })
-										: displayText(name),
 							})),
 							{
 								key: "save",

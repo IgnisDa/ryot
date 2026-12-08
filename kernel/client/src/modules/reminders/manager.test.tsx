@@ -28,7 +28,7 @@ const remindersQueries = (
 	documents: ReturnType<typeof mountReminderTestScreen>["queryDocuments"],
 ) => documents.filter((document) => "reminders" in bindTestRequest(document).queries);
 
-const waitForReadiness = () => screen.findByRole("switch", { name: /reminder subscription$/ });
+const waitForReadiness = () => screen.findByRole("switch", { name: /reminder notifications$/ });
 
 it.live(
 	"filters the reminder views and replaces a needs-scheduling source without a time",
@@ -83,7 +83,7 @@ it.live(
 				yield* Effect.promise(waitForReadiness);
 				yield* Effect.promise(() => screen.findByText("Upcoming reminder"));
 				fireEvent.click(screen.getByRole("radio", { name: "Needs scheduling" }));
-				yield* Effect.promise(() => screen.findByText("Original schedule: 2026-11-02"));
+				yield* Effect.promise(() => screen.findByText("Originally scheduled for Nov 2, 2026"));
 				expect(screen.getByText("Text retained from the original reminder")).toBeDefined();
 				const needs = screen.getByRole("radio", { name: "Needs scheduling" });
 				expect(needs.getAttribute("aria-checked")).toBe("true");
@@ -95,7 +95,7 @@ it.live(
 					"Text retained from the original reminder",
 				);
 				expect(
-					screen.getByText(/Original schedule: 2026-11-02\. Choose a new future time\./),
+					screen.getByText("Originally scheduled for Nov 2, 2026. Choose a new time."),
 				).toBeDefined();
 				fireEvent.change(dateTime, { target: { value: "2026-11-03T12:00" } });
 				fireEvent.click(
@@ -161,7 +161,7 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("A reminder"));
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() =>
-					screen.findByText(/Retry the same action to reuse its submission/),
+					screen.findByText("Couldn't confirm the change. Trying again won't repeat it."),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() => screen.findByText("Reminder cancelled."));
@@ -223,7 +223,7 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("A reminder"));
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() =>
-					screen.findByText(/Retry the same action to reuse its submission/),
+					screen.findByText("Couldn't confirm the change. Trying again won't repeat it."),
 				);
 				fireEvent.click(screen.getByRole("radio", { name: "History" }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Remove history" }));
@@ -305,8 +305,8 @@ it.live(
 			const view = mountReminderTestScreen(<ReminderManager />, {
 				deliveryConfiguration: {
 					deliveryEnabled: false,
+					scanIntervalMinutes: 5,
 					dispatchersEnabled: false,
-					scanSchedule: "every 5 minutes",
 				},
 				automationsApi: {
 					activateRule: (_scope, request) =>
@@ -341,23 +341,17 @@ it.live(
 			try {
 				yield* Effect.promise(waitForReadiness);
 				expect(
-					screen.getByText(/Scheduled processing is disabled on this server\. Reminders wait/),
+					screen.getByText("Reminders are paused on this server. They'll be sent when it resumes."),
 				).toBeDefined();
 				expect(
 					screen.getByText(
-						/Notification delivery is disabled on this server\. Due reminders will be Not sent\./,
+						"Notifications are turned off on this server, so reminders won't be sent.",
 					),
 				).toBeDefined();
 				expect(
-					screen.getByText(
-						/No notification channels are enabled\. Due reminders will be Not sent\./,
-					),
+					screen.getByText("No channels to send to. Add a channel or resume a paused one."),
 				).toBeDefined();
-				expect(
-					screen.getByText(
-						/Your reminder subscription is disabled or missing\. Due reminders will be Not sent\./,
-					),
-				).toBeDefined();
+				expect(screen.getByText("Turn this on to get reminders.")).toBeDefined();
 				expect(activations).toEqual([]);
 				expect(installations).toEqual([]);
 				const before = view.queryDocuments.filter(
@@ -365,7 +359,7 @@ it.live(
 						"channels" in bindTestRequest(document).queries &&
 						"subscriptions" in bindTestRequest(document).queries,
 				).length;
-				fireEvent.click(screen.getByRole("switch", { name: "Enable reminder subscription" }));
+				fireEvent.click(screen.getByRole("switch", { name: "Turn on reminder notifications" }));
 				yield* Effect.promise(() => waitFor(() => expect(activations).toHaveLength(1)));
 				expect(activations[0]).toEqual({ params: { ruleId: subscriptionId } });
 				expect(installations).toEqual([]);
@@ -465,18 +459,14 @@ it.live(
 			);
 			try {
 				yield* Effect.promise(waitForReadiness);
-				yield* Effect.promise(() => screen.findByText("Delivery unknown"));
+				yield* Effect.promise(() => screen.findByText("May have been sent"));
+				expect(screen.getByText("It may have been sent. Ryot won't send it again.")).toBeDefined();
+				fireEvent.click(screen.getByRole("button", { name: "Delivery details" }));
+				yield* Effect.promise(() => screen.findByText("Email channel: Sent"));
 				expect(
-					screen.getByText(
-						"A request may have reached a provider. It will not be resent automatically.",
-					),
+					screen.getByText("Telegram channel: May have been sent · May have been sent"),
 				).toBeDefined();
-				fireEvent.click(screen.getByRole("button", { name: "Channel outcomes" }));
-				yield* Effect.promise(() => screen.findByText("Email channel: Accepted by provider"));
-				expect(
-					screen.getByText("Telegram channel: Delivery unknown · Delivery unknown"),
-				).toBeDefined();
-				const loadMore = screen.getByRole("button", { name: "Load more channel outcomes" });
+				const loadMore = screen.getByRole("button", { name: "Load more delivery details" });
 				fireEvent.click(loadMore);
 				yield* Effect.promise(() => waitFor(() => expect(deliveryCalls).toBe(2)));
 				yield* Effect.promise(() =>
@@ -498,7 +488,7 @@ it.live(
 						]),
 					},
 				});
-				yield* Effect.promise(() => screen.findByText("Later channel: Accepted by provider"));
+				yield* Effect.promise(() => screen.findByText("Later channel: Sent"));
 				expect(writes).toEqual([]);
 			} finally {
 				yield* Effect.promise(view.dispose);

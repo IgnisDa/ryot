@@ -2,7 +2,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, FieldMessage, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, FieldMessage, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
@@ -22,7 +22,6 @@ import {
 } from "#/modules/integrations/payload";
 import {
 	integrationLotDetail,
-	integrationLotLabel,
 	integrationProviderChooseLabel,
 	integrationProviderEntry,
 	integrationProviderItemKey,
@@ -148,7 +147,7 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 		Match.when("pick", () => (
 			<>
 				{providerFailure === undefined ? null : (
-					<StatusMessage tone="error" className="text-sm">
+					<StatusMessage tone="error" className="text-body">
 						{t(providerFailure)}
 					</StatusMessage>
 				)}
@@ -220,8 +219,10 @@ function SettingsStep(props: {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-display text-lg font-semibold text-text">{t(props.provider.name)}</h3>
-				<p className="text-sm leading-6 text-text-muted">{t(props.provider.description)}</p>
+				<h3 className="font-display text-heading font-semibold text-text">
+					{t(props.provider.name)}
+				</h3>
+				<p className="text-body leading-6 text-text-muted">{t(props.provider.description)}</p>
 			</div>
 			<IntegrationSettingsForm
 				mode="create"
@@ -273,16 +274,13 @@ function ReviewStep(props: {
 	];
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
-				<div className="flex items-center justify-between gap-3">
-					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
-						{t(props.provider.name)}
-					</span>
-					<Badge variant="outline">{t(integrationLotLabel(props.provider.lot))}</Badge>
-				</div>
+			<div className="flex flex-col gap-3">
+				<span className="truncate text-heading font-semibold text-text">
+					{t(props.provider.name)}
+				</span>
 				<SchemaReviewRowList rows={rows} />
 			</div>
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(integrationLotDetail(props.provider.lot))}
 			</p>
 			{props.failureDetail === undefined ? null : (

@@ -65,7 +65,7 @@ export const importSourceEntry = (
 	key: importSourceKey(source),
 	description: t(source.description),
 	isAvailable: source.readiness.ready,
-	badge: importSourceInputShape(t, formatters, source.inputSchema),
+	kind: importSourceInputShape(t, formatters, source.inputSchema),
 	requirement: ingestionReadinessRequirement(t, source.readiness, source.pluginScope),
 	group: pluginCatalogGroup(
 		{

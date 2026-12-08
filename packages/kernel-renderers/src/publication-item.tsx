@@ -78,17 +78,17 @@ const ItemDetails = ({ details }: { readonly details: readonly PublicationItemDe
 	const displayText = useDisplayText();
 	return details.length === 0 ? null : (
 		<section className="grid gap-3" aria-labelledby="publication-item-details">
-			<h2 id="publication-item-details" className="text-sm font-semibold text-text">
+			<h2 id="publication-item-details" className="text-body font-semibold text-text">
 				{t(kernelMessage("renderer.publication.details"))}
 			</h2>
 			<Card>
 				<dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
 					{details.map((detail) => (
 						<div key={detail.key} className="contents">
-							<dt className="text-xs font-medium tracking-wide text-text-muted uppercase sm:pt-0.5">
+							<dt className="text-label font-semibold text-text-muted sm:pt-0.5">
 								{displayText(detail.label)}
 							</dt>
-							<dd className="text-sm text-text">
+							<dd className="text-body text-text">
 								<CellValue value={detail.value} />
 							</dd>
 						</div>
@@ -122,7 +122,7 @@ const RelatedItems = ({
 	}
 	return (
 		<section className="grid gap-3" aria-labelledby="publication-item-related">
-			<h2 id="publication-item-related" className="text-sm font-semibold text-text">
+			<h2 id="publication-item-related" className="text-body font-semibold text-text">
 				{t(kernelMessage("renderer.publication.related"))}
 			</h2>
 			<PublicationResults layout="grid" items={result.data.items} publicationId={publicationId} />
@@ -163,7 +163,7 @@ export const PublicationItem = ({
 				{chrome.compact ? null : (
 					<div>
 						<Button variant="ghost" onClick={chrome.back}>
-							<AppIcon size={16} name="chevron-left" />
+							<AppIcon name="chevron-left" />
 							{backLabel}
 						</Button>
 					</div>

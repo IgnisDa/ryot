@@ -13,6 +13,11 @@ export const demoUrl = "https://demo.ryot.io/demo";
 export const discordUrl = "https://discord.gg/D9XTg2a7R8";
 export const githubUrl = "https://github.com/IgnisDa/ryot";
 
+export const formatLongDate = (naiveDate: string) =>
+	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(
+		new Date(`${naiveDate}T00:00:00Z`),
+	);
+
 export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
 	if (typeof value !== "string") {
 		return undefined;

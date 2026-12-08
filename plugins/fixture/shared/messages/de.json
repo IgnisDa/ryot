@@ -97,7 +97,7 @@
 	"plugin.name": "Fixture",
 	"pokemon-detail.entity-missing": "Dieser Eintrag existiert nicht mehr.",
 	"pokemon-detail.entity-not-pokemon": "Dieser Eintrag ist kein Pokémon.",
-	"pokemon-detail.load-failed": "Dieses Pokémon konnte nicht geladen werden.",
+	"pokemon-detail.load-failed": "Dieses Pokémon konnte nicht geladen werden. Versuche es erneut.",
 	"pokemon-detail.pokedex-number": "Pokédex-Nummer",
 	"pokemon-details.height-value": "{value, number} dm",
 	"pokemon-details.weight-value": "{value, number} hg",

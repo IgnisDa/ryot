@@ -3,7 +3,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
@@ -120,15 +120,12 @@ export function ServerLogsView(props: {
 	};
 
 	return (
-		<section className="ui-card w-full" aria-labelledby="server-logs-title">
-			<Eyebrow as="p" tone="accent" className="mb-2">
-				{t(kernelMessage("client.settings.section.administration"))}
-			</Eyebrow>
-			<h1 id="server-logs-title" className="font-display text-3xl font-semibold">
+		<section className="w-full" aria-labelledby="server-logs-title">
+			<h1 id="server-logs-title" className="font-display text-title font-semibold">
 				{t(kernelMessage("client.instance-admin.logs.title"))}
 			</h1>
 			<p className="ui-subtitle">{t(kernelMessage("client.instance-admin.logs.subtitle"))}</p>
-			<p className="mt-3 text-sm text-text-muted">
+			<p className="mt-3 text-body text-text-muted">
 				{t(kernelMessage("client.instance-admin.logs.note"))}
 			</p>
 			<div className="my-5 flex flex-wrap gap-3">
@@ -173,7 +170,7 @@ export function ServerLogsView(props: {
 				</p>
 			)}
 			{pagination.pages.length > 0 && files.length === 0 && !loading && (
-				<p className="py-8 text-center text-sm text-text-muted">
+				<p className="py-8 text-center text-body text-text-muted">
 					{t(kernelMessage("client.instance-admin.logs.empty"))}
 				</p>
 			)}
@@ -183,8 +180,8 @@ export function ServerLogsView(props: {
 						data={files}
 						columns={logColumns(t)}
 						getRowId={(file) => file.id}
-						className="w-full border-collapse text-left text-sm"
-						headerClassName="border-b border-border bg-surface-2 text-xs text-text-muted"
+						className="w-full border-collapse text-left text-body"
+						headerClassName="border-b border-border bg-surface-2 text-label text-text-muted"
 						renderRow={(file) => (
 							<LogTableRow
 								file={file}
@@ -197,13 +194,13 @@ export function ServerLogsView(props: {
 				</div>
 			)}
 			{pagination.isFetchingNextPage && (
-				<StatusMessage tone="pending" className="mt-4 text-center text-sm">
+				<StatusMessage tone="pending" className="mt-4 text-center text-body">
 					{t(kernelMessage("client.instance-admin.logs.loading-more"))}
 				</StatusMessage>
 			)}
 			{!unauthorized && pagination.errorOperation === "append" && (
 				<div className="mt-5 grid justify-items-center gap-3">
-					<p role="alert" className="text-sm text-danger">
+					<p role="alert" className="text-body text-danger">
 						{t(kernelMessage("client.instance-admin.logs.load-more-failed"))}
 					</p>
 					<Button type="button" variant="secondary" onClick={pagination.retry}>
@@ -239,15 +236,15 @@ function LogTableRow(props: {
 	const formatters = useFormatters();
 	return (
 		<tr className="border-b border-border last:border-b-0">
-			<td className="min-w-56 px-3 py-4 font-mono text-sm">
+			<td className="min-w-56 px-3 py-4 font-mono text-body">
 				<span className="break-all">{props.file.name}</span>
 			</td>
 			<td className="px-3 py-4">
 				<span
 					className={
 						props.file.active
-							? "inline-flex rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success"
-							: "inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-text-muted"
+							? "inline-flex rounded-full bg-success-soft px-2.5 py-1 text-label font-semibold text-success"
+							: "inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-label font-semibold text-text-muted"
 					}
 				>
 					{t(

@@ -186,7 +186,7 @@ it.live("renders a saved view from an installed client plugin page", () =>
 		yield* page.getByRole("menuitemradio", { name: "Switch to Media workspace" }).click();
 		yield* page
 			.getByTestId("desktop-sidebar")
-			.getByRole("link", { exact: true, name: "All Music" })
+			.getByRole("link", { exact: true, name: "All music" })
 			.click();
 		yield* page.waitForURL(
 			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-music", packageId: mediaPlugin.metadata.packageId })}`,
@@ -194,7 +194,7 @@ it.live("renders a saved view from an installed client plugin page", () =>
 		const mediaFrame = activeClientFrame(page);
 		yield* mediaFrame
 			.contentFrame()
-			.getByRole("heading", { level: 1, name: "All Music" })
+			.getByRole("heading", { level: 1, name: "All music" })
 			.waitFor();
 		expect(yield* clientImportUrl(mediaFrame, "@ryot-io/plugin-client-sdk/plugin")).toBe(
 			runtimeUrl,
@@ -778,7 +778,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 					),
 				).toBe(80);
 				yield* pokemonItem.getByRole("button", { name: "Show details" }).click();
-				yield* expectVisibleText(pokemonItem, "Overgrow, Chlorophyll");
+				yield* expectVisibleText(pokemonItem, "Overgrow and Chlorophyll");
 				yield* expectVisibleText(pokemonItem, "7 dm");
 				yield* expectVisibleText(pokemonItem, "69 hg");
 			});
@@ -787,7 +787,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 		const workoutGrid = runtime.locator(`[data-entity-id="${workoutId}"][data-layout="grid"]`);
 		const pokemonGrid = runtime.locator(`[data-entity-id="${pokemon.id}"][data-layout="card"]`);
 		yield* expectRichEntities(showGrid, workoutGrid, pokemonGrid);
-		yield* expectVisibleText(workoutGrid, "Mon, Sep 7");
+		yield* expectVisibleText(workoutGrid, "Mon, Sep 7 · 8:00 AM");
 		yield* expectVisibleText(workoutGrid, exercise.name);
 		const runtimeUrl = yield* clientImportUrl(frame, "@ryot-io/plugin-client-sdk/plugin");
 		const runtimeBase = runtimeUrl.slice(0, runtimeUrl.lastIndexOf("/") + 1);

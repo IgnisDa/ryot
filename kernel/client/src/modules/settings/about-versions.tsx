@@ -1,6 +1,6 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Row, RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { SettingsSection } from "#/modules/settings/settings-section";
 import { versionUrl } from "#/modules/settings/version-url";
@@ -18,13 +18,13 @@ export function AboutVersions(props: AboutVersionsProps) {
 			title={t(kernelMessage("client.settings.about.version.title"))}
 			detail={t(kernelMessage("client.settings.about.version.detail"))}
 		>
-			<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+			<RowGroup>
 				<VersionRow
 					version={import.meta.env.RYOT_VERSION}
 					label={t(kernelMessage("client.settings.about.version.client"))}
 				/>
 				<ServerVersion {...props} />
-			</div>
+			</RowGroup>
 		</SettingsSection>
 	);
 }
@@ -32,21 +32,23 @@ export function AboutVersions(props: AboutVersionsProps) {
 function VersionRow(props: { readonly label: string; readonly version: string }) {
 	const url = versionUrl(props.version);
 	return (
-		<div className="flex items-center justify-between gap-4">
-			<span className="text-sm text-text-muted">{props.label}</span>
-			{url === undefined ? (
-				<span className="truncate font-mono text-sm text-text">{props.version}</span>
-			) : (
-				<a
-					href={url}
-					target="_blank"
-					rel="noreferrer"
-					className="truncate font-mono text-sm text-accent-text hover:underline"
-				>
-					{props.version}
-				</a>
-			)}
-		</div>
+		<Row
+			title={props.label}
+			trailing={
+				url === undefined ? (
+					<span className="truncate font-mono text-label text-text">{props.version}</span>
+				) : (
+					<a
+						href={url}
+						target="_blank"
+						rel="noreferrer"
+						className="truncate font-mono text-label text-accent-text hover:underline"
+					>
+						{props.version}
+					</a>
+				)
+			}
+		/>
 	);
 }
 
@@ -62,17 +64,21 @@ function ServerVersion(props: AboutVersionsProps) {
 	}
 	if (props.isLoading) {
 		return (
-			<StatusMessage tone="pending">
-				{t(kernelMessage("client.settings.about.version.loading"))}
-			</StatusMessage>
+			<div className="px-4 py-3">
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.settings.about.version.loading"))}
+				</StatusMessage>
+			</div>
 		);
 	}
 	return (
-		<StatusMessage
-			tone="error"
-			action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
-		>
-			{t(kernelMessage("client.settings.about.version.load-failed"))}
-		</StatusMessage>
+		<div className="px-4 py-3">
+			<StatusMessage
+				tone="error"
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
+			>
+				{t(kernelMessage("client.settings.about.version.load-failed"))}
+			</StatusMessage>
+		</div>
 	);
 }

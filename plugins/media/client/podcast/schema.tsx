@@ -12,7 +12,7 @@ import {
 } from "../media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../media/episodic-schema";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../media/summary-state";
-import type { MediaCopy } from "../messages";
+import { type MediaCopy, mediaMetadata } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 import { podcastEpisodeOriginLabel, PodcastEpisodesTab } from "./episodes";
 
@@ -52,11 +52,11 @@ export const podcastSummaryFacts = (
 export const podcastPresentationFacts = (podcast: PodcastPresentation) =>
 	podcast.productionStatus === null ? [] : [podcast.productionStatus];
 
-export const podcastPresentationDetail = (podcast: PodcastPresentation, { text }: MediaCopy) => {
+export const podcastPresentationDetail = (podcast: PodcastPresentation, { t, text }: MediaCopy) => {
 	if (podcast.airedEpisodes === 0) {
 		return undefined;
 	}
-	return [
+	return mediaMetadata(t, [
 		mediaCountLabel(text, podcast.airedEpisodes, "aired_episode"),
 		podcast.watchedEpisodes === 0
 			? undefined
@@ -64,9 +64,7 @@ export const podcastPresentationDetail = (podcast: PodcastPresentation, { text }
 		podcast.inProgressEpisodes === 0
 			? undefined
 			: text("count.in-progress", { count: podcast.inProgressEpisodes }),
-	]
-		.filter((part) => part !== undefined)
-		.join(" · ");
+	]);
 };
 
 export const podcastSchema = defineEpisodicMediaSchema({
@@ -79,7 +77,6 @@ export const podcastSchema = defineEpisodicMediaSchema({
 	presentationFacts: podcastPresentationFacts,
 	presentationDetail: podcastPresentationDetail,
 	episodeOrder: (episode) => [episode.episodeNumber],
-	overviewLoadingDetail: catalogMessage("overview.loading.podcast"),
 	logActivity: { family: "podcast", copy: { verb: "listen", kind: "podcast" } },
 	activityCopy: (copy) =>
 		mediaEpisodicActivityCopy(copy.text, { verb: "listen", kind: "podcast", watched: "played" }),

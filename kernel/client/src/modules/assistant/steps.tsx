@@ -1,5 +1,5 @@
 import type { Message } from "@ryot-io/i18n/message";
-import { useT } from "@ryot-io/i18n/react";
+import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Collapse } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -63,14 +63,14 @@ export function AssistantSteps(props: {
 				className="flex w-full items-center gap-2 px-3 py-2 text-left text-text-muted"
 			>
 				<AppIcon
-					size={14}
+					size="sm"
 					name={props.live ? "loader-circle" : "check"}
 					className={props.live ? spinning : "text-success"}
 				/>
 				<span className="min-w-0 flex-1 truncate">{props.summary}</span>
 				{props.live ? null : (
 					<AppIcon
-						size={14}
+						size="sm"
 						name="chevron-right"
 						className={clsx(
 							"text-text-subtle transition-transform motion-reduce:transition-none",
@@ -93,21 +93,28 @@ export function AssistantSteps(props: {
 function StepRow(props: { readonly step: AssistantTranscriptStep }) {
 	const { step } = props;
 	const t = useT();
+	const richText = useRichText(kernelMessage);
 	const detail = stepDetail(step);
 	const icon = step.kind === "reasoning" ? null : statusIcons[step.status];
 	return (
 		<li className="grid grid-cols-[1rem_minmax(0,1fr)] items-baseline gap-2 py-1">
 			{icon === null ? (
-				<AppIcon size={14} name="sparkles" className="text-text-subtle" />
+				<AppIcon size="sm" name="lightbulb" className="text-text-subtle" />
 			) : (
 				<span className="flex">
-					<AppIcon size={14} name={icon.name} className={icon.className} />
+					<AppIcon size="sm" name={icon.name} className={icon.className} />
 					<span className="sr-only">{t(icon.label)}</span>
 				</span>
 			)}
 			<div className="min-w-0">
-				<span className="font-medium text-text">{t(stepTitle(step))}</span>
-				{detail === undefined ? null : <span className="text-text-subtle"> · {detail}</span>}
+				{detail === undefined ? (
+					<span className="font-medium text-text">{t(stepTitle(step))}</span>
+				) : (
+					richText("client.assistant.step.with-detail", {
+						detail: <span className="text-text-subtle">{detail}</span>,
+						title: <span className="font-medium text-text">{t(stepTitle(step))}</span>,
+					})
+				)}
 				{step.kind === "reasoning" ? (
 					<p className="mt-1 whitespace-pre-wrap text-text-muted">{step.text}</p>
 				) : null}

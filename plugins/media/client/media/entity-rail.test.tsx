@@ -49,7 +49,6 @@ describe("MediaEntityTile", () => {
 		const link = tileLink(container, "Heat");
 		expect(link.getAttribute("aria-description")).toBe(member ? "In your library" : null);
 		expect(link.querySelector('[aria-label="In your library"]') !== null).toBe(member);
-		expect(link.querySelector(".text-warning") !== null).toBe(member);
 		expect(link.textContent).toBe("Heat");
 		unmount();
 	});

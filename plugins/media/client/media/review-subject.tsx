@@ -143,9 +143,9 @@ function PositionChoice(props: {
 				step={1}
 				className="w-44"
 				value={draft.position}
+				incrementIcon={<AppIcon name="plus" />}
 				label={text("log.unit.label", { unit })}
-				incrementIcon={<AppIcon size={16} name="plus" />}
-				decrementIcon={<AppIcon size={16} name="minus" />}
+				decrementIcon={<AppIcon name="minus" />}
 				parse={(input) => parsePositionNumber(unit, input)}
 				inputMode={unit === "episodes" ? "numeric" : "decimal"}
 				onChange={(position) => props.onChange({ ...draft, position })}

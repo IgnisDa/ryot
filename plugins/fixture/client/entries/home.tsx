@@ -106,7 +106,7 @@ export const Home = () => {
 		greeting.error.reason === "operation-failed";
 	const permanentAsset = permanentUpload.status === "success" ? permanentUpload.data : undefined;
 	const installedPackageIds = formatters
-		.list({ type: "unit", style: "short" })
+		.list({ type: "conjunction" })
 		.format(catalog.data?.map(({ packageId }) => packageId) ?? []);
 	let catalogStatusMessage = text("home.catalog.unavailable");
 	if (catalog.status === "pending") {
@@ -166,7 +166,7 @@ export const Home = () => {
 					className="flex flex-col items-center gap-3"
 					aria-labelledby="fixture-binary-assets-title"
 				>
-					<h2 id="fixture-binary-assets-title" className="font-display text-lg">
+					<h2 id="fixture-binary-assets-title" className="font-display text-heading">
 						{text("home.binary-assets.title")}
 					</h2>
 					<div className="flex items-center gap-2">
@@ -195,10 +195,10 @@ export const Home = () => {
 					aria-labelledby="fixture-theme-title"
 					className={clsx("w-full max-w-md", "rounded-lg border border-border bg-surface p-4")}
 				>
-					<h2 id="fixture-theme-title" className="font-display text-lg text-accent-text">
+					<h2 id="fixture-theme-title" className="font-display text-heading text-accent-text">
 						{text("home.theme.title")}
 					</h2>
-					<p role="status" aria-live="polite" className="text-sm text-text-muted">
+					<p role="status" aria-live="polite" className="text-body text-text-muted">
 						{text("home.theme.resolved-mode")}{" "}
 						<strong className="text-accent-text">
 							{text("home.theme.mode", { mode: theme.resolvedMode })}
@@ -207,7 +207,7 @@ export const Home = () => {
 					<StatusMessage tone="success" className="mt-2">
 						{text("home.theme.synchronized")}
 					</StatusMessage>
-					<div className="mt-3 rounded-md border border-accent bg-accent-soft p-3 text-sm text-text">
+					<div className="mt-3 rounded-md border border-accent bg-accent-soft p-3 text-body text-text">
 						{text("home.theme.accent-sample")}
 					</div>
 				</section>
@@ -215,7 +215,7 @@ export const Home = () => {
 					aria-labelledby="fixture-catalog-title"
 					className="flex flex-col items-center gap-2"
 				>
-					<h2 id="fixture-catalog-title" className="font-display text-lg">
+					<h2 id="fixture-catalog-title" className="font-display text-heading">
 						{text("home.catalog.title")}
 					</h2>
 					<StatusMessage id="fixture-catalog-status" tone={catalogTones[catalog.status]}>
@@ -233,7 +233,7 @@ export const Home = () => {
 					aria-labelledby="fixture-greeting-title"
 					className="flex flex-col items-center gap-2"
 				>
-					<h2 id="fixture-greeting-title" className="font-display text-lg">
+					<h2 id="fixture-greeting-title" className="font-display text-heading">
 						{text("home.greeting.title")}
 					</h2>
 					<StatusMessage tone={greetingTones[greeting.status]}>{greetingMessage}</StatusMessage>
@@ -254,7 +254,7 @@ export const Home = () => {
 					aria-labelledby="fixture-upload-title"
 					className="flex flex-col items-center gap-3"
 				>
-					<h2 id="fixture-upload-title" className="font-display text-lg">
+					<h2 id="fixture-upload-title" className="font-display text-heading">
 						{text("home.upload.title")}
 					</h2>
 					<StatusMessage tone={uploadTones[upload.status]}>{uploadMessage}</StatusMessage>
@@ -278,7 +278,7 @@ export const Home = () => {
 					className="flex flex-col items-center gap-3"
 					aria-labelledby="fixture-permanent-upload-title"
 				>
-					<h2 className="font-display text-lg" id="fixture-permanent-upload-title">
+					<h2 id="fixture-permanent-upload-title" className="font-display text-heading">
 						{text("home.permanent-upload.title")}
 					</h2>
 					<StatusMessage tone={uploadTones[permanentUpload.status]}>

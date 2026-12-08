@@ -4,11 +4,10 @@ import {
 	type EntityPresentationPrepare,
 	type EntityReference,
 	PluginLink,
-	useRyotViewport,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { useMessages } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
-import { Badge, Eyebrow } from "@ryot-io/plugin-ui-sdk";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
@@ -69,17 +68,14 @@ export const prepareMovePresentations: EntityPresentationPrepare<MovePresentatio
 };
 
 function MoveRow({ data, reference }: EntityPresentationComponentProps<MovePresentationData>) {
-	const { compact } = useRyotViewport();
-	return <MovePresentation data={data} layout="list" compact={compact} reference={reference} />;
+	return <MovePresentation data={data} layout="list" reference={reference} />;
 }
 
 function MoveCard({ data, reference }: EntityPresentationComponentProps<MovePresentationData>) {
-	const { compact } = useRyotViewport();
-	return <MovePresentation data={data} layout="grid" compact={compact} reference={reference} />;
+	return <MovePresentation data={data} layout="grid" reference={reference} />;
 }
 
 function MovePresentation(props: {
-	readonly compact: boolean;
 	readonly layout: "grid" | "list";
 	readonly data: MovePresentationData;
 	readonly reference: EntityReference;
@@ -90,15 +86,13 @@ function MovePresentation(props: {
 			data-layout={props.layout}
 			data-entity-id={props.reference.entityId}
 			className={clsx(
-				"min-w-0",
+				"min-w-0 text-body",
 				props.layout === "grid"
 					? "grid content-start gap-1.5"
 					: "flex items-center justify-between gap-3 border-b border-border py-3",
-				props.compact ? "text-[15px]" : "text-sm",
 			)}
 		>
 			<div className="grid min-w-0 gap-1">
-				<Eyebrow>{props.data.type ?? text("entity-schema.move.name")}</Eyebrow>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink
 						className="min-w-0"
@@ -108,11 +102,14 @@ function MovePresentation(props: {
 					</PluginLink>
 					{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
 				</span>
+				<span className="truncate text-label text-text-muted">
+					{props.data.type ?? text("entity-schema.move.name")}
+				</span>
 				{props.data.damageClass !== null && (
-					<span className="truncate text-xs text-text-muted">{props.data.damageClass}</span>
+					<span className="truncate text-label text-text-muted">{props.data.damageClass}</span>
 				)}
 				{props.data.generation !== null && (
-					<span className="truncate text-xs text-text-subtle">{props.data.generation}</span>
+					<span className="truncate text-label text-text-subtle">{props.data.generation}</span>
 				)}
 			</div>
 			{props.data.power !== null && <Badge>{props.data.power}</Badge>}

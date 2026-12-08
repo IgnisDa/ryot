@@ -57,6 +57,18 @@ const resolve = (schema: JsonValue | undefined, root: JsonSchema, value: JsonVal
 
 const OPEN_DEPTH = 2;
 
+const acronyms = new Set(["id", "ids", "url", "api", "uri", "urls"]);
+
+const fieldLabel = (key: string) => {
+	const words = key
+		.replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.split(/[\s_-]+/)
+		.filter((word) => word !== "")
+		.map((word) => (acronyms.has(word.toLowerCase()) ? word.toUpperCase() : word.toLowerCase()));
+	const [first = key, ...rest] = words;
+	return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(" ");
+};
+
 const isComposite = (value: JsonValue) =>
 	(isJsonArray(value) && value.some((item) => item !== null && typeof item === "object")) ||
 	(isJsonObject(value) && Object.keys(value).length > 0);
@@ -81,7 +93,7 @@ export function JsonSchemaValues(props: {
 	readonly schema: JsonSchema;
 }) {
 	return (
-		<div className="min-w-0 text-sm">
+		<div className="min-w-0 text-body">
 			<Value
 				depth={0}
 				root={props.schema}
@@ -107,7 +119,7 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 					className="inline-flex max-w-full items-center gap-1 rounded-sm text-left text-text-subtle hover:text-text"
 				>
 					<AppIcon
-						size={14}
+						size="sm"
 						name="chevron-right"
 						className={clsx(
 							"shrink-0 transition-transform duration-100 motion-reduce:transition-none",
@@ -115,7 +127,7 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 						)}
 					/>
 					<span className="min-w-0 break-words">{props.label}</span>{" "}
-					<span className="shrink-0 text-xs">
+					<span className="shrink-0 text-label">
 						{t(
 							kernelMessage("ui.json-values.group-count", { count: t(countMessage(props.value)) }),
 						)}
@@ -151,9 +163,7 @@ function Value(props: ValueProps): ReactNode {
 		}
 		const items = resolve(schema["items"], root, value[0] ?? null);
 		if (value.every((item) => item === null || typeof item !== "object")) {
-			return formatters
-				.list({ type: "unit", style: "short" })
-				.format(value.map((item) => (item === null ? none : String(item))));
+			return formatters.list().format(value.map((item) => (item === null ? none : String(item))));
 		}
 		const occurrences = new Map<string, number>();
 		const keyed = value.map((item) => {
@@ -202,7 +212,7 @@ function Value(props: ValueProps): ReactNode {
 				const child = value[key] ?? null;
 				const childSchema = resolve(properties[key], root, child);
 				const title = childSchema["title"];
-				const label = typeof title === "string" ? title : key;
+				const label = typeof title === "string" ? title : fieldLabel(key);
 				return isComposite(child) ? (
 					<Group
 						term

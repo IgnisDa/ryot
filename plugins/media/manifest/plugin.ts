@@ -426,7 +426,7 @@ export const mediaPlugin = definePlugin({
 		},
 		collectionPages: {
 			recommendations: {
-				icon: "sparkles",
+				icon: "layers-3",
 				route: COLLECTION_RECOMMENDATIONS_ROUTE,
 				entitySchemaSlugs: [...builtinMediaEntitySchemaSlugs],
 				label: catalogMessage("collection-page.recommendations.label"),

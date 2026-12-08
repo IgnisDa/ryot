@@ -1,4 +1,4 @@
-import { type Formatters, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { type Formatters, useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import { CellInput, Collapse, formatClock, MotionList } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
@@ -11,7 +11,12 @@ import type {
 import { requiredWorkoutMeasurementsByKind } from "../../shared/workout-set";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { setLabels, setLotLabel, setLots } from "../set-lots";
-import { formatEnteredUnitValue, type MeasureUnit } from "../workout/format";
+import {
+	type FitnessT,
+	formatEnteredUnitValue,
+	joinMeta,
+	type MeasureUnit,
+} from "../workout/format";
 import { CompletionToggle } from "./completion-toggle";
 import { occurrenceDisplay } from "./draft-ops";
 import { remainingSeconds } from "./timers";
@@ -57,6 +62,7 @@ const enteredMeasureUnit = (unit: NonNullable<ReturnType<typeof measurementUnit>
 };
 
 export const previousSummary = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	previous: undefined | WorkoutEditorSet,
@@ -86,7 +92,7 @@ export const previousSummary = (
 		}
 		return [formatEnteredUnitValue(formatters, value ?? "", enteredMeasureUnit(unit))];
 	});
-	return parts.length === 0 ? undefined : parts.join(" · ");
+	return parts.length === 0 ? undefined : joinMeta(t, parts);
 };
 
 export function SetGrid(props: {
@@ -111,6 +117,7 @@ export function SetGrid(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const t = useT();
 	const { draft, compact, occurrence } = props;
 	const live = draft.mode.kind === "live";
 	const historical = draft.mode.kind === "historical";
@@ -137,7 +144,7 @@ export function SetGrid(props: {
 			<div
 				aria-hidden="true"
 				style={{ gridTemplateColumns: columns }}
-				className="grid items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wider text-text-subtle uppercase"
+				className="grid items-center gap-1.5 px-1 text-label font-semibold text-text-muted"
 			>
 				<span>{text("client.workout.column-set")}</span>
 				<span>{showPrevious ? text("client.grid.previous") : ""}</span>
@@ -149,7 +156,7 @@ export function SetGrid(props: {
 				{compact ? null : <span className="text-center">{text("client.template.rpe-label")}</span>}
 				{live ? (
 					<span className="flex justify-end pr-2.5">
-						<AppIcon size={13} name="check" />
+						<AppIcon size="xs" name="check" />
 					</span>
 				) : null}
 				{historical ? <span className="text-center">{text("client.grid.included")}</span> : null}
@@ -159,7 +166,7 @@ export function SetGrid(props: {
 					const number = index + 1;
 					const lot = setLots[set.setLot];
 					const previous = props.previous.get(set.clientId);
-					const summary = previousSummary(formatters, text, previous, occurrence);
+					const summary = previousSummary(t, formatters, text, previous, occurrence);
 					const invalid = props.invalid?.setId === set.clientId ? props.invalid : undefined;
 					const execution =
 						draft.executionCountdown?.setId === set.clientId ? draft.executionCountdown : undefined;
@@ -210,7 +217,7 @@ export function SetGrid(props: {
 										lot: setLotLabel(text, set.setLot),
 									})}
 									className={clsx(
-										"h-8 min-w-8 rounded-sm px-1.5 text-left text-[13px] font-semibold tabular-nums hover:bg-hover pointer-coarse:h-10",
+										"h-8 min-w-8 rounded-sm px-1.5 text-left text-label font-semibold tabular-nums hover:bg-hover pointer-coarse:h-10",
 										lot.tone ?? "text-text",
 									)}
 								>
@@ -221,7 +228,7 @@ export function SetGrid(props: {
 										type="button"
 										onClick={() => props.onCopyPrevious(set)}
 										disabled={props.disabled || summary === undefined}
-										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-[13px] text-text-subtle tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
+										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-label text-text-subtle tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
 										aria-label={
 											summary === undefined
 												? text("client.grid.copy-previous-values", { index: number })
@@ -267,7 +274,7 @@ export function SetGrid(props: {
 										onClick={() => props.onOpenSet(set)}
 										aria-label={text("client.grid.rpe-label", { index: number })}
 										className={clsx(
-											"h-8 rounded-sm text-xs font-semibold tabular-nums hover:bg-hover",
+											"h-8 rounded-sm text-label font-semibold tabular-nums hover:bg-hover",
 											set.rpe === undefined || set.rpe === "" ? "text-text-subtle" : "text-text",
 										)}
 									>
@@ -281,8 +288,8 @@ export function SetGrid(props: {
 										pressed={false}
 										variant="start"
 										disabled={props.disabled}
+										icon={<AppIcon name="play" />}
 										onClick={() => props.onStart(set)}
-										icon={<AppIcon size={15} name="play" />}
 										label={text("client.grid.start-timer", { index: number })}
 									/>
 								) : null}
@@ -291,8 +298,8 @@ export function SetGrid(props: {
 										variant="complete"
 										pressed={set.included}
 										disabled={props.disabled}
+										icon={<AppIcon name="check" />}
 										onClick={() => props.onComplete(set)}
-										icon={<AppIcon size={17} name="check" />}
 										label={
 											execution === undefined
 												? text("client.grid.complete", { index: number })
@@ -305,7 +312,7 @@ export function SetGrid(props: {
 										variant="include"
 										pressed={set.included}
 										disabled={props.disabled}
-										icon={<AppIcon size={15} name="check" />}
+										icon={<AppIcon name="check" />}
 										label={text("client.grid.include", { index: number })}
 										onClick={() =>
 											props.onChange(set.clientId, (item) => ({
@@ -320,7 +327,7 @@ export function SetGrid(props: {
 								{invalid === undefined ? null : (
 									<p
 										role="alert"
-										className="pt-0.5 pr-1.5 pb-1 pl-10 text-xs font-medium text-danger"
+										className="pt-0.5 pr-1.5 pb-1 pl-10 text-label font-medium text-danger"
 									>
 										{invalid.fields.length === 0
 											? text("client.grid.invalid-generic")
@@ -336,16 +343,16 @@ export function SetGrid(props: {
 							</Collapse>
 							<Collapse open={invalid === undefined && set.note !== undefined && set.note !== ""}>
 								{invalid === undefined && set.note !== undefined && set.note !== "" ? (
-									<p className="flex items-start gap-1.5 pt-0.5 pr-1.5 pb-1 pl-10 text-xs text-text-muted">
-										<AppIcon size={12} name="sticky-note" className="mt-0.5 shrink-0" />
+									<p className="flex items-start gap-1.5 pt-0.5 pr-1.5 pb-1 pl-10 text-label text-text-muted">
+										<AppIcon size="xs" name="sticky-note" className="mt-0.5 shrink-0" />
 										<span className="min-w-0 [overflow-wrap:anywhere]">{set.note}</span>
 									</p>
 								) : null}
 							</Collapse>
 							<Collapse open={execution !== undefined}>
 								{execution === undefined ? null : (
-									<p className="flex items-center gap-1.5 pt-0.5 pb-1 pl-10 text-xs font-semibold text-info">
-										<AppIcon size={12} name="timer" />
+									<p className="flex items-center gap-1.5 pt-0.5 pb-1 pl-10 text-label font-semibold text-info">
+										<AppIcon size="xs" name="timer" />
 										{text("client.grid.execution", {
 											time: formatClock(remainingSeconds(execution, props.now)),
 											state: execution.pausedRemainingSeconds === undefined ? "running" : "paused",
@@ -359,13 +366,13 @@ export function SetGrid(props: {
 									onClick={() => props.onOpenSet(set)}
 									aria-label={text("client.grid.rest-label", { index: number, rest: restText })}
 									className={clsx(
-										"flex h-5.5 w-full items-center gap-2 pr-1.5 pl-10 text-xs font-medium tabular-nums before:h-px before:flex-1 after:h-px after:flex-1",
+										"flex h-5.5 w-full items-center gap-2 pr-1.5 pl-10 text-label font-medium tabular-nums before:h-px before:flex-1 after:h-px after:flex-1",
 										rest === undefined
 											? "text-text-subtle before:bg-border after:bg-border"
 											: "text-accent-text before:bg-accent after:bg-border",
 									)}
 								>
-									<AppIcon size={12} name="timer" />
+									<AppIcon size="xs" name="timer" />
 									{restText}
 								</button>
 							</Collapse>

@@ -1,7 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, EmptyState, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, EmptyState, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 import { Link } from "@tanstack/react-router";
@@ -55,7 +55,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 	}
 	if (props.state.status === "loading") {
 		return (
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.imports.loading"))}
 			</StatusMessage>
 		);
@@ -65,7 +65,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 	const live = liveImportRun(runs);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.imports.intro"))}
 			</p>
 			{ready === undefined ? null : (
@@ -75,7 +75,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 					onClick={props.onStartImport}
 					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
-					<AppIcon size={16} name="plus" className="text-accent-ink" />
+					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.imports.wizard.title"))}
 				</Button>
 			)}
@@ -88,9 +88,8 @@ export function ImportDataView(props: ImportDataViewProps) {
 			)}
 			{ready === undefined ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="clipboard-list" />}
+					icon={<AppIcon size="lg" name="clipboard-list" />}
 					title={t(kernelMessage("client.imports.empty.title"))}
-					description={t(kernelMessage("client.imports.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -116,7 +115,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 			<Link
 				to="/settings/integrations"
 				search={{ create: undefined }}
-				className="flex items-center gap-1.5 self-start py-1 text-sm"
+				className="flex items-center gap-1.5 self-start py-1 text-body"
 				aria-label={t(kernelMessage("client.imports.integrations-link-label"))}
 			>
 				<span className="text-text-muted">
@@ -125,7 +124,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 				<span className="font-medium text-accent-text">
 					{t(kernelMessage("client.settings.section.integrations"))}
 				</span>
-				<AppIcon size={14} name="arrow-right" className="text-accent-text" />
+				<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 			</Link>
 		</div>
 	);
@@ -140,24 +139,26 @@ function LiveImportRunCard(props: {
 	const formatters = useFormatters();
 	return (
 		<Link
+			className="block"
 			params={{ runId: props.run.id }}
 			to="/settings/import-data/$runId"
-			className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
 			aria-label={t(kernelMessage("client.imports.open-live", { source: props.sourceName }))}
 		>
-			<span className="flex items-center justify-between gap-3">
-				<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
-					{props.sourceName}
+			<Card className="flex flex-col gap-3">
+				<span className="flex items-center justify-between gap-3">
+					<span className="min-w-0 flex-1 truncate text-body font-semibold text-text">
+						{props.sourceName}
+					</span>
+					<RunStatusPill status={props.run.status} />
 				</span>
-				<RunStatusPill status={props.run.status} />
-			</span>
-			<IngestionRunReport run={props.run} />
-			<span className="text-xs text-text-subtle">
-				{runStartedLabel(formatters, t, props.run, props.nowMs)}
-			</span>
-			<span className="text-xs text-text-muted">
-				{t(kernelMessage("client.imports.keeps-running"))}
-			</span>
+				<IngestionRunReport run={props.run} />
+				<span className="text-label text-text-subtle">
+					{runStartedLabel(formatters, t, props.run, props.nowMs)}
+				</span>
+				<span className="text-label text-text-muted">
+					{t(kernelMessage("client.imports.keeps-running"))}
+				</span>
+			</Card>
 		</Link>
 	);
 }
@@ -174,7 +175,9 @@ function ImportHistory(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-2">
-			<Eyebrow>{t(kernelMessage("client.imports.recent"))}</Eyebrow>
+			<span className="text-label font-semibold text-text-muted">
+				{t(kernelMessage("client.imports.recent"))}
+			</span>
 			<div>
 				{props.runs.map((run, index) => (
 					<ImportHistoryRow
@@ -196,7 +199,7 @@ function ImportHistory(props: {
 					label={t(kernelMessage("client.imports.show-older"))}
 					aria-label={t(kernelMessage("client.imports.show-older"))}
 					loadingLabel={t(kernelMessage("client.imports.loading-older"))}
-					className="self-start py-2 text-sm font-medium text-accent-text"
+					className="self-start py-2 text-body font-medium text-accent-text"
 				/>
 			) : null}
 		</div>
@@ -226,15 +229,15 @@ function ImportHistoryRow(props: {
 		>
 			<RunStatusGlyph status={props.run.status} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-sm font-medium text-text">{props.sourceName}</span>
-				<span className="truncate text-xs text-text-subtle">
+				<span className="truncate text-body font-medium text-text">{props.sourceName}</span>
+				<span className="truncate text-label text-text-subtle">
 					{runHistoryCaption(formatters, t, props.run, props.nowMs)}
 				</span>
 			</span>
-			<span className="line-clamp-2 max-w-40 text-right text-xs tabular-nums text-text-muted">
+			<span className="line-clamp-2 max-w-40 text-right text-label tabular-nums text-text-muted">
 				{importRunOutcomeLabel(t, formatters, props.run)}
 			</span>
-			<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
+			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
 		</Link>
 	);
 }

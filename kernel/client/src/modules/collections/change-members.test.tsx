@@ -178,7 +178,7 @@ it.live(
 					yield* Effect.promise(() => screen.findByRole("button", { name: "Add to collection" })),
 				);
 				yield* Effect.promise(() => screen.findByText("Added 2 items."));
-				expect(screen.getByRole("alert").textContent).toContain("1 item could not be added.");
+				expect(screen.getByRole("alert").textContent).toContain("1 item couldn't be added.");
 				fireEvent.click(screen.getByRole("button", { name: "Retry failed" }));
 				yield* Effect.promise(() => screen.findByText("Added 1 item."));
 				expect(screen.queryByRole("alert")).toBeNull();

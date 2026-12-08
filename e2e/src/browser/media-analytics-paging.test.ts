@@ -54,15 +54,14 @@ const expectedDisplayedRows = (
 				"Anime",
 				eventLabel,
 				requirePresent(dateLabels[index], "Expected browser-formatted UTC date"),
+				[`Part: E${item.position}`, `Length used for estimate: ${basis.total} ${basis.unit}`].join(
+					"\n",
+				),
 				[
-					`Consumed item position: Ep ${item.position}`,
-					`Frozen consumption basis: ${basis.unit} · total ${basis.total} · source property ${basis.property}`,
-				].join("\n"),
-				[
-					`Active observation: ${record.contribution.activeObservation ? "Yes" : "No"}`,
+					`Has activity: ${record.contribution.activeObservation ? "Yes" : "No"}`,
 					`Title completions: ${record.contribution.titleCompletions}`,
 					`Episode completions: ${record.contribution.episodeCompletions}`,
-					`Episodes: ${episodes.recorded} recorded · ${episodes.estimated} estimated · missing: ${episodes.missing ? "yes" : "no"} · superseded estimate: ${episodes.supersededEstimate ? "yes" : "no"}`,
+					`Episodes: ${episodes.recorded} recorded · ${episodes.estimated} estimated`,
 				].join("\n"),
 			],
 		};
@@ -215,7 +214,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		const rankings = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankings.click();
 		yield* rankings.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
-		const rankingTable = frame.getByRole("table", { exact: true, name: "Media entity rankings" });
+		const rankingTable = frame.getByRole("table", { exact: true, name: "Title rankings" });
 		const animeRow = rankingTable.getByRole("row", { name: entities.anime.name });
 		yield* animeRow.waitFor();
 		expect(yield* animeRow.getByRole("cell").allTextContents()).toEqual([
@@ -233,10 +232,10 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 			})
 			.click();
 		const dialog = frame.getByRole("dialog");
-		yield* dialog.getByText("100+ records loaded", { exact: true }).waitFor();
+		yield* dialog.getByText("100+ records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
 		expect(yield* dialog.innerText()).toContain(
-			"Period: Sep 1 – 7, 2026 · Time zone: UTC · Type: Anime · Active observations only",
+			"Period: Sep 1 – 7, 2026 · Time zone: UTC · Type: Anime · With activity only",
 		);
 		const table = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* table.locator("tbody tr").count).toBe(100);
@@ -251,7 +250,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		yield* showMore.waitFor({ state: "visible" });
 		expect(yield* showMore.isEnabled()).toBe(true);
 		yield* showMore.click();
-		yield* dialog.getByText("102 records loaded", { exact: true }).waitFor();
+		yield* dialog.getByText("102 records", { exact: true }).waitFor();
 		expect(yield* table.locator("tbody tr").count).toBe(102);
 		expect(yield* showMore.count).toBe(0);
 		const allRows = yield* displayedRows(table);

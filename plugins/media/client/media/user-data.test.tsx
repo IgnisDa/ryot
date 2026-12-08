@@ -33,14 +33,14 @@ const summary = (schemaSlug = "movie", isInMediaLibrary = true) =>
 	});
 
 const openMenu = (container: HTMLElement) =>
-	clickRyotElement(getByRole(container, "button", { name: "Your data" }));
+	clickRyotElement(getByRole(container, "button", { name: "More actions" }));
 
 const chooseMenuItem = (container: HTMLElement, name: string) => {
 	openMenu(container);
 	return waitFor(() => getByRole(document.body, "menuitem", { name }));
 };
 
-const chooseRemove = (container: HTMLElement) => chooseMenuItem(container, "Remove from library");
+const chooseRemove = (container: HTMLElement) => chooseMenuItem(container, "Delete your data…");
 
 const entityQuery = () =>
 	Effect.succeed({
@@ -78,8 +78,12 @@ it.live(
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
 				expect(getByRole(document.body, "alertdialog").textContent).toContain("Source Film");
-				expect(getByRole(document.body, "alertdialog").textContent).toContain("child data");
-				expect(getByRole(document.body, "alertdialog").textContent).toContain("metadata remains");
+				expect(getByRole(document.body, "alertdialog").textContent).toContain(
+					"permanently deletes",
+				);
+				expect(getByRole(document.body, "alertdialog").textContent).toContain(
+					"Title details aren't affected",
+				);
 				clickRyotElement(getByRole(document.body, "button", { name: "Cancel" }));
 				expect(queryByRole(document.body, "alertdialog")).toBeNull();
 				expect(calls).toEqual([]);
@@ -116,7 +120,7 @@ it.live(
 			try {
 				yield* Effect.promise(() => mounted.setTime(Date.parse(submittedAt)));
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(queryByRole(document.body, "alertdialog")).toBeNull()),
@@ -177,12 +181,11 @@ it.live(
 				expect(detail).toContain("Target Film");
 				expect(detail).toContain("history");
 				expect(detail).toContain("reviews");
-				expect(detail).toContain("ownership");
+				expect(detail).toContain("owned copies");
 				expect(detail).toContain("monitoring");
-				expect(detail).toContain("collection memberships");
-				expect(detail).toContain("child data");
-				expect(detail).toContain("metadata remains");
-				expect(detail).toContain("Integrations may restore");
+				expect(detail).toContain("collections");
+				expect(detail).toContain("Title details aren't affected");
+				expect(detail).toContain("Connected apps may add data back");
 				clickRyotElement(getByRole(document.body, "button", { name: "Merge data" }));
 				yield* Effect.promise(() => waitFor(() => expect(operations).toHaveLength(1)));
 				yield* Effect.promise(() => waitFor(() => expect(navigation).toHaveLength(1)));
@@ -210,9 +213,9 @@ it.live(
 );
 
 it.live.each([
-	{ entityIds: ["media-1"], message: "Choose a different media item as the merge destination." },
-	{ entityIds: ["target-1", "target-2"], message: "Select exactly one merge destination." },
-	{ entityIds: [], message: "Select exactly one merge destination." },
+	{ entityIds: ["media-1"], message: "Choose a different title to merge into." },
+	{ entityIds: ["target-1", "target-2"], message: "Choose one title to merge into." },
+	{ entityIds: [], message: "Choose one title to merge into." },
 ])(
 	"rejects an invalid destination selection: $message",
 	({ message, entityIds }) =>
@@ -256,12 +259,12 @@ for (const [failure, error, message] of [
 	[
 		"a child-mapping-conflict conflict",
 		conflictError("child-mapping-conflict"),
-		"Some child data has no unique match. Refresh the media items and try again.",
+		"Some episodes or seasons don't match. Refresh both titles and try again.",
 	],
 	[
 		"an entity-not-found conflict",
 		conflictError("entity-not-found"),
-		"One of these media items no longer exists. Refresh and try again.",
+		"One of these titles no longer exists. Refresh and try again.",
 	],
 	["an entity-stale conflict", conflictError("entity-stale"), "Couldn't finish this change."],
 	[
@@ -329,15 +332,15 @@ it.live(
 			);
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(document.body, "alert").textContent).toBe(
-							"Couldn't reach the server. Retry to finish this change safely.",
+							"Couldn't connect. Try again.",
 						),
 					),
 				);
-				clickRyotElement(getByRole(document.body, "button", { name: "Retry removal" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Try again" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(2)));
 				expect(requests[1]).toEqual(requests[0]);
 			} finally {
@@ -364,11 +367,11 @@ it.live(
 			);
 			try {
 				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Remove data" }));
+				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(document.body, "alert").textContent).toBe(
-							"This operation is unavailable while using the shared demo account.",
+							"This action isn't available in the demo.",
 						),
 					),
 				);
@@ -384,7 +387,7 @@ it("shows the control for every shared media library member summary schema", () 
 	try {
 		for (const entitySchemaSlug of mediaLibraryMemberEntitySchemaSlugs) {
 			mounted.rerender(<MediaUserDataControl media={summary(entitySchemaSlug)} />);
-			expect(getByRole(mounted.container, "button", { name: "Your data" })).toBeTruthy();
+			expect(getByRole(mounted.container, "button", { name: "More actions" })).toBeTruthy();
 		}
 	} finally {
 		mounted.unmount();

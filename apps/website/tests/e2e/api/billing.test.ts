@@ -30,8 +30,8 @@ websiteTest((test) => {
 					const purchaseEmails = () =>
 						website.inbox.messages.filter(
 							(msg) =>
-								msg.subject === PurchaseCompleteEmail.subject &&
-								msg.text?.includes("Your Pro Key is"),
+								msg.subject === PurchaseCompleteEmail.subject("self_hosted") &&
+								msg.text?.includes("Your key is"),
 						);
 					const initialKeys = keyRequests().length;
 					const initialEmails = purchaseEmails().length;

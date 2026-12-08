@@ -26,8 +26,19 @@ websiteTest((test) => {
 					registration.getByRole("button", { name: "Email me a sign-in code" }).click(),
 				);
 				const code = yield* readLoginCode(website.inbox, email);
-				yield* fromPromise(() => registration.locator("input[name=otpCode]").fill(code));
-				yield* fromPromise(() => registration.getByRole("button", { name: "Verify code" }).click());
+				const codeInput = registration.locator("input[name=otpCode]");
+				const verify = registration.getByRole("button", { name: "Verify code" });
+				yield* fromPromise(() => codeInput.fill(code === "000000" ? "111111" : "000000"));
+				yield* fromPromise(() => verify.click());
+				yield* fromPromise(() =>
+					registration
+						.getByRole("alert")
+						.getByText("Couldn't sign you in with that code.")
+						.waitFor(),
+				);
+				yield* fromPromise(() => codeInput.press("ControlOrMeta+a"));
+				yield* fromPromise(() => codeInput.pressSequentially(code));
+				yield* fromPromise(() => verify.click());
 				yield* fromPromise(() => page.waitForURL("**/me"));
 				yield* fromPromise(() => page.getByRole("button", { name: "Sign out" }).click());
 				yield* fromPromise(() => page.waitForURL("**/#start-here"));
@@ -87,8 +98,10 @@ websiteTest((test) => {
 				});
 				expect(paid.status).toBe(200);
 				yield* fromPromise(() => page.reload());
-				yield* fromPromise(() => page.getByText("Lifetime", { exact: true }).waitFor());
-				yield* fromPromise(() => page.getByText("key_1", { exact: true }).waitFor());
+				yield* fromPromise(() =>
+					page.getByText("Self-hosted, lifetime", { exact: true }).waitFor(),
+				);
+				yield* fromPromise(() => page.getByRole("heading", { name: "Pro key" }).waitFor());
 				return undefined;
 			}),
 		testTimeout,

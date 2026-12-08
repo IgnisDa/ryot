@@ -121,7 +121,7 @@ export function MediaChildReviewButton(props: FixedReviewSubject) {
 	return (
 		<>
 			<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-				<AppIcon size={15} name="star" />
+				<AppIcon name="star" />
 				{text("review.button")}
 			</Button>
 			{open ? (
@@ -152,7 +152,7 @@ export function MediaReviewButton(props: {
 				</Button>
 			) : (
 				<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-					<AppIcon size={15} name="star" />
+					<AppIcon name="star" />
 					{text("review.rate-or-review")}
 				</Button>
 			)}

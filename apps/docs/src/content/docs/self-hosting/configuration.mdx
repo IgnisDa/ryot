@@ -30,7 +30,7 @@ You need three variables to start Ryot. The others are optional.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`              | **Required.** The PostgreSQL connection string, such as `postgres://postgres:postgres@ryot-db:5432/postgres`.                                                                   |
 | `FRONTEND_URL`              | **Required.** The exact address you open Ryot at, such as `https://ryot.example.com`. Nothing after the domain or port. Sign-in and trusted browser origins depend on it.       |
-| `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret that unlocks Instance Admin at `<FRONTEND_URL>/instance-admin`. Generate one with `openssl rand -hex 16`. Do not change it later; see below. |
+| `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret that unlocks Instance Admin at `<FRONTEND_URL>/instance-admin`. Generate one with `openssl rand -hex 32`. Do not change it later; see below. |
 | `TZ`                        | The time zone used for scheduled plugin jobs, as an IANA name such as `Europe/Amsterdam`. Default: `Etc/GMT`.                                                                   |
 | `USERS_ALLOW_REGISTRATION`  | Set to `false` to stop new people from creating accounts. Default: `true`.                                                                                                      |
 | `DISABLE_TELEMETRY`         | Set to `true` to turn off anonymous usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                                  |
@@ -38,8 +38,7 @@ You need three variables to start Ryot. The others are optional.
 <Aside type="caution" title="Keep your admin access token">
   Changing `SERVER_ADMIN_ACCESS_TOKEN` after setup signs everyone out, can lock out users with
   two-factor authentication, stops the server from issuing new sign-in tokens, and breaks existing
-  file links and job status links. Stored files and plugin settings are not affected. Changing the
-  variable on its own is not a safe way to rotate the token.
+  file links and job status links. Stored files and plugin settings are not affected.
 </Aside>
 
 Other topics have their own pages:
@@ -47,7 +46,7 @@ Other topics have their own pages:
 - Where uploaded files are kept: [File storage](/self-hosting/file-storage).
 - Sign-in with an external provider: [Authentication](/self-hosting/authentication).
 - Running behind a reverse proxy, memory and logs: [Deployment](/self-hosting/deployment).
-- Unlocking Pro features: [Ryot Pro](/self-hosting/pro-key).
+- Pro features: [Ryot Pro](/self-hosting/pro-key).
 
 ## Metadata providers and plugin settings
 
@@ -93,16 +92,10 @@ is too long.
 
 ### Let people use their own provider
 
-Each person can add a provider under **Settings → Ryo**. Their provider replaces the server default
-completely, including its context window and output limit, so a personal provider without a key
-never borrows the server's key.
-
-- Saving without entering a new API key keeps the key saved before.
-- **Remove my provider** deletes the personal provider and its key, and switches back to the
-  server default.
-- To switch to a personal provider without a key, remove the provider and add it again without a
-  key.
-- Demo sessions cannot change provider settings.
+Each person can add a provider under **Settings → Ryo**; see
+[Connect an AI provider](/concepts/ryo#connect-an-ai-provider). Their provider replaces the server
+default completely, including its context window and output limit, so a personal provider without
+a key never borrows the server's key.
 
 ### Use a model running on your own network
 
@@ -119,11 +112,8 @@ services:
       - SERVER_EGRESS_ALLOWED_NETWORKS=127.0.0.0/8
 ```
 
-<Aside>
-  Personal provider keys are encrypted with a key stored in Ryot's database. Keep it by backing up
-  the whole database. If that key is lost, Ryot cannot decrypt saved provider keys, and it refuses
-  to quietly replace the key.
-</Aside>
+Personal provider keys are encrypted with a key stored in Ryot's database; see
+[The encryption key](/self-hosting/backups#the-encryption-key).
 
 ## Notification destinations
 
@@ -174,6 +164,6 @@ new one.
 
 ## All parameters
 
-This list is generated from the Ryot source code. Use the filter to find a variable.
+Use the filter to find a variable.
 
 <ConfigReference />

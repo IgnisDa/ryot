@@ -139,7 +139,7 @@ function CollectionOptions(props: {
 		) : (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: result.retry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: result.retry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.collections.picker.load-failed"))}
 			</StatusMessage>
@@ -174,11 +174,11 @@ function CollectionOptions(props: {
 							<span className="flex shrink-0 items-center gap-2">
 								{option.added ? (
 									<Badge size="sm" variant="success">
-										<AppIcon size={12} name="check" />
+										<AppIcon size="xs" name="check" />
 										{t(kernelMessage("client.collections.picker.added"))}
 									</Badge>
 								) : null}
-								<AppIcon size={15} name="chevron-right" className="text-text-subtle" />
+								<AppIcon name="chevron-right" className="text-text-subtle" />
 							</span>
 						</Button>
 					</li>

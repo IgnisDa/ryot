@@ -74,13 +74,7 @@ export function AnalyticsMeasurements(props: {
 						{metric?.name ?? text("client.analytics.measurements.choose-metric")}
 					</span>
 				</Button>
-				{metric === null ? (
-					<ReportText>
-						<p className="text-sm text-text-muted">
-							{text("client.analytics.measurements.choose-metric-hint")}
-						</p>
-					</ReportText>
-				) : (
+				{metric === null ? null : (
 					<>
 						<ReportText>{metric.name}</ReportText>
 						<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
@@ -161,7 +155,7 @@ function MeasurementTrendPanel(props: {
 			/>
 			{props.smooth ? (
 				<ReportText>
-					<p className="text-xs text-text-muted">
+					<p className="text-label text-text-muted">
 						{text("client.analytics.measurements.smooth-note")}
 					</p>
 				</ReportText>
@@ -257,7 +251,7 @@ function ReadingsTable(props: {
 					{text("client.analytics.measurements.readings-heading")}
 				</h2>
 				<ReportText>
-					<p className="text-sm text-text-muted tabular-nums">
+					<p className="text-body text-text-muted tabular-nums">
 						{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
 					</p>
 				</ReportText>
@@ -271,7 +265,7 @@ function ReadingsTable(props: {
 						rowClassName="border-t border-border"
 						cellClassName="px-3 py-2 break-words tabular-nums"
 						headerCellClassName="px-3 py-2 font-medium text-text-muted"
-						className="w-full min-w-120 border-collapse text-left text-sm"
+						className="w-full min-w-120 border-collapse text-left text-label"
 						aria-label={text("client.analytics.measurements.readings-table-label", {
 							timeZone: firstPage.reporting.resolved.timeZone,
 						})}
@@ -303,11 +297,6 @@ function ReadingsTable(props: {
 								id: "value",
 								header: text("client.analytics.measurements.column-value"),
 								cell: (reading) => formatValue(formatters, text, reading.value, reading.unit),
-							},
-							{
-								id: "entry",
-								cell: (reading) => reading.entryId ?? "—",
-								header: text("client.analytics.measurements.column-entry"),
 							},
 							{
 								id: "comment",
@@ -360,7 +349,6 @@ function MetricPicker(props: {
 			placement={props.compact ? "sheet" : "center"}
 			title={text("client.analytics.measurements.picker-title")}
 			closeLabel={text("client.analytics.measurements.picker-close")}
-			description={text("client.analytics.measurements.picker-description")}
 			footer={
 				<Button variant="secondary" onClick={props.onClose}>
 					{text("common.action.cancel")}
@@ -379,12 +367,10 @@ function MetricPicker(props: {
 								onClick={metricsQuery.retry}
 								disabled={metricsQuery.isFetching}
 							>
-								{text("common.action.retry")}
+								{text("common.action.try-again")}
 							</Button>
 						}
-					>
-						{text("client.analytics.measurements.metrics-load-failed-detail")}
-					</Notice>
+					/>
 				) : null}
 				{metricsQuery.isError && metrics.length > 0 ? (
 					<Notice
@@ -396,12 +382,10 @@ function MetricPicker(props: {
 								onClick={metricsQuery.retry}
 								disabled={metricsQuery.isFetching}
 							>
-								{text("common.action.retry")}
+								{text("common.action.try-again")}
 							</Button>
 						}
-					>
-						{text("client.analytics.measurements.metrics-more-failed-detail")}
-					</Notice>
+					/>
 				) : null}
 				{metricsQuery.pages.length > 0 && metrics.length === 0 ? (
 					<EmptyState
@@ -421,7 +405,7 @@ function MetricPicker(props: {
 									<span className="flex min-w-0 flex-col items-start">
 										<span className="truncate">{item.name}</span>
 										{item.unit === null || item.unit === "" ? null : (
-											<span className="text-xs text-text-muted">{item.unit}</span>
+											<span className="text-label text-text-muted">{item.unit}</span>
 										)}
 									</span>
 								</Button>

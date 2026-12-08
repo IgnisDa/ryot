@@ -33,7 +33,7 @@ export function ActionSearchInput({
 			aria-busy={props.busy}
 			aria-label={props.label}
 			placeholder={props.placeholder}
-			className="h-12 min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-subtle pointer-fine:text-sm"
+			className="h-12 min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-subtle pointer-fine:text-body"
 		/>
 	);
 }
@@ -72,7 +72,7 @@ export function ActionSearchResults(props: { readonly label: Text }) {
 		<Autocomplete.List aria-label={props.label} className="flex flex-col gap-2">
 			{groups.map((group) => (
 				<Autocomplete.Group key={group.key} items={group.items} className="flex flex-col gap-0.5">
-					<Autocomplete.GroupLabel className="flex justify-between px-2.5 py-1 text-micro font-semibold tracking-wide text-text-subtle uppercase">
+					<Autocomplete.GroupLabel className="flex justify-between px-2.5 py-1 text-label font-semibold text-text-muted">
 						{group.label}
 						{group.count !== undefined && (
 							<span aria-hidden="true" className="font-normal tabular-nums">

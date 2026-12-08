@@ -383,7 +383,6 @@ export const mediaImportSources = (
 						description: "Jellyfin username",
 						label: catalogMessage("property.username"),
 						validation: { minLength: 1, required: true },
-						hint: catalogMessage("property.username-hint-2"),
 					},
 					password: {
 						position: 2,
@@ -392,7 +391,6 @@ export const mediaImportSources = (
 						validation: { minLength: 1 },
 						description: "Jellyfin password",
 						label: catalogMessage("property.password"),
-						hint: catalogMessage("property.password-hint"),
 					},
 					apiUrl: {
 						position: 0,
@@ -401,7 +399,6 @@ export const mediaImportSources = (
 						validation: { required: true },
 						description: "Jellyfin server URL",
 						label: catalogMessage("property.server-url"),
-						hint: catalogMessage("property.server-url-hint"),
 					},
 					allowInsecureConnections: {
 						position: 3,

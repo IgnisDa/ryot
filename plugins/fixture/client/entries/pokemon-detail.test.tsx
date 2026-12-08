@@ -166,7 +166,7 @@ describe("Pokemon detail page", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(missing.container?.textContent).toContain("This entity no longer exists."),
+						expect(missing.container?.textContent).toContain("This item no longer exists."),
 					),
 				);
 			}),

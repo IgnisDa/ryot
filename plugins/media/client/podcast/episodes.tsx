@@ -12,7 +12,7 @@ import {
 	type MediaEpisodeRender,
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
-import { type MediaText, useMediaMessages } from "../messages";
+import { type MediaCopy, mediaMetadata, type MediaText, useMediaCopy } from "../messages";
 import { type PodcastEpisode, podcastEpisodesQuery } from "./episodes-query";
 
 type PodcastSummary = MediaSummaryOf<typeof podcastRecipes>;
@@ -41,11 +41,14 @@ const PODCAST_EPISODE_RENDER: MediaEpisodeRender<PodcastEpisode> = {
 
 const podcastEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 	empty: text("podcast.episodes-empty"),
-	error: (state) => mediaCursorPageError(text, { state, kind: "episodes" }),
-	loading: { title: text("episodes.loading-title"), detail: text("podcast.episodes-loading") },
+	loading: { title: text("episodes.loading") },
+	error: mediaCursorPageError(text, "episodes"),
 });
 
-export const podcastEpisodeCountLine = (text: MediaText, summary: undefined | PodcastSummary) => {
+export const podcastEpisodeCountLine = (
+	{ t, text }: MediaCopy,
+	summary: undefined | PodcastSummary,
+) => {
 	if (summary === undefined) {
 		return undefined;
 	}
@@ -57,9 +60,7 @@ export const podcastEpisodeCountLine = (text: MediaText, summary: undefined | Po
 		summary.watchedEpisodes === 0
 			? undefined
 			: text("podcast.played", { count: summary.watchedEpisodes });
-	return [text("podcast.episode-count", { count: total }), played]
-		.filter((part) => part !== undefined)
-		.join(" · ");
+	return mediaMetadata(t, [text("podcast.episode-count", { count: total }), played]);
 };
 
 export function PodcastEpisodesTab(props: {
@@ -69,14 +70,15 @@ export function PodcastEpisodesTab(props: {
 	readonly logger: MediaActivityLogger;
 	readonly summary: undefined | PodcastSummary;
 }) {
-	const text = useMediaMessages();
-	const counts = podcastEpisodeCountLine(text, props.summary);
+	const copy = useMediaCopy();
+	const { text } = copy;
+	const counts = podcastEpisodeCountLine(copy, props.summary);
 	const { summary } = props;
 	const editable = summary?.isCustom === true;
 	return (
 		<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
 			{counts === undefined ? null : (
-				<p className="font-ui text-[12px] text-text-subtle">{counts}</p>
+				<p className="font-ui text-label text-text-subtle">{counts}</p>
 			)}
 			{summary?.isCustom === true ? (
 				<div className="flex">

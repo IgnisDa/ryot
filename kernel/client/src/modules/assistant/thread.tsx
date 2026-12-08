@@ -222,7 +222,10 @@ export function AssistantConversation(props: {
 				{transcript.isError ? (
 					<StatusMessage
 						tone="error"
-						action={{ onClick: transcript.refetch, label: t(kernelMessage("common.action.retry")) }}
+						action={{
+							onClick: transcript.refetch,
+							label: t(kernelMessage("common.action.try-again")),
+						}}
 					>
 						{t(kernelMessage("client.assistant.thread.load-failed"))}
 					</StatusMessage>
@@ -235,7 +238,7 @@ export function AssistantConversation(props: {
 					/>
 				) : null}
 				{transcript.isPending ? (
-					<StatusMessage tone="pending" className="text-sm">
+					<StatusMessage tone="pending" className="text-body">
 						{t(kernelMessage("client.assistant.thread.loading"))}
 					</StatusMessage>
 				) : null}

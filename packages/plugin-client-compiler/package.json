@@ -59,7 +59,6 @@
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",
 		"@fontsource-variable/geist": "5.3.0",
-		"@fontsource-variable/lora": "5.3.0",
 		"@ryot-io/compiler-worker": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",

@@ -90,7 +90,7 @@ function PlainLogButton({
 	const text = useMediaMessages();
 	return (
 		<Button ref={ref} onClick={onOpen}>
-			<AppIcon size={15} name="plus" />
+			<AppIcon name="plus" />
 			{text("log.title")}
 		</Button>
 	);
@@ -122,7 +122,7 @@ function SplitLogButton({
 					className="rounded-r-none"
 					onClick={() => log.submit({ entry: quick.entry, label: quick.success })}
 				>
-					<AppIcon size={15} name="check" />
+					<AppIcon name="check" />
 					{log.isSending ? text("common.status.saving") : quick.label}
 				</Button>
 				<IconButton
@@ -132,7 +132,7 @@ function SplitLogButton({
 					label={text("log.more-options")}
 					className="rounded-l-none border-l border-border"
 				>
-					<AppIcon size={15} name="chevron-down" />
+					<AppIcon name="chevron-down" />
 				</IconButton>
 			</div>
 			{log.error === null ? null : (

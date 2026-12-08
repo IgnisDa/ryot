@@ -20,7 +20,7 @@ const getStatusTone = (status: TTicketStatuses, viewer: TTicketMessageAuthors) =
 	return status === `awaiting_${viewer}` ? "act" : "wait";
 };
 
-export const getStatusLabel = (status: TTicketStatuses, viewer: TTicketMessageAuthors) =>
+const getStatusLabel = (status: TTicketStatuses, viewer: TTicketMessageAuthors) =>
 	statusLabels[viewer][status];
 
 export const TicketStatusTag = (props: {

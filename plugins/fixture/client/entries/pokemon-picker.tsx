@@ -109,7 +109,7 @@ export const PokemonPicker = () => {
 	return (
 		<>
 			<section className="flex flex-col gap-2" aria-labelledby="pokemon-picker-heading">
-				<h2 id="pokemon-picker-heading" className="font-display text-lg text-text">
+				<h2 id="pokemon-picker-heading" className="font-display text-heading text-text">
 					{text("pokemon-picker.title")}
 				</h2>
 				{pokemon.status === "pending" ? (
@@ -140,10 +140,10 @@ export const PokemonPicker = () => {
 					labelledBy="pokemon-picker-title"
 					className="m-auto flex max-h-[calc(100%-2rem)] w-[min(32rem,calc(100%-2rem))] flex-col overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-xl"
 				>
-					<h2 id="pokemon-picker-title" className="font-display text-xl text-text">
+					<h2 id="pokemon-picker-title" className="font-display text-heading text-text">
 						{reviewing ? text("pokemon-picker.review-title") : text("pokemon-picker.choose-title")}
 					</h2>
-					<p className="mt-1 text-sm text-text-muted">
+					<p className="mt-1 text-body text-text-muted">
 						{text("pokemon-picker.selected-pokemon", {
 							name: selectedPokemon?.name ?? text("common.status.loading"),
 						})}

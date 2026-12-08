@@ -350,7 +350,7 @@ describe("validation", () => {
 		expect(errors({ ...exact, amount: "250" }, pages, { pages: 100 })).toEqual({});
 		for (const amount of ["", "-1", "NaN", "Infinity", "-Infinity"]) {
 			expect(errors({ ...exact, amount }, pages, { pages: null }).percent).toBe(
-				"Enter a nonnegative page amount.",
+				"Enter 0 or more pages.",
 			);
 		}
 		expect(
@@ -590,7 +590,7 @@ const labels = (value: ActivityDraft, logger: MediaActivityLogger = flat, count 
 		text: testMediaText,
 		episodeCount: count,
 		episodeCode: {
-			text: "S2·E5",
+			text: "S2 · E5",
 			message: catalogMessage("log.episode-code-seasonal", { season: 2, episode: 5 }),
 		},
 	});
@@ -675,10 +675,10 @@ describe("episodes and copy", () => {
 		);
 		expect(several).toEqual({
 			label: "Also mark 5 earlier unwatched episodes",
-			detail: "S2·E3, S2·E4, S2·E5 and 2 more · specials never included",
+			detail: "S2 · E3, S2 · E4, S2 · E5, and 2 more · specials never included",
 		});
 		expect(single).toEqual({
-			detail: "Episode 3 · specials never included",
+			detail: "E3 · specials never included",
 			label: "Also mark 1 earlier unwatched episode",
 		});
 	});
@@ -704,8 +704,8 @@ describe("episodes and copy", () => {
 			"Now watched through episode 13.",
 		);
 		expect(labels(draft({ intent: "episode" }), show)).toMatchObject({
-			submit: "Mark S2·E5 watched",
-			success: "S2·E5 marked watched.",
+			submit: "Mark S2 · E5 watched",
+			success: "S2 · E5 marked watched.",
 		});
 		expect(labels(draft({ intent: "episode" }), show, 4)).toMatchObject({
 			submit: "Mark 4 episodes watched",
@@ -756,8 +756,8 @@ describe("quick actions", () => {
 
 	it("marks the next-up show episode watched now", () => {
 		expect(quickAction(testMediaText, show, loaded({ showNextUp: episodes(2) }))).toEqual({
-			success: "S2·E5 watched.",
-			label: "Mark S2·E5 watched",
+			success: "S2 · E5 watched.",
+			label: "Mark S2 · E5 watched",
 			entry: {
 				kind: "episodes",
 				when: { kind: "now" },
@@ -776,8 +776,8 @@ describe("quick actions", () => {
 		expect(
 			quickAction(testMediaText, listened, loaded({ podcastNextUp: episodes(null) })),
 		).toMatchObject({
-			success: "Episode 5 listened.",
-			label: "Mark Episode 5 listened",
+			success: "E5 listened.",
+			label: "Mark E5 listened",
 			entry: { episodeEntityIds: ["next"] },
 		});
 	});

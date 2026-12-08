@@ -28,7 +28,7 @@ export function PublicationDetailsFields(props: {
 				label={t(kernelMessage("client.publications.details.show-owner"))}
 				onChange={(event) => props.onShowOwnerNameChange(event.target.checked)}
 			/>
-			<p className="text-xs text-text-muted">
+			<p className="text-label text-text-muted">
 				{t(kernelMessage("client.publications.details.visitors-note"))}
 			</p>
 		</>

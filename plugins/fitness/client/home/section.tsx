@@ -4,24 +4,12 @@ import {
 	type Text,
 	usePluginIdentity,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import clsx from "clsx";
+import { Badge, Button, buttonClassName, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { cardClass, cardHeadingClass } from "../exercise/styles";
+import { cardHeadingClass } from "../exercise/styles";
 import { useFitnessMessages } from "../messages";
-
-export const linkClass = "text-[13px] font-medium text-accent-text";
-
-const actionLinkClass =
-	"inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-semibold";
-
-export const primaryLinkClass = clsx(actionLinkClass, "bg-accent text-accent-ink");
-
-export const secondaryLinkClass = clsx(actionLinkClass, "bg-surface-2 font-medium text-text");
-
-export const compactLinkClass = clsx(secondaryLinkClass, "min-h-8 px-3 text-[13px]");
 
 export const goalPreferencesTarget = {
 	kind: "plugin-preferences",
@@ -40,7 +28,7 @@ export function SavedViewLink(props: { readonly slug: string; readonly children:
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	return (
 		<PluginLink
-			className={linkClass}
+			className={buttonClassName("link")}
 			to={{
 				kind: "saved-view",
 				reference: { kind: "plugin", slug: props.slug, pluginId: identity.pluginId },
@@ -48,21 +36,6 @@ export function SavedViewLink(props: { readonly slug: string; readonly children:
 		>
 			{props.children}
 		</PluginLink>
-	);
-}
-
-export function Chips(props: { readonly more: number; readonly names: readonly string[] }) {
-	return (
-		<div className="flex flex-wrap gap-1.5">
-			{[...props.names, ...(props.more > 0 ? [`+${props.more}`] : [])].map((name) => (
-				<span
-					key={name}
-					className="rounded-pill bg-surface-2 px-2 py-0.5 text-[12px] text-text-muted"
-				>
-					{name}
-				</span>
-			))}
-		</div>
 	);
 }
 
@@ -81,6 +54,22 @@ export function HomeSection(props: {
 	);
 }
 
+export function Chips(props: { readonly more: number; readonly names: readonly string[] }) {
+	const text = useFitnessMessages();
+	return (
+		<div className="flex flex-wrap gap-1.5">
+			{props.names.map((name) => (
+				<Badge key={name} variant="neutral">
+					{name}
+				</Badge>
+			))}
+			{props.more > 0 ? (
+				<Badge variant="neutral">{text("client.format.more-count", { count: props.more })}</Badge>
+			) : null}
+		</div>
+	);
+}
+
 export function HomeCard(props: {
 	readonly title: Text;
 	readonly label: Text;
@@ -90,10 +79,12 @@ export function HomeCard(props: {
 	readonly children: ReactNode;
 }) {
 	return (
-		<section aria-label={props.label} className={clsx(cardClass, props.className)}>
-			<SectionHeader hint={props.hint} link={props.link} title={props.title} />
-			{props.children}
-		</section>
+		<Card className={props.className}>
+			<section aria-label={props.label} className="flex min-w-0 flex-col gap-3 font-ui">
+				<SectionHeader hint={props.hint} link={props.link} title={props.title} />
+				{props.children}
+			</section>
+		</Card>
 	);
 }
 
@@ -139,7 +130,7 @@ function SectionHeader(props: {
 					{props.title}
 				</h2>
 				{props.hint === undefined ? null : (
-					<span className="text-[12.5px] text-text-muted">{props.hint}</span>
+					<span className="text-label text-text-muted">{props.hint}</span>
 				)}
 			</div>
 			{props.link}

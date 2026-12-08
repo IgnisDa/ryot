@@ -42,8 +42,8 @@ export default function Page() {
 				<div className="page-head">
 					<h1 className="page-title">Terms of service</h1>
 					<p className="lede">
-						Please read these terms carefully before using Ryot. By accessing or using our service,
-						you agree to be bound by these terms and conditions.
+						Read these terms carefully before using Ryot. By accessing or using our service, you
+						agree to be bound by these terms and conditions.
 					</p>
 				</div>
 				<div className="doc">
@@ -58,8 +58,8 @@ export default function Page() {
 					<div className="prose">
 						<Heading id="introduction" />
 						<p>
-							Welcome to Ryot! These Terms of Service ("Terms") govern your use of the Ryot software
-							("Service"). By accessing or using the Service, you agree to be bound by these Terms.
+							These Terms of Service ("Terms") govern your use of the Ryot software ("Service"). By
+							accessing or using the Service, you agree to be bound by these Terms.
 						</p>
 						<Heading id="contact" />
 						<p>
@@ -78,8 +78,8 @@ export default function Page() {
 							Ryot is source available under the Elastic License 2.0. Individuals and companies may
 							self-host the Community version on their own infrastructure in accordance with that
 							license. Offering Ryot to third parties as a hosted or managed service requires
-							separate written authorization. A valid "Pro Key" is required to access Pro features.
-							Users must secure their Pro Keys and use them in accordance with these Terms and the
+							separate written authorization. A valid Pro key is required to access Pro features.
+							Users must secure their Pro keys and use them in accordance with these Terms and the
 							software license.
 						</p>
 						<Heading id="payments" />
@@ -89,7 +89,7 @@ export default function Page() {
 							licenses require a one-time payment and do not renew. Payments for monthly and yearly
 							subscription plans must be made on time to maintain access to the Pro features.
 							Failure to pay on time for either subscription plan may result in the revocation of
-							your Pro Key and the deactivation of your server. These late-payment consequences do
+							your Pro key and the deactivation of your server. These late-payment consequences do
 							not apply to lifetime licenses.
 						</p>
 						<Heading id="conduct" />
@@ -107,8 +107,8 @@ export default function Page() {
 						</p>
 						<Heading id="privacy" />
 						<p>
-							We care about your privacy and collect the minimum data necessary to operate Ryot. We
-							do not sell your data. This section explains what we collect and how we use it.
+							We collect only what we need to run Ryot, and we don't sell your data. This section
+							explains what we collect and how we use it.
 						</p>
 						<h3>Self-hosted and Cloud</h3>
 						<ul>
@@ -116,7 +116,7 @@ export default function Page() {
 								<span className="lead-in">Self-hosted:</span> Your data stays on your own
 								infrastructure. We do not receive your tracked content or activity from your
 								instance. For self-hosted purchases we store minimal licensing and subscription
-								metadata (e.g., email, plan type, renewal dates) to issue and manage your Pro Key.
+								metadata (e.g., email, plan type, renewal dates) to issue and manage your Pro key.
 							</li>
 							<li>
 								<span className="lead-in">Ryot Cloud (hosted by us):</span> We store account
@@ -172,37 +172,33 @@ export default function Page() {
 						</p>
 						<Heading id="termination" />
 						<p>
-							Ryot reserves the right to revoke your Pro Key and deactivate your server if
+							Ryot reserves the right to revoke your Pro key and deactivate your server if
 							subscription payments are not made on time. This action will prevent your server from
 							starting up and accessing Pro features.
 						</p>
 						<Heading id="refunds" />
 						<p>
-							Users may cancel their subscription at any time, and lifetime-license refund requests
-							may be made in accordance with the eligibility periods below. To cancel a subscription
-							or request a refund for a lifetime license, please reach us by <SupportLink />.
-							Refunds will be processed in accordance with Indian laws and regulations.
+							Users may cancel their subscription at any time from their{" "}
+							<Link to={$path("/me")}>account page</Link>. Refund requests may be made in accordance
+							with the eligibility periods below by <SupportLink />. Refunds will be processed in
+							accordance with Indian laws and regulations.
 						</p>
 						<h3>Refund eligibility</h3>
 						<ul>
-							<li>Monthly subscriptions: Full refund if cancelled within the first 14 days</li>
-							<li>Yearly subscriptions: Full refund if cancelled within the first 30 days</li>
+							<li>Monthly subscriptions: Full refund if canceled within the first 14 days</li>
+							<li>Yearly subscriptions: Full refund if canceled within the first 30 days</li>
 							<li>
 								Lifetime licenses: Full refund if requested within 30 days of the one-time purchase,
 								without discretionary approval
 							</li>
 							<li>After these periods, refunds will not be provided</li>
 						</ul>
-						<p>
-							Refund requests should be made by contacting our support team. Refunds will be
-							processed in accordance with Indian laws and regulations.
-						</p>
 						<p className="closing-note">
 							<span className="lead-in">
 								By using Ryot, you acknowledge that you have read, understood, and agree to these
 								Terms of Service.
 							</span>{" "}
-							If you do not agree to these Terms, please do not use the Service.
+							If you do not agree to these Terms, do not use the Service.
 						</p>
 					</div>
 				</div>

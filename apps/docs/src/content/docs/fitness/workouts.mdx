@@ -1,0 +1,137 @@
+---
+title: Log a workout
+description: Start a workout, add exercises, complete sets, use rest timers and supersets, and save the session.
+sidebar:
+  order: 2
+---
+
+import { Badge, Steps } from "@astrojs/starlight/components";
+
+Log your workout as you train: add exercises, tick off each set, and let Ryot time your rests. When
+you finish, Ryot saves the session, updates your personal bests and adds it to your history.
+
+## Start a workout
+
+Pick whichever fits:
+
+- **Start empty workout** on the Fitness home page, to add exercises as you go.
+- **Start** on a template, to follow a plan. See [Templates](/fitness/templates).
+- **Repeat** on your last workout (home page) or **Repeat workout** on any past workout, to do the
+  same exercises again.
+
+You can have one workout in progress at a time. If you start another, Ryot asks whether to resume
+the one you have or discard it.
+
+## Add exercises
+
+<Steps>
+
+1. Select **Add exercises**.
+2. Search your exercise library, or use **Filters** to narrow it by muscle, equipment and more.
+3. Not in your library yet? Select **Search online** to find it in Free Exercise DB, or create
+   your own with **Create custom**.
+4. Tick one or more exercises and select **Add 1 exercise** (or however many you picked).
+
+</Steps>
+
+Ryot fills in your first sets from the last time you did each exercise.
+
+## Log your sets
+
+Each exercise has a row per set. Enter the numbers, such as weight and reps, then tick the set to
+complete it. Only completed sets are saved.
+
+- **Previous** shows what you did last time. Tap it to copy those numbers into the set.
+- **Add set** adds another row.
+- Tap the set number to open the set's options:
+  - **Set type**: **Warm-up set**, **Working set**, **Drop set** or **Set to failure**.
+  - **RPE**: how hard the set felt, from 0 (no effort) to 10 (nothing left).
+  - **Rest after this set**: change the rest for this one set. 0:00 turns rest off.
+  - **Set note** <Badge text="Pro" />: a note for this set.
+  - **Remove set**.
+
+What you enter depends on the exercise: weight and reps, reps only, duration, distance and
+duration, and so on. A duration set can count down its target time for you.
+
+## Rest timers
+
+When you complete a set, Ryot starts a rest timer. Use **+15s**, **−15s** or **Skip rest** to adjust
+it. Ryot plays a sound and, where your device allows it, shows an alert when the rest is over.
+
+How long you rest is decided in this order:
+
+1. A rest you set on the set itself.
+2. The exercise's own default, from **Units and rest defaults** in the exercise's menu.
+3. Your [Fitness settings](/fitness/settings): 60 seconds for working sets, off for warm-up,
+   drop and failure sets.
+
+The workout's menu also has **Start stopwatch** for anything else you want to time.
+
+## Organize the workout
+
+The menu at the top of the workout has:
+
+- **Reorder exercises**, to change the order.
+- **Supersets**, to group exercises you alternate between. Use **Go to next in superset** on an
+  exercise to jump to the next one.
+- **Remove exercises or sets**, to remove several at once.
+- **Attachments** <Badge text="Pro" />, to add form-check photos or videos to the
+  workout. Each exercise has its own attachments too. Files can be images or MP4, WebM and MOV videos
+  up to 50 MB each.
+- **Log measurement**, to record your body weight or another measurement. It
+  [saves separately](/fitness/measurements), even if you later discard the workout.
+- **Workout preferences**, to change rest prompts, duration countdowns and sounds for this workout
+  only.
+- **Pause workout**, so the break does not count toward your active time.
+
+Each exercise's menu has **Instructions and notes**, **Units and rest defaults**, **Replace
+exercise** and **Remove from workout**. You can only replace an exercise with one of the same kind,
+such as another weight-and-reps exercise, and the numbers you entered are kept.
+
+Opening an exercise's past sessions from inside a workout needs [Ryot Pro](/self-hosting/pro-key).
+The **Previous** column works for everyone.
+
+## Finish and save
+
+<Steps>
+
+1. Select **Finish**.
+2. Check **Included sets**. Sets you did not complete are listed so you can go back and finish or
+   delete them.
+3. Under **Workout details**, give the workout a name and, optionally, the **Energy burned** and a
+   **Reflection** on how it went.
+4. Select **Save workout**.
+
+</Steps>
+
+Ryot then works out your new personal bests. They can take a moment to appear.
+
+To throw the workout away instead, choose **Discard workout** from the workout's menu. Measurements
+you logged during it are kept.
+
+## Your workout is saved on this device until you finish
+
+While you train, the workout is stored on the device you started it on, so it survives a closed tab
+or a dropped connection. The Fitness home page shows **Resume workout** to pick it back up. It does
+not appear on your other devices until you save it.
+
+On iPhone, the Ryot app also shows the workout in progress as a Live Activity on the Lock Screen,
+with your timers and next set.
+
+## Troubleshooting
+
+**"Only completed sets are saved."**
+Some sets are not ticked. Go back and complete them, or delete them, before saving.
+
+**"This workout is too large to save. Shorten notes or remove exercises."**
+The workout has too much text. Shorten notes or remove exercises, then save again. Nothing is cut
+off for you.
+
+**"This change requires Ryot Pro."**
+You tried to add a set note, an attachment or a template change without Pro. Your workout is kept;
+remove that change to save without Pro.
+
+**The rest timer does not start.**
+Rest may be off for that set type. Check the exercise's **Units and rest defaults** and your
+[Fitness settings](/fitness/settings). If **Ask before resting** is on, confirm the prompt
+after each set.

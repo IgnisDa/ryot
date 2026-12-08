@@ -25,7 +25,14 @@ import type {
 } from "../../shared/workout-list-recipes";
 import { kilogramsToPounds } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
-import { formatNumber, formatSetMain, formatWeightedVolume, parseDate } from "../workout/format";
+import {
+	type FitnessT,
+	formatNumber,
+	formatSetMain,
+	formatWeightedVolume,
+	joinMeta,
+	parseDate,
+} from "../workout/format";
 
 const CARD_EXERCISES = 3;
 const CARD_MUSCLES = 3;
@@ -294,6 +301,7 @@ export const buildWorkoutCards = (
 };
 
 const formatTotals = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	totals: undefined | WorkoutPeriodTotals,
@@ -301,7 +309,7 @@ const formatTotals = (
 ) =>
 	totals === undefined
 		? null
-		: [
+		: joinMeta(t, [
 				countLabel(text, "workout", totals.workouts),
 				totals.activeDuration === null
 					? text("client.workouts.active-unknown")
@@ -310,13 +318,12 @@ const formatTotals = (
 						}),
 				totals.volume > 0 ? formatVolume(formatters, text, totals.volume, imperial, true) : null,
 				totals.personalBests > 0 ? countLabel(text, "award", totals.personalBests) : null,
-			]
-				.filter((part) => part !== null)
-				.join(" · ");
+			]);
 
 export type WeekSection = ReturnType<typeof groupByWeek>[number];
 
 export const groupByWeek = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
@@ -355,7 +362,7 @@ export const groupByWeek = (
 			cards,
 			title,
 			range: title === range ? null : range,
-			totals: formatTotals(formatters, text, totals.get(key), imperial),
+			totals: formatTotals(t, formatters, text, totals.get(key), imperial),
 		};
 	});
 };
@@ -391,6 +398,7 @@ const activeDurationDetail = (
 };
 
 export const buildSummaryTiles = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	summary: WorkoutSummary,
@@ -418,7 +426,14 @@ export const buildSummaryTiles = (
 			? text("client.workouts.summary.awards-none")
 			: text("client.workouts.summary.awards-latest", {
 					name: latestRecord.exerciseName,
-					set: formatSetMain(formatters, text, latestRecord.exerciseKind, latestRecord, imperial),
+					set: formatSetMain(
+						t,
+						formatters,
+						text,
+						latestRecord.exerciseKind,
+						latestRecord,
+						imperial,
+					),
 				});
 	return [
 		{

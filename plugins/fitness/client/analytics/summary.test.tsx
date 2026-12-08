@@ -163,9 +163,9 @@ describe("Fitness analytics summary UI", () => {
 						reason: "query-failed",
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeDefined()),
+						waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeDefined()),
 					);
-					fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+					fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(2)));
 					page.replyQuery(page.queryRequests()[1]?.requestId ?? "", {
 						outcome: "success",
@@ -190,9 +190,7 @@ describe("Fitness analytics summary UI", () => {
 					expect(metricText("Active time")).toBe("Active time—0 of 1 workout timed");
 					expect(metricText("Energy")).toBe("Energy—0 of 1 workout with energy");
 					expect(screen.queryByText("Distance", { selector: "dt" })).toBeNull();
-					expect(
-						screen.getAllByText("Processing failed; may be incomplete").length,
-					).toBeGreaterThan(0);
+					expect(screen.getAllByText("May be incomplete").length).toBeGreaterThan(0);
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

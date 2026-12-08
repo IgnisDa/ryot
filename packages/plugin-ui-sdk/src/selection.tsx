@@ -79,7 +79,7 @@ export function SelectionBar({
 		<ActionDock safeAreaBottom={safeAreaBottom} label={t(kernelMessage("ui.selection.label"))}>
 			<div className="flex flex-wrap items-center gap-2">
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-					<span role="status" className="text-sm font-semibold text-text">
+					<span role="status" className="text-body font-semibold text-text">
 						{busy ?? label}
 					</span>
 					{extend !== undefined && busy === undefined ? (

@@ -85,7 +85,7 @@ export function DeleteFitnessEntity(
 			detail={text("client.delete.description", { kind: props.kind, name: props.name })}
 			actionLabel={
 				deletion.status === "retained"
-					? text("client.delete.retry")
+					? text("common.action.try-again")
 					: text("client.delete.action", { kind: props.kind })
 			}
 			onConfirm={

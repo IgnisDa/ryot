@@ -8,7 +8,12 @@ import { formatClock } from "@ryot-io/plugin-ui-sdk";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { kilogramsToPounds, poundsToKilograms } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
-import { formatEnteredUnitValue, formatUnitValue } from "../workout/format";
+import {
+	type FitnessT,
+	formatEnteredUnitValue,
+	formatUnitValue,
+	joinMeta,
+} from "../workout/format";
 import { workoutProgressTarget } from "./actions";
 import { isoAt } from "./clock";
 
@@ -31,6 +36,7 @@ const activeValue = (text: FitnessText, draft: WorkoutEditorDraft): IosLiveActiv
 };
 
 const targetDescription = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	draft: WorkoutEditorDraft,
@@ -43,7 +49,7 @@ const targetDescription = (
 			: text("client.live.all-completed");
 	}
 	const { set, occurrence } = target;
-	const measurements = [
+	const measurements = joinMeta(t, [
 		set.weight?.trim()
 			? formatEnteredUnitValue(formatters, set.weight, occurrence.display?.weightUnit ?? "kg")
 			: undefined,
@@ -58,9 +64,7 @@ const targetDescription = (
 		set.distance?.trim()
 			? formatEnteredUnitValue(formatters, set.distance, occurrence.display?.distanceUnit ?? "km")
 			: undefined,
-	]
-		.filter((value) => value !== undefined)
-		.join(" · ");
+	]);
 	const exercise = names.get(occurrence.exerciseId) ?? text("client.editor.exercise");
 	const setNumber = occurrence.sets.indexOf(set) + 1;
 	return bounded(
@@ -72,6 +76,7 @@ const targetDescription = (
 };
 
 export const workoutIosActivityContent = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	draft: WorkoutEditorDraft,
@@ -110,7 +115,7 @@ export const workoutIosActivityContent = (
 		primary: active,
 		icon: "activity",
 		status: finished ? text("client.live.unsaved") : status,
-		detail: targetDescription(formatters, text, draft, names),
+		detail: targetDescription(t, formatters, text, draft, names),
 		progress: sets.length === 0 ? undefined : done / sets.length,
 		title: bounded(draft.name.trim() || text("client.workouts.column-workout")),
 		metrics: [
@@ -206,13 +211,14 @@ export const workoutIosActivityContent = (
 };
 
 export const savedWorkoutIosActivityContent = (
+	t: FitnessT,
 	formatters: Formatters,
 	text: FitnessText,
 	draft: WorkoutEditorDraft,
 	names: ReadonlyMap<string, string>,
 	imperial = false,
 ): IosLiveActivityContent => ({
-	...workoutIosActivityContent(formatters, text, draft, names, imperial),
+	...workoutIosActivityContent(t, formatters, text, draft, names, imperial),
 	tone: "success",
 	detail: undefined,
 	secondary: undefined,

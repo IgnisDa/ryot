@@ -186,7 +186,7 @@ describe("notification subscription catalog and rules", () => {
 					() => fakeApprise.requests.find((entry) => entry.path === "/notify/workout") ?? null,
 				),
 			);
-			expect(delivered.body).toEqual({ title: "Ryot", body: `Workout ${workoutName} was created` });
+			expect(delivered.body).toEqual({ title: "Ryot", body: `Workout ${workoutName} saved` });
 		}),
 	);
 

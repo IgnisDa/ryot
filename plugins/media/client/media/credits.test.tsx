@@ -359,12 +359,12 @@ describe("credit lists", () => {
 				yield* Effect.promise(() => flushRyotClient());
 				const dialog = getByRole(document.body, "dialog");
 				yield* Effect.promise(() =>
-					waitFor(() => expect(dialog.textContent).toContain("Unable to load these credits")),
+					waitFor(() => expect(dialog.textContent).toContain("Couldn't load these credits")),
 				);
 				clickRyotElement(getByRole(dialog, "button", { name: "Try again" }));
 				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() =>
-					waitFor(() => expect(dialog.textContent).toContain("No linked credits found.")),
+					waitFor(() => expect(dialog.textContent).toContain("No credits.")),
 				);
 				expect(dialog.textContent).toContain("Unlinked Writer");
 				view.unmount();

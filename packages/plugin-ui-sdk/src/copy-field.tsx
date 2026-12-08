@@ -85,7 +85,7 @@ export function CopyField(props: {
 					<code
 						{...valueProps}
 						tabIndex={0}
-						className="min-h-8 min-w-0 flex-1 px-2.5 py-1.5 font-mono text-sm leading-5 break-all text-text select-all focus-visible:outline-none pointer-coarse:min-h-10"
+						className="min-h-8 min-w-0 flex-1 px-2.5 py-1.5 font-mono text-body leading-5 break-all text-text select-all focus-visible:outline-none pointer-coarse:min-h-10"
 					>
 						{props.value}
 					</code>
@@ -95,12 +95,11 @@ export function CopyField(props: {
 						readOnly
 						value={props.value}
 						onFocus={(event) => event.currentTarget.select()}
-						className="h-8 min-w-0 flex-1 truncate bg-transparent px-2.5 font-mono text-base text-text focus-visible:outline-none pointer-coarse:h-10 pointer-fine:text-sm"
+						className="h-8 min-w-0 flex-1 truncate bg-transparent px-2.5 font-mono text-base text-text focus-visible:outline-none pointer-coarse:h-10 pointer-fine:text-body"
 					/>
 				)}
 				<Button size="sm" onClick={copy} variant="ghost" className="shrink-0">
 					<AppIcon
-						size={16}
 						name={presentation.icon}
 						className={clsx(status === "copied" && "text-success")}
 					/>
@@ -114,7 +113,7 @@ export function CopyField(props: {
 						className={iconButtonClassName("sm", "ghost")}
 						aria-label={t(kernelMessage("ui.copy-field.open-in-new-tab"))}
 					>
-						<AppIcon size={16} name="external-link" />
+						<AppIcon name="external-link" />
 					</a>
 				)}
 			</div>
@@ -122,7 +121,7 @@ export function CopyField(props: {
 				<FieldMessage>{t(kernelMessage("ui.copy-field.copy-failed"))}</FieldMessage>
 			)}
 			{hintId !== undefined && (
-				<p id={hintId} className="text-xs text-text-muted">
+				<p id={hintId} className="text-label text-text-muted">
 					{props.hint}
 				</p>
 			)}

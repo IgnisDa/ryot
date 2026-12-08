@@ -85,9 +85,9 @@ export const ReminderCommandResult = Schema.Struct({
 export type ReminderCommandResult = typeof ReminderCommandResult.Type;
 
 export const ReminderDeliveryConfiguration = Schema.Struct({
-	scanSchedule: Schema.String,
 	deliveryEnabled: Schema.Boolean,
 	dispatchersEnabled: Schema.Boolean,
+	scanIntervalMinutes: Schema.Int.check(Schema.isGreaterThan(0)),
 });
 export type ReminderDeliveryConfiguration = typeof ReminderDeliveryConfiguration.Type;
 

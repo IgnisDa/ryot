@@ -2,11 +2,10 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Badge,
 	Button,
 	EmptyState,
-	Eyebrow,
 	LoadMoreButton,
+	RowGroup,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -17,7 +16,6 @@ import clsx from "clsx";
 import { DemoProtectionMessage } from "#/modules/demo-protection";
 import {
 	type IntegrationProviderNames,
-	integrationStateLabel,
 	integrationSyncLabel,
 	integrationTitle,
 } from "#/modules/integrations/presentation";
@@ -72,7 +70,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.integrations.list.intro"))}
 			</p>
 			{props.readOnly === true && <DemoProtectionMessage />}
@@ -91,15 +89,14 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 					disabled={props.readOnly === true}
 					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
-					<AppIcon size={16} name="plus" className="text-accent-ink" />
+					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.integrations.wizard.title"))}
 				</Button>
 			)}
 			{ready === undefined ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="globe" />}
+					icon={<AppIcon size="lg" name="globe" />}
 					title={t(kernelMessage("client.integrations.list.empty-title"))}
-					description={t(kernelMessage("client.integrations.list.empty-detail"))}
 					action={
 						<Button
 							type="button"
@@ -115,16 +112,18 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<Eyebrow>{t(kernelMessage("client.integrations.list.connected"))}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">
+							{t(kernelMessage("client.integrations.list.connected"))}
+						</span>
 						<Button
 							type="button"
 							variant="secondary"
 							onClick={props.onSyncAll}
 							disabled={props.readOnly === true || props.isSyncing}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
+							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.integrations.list.sync-all-label"))}
 						>
-							<AppIcon size={14} name="rotate-ccw" className="text-text" />
+							<AppIcon name="rotate-ccw" className="text-text" />
 							{t(
 								props.isSyncing
 									? kernelMessage("client.integrations.list.syncing")
@@ -133,7 +132,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 						</Button>
 					</div>
 					{props.syncDetail === undefined ? null : (
-						<StatusMessage className="text-sm" tone={props.syncSucceeded ? "success" : "error"}>
+						<StatusMessage className="text-body" tone={props.syncSucceeded ? "success" : "error"}>
 							{props.syncDetail}
 						</StatusMessage>
 					)}
@@ -156,7 +155,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 							disabled={props.isFetching}
 							isFetchingNextPage={props.isFetchingNextPage}
 							label={t(kernelMessage("client.integrations.list.show-more"))}
-							className="self-start py-2 text-sm font-medium text-accent-text"
+							className="self-start py-2 text-body font-medium text-accent-text"
 							aria-label={t(kernelMessage("client.integrations.list.show-more"))}
 						/>
 					) : null}
@@ -165,7 +164,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 			<Link
 				to="/settings/import-data"
 				search={{ start: undefined }}
-				className="flex items-center gap-1.5 self-start py-1 text-sm"
+				className="flex items-center gap-1.5 self-start py-1 text-body"
 				aria-label={t(kernelMessage("client.integrations.list.import-link"))}
 			>
 				<span className="text-text-muted">
@@ -174,7 +173,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 				<span className="font-medium text-accent-text">
 					{t(kernelMessage("client.settings.section.import-data"))}
 				</span>
-				<AppIcon size={14} name="arrow-right" className="text-accent-text" />
+				<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 			</Link>
 		</div>
 	);
@@ -188,7 +187,7 @@ function PauseIntegrations(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-2">
-			<div className="rounded-xl border border-border bg-surface">
+			<RowGroup>
 				<PreferenceRow
 					onChange={props.onChange}
 					checked={props.state.paused}
@@ -196,9 +195,9 @@ function PauseIntegrations(props: {
 					title={t(kernelMessage("client.integrations.list.pause-title"))}
 					detail={t(kernelMessage("client.integrations.list.pause-detail"))}
 				/>
-			</div>
+			</RowGroup>
 			{props.state.error !== null && (
-				<StatusMessage tone="error" className="text-sm">
+				<StatusMessage tone="error" className="text-body">
 					{formatError(
 						t,
 						props.state.error,
@@ -231,18 +230,20 @@ function IntegrationRow(props: {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-sm font-medium text-text">{title}</span>
-				<span className="truncate text-xs text-text-subtle">
+				<span className="truncate text-body font-medium text-text">{title}</span>
+				<span className="truncate text-label text-text-subtle">
 					{t(
 						kernelMessage("client.integrations.row-detail", {
-							state: integrationStateLabel(props.integration),
+							state: props.integration.isDisabled ? "paused" : "active",
 							sync: integrationSyncLabel(formatters, t, props.integration, props.nowMs),
 						}),
 					)}
 				</span>
 			</span>
-			<Badge variant="outline">{t(integrationLotLabel(props.integration.lot))}</Badge>
-			<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
+			<span className="shrink-0 text-label text-text-subtle">
+				{t(integrationLotLabel(props.integration.lot))}
+			</span>
+			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
 		</Link>
 	);
 }

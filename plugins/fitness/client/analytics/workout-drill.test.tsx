@@ -187,7 +187,7 @@ describe("Fitness analytics workout drill", () => {
 					expect(
 						screen.getByRole("heading", { name: "Upper back · Sep 1 – 3, 2026" }),
 					).toBeDefined();
-					expect(screen.getByText("2 workouts loaded")).toBeDefined();
+					expect(screen.getByText("2 workouts")).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -233,9 +233,7 @@ describe("Fitness analytics workout drill", () => {
 					expect(yield* documentText(bindTestRequest(append.request))).toContain("workout-cursor");
 					page.replyQuery(append.requestId, { outcome: "failure", reason: "query-failed" });
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("More workouts couldn't be loaded.")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText("Couldn't load more workouts.")).toBeDefined()),
 					);
 					expect(screen.getByText("Kept workout")).toBeDefined();
 					act(() => {

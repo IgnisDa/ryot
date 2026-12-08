@@ -65,7 +65,7 @@ function PluginUserSettingsRoute() {
 		);
 	} else if (!setting.isPending) {
 		content = (
-			<p role="status" className="text-sm text-text-muted">
+			<p role="status" className="text-body text-text-muted">
 				{t(kernelMessage("client.route.settings.plugin-preferences.not-found"))}
 			</p>
 		);

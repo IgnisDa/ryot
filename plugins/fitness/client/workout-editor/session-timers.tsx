@@ -51,7 +51,7 @@ export const useEditorNow = (running: boolean) => {
 };
 
 const timeClass = (dock: boolean) =>
-	clsx("font-semibold tabular-nums", dock ? "text-[26px] leading-[30px]" : "text-timer");
+	clsx("font-semibold tabular-nums", dock ? "text-metric" : "text-timer");
 
 type TimerProps = {
 	readonly now: number;
@@ -79,8 +79,10 @@ function PendingRestPrompt(props: {
 			aria-label={text("client.timers.rest-prompt")}
 		>
 			<div className="min-w-0 flex-1">
-				<p className="text-xs font-semibold text-success">{text("client.timers.set-completed")}</p>
-				<p className="text-base font-semibold">
+				<p className="text-label font-semibold text-success">
+					{text("client.timers.set-completed")}
+				</p>
+				<p className="text-body font-semibold">
 					{text("client.timers.rest-for", { time: formatClock(props.seconds) })}
 				</p>
 			</div>
@@ -107,13 +109,13 @@ function StopwatchControls(props: {
 	return (
 		<div className="flex items-center gap-2">
 			<div className="min-w-0 flex-1">
-				<p className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
+				<p className="text-label font-semibold text-text-muted">
 					{text("client.timers.stopwatch")}
 				</p>
 				<p
 					role="timer"
 					aria-label={text("client.timers.stopwatch")}
-					className="text-xl font-semibold tabular-nums"
+					className="text-heading font-semibold tabular-nums"
 				>
 					{formatClock(seconds)}
 				</p>
@@ -126,7 +128,7 @@ function StopwatchControls(props: {
 					running ? text("client.timers.pause-stopwatch") : text("client.timers.start-stopwatch")
 				}
 			>
-				<AppIcon size={18} name={running ? "pause" : "play"} />
+				<AppIcon size="lg" name={running ? "pause" : "play"} />
 			</IconButton>
 			<Button
 				size="sm"
@@ -178,7 +180,7 @@ function CountdownBlock(props: {
 				<div className="min-w-0 flex-1">
 					<p
 						className={clsx(
-							"truncate text-xs font-semibold",
+							"truncate text-label font-semibold",
 							rest ? "text-accent-text" : "text-info",
 						)}
 					>
@@ -195,7 +197,7 @@ function CountdownBlock(props: {
 						>
 							{formatClock(remaining)}
 						</span>
-						<span className="text-sm font-medium text-text-subtle">
+						<span className="text-body font-medium text-text-subtle">
 							{" "}
 							{text("client.timers.of-total", { total: formatClock(total) })}
 						</span>
@@ -211,7 +213,7 @@ function CountdownBlock(props: {
 							subject: rest ? "rest" : "set_timer",
 						})}
 					>
-						<AppIcon size={18} name={paused ? "play" : "pause"} />
+						<AppIcon size="lg" name={paused ? "play" : "pause"} />
 					</IconButton>
 				) : null}
 				{props.dock && !rest ? (
@@ -230,7 +232,7 @@ function CountdownBlock(props: {
 			<div className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:flex-1")}>
 				{props.dock ? null : (
 					<Button size="sm" onClick={toggle} variant="secondary" disabled={props.disabled}>
-						<AppIcon size={14} name={paused ? "play" : "pause"} />
+						<AppIcon name={paused ? "play" : "pause"} />
 						{paused ? text("client.timers.resume") : text("client.timers.pause")}
 					</Button>
 				)}
@@ -344,12 +346,10 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 		<>
 			<Card className="grid gap-2.5 p-3.5">
 				<div className="flex items-center gap-2">
-					<Badge dot variant={paused ? "warning" : "success"}>
-						{paused ? text("client.timers.paused") : text("client.timers.active")}
-					</Badge>
+					{paused ? <Badge variant="warning">{text("client.timers.paused")}</Badge> : null}
 					<span className="flex-1" />
 					{props.startedAt === undefined ? null : (
-						<span className="text-xs text-text-muted">
+						<span className="text-label text-text-muted">
 							{text("client.home.draft-started", { time: props.startedAt })}
 						</span>
 					)}
@@ -369,7 +369,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 						props.onChange((current) => toggleWorkoutPause(current, schedule.now()).draft)
 					}
 				>
-					<AppIcon size={14} name={paused ? "play" : "pause"} />
+					<AppIcon name={paused ? "play" : "pause"} />
 					{paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
 				</Button>
 			</Card>
@@ -425,14 +425,14 @@ export function DockTimers(
 							time: formatClock(stopwatch),
 							action: running ? "pause" : "resume",
 						})}
-						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-[13px] font-medium tabular-nums pointer-coarse:h-10"
+						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-label font-medium tabular-nums pointer-coarse:h-10"
 					>
-						<AppIcon size={14} name={running ? "pause" : "timer"} />
+						<AppIcon size="sm" name={running ? "pause" : "timer"} />
 						{formatClock(stopwatch)}
 					</button>
 				) : null}
 				{props.nextSet === undefined ? (
-					<p className="min-w-0 flex-1 text-sm font-semibold">{text("client.timers.all-done")}</p>
+					<p className="min-w-0 flex-1 text-body font-semibold">{text("client.timers.all-done")}</p>
 				) : (
 					<button
 						type="button"
@@ -443,8 +443,10 @@ export function DockTimers(
 							}
 						}}
 					>
-						<span className="block text-xs text-text-muted">{text("client.timers.up-next")}</span>
-						<span className="block truncate text-sm font-semibold">
+						<span className="block text-label text-text-muted">
+							{text("client.timers.up-next")}
+						</span>
+						<span className="block truncate text-body font-semibold">
 							{text("client.timers.next-set", {
 								name: props.nextSet.name,
 								number: props.nextSet.number,
@@ -453,7 +455,7 @@ export function DockTimers(
 					</button>
 				)}
 				<Button variant="secondary" disabled={props.disabled} onClick={props.onAddExercises}>
-					<AppIcon size={16} name="plus" />
+					<AppIcon name="plus" />
 					{text("client.editor.exercise")}
 				</Button>
 			</div>

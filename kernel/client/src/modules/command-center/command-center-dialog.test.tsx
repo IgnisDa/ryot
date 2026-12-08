@@ -218,7 +218,7 @@ describe("command center dialog", () => {
 		);
 
 		expect(input().getAttribute("aria-busy")).toBe("true");
-		expect(screen.queryByText(/Could not search/)).toBeNull();
+		expect(screen.queryByText(/Couldn't search/)).toBeNull();
 
 		rerender(
 			<Harness
@@ -229,9 +229,9 @@ describe("command center dialog", () => {
 			/>,
 		);
 		expect(
-			screen.getByText(`Could not search ${testFormatters.list().format(["Journals", "Items"])}.`),
+			screen.getByText(`Couldn't search ${testFormatters.list().format(["Journals", "Items"])}.`),
 		).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
 		expect(retried).toEqual(["retry"]);
 	});

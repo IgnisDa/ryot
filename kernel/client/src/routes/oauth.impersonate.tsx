@@ -42,13 +42,11 @@ function OAuthImpersonate() {
 
 	const message =
 		error ??
-		(ticket === null
-			? kernelMessage("client.route.oauth-impersonate.invalid-detail")
-			: kernelMessage("client.route.oauth-impersonate.continuing-detail"));
+		(ticket === null ? kernelMessage("client.route.oauth-impersonate.invalid-detail") : undefined);
 
 	return (
 		<AuthStatus
-			message={t(message)}
+			message={message === undefined ? undefined : t(message)}
 			title={t(
 				error || ticket === null
 					? kernelMessage("client.route.oauth-impersonate.failed-title")

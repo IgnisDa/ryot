@@ -14,7 +14,7 @@ it.live("opens the desktop workspace switcher with its keyboard shortcut", () =>
 
 		const sidebar = page.getByTestId("desktop-sidebar");
 		const shortcut = "Mod+Shift+Space";
-		const trigger = sidebar.getByRole("button", { name: /workspace,/ });
+		const trigger = sidebar.getByRole("button", { name: / workspace$/ });
 		expect(yield* trigger.getAttribute("aria-keyshortcuts")).toBe(shortcut);
 		const primaryModifier = yield* page.evaluate(() =>
 			/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control",

@@ -107,7 +107,7 @@ export function ViewFiltersSheet({
 			}
 		>
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="font-display text-lg font-semibold text-text">{title}</h2>
+				<h2 className="font-display text-heading font-semibold text-text">{title}</h2>
 				<ModalClose label={t(kernelMessage("common.action.close"))} />
 			</div>
 			{children}
@@ -281,7 +281,9 @@ const ruleValueText = (
 	labelOf: (value: string) => string,
 ) => {
 	if ("values" in rule) {
-		return formatters.list({ type: "unit", style: "short" }).format(rule.values.map(labelOf));
+		return formatters
+			.list({ type: rule.operator === "allOf" ? "conjunction" : "disjunction" })
+			.format(rule.values.map(labelOf));
 	}
 	if ("value" in rule) {
 		return String(rule.value);
@@ -447,11 +449,11 @@ function ValueEditor({
 			<MultiSelect
 				selected={draft.values}
 				choices={fieldChoices(t, field)}
-				closeIcon={<AppIcon name="x" size={18} />}
+				searchIcon={<AppIcon name="search" />}
+				closeIcon={<AppIcon name="x" size="lg" />}
 				onChange={(values) => onChange({ values })}
-				checkIcon={<AppIcon size={14} name="check" />}
-				searchIcon={<AppIcon size={16} name="search" />}
-				chevronIcon={<AppIcon size={14} name="chevron-down" />}
+				checkIcon={<AppIcon size="sm" name="check" />}
+				chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 				label={t(kernelMessage("sdk.filters.values", { field: field.label }))}
 			/>
 		);
@@ -488,8 +490,8 @@ function ValueEditor({
 }
 
 const selectIcons = {
-	checkIcon: <AppIcon size={14} name="check" />,
-	chevronIcon: <AppIcon size={14} name="chevron-down" />,
+	checkIcon: <AppIcon size="sm" name="check" />,
+	chevronIcon: <AppIcon size="sm" name="chevron-down" />,
 };
 
 type FilterRulesProps = {
@@ -614,7 +616,7 @@ function RuleRow({
 					onClick={onRemove}
 					label={t(kernelMessage("sdk.filters.remove-rule", { position }))}
 				>
-					<AppIcon name="x" size={16} />
+					<AppIcon name="x" />
 				</IconButton>
 			</div>
 		</div>
@@ -655,7 +657,9 @@ function FilterRulesPanel({
 	if (group === null) {
 		return (
 			<div className="mt-4 grid gap-2">
-				<p className="text-xs text-text-muted">{t(kernelMessage("sdk.filters.custom-applied"))}</p>
+				<p className="text-label text-text-muted">
+					{t(kernelMessage("sdk.filters.custom-applied"))}
+				</p>
 				<Button variant="secondary" onClick={() => onChange(undefined)}>
 					{t(kernelMessage("sdk.filters.clear-all"))}
 				</Button>
@@ -726,7 +730,7 @@ function FilterRulesPanel({
 }
 
 const chipClassName =
-	"inline-flex h-7 max-w-full items-center rounded-pill border border-accent-border bg-accent-soft text-xs font-medium text-accent-text pointer-coarse:h-9";
+	"inline-flex h-7 max-w-full items-center rounded-pill border border-accent-border bg-accent-soft text-label font-medium text-accent-text pointer-coarse:h-9";
 
 type FilterChipsProps = {
 	readonly onOpen: () => void;
@@ -769,7 +773,7 @@ function FilterChip({
 					aria-label={removeLabel}
 					className="flex h-full items-center pr-2 pl-0.5"
 				>
-					<AppIcon name="x" size={12} />
+					<AppIcon name="x" size="xs" />
 				</button>
 			)}
 		</span>
@@ -911,7 +915,7 @@ function FilterChipsList({
 				size="sm"
 				variant="ghost"
 				onClick={() => onChange(undefined)}
-				className="text-xs text-accent-text"
+				className="text-label text-accent-text"
 			>
 				{t(kernelMessage("sdk.selection.clear"))}
 			</Button>

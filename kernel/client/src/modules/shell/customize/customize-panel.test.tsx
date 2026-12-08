@@ -66,7 +66,7 @@ describe("CustomizePanel", () => {
 
 		expect(screen.getByText("Workspaces · 1 of 2 shown")).toBeDefined();
 		expect(screen.getByText("Views · 2 of 3 shown")).toBeDefined();
-		expect(screen.getByText("Saved Views · 1 of 1 shown")).toBeDefined();
+		expect(screen.getByText("Saved views · 1 of 1 shown")).toBeDefined();
 	});
 
 	it("shows Home as pinned and gives it no visibility switch", () => {
@@ -131,11 +131,7 @@ describe("CustomizePanel", () => {
 	it("explains that collections are not customizable", () => {
 		render(<Harness />, { wrapper: wrapper });
 
-		expect(
-			screen.getByText(
-				"Collections are always shown and are not included in sidebar customization.",
-			),
-		).toBeDefined();
+		expect(screen.getByText("Collections are always shown.")).toBeDefined();
 	});
 
 	it("shows the saved views empty state while keeping the pinned Home row", () => {

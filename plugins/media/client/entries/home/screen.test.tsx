@@ -196,7 +196,7 @@ describe("home gate", () => {
 			Effect.gen(function* () {
 				const view = mountHome(homeAdapter({ gate: "pending" }).adapter);
 				yield* Effect.promise(() => flushRyotClient());
-				expect(view.container.querySelector('[aria-label="Loading your media"]')).not.toBeNull();
+				expect(view.container.querySelector('[aria-label="Loading your media…"]')).not.toBeNull();
 				view.unmount();
 			}),
 		testTimeout,
@@ -238,18 +238,18 @@ describe("home gate", () => {
 				const notes = [
 					{
 						role: "status",
+						text: "2 titles are still being added.",
 						counts: { titles: 2, failed: 0, pending: 2, rebuilds: 0 },
-						text: "2 titles are still processing and not listed yet.",
 					},
 					{
 						role: "status",
 						counts: { titles: 2, failed: 0, pending: 3, rebuilds: 1 },
-						text: "Your library is still processing. Some titles may not be listed yet.",
+						text: "Your library is updating. Some titles may be missing.",
 					},
 					{
 						role: "alert",
+						text: "Some titles couldn't be added.",
 						counts: { titles: 1, failed: 1, pending: 0, rebuilds: 0 },
-						text: "Some titles could not be processed and are not listed.",
 					},
 				] as const;
 				for (const note of notes) {
@@ -400,7 +400,7 @@ describe("home gate", () => {
 				expect(home.requested.filter((names) => names.includes("library"))).toHaveLength(2);
 				expect(view.container.textContent).toContain("Heat");
 				expect(view.container.textContent).not.toContain("Start your media library");
-				expect(view.container.querySelector('[aria-label="Loading your media"]')).toBeNull();
+				expect(view.container.querySelector('[aria-label="Loading your media…"]')).toBeNull();
 				view.unmount();
 			}),
 		testTimeout,
@@ -539,7 +539,7 @@ describe("first run", () => {
 				expect(home.navigations).toEqual([{ kind: "kernel-page", page: "import-data" }]);
 
 				clickRyotElement(getByRole(view.container, "button", { name: "Add a title" }));
-				clickRyotElement(getByRole(document.body, "menuitem", { name: "Comic Book" }));
+				clickRyotElement(getByRole(document.body, "menuitem", { name: "Comic book" }));
 				expect(home.entityPicks).toEqual([
 					{
 						schema: { slug: "comic-book", owner: { kind: "plugin", pluginId: "media-owner" } },

@@ -35,7 +35,6 @@ export const episodicFixtureSchema = defineEpisodicMediaSchema({
 	recipes: episodicFixtureRecipes,
 	coverage: episodicFixtureCoverage,
 	presentationDetail: () => undefined,
-	overviewLoadingDetail: catalogMessage("overview.loading.show"),
 	logActivity: { family: "show", copy: { verb: "watch", kind: "movie" } },
 	episodeOrder: (episode: { readonly episodeNumber: number }) => [episode.episodeNumber],
 	episodeOrigin: (episode: { readonly episodeNumber: number }) =>

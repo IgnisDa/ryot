@@ -173,7 +173,6 @@ export function PageDocumentHost(props: {
 			chromeTriggerRef={props.chrome.triggerRef}
 			mutationCompleted={ryot.mutationCompleted}
 			onKernelShortcut={props.chrome.onKernelShortcut}
-			icon={rendererPlugin?.icon ?? context.view?.icon}
 			documentKey={documentOwner(props.document.prepared)}
 			freshnessCheckRevision={props.freshnessCheckRevision}
 			compositionHash={props.document.prepared.composition.hash}

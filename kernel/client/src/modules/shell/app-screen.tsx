@@ -20,7 +20,6 @@ type AppScreenProps = {
 	readonly children: ReactNode;
 	readonly actions?: ReactNode;
 	readonly searchRow?: ReactNode;
-	readonly titleIcon?: ReactNode;
 	readonly barActions?: ReactNode;
 	readonly backFallbackHref?: string;
 	readonly hero?: ComponentProps<typeof ScreenFrame>["hero"];
@@ -55,14 +54,14 @@ export function useScreenLeadingControl(backFallbackHref?: string) {
 					triggerRef.current = node;
 				}}
 			>
-				<AppIcon size={22} name="menu" />
+				<AppIcon size="lg" name="menu" />
 			</ScreenBarButton>
 		);
 	}
 	if (edge.intent === "back" || backFallbackHref !== undefined) {
 		return (
 			<ScreenBarButton onClick={goBack} label={t(kernelMessage("sdk.screen.go-back"))}>
-				<AppIcon size={22} name="chevron-left" />
+				<AppIcon size="lg" name="chevron-left" />
 			</ScreenBarButton>
 		);
 	}
@@ -88,7 +87,6 @@ export function AppScreen(props: AppScreenProps) {
 			compact={edge.compact}
 			actions={props.actions}
 			searchRow={props.searchRow}
-			titleIcon={props.titleIcon}
 			scrollRootRef={scrollRootRef}
 			barActions={props.barActions}
 			safeAreaTop={chrome.safeAreaTop}

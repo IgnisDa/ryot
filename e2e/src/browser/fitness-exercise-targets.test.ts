@@ -11,7 +11,7 @@ import { getFrontendUrl } from "~/support/harness-target";
 const visible = (locator: Playwright.Locator) => locator.waitFor({ state: "visible" });
 
 const targetPicker = (page: Playwright.Page) =>
-	page.getByRole("dialog", { exact: true, name: "Choose Exercise Target" });
+	page.getByRole("dialog", { exact: true, name: "Choose Muscle" });
 
 it.live("creates a private target inline while creating a custom exercise", () =>
 	Effect.gen(function* () {
@@ -24,12 +24,12 @@ it.live("creates a private target inline while creating a custom exercise", () =
 
 		yield* frame.getByLabel("Name", { exact: true }).fill(exerciseName);
 		yield* frame.getByRole("radio", { exact: true, name: "reps_and_weight" }).click();
-		yield* frame.getByRole("button", { exact: true, name: "Add Exercise Targets" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
 
 		const picker = targetPicker(page);
 		yield* picker.getByLabel("Search", { exact: true }).fill("Rotator Cuff");
 		yield* picker.getByRole("button", { exact: true, name: 'Create "Rotator Cuff"' }).click();
-		const form = picker.getByRole("form", { exact: true, name: "New Exercise Target" });
+		const form = picker.getByRole("form", { exact: true, name: "Muscle" });
 		expect(yield* form.getByLabel("Name", { exact: true }).inputValue()).toBe("Rotator Cuff");
 		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* visible(form.getByText("Kind is required", { exact: true }));
@@ -38,7 +38,7 @@ it.live("creates a private target inline while creating a custom exercise", () =
 		yield* picker.waitFor({ state: "hidden" });
 
 		yield* visible(frame.getByText("Rotator Cuff", { exact: true }));
-		yield* frame.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		const detail = page.locator("iframe:visible").contentFrame();
 		yield* visible(detail.getByRole("heading", { level: 1, exact: true, name: exerciseName }));
@@ -57,13 +57,10 @@ it.live("imports a not-yet-materialized catalog target and then lists it as exis
 		const frame = page.locator("iframe:visible").contentFrame();
 		yield* visible(frame.getByLabel("Name", { exact: true }));
 
-		yield* frame.getByRole("button", { exact: true, name: "Add Exercise Targets" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
 		const picker = targetPicker(page);
 		yield* picker.getByLabel("Search", { exact: true }).fill("Neck");
-		const catalog = picker.getByRole("region", {
-			exact: true,
-			name: "Exercise Target Fitness Catalog",
-		});
+		const catalog = picker.getByRole("region", { exact: true, name: "Built-in muscles" });
 		yield* catalog.getByRole("button", { exact: true, name: "Add Neck" }).click();
 		yield* picker.waitFor({ state: "hidden" });
 
@@ -75,7 +72,7 @@ it.live("imports a not-yet-materialized catalog target and then lists it as exis
 		yield* visible(detail.getByText("Neck", { exact: true }));
 
 		yield* page.goto(`${getFrontendUrl()}/p/ryot/fitness/exercises/${exerciseId}/edit`);
-		yield* frame.getByRole("button", { exact: true, name: "Add Exercise Targets" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
 		yield* picker.getByLabel("Search", { exact: true }).fill("Neck");
 		yield* visible(
 			picker

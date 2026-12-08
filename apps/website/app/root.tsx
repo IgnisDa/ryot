@@ -11,13 +11,10 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
-	useLocation,
 	useRouteLoaderData,
 } from "react-router";
 import { $path } from "safe-routes";
 import { withFragment } from "ufo";
-
-import { CardStack, IndexCard } from "~/components/IndexCard";
 
 import type { Route } from "./+types/root";
 import {
@@ -49,7 +46,7 @@ export const meta: MetaFunction = () => {
 		{
 			name: "description",
 			content:
-				"Ryot keeps your films, shows, books, games, music and workouts in one library. Plugins add anything else you want to keep. Run it on your own server, or let us host it.",
+				"Ryot keeps your movies, shows, books, games, music and workouts in one library. Plugins add anything else you want to keep. Run it on your own server, or let us host it.",
 		},
 	];
 };
@@ -61,7 +58,7 @@ export const links: LinksFunction = () => {
 		{ rel: "preconnect", crossOrigin: "anonymous", href: "https://fonts.gstatic.com" },
 		{
 			rel: "stylesheet",
-			href: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap",
+			href: "https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap",
 		},
 		{ rel: "icon", sizes: "16x16", type: "image/png", href: "/favicon-16x16.png" },
 		{ rel: "icon", sizes: "32x32", type: "image/png", href: "/favicon-32x32.png" },
@@ -106,49 +103,39 @@ export function Layout(props: { children: ReactNode }) {
 }
 
 export function ErrorBoundary(props: Route.ErrorBoundaryProps) {
-	const location = useLocation();
-
 	if (isRouteErrorResponse(props.error) && props.error.status === 404) {
 		return (
 			<section className="page">
-				<div className="wrap split">
-					<div className="page-head">
-						<h1 className="page-title">Page not found</h1>
-						<p className="lede">
-							There's nothing at this address. The link may be mistyped, or the page may have moved.
-						</p>
-						<div className="ctas">
-							<Link to={$path("/")} className="btn btn-ink">
-								Go to the homepage
-							</Link>
-							<a href={docsUrl}>Read the docs</a>
-						</div>
+				<div className="wrap page-head">
+					<h1 className="page-title">Page not found</h1>
+					<p className="lede">
+						There's nothing at this address. The link may be mistyped, or the page may have moved.
+					</p>
+					<div className="ctas">
+						<Link to={$path("/")} className="btn btn-ink">
+							Go to the homepage
+						</Link>
+						<a href={docsUrl}>Read the docs</a>
 					</div>
-					<CardStack variant="on-page">
-						<IndexCard
-							call="404"
-							label="Missing page"
-							title={location.pathname}
-							kind="Not in the catalogue"
-							rows={[
-								["Status", "No page at this address"],
-								["Try", "The homepage, pricing or the docs"],
-							]}
-						/>
-					</CardStack>
 				</div>
 			</section>
 		);
 	}
 
-	const message =
-		props.error instanceof Error ? props.error.message : "An unexpected error occurred.";
-
 	return (
 		<section className="page">
 			<div className="wrap page-head">
 				<h1 className="page-title">Something went wrong</h1>
-				<p className="lede">{message}</p>
+				<p className="lede">
+					The problem is on our side. Reload the page, or open a support ticket if it keeps
+					happening.
+				</p>
+				<div className="ctas">
+					<Link to={$path("/")} className="btn btn-ink">
+						Go to the homepage
+					</Link>
+					<Link to={$path("/support")}>Open a support ticket</Link>
+				</div>
 			</div>
 		</section>
 	);
@@ -221,13 +208,13 @@ function SiteHeader() {
 					</div>
 					<div className="nav-end">
 						{configData?.isLoggedIn ? (
-							<Link to={$path("/me")} className="btn btn-card">
+							<Link to={$path("/me")} className="btn btn-primary">
 								Your account
 							</Link>
 						) : (
 							<>
 								<Link to={startUrl}>Sign in</Link>
-								<Link to={startUrl} className="btn btn-card">
+								<Link to={startUrl} className="btn btn-primary">
 									Start free trial
 								</Link>
 							</>

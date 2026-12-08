@@ -146,7 +146,7 @@ export function TwoFactorManagement(props: {
 				>
 					{view.codes.map((code) => (
 						<li key={code}>
-							<code className="font-mono text-sm text-text">{code}</code>
+							<code className="font-mono text-body text-text">{code}</code>
 						</li>
 					))}
 				</ul>
@@ -228,16 +228,16 @@ function TotpEnrollmentDetails(props: { readonly enrollment: TwoFactorEnrollment
 				className="rounded-lg"
 				alt={t(kernelMessage("client.auth.management.qr-alt"))}
 			/>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("client.auth.management.cant-scan"))}
 			</p>
 			<code
-				className="font-mono text-sm break-all text-text"
+				className="font-mono text-body break-all text-text"
 				aria-label={t(kernelMessage("client.auth.management.setup-key"))}
 			>
 				{props.enrollment.secret}
 			</code>
-			<a href={props.enrollment.totpURI} className="text-sm font-semibold text-accent-text">
+			<a href={props.enrollment.totpURI} className="text-body font-semibold text-accent-text">
 				{t(kernelMessage("client.auth.management.open-authenticator"))}
 			</a>
 		</div>

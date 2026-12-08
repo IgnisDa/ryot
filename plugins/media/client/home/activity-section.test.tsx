@@ -180,7 +180,7 @@ describe("ActivitySectionView", () => {
 	it("shows a loading placeholder while the first result is pending", () => {
 		const view = mount(pendingQueryResult<ActivityResult>());
 
-		expect(getByRole(view.container, "status", { name: "Loading Your activity" })).toBeDefined();
+		expect(getByRole(view.container, "status", { name: "Loading Your activity…" })).toBeDefined();
 		expect(view.container.querySelector("svg")).toBeNull();
 		view.unmount();
 	});
@@ -207,7 +207,9 @@ describe("ActivitySectionView", () => {
 			errorQueryResult(new RyotClientError({ reason: "transport" }), activityResult(activity)),
 		);
 
-		expect(getByRole(view.container, "alert").textContent).toContain("could not be refreshed");
+		expect(getByRole(view.container, "alert").textContent).toContain(
+			"Couldn't refresh your activity",
+		);
 		expect(getByText(view.container, "Finished")).toBeDefined();
 		view.unmount();
 	});
@@ -412,12 +414,10 @@ describe("ActivitySection reporting window", () => {
 					const firstPreference = yield* Effect.promise(() =>
 						waitForRequest(() => reportingPreferenceRequests(page), 0),
 					);
-					expect(screen.getByRole("status", { name: "Loading Your activity" })).toBeDefined();
+					expect(screen.getByRole("status", { name: "Loading Your activity…" })).toBeDefined();
 					replyUserPreferences(page, firstPreference.requestId, "failure");
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByRole("alert").textContent).toContain("Unable to load"),
-						),
+						waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn't load")),
 					);
 					expect(activityRequests(page)).toHaveLength(0);
 					clickRyotElement(screen.getByRole("button", { name: "Try again" }));
@@ -441,12 +441,10 @@ describe("ActivitySection reporting window", () => {
 					);
 					replyUserPreferences(page, preferenceRefresh.requestId, "failure");
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText(/last loaded time zone is being used/)).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText(/Using your last time zone/)).toBeDefined()),
 					);
 					expect(screen.getByText("Finished").nextElementSibling?.textContent).toBe("10");
-					clickRyotElement(screen.getByRole("button", { name: "Retry preferences" }));
+					clickRyotElement(screen.getByRole("button", { name: "Try again" }));
 					const retainedPreferenceRetry = yield* Effect.promise(() =>
 						waitForRequest(() => reportingPreferenceRequests(page), 3),
 					);
@@ -462,16 +460,12 @@ describe("ActivitySection reporting window", () => {
 						reason: "query-failed",
 					});
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText(/Your activity could not be refreshed/)).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText(/Couldn't refresh your activity/)).toBeDefined()),
 					);
 					expect(screen.getByText("Finished").nextElementSibling?.textContent).toBe("10");
 					const activityAlert = screen
 						.getAllByRole("alert")
-						.find((element) =>
-							element.textContent.includes("Your activity could not be refreshed"),
-						);
+						.find((element) => element.textContent.includes("Couldn't refresh your activity"));
 					if (activityAlert === undefined) {
 						throw new Error("Expected the activity refresh failure notice");
 					}

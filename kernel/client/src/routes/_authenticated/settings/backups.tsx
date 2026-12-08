@@ -97,17 +97,6 @@ function BackupsRoute() {
 	return isDemo ? <BackupsDemoProtected /> : <BackupsStandard />;
 }
 
-function BackupsPending() {
-	const t = useT();
-	return (
-		<BackupsFrame>
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
-				{t(kernelMessage("client.route.settings.backups.loading"))}
-			</StatusMessage>
-		</BackupsFrame>
-	);
-}
-
 function BackupsFrame(props: { readonly children: ReactNode }) {
 	const t = useT();
 	return (
@@ -117,6 +106,17 @@ function BackupsFrame(props: { readonly children: ReactNode }) {
 		>
 			{props.children}
 		</SettingsFrame>
+	);
+}
+
+function BackupsPending() {
+	const t = useT();
+	return (
+		<BackupsFrame>
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
+				{t(kernelMessage("client.route.settings.backups.loading"))}
+			</StatusMessage>
+		</BackupsFrame>
 	);
 }
 
@@ -290,7 +290,7 @@ function BackupsStandard() {
 			)}
 			{pagination.errorOperation === "append" && (
 				<div className="grid justify-items-center gap-2">
-					<p role="alert" className="text-sm text-danger">
+					<p role="alert" className="text-body text-danger">
 						{t(kernelMessage("client.route.settings.backups.load-more-failed"))}
 					</p>
 					<LoadMoreButton

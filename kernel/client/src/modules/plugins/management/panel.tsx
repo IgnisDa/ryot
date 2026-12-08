@@ -3,10 +3,12 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	Badge,
 	Button,
 	DestructiveConfirmation,
 	entitlementActionLabel,
-	Eyebrow,
+	Notice,
+	RowGroup,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -21,34 +23,19 @@ import type {
 } from "#/modules/plugins/management/service";
 
 const healthPresentation: Record<
-	ManagedPluginInstallation["health"],
-	{ readonly label: Message; readonly className: string }
+	Exclude<ManagedPluginInstallation["health"], "ready">,
+	{ readonly label: Message; readonly variant: "danger" | "neutral" | "warning" }
 > = {
-	ready: {
-		className: "bg-success-soft text-success",
-		label: kernelMessage("client.plugins.health.ready"),
-	},
-	failed: {
-		className: "border border-danger text-danger",
-		label: kernelMessage("client.plugins.health.failed"),
-	},
-	incompatible: {
-		className: "border border-warning text-warning",
-		label: kernelMessage("client.plugins.health.incompatible"),
-	},
-	installing: {
-		className: "border border-border-strong text-text-muted",
-		label: kernelMessage("client.plugins.health.installing"),
-	},
+	failed: { variant: "danger", label: kernelMessage("client.plugins.health.failed") },
+	installing: { variant: "neutral", label: kernelMessage("client.plugins.health.installing") },
+	incompatible: { variant: "warning", label: kernelMessage("client.plugins.health.incompatible") },
 	"needs-configuration": {
-		className: "border border-warning text-warning",
+		variant: "warning",
 		label: kernelMessage("client.plugins.health.needs-configuration"),
 	},
 };
 
-const pillClassName = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium";
-
-const compactButtonClassName = "min-h-9 px-3 py-1.5 text-sm";
+const compactButtonClassName = "min-h-9 px-3 py-1.5 text-body";
 
 export type PluginManagementFeedback = {
 	readonly message: Text;
@@ -76,7 +63,7 @@ export function PluginManagementPanel(props: {
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-				<p className="text-sm leading-6 text-text-muted">
+				<p className="text-body leading-6 text-text-muted">
 					{t(kernelMessage("client.plugins.panel.intro"))}
 				</p>
 				<Button
@@ -85,7 +72,7 @@ export function PluginManagementPanel(props: {
 					onClick={() => props.onOpenArchive()}
 					className={clsx(compactButtonClassName, "flex shrink-0 items-center gap-1.5 self-start")}
 				>
-					<AppIcon size={14} name="plus" />
+					<AppIcon name="plus" />
 					{entitlementActionLabel(
 						t,
 						t(kernelMessage("client.plugins.archive.install")),
@@ -98,9 +85,9 @@ export function PluginManagementPanel(props: {
 				feedback={props.feedback?.installationId === undefined ? props.feedback : undefined}
 			/>
 			{props.installations.length === 0 ? (
-				<p className="text-sm text-text-muted">{t(kernelMessage("client.plugins.panel.none"))}</p>
+				<p className="text-body text-text-muted">{t(kernelMessage("client.plugins.panel.none"))}</p>
 			) : (
-				<div className="flex flex-col gap-2">
+				<RowGroup>
 					{props.installations.map((installation) => (
 						<InstallationCard
 							pending={props.pending}
@@ -115,72 +102,65 @@ export function PluginManagementPanel(props: {
 							}
 						/>
 					))}
-				</div>
+				</RowGroup>
 			)}
 		</div>
+	);
+}
+
+function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
+	return props.feedback === undefined ? null : (
+		<StatusMessage className="text-body" tone={props.feedback.tone}>
+			{props.feedback.message}
+		</StatusMessage>
 	);
 }
 
 function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-2">
-			<Eyebrow as="h3">{props.title}</Eyebrow>
+			<h3 className="text-label font-semibold text-text-muted">{props.title}</h3>
 			{props.children}
 		</section>
-	);
-}
-
-function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
-	return props.feedback === undefined ? null : (
-		<StatusMessage className="text-sm" tone={props.feedback.tone}>
-			{props.feedback.message}
-		</StatusMessage>
 	);
 }
 
 function InstallationCard(props: InstallationProps) {
 	const t = useT();
 	const installation = props.installation;
-	const health = healthPresentation[installation.health];
+	const health =
+		installation.health === "ready" ? undefined : healthPresentation[installation.health];
 	return (
-		<details className="group rounded-xl border border-border bg-surface">
+		<details className="group">
 			<summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-				<span
-					className={clsx(
-						"flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text",
-						installation.isHidden && "opacity-60",
-					)}
-				>
-					<AppIcon size={18} name={installation.icon} />
-				</span>
+				<AppIcon
+					size="lg"
+					name={installation.icon}
+					className={clsx("shrink-0 text-text-muted", installation.isHidden && "opacity-60")}
+				/>
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<span className="flex min-w-0 items-baseline gap-2">
-						<span className="truncate text-sm font-medium text-text">{t(installation.name)}</span>
-						<span className="shrink-0 text-xs text-text-subtle">
-							{t(kernelMessage("client.plugins.version", { version: installation.version }))}
-						</span>
-					</span>
-					<span className="truncate font-mono text-xs text-text-subtle">
-						{installation.packageId}
-					</span>
-				</span>
-				<span className="hidden shrink-0 items-center gap-1.5 sm:flex">
-					{installation.isHidden ? (
-						<span className={clsx(pillClassName, "border border-border text-text-subtle")}>
-							{t(kernelMessage("client.plugins.hidden"))}
-						</span>
-					) : null}
-					<span className={clsx(pillClassName, "border border-border-strong text-text-muted")}>
+					<span className="truncate text-body font-medium text-text">{t(installation.name)}</span>
+					<span className="truncate text-label text-text-muted">
 						{t(
 							installation.scope === "system"
-								? kernelMessage("client.plugins.scope.system")
-								: kernelMessage("client.plugins.scope.private"),
+								? kernelMessage("client.plugins.version-built-in", {
+										version: installation.version,
+									})
+								: kernelMessage("client.plugins.version", { version: installation.version }),
 						)}
 					</span>
 				</span>
-				<span className={clsx(pillClassName, health.className)}>{t(health.label)}</span>
+				{installation.isHidden ? (
+					<Badge size="sm" variant="neutral" className="hidden shrink-0 sm:inline-flex">
+						{t(kernelMessage("client.plugins.hidden"))}
+					</Badge>
+				) : null}
+				{health === undefined ? null : (
+					<Badge size="sm" className="shrink-0" variant={health.variant}>
+						{t(health.label)}
+					</Badge>
+				)}
 				<AppIcon
-					size={16}
 					name="chevron-down"
 					className="shrink-0 text-text-subtle transition-transform group-open:rotate-180"
 				/>
@@ -242,11 +222,7 @@ function InstallationDetails(props: InstallationProps) {
 			<Feedback feedback={props.feedback} />
 			{installation.healthReason === null &&
 			installation.incompatibilityReason !== "package-identity-conflict" ? null : (
-				<div
-					role="status"
-					className="flex gap-2.5 rounded-lg border border-warning/40 bg-surface-2 px-3 py-2.5 text-sm text-text"
-				>
-					<AppIcon size={16} name="circle-alert" className="mt-0.5 shrink-0 text-warning" />
+				<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
 					<div className="flex flex-col gap-1">
 						{installation.healthReason === null ? null : <p>{installation.healthReason}</p>}
 						{installation.incompatibilityReason === "package-identity-conflict" ? (
@@ -255,7 +231,7 @@ function InstallationDetails(props: InstallationProps) {
 							</p>
 						) : null}
 					</div>
-				</div>
+				</Notice>
 			)}
 			<div className="flex flex-wrap items-center gap-2">
 				{installation.isHidden || installation.health !== "ready" ? (
@@ -282,18 +258,18 @@ function InstallationDetails(props: InstallationProps) {
 					</Button>
 				)}
 				<a
-					className="flex items-center gap-1 px-2 py-1.5 text-sm font-medium text-accent-text"
+					className="flex items-center gap-1 px-2 py-1.5 text-body font-medium text-accent-text"
 					href={`/settings/plugin-preferences/${encodeURIComponent(installation.installationId)}`}
 				>
 					{t(kernelMessage("client.plugins.panel.preferences"))}
-					<AppIcon size={14} name="arrow-right" />
+					<AppIcon size="sm" name="arrow-right" />
 				</a>
 				<a
 					href="/settings/backups"
-					className="flex items-center gap-1 px-2 py-1.5 text-sm font-medium text-accent-text"
+					className="flex items-center gap-1 px-2 py-1.5 text-body font-medium text-accent-text"
 				>
 					{t(kernelMessage("client.plugins.panel.backup"))}
-					<AppIcon size={14} name="arrow-right" />
+					<AppIcon size="sm" name="arrow-right" />
 				</a>
 			</div>
 			{installation.scope === "user" ? (
@@ -341,12 +317,12 @@ function InstallationDetails(props: InstallationProps) {
 					</DetailsSection>
 				</>
 			) : (
-				<p className="text-xs text-text-muted">
+				<p className="text-label text-text-muted">
 					{t(kernelMessage("client.plugins.panel.system-note"))}
 				</p>
 			)}
 			<DetailsSection title={t(kernelMessage("client.plugins.panel.technical"))}>
-				<dl className="grid gap-x-4 gap-y-2 rounded-lg bg-surface-2 px-3 py-3 text-xs sm:grid-cols-[max-content_minmax(0,1fr)]">
+				<dl className="grid gap-x-4 gap-y-2 text-label sm:grid-cols-[max-content_minmax(0,1fr)]">
 					{technicalDetails.map(([name, value]) => (
 						<div key={name} className="contents">
 							<dt className="text-text-muted">{name}</dt>
@@ -361,6 +337,7 @@ function InstallationDetails(props: InstallationProps) {
 					errorMessage={undefined}
 					triggerRef={uninstallTrigger}
 					onClose={() => setConfirmRemoval(false)}
+					detail={t(kernelMessage("client.plugins.panel.uninstall-detail"))}
 					pendingLabel={t(kernelMessage("client.plugins.panel.uninstalling"))}
 					actionLabel={t(kernelMessage("client.plugins.panel.uninstall-action"))}
 					title={t(
@@ -370,11 +347,6 @@ function InstallationDetails(props: InstallationProps) {
 						props.onAction({ installation, kind: "uninstall" });
 						setConfirmRemoval(false);
 					}}
-					detail={t(
-						kernelMessage("client.plugins.panel.uninstall-detail", {
-							pluginId: installation.pluginId,
-						}),
-					)}
 				/>
 			) : null}
 		</div>

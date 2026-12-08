@@ -153,7 +153,7 @@ describe("OAuth connection return route", () => {
 
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
 				expect(alert.textContent).toBe(
-					"The account could not be connected. Close this window and try again.",
+					"The account couldn't be connected. Close this window and try again.",
 				);
 				expect(screen.getByText("Couldn't connect")).toBeTruthy();
 				yield* Effect.promise(() => waitFor(() => expect(mounted.closed).toEqual(["closed"])));

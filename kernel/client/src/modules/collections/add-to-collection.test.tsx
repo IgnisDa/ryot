@@ -232,7 +232,7 @@ it.live(
 				const notes = yield* Effect.promise(() => screen.findByRole("textbox", { name: /Notes/ }));
 				fireEvent.change(notes, { target: { value: "Keep this note" } });
 				fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));
-				yield* Effect.promise(() => screen.findByText("The item could not be added. Try again."));
+				yield* Effect.promise(() => screen.findByText("The item couldn't be added. Try again."));
 				expect(notes.getAttribute("value")).toBe("Keep this note");
 				expect(view.outcomes).toEqual([]);
 				fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));

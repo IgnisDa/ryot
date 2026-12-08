@@ -8,7 +8,7 @@ sidebar:
 
 Ryot stores every plugin's data in one shared model of **entities**, **events** and
 **relationships**. Your manifest declares the shapes; Ryot stores, validates, backs up and queries
-the data for you. This page extends the Houseplants plugin from the
+the data for you. The examples extend the Houseplants plugin from the
 [quick start](/plugins/authoring/quick-start).
 
 ## Entities: the things you track
@@ -73,7 +73,7 @@ Without an `editor`, entities change only through your plugin's own code, such a
 [action](/plugins/authoring/backend) or an import.
 
 Every entity type that people can open also needs a screen. List it under `client.entities` with a
-`detailPage`, or Ryot shows "Entity page not registered". See
+`detailPage`, or Ryot shows "This item can't be shown". See
 [Screens](/plugins/authoring/screens).
 
 ## Events: history on an entity
@@ -150,7 +150,7 @@ Add a `sort` to a field to offer it as a sort order too. See
 
 ## Views
 
-`savedViews` adds views to your workspace's sidebar, such as **All Workouts**. A view pairs a query
+`savedViews` adds views to your workspace's sidebar, such as **All workouts**. A view pairs a query
 with a layout (list, grid or table) and can offer an **Add** button that searches for or creates
 items. Views use the `listPresentation` and `gridPresentation` components you register under
 `client.entities`. Views are the most involved part of the manifest; start from
@@ -171,5 +171,5 @@ The [manifest reference](/plugins/reference/manifest) and
 
 Once your plugin is installed, an update may **add** entity types, properties, events and
 relationships, but it cannot remove or change the ones that already exist. Ryot refuses an update
-that would, with "The update cannot migrate this plugin's existing schemas." Plan your slugs and
+that would, with "This update can't keep your existing data from this plugin." Plan your slugs and
 types before you share a plugin, and add a new field instead of changing an old one.

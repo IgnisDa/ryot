@@ -122,7 +122,6 @@ export const EPISODIC_FIXTURE_CREDITS = createMediaEpisodeCredits({
 	copy: {
 		title: catalogMessage("credits.cast-crew"),
 		crew: catalogMessage("episode-credits.crew"),
-		loading: catalogMessage("episode-credits.loading"),
 		fullCredits: catalogMessage("episode-credits.full"),
 		guestStars: catalogMessage("episode-credits.guest-stars"),
 	},

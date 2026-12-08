@@ -54,9 +54,9 @@ const PublicationSummary = ({ settings }: { readonly settings: PublicationInput[
 	return (
 		<header className="grid gap-2">
 			{settings.description === null ? null : (
-				<p className="max-w-prose text-sm text-text-muted">{settings.description}</p>
+				<p className="max-w-prose text-body text-text-muted">{settings.description}</p>
 			)}
-			<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+			<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-text-muted">
 				{settings.ownerName === null ? null : (
 					<span>
 						{richText("renderer.publication.shared-by", {

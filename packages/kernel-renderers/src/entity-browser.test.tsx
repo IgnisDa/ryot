@@ -297,9 +297,7 @@ describe("entity browser", () => {
 			Effect.gen(function* () {
 				const { subject: _subject, ...withoutSubject } = browserSettings;
 				openBrowser({ settings: withoutSubject });
-				yield* Effect.promise(() =>
-					screen.findByText("This entity browser configuration is invalid."),
-				);
+				yield* Effect.promise(() => screen.findByText("This view is set up incorrectly."));
 			}),
 		testTimeout,
 	);
@@ -1055,7 +1053,7 @@ describe("entity browser sorting", () => {
 				expect(sorted.request).toEqual({ ...first.request, sort: "name-asc" });
 				page.replyQuery(sorted.requestId, { outcome: "failure", reason: "query-failed" });
 				yield* Effect.promise(() =>
-					screen.findByText("The saved view results could not be loaded."),
+					screen.findByText("The saved view results couldn't be loaded."),
 				);
 				expect(pageSearchUpdates(page)).toEqual([]);
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -1469,7 +1467,7 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-							"Authors includes any of Ann, Bo",
+							"Authors includes any of Ann or Bo",
 						),
 					),
 				);

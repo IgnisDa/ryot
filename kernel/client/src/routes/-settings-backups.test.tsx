@@ -248,7 +248,7 @@ it.live(
 			fireEvent.click(
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Load more backups" })),
 			);
-			yield* Effect.promise(() => screen.findByText("Could not load more backups. Try again."));
+			yield* Effect.promise(() => screen.findByText("Couldn't load more backups. Try again."));
 			expect(screen.getByText("Ready to download")).toBeTruthy();
 			fireEvent.click(screen.getByRole("button", { name: "Load more backups" }));
 			yield* Effect.promise(() => screen.findByText("Restored"));
@@ -275,9 +275,7 @@ describe("backups list", () => {
 				);
 
 				yield* Effect.promise(() => screen.findByText("Backups are unavailable"));
-				expect(
-					screen.getByText("This operation is unavailable while using the shared demo account."),
-				).toBeTruthy();
+				expect(screen.getByText("This action isn't available in the demo.")).toBeTruthy();
 				expect(screen.queryByRole("button", { name: "Create a backup" })).toBeNull();
 				expect(screen.queryByRole("button", { name: "Restore from a backup" })).toBeNull();
 				expect(loads).toBe(0);
@@ -357,7 +355,7 @@ describe("backups list", () => {
 						: Effect.succeed({ items: [] });
 				});
 
-				yield* Effect.promise(() => screen.findByText("Unable to load backups"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load backups"));
 				retry = true;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => screen.findByText("No backups yet"));
@@ -418,7 +416,7 @@ describe("backups list", () => {
 					yield* Effect.promise(() => screen.findByRole("button", { name: "Create a backup" })),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Queued"));
+				yield* Effect.promise(() => screen.findByText("Waiting"));
 				expect(exports).toBe(1);
 				expect(loads).toBe(2);
 				expect(screen.getByText("Preparing")).toBeTruthy();
@@ -452,7 +450,7 @@ describe("backups list", () => {
 
 				yield* Effect.promise(() => waitFor(() => expect(loads).toBe(2)));
 				expect(screen.getByText("Ready to download")).toBeTruthy();
-				expect(screen.queryByText("Unable to load backups")).toBeNull();
+				expect(screen.queryByText("Couldn't load backups")).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -476,7 +474,7 @@ describe("backups list", () => {
 				);
 
 				yield* Effect.promise(() =>
-					screen.findByText("This backup could not be started. Try again."),
+					screen.findByText("This backup couldn't be started. Try again."),
 				);
 			}),
 		testTimeout,
@@ -543,7 +541,7 @@ describe("backup records", () => {
 				fireEvent.click(within(dialog).getByRole("button", { name: "Delete record" }));
 
 				yield* Effect.promise(() =>
-					screen.findByText("This record could not be deleted. Try again."),
+					screen.findByText("This record couldn't be deleted. Try again."),
 				);
 				expect(screen.getByRole("alertdialog")).toBeTruthy();
 			}),
@@ -601,9 +599,7 @@ describe("backup downloads", () => {
 					),
 				);
 
-				yield* Effect.promise(() =>
-					screen.findByText("Could not download this backup. Try again."),
-				);
+				yield* Effect.promise(() => screen.findByText("Couldn't download this backup. Try again."));
 			}),
 		testTimeout,
 	);

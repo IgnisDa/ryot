@@ -5,10 +5,9 @@ import { Form, Link, useFetcher, useLoaderData, useRevalidator } from "react-rou
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 
-import { CardStack, IndexCard, type IndexCardRow } from "~/components/IndexCard";
 import { loadAccount, updateAccount } from "~/features/account/account.server";
 import { planLabels, PriceList, productLabels } from "~/features/billing/Pricing";
-import { initializePaddleForApplication } from "~/lib/general";
+import { formatLongDate, initializePaddleForApplication } from "~/lib/general";
 import type { PaddleCustomData } from "~/server/config.server";
 import { runPromise } from "~/server/runtime.server";
 
@@ -22,11 +21,6 @@ export const meta = () => {
 };
 
 type AccountData = Route.ComponentProps["loaderData"];
-
-const formatDate = (date: string) =>
-	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(
-		new Date(`${date}T00:00:00Z`),
-	);
 
 const Notice = (props: { body: string; title: string }) => {
 	const revalidator = useRevalidator();
@@ -177,11 +171,11 @@ const CancelSubscription = () => {
 	return (
 		<div>
 			<h3>Subscription</h3>
-			<p>Cancel any time. Pro features stop once the cancellation goes through.</p>
 			{isConfirming || cancelFetcher.state !== "idle" ? (
 				<>
 					<p>
-						<b>Cancel your subscription?</b> You'll lose Pro features straight away.
+						<b>Cancel your subscription?</b> Pro features stop when the cancellation goes through,
+						usually within a minute.
 					</p>
 					<cancelFetcher.Form
 						method="POST"
@@ -189,7 +183,7 @@ const CancelSubscription = () => {
 						action={withQuery(".", { intent: "cancelSubscription" })}
 					>
 						<button type="submit" className="btn btn-ink" disabled={cancelFetcher.state !== "idle"}>
-							{cancelFetcher.state === "idle" ? "Cancel subscription" : "Cancelling…"}
+							{cancelFetcher.state === "idle" ? "Cancel subscription" : "Canceling…"}
 						</button>
 						<button
 							type="button"
@@ -214,28 +208,33 @@ const CancelSubscription = () => {
 
 const getPlanRows = (account: AccountData) => {
 	const { customerDetails } = account;
-	const rows: IndexCardRow[] = [];
-	if (customerDetails.planType) {
-		rows.push(["Plan", planLabels[customerDetails.planType]]);
-	}
+	const rows: [label: string, value: string][] = [];
 	if (customerDetails.productType === "cloud") {
 		rows.push(["Includes", "Hosting, backups and every Pro feature"]);
 	}
 	if (account.renewOn) {
-		rows.push(["Renews", formatDate(account.renewOn)]);
+		rows.push(["Renews", formatLongDate(account.renewOn)]);
 	} else if (customerDetails.planType === "lifetime") {
 		rows.push(["Renews", "Never, it's a lifetime key"]);
-	}
-	if (customerDetails.ryotUserId) {
-		rows.push(["User ID", customerDetails.ryotUserId]);
-	}
-	if (customerDetails.unkeyKeyId) {
-		rows.push(["Key ID", customerDetails.unkeyKeyId], ["Key", "Emailed to you"]);
 	}
 	return rows;
 };
 
-const AccountDetails = (props: { account: AccountData }) => {
+const PlanSummary = (props: { planTitle: string; account: AccountData }) => (
+	<div className="plan-summary">
+		<h2>{props.planTitle}</h2>
+		<dl>
+			{getPlanRows(props.account).map(([label, value]) => (
+				<div key={label}>
+					<dt>{label}</dt>
+					<dd>{value}</dd>
+				</div>
+			))}
+		</dl>
+	</div>
+);
+
+const AccountDetails = (props: { planTitle: string; account: AccountData }) => {
 	const { customerDetails } = props.account;
 	const canCancel =
 		!props.account.isCancelling &&
@@ -252,15 +251,7 @@ const AccountDetails = (props: { account: AccountData }) => {
 				</div>
 				<AccountNotices account={props.account} />
 				<div className="split">
-					<CardStack variant="on-page">
-						<IndexCard
-							label="Your plan"
-							call={"005.3\nRYO"}
-							title={customerDetails.email}
-							rows={getPlanRows(props.account)}
-							kind={customerDetails.productType ? productLabels[customerDetails.productType] : ""}
-						/>
-					</CardStack>
+					<PlanSummary account={props.account} planTitle={props.planTitle} />
 					<div className="acts-list">
 						{customerDetails.ryotUserId && !customerDetails.oidcIssuerId ? <PasswordReset /> : null}
 						{customerDetails.unkeyKeyId ? <ProKey email={customerDetails.email} /> : null}
@@ -322,7 +313,13 @@ export default function Page() {
 	]);
 
 	if (customerDetails.planType && customerDetails.productType) {
-		return <AccountDetails account={account} />;
+		const planLabel = planLabels[customerDetails.planType].toLowerCase();
+		return (
+			<AccountDetails
+				account={account}
+				planTitle={`${productLabels[customerDetails.productType]}, ${planLabel}`}
+			/>
+		);
 	}
 
 	const isCheckoutReady = account.paymentProvider === "polar" || paddle !== undefined;
@@ -333,8 +330,7 @@ export default function Page() {
 				<div className="page-head">
 					<h1 className="page-title">Choose a plan</h1>
 					<p className="lede">
-						You're signed in as <b>{customerDetails.email}</b>. Cloud plans include hosting and
-						every Pro feature. A self-hosted key turns on Pro on your own server.
+						You're signed in as <b>{customerDetails.email}</b>.
 					</p>
 				</div>
 				<AccountNotices account={account} />

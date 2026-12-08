@@ -5,39 +5,49 @@ description: What Ryot Pro unlocks on a self-hosted server, how to activate it w
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-Ryot Pro unlocks extra features on your self-hosted server. You buy a Pro key, add it to your
+Ryot Pro adds extra features to your self-hosted server. You buy a Pro key, add it to your
 server's configuration, and every account on that server gets the Pro features. Without a key,
 your server runs the free Community edition. Both use the same data, so you can switch at any time.
 
 ## What Pro unlocks
 
-Features that need Pro show a **Ryot Pro required** note in the app when Pro is not active.
+When Pro is not active, Ryot marks these features and explains that they need Ryot Pro.
 
 **Assistant and automation**
 
-- Chatting with Ryo, the built-in assistant.
+- Chatting with [Ryo](/concepts/ryo), the built-in assistant.
 - Connecting AI apps over [MCP](/concepts/mcp).
 - Running custom queries with [API keys](/self-hosting/authentication#api-keys).
 
 **Sharing and customizing**
 
-- Publishing collections and views as read-only pages others can open without an account.
-- Authoring and publishing your own pages.
-- Installing and updating private plugins.
+- [Sharing](/concepts/sharing) collections, views and pages as read-only pages others can open
+  without an account.
+- Creating and publishing your own [pages](/concepts/pages).
+- Installing and updating [private plugins](/plugins/installing).
+- [Reordering a collection](/concepts/collections#reorder-a-collection-).
+- Filtering a [view](/concepts/views#browse-a-view) by date, and combining more than one filter
+  rule.
+- [Analytics](/concepts/analytics#choose-a-date-range) ranges other than the last 7 or 30 days and
+  this or the previous week, and **Save image**.
 
 **Media**
 
-- These integrations: AniList, Spotify, YouTube Music, Jellyfin push and the Ryot browser
-  extension.
+- These integrations: [AniList](/integrations/anilist), [Spotify](/integrations/spotify),
+  [YouTube Music](/integrations/youtube-music),
+  [Jellyfin watched status](/integrations/jellyfin-watched-status) and the
+  [Ryot browser extension](/integrations/ryot-browser-extension).
 - Recommendations based on a collection or on what you finished last.
 - Notifications when something has been in progress or on hold for a while without activity.
 
 **Fitness**
 
-- Creating and editing workout templates.
+- Creating and editing [workout templates](/fitness/templates).
 - Adding notes to sets.
 - Replacing an exercise with a different one in a workout or template.
-- Adding images and videos to workouts.
+- Adding images and videos to workouts and templates.
+- Opening an exercise's past sessions from inside a workout.
+- Turning on **Ask before resting** from inside a workout.
 
 ## Activate Pro
 
@@ -61,7 +71,7 @@ Features that need Pro show a **Ryot Pro required** note in the app when Pro is 
 
 3. Restart Ryot.
 
-4. Check that Pro is active. A small crown appears on your avatar at the bottom of the sidebar
+4. Check that Pro is active. A small sparkle icon appears on your avatar at the bottom of the sidebar
    (in the menu on phones). You can also open `<FRONTEND_URL>/api/system/config`: it lists
    `"pro"` under `entitlements` when your key is accepted.
 

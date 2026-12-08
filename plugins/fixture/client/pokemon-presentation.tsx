@@ -107,7 +107,7 @@ const PokemonExpandedDetails = ({
 				aria-expanded={expanded}
 				aria-controls={detailsId}
 				onClick={() => setExpanded((value) => !value)}
-				className="justify-self-start px-3 py-1.5 text-sm"
+				className="justify-self-start px-3 py-1.5 text-body"
 			>
 				{expanded
 					? text("pokemon-presentation.hide-details")
@@ -145,7 +145,7 @@ export const PokemonCard = ({
 				/>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink to={{ kind: "entity", entityId: reference.entityId }}>
-						<span className="font-display text-lg font-semibold text-text">{data.name}</span>
+						<span className="font-display text-heading font-semibold text-text">{data.name}</span>
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>

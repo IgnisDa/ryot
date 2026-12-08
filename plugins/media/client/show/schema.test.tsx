@@ -124,7 +124,7 @@ describe("show schema", () => {
 		card.unmount();
 
 		expect(showPresentationFacts(data)).toEqual(["Returning Series"]);
-		expect(showPresentationDetail(data, testMediaCopy)).toBe(
+		expect<string | undefined>(showPresentationDetail(data, testMediaCopy)).toBe(
 			"2 stored seasons · 11 of 19 aired episodes watched · 1 episode in progress",
 		);
 		expect(

@@ -41,22 +41,22 @@ it("shows a retained private identity separately from the system copy without lo
 		fireEvent.click(summary);
 	}
 	const row = within(details);
-	expect(row.getByText("Private")).toBeDefined();
+	expect(row.queryByText("Built-in")).toBeNull();
 	expect(row.getByText("Incompatible")).toBeDefined();
 	expect(row.getByText("private-owner")).toBeDefined();
-	expect(row.getAllByText(retained.packageId)).toHaveLength(2);
+	expect(row.getAllByText(retained.packageId)).toHaveLength(1);
 	expect(row.getByText("Completed")).toBeDefined();
 	expect(row.getByText("Shown")).toBeDefined();
 	expect(row.getByText("package-identity-conflict")).toBeDefined();
-	fireEvent.click(row.getByRole("button", { name: "Re-enable" }));
+	fireEvent.click(row.getByRole("button", { name: "Turn on" }));
 	expect(actions).toEqual([{ kind: "state", isHidden: false, installation: retained }]);
 	expect(view.container.querySelector("iframe")).toBeNull();
-	expect(row.getByRole("link", { name: "Back up retained data" }).getAttribute("href")).toBe(
+	expect(row.getByRole("link", { name: "Back up data" }).getAttribute("href")).toBe(
 		"/settings/backups",
 	);
 	const systemRow = within(systemDetails);
-	expect(systemRow.getByText("System")).toBeDefined();
-	expect(systemRow.getByText("Ready")).toBeDefined();
+	expect(systemRow.getByText(`v${system.version} · Built-in`)).toBeDefined();
+	expect(systemRow.queryByText("Ready")).toBeNull();
 	expect(systemRow.queryByRole("button", { name: "Uninstall" })).toBeNull();
 });
 

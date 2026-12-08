@@ -83,7 +83,7 @@ export function Dialog(
 						{props.title}
 					</BaseDialog.Title>
 					{props.description !== undefined && (
-						<BaseDialog.Description render={<div />} className="mt-1 text-sm text-text-muted">
+						<BaseDialog.Description render={<div />} className="mt-1 text-body text-text-muted">
 							{props.description}
 						</BaseDialog.Description>
 					)}
@@ -99,7 +99,7 @@ export function Dialog(
 				)}
 			</header>
 			{props.children !== undefined && (
-				<Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 text-sm">
+				<Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 text-body">
 					{props.children}
 				</Content>
 			)}

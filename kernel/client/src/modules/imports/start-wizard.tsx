@@ -135,7 +135,7 @@ export function ImportStartWizard(props: {
 		Match.when("pick", () => (
 			<>
 				{sourceFailure === undefined ? null : (
-					<StatusMessage tone="error" className="text-sm">
+					<StatusMessage tone="error" className="text-body">
 						{sourceFailure}
 					</StatusMessage>
 				)}

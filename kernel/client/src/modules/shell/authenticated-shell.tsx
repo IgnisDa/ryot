@@ -9,7 +9,12 @@ import type { DisplayText } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS, type KernelShortcut } from "@ryot-io/plugin-client-contract";
-import { Button, Modal, useShortcut, useValueChange } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	DestructiveConfirmation,
+	useShortcut,
+	useValueChange,
+} from "@ryot-io/plugin-ui-sdk";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import {
 	useMatch,
@@ -469,36 +474,16 @@ export function AuthenticatedShell(props: {
 							: (routeConversationId ?? null),
 				})}
 			/>
-			<Modal
-				open={discarding}
-				onClose={() => setDiscarding(false)}
-				containerClassName="items-center justify-center p-4"
-				label={t(kernelMessage("client.shell.discard.title"))}
-				className="w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-card"
-			>
-				<h2 className="font-display text-lg font-semibold text-text">
-					{t(kernelMessage("client.shell.discard.title"))}
-				</h2>
-				<p className="mt-2 text-sm text-text-muted">
-					{t(kernelMessage("client.shell.discard.detail"))}
-				</p>
-				<div className="mt-4 flex justify-end gap-2">
-					<button
-						type="button"
-						onClick={() => setDiscarding(false)}
-						className="rounded-lg px-3 py-2 text-sm font-medium text-text-muted"
-					>
-						{t(kernelMessage("client.shell.discard.keep"))}
-					</button>
-					<button
-						type="button"
-						onClick={leaveCustomize}
-						className="rounded-lg bg-danger-solid px-3 py-2 text-sm font-medium text-danger-ink"
-					>
-						{t(kernelMessage("client.shell.discard.confirm"))}
-					</button>
-				</div>
-			</Modal>
+			{discarding && (
+				<DestructiveConfirmation
+					onConfirm={leaveCustomize}
+					onClose={() => setDiscarding(false)}
+					title={t(kernelMessage("client.shell.discard.title"))}
+					detail={t(kernelMessage("client.shell.discard.detail"))}
+					cancelLabel={t(kernelMessage("client.shell.discard.keep"))}
+					actionLabel={t(kernelMessage("client.shell.discard.confirm"))}
+				/>
+			)}
 			{creatingCollection && (
 				<CollectionEditor
 					onClose={() => setCreatingCollection(false)}
@@ -538,7 +523,7 @@ function ImpersonationBanner(props: {
 		<aside
 			role="status"
 			data-testid="impersonation-banner"
-			className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-2 text-sm text-text"
+			className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-warning-soft px-4 py-2 text-body text-warning"
 		>
 			<p>
 				{t(

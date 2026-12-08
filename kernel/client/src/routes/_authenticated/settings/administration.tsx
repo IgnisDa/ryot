@@ -2,6 +2,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -48,23 +49,22 @@ function AdministrationRoute() {
 					title={t(kernelMessage("client.instance-admin.shell.overline"))}
 					detail={t(kernelMessage("client.route.settings.administration.server-detail"))}
 				>
-					<Link
-						to="/instance-admin"
-						className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:bg-surface-2"
-					>
-						<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-							<AppIcon size={20} name="crown" />
-						</span>
-						<span className="min-w-0 flex-1">
-							<span className="block font-semibold text-text">
-								{t(kernelMessage("client.instance-admin.shell.title"))}
+					<RowGroup>
+						<Link
+							to="/instance-admin"
+							className="flex min-h-14 items-center gap-4 px-4 py-3 transition-colors hover:bg-hover"
+						>
+							<span className="min-w-0 flex-1">
+								<span className="block text-body font-medium text-text">
+									{t(kernelMessage("client.instance-admin.shell.title"))}
+								</span>
+								<span className="block text-label text-text-muted">
+									{t(kernelMessage("client.route.settings.administration.instance-admin-detail"))}
+								</span>
 							</span>
-							<span className="block text-sm text-text-muted">
-								{t(kernelMessage("client.route.settings.administration.instance-admin-detail"))}
-							</span>
-						</span>
-						<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
-					</Link>
+							<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+						</Link>
+					</RowGroup>
 				</SettingsSection>
 				<AboutVersions
 					serverVersion={serverVersion.data}

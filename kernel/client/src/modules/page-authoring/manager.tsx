@@ -86,7 +86,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 		<div className="grid gap-6">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div className="grid gap-1">
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.page-authoring.intro"))}
 					</p>
 					<DocsLink />
@@ -96,21 +96,21 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 					disabled={props.disabled || !pro}
 					onClick={() => setSelected("new")}
 				>
-					<AppIcon size={15} name="plus" />
+					<AppIcon name="plus" />
 					{t(kernelMessage("client.page-authoring.new"))}
 				</Button>
 			</div>
 			{pro ? null : (
 				<EntitlementNotice
 					entitlement="pro"
-					icon={<AppIcon size={16} name="file-text" />}
+					icon={<AppIcon name="file-text" />}
 					detail={t(kernelMessage("client.page-authoring.pro-required"))}
 				/>
 			)}
 			{query.isError && (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.page-authoring.list.load-failed"))}
 				</StatusMessage>
@@ -119,7 +119,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 				<EmptyState
 					title={t(kernelMessage("client.page-authoring.list.empty-title"))}
 					description={t(kernelMessage("client.page-authoring.list.empty-detail"))}
-					icon={<AppIcon size={36} name="file-text" className="text-text-subtle" />}
+					icon={<AppIcon size="2xl" name="file-text" className="text-text-subtle" />}
 				/>
 			)}
 			{pages.length > 0 && (
@@ -142,7 +142,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 								)}
 							>
 								{t(kernelMessage("client.page-authoring.list.manage"))}
-								<AppIcon size={14} name="chevron-right" />
+								<AppIcon size="sm" name="chevron-right" />
 							</Button>
 						</div>
 					))}
@@ -165,46 +165,11 @@ function DocsLink() {
 			target="_blank"
 			rel="noreferrer"
 			href="https://docs.ryot.io/concepts/pages.html"
-			className="flex items-center gap-1.5 self-start py-1 text-sm font-medium text-accent-text"
+			className="flex items-center gap-1.5 self-start py-1 text-body font-medium text-accent-text"
 		>
 			{t(kernelMessage("client.page-authoring.guide"))}
-			<AppIcon size={14} name="external-link" />
+			<AppIcon size="sm" name="external-link" />
 		</a>
-	);
-}
-
-function PageStatus(props: {
-	readonly slug?: string;
-	readonly draftRevision: number;
-	readonly origin?: PageRecord["origin"];
-	readonly publishedRevision: null | number;
-}) {
-	const t = useT();
-	return (
-		<div className="flex flex-wrap items-center gap-1.5">
-			{props.slug !== undefined && (
-				<Badge variant="outline" className="font-mono">
-					{props.slug}
-				</Badge>
-			)}
-			<Badge variant="neutral">
-				{t(kernelMessage("client.page-authoring.status.draft", { revision: props.draftRevision }))}
-			</Badge>
-			<Badge variant={props.publishedRevision === null ? "neutral" : "success"}>
-				{t(
-					props.publishedRevision === null
-						? kernelMessage("client.page-authoring.status.unpublished")
-						: kernelMessage("client.page-authoring.status.published", {
-								revision: props.publishedRevision,
-							}),
-				)}
-			</Badge>
-			{props.origin !== undefined && (
-				<Badge variant="neutral">
-					{t(kernelMessage("client.page-authoring.status.origin", { origin: props.origin }))}
-				</Badge>
-			)}
-		</div>
 	);
 }
 
@@ -220,7 +185,7 @@ function PageDetails(props: {
 		return (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.page-authoring.page.load-failed"))}
 			</StatusMessage>
@@ -247,6 +212,48 @@ function PageDetails(props: {
 			key={`${props.pageId}:${reload}`}
 			onReload={() => setReload((value) => value + 1)}
 		/>
+	);
+}
+
+function PageStatus(props: {
+	readonly slug?: string;
+	readonly draftRevision: number;
+	readonly origin?: PageRecord["origin"];
+	readonly publishedRevision: null | number;
+}) {
+	const t = useT();
+	return (
+		<div className="grid gap-0.5">
+			<div className="flex flex-wrap items-center gap-2">
+				<span className="text-label text-text-muted">
+					{t(
+						props.publishedRevision === null
+							? kernelMessage("client.page-authoring.status.draft", {
+									revision: props.draftRevision,
+								})
+							: kernelMessage("client.page-authoring.status.published", {
+									draft: props.draftRevision,
+									published: props.publishedRevision,
+								}),
+					)}
+				</span>
+				{props.publishedRevision === null && (
+					<Badge size="sm" variant="neutral">
+						{t(kernelMessage("client.page-authoring.status.unpublished"))}
+					</Badge>
+				)}
+			</div>
+			{props.slug !== undefined && props.origin !== undefined && (
+				<span className="text-label text-text-subtle">
+					{t(
+						kernelMessage("client.page-authoring.status.origin", {
+							slug: props.slug,
+							origin: props.origin,
+						}),
+					)}
+				</span>
+			)}
+		</div>
 	);
 }
 
@@ -381,7 +388,7 @@ function PageEditor(props: {
 		<div className="grid gap-8">
 			<div className="flex items-center justify-between gap-3">
 				<Button size="sm" variant="ghost" className="-ml-2.5" onClick={props.onDone}>
-					<AppIcon size={15} name="chevron-left" />
+					<AppIcon name="chevron-left" />
 					{t(kernelMessage("client.page-authoring.all-pages"))}
 				</Button>
 				<DocsLink />
@@ -397,7 +404,7 @@ function PageEditor(props: {
 				</SettingsSection>
 			) : (
 				<header className="grid gap-2">
-					<h2 className="font-display text-2xl font-semibold text-text">{page.name}</h2>
+					<h2 className="font-display text-title text-text">{page.name}</h2>
 					<PageStatus
 						slug={page.slug}
 						origin={page.origin}
@@ -483,7 +490,7 @@ function PageEditor(props: {
 											})
 										}
 									>
-										<AppIcon size={15} name="eye" />
+										<AppIcon name="eye" />
 										{t(kernelMessage("client.page-authoring.preview-compiled"))}
 									</Button>
 								)}
@@ -510,7 +517,7 @@ function PageEditor(props: {
 					</div>
 					{page !== null && (
 						<div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-							<p role="status" className="text-sm text-text-muted">
+							<p role="status" className="text-body text-text-muted">
 								{t(draftStatus())}
 							</p>
 							<Button size="sm" disabled={busy} variant="ghost" onClick={props.onReload}>
@@ -531,7 +538,7 @@ function PageEditor(props: {
 								const location = `${diagnostic.file}:${diagnostic.line}:${diagnostic.column}`;
 								return (
 									<li
-										className="break-words font-mono text-sm text-danger"
+										className="break-words font-mono text-body text-danger"
 										key={`${location}:${diagnostic.code}:${diagnostic.message}`}
 									>
 										{[location, `[${diagnostic.code}]`, diagnostic.message].join(" ")}
@@ -549,13 +556,6 @@ function PageEditor(props: {
 						detail={t(kernelMessage("client.page-authoring.write-access.detail"))}
 					>
 						<div className="flex flex-wrap items-center gap-3">
-							<Badge dot variant={page.writeAccess ? "success" : "neutral"}>
-								{t(
-									page.writeAccess
-										? kernelMessage("client.page-authoring.write-access.granted")
-										: kernelMessage("client.page-authoring.write-access.not-granted"),
-								)}
-							</Badge>
 							<Button
 								size="sm"
 								disabled={busy}
@@ -585,11 +585,11 @@ function PageEditor(props: {
 						>
 							<div className="grid gap-2">
 								<div className="flex items-center justify-between gap-2">
-									<span className="text-sm font-medium text-text">
+									<span className="text-body font-medium text-text">
 										{t(kernelMessage("client.page-authoring.navigation.icon"))}
 									</span>
-									<span className="flex items-center gap-1.5 font-mono text-xs text-text-muted">
-										<AppIcon size={14} name={viewIcon} />
+									<span className="flex items-center gap-1.5 font-mono text-label text-text-muted">
+										<AppIcon size="sm" name={viewIcon} />
 										{viewIcon}
 									</span>
 								</div>
@@ -598,8 +598,8 @@ function PageEditor(props: {
 										<SearchField
 											value={iconQuery}
 											onChange={setIconQuery}
-											icon={<AppIcon size={15} name="search" />}
-											clearIcon={<AppIcon name="x" size={14} />}
+											icon={<AppIcon name="search" />}
+											clearIcon={<AppIcon name="x" size="sm" />}
 											label={t(kernelMessage("client.page-authoring.navigation.search-icons"))}
 											placeholder={t(
 												kernelMessage("client.page-authoring.navigation.search-icons"),
@@ -607,7 +607,7 @@ function PageEditor(props: {
 										/>
 									</div>
 									{iconOptions.length === 0 ? (
-										<p className="px-4 py-6 text-center text-sm text-text-muted">
+										<p className="px-4 py-6 text-center text-body text-text-muted">
 											{t(kernelMessage("client.page-authoring.navigation.no-icons"))}
 										</p>
 									) : (
@@ -623,7 +623,7 @@ function PageEditor(props: {
 														title={option.value}
 														className="flex size-full items-center justify-center"
 													>
-														<AppIcon size={18} name={option.value} />
+														<AppIcon size="lg" name={option.value} />
 													</span>
 												),
 												className: clsx(
@@ -682,7 +682,7 @@ function PageEditor(props: {
 									setConfirming(true);
 								}}
 							>
-								<AppIcon size={15} name="trash-2" />
+								<AppIcon name="trash-2" />
 								{t(kernelMessage("client.page-authoring.delete.action"))}
 							</Button>
 						</div>

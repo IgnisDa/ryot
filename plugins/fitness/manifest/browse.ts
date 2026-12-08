@@ -70,7 +70,12 @@ const exercisePropertyField = <Value extends string>(
 });
 
 const exercisePropertyFields = (): readonly AuthoredBrowseField[] => [
-	exercisePropertyField("kind", catalogMessage("property.kind"), exerciseKinds, exerciseKindLabels),
+	exercisePropertyField(
+		"kind",
+		catalogMessage("property.exercise-kind"),
+		exerciseKinds,
+		exerciseKindLabels,
+	),
 	exercisePropertyField(
 		"level",
 		catalogMessage("property.level"),

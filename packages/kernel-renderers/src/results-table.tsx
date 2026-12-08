@@ -87,7 +87,10 @@ const ResultsTable = ({ input }: { readonly input: typeof ResultsTablePageInput.
 				{controls.error ? (
 					<StatusMessage
 						tone="error"
-						action={{ onClick: controls.refetch, label: t(kernelMessage("common.action.retry")) }}
+						action={{
+							onClick: controls.refetch,
+							label: t(kernelMessage("common.action.try-again")),
+						}}
 					>
 						{t(kernelMessage("renderer.results-table.controls-failed"))}
 					</StatusMessage>
@@ -163,7 +166,7 @@ const ResultsTableContent = ({
 		<ManagedAssetProvider assets={assets}>
 			<PluginScreenFrame
 				title={viewTitle}
-				titleIcon={<AppIcon size={20} name={viewIcon} className="shrink-0 text-text-muted" />}
+				titleIcon={viewIcon}
 				viewOptions={{
 					activeCount,
 					open: filtersOpen,
@@ -180,7 +183,7 @@ const ResultsTableContent = ({
 				}}
 				meta={
 					<>
-						<p role="status" className="text-xs text-text-muted @2xl:text-sm">
+						<p role="status" className="text-label text-text-muted @2xl:text-body">
 							{viewResultLabel(t, formatters, {
 								total: undefined,
 								loaded: state.items.length,
@@ -206,7 +209,7 @@ const ResultsTableContent = ({
 						<StatusMessage tone="error">
 							{t(kernelMessage("renderer.results-table.unavailable"))}{" "}
 							<Button variant="ghost" onClick={result.refetch}>
-								{t(kernelMessage("common.action.retry"))}
+								{t(kernelMessage("common.action.try-again"))}
 							</Button>
 						</StatusMessage>
 					)}
@@ -231,19 +234,19 @@ const ResultsTableContent = ({
 								getRowId={(item) => item.key}
 								rowClassName="h-15 border-b border-border"
 								className="w-full border-collapse text-left"
-								headerClassName="border-b border-border text-xs text-text-muted"
 								columns={resultsTableColumns(displayText, input.settings.columns)}
+								headerClassName="border-b border-border text-label text-text-muted"
 							/>
 						</div>
 					)}
 					{!initial && result.isError && (
 						<div
 							role="alert"
-							className="flex items-center justify-center gap-3 text-sm text-danger"
+							className="flex items-center justify-center gap-3 text-body text-danger"
 						>
 							<span>{t(kernelMessage("sdk.browser.more-failed"))}</span>
-							<Button variant="ghost" className="text-sm" onClick={result.retry}>
-								{t(kernelMessage("common.action.retry"))}
+							<Button variant="ghost" className="text-body" onClick={result.retry}>
+								{t(kernelMessage("common.action.try-again"))}
 							</Button>
 						</div>
 					)}
@@ -252,7 +255,7 @@ const ResultsTableContent = ({
 							disabled={result.isFetching}
 							onClick={result.fetchNextPage}
 							isFetchingNextPage={result.isFetchingNextPage}
-							icon={<AppIcon size={16} name="chevron-down" className="text-text" />}
+							icon={<AppIcon name="chevron-down" className="text-text" />}
 							aria-label={t(
 								kernelMessage(
 									result.isFetchingNextPage
@@ -260,11 +263,11 @@ const ResultsTableContent = ({
 										: "sdk.browser.load-more-results",
 								),
 							)}
-							className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-[15px] text-text disabled:opacity-60 @2xl:h-8.5 @2xl:w-auto @2xl:self-center @2xl:border @2xl:border-border @2xl:bg-surface @2xl:text-[13px]"
+							className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-body text-text disabled:opacity-60 @2xl:h-8.5 @2xl:w-auto @2xl:self-center @2xl:border @2xl:border-border @2xl:bg-surface @2xl:text-label"
 						/>
 					)}
 					{state.pageInfo !== null && !state.pageInfo.hasMore && state.items.length > 0 && (
-						<p className="text-center text-xs text-text-subtle">
+						<p className="text-center text-label text-text-subtle">
 							{t(
 								kernelMessage("sdk.browser.end-of-results", {
 									name: viewName,
@@ -284,9 +287,7 @@ export default function ResultsTablePage() {
 	const page = Schema.decodeUnknownResult(ResultsTablePageInput)(usePageContext());
 	return Result.isFailure(page) ? (
 		<PluginScreenFrame title={kernelMessage("renderer.results-table.title")}>
-			<StatusMessage tone="error">
-				{t(kernelMessage("renderer.results-table.invalid"))}
-			</StatusMessage>
+			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
 		</PluginScreenFrame>
 	) : (
 		<ResultsTable input={page.success} />

@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
-import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo } from "react";
@@ -18,9 +18,9 @@ import { FirstRun } from "../../home/first-run";
 import { MusclesSection, PersonalBestsSection } from "../../home/insights";
 import { LastWorkoutCard, ResumeBanner, WeekGoalSection } from "../../home/launchpad";
 import { MeasurementsCard } from "../../home/measurements-card";
-import { draftBanner, formatHomeDate, lastWorkoutPhrase } from "../../home/model";
+import { formatHomeDate, lastWorkoutPhrase } from "../../home/model";
 import { latestWorkoutQuery } from "../../home/queries";
-import { QueryBody, secondaryLinkClass } from "../../home/section";
+import { QueryBody } from "../../home/section";
 import { TemplatesSection } from "../../home/templates";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
 import { usePageNow } from "../../use-page-now";
@@ -65,17 +65,12 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
 			{draft === undefined ? (
 				<Button onClick={() => client.navigation.push(fitnessRoute("/workouts/new"))}>
-					<AppIcon size={15} name="plus" />
+					<AppIcon name="plus" />
 					{text("client.home.start-empty")}
 				</Button>
-			) : (
-				<Button onClick={() => client.navigation.push(fitnessRoute("/workout-editor"))}>
-					<AppIcon size={15} name="play" />
-					{draftBanner(formatters, text, draft, now, timeZone).resumeLabel}
-				</Button>
-			)}
+			) : null}
 			<PluginLink
-				className={secondaryLinkClass}
+				className={buttonClassName("secondary")}
 				to={{ kind: "saved-view", reference: { kind: "kernel", slug: "analytics" } }}
 			>
 				{text("client.home.analytics")}
@@ -85,14 +80,17 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 	return (
 		<WorkoutProcessing>
 			<PluginScreenFrame
+				titleIcon="home"
 				title={message("client.home.title")}
 				actions={compact ? undefined : controls}
-				titleIcon={<AppIcon size={20} name="home" className="shrink-0 text-text-muted" />}
 				meta={
-					<p className="pb-2 text-[13px] text-text-muted">
-						{[formatHomeDate(formatters, now, timeZone), phrase]
-							.filter((part) => part !== null)
-							.join(" · ")}
+					<p className="pb-2 text-label text-text-muted">
+						{phrase === null
+							? formatHomeDate(formatters, now, timeZone)
+							: text("client.home.date-meta", {
+									phrase,
+									date: formatHomeDate(formatters, now, timeZone),
+								})}
 					</p>
 				}
 			>

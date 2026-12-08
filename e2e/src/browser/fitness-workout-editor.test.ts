@@ -215,7 +215,7 @@ it.live("retries a committed workout after a lost response and reload without du
 		);
 		yield* frame.getByRole("button", { exact: true, name: "Save workout" }).click();
 		yield* frame
-			.getByText("This action could not be completed.", { exact: false })
+			.getByText("Couldn't complete this action.", { exact: false })
 			.waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Keep logging" }).last().click();
 		yield* frame
@@ -233,7 +233,7 @@ it.live("retries a committed workout after a lost response and reload without du
 		)).items.filter((item) => item.name === name);
 		expect(committed).toHaveLength(1);
 		yield* page.reload;
-		yield* frame.getByRole("button", { exact: true, name: "Retry save" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor({ state: "visible" });
 		const workoutId = requirePresent(
@@ -276,7 +276,7 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 		const frame = yield* openFitnessPage(page, `/e/${workoutId}`);
 		yield* frame.getByRole("button", { exact: true, name: "Repeat workout" }).click();
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} repeated`);
-		yield* page.getByRole("link", { exact: true, name: "All Workouts" }).click();
+		yield* page.getByRole("link", { exact: true, name: "All workouts" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/v/p/ryot/fitness/all-workouts`);
 		yield* page.getByRole("button", { exact: true, name: "Resume workout" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/p/ryot/fitness/workout-editor`);

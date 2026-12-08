@@ -1,5 +1,5 @@
 import { createUuid, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
-import { AssetArtWell, useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { AssetArtWell, useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Card,
@@ -21,6 +21,7 @@ import type {
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
 import type { WorkoutSetLot } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
+import { joinMeta } from "../workout/format";
 import { editSet, newWorkoutSet } from "./actions";
 import {
 	type DraftChange,
@@ -61,7 +62,9 @@ export function ExerciseCard(props: {
 	readonly onManage: (kind: "reorder" | "supersets" | "bulk-delete") => void;
 }) {
 	const text = useFitnessMessages();
-	const list = useFormatters().list();
+	const formatters = useFormatters();
+	const t = useT();
+	const list = formatters.list();
 	const { exercise, settings, onChange, occurrence, draft: editorDraft } = props;
 	const { compact } = useRyotViewport();
 	const disabled = props.disabled || exercise === undefined;
@@ -109,13 +112,13 @@ export function ExerciseCard(props: {
 				<div className="flex items-center gap-2.5">
 					<AssetArtWell monogram="?" asset={undefined} className="size-10 shrink-0" />
 					<div className="min-w-0 flex-1">
-						<h2 className="text-[15px] font-semibold">{name}</h2>
-						<p className="text-xs text-text-muted">{text("client.card.removed")}</p>
+						<h2 className="text-body font-semibold">{name}</h2>
+						<p className="text-label text-text-muted">{text("client.card.removed")}</p>
 					</div>
 				</div>
 				<Notice
 					tone="danger"
-					icon={<AppIcon size={16} name="circle-alert" />}
+					icon={<AppIcon name="circle-alert" />}
 					action={
 						<Button
 							size="sm"
@@ -148,7 +151,7 @@ export function ExerciseCard(props: {
 					className={compact ? "size-10 shrink-0" : "size-11 shrink-0"}
 				/>
 				<div className="min-w-0 flex-1">
-					<h2 className="text-[15px] leading-5 font-semibold">
+					<h2 className="text-body leading-5 font-semibold">
 						<button
 							type="button"
 							onClick={toggleCollapsed}
@@ -159,12 +162,12 @@ export function ExerciseCard(props: {
 						</button>
 					</h2>
 					{meta.length === 0 ? null : (
-						<p className="mt-0.5 text-xs text-text-muted">{meta.join(" · ")}</p>
+						<p className="mt-0.5 text-label text-text-muted">{joinMeta(t, meta)}</p>
 					)}
 				</div>
 				{!compact && !template ? (
 					<Button size="sm" variant="ghost" onClick={() => props.onSheet("history")}>
-						<AppIcon size={15} name="history" />
+						<AppIcon name="history" />
 						{text("client.history.title")}
 					</Button>
 				) : null}
@@ -179,7 +182,7 @@ export function ExerciseCard(props: {
 					)}
 				>
 					<AppIcon
-						size={18}
+						size="lg"
 						name="chevron-up"
 						className={clsx(
 							"transition-transform duration-200 motion-reduce:transition-none",
@@ -270,9 +273,9 @@ export function ExerciseCard(props: {
 							<button
 								type="button"
 								onClick={() => props.onSheet("notes")}
-								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-[13px] text-text-muted"
+								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-label text-text-muted"
 							>
-								<AppIcon size={14} name="sticky-note" className="mt-0.5 shrink-0" />
+								<AppIcon size="sm" name="sticky-note" className="mt-0.5 shrink-0" />
 								<span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{note}</span>
 							</button>
 						)}
@@ -327,18 +330,18 @@ export function ExerciseCard(props: {
 								}
 							}}
 						>
-							<AppIcon size={15} name="plus" />
+							<AppIcon name="plus" />
 							{text("client.card.add-set")}
 						</Button>
 						<Collapse open={note === ""}>
 							<Button size="sm" variant="ghost" onClick={() => props.onSheet("notes")}>
-								<AppIcon size={14} name="pencil" />
+								<AppIcon name="pencil" />
 								{text("property.note")}
 							</Button>
 						</Collapse>
 						<span className="flex-1" />
 						{normalRest.kind === "resolved" ? (
-							<span className="pr-2 text-xs text-text-subtle tabular-nums">
+							<span className="pr-2 text-label text-text-subtle tabular-nums">
 								{text("client.card.rest", { time: formatClock(normalRest.seconds) })}
 							</span>
 						) : null}

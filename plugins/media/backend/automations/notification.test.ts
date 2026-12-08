@@ -30,7 +30,7 @@ const cases = [
 						{ role: "Director", associatedName: "Barbie", associatedEntityId: "barbie" },
 					],
 				},
-				"Greta Gerwig has been associated with Barbie as Director",
+				"Greta Gerwig is credited on Barbie as Director",
 			] as const,
 	),
 	[
@@ -39,7 +39,7 @@ const cases = [
 			subjectName: "Frank Herbert",
 			associations: [{ roleCode: "author", associatedName: "Dune", associatedEntityId: "dune" }],
 		},
-		"Frank Herbert has been associated with Dune as an author",
+		"Frank Herbert is credited on Dune as an author",
 	],
 	[
 		"media.status.changed",
@@ -81,33 +81,33 @@ const cases = [
 			entityName: "Severance",
 			changeKind: "episode_date",
 		},
-		"Episode release date changed from Jan 1, 2026 to Feb 1, 2026 (S2E1) for Severance",
+		"Episode release date changed from Jan 1, 2026 to Feb 1, 2026 (S2 · E1) for Severance",
 	],
 	[
 		"media.episode.name.changed",
 		{ oldName: null, episodeNumber: 3, newName: "Premiere", entityName: "Podcast" },
-		'Episode name changed from no name to "Premiere" (EP3) for Podcast',
+		'Episode name changed from no name to "Premiere" (E3) for Podcast',
 	],
 	[
 		"media.episode.name.changed",
 		{ newName: null, oldName: "Pilot", episodeNumber: 3, entityName: "Podcast" },
-		'Episode name changed from "Pilot" to no name (EP3) for Podcast',
+		'Episode name changed from "Pilot" to no name (E3) for Podcast',
 	],
 	[
 		"media.episode.images.changed",
 		{ episodeNumber: 3, entityName: "Podcast" },
-		"Episode image changed for EP3 in Podcast",
+		"Episode image changed for E3 in Podcast",
 	],
 	["media.released", { entityName: "Dune" }, "Dune has been released today"],
 	[
 		"media.released",
 		{ seasonNumber: 2, episodeNumber: 5, entityName: "Severance" },
-		"S2E5 of Severance has been released today",
+		"S2 · E5 of Severance has been released today",
 	],
 	[
 		"media.released",
 		{ episodeNumber: 12, entityName: "Frieren" },
-		"EP12 of Frieren has been released today",
+		"E12 of Frieren has been released today",
 	],
 	[
 		"media.progress-stale",
@@ -179,8 +179,8 @@ it.effect(
 					],
 				}),
 			).toEqual([
-				"Greta Gerwig has been associated with Title 1 as Director",
-				"Greta Gerwig has been associated with Title 2 as an author",
+				"Greta Gerwig is credited on Title 1 as Director",
+				"Greta Gerwig is credited on Title 2 as an author",
 			]);
 		}),
 	testTimeout,
@@ -195,7 +195,7 @@ it.effect(
 				associations: associations(25),
 			});
 			expect(messages).toHaveLength(CHANGE_SET_LIMITS.notifications);
-			expect(messages.at(-2)).toBe("Greta Gerwig has been associated with Title 19 as Director");
+			expect(messages.at(-2)).toBe("Greta Gerwig is credited on Title 19 as Director");
 			expect(messages.at(-1)).toBe("Greta Gerwig has 6 more new credits");
 		}),
 	testTimeout,

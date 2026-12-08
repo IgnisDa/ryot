@@ -12,12 +12,7 @@ import type { ClientRuntime } from "#/runtime";
 
 function HostedOAuthPending() {
 	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-shared.options-loading-title"))}
-			message={t(kernelMessage("client.route.oauth-shared.options-loading-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.oauth-shared.options-loading-title"))} />;
 }
 
 function HostedOAuthUnavailable() {
@@ -59,7 +54,7 @@ export const hostedOAuthRoute = {
 		),
 };
 
-export function AuthStatus(props: { title: string; message: string; actions?: React.ReactNode }) {
+export function AuthStatus(props: { title: string; message?: string; actions?: React.ReactNode }) {
 	usePageTitle(props.title);
 	return (
 		<main {...mainContentProps} className="ui-page">
@@ -67,13 +62,11 @@ export function AuthStatus(props: { title: string; message: string; actions?: Re
 				aria-labelledby="auth-status-title"
 				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
 			>
-				<div>
+				<div role="status">
 					<h1 id="auth-status-title" className="ui-heading">
 						{props.title}
 					</h1>
-					<p role="status" className="ui-subtitle">
-						{props.message}
-					</p>
+					{props.message && <p className="ui-subtitle">{props.message}</p>}
 				</div>
 				{props.actions && <div className="ui-stack">{props.actions}</div>}
 			</section>
