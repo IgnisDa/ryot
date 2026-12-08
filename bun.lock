@@ -172,7 +172,9 @@
     "ci": {
       "name": "@ryot-io/ci",
       "devDependencies": {
+        "@ryot-io/release-notes": "workspace:*",
         "bun-types": "1.4.4",
+        "effect": "4.1.2",
         "oxc-parser": "0.120.0",
       },
     },
@@ -742,6 +744,18 @@
         "axe-core": "4.14.0",
         "bun-types": "1.4.4",
         "jsdom": "30.1.3",
+      },
+    },
+    "packages/release-notes": {
+      "name": "@ryot-io/release-notes",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "4.1.2",
+        "yaml": "2.9.1",
+      },
+      "devDependencies": {
+        "@ryot-io/testing": "workspace:*",
+        "bun-types": "1.4.4",
       },
     },
     "packages/ryotql": {
@@ -1799,6 +1813,8 @@
     "@ryot-io/plugin-kit": ["@ryot-io/plugin-kit@workspace:packages/plugin-kit"],
 
     "@ryot-io/plugin-ui-sdk": ["@ryot-io/plugin-ui-sdk@workspace:packages/plugin-ui-sdk"],
+
+    "@ryot-io/release-notes": ["@ryot-io/release-notes@workspace:packages/release-notes"],
 
     "@ryot-io/ryotql": ["@ryot-io/ryotql@workspace:packages/ryotql"],
 

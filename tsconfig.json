@@ -25,6 +25,7 @@
 		{ "path": "packages/contract" },
 		{ "path": "packages/instance-contract" },
 		{ "path": "packages/languages" },
+		{ "path": "packages/release-notes" },
 		{ "path": "packages/plugin-kit" },
 		{ "path": "packages/plugin-ui-sdk" },
 		{ "path": "packages/vite-compiler" },
