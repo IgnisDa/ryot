@@ -105,6 +105,12 @@ export const settingsGroups = [
 				path: "/settings/administration",
 				label: kernelMessage("client.settings.section.administration"),
 			},
+			{
+				icon: "sparkles",
+				slug: "whats-new",
+				path: "/settings/whats-new",
+				label: kernelMessage("client.release-notes.title"),
+			},
 		],
 	},
 ] as const;

@@ -215,6 +215,7 @@ const makePublicationVisitsApi = (overrides: Partial<PublicationVisitsApi["Servi
 
 export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"]> = {}) =>
 	Layer.succeed(ReleaseNotesApi, {
+		list: unused,
 		markSeen: unused,
 		unseen: () => Effect.succeed({ releases: [] }),
 		...overrides,

@@ -1762,6 +1762,8 @@
 		"description": "{version} is a release number such as 11.2.0."
 	},
 	"client.release-notes.changelog": "Full changelog",
+	"client.release-notes.load-failed": "Couldn't load the release notes.",
+	"client.release-notes.empty": "No release notes yet",
 	"client.release-notes.section.before-upgrade": "Before upgrading",
 	"client.release-notes.section.after-upgrade": "After upgrading",
 	"client.release-notes.section.developers": "For developers",

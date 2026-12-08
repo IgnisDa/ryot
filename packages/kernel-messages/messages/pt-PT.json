@@ -1240,6 +1240,8 @@
 	"client.release-notes.title": "Novidades",
 	"client.release-notes.version": "Versão {version}",
 	"client.release-notes.changelog": "Registo de alterações completo",
+	"client.release-notes.load-failed": "Não foi possível carregar as notas de versão.",
+	"client.release-notes.empty": "Ainda não há notas de versão",
 	"client.release-notes.section.before-upgrade": "Antes de atualizar",
 	"client.release-notes.section.after-upgrade": "Depois de atualizar",
 	"client.release-notes.section.developers": "Para programadores",

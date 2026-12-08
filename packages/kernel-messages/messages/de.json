@@ -1198,6 +1198,8 @@
 	"client.release-notes.title": "Neuigkeiten",
 	"client.release-notes.version": "Version {version}",
 	"client.release-notes.changelog": "Vollständiges Änderungsprotokoll",
+	"client.release-notes.load-failed": "Die Versionshinweise konnten nicht geladen werden.",
+	"client.release-notes.empty": "Noch keine Versionshinweise",
 	"client.release-notes.section.before-upgrade": "Vor dem Update",
 	"client.release-notes.section.after-upgrade": "Nach dem Update",
 	"client.release-notes.section.developers": "Für Entwickler",

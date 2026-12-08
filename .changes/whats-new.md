@@ -2,4 +2,4 @@
 kind: feature
 ---
 
-After an upgrade, Ryot shows what changed since you last looked, with a link to the [full changelog](https://docs.ryot.io/changelog.html).
+After an upgrade, Ryot shows what changed since you last looked. Earlier releases are in **Settings → What's new**.

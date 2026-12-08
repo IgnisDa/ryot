@@ -13,6 +13,8 @@ export class ReleaseNotesService extends Context.Service<ReleaseNotesService>()(
 			const auth = yield* AuthService;
 			const catalog = yield* ReleaseNotesCatalog;
 
+			const list = Effect.succeed({ releases: catalog });
+
 			const unseen = Effect.fn("ReleaseNotesService.unseen")(function* (user: CurrentUserValue) {
 				const { createdAt, seenVersion } = yield* auth.releaseNotesState(user.id);
 				const seen = seenVersion === null ? undefined : parseVersion(seenVersion);
@@ -22,7 +24,7 @@ export class ReleaseNotesService extends Context.Service<ReleaseNotesService>()(
 					if (version === undefined) {
 						return false;
 					}
-					return seen === undefined ? release.date >= joined : compareStable(version, seen) > 0;
+					return seen === undefined ? release.date > joined : compareStable(version, seen) > 0;
 				});
 				return { releases };
 			});
@@ -42,7 +44,7 @@ export class ReleaseNotesService extends Context.Service<ReleaseNotesService>()(
 				}
 			});
 
-			return { unseen, markSeen };
+			return { list, unseen, markSeen };
 		}),
 	},
 ) {

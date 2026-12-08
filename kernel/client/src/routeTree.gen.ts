@@ -50,6 +50,7 @@ import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsPublicationsRouteImport } from './routes/_authenticated/settings/publications'
 import { Route as AuthenticatedSettingsRemindersRouteImport } from './routes/_authenticated/settings/reminders'
+import { Route as AuthenticatedSettingsWhatsNewRouteImport } from './routes/_authenticated/settings/whats-new'
 import { Route as AuthLogoutCallbackRouteImport } from './routes/auth_.logout.callback'
 import { Route as AuthenticatedPPublisherNameRouteRouteImport } from './routes/_authenticated/p/$publisher/$name/route'
 import { Route as AuthenticatedSettingsImportDataIndexRouteImport } from './routes/_authenticated/settings/import-data/index'
@@ -290,6 +291,12 @@ const AuthenticatedSettingsRemindersRoute =
     path: '/reminders',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsWhatsNewRoute =
+  AuthenticatedSettingsWhatsNewRouteImport.update({
+    id: '/whats-new',
+    path: '/whats-new',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthLogoutCallbackRoute = AuthLogoutCallbackRouteImport.update({
   id: '/auth_/logout/callback',
   path: '/auth/logout/callback',
@@ -406,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -458,6 +466,7 @@ export interface FileRoutesByTo {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant': typeof AuthenticatedAssistantIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
@@ -514,6 +523,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/_authenticated/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/_authenticated/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth_/logout/callback': typeof AuthLogoutCallbackRoute
   '/_authenticated/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -571,6 +581,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/publications'
     | '/settings/reminders'
+    | '/settings/whats-new'
     | '/auth/logout/callback'
     | '/assistant/'
     | '/settings/'
@@ -623,6 +634,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/publications'
     | '/settings/reminders'
+    | '/settings/whats-new'
     | '/auth/logout/callback'
     | '/assistant'
     | '/settings'
@@ -678,6 +690,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/publications'
     | '/_authenticated/settings/reminders'
+    | '/_authenticated/settings/whats-new'
     | '/auth_/logout/callback'
     | '/_authenticated/assistant/'
     | '/_authenticated/settings/'
@@ -1002,6 +1015,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRemindersRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/whats-new': {
+      id: '/_authenticated/settings/whats-new'
+      path: '/whats-new'
+      fullPath: '/settings/whats-new'
+      preLoaderRoute: typeof AuthenticatedSettingsWhatsNewRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/auth_/logout/callback': {
       id: '/auth_/logout/callback'
       path: '/auth/logout/callback'
@@ -1129,6 +1149,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsPublicationsRoute: typeof AuthenticatedSettingsPublicationsRoute
   AuthenticatedSettingsRemindersRoute: typeof AuthenticatedSettingsRemindersRoute
+  AuthenticatedSettingsWhatsNewRoute: typeof AuthenticatedSettingsWhatsNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
   AuthenticatedSettingsImportDataRunIdRoute: typeof AuthenticatedSettingsImportDataRunIdRoute
   AuthenticatedSettingsIntegrationsIntegrationIdRoute: typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
@@ -1158,6 +1179,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsPublicationsRoute:
       AuthenticatedSettingsPublicationsRoute,
     AuthenticatedSettingsRemindersRoute: AuthenticatedSettingsRemindersRoute,
+    AuthenticatedSettingsWhatsNewRoute: AuthenticatedSettingsWhatsNewRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
     AuthenticatedSettingsImportDataRunIdRoute:
       AuthenticatedSettingsImportDataRunIdRoute,

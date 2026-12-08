@@ -5,6 +5,15 @@ import type { AuthenticatedApiError } from "#/api/authenticated";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { KernelHostServices } from "#/host-services";
 
+export const releaseNotesQuery = createRyotHostQuery<
+	Record<string, never>,
+	ContractSuccess<"releaseNotes", "list">,
+	KernelHostServices,
+	AuthenticatedApiError
+>(({ hostServices }) => hostServices.runtime.runSync(ReleaseNotesApi).list(hostServices.scope), {
+	hostServices: KernelHostServices,
+});
+
 export const unseenReleaseNotesQuery = createRyotHostQuery<
 	Record<string, never>,
 	ContractSuccess<"releaseNotes", "unseen">,

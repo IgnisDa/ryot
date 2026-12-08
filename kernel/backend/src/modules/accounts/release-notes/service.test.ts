@@ -68,12 +68,12 @@ const unseenVersions = Effect.gen(function* () {
 	return releases.map(({ version }) => version);
 });
 
-layer(serviceLayer({ seenVersion: null, createdAt: "2027-01-05T10:00:00Z" }))((test) => {
+layer(serviceLayer({ seenVersion: null, createdAt: "2027-01-10T10:00:00Z" }))((test) => {
 	test.effect(
-		"shows an account that never dismissed the notes only releases since it was created",
+		"shows an account that never dismissed the notes only releases made after the day it was created",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* unseenVersions).toEqual(["11.1.0", "11.0.1"]);
+				expect(yield* unseenVersions).toEqual(["11.1.0"]);
 			}),
 		testTimeout,
 	);

@@ -11,7 +11,15 @@ export const ReleaseNotesGroup = HttpApiGroup.make("releaseNotes")
 		"Show the current user what changed in Ryot since they last looked.",
 	)
 	.add(
-		HttpApiEndpoint.get("unseen", "/release-notes", { success: ReleaseNotesResponse }).annotate(
+		HttpApiEndpoint.get("list", "/release-notes", { success: ReleaseNotesResponse }).annotate(
+			OpenApi.Description,
+			"List every release, newest first. Their text is English Markdown.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.get("unseen", "/release-notes/unseen", {
+			success: ReleaseNotesResponse,
+		}).annotate(
 			OpenApi.Description,
 			"List the releases the current user has not seen, newest first. Their text is English Markdown.",
 		),

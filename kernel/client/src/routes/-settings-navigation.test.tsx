@@ -345,7 +345,7 @@ describe("settings navigation", () => {
 					"Account",
 					"Reminders",
 				]);
-				expect(labels("Server")).toEqual(["Administration"]);
+				expect(labels("Server")).toEqual(["Administration", "What's new"]);
 			}),
 		testTimeout,
 	);

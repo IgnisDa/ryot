@@ -11,6 +11,12 @@ export const ReleaseNotesRoutesLive = HttpApiBuilder.group(
 	"releaseNotes",
 	(handlers) =>
 		handlers
+			.handle("list", () =>
+				Effect.gen(function* () {
+					const service = yield* ReleaseNotesService;
+					return yield* service.list;
+				}),
+			)
 			.handle("unseen", () =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;

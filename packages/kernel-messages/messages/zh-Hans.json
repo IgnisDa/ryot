@@ -1248,6 +1248,8 @@
 	"client.release-notes.title": "新功能",
 	"client.release-notes.version": "版本 {version}",
 	"client.release-notes.changelog": "完整更新日志",
+	"client.release-notes.load-failed": "无法加载更新说明。",
+	"client.release-notes.empty": "暂无更新说明",
 	"client.release-notes.section.before-upgrade": "升级前",
 	"client.release-notes.section.after-upgrade": "升级后",
 	"client.release-notes.section.developers": "面向开发者",

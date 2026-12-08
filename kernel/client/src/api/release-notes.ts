@@ -10,6 +10,7 @@ export class ReleaseNotesApi extends Context.Service<ReleaseNotesApi>()(
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;
 			return {
+				list: (scope: ApiScope) => api.run(scope, (client) => client.releaseNotes.list()),
 				unseen: (scope: ApiScope) => api.run(scope, (client) => client.releaseNotes.unseen()),
 				markSeen: (scope: ApiScope, request: ContractRequest<"releaseNotes", "markSeen">) =>
 					api.run(scope, (client) => client.releaseNotes.markSeen(request)),
