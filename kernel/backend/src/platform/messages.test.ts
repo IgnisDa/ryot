@@ -33,7 +33,7 @@ it.effect("renders model-facing failures in English and passes other failures th
 					data: { code: "execution-limit" },
 				}),
 			),
-		).toBe("The run exceeded its execution limits.");
+		).toBe("This took too long or used too many resources, so it was stopped.");
 		expect(
 			yield* errorForModel(
 				new EntityNotFound({
@@ -51,7 +51,7 @@ it.effect("renders model-facing failures in English and passes other failures th
 				}),
 			),
 		).toBe(
-			'PolicyRejected: {"code":"policy-rejected","message":"The run exceeded its execution limits."}',
+			'PolicyRejected: {"code":"policy-rejected","message":"This took too long or used too many resources, so it was stopped."}',
 		);
 		expect(yield* errorForModel({ message: "script failed" })).toBe("script failed");
 	}),
@@ -81,7 +81,7 @@ it.effect("loads only the plugin namespaces a message references", () =>
 			yield* renderForModel(unavailableMessage),
 		);
 		expect(yield* renderForModel(kernelMessage("error.sandbox.execution-limit"))).toBe(
-			"The run exceeded its execution limits.",
+			"This took too long or used too many resources, so it was stopped.",
 		);
 		expect(requests).toEqual([
 			{ locale: "en", namespaces: ["plugin1"] },
@@ -108,7 +108,7 @@ it.effect("renders along the locale's fallback chain for each plugin namespace",
 		const { render } = yield* renderer("en-XA", ["plugin1", "kernel"]);
 		expect(String(render({ key: "item.done", namespace: "plugin1" }))).toBe("Done");
 		expect(String(render(kernelMessage("error.sandbox.execution-limit")))).not.toBe(
-			"The run exceeded its execution limits.",
+			"This took too long or used too many resources, so it was stopped.",
 		);
 		expect(requests).toEqual([
 			{ locale: "en-XA", namespaces: ["plugin1"] },
