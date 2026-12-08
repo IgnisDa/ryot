@@ -1,12 +1,11 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use anilist_provider::AnilistService;
 use anyhow::Result;
 use audible_provider::AudibleService;
 use common_models::BackendError;
 use common_utils::{
-    PAGE_SIZE, PEOPLE_SEARCH_SOURCES, TWO_FACTOR_BACKUP_CODES_COUNT, convert_naive_to_utc,
-    get_base_http_client, ryot_log,
+    PAGE_SIZE, PEOPLE_SEARCH_SOURCES, TWO_FACTOR_BACKUP_CODES_COUNT, get_base_http_client, ryot_log,
 };
 use dependent_models::{
     ApplicationCacheKey, ApplicationCacheValue, CoreDetails, CoreDetailsProviderSpecifics,
@@ -19,16 +18,14 @@ use enum_models::{
     ExerciseEquipment, ExerciseForce, ExerciseLevel, ExerciseLot, ExerciseMechanic, ExerciseMuscle,
     MediaLot, MediaSource,
 };
-use env_utils::{APP_VERSION, UNKEY_ROOT_KEY};
+use env_utils::APP_VERSION;
 use futures::try_join;
 use igdb_provider::IgdbService;
 use itertools::Itertools;
 use itunes_provider::ITunesService;
-use nest_struct::nest_struct;
 use oidc_utils::create_oidc_client;
-use reqwest::header::{AUTHORIZATION, HeaderValue};
-use sea_orm::{Iterable, prelude::Date};
-use serde::{Deserialize, Serialize};
+use sea_orm::{Iterable, prelude::DateTimeUtc};
+use serde::Deserialize;
 use supporting_service::SupportingService;
 use tmdb_provider::TmdbService;
 use tvdb_provider::TvdbService;
@@ -175,40 +172,33 @@ async fn get_is_server_key_validated(ss: &Arc<SupportingService>) -> Result<bool
     if pro_key.is_empty() {
         return Ok(false);
     }
-    #[nest_struct]
-    #[derive(Debug, Serialize, Clone, Deserialize)]
-    struct VerifyKeyResponse {
-        data: nest! {
-            valid: bool,
-            meta: Option<nest! { expiry: Option<Date> }>
-        },
+    #[derive(Debug, Deserialize)]
+    struct ProKeyVerification {
+        valid: bool,
+        expiry: Option<DateTimeUtc>,
     }
-    let client = get_base_http_client(Some(vec![(
-        AUTHORIZATION,
-        HeaderValue::from_str(&format!("Bearer {}", UNKEY_ROOT_KEY)).unwrap(),
-    )]));
-    let Ok(request) = client
-        .post("https://api.unkey.com/v2/keys.verifyKey")
-        .json(&serde_json::json!({ "key": pro_key }))
+    let Ok(response) = get_base_http_client(None)
+        .post(&ss.config.server.pro_key_verification_url)
+        .bearer_auth(pro_key)
+        .timeout(Duration::from_secs(5))
         .send()
         .await
+        .and_then(|r| r.error_for_status())
     else {
         ryot_log!(warn, "Failed to verify Pro Key.");
         return Ok(false);
     };
-    let Ok(response) = request.json::<VerifyKeyResponse>().await else {
+    let Ok(verification) = response.json::<ProKeyVerification>().await else {
         ryot_log!(warn, "Failed to parse Pro Key verification response.");
         return Ok(false);
     };
-    if !response.data.valid {
+    if !verification.valid {
         ryot_log!(debug, "Pro Key is no longer valid.");
         return Ok(false);
     };
-    let key_meta = response.data.meta;
-    ryot_log!(debug, "Expiry: {:?}", key_meta.clone().map(|m| m.expiry));
-    if let Some(meta) = key_meta
-        && let Some(expiry) = meta.expiry
-        && ss.server_start_time > convert_naive_to_utc(expiry)
+    ryot_log!(debug, "Expiry: {:?}", verification.expiry);
+    if let Some(expiry) = verification.expiry
+        && ss.server_start_time > expiry
     {
         ryot_log!(warn, "Pro Key has expired. Please renew your subscription.");
         return Ok(false);

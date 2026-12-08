@@ -423,6 +423,9 @@ pub struct ServerConfig {
     /// The key that can be used to enable Ryot Pro features.
     #[mask]
     pub pro_key: String,
+    /// The URL used to verify the Pro key.
+    #[setting(default = "https://ryot.io/api/pro-key/verify")]
+    pub pro_key_verification_url: String,
     /// The OIDC related settings.
     #[setting(nested)]
     #[mask_nested]
