@@ -327,6 +327,8 @@
 	"client.backups.failure.limit-reached.label": "Sauvegarde trop volumineuse",
 	"client.backups.failure.plugin-missing.detail": "Cette sauvegarde nécessite un plugin absent de ce serveur. Installez-le, puis relancez la restauration.",
 	"client.backups.failure.plugin-missing.label": "Plugin manquant",
+	"client.backups.failure.ryot-upgrade-required.detail": "Cette sauvegarde a été créée avec une version plus récente de Ryot, donc rien n'a été modifié. Restaurez-la lorsque ce serveur utilisera Ryot {release} ou une version ultérieure.",
+	"client.backups.failure.ryot-upgrade-required.label": "Version plus récente de Ryot requise",
 	"client.backups.failure.stopped-early.detail": "L’opération s’est arrêtée avant la fin. Aucune écriture n’est restée incomplète.",
 	"client.backups.failure.stopped-early.label": "Arrêt prématuré",
 	"client.backups.failure.upload-expired.detail": "Le téléversement a expiré avant le début de la restauration, rien n'a donc été modifié. Téléversez à nouveau la sauvegarde.",

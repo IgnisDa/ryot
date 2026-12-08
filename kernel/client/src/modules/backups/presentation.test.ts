@@ -43,3 +43,11 @@ it("explains that unpublished pages also prevent restore", () => {
 		"This account already has pages, including any unpublished drafts. Restore this backup into a new, empty account.",
 	);
 });
+
+it("names the release a backup from a newer Ryot needs", () => {
+	expect(renderedNotice({ release: "11.2.0", code: "ryot-upgrade-required" })).toEqual<unknown>({
+		label: "Newer Ryot needed",
+		detail:
+			"This backup was made with a newer version of Ryot, so nothing was changed. Restore it once this server runs Ryot 11.2.0 or later.",
+	});
+});

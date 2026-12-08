@@ -6,6 +6,9 @@ const encoder = new TextEncoder();
 
 export const ARCHIVE_MAX_RECORD_BYTES = 4 * 1024 * 1024;
 
+/** Brings a parsed record to the current archive shape before it is validated. */
+export type ArchiveUpgrade = (value: unknown) => unknown;
+
 export class IncrementalSha256 {
 	get bytes() {
 		return this.#bytes;
@@ -24,18 +27,34 @@ export class IncrementalSha256 {
 	}
 }
 
+const currentArchiveValue: ArchiveUpgrade = (value) => value;
+
+type NdjsonOptions = {
+	readonly maxRecordBytes?: number | undefined;
+	readonly upgrade?: undefined | ArchiveUpgrade;
+};
+
 export class NdjsonDecoder<A, I> {
 	#line = 0;
 	#recordBytes = 0;
 	readonly #path: string;
 	#buffered = new Uint8Array(0);
 	readonly #maxRecordBytes: number;
+	readonly #upgrade: ArchiveUpgrade;
 	readonly #codec: Schema.Codec<A, I>;
 	readonly #decoder = new TextDecoder("utf-8", { fatal: true });
 
-	constructor(codec: Schema.Codec<A, I>, path: string, maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES) {
+	constructor(
+		codec: Schema.Codec<A, I>,
+		path: string,
+		{
+			upgrade = currentArchiveValue,
+			maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES,
+		}: NdjsonOptions = {},
+	) {
 		this.#path = path;
 		this.#codec = codec;
+		this.#upgrade = upgrade;
 		this.#maxRecordBytes = maxRecordBytes;
 	}
 
@@ -70,7 +89,7 @@ export class NdjsonDecoder<A, I> {
 			}
 			try {
 				const text = this.#decoder.decode(line);
-				const decoded = Schema.decodeUnknownResult(this.#codec)(JSON.parse(text));
+				const decoded = Schema.decodeUnknownResult(this.#codec)(this.#upgrade(JSON.parse(text)));
 				if (Result.isFailure(decoded)) {
 					throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
 				}
@@ -153,8 +172,9 @@ export function* decodeNdjson<A, I>(
 	chunks: Iterable<Uint8Array>,
 	codec: Schema.Codec<A, I>,
 	path = "ndjson",
+	upgrade?: ArchiveUpgrade,
 ): Generator<A, void, undefined> {
-	const decoder = new NdjsonDecoder(codec, path);
+	const decoder = new NdjsonDecoder(codec, path, { upgrade });
 	for (const chunk of chunks) {
 		yield* decoder.push(chunk);
 	}

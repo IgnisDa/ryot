@@ -110,6 +110,10 @@ export const backupRunFailureNotice = (failure: null | BackupRunFailure): Backup
 					label: kernelMessage("client.backups.failure.plugin-missing.label"),
 					detail: kernelMessage("client.backups.failure.plugin-missing.detail"),
 				})),
+				Match.when({ code: "ryot-upgrade-required" }, ({ release }) => ({
+					label: kernelMessage("client.backups.failure.ryot-upgrade-required.label"),
+					detail: kernelMessage("client.backups.failure.ryot-upgrade-required.detail", { release }),
+				})),
 				Match.when({ code: "upload-unavailable" }, () => ({
 					label: kernelMessage("client.backups.failure.upload-expired.label"),
 					detail: kernelMessage("client.backups.failure.upload-expired.detail"),

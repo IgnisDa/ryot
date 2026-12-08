@@ -507,6 +507,8 @@
 	"client.backups.failure.limit-reached.label": "Backup too large",
 	"client.backups.failure.plugin-missing.detail": "This backup needs a plugin that is not installed on this server. Install it, then restore again.",
 	"client.backups.failure.plugin-missing.label": "Plugin missing",
+	"client.backups.failure.ryot-upgrade-required.detail": "This backup was made with a newer version of Ryot, so nothing was changed. Restore it once this server runs Ryot {release} or later.",
+	"client.backups.failure.ryot-upgrade-required.label": "Newer Ryot needed",
 	"client.backups.failure.stopped-early.detail": "This stopped before it finished. Nothing was left half-written.",
 	"client.backups.failure.stopped-early.label": "Stopped early",
 	"client.backups.failure.upload-expired.detail": "The upload expired before the restore started, so nothing was changed. Upload the backup again.",

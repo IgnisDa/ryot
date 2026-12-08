@@ -13,6 +13,7 @@ import {
 	PageOrigin,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { upgradePluginManifest } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
@@ -49,7 +50,15 @@ import {
 	PluginClientArtifactMetadata,
 } from "@ryot-io/plugin-client-contract";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
+import {
+	Effect,
+	Result,
+	Schema,
+	type SchemaAST,
+	SchemaGetter,
+	SchemaIssue,
+	SchemaParser,
+} from "effect";
 
 import {
 	decodeDataEntityRecord,
@@ -236,12 +245,26 @@ const ArchivePluginCompiledScript = strictStruct({
 });
 type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 
+// A private plugin's manifest records the release that built the plugin, so it decodes through the
+// plugin manifest's own upgrade step rather than the backup's.
+const ArchivePluginManifest = Schema.Unknown.pipe(
+	Schema.decodeTo(Schema.toType(PluginManifest), {
+		encode: SchemaGetter.transformEffect(SchemaParser.encodeEffect(PluginManifest)),
+		decode: SchemaGetter.transformEffect((input) =>
+			Result.match(upgradePluginManifest(input), {
+				onSuccess: Effect.succeed,
+				onFailure: (message) => Effect.fail(new SchemaIssue.InvalidValue({ message }, input)),
+			}),
+		),
+	}),
+);
+
 export const ArchivePrivatePlugin = strictStruct({
 	key: Schema.String,
 	contentHash: sha256,
 	version: Schema.String,
-	manifest: PluginManifest,
 	packageId: PluginPackageId,
+	manifest: ArchivePluginManifest,
 	catalogs: Schema.Record(Schema.String, CompiledCatalog),
 	compiledScripts: Schema.Array(ArchivePluginCompiledScript),
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),

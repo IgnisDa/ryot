@@ -7,18 +7,16 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
 import type { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 
-import { normalizePluginPackage, normalizePluginSource } from "./pipeline";
+import { checkedPluginSource, checkPluginSource, normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
 import type { NormalizedPlugin } from "./types";
 import {
-	decodePluginManifest,
 	validatePluginExecutableScripts,
 	validatePluginManifestPolicy,
 	validatePluginManifestReferences,
@@ -56,24 +54,26 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 					}
 					keys.add(item.key);
 					packageIds.add(item.packageId);
-					const manifest = yield* asInvalidBackup(decodePluginManifest(item.manifest));
+					const { manifest } = item;
 					if (
 						manifest.metadata.packageId !== item.packageId ||
-						manifest.metadata.version !== item.version ||
-						!jsonValueEquals(manifest, item.manifest)
+						manifest.metadata.version !== item.version
 					) {
 						return yield* archiveError(
 							"invalid_entry",
 							"Backup private plugin metadata is inconsistent",
 						);
 					}
-					const normalizedSource = yield* asInvalidBackup(
-						normalizePluginSource({
-							manifest,
-							catalogs: item.catalogs,
-							compiledScripts: item.compiledScripts,
-							...(item.compiledClient ? { compiledClient: item.compiledClient } : {}),
-						}),
+					const source = {
+						manifest,
+						catalogs: item.catalogs,
+						compiledScripts: item.compiledScripts,
+						...(item.compiledClient ? { compiledClient: item.compiledClient } : {}),
+					};
+					const normalizedSource = checkedPluginSource(
+						manifest,
+						source,
+						yield* asInvalidBackup(checkPluginSource(manifest, source)),
 					);
 					if (normalizedSource.contentHash !== item.contentHash) {
 						return yield* archiveError(

@@ -63,6 +63,7 @@ export const BackupRunFailure = Schema.Union([
 		requiredVersion: Schema.String,
 		code: Schema.Literal("required-plugin-unavailable"),
 	}),
+	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 	Schema.Struct({ code: Schema.Literal("upload-unavailable") }),
 	Schema.Struct({ operation: BackupRunKind, code: Schema.Literal("unexpected-failure") }),
 ]);

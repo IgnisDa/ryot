@@ -15,7 +15,7 @@ const decodeChunks = <A, I>(
 	path: string,
 	maxRecordBytes?: number,
 ) => {
-	const decoder = new NdjsonDecoder(codec, path, maxRecordBytes);
+	const decoder = new NdjsonDecoder(codec, path, { maxRecordBytes });
 	const values: A[] = [];
 	for (const chunk of chunks) {
 		values.push(...decoder.push(chunk));

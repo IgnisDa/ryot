@@ -26,7 +26,7 @@ import { makeJobKind } from "#platform/jobs/queue";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
 import { validateArchiveStream } from "../archive/archive";
-import { archiveFailure, BackupArchiveError } from "../archive/error";
+import { archiveFailure, BackupArchiveError, BackupRyotUpgradeRequired } from "../archive/error";
 import { BackupsRepository } from "../runs/repository";
 import { BackupStaging } from "../staging";
 import { BackupAccountCleanliness } from "./account-cleanliness";
@@ -55,6 +55,9 @@ export const RestoreBackupJob = makeJobKind("backup-restore", {
 const restoreFailure = (error: unknown): BackupRunFailureValue => {
 	if (error instanceof BackupArchiveError) {
 		return archiveFailure(error);
+	}
+	if (error instanceof BackupRyotUpgradeRequired) {
+		return { release: error.release, code: "ryot-upgrade-required" };
 	}
 	if (error instanceof RequiredBackupPluginUnavailable) {
 		return {

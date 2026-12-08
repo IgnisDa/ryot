@@ -103,7 +103,8 @@ from their own account; no admin access is needed.
 ### Restore an account backup
 
 You can only restore a backup into a **new, empty account** on a server that has the same plugins
-and metadata providers the backup was made with.
+and metadata providers the backup was made with. The server must run the version of Ryot that made
+the backup or a later one; a backup from a newer Ryot waits until the server is updated.
 
 <Steps>
 
@@ -161,6 +162,7 @@ account's data.
 | **Account has pages**   | The account has pages, including unpublished drafts. Use a new, empty account. |
 | **Archive damaged**     | Download the backup again and retry.                                           |
 | **Archive unsupported** | Upload the original file exactly as Ryot exported it, not a re-zipped copy.    |
+| **Newer Ryot needed**   | Update the server to the version the message names, then restore again.        |
 | **Plugin missing**      | Install the plugin the backup needs on this server, then restore again.        |
 | **Backup too large**    | The backup is bigger than Ryot supports. Nothing was changed.                  |
 | **Upload expired**      | The uploaded file was cleaned up before the restore ran. Upload it again.      |
