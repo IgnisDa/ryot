@@ -95,8 +95,8 @@ Upgrading from an earlier major release? Follow the
 
 ## Pro Version
 
-Ryot Pro adds profile sharing, personalized recommendations, enhanced collections,
-and more. [Explore Pro features](https://ryot.io/#pricing).
+Ryot Pro adds sharing collections, views and pages, personalized recommendations,
+enhanced collections, and more. [Explore Pro features](https://ryot.io/#pricing).
 
 ## Contributing
 
