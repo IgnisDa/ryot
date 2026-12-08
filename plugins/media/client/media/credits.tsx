@@ -106,8 +106,8 @@ export function MediaCreditsButton<Scope extends object>(props: {
 					}
 					copy={{
 						empty: text("credits.empty"),
-						error: (state) => mediaCursorPageError(text, { state, kind: "credits" }),
-						loading: { title: text("credits.loading"), detail: text("credits.loading-detail") },
+						loading: { title: text("credits.loading") },
+						error: mediaCursorPageError(text, "credits"),
 					}}
 					renderItems={(items) => (
 						<div className="divide-y divide-border">

@@ -10,7 +10,6 @@ import {
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Badge,
 	ChipRadioGroup,
 	LoadMoreButton,
 	Modal,
@@ -317,7 +316,7 @@ function GalleryView(
 				}
 				headerAside={
 					props.status === undefined && (
-						<span className="font-ui text-[12px] text-text-muted">
+						<span className="font-ui text-label text-text-muted">
 							{text("gallery.count", { count: props.total })}
 						</span>
 					)
@@ -419,10 +418,9 @@ function GalleryLightboxBody(props: {
 				style={{ paddingTop: props.compact ? props.safeAreaTop + 12 : undefined }}
 			>
 				<div className="flex items-center gap-3">
-					<span className="font-ui font-medium text-[13px] text-text tabular-nums">
+					<span className="font-ui font-medium text-label text-text tabular-nums">
 						{text("gallery.counter", { index: index + 1, total: props.total })}
 					</span>
-					<Badge variant="outline">{text("gallery.purpose", { purpose: image.purpose })}</Badge>
 				</div>
 				<GalleryCloseButton onClick={props.onClose} label={text("gallery.close-image")} />
 			</div>

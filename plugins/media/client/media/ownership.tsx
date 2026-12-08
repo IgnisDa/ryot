@@ -170,9 +170,7 @@ export function MediaOwnershipControl(props: {
 				>
 					<div className="grid gap-4">
 						<p>{text("ownership.remove-confirmation")}</p>
-						<div className="rounded-lg border border-border bg-surface-2/35 p-4">
-							<MediaCopyVersion details={action.row.properties} />
-						</div>
+						<MediaCopyVersion details={action.row.properties} />
 						{failure && <StatusMessage tone="error">{failure}</StatusMessage>}
 					</div>
 				</Dialog>
@@ -206,16 +204,13 @@ function TitleCopies(props: {
 			getPageInput={(input, after) => ({ ...input, after })}
 			copy={{
 				empty: text("ownership.empty"),
-				loading: { title: text("ownership.loading"), detail: text("ownership.loading-detail") },
-				error: () => ({
-					title: text("ownership.load-failed"),
-					detail: text("ownership.loading-detail"),
-				}),
+				loading: { title: text("ownership.loading") },
+				error: { title: text("ownership.load-failed") },
 			}}
 			renderItems={(items) => (
-				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-2/35">
+				<ul className="divide-y divide-border">
 					{items.map((row) => (
-						<li key={row.id} className="px-4 py-3.5">
+						<li key={row.id} className="py-3.5">
 							<MediaCopyVersion
 								details={row.properties}
 								actions={
@@ -250,22 +245,13 @@ function TitleCopies(props: {
 }
 
 const copySections = [
-	{ icon: "box", title: "ownership.copy-details", fields: ["format", "acquiredOn"] },
+	{ title: "ownership.copy-details", fields: ["format", "acquiredOn"] },
+	{ title: "ownership.video-details", fields: ["resolution", "scanType", "hdr", "is3d"] },
 	{
-		icon: "monitor",
-		title: "ownership.video-details",
-		fields: ["resolution", "scanType", "hdr", "is3d"],
-	},
-	{
-		icon: "headphones",
 		title: "ownership.audio-details",
 		fields: ["audioCodec", "audioSpatialFormat", "audioChannels"],
 	},
-] as const satisfies readonly {
-	icon: string;
-	title: string;
-	fields: readonly (keyof MediaCopyDetails)[];
-}[];
+] as const satisfies readonly { title: string; fields: readonly (keyof MediaCopyDetails)[] }[];
 
 function CopyEditor(props: {
 	readonly title: Text;
@@ -306,18 +292,9 @@ function CopyEditor(props: {
 			}
 		>
 			<ActionForm onSubmit={submit} label={props.title} className="grid gap-4">
-				{copySections.map(({ icon, title, fields }) => (
-					<fieldset
-						key={title}
-						disabled={props.pending}
-						className="min-w-0 rounded-lg border border-border px-3 py-3.5"
-					>
-						<legend className="px-1.5">
-							<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-muted">
-								<AppIcon size="sm" name={icon} />
-								{text(title)}
-							</span>
-						</legend>
+				{copySections.map(({ title, fields }) => (
+					<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
+						<legend className="mb-3 text-label font-semibold text-text-muted">{text(title)}</legend>
 						<div className={props.compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-4"}>
 							{fields.map((key) => {
 								const field = mediaCopyFields[key];

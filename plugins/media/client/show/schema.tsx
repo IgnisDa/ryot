@@ -15,7 +15,7 @@ import {
 import { defineEpisodicMediaSchema } from "../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../media/overview";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../media/summary-state";
-import type { MediaCopy, MediaText } from "../messages";
+import { type MediaCopy, mediaList, type MediaText } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 import { ShowEpisodesTab } from "./episodes";
 import { isSpecialsSeason, seasonOrder, showEpisodeOriginLabel } from "./episodes-state";
@@ -66,12 +66,12 @@ const episodeProgressLabel = (text: MediaText, show: ShowPresentation) => {
 	return text("show.aired-watched", { aired: show.airedEpisodes, watched: show.watchedEpisodes });
 };
 
-export const showPresentationDetail = (show: ShowPresentation, { text }: MediaCopy) => {
+export const showPresentationDetail = (show: ShowPresentation, { text, formatters }: MediaCopy) => {
 	const progress = episodeProgressLabel(text, show);
 	if (show.storedSeasons === 0 && progress === undefined) {
 		return undefined;
 	}
-	return [
+	return mediaList(formatters, [
 		show.storedSeasons === 0
 			? undefined
 			: mediaCountLabel(text, show.storedSeasons, "stored_season"),
@@ -79,9 +79,7 @@ export const showPresentationDetail = (show: ShowPresentation, { text }: MediaCo
 		show.inProgressEpisodes === 0
 			? undefined
 			: text("count.in-progress", { count: show.inProgressEpisodes }),
-	]
-		.filter((part) => part !== undefined)
-		.join(" · ");
+	]);
 };
 
 export const showSchema = defineEpisodicMediaSchema({
@@ -93,7 +91,6 @@ export const showSchema = defineEpisodicMediaSchema({
 	episodeOrigin: showEpisodeOriginLabel,
 	presentationFacts: showPresentationFacts,
 	presentationDetail: showPresentationDetail,
-	overviewLoadingDetail: catalogMessage("overview.loading.show"),
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
 	logActivity: { family: "show", copy: { kind: "show", verb: "watch" } },
 	activityCopy: (copy) =>

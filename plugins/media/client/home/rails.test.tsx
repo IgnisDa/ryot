@@ -188,13 +188,13 @@ describe("ContinueRail", () => {
 		);
 
 		expect(tileLines(view.container)).toEqual([
-			["Open Severance", "Severance", "Trojan's Horse", "S2 E5"],
-			["Open Frieren", "Frieren", "Ep 12"],
+			["Open Severance", "Severance", "Trojan's Horse", "S2 · E5"],
+			["Open Frieren", "Frieren", "E12"],
 			["Open Hardcore History", "Hardcore History", "Resume · 2 days ago"],
 			["Open Berserk", "Berserk", "Ch 21 · Vol 3"],
 			["Open Vagabond", "Vagabond", "Ch 7"],
 			["Open Heat", "Heat", "42%"],
-			["Open The Rest Is History", "The Rest Is History", "The Fall of Rome", "Ep 71"],
+			["Open The Rest Is History", "The Rest Is History", "The Fall of Rome", "E71"],
 		]);
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();
 		view.unmount();
@@ -252,7 +252,7 @@ const rails = [
 describe("library rails", () => {
 	test.each(rails)("$title shows a placeholder while pending", ({ title, render }) => {
 		const view = mountRyotClient(noopAdapter, render(pendingQueryResult()));
-		expect(view.container.querySelector(`[aria-label="Loading ${title}"]`)).not.toBeNull();
+		expect(view.container.querySelector(`[aria-label="Loading ${title}…"]`)).not.toBeNull();
 		view.unmount();
 	});
 
@@ -411,9 +411,9 @@ describe("UpcomingRail", () => {
 				view.rerender(<UpcomingToday onePerTitle data={data} />);
 
 				expect(tileLines(view.container)).toEqual([
-					["Open Severance", "Severance", "S2 E10", "Tomorrow · +2 more"],
-					["Open Hardcore History", "Hardcore History", "Ep 71", "Monday"],
-					["Open Frieren", "Frieren", "Ep 4", "Monday"],
+					["Open Severance", "Severance", "S2 · E10", "Tomorrow · +2 more"],
+					["Open Hardcore History", "Hardcore History", "E71", "Monday"],
+					["Open Frieren", "Frieren", "E4", "Monday"],
 					["Open Dune", "Dune", "Oct 5"],
 				]);
 
@@ -471,8 +471,8 @@ describe("UpcomingRail", () => {
 		);
 
 		expect(tileLines(view.container)).toEqual([
-			["Open Severance", "Severance", "S2 E10", "Tomorrow"],
-			["Open Severance", "Severance", "S2 E11", "Oct 3"],
+			["Open Severance", "Severance", "S2 · E10", "Tomorrow"],
+			["Open Severance", "Severance", "S2 · E11", "Oct 3"],
 		]);
 		view.unmount();
 	});
@@ -525,7 +525,7 @@ const lazyRails = [
 		title: "Because you finished",
 		empty: { items: rows([]), source: rows([]) },
 	},
-	{ Rail: TrendingRail, empty: { trending: rows([]) }, title: "Trending in films & shows" },
+	{ Rail: TrendingRail, empty: { trending: rows([]) }, title: "Trending movies & shows" },
 ] as const;
 
 describe("lazily queried rails", () => {
@@ -539,7 +539,7 @@ describe("lazily queried rails", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(view.container.querySelector(`[aria-label="Loading ${title}"]`)).not.toBeNull(),
+						expect(view.container.querySelector(`[aria-label="Loading ${title}…"]`)).not.toBeNull(),
 					),
 				);
 				view.unmount();
@@ -662,7 +662,9 @@ describe("lazily queried rails", () => {
 				);
 				expect(view.container.querySelectorAll('[aria-label="In your library"]')).toHaveLength(1);
 				expect(
-					getByRole(view.container, "link", { name: "Open Heat" }).querySelector(".text-warning"),
+					getByRole(view.container, "link", { name: "Open Heat" }).querySelector(
+						'[aria-label="In your library"]',
+					),
 				).not.toBeNull();
 				view.unmount();
 			}),

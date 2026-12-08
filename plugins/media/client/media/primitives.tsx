@@ -32,7 +32,7 @@ export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unk
 	return (
 		<StatusMessage
 			tone="pending"
-			className="py-2 font-ui text-[12px]"
+			className="py-2 text-label"
 			action={{ onClick: props.result.refetch, label: text("common.action.try-again") }}
 		>
 			{text("primitives.refresh-failed")}
@@ -51,9 +51,9 @@ export function MediaLabeledRows(props: {
 		<div className="flex flex-col gap-2.5">
 			{props.rows.map((row) => (
 				<div key={row.key} className="flex flex-col">
-					<p className="font-ui font-medium text-[13px] leading-4.5 text-text">{row.title}</p>
+					<p className="font-medium text-label text-text">{row.title}</p>
 					{row.detail === undefined || row.detail === "" ? null : (
-						<p className="font-ui text-[11px] leading-3.75 text-text-subtle">{row.detail}</p>
+						<p className="text-micro text-text-subtle">{row.detail}</p>
 					)}
 				</div>
 			))}
@@ -132,30 +132,11 @@ export function MediaMarkdown(props: { readonly text: string }) {
 		<>
 			<MarkdownContent text={props.text} onOpenLink={openLink} />
 			{error === null ? null : (
-				<p role="alert" className="text-[13px] text-text-muted">
+				<p role="alert" className="text-label text-text-muted">
 					{error}
 				</p>
 			)}
 		</>
-	);
-}
-
-export function MediaStatusMessage(props: {
-	readonly title: Text;
-	readonly detail: Text;
-	readonly onRetry?: () => void;
-}) {
-	const text = useMediaMessages();
-	return (
-		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
-			<p className="text-center font-ui font-medium text-base text-text">{props.title}</p>
-			<p className="max-w-xl text-center font-ui text-sm text-text-muted">{props.detail}</p>
-			{props.onRetry === undefined ? null : (
-				<Button variant="link" onClick={props.onRetry}>
-					{text("common.action.try-again")}
-				</Button>
-			)}
-		</div>
 	);
 }
 
@@ -165,7 +146,7 @@ export function MediaExternalLink(props: { readonly href: string; readonly label
 		<>
 			<a
 				href={props.href}
-				className="font-ui font-medium text-[13px] text-accent-text"
+				className="font-medium text-label text-accent-text"
 				onClick={(event) => {
 					event.preventDefault();
 					openLink(props.href);
@@ -180,11 +161,32 @@ export function MediaExternalLink(props: { readonly href: string; readonly label
 				{props.label}
 			</a>
 			{error === null ? null : (
-				<span role="alert" className="font-ui text-[13px] text-text-muted">
+				<span role="alert" className="text-label text-text-muted">
 					{error}
 				</span>
 			)}
 		</>
+	);
+}
+
+export function MediaStatusMessage(props: {
+	readonly title: Text;
+	readonly onRetry?: () => void;
+	readonly detail?: Text | undefined;
+}) {
+	const text = useMediaMessages();
+	return (
+		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
+			<p className="text-center font-medium text-body text-text">{props.title}</p>
+			{props.detail === undefined ? null : (
+				<p className="max-w-xl text-center text-label text-text-muted">{props.detail}</p>
+			)}
+			{props.onRetry === undefined ? null : (
+				<Button variant="link" onClick={props.onRetry}>
+					{text("common.action.try-again")}
+				</Button>
+			)}
+		</div>
 	);
 }
 

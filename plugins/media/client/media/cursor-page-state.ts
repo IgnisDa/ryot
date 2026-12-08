@@ -1,10 +1,4 @@
 import type { MediaGroupMemberUnit, MediaText } from "../messages";
-import type { MappedRyotQueryState } from "./query-state";
-
-export type MediaCursorPageFailure = Pick<
-	Extract<MappedRyotQueryState<never>, { status: "malformed" | "transport-error" }>,
-	"status"
->;
 
 export type MediaCursorPage<Item> = {
 	readonly items: readonly Item[];
@@ -13,16 +7,6 @@ export type MediaCursorPage<Item> = {
 
 type MediaCursorPageKind = "credits" | "episodes" | "activities" | MediaGroupMemberUnit;
 
-export const mediaCursorPageError = (
-	text: MediaText,
-	input: { readonly kind: MediaCursorPageKind; readonly state: MediaCursorPageFailure },
-) => {
-	const { kind } = input;
-	return {
-		title: text("cursor.error-title", { kind }),
-		detail:
-			input.state.status === "transport-error"
-				? text("cursor.error-transport", { kind })
-				: text("cursor.error-malformed", { kind }),
-	};
-};
+export const mediaCursorPageError = (text: MediaText, kind: MediaCursorPageKind) => ({
+	title: text("cursor.error-title", { kind }),
+});

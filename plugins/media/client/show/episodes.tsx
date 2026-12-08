@@ -181,7 +181,6 @@ const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
 		copy: {
 			title: catalogMessage("credits.cast-crew"),
 			crew: catalogMessage("episode-credits.crew"),
-			loading: catalogMessage("episode-credits.loading"),
 			fullCredits: catalogMessage("episode-credits.full"),
 			guestStars: catalogMessage("episode-credits.guest-stars"),
 		},
@@ -196,17 +195,14 @@ const SHOW_ORDER_EPISODE_RENDER: MediaEpisodeRender<ShowOrderEpisode> = {
 
 const showEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 	empty: text("show.season-empty"),
-	loading: { title: text("show.season-loading"), detail: text("show.season-loading-detail") },
-	error: (state) => ({
-		...mediaCursorPageError(text, { state, kind: "episodes" }),
-		title: text("show.season-failed"),
-	}),
+	error: { title: text("show.season-failed") },
+	loading: { title: text("show.season-loading") },
 });
 
 const showOrderEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 	empty: text("show.group-empty"),
-	error: (state) => mediaCursorPageError(text, { state, kind: "episodes" }),
-	loading: { title: text("episodes.loading-title"), detail: text("show.group-loading-detail") },
+	loading: { title: text("episodes.loading") },
+	error: mediaCursorPageError(text, "episodes"),
 });
 
 const metaLabel = (text: MediaText, parts: readonly (string | undefined)[]) => {
@@ -282,12 +278,12 @@ function ShowOrderGroupHeader(props: {
 				<p
 					className={clsx(
 						"font-display font-semibold text-text",
-						props.compact ? "text-[17px]" : "text-xl",
+						props.compact ? "text-heading" : "text-xl",
 					)}
 				>
 					{props.group.name}
 				</p>
-				{meta === undefined ? null : <p className="font-ui text-[12px] text-text-subtle">{meta}</p>}
+				{meta === undefined ? null : <p className="font-ui text-label text-text-subtle">{meta}</p>}
 			</div>
 			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 		</div>
@@ -423,20 +419,15 @@ function ShowEpisodes(props: {
 	const { state, order } = props;
 	const text = useMediaMessages();
 	if (state.status === "loading") {
-		return (
-			<MediaStatusMessage
-				title={text("episodes.loading-title")}
-				detail={text("show.seasons-loading-detail")}
-			/>
-		);
+		return <MediaStatusMessage title={text("episodes.loading")} />;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...showSeasonsError(text, state)} onRetry={props.refresh} />;
+		return <MediaStatusMessage {...showSeasonsError(text)} onRetry={props.refresh} />;
 	}
 	if (state.status === "empty") {
 		return (
 			<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
-				<MediaStatusMessage title={text("show.empty-title")} detail={text("show.empty-detail")} />
+				<MediaStatusMessage title={text("show.empty-title")} />
 				{props.editable ? <ShowAddSeasonAction entityId={props.entityId} /> : null}
 			</div>
 		);
@@ -505,13 +496,13 @@ function ShowSeasonHeader(props: {
 					<p
 						className={clsx(
 							"font-display font-semibold text-text",
-							props.compact ? "text-[17px]" : "text-xl",
+							props.compact ? "text-heading" : "text-xl",
 						)}
 					>
 						{showSeasonLabel(text, season)}
 						{isTitleProvisional(season) && <SyncPip className="ml-1.5" reason="translating" />}
 					</p>
-					{meta === "" ? null : <p className="font-ui text-[12px] text-text-subtle">{meta}</p>}
+					{meta === "" ? null : <p className="font-ui text-label text-text-subtle">{meta}</p>}
 				</div>
 			</div>
 			<div className="flex flex-wrap gap-2">
@@ -538,7 +529,7 @@ function ShowSeasonHeader(props: {
 			</div>
 			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 			{description === undefined ? null : (
-				<p className="line-clamp-2 font-ui text-[13px] leading-5 text-text">
+				<p className="line-clamp-2 font-ui text-label text-text">
 					{markdownPlainText(description)}
 				</p>
 			)}
@@ -567,10 +558,7 @@ export function ShowEpisodesTab(props: {
 	});
 	if (storage.status === "loading") {
 		return (
-			<MediaStatusMessage
-				detail={text("show.order-restoring")}
-				title={text("episodes.loading-title")}
-			/>
+			<MediaStatusMessage title={text("episodes.loading")} detail={text("show.order-restoring")} />
 		);
 	}
 	return (
@@ -632,12 +620,7 @@ function ShowEpisodesWithOrder(props: {
 	}, [stale, remove]);
 	let pagination: ReactNode = null;
 	if (result.isError && result.errorOperation === "append") {
-		pagination = (
-			<MediaStatusMessage
-				{...showSeasonsError(text, { status: "transport-error" })}
-				onRetry={result.retry}
-			/>
-		);
+		pagination = <MediaStatusMessage {...showSeasonsError(text)} onRetry={result.retry} />;
 	} else if (result.hasNextPage) {
 		pagination = (
 			<LoadMoreButton

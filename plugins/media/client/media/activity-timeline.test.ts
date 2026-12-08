@@ -2,12 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
-import { testMediaText } from "../../tests/client/test-text";
-import {
-	mediaActivityCountFigure,
-	mediaActivityError,
-	mediaActivityRowsView,
-} from "./activity-timeline";
+import { mediaActivityCountFigure, mediaActivityRowsView } from "./activity-timeline";
 
 const flatRows = { isWatching: () => false, isCompletion: () => false };
 
@@ -22,15 +17,6 @@ describe("media activity timeline labels", () => {
 	it("rounds a counted total and marks it as a floor when part of it is unknown", () => {
 		expect(mediaActivityCountFigure(testFormatters, { missing: 0, total: 640.4 })).toBe("640");
 		expect(mediaActivityCountFigure(testFormatters, { total: 640, missing: 1 })).toBe("640+");
-	});
-
-	it("separates transport failures from malformed activity", () => {
-		expect(mediaActivityError(testMediaText, { status: "transport-error" }).detail).toContain(
-			"your connection",
-		);
-		expect(mediaActivityError(testMediaText, { status: "malformed" }).detail).toContain(
-			"could not be displayed",
-		);
 	});
 });
 

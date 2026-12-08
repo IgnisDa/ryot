@@ -144,12 +144,9 @@ function AllDerivatives(props: {
 					collectManagedAssetLocators(items.map(({ image }) => image ?? undefined))
 				}
 				copy={{
+					error: mediaCursorPageError(text, "game"),
 					empty: text("group.members-empty", { unit: "game" }),
-					error: (state) => mediaCursorPageError(text, { state, kind: "game" }),
-					loading: {
-						title: text("group.members-loading", { unit: "game" }),
-						detail: text("group.members-loading-detail", { unit: "game" }),
-					},
+					loading: { title: text("group.members-loading", { unit: "game" }) },
 				}}
 				renderItems={(items) => (
 					<div className="flex flex-col gap-6">
@@ -217,8 +214,7 @@ export const videoGameSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects["video-game"],
 	overviewTrailing: videoGameOverviewTrailing,
 	presentationFacts: videoGamePresentationFacts,
-	group: { actionLabel: catalogMessage("group.view-collection") },
-	overviewLoadingDetail: catalogMessage("overview.loading.video-game"),
+	group: { actionLabel: catalogMessage("group.view-franchise") },
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "video_game" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	logActivity: {

@@ -52,9 +52,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		const nsfw = page.getByRole("switch", { name: "Show NSFW content" });
 		yield* nsfw.waitFor({ state: "visible" });
 		expect(yield* nsfw.getAttribute("aria-checked")).toBe("false");
-		yield* page
-			.getByText("Where you consume: Movie", { exact: true })
-			.waitFor({ state: "visible" });
+		yield* page.getByText("Movie sources", { exact: true }).waitFor({ state: "visible" });
 		yield* nsfw.click();
 		yield* page
 			.getByRole("combobox", { exact: true, name: "Viewing country: Automatic (browser region)" })

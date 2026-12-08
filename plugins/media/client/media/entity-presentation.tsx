@@ -10,6 +10,7 @@ import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
+	useFormatters,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
@@ -20,6 +21,7 @@ import type { ReactNode } from "react";
 
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
+import { mediaList } from "../messages";
 import { MediaLibraryTitle } from "./library-title";
 
 export type MediaArtworkAspect = "still" | "poster" | "square";
@@ -120,7 +122,7 @@ export function MediaTitleFacts(props: {
 }) {
 	return (
 		<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-label text-text-muted">
 				{props.release === undefined ? null : <span>{props.release}</span>}
 				{props.facts.map((fact) => (
 					<span key={fact}>{fact}</span>
@@ -128,7 +130,7 @@ export function MediaTitleFacts(props: {
 				<span className="font-medium text-accent-text">{props.status}</span>
 			</div>
 			{props.detail === undefined ? null : (
-				<p className="font-ui text-[12px] leading-5 text-text-subtle">{props.detail}</p>
+				<p className="font-ui text-label text-text-subtle">{props.detail}</p>
 			)}
 		</div>
 	);
@@ -351,6 +353,7 @@ const prepareEntityMedia: EntityPresentationPrepare<EntityMediaData> = (context)
 export const mediaEntityPresentation = (aspect: MediaArtworkAspect, layout: "grid" | "list") => {
 	const Presentation = ({ data, reference }: EntityPresentationComponentProps<EntityMediaData>) => {
 		const { compact } = useRyotViewport();
+		const formatters = useFormatters();
 		const Content = layout === "grid" ? MediaCardContent : MediaRowContent;
 		return (
 			<Content
@@ -358,7 +361,7 @@ export const mediaEntityPresentation = (aspect: MediaArtworkAspect, layout: "gri
 				aspect={aspect}
 				compact={compact}
 				entityId={reference.entityId}
-				facts={<>{[data.primary, data.secondary].filter((value) => value !== null).join(" · ")}</>}
+				facts={mediaList(formatters, [data.primary ?? undefined, data.secondary ?? undefined])}
 			/>
 		);
 	};

@@ -934,7 +934,10 @@ describe("Plex sink", () => {
 							itemIndex: 0,
 							stage: "provider_resolution",
 							operationId: '["media-source",0,0,0]',
-							detail: catalogMessage("integration.plex.show-not-found"),
+							detail: catalogMessage("integration.webhook.lookup-failed", {
+								provider: "Plex",
+								database: "TMDB",
+							}),
 						},
 					],
 				});
@@ -952,7 +955,10 @@ describe("Plex sink", () => {
 				expect(result.entityGroups).toEqual([]);
 				expect(result.failures[0]).toMatchObject({
 					stage: "provider_resolution",
-					detail: catalogMessage("integration.plex.lookup-failed"),
+					detail: catalogMessage("integration.webhook.lookup-failed", {
+						provider: "Plex",
+						database: "TMDB",
+					}),
 				});
 			}),
 		testTimeout,

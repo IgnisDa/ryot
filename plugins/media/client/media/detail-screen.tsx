@@ -28,13 +28,12 @@ import {
 	type MediaEntitySummaryValue,
 	type MediaSummaryArtwork,
 	mediaSummaryArtworkAsset,
-	type MediaSummaryFailure,
 	type MediaSummaryHeaderDetail,
 	type MediaSummaryState,
 	type MediaSummaryUnavailableReason,
 } from "./summary-state";
 
-export type MediaStatusCopy = { readonly title: Text; readonly detail: Text };
+export type MediaStatusCopy = { readonly title: Text; readonly detail?: Text | undefined };
 
 export type MediaDetailBodyInput<Summary, Overview> = {
 	readonly entityId: string;
@@ -81,16 +80,15 @@ export function MediaDetailBody<
 	readonly overviewNoticeTitle: LocalMessage;
 	readonly state: MediaSummaryState<Summary>;
 	readonly tabs: readonly TabOption<TabKey>[];
-	readonly overviewLoadingDetail: LocalMessage;
 	readonly overview: MediaOverviewState<Overview>;
 	readonly settled: undefined | EntitySettleReason;
 	readonly overviewEmpty?: undefined | MediaStatusCopy;
 	readonly loading: (text: MediaText) => MediaStatusCopy;
 	readonly overviewIsEmpty: (overview: Overview) => boolean;
+	readonly summaryError: (text: MediaText) => MediaStatusCopy;
 	readonly tabContent: Readonly<Partial<Record<string, ReactNode>>>;
 	readonly overviewRelations: MediaOverviewRelationsRender<Overview>;
 	readonly header: (summary: Summary, copy: MediaCopy) => MediaSummaryHeaderDetail;
-	readonly summaryError: (text: MediaText, state: MediaSummaryFailure) => MediaStatusCopy;
 	readonly summaryUnavailable: (
 		text: MediaText,
 		reason: MediaSummaryUnavailableReason,
@@ -103,12 +101,10 @@ export function MediaDetailBody<
 	const { state, overviewTrailing } = props;
 	const [activeTab, setActiveTab] = useState<TabKey>(props.defaultTab);
 	if (state.status === "loading") {
-		return (
-			<MediaSummarySkeleton title={loading.title} compact={props.compact} detail={loading.detail} />
-		);
+		return <MediaSummarySkeleton title={loading.title} compact={props.compact} />;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...props.summaryError(copy.text, state)} onRetry={props.refresh} />;
+		return <MediaStatusMessage {...props.summaryError(copy.text)} onRetry={props.refresh} />;
 	}
 	if (state.status === "unavailable") {
 		return (
@@ -160,7 +156,6 @@ export function MediaDetailBody<
 							refreshOverview={props.refreshOverview}
 							noticeTitle={props.overviewNoticeTitle}
 							refreshStatus={props.overviewRefreshStatus}
-							loadingDetail={props.overviewLoadingDetail}
 							trailing={
 								overviewTrailing === undefined
 									? undefined

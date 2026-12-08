@@ -124,7 +124,7 @@ const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
 };
 const rankingRequests = (page: ReturnType<typeof mountPage>) => page.queryRequests("ranking");
 const asText = (value: unknown) => JSON.stringify(value);
-const getCurrentRankingTable = () => screen.getByRole("table", { name: "Media entity rankings" });
+const getCurrentRankingTable = () => screen.getByRole("table", { name: "Title rankings" });
 
 describe("Media analytics rankings", () => {
 	it.live(
@@ -154,19 +154,19 @@ describe("Media analytics rankings", () => {
 						response: rankingResponse("opaque-ranked-page/cursor?keep=this", firstRows),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("100+ entities loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("100+ titles")).toBeDefined()),
 					);
-					const rankingTable = screen.getByRole("table", { name: "Media entity rankings" });
+					const rankingTable = screen.getByRole("table", { name: "Title rankings" });
 					const firstTwo = within(rankingTable)
 						.getAllByRole("row")
 						.slice(1, 3)
 						.map((row) => row.querySelector("td")?.textContent);
 					expect(firstTwo).toEqual(["Zulu tie", "Alpha tie"]);
-					const preview = screen.getByRole("region", { name: "Top active observations" });
+					const preview = screen.getByRole("region", { name: "Most active" });
 					expect(within(preview).getAllByRole("listitem")).toHaveLength(10);
-					expect(within(preview).getByText("First 10 loaded rows")).toBeDefined();
+					expect(within(preview).getByText("Top 10")).toBeDefined();
 					expect(within(preview).queryByText("Entity 11")).toBeNull();
-					expect(within(rankingTable).getByText("Show Episode")).toBeDefined();
+					expect(within(rankingTable).getByText("Show episode")).toBeDefined();
 					expect(within(rankingTable).getByText("2 episodes")).toBeDefined();
 					act(() => {
 						fireEvent.click(screen.getByRole("button", { name: "Show more rankings" }));
@@ -181,7 +181,7 @@ describe("Media analytics rankings", () => {
 						response: rankingResponse(null, [rankingRow("entity-101", "Entity 101", 0)]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("101 entities loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("101 titles")).toBeDefined()),
 					);
 					expect(within(rankingTable).getAllByRole("row")).toHaveLength(102);
 					expect(within(rankingTable).getByText("Entity 101")).toBeDefined();
@@ -219,7 +219,7 @@ describe("Media analytics rankings", () => {
 							expect(screen.getAllByText("Source title remains visible").length).toBeGreaterThan(0),
 						),
 					);
-					const table = screen.getByRole("table", { name: "Media entity rankings" });
+					const table = screen.getByRole("table", { name: "Title rankings" });
 					expect(within(table).getByText("3 titles")).toBeDefined();
 					expect(within(table).getByText("2 episodes")).toBeDefined();
 				} finally {
@@ -246,7 +246,7 @@ describe("Media analytics rankings", () => {
 						]),
 					});
 					const table = yield* Effect.promise(() =>
-						waitFor(() => screen.getByRole("table", { name: "Media entity rankings" })),
+						waitFor(() => screen.getByRole("table", { name: "Title rankings" })),
 					);
 					yield* Effect.promise(() =>
 						waitFor(() => expect(within(table).getByText("Kept title")).toBeDefined()),
@@ -279,9 +279,9 @@ describe("Media analytics rankings", () => {
 						);
 					});
 					expect(screen.getByRole("option", { name: "Book" })).toBeDefined();
-					expect(screen.getByRole("option", { name: "Show Episode" })).toBeDefined();
+					expect(screen.getByRole("option", { name: "Show episode" })).toBeDefined();
 					act(() => {
-						const choice = screen.getByRole("option", { name: "Show Episode" });
+						const choice = screen.getByRole("option", { name: "Show episode" });
 						fireEvent.pointerDown(choice, { pointerType: "mouse" });
 						fireEvent.click(choice);
 					});
@@ -305,7 +305,7 @@ describe("Media analytics rankings", () => {
 					);
 					expect(within(getCurrentRankingTable()).queryByText("Late book result")).toBeNull();
 					expect(
-						screen.getByRole("combobox", { name: "Ranking media type: Show Episode" }),
+						screen.getByRole("combobox", { name: "Ranking media type: Show episode" }),
 					).toBeDefined();
 				} finally {
 					page.dispose();

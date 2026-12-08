@@ -119,8 +119,8 @@ export function MediaAnalyticsRecords(props: {
 						? text("analytics.records.context", { timeZone, period: props.request.periodCaption })
 						: text("analytics.records.context-filtered", {
 								timeZone,
-								filters: filters.join(" · "),
 								period: props.request.periodCaption,
+								filters: formatters.list({ type: "unit", style: "short" }).format(filters),
 							})}
 				</p>
 				<PagedReport
@@ -208,10 +208,8 @@ function Contribution(props: { readonly contribution: MediaAnalyticsRecord["cont
 						<Term label={text("analytics.records.measure", { unit })} />{" "}
 						<dd className="inline">
 							{text("analytics.records.measure-detail", {
-								missing: measure.missing ? "yes" : "no",
 								recorded: exact(text, format, measure.recorded),
 								estimated: exact(text, format, measure.estimated),
-								superseded: measure.supersededEstimate ? "yes" : "no",
 							})}
 						</dd>
 					</div>
@@ -313,7 +311,7 @@ function SourceFacts(props: {
 						label:
 							props.row.eventType === "item-complete"
 								? text("analytics.records.fact-item-position")
-								: text("property.source-position"),
+								: text("property.position"),
 					},
 				]),
 		...(props.modeled.manualMinutes === null
@@ -348,23 +346,13 @@ function SourceFacts(props: {
 			: [
 					{
 						label: text("analytics.records.fact-basis"),
-						value: [
-							facts.consumptionBasis.unit,
-							...(facts.consumptionBasis.total === undefined
-								? []
-								: [
-										text("analytics.records.basis-total", {
-											total: exact(text, format, facts.consumptionBasis.total),
-										}),
-									]),
-							...(facts.consumptionBasis.property === undefined
-								? []
-								: [
-										text("analytics.records.basis-property", {
-											property: facts.consumptionBasis.property,
-										}),
-									]),
-						].join(" · "),
+						value:
+							facts.consumptionBasis.total === undefined
+								? text("analytics.records.measure", { unit: facts.consumptionBasis.unit })
+								: text("analytics.records.basis-total", {
+										unit: facts.consumptionBasis.unit,
+										total: exact(text, format, facts.consumptionBasis.total),
+									}),
 					},
 				]),
 		...(facts.calendarDate === undefined
@@ -397,9 +385,6 @@ function SourceFacts(props: {
 					},
 				]
 			: []),
-		...(facts.completionKey === undefined
-			? []
-			: [{ value: facts.completionKey, label: text("analytics.records.fact-completion-key") }]),
 	];
 	return lines.length === 0 ? (
 		<span>{text("analytics.records.none")}</span>

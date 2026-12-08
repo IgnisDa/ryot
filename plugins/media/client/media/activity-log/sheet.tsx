@@ -181,7 +181,7 @@ export function PositionProgress(props: {
 		total === null || draft.position === undefined ? undefined : draft.position / total;
 	return (
 		<div className="flex flex-col gap-2">
-			<span className="text-[13px] font-medium text-text">{label}</span>
+			<span className="text-label font-medium text-text">{label}</span>
 			{logger.units.length > 1 ? (
 				<SegmentedControl
 					value={unit}
@@ -255,18 +255,10 @@ export function FlatProgress(props: {
 	}
 	let hint: string | undefined;
 	if (unit !== undefined && total !== null) {
-		if (exactPages) {
-			const amount = draft.amount.trim() === "" ? Number.NaN : Number(draft.amount);
-			hint =
-				Number.isFinite(amount) && amount <= total
-					? text("log.flat.hint-of", { total, field: unit.field })
-					: text("log.flat.hint-provider-total", { total, field: unit.field });
-		} else {
-			hint =
-				draft.amountUnit === "unit"
-					? text("log.flat.hint-of", { total, field: unit.field })
-					: text("log.flat.hint-total", { total, field: unit.field });
-		}
+		hint =
+			draft.amountUnit === "unit"
+				? text("log.flat.hint-of", { total, field: unit.field })
+				: text("log.flat.hint-total", { total, field: unit.field });
 	}
 	return (
 		<div className="flex flex-col items-start gap-2">
@@ -372,7 +364,7 @@ export function WhenField(props: {
 	);
 	return (
 		<div className="flex flex-col gap-2">
-			<span className="text-[13px] font-medium text-text">{whenLabel}</span>
+			<span className="text-label font-medium text-text">{whenLabel}</span>
 			<SegmentedControl
 				fill
 				value={draft.when}

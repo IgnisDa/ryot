@@ -21,7 +21,6 @@ import {
 	mediaCharacterLabel,
 	mediaCompanyAsset,
 	mediaCreditRolesLabel,
-	mediaOverviewError,
 	mediaOverviewManagedAssets,
 	mediaPersonAsset,
 	mediaRelationsAreEmpty,
@@ -37,17 +36,6 @@ describe("media overview state", () => {
 	it("maps a malformed decode failure apart from a transport failure", () => {
 		expect(mapMediaOverview(malformedQueryResult()).status).toBe("malformed");
 		expect(mapMediaOverview(transportErrorQueryResult()).status).toBe("transport-error");
-	});
-
-	it("keeps error copy free of decoder and transport internals", () => {
-		expect(
-			mediaOverviewError(testMediaText, { status: "malformed" }, "Credits").detail,
-		).not.toContain("RyotQL");
-		const failure = mediaOverviewError(testMediaText, { status: "transport-error" }, "Credits");
-		expect<string>(failure.title).toBe("Unable to load these details");
-		expect<string>(failure.detail).toBe(
-			"Credits could not be loaded. Check your connection and try again.",
-		);
 	});
 
 	it("maps decoded relational rows to the ready state", () => {

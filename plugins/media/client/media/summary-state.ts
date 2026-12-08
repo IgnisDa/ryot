@@ -38,11 +38,6 @@ export type MediaCollectionList = {
 	readonly pageInfo: { readonly hasMore: boolean };
 };
 
-export type MediaSummaryFailure = Pick<
-	Extract<MediaSummaryState<never>, { status: "malformed" | "transport-error" }>,
-	"status"
->;
-
 export type MediaSummaryValue = MediaSummaryFields & {
 	readonly genres: MediaGenresList;
 	readonly collections: MediaCollectionList;
@@ -180,10 +175,8 @@ export const mediaSummaryStateMapper = <
 >(
 	select: (value: Data) => null | Summary,
 ) => ({
-	loading: (text: MediaText) => ({
-		title: text("summary.loading-title"),
-		detail: text("summary.loading-detail"),
-	}),
+	loading: (text: MediaText) => ({ title: text("summary.loading-title") }),
+	summaryError: (text: MediaText) => ({ title: text("summary.error-load-title") }),
 	summaryUnavailable: (text: MediaText, reason: MediaSummaryUnavailableReason) => ({
 		title: text("summary.unavailable-title"),
 		detail:
@@ -191,13 +184,6 @@ export const mediaSummaryStateMapper = <
 				? text("summary.unavailable-missing")
 				: text("summary.unavailable-unsupported"),
 	}),
-	summaryError: (text: MediaText, state: MediaSummaryFailure) =>
-		state.status === "transport-error"
-			? { title: text("summary.error-load-title"), detail: text("summary.error-load-detail") }
-			: {
-					title: text("summary.error-display-title"),
-					detail: text("summary.error-display-detail"),
-				},
 	mapSummary: (result: RyotQueryResult<Data>): MediaSummaryState<Summary> => {
 		const state = classifyRyotQueryResult(result);
 		if (state.status !== "ready") {
@@ -265,13 +251,16 @@ export const mediaEpisodicAiredLabel = (
 	text: MediaText,
 	counts: { readonly aired: number; readonly watched: number; readonly upcoming: number },
 ) => {
-	const parts = [
-		counts.aired === 0
-			? undefined
-			: text("summary.aired-complete", { aired: counts.aired, watched: counts.watched }),
-		counts.upcoming === 0 ? undefined : text("summary.upcoming", { count: counts.upcoming }),
-	].filter((part) => part !== undefined);
-	return parts.length === 0 ? undefined : parts.join(" · ");
+	if (counts.aired === 0) {
+		return counts.upcoming === 0 ? undefined : text("summary.upcoming", { count: counts.upcoming });
+	}
+	return counts.upcoming === 0
+		? text("summary.aired-complete", { aired: counts.aired, watched: counts.watched })
+		: text("summary.aired-complete-upcoming", {
+				aired: counts.aired,
+				watched: counts.watched,
+				upcoming: counts.upcoming,
+			});
 };
 
 export const mediaEpisodicAiredFact = (
@@ -347,10 +336,13 @@ export const mediaSummaryHeaderDetail =
 		rail: {
 			logActivity: input.logActivity,
 			ownership: { owned: summary.owned },
-			status: {
-				progress: input.progress?.(summary),
-				tone: MEDIA_LIFECYCLE_TONES[summary.state],
-				label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
-			},
+			status:
+				summary.state === "untracked"
+					? undefined
+					: {
+							progress: input.progress?.(summary),
+							tone: MEDIA_LIFECYCLE_TONES[summary.state],
+							label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
+						},
 		},
 	});

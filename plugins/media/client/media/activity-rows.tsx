@@ -1,5 +1,6 @@
 import { type Text, useDisplayText, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import {
+	Badge,
 	RatingValue,
 	StatStrip,
 	Timeline,
@@ -140,9 +141,9 @@ function MediaActivityEntry<Row extends MediaActivityRowBase>(props: {
 				hasMeta ? (
 					<>
 						{source === undefined ? null : (
-							<span className="rounded-pill border border-border px-1.5 text-micro text-text-subtle">
+							<Badge size="sm" variant="outline">
 								{source}
-							</span>
+							</Badge>
 						)}
 						{run === undefined ? null : <span>{run}</span>}
 						{review === undefined ? null : <MediaReviewedBadge review={review} />}
@@ -234,9 +235,7 @@ export function MediaActivityRows<Row extends MediaActivityRowBase>(props: {
 function MediaActivityWatchSeparator(props: { readonly label: string }) {
 	return (
 		<div className="flex items-center gap-2.5 pb-3.5">
-			<p className="text-micro font-medium tracking-widest text-text-subtle uppercase">
-				{props.label}
-			</p>
+			<p className="text-label font-semibold text-text-muted">{props.label}</p>
 			<div className="h-px flex-1 bg-border" />
 		</div>
 	);

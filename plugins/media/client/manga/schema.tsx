@@ -38,7 +38,6 @@ export const mangaSchema = defineFlatMediaSchema({
 	facts: mangaSummaryFacts,
 	aspect: mediaSchemaAspects.manga,
 	presentationFacts: mangaPresentationFacts,
-	overviewLoadingDetail: catalogMessage("overview.loading.manga"),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.chapters") },
 	logActivity: {
 		itemContext: true,

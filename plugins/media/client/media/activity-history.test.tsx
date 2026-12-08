@@ -136,7 +136,7 @@ describe("complete activity history", () => {
 				clickRyotElement(getByRole(dialog, "button", { name: "Load more" }));
 				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() =>
-					waitFor(() => expect(dialog.textContent).toContain("Unable to load these activities")),
+					waitFor(() => expect(dialog.textContent).toContain("Couldn't load these activities")),
 				);
 				expect(dialog.textContent).toContain("The twist still lands.");
 				clickRyotElement(getByRole(dialog, "button", { name: "Try again" }));

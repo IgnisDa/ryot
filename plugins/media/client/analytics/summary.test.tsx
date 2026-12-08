@@ -123,7 +123,7 @@ describe("Media analytics summary UI", () => {
 					expect(screen.queryByRole("img", { name: /^Volumes sources/ })).toBeNull();
 					expect(screen.getAllByText("0 pages").length).toBeGreaterThan(0);
 					const rows = screen.getAllByRole("rowheader").map((row) => row.textContent);
-					expect(rows).toEqual(["Book", "Show", "Show Episode", "Person", "Show Episode"]);
+					expect(rows).toEqual(["Book", "Show", "Show episode", "Person", "Show episode"]);
 					expect(screen.getByText("Not counted in any period: 3 undated entries.")).toBeDefined();
 				} finally {
 					page.dispose();

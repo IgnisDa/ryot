@@ -171,11 +171,11 @@ describe("episodic activity runs", () => {
 		assert(row?.type === "watch");
 		expect(rows).toHaveLength(1);
 		expect<string[]>(row.episodes.map(({ origin }) => testMediaCopy.local(origin))).toEqual([
-			"S1 • E1",
-			"S1 • E2",
-			"S1 • E3",
-			"S1 • E4",
-			"S1 • E5",
+			"S1 · E1",
+			"S1 · E2",
+			"S1 · E3",
+			"S1 · E4",
+			"S1 · E5",
 		]);
 	});
 
@@ -298,11 +298,11 @@ describe("episodic range summary", () => {
 		];
 
 		expect(mediaEpisodicRangeSummary(testMediaCopy, episodes)).toBe(
-			"S3 • E1 – S3 • E23, S4 • E1 – S4 • E14",
+			"S3 · E1 – S3 · E23, S4 · E1 – S4 · E14",
 		);
 		expect(
 			mediaEpisodicRangeSummary(testMediaCopy, [watched(1, 1), watched(1, 2), watched(1, 5)]),
-		).toBe("S1 • E1 – S1 • E2, S1 • E5");
+		).toBe("S1 · E1 – S1 · E2, S1 · E5");
 	});
 
 	it("lists inline up to four episodes and collapses beyond that", () => {

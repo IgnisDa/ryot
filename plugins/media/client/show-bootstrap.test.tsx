@@ -354,7 +354,7 @@ describe("ShowScreen", () => {
 					reason: "query-failed",
 				});
 				yield* Effect.promise(() =>
-					waitFor(() => expect(container?.textContent).toContain("Unable to load these details")),
+					waitFor(() => expect(container?.textContent).toContain("Couldn't load these details")),
 				);
 
 				const retry = Array.from(container?.querySelectorAll("button") ?? []).find(
@@ -393,7 +393,7 @@ describe("ShowScreen", () => {
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(missing.container?.textContent).toContain("This entity no longer exists."),
+						expect(missing.container?.textContent).toContain("This title no longer exists."),
 					),
 				);
 			}),
@@ -414,9 +414,7 @@ describe("ShowScreen", () => {
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(wrongSchema.container?.textContent).toContain(
-							"This entity is of a different type and cannot be opened here.",
-						),
+						expect(wrongSchema.container?.textContent).toContain("This can't be opened here."),
 					),
 				);
 			}),

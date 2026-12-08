@@ -502,13 +502,4 @@ export const mediaActivitySpanLabel = (
 	};
 };
 
-export const mediaActivityError = (
-	text: MediaText,
-	state: { readonly status: "malformed" | "transport-error" },
-) => ({
-	title: text("timeline.error-title"),
-	detail:
-		state.status === "transport-error"
-			? text("timeline.error-transport")
-			: text("timeline.error-malformed"),
-});
+export const mediaActivityError = (text: MediaText) => ({ title: text("timeline.error-title") });

@@ -139,7 +139,7 @@ describe("collection recommendations page", () => {
 				const first = yield* Effect.promise(() =>
 					screen.findByRole("link", { name: "Open Title a" }),
 				);
-				expect(first.textContent).toContain("Video Game · Suggested by 2");
+				expect(first.textContent).toContain("Video game · Suggested by 2");
 				expect(screen.getByRole("link", { name: "Open Title b" }).textContent).not.toContain(
 					"Suggested by",
 				);

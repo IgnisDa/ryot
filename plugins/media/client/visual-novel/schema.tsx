@@ -34,7 +34,6 @@ export const visualNovelSchema = defineFlatMediaSchema({
 	facts: visualNovelSummaryFacts,
 	aspect: mediaSchemaAspects["visual-novel"],
 	presentationFacts: visualNovelPresentationFacts,
-	overviewLoadingDetail: catalogMessage("overview.loading.visual-novel"),
 	logActivity: { family: "flat", copy: { verb: "read", kind: "visual_novel" } },
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "visual_novel" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },

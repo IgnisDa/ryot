@@ -42,7 +42,6 @@ export const comicBookSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects["comic-book"],
 	presentationFacts: comicBookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	overviewLoadingDetail: catalogMessage("overview.loading.comic-book"),
 	logActivity: { family: "flat", copy: { verb: "read", kind: "comic_book" } },
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "comic_book" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.pages") },

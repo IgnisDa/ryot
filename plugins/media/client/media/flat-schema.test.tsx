@@ -5,7 +5,7 @@ import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, getByText, waitFor } from "@testing-library/dom";
+import { fireEvent, getByRole, getByText, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -162,6 +162,21 @@ const presentationData = (overrides: Record<string, unknown> = {}) => {
 	return { ...decoded.success, batchAssets: [] };
 };
 
+/** Opens the header's More menu and returns its refresh item. */
+const refreshItem = (container: HTMLElement, name: string) => {
+	if (queryByRole(document.body, "menu") === null) {
+		clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+	}
+	return getByRole(document.body, "menuitem", { name });
+};
+
+const closeMenus = () => {
+	const menu = queryByRole(document.body, "menu");
+	if (menu !== null) {
+		fireEvent.keyDown(menu, { key: "Escape" });
+	}
+};
+
 const tab = (container: HTMLElement, label: string) => {
 	const found = Array.from(container.querySelectorAll('[role="tab"]')).find(
 		(element) => element.textContent === label,
@@ -198,15 +213,15 @@ describe("flat media detail screen", () => {
 						},
 					},
 				);
-				const refresh = getByRole(container, "button", { name: "Refresh provider data" });
-				expect(refresh.getAttribute("title")).toContain("Last checked:");
+				const refresh = refreshItem(container, "Refresh details");
+				expect(refresh.getAttribute("title")).toContain("Last checked");
 				clickRyotElement(refresh);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(getByRole(container, "alert").textContent).toContain("Could not request"),
+						expect(getByRole(container, "alert").textContent).toContain("Couldn't refresh"),
 					),
 				);
-				clickRyotElement(getByRole(container, "button", { name: "Refresh provider data" }));
+				clickRyotElement(refreshItem(container, "Refresh details"));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(2)));
 				expect(requests[0]).toEqual({
 					action: "refresh",
@@ -220,16 +235,13 @@ describe("flat media detail screen", () => {
 		testTimeout,
 	);
 
-	it("shows queued, running and retrying work without hiding saved data", () => {
-		for (const [state, name] of [
-			["queued", "Refresh queued"],
-			["running", "Refreshing provider data"],
-			["retrying", "Retrying provider refresh"],
-		]) {
+	it("shows queued, running and retrying work as one refreshing state without hiding saved data", () => {
+		for (const state of ["queued", "running", "retrying"]) {
 			const { unmount, container } = renderBody(
 				readyState({ relatedPopulationStatus: { state, availability: "complete" } }),
 			);
-			expect(getByRole(container, "button", { name }).hasAttribute("disabled")).toBe(true);
+			expect(refreshItem(container, "Refreshing…").hasAttribute("data-disabled")).toBe(true);
+			closeMenus();
 			expect(container.textContent).toContain("Fight Club");
 			unmount();
 		}
@@ -239,7 +251,9 @@ describe("flat media detail screen", () => {
 		const { unmount, container } = renderBody(
 			readyState({ relatedPopulationStatus: { state: "idle", availability: "none" } }),
 		);
-		expect(container.textContent).not.toContain("Refresh provider data");
+		clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+		expect(queryByRole(document.body, "menuitem", { name: "Refresh details" })).toBeNull();
+		closeMenus();
 		unmount();
 	});
 	it("offers exactly the overview and activity tabs", () => {
@@ -279,8 +293,7 @@ describe("flat media detail screen", () => {
 	it("shows the flat lifecycle label on the status rail", () => {
 		const { unmount, container } = renderBody(readyState());
 
-		expect(container.textContent).toContain("Status: ");
-		expect(container.textContent).toContain("Complete");
+		expect(container.textContent).toContain("Completed");
 		unmount();
 	});
 
@@ -387,7 +400,7 @@ describe("flat media detail screen", () => {
 				expect(container.textContent).toContain("Translation failed. Showing available text.");
 				expect(container.textContent).toContain(flatSummaryRow.name);
 				expect(container.textContent).not.toContain("Translating…");
-				clickRyotElement(getByRole(container, "button", { name: "Retry translation" }));
+				clickRyotElement(getByRole(container, "button", { name: "Try again" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(retries).toEqual([
@@ -427,9 +440,7 @@ describe("flat media detail screen", () => {
 		const { unmount, container } = renderBody(state);
 
 		expect(container.textContent).toContain("Unavailable");
-		expect(container.textContent).toContain(
-			"This entity is of a different type and cannot be opened here.",
-		);
+		expect(container.textContent).toContain("This can't be opened here.");
 		unmount();
 	});
 
@@ -455,7 +466,7 @@ describe("flat media detail screen", () => {
 				refreshCount += 1;
 			},
 		});
-		expect(failed.container.textContent).toContain("Unable to display these details");
+		expect(failed.container.textContent).toContain("Couldn't load these details");
 		const retry = Array.from(failed.container.querySelectorAll("button")).find(
 			(button) => button.textContent === "Try again",
 		);
@@ -483,9 +494,7 @@ describe("flat media detail screen", () => {
 		);
 
 		expect(container.textContent).toContain("Credits");
-		expect(container.textContent).toContain(
-			"Fetching the authors, publishers and recommendations for this book.",
-		);
+		expect(container.textContent).toContain("Loading details…");
 		unmount();
 	});
 });
@@ -496,9 +505,6 @@ describe("flat media overview", () => {
 			readyState({ relatedPopulationStatus: { state: "running", availability: "partial" } }),
 		);
 		expect(pending.container.textContent).toContain("Loading details…");
-		expect(pending.container.textContent).toContain(
-			"Fetching the authors, publishers and recommendations for this book.",
-		);
 		expect(pending.container.textContent).toContain(flatPersonRow.name);
 		expect(getByRole(pending.container, "button", { name: "View all companies" })).toBeDefined();
 		expect(pending.container.textContent).toContain(`Part of ${flatGroupRow.name}`);
@@ -573,7 +579,7 @@ describe("flat media overview", () => {
 		expect(container.textContent).toContain(flatCompanyRow.name);
 		expect(container.textContent).toContain(flatRecommendationRow.name);
 		expect(container.textContent).toContain(`Part of ${flatGroupRow.name}`);
-		expect(container.textContent).toContain("View collection");
+		expect(container.textContent).toContain("View movie series");
 		expect(container.querySelector(`a[href="/e/${flatGroupRow.id}"]`)).not.toBeNull();
 		expect(container.querySelector(`a[href="/e/${flatGroupMemberRow.id}"]`)).not.toBeNull();
 		unmount();
@@ -836,13 +842,13 @@ describe("flat media activity tab", () => {
 		unmount();
 	});
 
-	it("separates transport failures from malformed activity", () => {
+	it("reports transport and malformed activity failures as one load error", () => {
 		const transport = renderActivity(fixtureSchema.mapActivity(transportErrorQueryResult()));
-		expect(transport.container.textContent).toContain("Unable to load activity");
+		expect(transport.container.textContent).toContain("Couldn't load activity");
 		transport.unmount();
 
 		const malformed = renderActivity(fixtureSchema.mapActivity(malformedQueryResult()));
-		expect(malformed.container.textContent).toContain("could not be displayed");
+		expect(malformed.container.textContent).toContain("Couldn't load activity");
 		malformed.unmount();
 	});
 });
@@ -864,7 +870,6 @@ describe("flat media entity presentations", () => {
 			expect(container.querySelectorAll('[aria-label="In your library"]')).toHaveLength(
 				member ? 1 : 0,
 			);
-			expect(container.querySelectorAll(".text-warning")).toHaveLength(member ? 1 : 0);
 			expect(container.textContent).toContain("Complete");
 			unmount();
 		},
@@ -880,7 +885,6 @@ describe("flat media entity presentations", () => {
 			</>,
 		);
 		expect(container.querySelector('[aria-label="In your library"]')).toBeNull();
-		expect(container.querySelector(".text-warning")).toBeNull();
 		unmount();
 	});
 

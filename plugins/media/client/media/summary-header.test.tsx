@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, queryByRole, queryByTitle, waitFor } from "@testing-library/dom";
+import { fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -52,10 +52,7 @@ it.live(
 			);
 			try {
 				expect(queryByRole(mounted.container, "button", { name: "Reminders" })).toBeNull();
-				expect(
-					getByRole(mounted.container, "group", { name: "Your library" }).lastElementChild,
-				).toBe(getByRole(mounted.container, "button", { name: "Your data" }));
-				clickRyotElement(getByRole(mounted.container, "button", { name: "Your data" }));
+				clickRyotElement(getByRole(mounted.container, "button", { name: "More actions" }));
 				expect(getByRole(document.body, "menuitem", { name: "Reminders" })).toBeDefined();
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
 				const preview = mounted.container.querySelector(".line-clamp-3");
@@ -139,7 +136,7 @@ it.live(
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(mounted.container, "alert").textContent).toBe(
-							"Unable to open link. Try again.",
+							"Couldn't open link. Try again.",
 						),
 					),
 				);
@@ -166,7 +163,8 @@ const monitorControl = (schemaSlug: string) => {
 		/>,
 	);
 	try {
-		return queryByTitle(mounted.container, "Keep provider details up to date");
+		clickRyotElement(getByRole(mounted.container, "button", { name: "More actions" }));
+		return queryByRole(document.body, "menuitem", { name: "Monitor" });
 	} finally {
 		mounted.unmount();
 	}

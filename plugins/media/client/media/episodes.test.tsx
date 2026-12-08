@@ -25,7 +25,7 @@ import { MediaEpisodePages, type MediaEpisodePagesCopy } from "./episodes";
 
 const COPY: MediaEpisodePagesCopy = {
 	empty: "No episodes have been recorded yet.",
-	error: (state) => mediaCursorPageError(testMediaText, { state, kind: "episodes" }),
+	error: mediaCursorPageError(testMediaText, "episodes"),
 	loading: {
 		title: testText("Loading episodes..."),
 		detail: testText("Fetching this feed's episodes."),
@@ -186,7 +186,7 @@ describe("media episode pages", () => {
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(view.container.textContent).toContain("Unable to load these episodes"),
+						expect(view.container.textContent).toContain("Couldn't load these episodes"),
 					),
 				);
 				view.unmount();

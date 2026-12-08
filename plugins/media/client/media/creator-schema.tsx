@@ -130,7 +130,6 @@ export const defineCreatorMediaSchema = <
 		artwork: descriptor.artwork,
 		summaryRecipe: recipes.summaryRecipe,
 		overviewNoticeTitle: catalogMessage("credits.notice"),
-		overviewLoadingDetail: catalogMessage("group.overview-loading"),
 		overview: { query: overviewQuery, assets: overviewManagedAssets },
 		tabs: (text) => [
 			{ value: "overview", label: text("tabs.overview") },

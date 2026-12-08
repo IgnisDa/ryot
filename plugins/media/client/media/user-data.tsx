@@ -12,7 +12,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
-import { DestructiveConfirmation, MenuButton } from "@ryot-io/plugin-ui-sdk";
+import { DestructiveConfirmation, MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
@@ -76,7 +76,11 @@ const submissionErrorFallback = (text: MediaText, error: Error, retained: boolea
 	return text("user-data.error-failed");
 };
 
-export function MediaUserDataControl(props: { readonly media: MediaEntitySummaryValue }) {
+/** The title's More menu: the caller's actions, then reminders and the user-data actions. */
+export function MediaUserDataControl(props: {
+	readonly media: MediaEntitySummaryValue;
+	readonly items?: undefined | readonly MenuItem[];
+}) {
 	const { media } = props;
 	const t = useT();
 	const text = useMediaMessages();
@@ -211,8 +215,9 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 			<MenuButton
 				disabled={isPicking}
 				triggerRef={triggerRef}
-				label={text("user-data.menu")}
+				label={text("summary.more-actions")}
 				items={[
+					...(props.items ?? []),
 					reminders.item,
 					...(entitySchemaSlug === undefined
 						? []
@@ -252,8 +257,8 @@ export function MediaUserDataControl(props: { readonly media: MediaEntitySummary
 					}
 					actionLabel={
 						activeConfirmation.action === "remove"
-							? text(retained ? "user-data.retry-removal" : "user-data.remove-action")
-							: text(retained ? "user-data.retry-merge" : "user-data.merge-action")
+							? text(retained ? "common.action.try-again" : "user-data.remove-action")
+							: text(retained ? "common.action.try-again" : "user-data.merge-action")
 					}
 					detail={
 						activeConfirmation.action === "remove"

@@ -131,7 +131,6 @@ type MediaFlatSchemaDescriptor<
 	readonly aspect: MediaArtworkAspect;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
-	readonly overviewLoadingDetail: LocalMessage;
 	readonly group?: { readonly actionLabel: LocalMessage };
 	readonly activityCopy: (copy: MediaCopy) => MediaFlatActivityCopy<Extra>;
 	readonly overviewRails?: (overview: Overview) => readonly MediaOverviewRail[];
@@ -407,7 +406,6 @@ export const defineFlatMediaSchema = <
 		artwork: { aspect: descriptor.aspect },
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
-		overviewLoadingDetail: descriptor.overviewLoadingDetail,
 		overview: { query: overviewQuery, assets: overviewManagedAssets },
 		tabs: (text) => [
 			{ value: "overview", label: text("tabs.overview") },

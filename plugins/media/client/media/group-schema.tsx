@@ -210,12 +210,9 @@ export const defineGroupMediaSchema = <
 	};
 
 	const membersCopy = (text: MediaText): MediaCursorPagesCopy => ({
+		error: mediaCursorPageError(text, members.unit),
 		empty: text("group.members-empty", { unit: members.unit }),
-		error: (state) => mediaCursorPageError(text, { state, kind: members.unit }),
-		loading: {
-			title: text("group.members-loading", { unit: members.unit }),
-			detail: text("group.members-loading-detail", { unit: members.unit }),
-		},
+		loading: { title: text("group.members-loading", { unit: members.unit }) },
 	});
 
 	function MembersTab(props: { readonly compact: boolean; readonly entityId: string }) {
@@ -275,7 +272,6 @@ export const defineGroupMediaSchema = <
 		summaryRecipe: recipes.summaryRecipe,
 		overviewIsEmpty: groupCreditsAreEmpty,
 		artwork: { aspect: descriptor.aspect },
-		overviewLoadingDetail: catalogMessage("group.overview-loading"),
 		overviewNoticeTitle: creditCopy?.notice ?? catalogMessage("property.images"),
 		panels: (input) => ({
 			members: createElement(MembersTab, { compact: input.compact, entityId: input.entityId }),
@@ -306,7 +302,7 @@ export const defineGroupMediaSchema = <
 		const text = useMediaMessages();
 		const progress = groupProgressLabel(text, data, members.verb);
 		return (
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-label text-text-muted">
 				{mediaCountLabels(text, data.parts, members.unit).map((fact) => (
 					<span key={fact}>{fact}</span>
 				))}

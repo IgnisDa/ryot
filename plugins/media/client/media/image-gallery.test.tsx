@@ -160,7 +160,6 @@ describe("MediaImageGallery", () => {
 						isEmpty={mediaRelationsAreEmpty}
 						refreshOverview={() => undefined}
 						noticeTitle={catalogMessage("credits.cast-crew")}
-						loadingDetail={catalogMessage("overview.loading.show")}
 						overview={{ status: "ready", overview: emptyShowOverview() }}
 						media={decodeShowSummary({ name: "Dark", ...artworkSummaryFixture(images) })}
 					/>,
@@ -224,7 +223,7 @@ describe("MediaImageGallery", () => {
 		clickRyotElement(tile(11));
 
 		expect(dialog("Image 12 of 12").textContent).toContain("12 / 12");
-		expect(dialog("Image 12 of 12").textContent).toContain("logo");
+		expect(dialog("Image 12 of 12").innerHTML).toContain("images.test/11.jpg");
 		unmount();
 	});
 
@@ -239,11 +238,11 @@ describe("MediaImageGallery", () => {
 
 		pressRyotKey("ArrowRight");
 		expect(dialog("Image 2 of 12").textContent).toContain("2 / 12");
-		expect(dialog("Image 2 of 12").textContent).toContain("backdrop");
+		expect(dialog("Image 2 of 12").innerHTML).toContain("images.test/1.jpg");
 
 		pressRyotKey("End");
 		expect(dialog("Image 12 of 12").textContent).toContain("12 / 12");
-		expect(dialog("Image 12 of 12").textContent).toContain("logo");
+		expect(dialog("Image 12 of 12").innerHTML).toContain("images.test/11.jpg");
 
 		pressRyotKey("ArrowRight");
 		expect(dialog("Image 12 of 12").textContent).toContain("12 / 12");
@@ -257,11 +256,11 @@ describe("MediaImageGallery", () => {
 		clickRyotElement(tile(0));
 
 		expect(dialog("Image 1 of 2").textContent).toContain("1 / 2");
-		expect(dialog("Image 1 of 2").textContent).toContain("cover");
+		expect(dialog("Image 1 of 2").innerHTML).toContain("images.test/9.jpg");
 
 		pressRyotKey("ArrowRight");
 		expect(dialog("Image 2 of 2").textContent).toContain("2 / 2");
-		expect(dialog("Image 2 of 2").textContent).toContain("cover");
+		expect(dialog("Image 2 of 2").innerHTML).toContain("images.test/10.jpg");
 
 		pressRyotKey("ArrowRight");
 		expect(dialog("Image 2 of 2").textContent).toContain("2 / 2");

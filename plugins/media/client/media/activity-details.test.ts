@@ -11,7 +11,7 @@ describe("mediaActivityDetailsLabel", () => {
 				completionExtent: "mainAndExtras",
 				consumedOn: ["PlayStation Store", "Physical"],
 			}),
-		).toBe("PlayStation 5 · PlayStation Store, Physical · Main + extras");
+		).toBe("PlayStation 5, PlayStation Store, Physical, Main + extras");
 		expect(mediaActivityDetailsLabel(testMediaCopy, { consumedOn: ["Plex"] })).toBe("Plex");
 	});
 

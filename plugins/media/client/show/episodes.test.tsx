@@ -323,7 +323,7 @@ describe("show season browser", () => {
 						),
 					);
 					expect(
-						view.container.querySelector(".line-clamp-2")?.classList.contains("text-[13px]"),
+						view.container.querySelector(".line-clamp-2")?.classList.contains("text-label"),
 					).toBe(true);
 					expect(view.container.textContent).not.toContain("Hidden ending");
 					expect(view.container.textContent).not.toContain("Hidden block");
@@ -350,7 +350,7 @@ describe("show season browser", () => {
 					waitFor(() => expect(view.container.textContent).toContain("Season 1")),
 				);
 				expect(
-					textOf(view.container, "Released Mar 13, 2025 • 2 of 6 complete · 3 upcoming"),
+					textOf(view.container, "Released Mar 13, 2025 · 2 of 6 complete · 3 upcoming"),
 				).not.toBeUndefined();
 				expect(view.container.textContent).toContain("The complete limited series.");
 				expect(view.container.textContent).toContain("Episode 1: The Arrest");
@@ -420,7 +420,7 @@ describe("show season browser", () => {
 					waitFor(() => expect(view.container.textContent).toContain("Next up")),
 				);
 
-				expect(textOf(view.container, "S1 • E2")).not.toBeUndefined();
+				expect(textOf(view.container, "S1 · E2")).not.toBeUndefined();
 
 				const specials = radio(view.container, "Specials");
 				if (specials === undefined) {
@@ -494,7 +494,7 @@ describe("show season browser", () => {
 				yield* Effect.promise(() => flushRyotClient());
 
 				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("Unable to load episodes")),
+					waitFor(() => expect(view.container.textContent).toContain("Couldn't load episodes")),
 				);
 				expect(
 					Array.from(view.container.querySelectorAll("button")).some(
@@ -591,7 +591,7 @@ describe("show episode orders", () => {
 				expect(storage.entries.get(STORAGE_ENTRY)).toBe("order-dvd");
 				expect(view.container.querySelector('[aria-label="Season"]')).toBeNull();
 				expect(textOf(view.container, "Volume 1")).not.toBeUndefined();
-				expect(textOf(view.container, "S2 • E3")).not.toBeUndefined();
+				expect(textOf(view.container, "S2 · E3")).not.toBeUndefined();
 				expect(textOf(view.container, "1 of 2 complete")).not.toBeUndefined();
 
 				yield* Effect.promise(() => click(radio(view.container, "Volume 2")));
@@ -751,9 +751,9 @@ describe("show episode logging", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(getByRole(sheet, "radio", { name: "S2·E2" }).getAttribute("aria-checked")).toBe(
-							"true",
-						),
+						expect(
+							getByRole(sheet, "radio", { name: "S2 · E2" }).getAttribute("aria-checked"),
+						).toBe("true"),
 					),
 				);
 				view.unmount();
@@ -794,9 +794,9 @@ describe("show episode logging", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(getByRole(sheet, "radio", { name: "S2·E3" }).getAttribute("aria-checked")).toBe(
-							"true",
-						),
+						expect(
+							getByRole(sheet, "radio", { name: "S2 · E3" }).getAttribute("aria-checked"),
+						).toBe("true"),
 					),
 				);
 				view.unmount();

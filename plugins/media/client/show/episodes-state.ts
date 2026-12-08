@@ -47,11 +47,6 @@ type ShowSeasons = NonNullable<ShowSeasonsResult>;
 
 type ShowEpisodeCoverage = Pick<ShowSeason, "episodeTotal" | "watchedTotal" | "upcomingTotal">;
 
-type ShowSeasonsFailure = Pick<
-	Extract<ShowSeasonsState, { status: "malformed" | "transport-error" }>,
-	"status"
->;
-
 const SPECIALS_SEASON_NUMBER = 0;
 
 type SeasonNumbered = { readonly seasonNumber: number };
@@ -85,13 +80,7 @@ export const mapShowSeasons = (result: RyotQueryResult<ShowSeasonsResult>): Show
 			};
 };
 
-export const showSeasonsError = (text: MediaText, state: ShowSeasonsFailure) => ({
-	title: text("show.seasons-error-title"),
-	detail:
-		state.status === "transport-error"
-			? text("show.seasons-error-transport")
-			: text("show.seasons-error-malformed"),
-});
+export const showSeasonsError = (text: MediaText) => ({ title: text("show.seasons-error-title") });
 
 export const selectedShowSeason = (seasons: ShowSeasonList, seasonId: null | string) =>
 	seasons.find((season) => season.id === seasonId) ??

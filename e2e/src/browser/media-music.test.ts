@@ -127,9 +127,11 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 		expect(yield* body.getByText("Seasons", { exact: true }).count).toBe(0);
 		expect(yield* body.getByText("Episodes", { exact: true }).count).toBe(0);
 
-		const library = media.getByRole("group", { name: "Your library" });
-		yield* library.getByText("Status: Completed", { exact: true }).waitFor({ state: "visible" });
-		yield* library.getByText("In your library", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.locator("header")
+			.getByText("Completed", { exact: true })
+			.first()
+			.waitFor({ state: "visible" });
 
 		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Overview", "Activity"]);
 

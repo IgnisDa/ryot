@@ -252,7 +252,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 for (const [slug, label] of [
 	["person", "Person"],
 	["company", "Company"],
-	["movie-group", "Movie Collection"],
+	["movie-group", "Movie series"],
 ] as const) {
 	it.live(`edits an owned custom ${slug} and preserves its properties`, () =>
 		Effect.gen(function* () {
@@ -307,12 +307,11 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 
 		yield* media().getByRole("tab", { name: "Episodes" }).click();
 		yield* media().getByRole("button", { exact: true, name: "Add season" }).click();
-		const seasonForm = media().getByRole("form", { exact: true, name: "New Show Season" });
+		const seasonForm = media().getByRole("form", { exact: true, name: "New Show season" });
 		yield* seasonForm.getByText(showName, { exact: true }).waitFor({ state: "visible" });
 		expect(yield* seasonForm.getByLabel("Season number", { exact: true }).inputValue()).toBe("1");
 		expect(
-			yield* seasonForm.getByRole("button", { name: `Remove ${showName} from Show to Show Season` })
-				.count,
+			yield* seasonForm.getByRole("button", { name: `Remove ${showName} from Seasons` }).count,
 		).toBe(0);
 		yield* seasonForm.getByLabel("Name", { exact: true }).fill("First season");
 		yield* seasonForm.getByRole("button", { exact: true, name: "Save" }).click();
@@ -320,7 +319,7 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 
 		yield* media().getByRole("tab", { name: "Episodes" }).click();
 		yield* media().getByRole("button", { exact: true, name: "Add episode" }).click();
-		const episodeForm = media().getByRole("form", { exact: true, name: "New Show Episode" });
+		const episodeForm = media().getByRole("form", { exact: true, name: "New Show episode" });
 		yield* episodeForm.getByText("First season", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* episodeForm.getByLabel("Season number", { exact: true }).inputValue()).toBe("1");
 		expect(yield* episodeForm.getByLabel("Episode number", { exact: true }).inputValue()).toBe("1");
@@ -335,7 +334,7 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 		yield* details.getByText("Watched", { exact: true }).waitFor({ state: "visible" });
 		yield* details.getByRole("button", { exact: true, name: "Edit episode" }).click();
 
-		const editForm = media().getByRole("form", { exact: true, name: "Edit Show Episode" });
+		const editForm = media().getByRole("form", { exact: true, name: "Edit Show episode" });
 		yield* editForm.getByRole("button", { exact: true, name: "Delete" }).click();
 		const confirmation = media().getByRole("alertdialog", { name: "Delete this item?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Delete" }).click();

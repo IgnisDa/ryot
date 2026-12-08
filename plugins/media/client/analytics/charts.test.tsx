@@ -338,10 +338,12 @@ describe("Media analytics charts UI", () => {
 					}
 					yield* Effect.promise(() => clock.advance(0));
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(3)),
+						waitFor(() =>
+							expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(3),
+						),
 					);
 					expect(tables.map((table) => table.textContent)).toEqual(loaded);
-					const consistencyRetry = screen.getAllByRole("button", { name: "Retry" }).at(-1);
+					const consistencyRetry = screen.getAllByRole("button", { name: "Try again" }).at(-1);
 					assert(consistencyRetry !== undefined);
 					yield* Effect.promise(() => act(() => fireEvent.click(consistencyRetry)));
 					yield* Effect.promise(() =>
@@ -349,7 +351,9 @@ describe("Media analytics charts UI", () => {
 					);
 					replyRequests(page, replied);
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(2)),
+						waitFor(() =>
+							expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(2),
+						),
 					);
 				} finally {
 					page.dispose();

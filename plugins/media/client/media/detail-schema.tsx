@@ -48,7 +48,6 @@ export const defineMediaDetailSchema = <
 	readonly artwork: MediaSummaryArtwork;
 	readonly overviewNoticeTitle: LocalMessage;
 	readonly defaultTab: MediaDetailTab<Panel>;
-	readonly overviewLoadingDetail: LocalMessage;
 	readonly overview: MediaDetailOverviewSource<Overview>;
 	readonly overviewIsEmpty: (overview: Overview) => boolean;
 	readonly ActivityTab: (props: MediaPanelInput) => ReactNode;
@@ -106,7 +105,6 @@ export const defineMediaDetailSchema = <
 				overviewNoticeTitle={parts.overviewNoticeTitle}
 				summaryRefreshStatus={props.summaryRefreshStatus}
 				overviewRefreshStatus={props.overviewRefreshStatus}
-				overviewLoadingDetail={parts.overviewLoadingDetail}
 				summaryUnavailable={summaryState.summaryUnavailable}
 			/>
 		);

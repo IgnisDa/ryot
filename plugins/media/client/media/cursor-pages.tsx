@@ -1,22 +1,21 @@
-import { type ManagedAssetLocator, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	ManagedAssetProvider,
 	nextPageCursor,
-	PaginationError,
 	type RyotQuery,
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
-import type { MediaCursorPage, MediaCursorPageFailure } from "./cursor-page-state";
+import type { MediaCursorPage } from "./cursor-page-state";
 import type { MediaStatusCopy } from "./detail-screen";
 import { MediaRefreshStatus, MediaStatusMessage } from "./primitives";
 
 export type MediaCursorPagesCopy = {
 	readonly empty: string;
+	readonly error: MediaStatusCopy;
 	readonly loading: MediaStatusCopy;
-	readonly error: (state: MediaCursorPageFailure) => MediaStatusCopy;
 };
 
 type MediaCursorPagesProps<Item, Selection, Input> = {
@@ -27,14 +26,6 @@ type MediaCursorPagesProps<Item, Selection, Input> = {
 	readonly getPageInput: (input: Selection, after: null | string) => Input;
 	readonly assets: (items: readonly Item[]) => readonly ManagedAssetLocator[];
 };
-
-const mediaCursorPageFailure = (error: null | Error): MediaCursorPageFailure => ({
-	status:
-		error instanceof PaginationError ||
-		(error instanceof RyotClientError && error.reason === "malformed-result")
-			? "malformed"
-			: "transport-error",
-});
 
 export function MediaCursorPages<Item, Selection, Input>(
 	props: MediaCursorPagesProps<Item, Selection, Input>,
@@ -48,16 +39,11 @@ export function MediaCursorPages<Item, Selection, Input>(
 		return <MediaStatusMessage {...props.copy.loading} />;
 	}
 	if (result.pages.length === 0 && result.isError) {
-		return (
-			<MediaStatusMessage
-				{...props.copy.error(mediaCursorPageFailure(result.error))}
-				onRetry={result.retry}
-			/>
-		);
+		return <MediaStatusMessage {...props.copy.error} onRetry={result.retry} />;
 	}
 	const items = result.pages.flatMap((page) => page.items);
 	if (items.length === 0) {
-		return <p className="font-ui text-[13px] text-text-muted">{props.copy.empty}</p>;
+		return <p className="text-label text-text-muted">{props.copy.empty}</p>;
 	}
 	return (
 		<>
@@ -66,10 +52,7 @@ export function MediaCursorPages<Item, Selection, Input>(
 				{props.renderItems(items)}
 			</ManagedAssetProvider>
 			{result.errorOperation === "append" && result.isError ? (
-				<MediaStatusMessage
-					{...props.copy.error(mediaCursorPageFailure(result.error))}
-					onRetry={result.retry}
-				/>
+				<MediaStatusMessage {...props.copy.error} onRetry={result.retry} />
 			) : null}
 			{!result.hasNextPage || result.errorOperation === "append" ? null : (
 				<div className="pt-1">

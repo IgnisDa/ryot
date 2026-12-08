@@ -133,7 +133,7 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 		<div className="grid min-w-0 gap-1">
 			<span className="flex min-w-0 items-baseline gap-1.5">
 				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.data.id }}>
-					<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
+					<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">
 						{props.data.name}
 					</span>
 				</PluginLink>

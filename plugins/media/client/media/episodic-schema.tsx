@@ -110,7 +110,6 @@ type MediaEpisodicSchemaDescriptor<
 	readonly aspect: MediaArtworkAspect;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
-	readonly overviewLoadingDetail: LocalMessage;
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
@@ -343,7 +342,6 @@ export const defineEpisodicMediaSchema = <
 		artwork: { aspect: descriptor.aspect },
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
-		overviewLoadingDetail: descriptor.overviewLoadingDetail,
 		summaryVisible: ({ nextUp }) => (nextUp === null ? [] : [nextUp.id]),
 		overview: { query: overviewQuery, assets: mediaOverviewManagedAssets },
 		tabs: (text) => [

@@ -132,7 +132,7 @@ export function ActivityDetailFields(props: {
 		),
 		completionExtent: (
 			<div key="completionExtent" className="flex flex-col gap-2">
-				<span className="text-[13px] font-medium text-text">
+				<span className="text-label font-medium text-text">
 					{text("property.completion-extent")}
 				</span>
 				<ChipRadioGroup

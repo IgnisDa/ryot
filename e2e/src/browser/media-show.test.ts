@@ -50,13 +50,13 @@ it.live("marks the next episode watched from the header without a reload", () =>
 		const { email, client, seeded, password } = yield* seedShowWithFirstEpisodeWatched;
 		const { page, media } = yield* openShow({ email, password, showId: seeded.show.id });
 
-		yield* media.getByRole("button", { exact: true, name: "Mark S1·E2 watched" }).click();
+		yield* media.getByRole("button", { exact: true, name: "Mark S1 · E2 watched" }).click();
 		yield* page
 			.getByRole("region", { name: "Background activity" })
-			.getByText("S1·E2 watched.", { exact: true })
+			.getByText("S1 · E2 watched.", { exact: true })
 			.waitFor({ state: "visible" });
 		yield* media
-			.getByRole("button", { exact: true, name: "Mark S1·E3 watched" })
+			.getByRole("button", { exact: true, name: "Mark S1 · E3 watched" })
 			.waitFor({ state: "visible" });
 
 		const complete = yield* waitForEventWithSchema(client, seeded.episodeId(1, 2), "complete");
@@ -118,18 +118,18 @@ it.live("reviews an episode from its details and a season from its header", () =
 		yield* media.getByRole("button", { name: /^Open S1E3 / }).click();
 		yield* media
 			.getByRole("dialog", { name: /^S1E3 / })
-			.getByRole("button", { exact: true, name: "Review" })
+			.getByRole("button", { exact: true, name: "Rate or review" })
 			.click();
 		const episodeReview = media.getByRole("dialog", { name: "Rate or review" });
 		yield* episodeReview.waitFor({ state: "visible" });
-		yield* episodeReview.getByText(/^Review of S1 • E3/).waitFor({ state: "visible" });
+		yield* episodeReview.getByText(/^Review of S1 · E3/).waitFor({ state: "visible" });
 		yield* episodeReview.getByLabel("Rating (out of 100, optional)").fill("80");
 		yield* episodeReview.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* episodeReview.waitFor({ state: "hidden" });
 		const episodeEvent = yield* waitForEventWithSchema(client, seeded.episodeId(1, 3), "review");
 		expect(episodeEvent.properties).toEqual({ rating: 80 });
 
-		yield* media.getByRole("button", { exact: true, name: "Review" }).click();
+		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
 		const seasonReview = media.getByRole("dialog", { name: "Rate or review" });
 		yield* seasonReview.getByText(/^Review of Season 1/).waitFor({ state: "visible" });
 		yield* seasonReview.getByLabel("Rating (out of 100, optional)").fill("65");

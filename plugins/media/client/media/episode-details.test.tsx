@@ -46,8 +46,8 @@ const EPISODES = "fixtureEpisodeEpisode";
 
 const COPY: MediaEpisodePagesCopy = {
 	empty: "No episodes.",
+	error: mediaCursorPageError(testMediaText, "episodes"),
 	loading: { title: testText("Loading"), detail: testText("Loading episodes.") },
-	error: (state) => mediaCursorPageError(testMediaText, { state, kind: "episodes" }),
 };
 
 afterEach(() => {
@@ -216,7 +216,8 @@ describe("episode details", () => {
 					if (availability === "none") {
 						expect(creditDocuments).toEqual([]);
 						expect(dialog.textContent).not.toContain("Guest stars");
-						expect(queryByRole(dialog, "button", { name: "Refresh provider data" })).toBeNull();
+						clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+						expect(queryByRole(document.body, "menuitem", { name: "Refresh details" })).toBeNull();
 					} else {
 						yield* Effect.promise(() =>
 							waitFor(() => expect(dialog.textContent).toContain("Guest stars")),
@@ -226,7 +227,8 @@ describe("episode details", () => {
 						expect(dialog.textContent).toContain("Crew");
 						expect(dialog.textContent).toContain("Scribe");
 						expect(getByRole(dialog, "button", { name: "Full cast & crew" })).toBeDefined();
-						expect(getByRole(dialog, "button", { name: "Refresh provider data" })).toBeDefined();
+						clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+						expect(getByRole(document.body, "menuitem", { name: "Refresh details" })).toBeDefined();
 					}
 					view.unmount();
 				}),
@@ -522,9 +524,7 @@ describe("episode details actions", () => {
 				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(getByRole(dialog, "alert").textContent).toBe(
-							"Couldn't start saving. Try again.",
-						),
+						expect(getByRole(dialog, "alert").textContent).toBe("Couldn't save. Try again."),
 					),
 				);
 				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
@@ -565,12 +565,12 @@ describe("episode details actions", () => {
 				const sheet = yield* Effect.promise(() =>
 					waitFor(() => {
 						const found = getByRole(document.body, "dialog", { name: "Log activity" });
-						getByRole(found, "button", { name: "Mark Episode 1 listened" });
+						getByRole(found, "button", { name: "Mark E1 listened" });
 						return found;
 					}),
 				);
-				expect(getByRole(sheet, "radio", { name: "Episode 5 · Next up" })).toBeDefined();
-				expect(queryByRole(sheet, "radio", { name: "Episode 1" })).toBeNull();
+				expect(getByRole(sheet, "radio", { name: "E5 · Next up" })).toBeDefined();
+				expect(queryByRole(sheet, "radio", { name: "E1" })).toBeNull();
 				expect(
 					queryByRole(document.body, "dialog", { hidden: true, name: "The Arrival" }),
 				).toBeNull();

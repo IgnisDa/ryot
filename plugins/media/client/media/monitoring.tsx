@@ -3,8 +3,7 @@ import {
 	useBackgroundSubmission,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { ChipButton } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 
 import {
@@ -33,7 +32,8 @@ const disableMonitoring = createRyotBackgroundSubmission({
 	input: ({ input }: { readonly input: MonitoringTarget }) => ({ entityIds: [input.entityId] }),
 });
 
-export function MediaMonitoringControl(props: {
+/** The monitoring toggle as a menu item, with optimistic state that rolls back visibly on failure. */
+export function useMediaMonitoring(props: {
 	readonly entityId: string;
 	readonly monitored: boolean;
 }) {
@@ -47,28 +47,26 @@ export function MediaMonitoringControl(props: {
 		setOptimistic(null);
 	}
 	const monitored = optimistic === null || rolledBack ? props.monitored : optimistic;
-	return (
-		<>
-			<ChipButton
-				pressed={monitored}
-				title={text("monitoring.title")}
-				icon={<AppIcon name="refresh-cw" />}
-				disabled={enable.isSending || disable.isSending}
-				onClick={() => {
-					setOptimistic(!monitored);
-					(monitored ? disable : enable).submit({
-						entityId: props.entityId,
-						label: catalogMessage(monitored ? "monitoring.stopped" : "monitoring.started"),
-					});
-				}}
-			>
-				{monitored ? text("monitoring.on") : text("monitoring.off")}
-			</ChipButton>
-			{optimistic !== null && rolledBack ? (
+	const item: MenuItem = {
+		key: "monitoring",
+		title: text("monitoring.title"),
+		disabled: enable.isSending || disable.isSending,
+		label: monitored ? text("monitoring.stop") : text("monitoring.menu"),
+		onSelect: () => {
+			setOptimistic(!monitored);
+			(monitored ? disable : enable).submit({
+				entityId: props.entityId,
+				label: catalogMessage(monitored ? "monitoring.stopped" : "monitoring.started"),
+			});
+		},
+	};
+	return {
+		item,
+		error:
+			optimistic !== null && rolledBack ? (
 				<span role="alert" className="text-xs text-danger">
 					{text("monitoring.failed")}
 				</span>
-			) : null}
-		</>
-	);
+			) : null,
+	};
 }

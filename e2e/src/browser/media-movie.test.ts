@@ -139,10 +139,12 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		expect(yield* media.getByText("Japanese", { exact: true }).count).toBe(1);
 
 		const body = media.locator("body");
+		yield* media.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* media
-			.getByRole("button", { exact: true, name: "Refresh provider data" })
+			.getByRole("menuitem", { exact: true, name: "Refresh details" })
 			.waitFor({ state: "visible" });
-		yield* body.getByText("1999·2h 49m·TMDB", { exact: true }).waitFor({ state: "visible" });
+		yield* page.keyboard.press("Escape");
+		yield* body.getByText("1999", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Drama", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("2h 49m", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
@@ -150,9 +152,11 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		expect(yield* body.getByText("Seasons", { exact: true }).count).toBe(0);
 		expect(yield* body.getByText("Episodes", { exact: true }).count).toBe(0);
 
-		const library = media.getByRole("group", { name: "Your library" });
-		yield* library.getByText("Status: Completed", { exact: true }).waitFor({ state: "visible" });
-		yield* library.getByText("In your library", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.locator("header")
+			.getByText("Completed", { exact: true })
+			.first()
+			.waitFor({ state: "visible" });
 
 		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Overview", "Activity"]);
 
@@ -254,8 +258,9 @@ it.live("keeps the collection rail for a Movie with no credits or recommendation
 			.waitFor({ state: "visible", timeout: 150_000 });
 
 		yield* media
-			.getByRole("group", { name: "Your library" })
-			.getByText("Status: In progress", { exact: true })
+			.locator("header")
+			.getByText("In progress", { exact: true })
+			.first()
 			.waitFor({ state: "visible" });
 		yield* media
 			.getByRole("heading", { level: 2, name: `Part of ${collectionName}` })
@@ -453,8 +458,9 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 			.waitFor({ state: "visible" });
 
 		yield* media
-			.getByRole("group", { name: "Your library" })
-			.getByText("Status: Completed", { exact: true })
+			.locator("header")
+			.getByText("Completed", { exact: true })
+			.first()
 			.waitFor({ state: "visible" });
 		yield* media.getByRole("tab", { name: "Activity" }).click();
 		const record = media.getByRole("list", { name: "Watch record" });

@@ -106,7 +106,7 @@ it.effect(
 				],
 				collectionPages: {
 					recommendations: {
-						icon: "sparkles",
+						icon: "layers-3",
 						route: "/collections/$collectionId/recommendations",
 						entitySchemaSlugs: [...builtinMediaEntitySchemaSlugs],
 						label: catalogMessage("collection-page.recommendations.label"),

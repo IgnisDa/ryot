@@ -1,15 +1,4 @@
 {
-	"integration.plex.invalid-json": "Plex sent a payload that could not be read as a JSON object.",
-	"integration.plex.invalid-fields": "The Plex payload contains fields in an unexpected format.",
-	"integration.plex.invalid-multipart": "The Plex webhook is missing a valid multipart payload field.",
-	"integration.plex.lookup-failed": "Ryot could not finish looking up the Plex episode on TMDB.",
-	"integration.plex.missing-episode": "The Plex payload is missing a usable season or episode number.",
-	"integration.plex.missing-event": "The Plex payload is missing a valid event name.",
-	"integration.plex.missing-identifier": "The Plex payload is missing a TMDB identifier.",
-	"integration.plex.missing-metadata": "The Plex payload is missing a valid Metadata object.",
-	"integration.plex.missing-timing": "The Plex payload is missing usable playback timing.",
-	"integration.plex.show-not-found": "Ryot could not match the Plex episode to a show on TMDB.",
-	"integration.plex.unsupported-media": "The Plex payload does not identify a movie or show episode.",
 	"activity.beat-backlog": "Added to backlog",
 	"activity.beat-on-hold": "Put on hold",
 	"activity.completions-label": {
@@ -17,10 +6,10 @@
 		"description": "Label of the number of times the user finished the media. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"activity.empty-detail": {
-		"message": "Nothing has been recorded yet. Whatever you {verb, select, read {read} play {play} watch {watch} listen {listen to} other {read}} will appear here as your {verb, select, read {reading record} play {play record} watch {watch record} listen {listen record} other {reading record}}.",
+		"message": "Your {verb, select, read {reading} play {play} watch {watch} listen {listening} other {reading}} history will appear here.",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"activity.empty-detail-review": "Nothing has been recorded yet. Your reviews, media library changes and collection changes will appear here.",
+	"activity.empty-detail-review": "Your reviews, library changes, and collection changes will appear here.",
 	"activity.empty-title": "No activity yet",
 	"activity.entries": {
 		"message": "{count, plural, one {# entry} other {# entries}}",
@@ -28,7 +17,7 @@
 	},
 	"activity.episode-name": {
 		"message": "{origin} · {name}",
-		"description": "An episode. {origin} is its short code such as S1 • E2 and {name} is the episode title."
+		"description": "An episode. {origin} is its short code such as S1 · E2 and {name} is the episode title."
 	},
 	"activity.episode-progress": {
 		"message": "{percent, number, ::percent .##} through {episode}",
@@ -52,7 +41,7 @@
 		"description": "Label of the number of finished runs. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"activity.figure-consumption": {
-		"message": "Consumption",
+		"message": "Totals",
 		"description": "Label of the figure that shows whether consumption totals are up to date."
 	},
 	"activity.figure-current": {
@@ -67,13 +56,13 @@
 		"message": "{percent, number, ::percent .##}",
 		"description": "A percentage. {percent} is the share completed, formatted as a percentage."
 	},
-	"activity.figure-repair-failed": "Repair failed",
+	"activity.figure-repair-failed": "Couldn't update",
 	"activity.figure-reviews": {
 		"message": "Reviews",
 		"description": "Label of the number of reviews written."
 	},
 	"activity.figure-time": { "message": "Time", "description": "Label of the total time spent." },
-	"activity.figure-updating": "Updating",
+	"activity.figure-updating": "Updating…",
 	"activity.item-label": {
 		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}} {position}",
 		"description": "Label of a consumed item. {position} is a short position such as Ch 3. {verb} is what the user does with the media: read, play, watch or listen."
@@ -83,7 +72,6 @@
 		"description": "Status of a media item in the user's list. {state} is the status."
 	},
 	"activity.loading": "Loading activity…",
-	"activity.loading-detail": "Fetching everything you have recorded.",
 	"activity.month-detail": {
 		"message": "{summary} · {days, plural, one {# day} other {# days}}",
 		"description": "{summary} describes the entries of one month and {days} is the number of days with activity."
@@ -94,12 +82,12 @@
 	},
 	"activity.partial": "Only your most recent activity is shown here.",
 	"activity.position": {
-		"message": "{unit, select, episodes {Ep} chapters {Ch} volumes {Vol} other {Ep}} {position, number}",
-		"description": "Short position in media. Abbreviations: Ep is episode, Ch is chapter and Vol is volume. {unit} is the unit and {position} is its number."
+		"message": "{unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
+		"description": "Short position in media. E is episode, Ch is chapter and Vol is volume. {unit} is the unit and {position} is its number."
 	},
 	"activity.position-with-volume": {
-		"message": "{unit, select, episodes {Ep} chapters {Ch} volumes {Vol} other {Ep}} {position, number} · Vol {volume, number}",
-		"description": "Short position in media with its volume. Abbreviations: Ep is episode, Ch is chapter and Vol is volume."
+		"message": "{unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}} · Vol {volume, number}",
+		"description": "Short position in media with its volume. E is episode, Ch is chapter and Vol is volume."
 	},
 	"activity.progress-percent": {
 		"message": "{percent, number, ::percent .##} through",
@@ -115,7 +103,7 @@
 		"description": "Accessible label of the list of activity records. {segment} is the kind of activity."
 	},
 	"activity.repeat-count": {
-		"message": "Repeat count {count, number}",
+		"message": "Repeated {count, plural, one {# time} other {# times}}",
 		"description": "{count} is how many times the user repeated the media."
 	},
 	"activity.review-about": {
@@ -151,7 +139,7 @@
 		"description": "{name} is what was reviewed, such as a season or an episode."
 	},
 	"activity.row-review-this": {
-		"message": "Reviewed this {kind, select, person {person} company {company} book_group {series} music_group {album} movie_group {collection} audiobook_group {series} comic_book_group {series} video_game_group {collection} other {item}}",
+		"message": "Reviewed this {kind, select, person {person} company {company} book_group {series} music_group {album} movie_group {movie series} audiobook_group {series} comic_book_group {series} video_game_group {game franchise} other {item}}",
 		"description": "{kind} is the kind of item, such as a person or a book series."
 	},
 	"activity.row-watched-episode": {
@@ -252,31 +240,31 @@
 	"analytics.metric.activity-entries": "Activity entries",
 	"analytics.metric.episodes-finished": "Episodes finished",
 	"analytics.metric.titles-completed": "Titles completed",
-	"analytics.processing.failed": "Consumption processing failed. Values shown may be incomplete.",
-	"analytics.processing.pending": "Consumption is still processing. Values shown may change.",
+	"analytics.processing.failed": "Some totals couldn't be updated and may be incomplete.",
+	"analytics.processing.pending": "Totals are updating and may change.",
 	"analytics.rankings.actions": {
 		"message": "Actions",
 		"description": "Screen reader header of the column holding row actions."
 	},
 	"analytics.rankings.all-records": "All records",
 	"analytics.rankings.aria-label": "Media rankings",
-	"analytics.rankings.description": "Ranked by active observations in the selected period.",
-	"analytics.rankings.empty": "No ranked entities",
+	"analytics.rankings.description": "Ranked by activity in this period.",
+	"analytics.rankings.empty": "No titles in this period",
 	"analytics.rankings.load-failed": "The rankings couldn't be loaded.",
 	"analytics.rankings.load-more-failed": "More rankings couldn't be loaded.",
 	"analytics.rankings.loaded": {
-		"message": "{more, select, more {{count, plural, one {#+ entity loaded} other {#+ entities loaded}}} all {{count, plural, one {# entity loaded} other {# entities loaded}}} other {{count, plural, one {# entity loaded} other {# entities loaded}}}}",
-		"description": "{count} is the number of ranked entities loaded. {more} is more when further pages exist and all otherwise."
+		"message": "{more, select, more {{count, plural, one {#+ title} other {#+ titles}}} all {{count, plural, one {# title} other {# titles}}} other {{count, plural, one {# title} other {# titles}}}}",
+		"description": "{count} is the number of ranked titles shown. {more} is more when further pages exist and all otherwise."
 	},
 	"analytics.rankings.loading": "Loading rankings…",
-	"analytics.rankings.ranked-entities": "Ranked entities",
+	"analytics.rankings.ranked-entities": "Titles",
 	"analytics.rankings.refresh-failed": "The rankings couldn't be refreshed.",
 	"analytics.rankings.refreshing": "Refreshing rankings…",
 	"analytics.rankings.show-more": "Show more rankings",
-	"analytics.rankings.table-label": "Media entity rankings",
+	"analytics.rankings.table-label": "Title rankings",
 	"analytics.rankings.title": "Rankings",
-	"analytics.rankings.top-caption": "First 10 loaded rows",
-	"analytics.rankings.top-title": "Top active observations",
+	"analytics.rankings.top-caption": "Top 10",
+	"analytics.rankings.top-title": "Most active",
 	"analytics.rankings.type-label": "Ranking media type",
 	"analytics.rankings.view-records": "View records",
 	"analytics.rankings.view-records-label": {
@@ -284,23 +272,19 @@
 		"description": "{name} is the title of a media item."
 	},
 	"analytics.record.source-progress": {
-		"message": "Original source progress: {position}, {percent, number, ::percent .##} (not an allocated amount)",
-		"description": "{position} is a position such as Ch 4 and {percent} is the source progress, formatted as a percentage."
+		"message": "Progress: {position}, {percent, number, ::percent .##}",
+		"description": "{position} is a position such as Ch 4 and {percent} is the imported progress, formatted as a percentage."
 	},
 	"analytics.record.unknown-date": "Unknown date",
-	"analytics.records.basis-property": {
-		"message": "source property {property}",
-		"description": "{property} is the name of the property a consumption basis was read from."
-	},
 	"analytics.records.basis-total": {
-		"message": "total {total}",
-		"description": "{total} is the total amount of a consumption basis."
+		"message": "{total} {unit, select, pages {pages} minutes {minutes} volumes {volumes} episodes {episodes} chapters {chapters} other {minutes}}",
+		"description": "The length of a title used to estimate progress. {total} is the formatted amount and {unit} is its unit."
 	},
 	"analytics.records.close-label": "Close media analytics records",
-	"analytics.records.column-contribution": "Canonical contribution",
-	"analytics.records.column-date": "Reading date",
-	"analytics.records.column-event-type": "Source event type",
-	"analytics.records.column-facts": "Source facts",
+	"analytics.records.column-contribution": "Counted as",
+	"analytics.records.column-date": "Date",
+	"analytics.records.column-event-type": "Activity",
+	"analytics.records.column-facts": "Details",
 	"analytics.records.context": {
 		"message": "Period: {period} · Time zone: {timeZone}",
 		"description": "{period} is the reporting period and {timeZone} is an IANA time zone identifier."
@@ -311,17 +295,16 @@
 	},
 	"analytics.records.date-unknown": "Marked unknown",
 	"analytics.records.empty": "No records in this period",
-	"analytics.records.fact-basis": "Frozen consumption basis",
-	"analytics.records.fact-calendar-date": "Source calendar date",
-	"analytics.records.fact-completion-key": "Source completion key",
-	"analytics.records.fact-consumed-on": "Original consumed-on values",
-	"analytics.records.fact-date": "Source date",
-	"analytics.records.fact-item-position": "Consumed item position",
-	"analytics.records.fact-manual-time": "Manually recorded time",
-	"analytics.records.fact-progress": "Source progress",
-	"analytics.records.fact-progress-pages": "Source progress pages",
-	"analytics.records.fact-progress-percent": "Source progress percent",
-	"analytics.records.filter-active": "Active observations only",
+	"analytics.records.fact-basis": "Length used for estimate",
+	"analytics.records.fact-calendar-date": "Calendar date",
+	"analytics.records.fact-consumed-on": "Where",
+	"analytics.records.fact-date": "Date",
+	"analytics.records.fact-item-position": "Part",
+	"analytics.records.fact-manual-time": "Time entered",
+	"analytics.records.fact-progress": "Progress",
+	"analytics.records.fact-progress-pages": "Pages",
+	"analytics.records.fact-progress-percent": "Percent",
+	"analytics.records.filter-active": "With activity only",
 	"analytics.records.filter-hour": {
 		"message": "Hour: {hour}",
 		"description": "{hour} is a time of day, such as 7 AM."
@@ -333,8 +316,8 @@
 	"analytics.records.load-failed": "The records couldn't be loaded.",
 	"analytics.records.load-more-failed": "More records couldn't be loaded.",
 	"analytics.records.loaded": {
-		"message": "{more, select, more {{count, plural, one {#+ record loaded} other {#+ records loaded}}} all {{count, plural, one {# record loaded} other {# records loaded}}} other {{count, plural, one {# record loaded} other {# records loaded}}}}",
-		"description": "{count} is the number of records loaded. {more} is more when further pages exist and all otherwise."
+		"message": "{more, select, more {{count, plural, one {#+ record} other {#+ records}}} all {{count, plural, one {# record} other {# records}}} other {{count, plural, one {# record} other {# records}}}}",
+		"description": "{count} is the number of records shown. {more} is more when further pages exist and all otherwise."
 	},
 	"analytics.records.loading": "Loading records…",
 	"analytics.records.measure": {
@@ -342,8 +325,8 @@
 		"description": "Name of an amount contributed by a record. {unit} is the kind of amount."
 	},
 	"analytics.records.measure-detail": {
-		"message": "{recorded} recorded · {estimated} estimated · missing: {missing, select, yes {yes} no {no} other {no}} · superseded estimate: {superseded, select, yes {yes} no {no} other {no}}",
-		"description": "{recorded} and {estimated} are formatted amounts. {missing} and {superseded} are yes or no."
+		"message": "{recorded} recorded · {estimated} estimated",
+		"description": "{recorded} and {estimated} are formatted amounts."
 	},
 	"analytics.records.none": "None recorded",
 	"analytics.records.refresh": "Refresh records",
@@ -496,7 +479,7 @@
 	"browse.status.on-hold": "On hold",
 	"browse.status.untracked": "Not tracked",
 	"calendar-source.anime-airings.caption": {
-		"message": "Episode {episode}",
+		"message": "E{episode}",
 		"description": "Calendar caption of an anime episode airing. {episode} is the episode number."
 	},
 	"calendar-source.anime-airings.name": {
@@ -504,7 +487,7 @@
 		"description": "Name of a calendar source listing air dates of anime episodes."
 	},
 	"calendar-source.podcast-episodes.caption": {
-		"message": "Episode {episode}",
+		"message": "E{episode}",
 		"description": "Calendar caption of a podcast episode release. {episode} is the episode number."
 	},
 	"calendar-source.podcast-episodes.name": {
@@ -555,7 +538,7 @@
 		"message": "{count, number}+ collections",
 		"description": "{count} is the number of collections shown when more exist."
 	},
-	"collections.open-failed": "Unable to open collections. Try again.",
+	"collections.open-failed": "Couldn't open collections. Try again.",
 	"common.open-named": {
 		"message": "Open {name}",
 		"description": "Accessible label of a link. {name} is the title of what it opens."
@@ -627,14 +610,13 @@
 		"message": "Developers & publishers",
 		"description": "Heading of a group of credits."
 	},
-	"credits.empty": "No linked credits found.",
+	"credits.empty": "No credits.",
 	"credits.hosts-guests": {
 		"message": "Hosts & guests",
 		"description": "Heading of a group of credits."
 	},
 	"credits.labels": { "message": "Labels", "description": "Heading of a group of credits." },
 	"credits.loading": "Loading credits…",
-	"credits.loading-detail": "Fetching the complete credit list.",
 	"credits.networks-publishers": {
 		"message": "Networks & publishers",
 		"description": "Heading of a group of credits."
@@ -734,7 +716,7 @@
 		"description": "Heading of the list of titles a person or company is credited on."
 	},
 	"credits.section.video-game-group": {
-		"message": "Game collections",
+		"message": "Franchises",
 		"description": "Heading of the list of titles a person or company is credited on."
 	},
 	"credits.section.visual-novel": {
@@ -750,36 +732,27 @@
 		"message": "Writers & artists",
 		"description": "Heading of a group of credits."
 	},
-	"cursor.error-malformed": {
-		"message": "These {kind, select, episodes {episodes} activities {activities} credits {credits} track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} came back in a form that could not be displayed. Try again later.",
-		"description": "{kind} is what failed to load."
-	},
 	"cursor.error-title": {
-		"message": "Unable to load these {kind, select, episodes {episodes} activities {activities} credits {credits} track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}}",
-		"description": "{kind} is what failed to load."
-	},
-	"cursor.error-transport": {
-		"message": "These {kind, select, episodes {episodes} activities {activities} credits {credits} track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} could not be loaded. Check your connection and try again.",
+		"message": "Couldn't load these {kind, select, episodes {episodes} activities {activities} credits {credits} track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}}",
 		"description": "{kind} is what failed to load."
 	},
 	"detail.sections-label": {
 		"message": "Media sections",
 		"description": "Accessible label of the tabs on a media page."
 	},
-	"enrichment.population-failed": "Couldn't load details from the provider.",
+	"enrichment.population-failed": "Couldn't load details.",
 	"enrichment.population-failed-from": {
 		"message": "Couldn't load details from {provider}.",
 		"description": "{provider} is the name of the data provider."
 	},
-	"enrichment.retry-translation": "Retry translation",
 	"enrichment.translation-failed": "Translation failed. Showing available text.",
 	"entity-schema.anime.name": "Anime",
-	"entity-schema.audiobook-group.name": "Audiobook Series",
+	"entity-schema.audiobook-group.name": "Audiobook series",
 	"entity-schema.audiobook.name": "Audiobook",
-	"entity-schema.book-group.name": "Book Series",
+	"entity-schema.book-group.name": "Book series",
 	"entity-schema.book.name": "Book",
-	"entity-schema.comic-book-group.name": "Comic Book Series",
-	"entity-schema.comic-book.name": "Comic Book",
+	"entity-schema.comic-book-group.name": "Comic book series",
+	"entity-schema.comic-book.name": "Comic book",
 	"entity-schema.company.name": "Company",
 	"entity-schema.genre.name": {
 		"message": "Genre",
@@ -787,16 +760,16 @@
 	},
 	"entity-schema.manga.name": "Manga",
 	"entity-schema.media-library.name": {
-		"message": "Media Library",
+		"message": "Media library",
 		"description": "A user's personal library of tracked media."
 	},
 	"entity-schema.movie-group.name": {
-		"message": "Movie Collection",
+		"message": "Movie series",
 		"description": "A group of related movies, such as a franchise."
 	},
 	"entity-schema.movie.name": "Movie",
 	"entity-schema.music-group.name": {
-		"message": "Music Album",
+		"message": "Music album",
 		"description": "A music album: a group of tracks."
 	},
 	"entity-schema.music.name": {
@@ -807,26 +780,26 @@
 		"message": "Person",
 		"description": "A person credited on media, such as an actor, author or director."
 	},
-	"entity-schema.podcast-episode.name": "Podcast Episode",
+	"entity-schema.podcast-episode.name": "Podcast episode",
 	"entity-schema.podcast.name": "Podcast",
-	"entity-schema.show-episode.name": "Show Episode",
+	"entity-schema.show-episode.name": "Show episode",
 	"entity-schema.show-season.name": {
-		"message": "Show Season",
+		"message": "Show season",
 		"description": "One season of a television or streaming series."
 	},
 	"entity-schema.show.name": {
 		"message": "Show",
 		"description": "A television or streaming series, as a noun."
 	},
-	"entity-schema.video-game-group.name": "Video Game Collection",
-	"entity-schema.video-game.name": "Video Game",
-	"entity-schema.visual-novel.name": "Visual Novel",
+	"entity-schema.video-game-group.name": "Game franchise",
+	"entity-schema.video-game.name": "Video game",
+	"entity-schema.visual-novel.name": "Visual novel",
 	"episode-credits.crew": "Crew",
 	"episode-credits.full": "Full cast & crew",
 	"episode-credits.guest-stars": "Guest stars",
-	"episode-credits.loading": "Fetching this episode's cast and crew.",
 	"episode.close": "Close episode details",
 	"episode.edit": "Edit episode",
+	"episode.airing-source": "Airing time from TVmaze",
 	"episode.log-with-details": "Log with details…",
 	"episode.mark": {
 		"message": "Mark {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
@@ -849,9 +822,8 @@
 		"message": "{code} · {state}",
 		"description": "Choice of an episode. {code} is its short code and {state} is its status."
 	},
-	"episodes.load-failed": "Unable to load episodes.",
+	"episodes.load-failed": "Couldn't load episodes.",
 	"episodes.loading": "Loading episodes…",
-	"episodes.loading-title": "Loading episodes…",
 	"episodes.name-suffix": {
 		"message": " · {name}",
 		"description": "Episode title shown after its code. {name} is the episode title."
@@ -861,7 +833,7 @@
 		"message": "Season",
 		"description": "Label of the control that selects a season."
 	},
-	"episodes.seasons-failed": "Unable to load seasons.",
+	"episodes.seasons-failed": "Couldn't load seasons.",
 	"episodes.seasons-load-more": "Load more seasons",
 	"episodes.seasons-loading": "Loading seasons…",
 	"episodes.state-played": {
@@ -873,7 +845,7 @@
 		"description": "Status of an episode the user watched."
 	},
 	"event-schema.add-to-media-library.name": {
-		"message": "Added to media library",
+		"message": "Added to library",
 		"description": "Name of the record created when an item is added to the user's media library."
 	},
 	"event-schema.backlog.name": {
@@ -889,11 +861,11 @@
 		"description": "Status of a media item the user stopped consuming and does not plan to continue."
 	},
 	"event-schema.item-complete.name": {
-		"message": "Item consumed",
+		"message": "Part finished",
 		"description": "Name of a record that the user consumed one numbered item, such as an episode or chapter."
 	},
 	"event-schema.list-state.name": {
-		"message": "List State",
+		"message": "List status",
 		"description": "Name of a snapshot of an anime or manga list entry reported by an external list service."
 	},
 	"event-schema.on-hold.name": {
@@ -935,7 +907,7 @@
 		"message": "{index, number} / {total, number}",
 		"description": "Position in the image viewer. {index} is the current image and {total} is how many there are."
 	},
-	"gallery.error": "Could not load images.",
+	"gallery.error": "Couldn't load images.",
 	"gallery.filter-label": "Filter images",
 	"gallery.filter-option": {
 		"message": "{filter, select, all {All} logo {Logos} still {Stills} cover {Covers} artwork {Artwork} profile {Profiles} backdrop {Backdrops} screenshot {Screenshots} other {All}} {count, number}",
@@ -956,30 +928,21 @@
 		"description": "{index} is the current image and {total} is how many there are."
 	},
 	"gallery.previous": "Previous image",
-	"gallery.purpose": {
-		"message": "{purpose, select, logo {logo} still {still} cover {cover} artwork {artwork} profile {profile} backdrop {backdrop} screenshot {screenshot} other {image}}",
-		"description": "Lowercase kind of the image on show. {purpose} is the kind."
-	},
 	"gallery.retry": "Try again",
 	"gallery.view-image": {
 		"message": "View image {index, number}",
 		"description": "{index} is the number of the image."
 	},
 	"group.members-empty": {
-		"message": "No {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} have been linked yet.",
+		"message": "No {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} yet.",
 		"description": "{unit} is the kind of member, such as track."
 	},
 	"group.members-loading": {
 		"message": "Loading {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}}…",
 		"description": "{unit} is the kind of member, such as track."
 	},
-	"group.members-loading-detail": {
-		"message": "Fetching the linked {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}}.",
-		"description": "{unit} is the kind of member, such as track."
-	},
 	"group.overview-empty-detail": "No images or credits yet.",
 	"group.overview-empty-title": "Nothing more to show",
-	"group.overview-loading": "Fetching the credits.",
 	"group.part-of": {
 		"message": "Part of {name}",
 		"description": "{name} is the title of the group an item belongs to."
@@ -993,11 +956,11 @@
 		"description": "Name of the tab that lists the members of a group. {unit} is the kind of member."
 	},
 	"group.view-album": "View album",
-	"group.view-collection": "View collection",
+	"group.view-franchise": "View franchise",
+	"group.view-movie-series": "View movie series",
 	"group.view-series": "View series",
 	"history.close": "Close activity history",
 	"history.empty": "No activity found.",
-	"history.loading-detail": "Fetching the complete activity history.",
 	"history.title": "Complete activity history",
 	"history.view": "View complete history",
 	"home.activity.analytics-link": {
@@ -1021,12 +984,8 @@
 		"message": "≥{hours, number}",
 		"description": "A number of hours that is a lower bound. {hours} is the number of hours."
 	},
-	"home.activity.preferences-failed": "Reporting preferences could not be refreshed. The last loaded time zone is being used.",
-	"home.activity.refresh-failed": "Your activity could not be refreshed. The last loaded activity is being shown.",
-	"home.activity.retry-preferences": {
-		"message": "Retry preferences",
-		"description": "Button that reloads the reporting preferences."
-	},
+	"home.activity.preferences-failed": "Couldn't refresh your settings. Using your last time zone.",
+	"home.activity.refresh-failed": "Couldn't refresh your activity. Showing the last loaded activity.",
 	"home.activity.share-under-one": {
 		"message": "<{percent, number, ::percent .##}",
 		"description": "Share of a media type that is below one percent. {percent} is one percent, formatted as a percentage."
@@ -1043,23 +1002,23 @@
 		"description": "Title of the list of titles the user is partway through."
 	},
 	"home.episode-position": {
-		"message": "Ep {episode, number}",
+		"message": "E{episode, number}",
 		"description": "Short episode label. {episode} is the episode number."
 	},
 	"home.episode-position-seasonal": {
-		"message": "S{season, number} E{episode, number}",
+		"message": "S{season, number} · E{episode, number}",
 		"description": "Short season and episode label. {season} is the season number and {episode} is the episode number."
 	},
 	"home.first-run.description": "Bring in what you have watched, read, and played, or add your first title.",
 	"home.first-run.import": "Import your history",
 	"home.first-run.title": "Start your media library",
-	"home.library-processing.failed": "Some titles could not be processed and are not listed.",
+	"home.library-processing.failed": "Some titles couldn't be added.",
 	"home.library-processing.pending": {
-		"message": "{count, plural, one {# title is} other {# titles are}} still processing and not listed yet.",
+		"message": "{count, plural, one {# title is} other {# titles are}} still being added.",
 		"description": "Note above the Media home library rails. {count} is the number of library titles that are not listed until they finish processing."
 	},
-	"home.library-processing.rebuilding": "Your library is still processing. Some titles may not be listed yet.",
-	"home.loading": "Loading your media",
+	"home.library-processing.rebuilding": "Your library is updating. Some titles may be missing.",
+	"home.loading": "Loading your media…",
 	"home.more-caption": {
 		"message": "{caption} · +{count, number} more",
 		"description": "{caption} is a date label and {count} is the number of further releases of the same title."
@@ -1076,7 +1035,7 @@
 	},
 	"home.today": "Today",
 	"home.tomorrow": "Tomorrow",
-	"home.trending.title": "Trending in films & shows",
+	"home.trending.title": "Trending movies & shows",
 	"home.upcoming.title": {
 		"message": "Upcoming",
 		"description": "Title of the list of titles releasing soon."
@@ -1097,7 +1056,7 @@
 		"message": "Grouvee",
 		"description": "Name of the Grouvee service; usually not translated."
 	},
-	"import-source.hardcover.description": "Import books, reading history, reviews, lists, and ownership from Hardcover",
+	"import-source.hardcover.description": "Import books, reading history, reviews, lists, and owned copies from Hardcover",
 	"import-source.igdb.description": "Import video games into a selected collection from IGDB",
 	"import-source.imdb.description": "Import movie and show watchlist entries, watched history, and ratings from IMDb",
 	"import-source.imdb.name": {
@@ -1109,7 +1068,7 @@
 		"message": "Jellyfin",
 		"description": "Name of the Jellyfin service; usually not translated."
 	},
-	"import-source.media-history.description": "Import watch history and reviews of provider media from a Media history JSON document",
+	"import-source.media-history.description": "Import watch history and reviews from a Media history JSON file",
 	"import-source.media-history.name": {
 		"message": "Media history (JSON)",
 		"description": "Name of a generic import format; translate the descriptive words and keep JSON."
@@ -1141,7 +1100,7 @@
 		"message": "StoryGraph",
 		"description": "Name of the StoryGraph service; usually not translated."
 	},
-	"import-source.trakt.description": "Import movies, shows, history, ratings, watchlist, lists, and ownership from Trakt",
+	"import-source.trakt.description": "Import movies, shows, history, ratings, watchlist, lists, and owned copies from Trakt",
 	"import-source.trakt.name": {
 		"message": "Trakt",
 		"description": "Name of the Trakt service; usually not translated."
@@ -1151,41 +1110,41 @@
 		"message": "Watcharr",
 		"description": "Name of the Watcharr service; usually not translated."
 	},
-	"integration-provider.anilist.description": "Import anime and manga list state from AniList",
-	"integration-provider.audiobookshelf.description": "Sync in-progress media and ownership from Audiobookshelf",
-	"integration-provider.emby.description": "Receive Emby playback webhooks",
+	"integration-provider.anilist.description": "Import anime and manga lists from AniList",
+	"integration-provider.audiobookshelf.description": "Sync in-progress media and owned copies from Audiobookshelf",
+	"integration-provider.emby.description": "Records what you play in Emby",
 	"integration-provider.emby.name": {
-		"message": "Emby",
+		"message": "Emby playback",
 		"description": "Name of the Emby service; usually not translated."
 	},
-	"integration-provider.jellyfin-push.description": "Update watched state in Jellyfin",
+	"integration-provider.jellyfin-push.description": "Marks titles watched in Jellyfin when you finish them in Ryot",
 	"integration-provider.jellyfin-push.name": {
-		"message": "Jellyfin push",
+		"message": "Jellyfin watched status",
 		"description": "Name of an integration that pushes watched state to a Jellyfin server."
 	},
-	"integration-provider.jellyfin-sink.description": "Receive Jellyfin playback webhooks",
+	"integration-provider.jellyfin-sink.description": "Records what you play in Jellyfin",
 	"integration-provider.jellyfin-sink.name": {
-		"message": "Jellyfin sink",
+		"message": "Jellyfin playback",
 		"description": "Name of an integration that receives playback events sent by a Jellyfin server; \"sink\" means it receives data pushed from Jellyfin."
 	},
-	"integration-provider.kodi.description": "Receive Kodi playback webhooks",
+	"integration-provider.kodi.description": "Records what you play in Kodi",
 	"integration-provider.kodi.name": {
 		"message": "Kodi",
 		"description": "Name of the Kodi service; usually not translated."
 	},
-	"integration-provider.komga.description": "Import progress and ownership from Komga",
+	"integration-provider.komga.description": "Import progress and owned copies from Komga",
 	"integration-provider.komga.name": {
 		"message": "Komga",
 		"description": "Name of the Komga service; usually not translated."
 	},
-	"integration-provider.plex-sink.description": "Receive Plex playback webhooks",
+	"integration-provider.plex-sink.description": "Records what you play in Plex",
 	"integration-provider.plex-sink.name": {
-		"message": "Plex sink",
+		"message": "Plex playback",
 		"description": "Name of an integration that receives playback events sent by a Plex server; \"sink\" means it receives data pushed from Plex."
 	},
-	"integration-provider.plex-yank.description": "Import watched media and ownership from Plex",
+	"integration-provider.plex-yank.description": "Imports watched titles and owned copies from Plex",
 	"integration-provider.plex-yank.name": {
-		"message": "Plex yank",
+		"message": "Plex library",
 		"description": "Name of an integration that pulls watched media from a Plex server; \"yank\" means it fetches data from Plex."
 	},
 	"integration-provider.radarr.description": "Push collection movies to Radarr",
@@ -1193,7 +1152,7 @@
 		"message": "Radarr",
 		"description": "Name of the Radarr service; usually not translated."
 	},
-	"integration-provider.ryot-browser-extension.description": "Receive playback from the Ryot browser extension",
+	"integration-provider.ryot-browser-extension.description": "Records what you play in your browser",
 	"integration-provider.ryot-browser-extension.name": {
 		"message": "Ryot browser extension",
 		"description": "Name of the Ryot browser extension; Ryot is the product name."
@@ -1205,13 +1164,7 @@
 	},
 	"integration-provider.spotify.description": "Import listening history from Spotify",
 	"integration-provider.youtube-music.description": "Import listening history from YouTube Music",
-	"library.group-label": "Your library",
 	"library.in-library": "In your library",
-	"library.not-in-library": "Not in your library",
-	"library.status": {
-		"message": "Status: {status}",
-		"description": "Status read by screen readers. {status} is the status, such as In progress."
-	},
 	"log.backfill-detail": {
 		"message": "{codes} · specials never included",
 		"description": "{codes} lists the earlier episodes."
@@ -1231,17 +1184,17 @@
 	"log.edit.close": "Close edit activity",
 	"log.edit.episode-loading": "Loading episode…",
 	"log.edit.episodes-none": "There are no episodes to move this to.",
-	"log.edit.item-number": "Item number",
-	"log.edit.item-unit": "Item unit",
+	"log.edit.item-number": "Number",
+	"log.edit.item-unit": "Unit",
 	"log.edit.not-editable": "This activity can't be edited.",
 	"log.edit.save": "Save changes",
 	"log.edit.title": "Edit activity",
 	"log.episode-code": {
-		"message": "Episode {episode, number}",
+		"message": "E{episode, number}",
 		"description": "Short code of an episode. {episode} is the episode number."
 	},
 	"log.episode-code-seasonal": {
-		"message": "S{season, number}·E{episode, number}",
+		"message": "S{season, number} · E{episode, number}",
 		"description": "Short code of an episode. {season} is the season number and {episode} is the episode number."
 	},
 	"log.episode-fallback": "episode",
@@ -1249,22 +1202,22 @@
 		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}}",
 		"description": "Label of an episode that was completed. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"log.episodes.earlier-failed": "Unable to check earlier episodes.",
+	"log.episodes.earlier-failed": "Couldn't check earlier episodes.",
 	"log.episodes.earlier-loading": "Checking earlier episodes…",
 	"log.episodes.none": "There are no episodes to log yet.",
 	"log.episodes.none-show": "This show has no episodes to log yet.",
 	"log.episodes.rewatch": {
-		"message": "You've already {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} this one. It will be logged as a rewatch.",
+		"message": "You've already {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} this one. It will be logged again.",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"log.error.amount-range": {
 		"message": "Enter {field, select, pages {pages} runtime {minutes} other {pages}} above 0 and up to {total, number}.",
 		"description": "{total} is the largest allowed amount and {field} says what is counted."
 	},
-	"log.error.duration": "Enter whole hours and nonnegative minutes.",
+	"log.error.duration": "Enter whole hours and minutes.",
 	"log.error.future": "That day is in the future.",
-	"log.error.item-number": "Enter a valid item number.",
-	"log.error.pages": "Enter a nonnegative page amount.",
+	"log.error.item-number": "Enter a valid number.",
+	"log.error.pages": "Enter 0 or more pages.",
 	"log.error.percent-range": "Enter a percent above 0 and up to 100.",
 	"log.error.pick-day": "Pick a day.",
 	"log.error.pick-finish-day": "Pick the day you finished.",
@@ -1285,10 +1238,6 @@
 		"message": "of {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field. {total} is the total and {field} says what is counted."
 	},
-	"log.flat.hint-provider-total": {
-		"message": "Current provider total: {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
-		"description": "Hint under the amount field. {total} is the total reported by the data provider and {field} says what is counted."
-	},
 	"log.flat.hint-total": {
 		"message": "{total, number} {field, select, pages {pages} runtime {minutes} other {pages}} in total",
 		"description": "Hint under the amount field. {total} is the total and {field} says what is counted."
@@ -1298,7 +1247,7 @@
 		"message": "Percent",
 		"description": "Label of the choice that enters the amount as a percentage."
 	},
-	"log.flat.skip-amount": "Just started? Skip the amount",
+	"log.flat.skip-amount": "Skip amount",
 	"log.flat.started-note": "Marks it as in progress without an amount. You can set one later.",
 	"log.flat.unit-label": {
 		"message": "{field, select, pages {Pages} runtime {Minutes} other {Pages}}",
@@ -1316,8 +1265,8 @@
 		"message": "What happened",
 		"description": "Label of the control that selects what kind of activity to log."
 	},
-	"log.load.failed": "Unable to load this item.",
-	"log.load.not-loggable": "This item can't be logged.",
+	"log.load.failed": "Couldn't load this title.",
+	"log.load.not-loggable": "This title can't be logged.",
 	"log.more-options": "More logging options",
 	"log.platform.placeholder": "Console, PC or device",
 	"log.position.hint": {
@@ -1353,7 +1302,7 @@
 		"description": "{runtime} is the formatted runtime of the title."
 	},
 	"log.runtime-hint-empty": "Leave empty if you don't know.",
-	"log.save-failed": "Couldn't start saving. Try again.",
+	"log.save-failed": "Couldn't save. Try again.",
 	"log.season": "Season {season, number}",
 	"log.season-specials": {
 		"message": "Specials",
@@ -1447,8 +1396,8 @@
 		"message": "{status, select, on_hold {Put on hold.} dropped {Marked as dropped.} backlog {Added to your backlog.} other {Added to your backlog.}}",
 		"description": "Confirmation after setting a status. {status} is the status."
 	},
-	"log.time-cumulative": "Cumulative time spent",
-	"log.time-cumulative-hint": "Total time in this consumption run, not time since the last update.",
+	"log.time-cumulative": "Total time so far",
+	"log.time-cumulative-hint": "All the time so far, not just since your last update.",
 	"log.time-spent": {
 		"message": "{verb, select, play {Time played} read {Time spent} watch {Time spent} listen {Time spent} other {Time spent}}",
 		"description": "Label of the field for how long a completion took. {verb} is what the user does with the media; play shows time played, anything else time spent."
@@ -1490,25 +1439,25 @@
 	},
 	"log.when.unknown": "I don’t remember",
 	"log.when.unknown-note": "Recorded with no date. It counts toward your totals but stays off the activity calendar.",
-	"monitoring.failed": "Unable to change monitoring. Try again.",
-	"monitoring.off": {
+	"monitoring.failed": "Couldn't change monitoring. Try again.",
+	"monitoring.menu": {
 		"message": "Monitor",
-		"description": "Button that starts monitoring a title."
+		"description": "Menu item that starts monitoring a title."
 	},
-	"monitoring.on": {
-		"message": "Monitoring",
-		"description": "Button label while a title is monitored."
+	"monitoring.stop": {
+		"message": "Stop monitoring",
+		"description": "Menu item that stops monitoring a title."
 	},
 	"monitoring.started": "Started monitoring",
 	"monitoring.stopped": "Stopped monitoring",
-	"monitoring.title": "Keep provider details up to date",
+	"monitoring.title": "Get notified when this title changes",
 	"notification.associated": {
-		"message": "{subjectName} has been associated with {associatedName} {role, select, actor {as an actor} voice_actor {as a voice actor} creator {as the creator} author {as an author} narrator {as a narrator} artist {as an artist} developer {as a developer} publisher {as a publisher} porting {for porting} supporting {in a supporting role} production_company {as a production company} network {as the network} studio {as a studio} distributor {as a distributor} special_effects {for special effects} other {as a contributor}}",
+		"message": "{subjectName} is credited on {associatedName} {role, select, actor {as an actor} voice_actor {as a voice actor} creator {as the creator} author {as an author} narrator {as a narrator} artist {as an artist} developer {as a developer} publisher {as a publisher} porting {for porting} supporting {in a supporting role} production_company {as a production company} network {as the network} studio {as a studio} distributor {as a distributor} special_effects {for special effects} other {as a contributor}}",
 		"description": "{subjectName} is a person or company, {associatedName} is a media title or group and {role} is a standard role they filled."
 	},
 	"notification.associated-named-role": {
-		"message": "{subjectName} has been associated with {associatedName} as {role}",
-		"description": "{subjectName} is a person or company, {associatedName} is a media title or group and {role} is a role as the provider names it, such as Director."
+		"message": "{subjectName} is credited on {associatedName} as {role}",
+		"description": "{subjectName} is a person or company, {associatedName} is a media title or group and {role} is a role as the source names it, such as Director."
 	},
 	"notification.associated-more": {
 		"message": "{subjectName} has {count, plural, one {# more new credit} other {# more new credits}}",
@@ -1523,11 +1472,11 @@
 		"description": "{episode} is a short episode label such as S2E5 and {entityName} is the show or podcast title."
 	},
 	"notification.episode-label.numbered": {
-		"message": "EP{episode, number, ::group-off}",
+		"message": "E{episode, number, ::group-off}",
 		"description": "Short label of an episode without a season. {episode} is the episode number."
 	},
 	"notification.episode-label.seasonal": {
-		"message": "S{season, number, ::group-off}E{episode, number, ::group-off}",
+		"message": "S{season, number, ::group-off} · E{episode, number, ::group-off}",
 		"description": "Short label of an episode in a season. {season} is the season number and {episode} is the episode number."
 	},
 	"notification.episode-name-changed": {
@@ -1582,34 +1531,13 @@
 		"message": "Availability in {region}, from JustWatch.",
 		"description": "{region} is the name of a country or region. JustWatch is a brand name."
 	},
-	"overview.error-malformed": "These details came back in a form that could not be displayed. Try again later.",
-	"overview.error-transport": {
-		"message": "{subject} could not be loaded. Check your connection and try again.",
-		"description": "{subject} names the section that failed to load."
-	},
-	"overview.loading.anime": "Fetching the studios and recommendations for this anime.",
-	"overview.loading.audiobook": "Fetching the authors, narrators and recommendations for this audiobook.",
-	"overview.loading.book": "Fetching the authors, publishers and recommendations for this book.",
-	"overview.loading.comic-book": "Fetching the credits, series and recommendations for this comic book.",
-	"overview.loading.manga": "Fetching the credits and recommendations for this manga.",
-	"overview.loading.movie": "Fetching the cast, companies and recommendations for this movie.",
-	"overview.loading.music": "Fetching the artists, labels and recommendations for this track.",
-	"overview.loading.podcast": "Fetching the hosts, networks and recommendations for this podcast.",
-	"overview.loading.show": "Fetching the cast, companies and recommendations for this show.",
-	"overview.loading.video-game": "Fetching the credits, companies and recommendations for this game.",
-	"overview.loading.visual-novel": "Fetching the developers and recommendations for this visual novel.",
 	"overview.more-like-this": "More like this",
 	"overview.not-loaded": "Details not loaded",
-	"overview.population-failed": "Couldn't load",
-	"overview.population-failed-detail": {
-		"message": "{subject} could not be loaded from the provider.",
-		"description": "{subject} names the section that failed to load."
-	},
+	"overview.population-failed": "Couldn't load these details.",
 	"overview.view-all-images": "View all images",
 	"overview.view-all-options": "View all options",
 	"overview.where-to-watch": "Where to watch",
 	"ownership.copy-options": "Copy options",
-	"ownership.synced": "Synced",
 	"ownership.copy-details": "Copy details",
 	"ownership.video-details": "Video",
 	"ownership.audio-details": "Audio",
@@ -1620,35 +1548,46 @@
 	"ownership.audio-codec": "Audio codec",
 	"ownership.audio-spatial-format": "Spatial audio",
 	"ownership.copies": "Owned copies",
-	"ownership.copy-not-found": "The copy could not be found.",
+	"ownership.copy-not-found": "Couldn't find the copy.",
 	"ownership.edit-copy": "Edit copy",
 	"ownership.episodes-with-copies": "Episodes with copies",
-	"ownership.empty": "No copies recorded",
+	"ownership.empty": "No copies yet",
 	"ownership.format": "Format",
 	"ownership.hdr": "HDR",
 	"ownership.id-conflict": "That copy ID is already used for another title.",
 	"ownership.integration-setting": "Sync owned copies",
-	"ownership.loading": "Loading copies",
-	"ownership.loading-detail": "Reading your saved copies.",
+	"ownership.loading": "Loading copies…",
 	"ownership.remove-confirmation": "Remove this copy?",
 	"ownership.remove-copy": "Remove copy",
 	"ownership.resolution": "Resolution",
 	"ownership.scan-type": "Scan type",
-	"ownership.source-added": "Added at source",
-	"ownership.source-managed": "This copy is managed by its sync connection.",
-	"ownership.title-not-found": "The media title could not be found.",
+	"ownership.source-added": {
+		"message": "Added in the connected app",
+		"description": "Label of the date the copy was added in the connected app it was imported from."
+	},
+	"ownership.source-added-on": {
+		"message": "Added in the connected app on {date}",
+		"description": "{date} is when the copy was added in the connected app it was imported from."
+	},
+	"ownership.owned-on-date": {
+		"message": "Owned since {date}",
+		"description": "{date} is when the user got this copy."
+	},
+	"ownership.from-integration": "From a connected app",
+	"ownership.source-managed": "This copy comes from a connected app and can't be edited here.",
+	"ownership.title-not-found": "Couldn't find the title.",
 	"ownership.unspecified": "Unspecified",
 	"ownership.unknown-format": "Unspecified format",
 	"ownership.server-user-id": "Server user ID",
-	"ownership.jellyfin-inventory": "Jellyfin inventory",
-	"ownership.jellyfin-inventory-description": "Sync owned movies and episodes from Jellyfin",
-	"ownership.emby-inventory": "Emby inventory",
-	"ownership.emby-inventory-description": "Sync owned movies and episodes from Emby",
+	"ownership.jellyfin-inventory": "Jellyfin library",
+	"ownership.jellyfin-inventory-description": "Imports owned copies from Jellyfin",
+	"ownership.emby-inventory": "Emby library",
+	"ownership.emby-inventory-description": "Imports owned copies from Emby",
 	"ownership.yes": "Yes",
 	"ownership.no": "No",
 	"ownership.close": "Close owned copies",
-	"ownership.failed": "Unable to save the change. Try again.",
-	"ownership.load-failed": "Unable to load copies",
+	"ownership.failed": "Couldn't save the change. Try again.",
+	"ownership.load-failed": "Couldn't load copies",
 	"ownership.choice.dvd": "DVD",
 	"ownership.choice.blu-ray": "Blu-ray",
 	"ownership.choice.uhd-blu-ray": "Ultra HD Blu-ray",
@@ -1695,17 +1634,16 @@
 		"message": "{count, plural, one {# episode} other {# episodes}}",
 		"description": "{count} is the number of episodes."
 	},
-	"podcast.episodes-empty": "No episodes have been recorded for this podcast yet.",
-	"podcast.episodes-loading": "Fetching this podcast's episodes.",
+	"podcast.episodes-empty": "No episodes yet.",
 	"podcast.played": {
 		"message": "{count, number} played",
 		"description": "{count} is the number of episodes played."
 	},
-	"primitives.link-failed": "Unable to open link. Try again.",
+	"primitives.link-failed": "Couldn't open link. Try again.",
 	"primitives.progress": { "message": "Progress", "description": "Label of a progress bar." },
-	"primitives.refresh-failed": "Refresh failed. Showing last loaded content.",
+	"primitives.refresh-failed": "Couldn't refresh. Showing the last loaded content.",
 	"property.about": "About",
-	"property.active-observation": "Active observation",
+	"property.active-observation": "Has activity",
 	"property.adult-content": "Adult content",
 	"property.airing-at": "Airing at",
 	"property.airing-schedule": "Airing schedule",
@@ -1715,11 +1653,9 @@
 	"property.allow-insecure-connections-hint": "Allow connections with invalid TLS certificates",
 	"property.alternate-names": "Alternate names",
 	"property.anilist-account": "AniList account",
-	"property.anilist-account-hint": "AniList account to read anime and manga list state from",
+	"property.anilist-account-hint": "AniList account to read anime and manga lists from",
 	"property.anilist-client-id": "AniList client ID",
-	"property.anilist-client-id-hint": "Client ID for AniList accounts",
 	"property.anilist-client-secret": "AniList client secret",
-	"property.anilist-client-secret-hint": "Client secret for AniList accounts",
 	"property.anilist-export": "AniList export",
 	"property.anilist-export-hint": "AniList JSON export",
 	"property.anime-export": "Anime export",
@@ -1730,12 +1666,12 @@
 	"property.associations": "Associations",
 	"property.authentication-cookie": "Authentication cookie",
 	"property.automatic-completion": "Automatic completion",
-	"property.automatic-completion-identity": "Automatic completion identity",
+	"property.automatic-completion-identity": "Automatic completion ID",
 	"property.base-url": "Base URL",
 	"property.birth-date": "Birth date",
 	"property.birth-place": "Birth place",
 	"property.calendar-date": "Calendar date",
-	"property.change-kind": "Change kind",
+	"property.change-kind": "Change",
 	"property.chapters": "Chapters",
 	"property.character": "Character",
 	"property.collection": "Collection",
@@ -1746,17 +1682,17 @@
 	"property.collections-hint": "Collection IDs synchronized to Radarr",
 	"property.collections-hint-2": "Collection IDs synchronized to Sonarr",
 	"property.compilation": "Compilation",
-	"property.completed-date": "Completed Date",
+	"property.completed-date": "Completed date",
 	"property.completion-extent": "How much you finished",
 	"property.completionist-minutes": "Completionist (minutes)",
-	"property.consumed-item": "Consumed item",
-	"property.consumed-on": "Consumed on",
-	"property.consumption-contribution": "Consumption contribution",
+	"property.consumed-item": "Part",
+	"property.consumed-on": "Where",
+	"property.consumption-contribution": "Counted as",
 	"property.content-type": "Content type",
 	"property.country": "Country",
 	"property.credit-kinds": "Credit kinds",
 	"property.date": "Date",
-	"property.date-attribution": "Date attribution",
+	"property.date-attribution": "Date source",
 	"property.date-unknown": "Date unknown",
 	"property.day": "Day",
 	"property.days": "Days",
@@ -1768,9 +1704,9 @@
 	"property.disabled-sites-hint": "Sites ignored by the browser extension",
 	"property.discovered-count": "Discovered count",
 	"property.duration": "Duration",
-	"property.entity-id": "Entity ID",
-	"property.entity-name": "Entity name",
-	"property.entity-schema-slug": "Entity schema slug",
+	"property.entity-id": "Item ID",
+	"property.entity-name": "Item name",
+	"property.entity-schema-slug": "Type",
 	"property.episode": "Episode",
 	"property.episode-completions": "Episode completions",
 	"property.episode-external-ids": "Episode external IDs",
@@ -1782,7 +1718,7 @@
 	"property.export-file-hint": "Trakt data export ZIP",
 	"property.external-id": "External ID",
 	"property.fetched-at": "Fetched at",
-	"property.folded-title": "Folded title",
+	"property.folded-title": "Matching title",
 	"property.founded-year": "Founded year",
 	"property.game-mode-ids": "Game mode IDs",
 	"property.game-mode-ids-hint": "IGDB game mode IDs",
@@ -1793,17 +1729,14 @@
 	"property.genre-ids": "Genre IDs",
 	"property.genre-ids-hint": "IGDB genre IDs",
 	"property.giant-bomb-api-key": "Giant Bomb API key",
-	"property.giant-bomb-api-key-hint": "API key used to access Giant Bomb metadata",
 	"property.goodreads-export": "Goodreads export",
 	"property.goodreads-export-hint": "Goodreads library export CSV",
 	"property.google-books-api-key": "Google Books API key",
-	"property.google-books-api-key-hint": "API key used to access Google Books metadata",
 	"property.groups": "Groups",
 	"property.grouvee-export": "Grouvee export",
 	"property.grouvee-export-hint": "Grouvee game export CSV",
 	"property.guest-appearance": "Guest appearance",
 	"property.hardcover-api-key": "Hardcover API key",
-	"property.hardcover-api-key-hint": "API key used to access Hardcover metadata",
 	"property.hardcover-export": "Hardcover export",
 	"property.hardcover-export-hint": "Hardcover library export CSV",
 	"property.headquarters": "Headquarters",
@@ -1823,11 +1756,10 @@
 	"property.length-minutes": "Length (minutes)",
 	"property.lifecycle-state": "Lifecycle state",
 	"property.link": "Link",
-	"property.list-state": "List state",
+	"property.list-state": "List status",
 	"property.list-url": "List URL",
 	"property.list-url-hint": "Public Trakt list URL",
 	"property.listen-notes-api-key": "Listen Notes API key",
-	"property.listen-notes-api-key-hint": "API key used to access Listen Notes metadata",
 	"property.main-and-extras-minutes": "Main + extras (minutes)",
 	"property.main-story-minutes": "Main story (minutes)",
 	"property.manga-export": "Manga export",
@@ -1838,14 +1770,11 @@
 	"property.metadata-provider": "Metadata provider",
 	"property.metadata-provider-hint": "Provider used to identify Jellyfin media",
 	"property.metron-password": "Metron password",
-	"property.metron-password-hint": "Password used to access Metron metadata",
 	"property.metron-username": "Metron username",
-	"property.metron-username-hint": "Username used to access Metron metadata",
 	"property.minutes": "Minutes",
-	"property.missing-quantity": "Missing quantity",
+	"property.missing-quantity": "Missing amount",
 	"property.month": "Month",
 	"property.myanimelist-client-id": "MyAnimeList client ID",
-	"property.myanimelist-client-id-hint": "Client ID used to access MyAnimeList metadata",
 	"property.name": "Name",
 	"property.netflix-export": "Netflix export",
 	"property.netflix-export-hint": "Netflix data export ZIP",
@@ -1875,10 +1804,10 @@
 	"property.one-upcoming-entry-per-title-hint": "Show only the next episode or release of each title in Upcoming.",
 	"property.order": "Order",
 	"property.original-language": "Original language",
-	"property.original-source-progress": "Original source progress",
+	"property.original-source-progress": "Imported progress",
 	"property.owned": "Owned",
 	"property.owned-on": "Owned on",
-	"property.ownership-sources": "Ownership sources",
+	"property.ownership-sources": "Owned copy sources",
 	"property.pages": "Pages",
 	"property.pages-reached": "Pages reached",
 	"property.parent-podcast-external-id": "Parent podcast external ID",
@@ -1887,7 +1816,6 @@
 	"property.pass-raw-query": "Pass raw query",
 	"property.pass-raw-query-hint": "Pass the query to Google Books without adding a title qualifier",
 	"property.password": "Password",
-	"property.password-hint": "Jellyfin password",
 	"property.platform-ids": "Platform IDs",
 	"property.platform-ids-hint": "IGDB platform IDs",
 	"property.platform-releases": "Platform releases",
@@ -1900,7 +1828,7 @@
 	"property.profile-name-hint": "Only import viewing activity for this Netflix profile",
 	"property.progress-percent": "Progress percent",
 	"property.progress-update-threshold": "Progress update threshold",
-	"property.progress-update-threshold-hint": "Hours used to debounce repeated completion updates",
+	"property.progress-update-threshold-hint": "Updates within this many hours count as one.",
 	"property.provider-kind": "Provider kind",
 	"property.provider-kind-hint": "Integration provider discriminator",
 	"property.provider-rating": "Provider rating",
@@ -1913,13 +1841,13 @@
 	"property.ratings-export-hint": "Movary ratings.csv export",
 	"property.recent-activity": "Recent activity",
 	"property.recorded-amount": "Recorded amount",
-	"property.recorded-estimation-basis": "Recorded estimation basis",
+	"property.recorded-estimation-basis": "Length used for estimate",
 	"property.release-date": "Release date",
 	"property.release-date-region-ids": "Release date region IDs",
 	"property.release-date-region-ids-hint": "IGDB release date region IDs",
 	"property.release-region": "Release region",
 	"property.repeat-count": "Repeat count",
-	"property.review-event-id": "Review event ID",
+	"property.review-event-id": "Review ID",
 	"property.reviewed-item": "Reviewed item",
 	"property.role": "Role",
 	"property.role-code": "Standard role",
@@ -1929,65 +1857,55 @@
 	"property.runtime": "Runtime",
 	"property.season-number": "Season number",
 	"property.server-url": "Server URL",
-	"property.server-url-hint": "Jellyfin server URL",
 	"property.show-nsfw-content": "Show NSFW content",
 	"property.show-nsfw-content-hint": "Allow providers to include adult metadata and results.",
-	"property.silent-history-correction": "Silent history correction",
+	"property.silent-history-correction": "History correction",
 	"property.site": "Site",
 	"property.source": "Source",
 	"property.source-account-id": "Source account ID",
 	"property.source-entry-id": "Source entry ID",
-	"property.source-hint": "Where you consume it.",
+	"property.source-hint": "App, service or format",
 	"property.source-link": "Source link",
 	"property.source-percent": "Source percent",
 	"property.source-position": "Source position",
-	"property.source-revision": "Source revision",
-	"property.source-run": "Source run",
+	"property.source-revision": "Import version",
+	"property.source-run": "Import",
 	"property.source-unit": "Source unit",
 	"property.source-updated-at": "Source updated at",
-	"property.source-volume-context": "Source volume context",
+	"property.source-volume-context": "Imported volume",
 	"property.spotify-account": "Spotify account",
 	"property.spotify-account-hint": "Spotify account to read listening history from",
 	"property.spotify-client-id": "Spotify client ID",
-	"property.spotify-client-id-hint": "Client ID for Spotify metadata & accounts",
 	"property.spotify-client-secret": "Spotify client secret",
-	"property.spotify-client-secret-hint": "Client secret for Spotify metadata & accounts",
 	"property.spotify-export": "Spotify export",
 	"property.spotify-export-hint": "Spotify extended streaming history ZIP",
-	"property.started-date": "Started Date",
+	"property.started-date": "Started date",
 	"property.started-on": "Started on",
 	"property.status": "Status",
 	"property.storygraph-export": "StoryGraph export",
 	"property.storygraph-export-hint": "StoryGraph library export CSV",
-	"property.subject-name": "Subject name",
-	"property.superseded-estimate": "Superseded estimate",
+	"property.subject-name": "Name",
+	"property.superseded-estimate": "Replaced estimate",
 	"property.sync-anime": "Sync anime",
-	"property.sync-anime-hint": "Read anime list state from AniList",
+	"property.sync-anime-hint": "Read anime lists from AniList",
 	"property.sync-manga": "Sync manga",
-	"property.sync-manga-hint": "Read manga list state from AniList",
+	"property.sync-manga-hint": "Read manga lists from AniList",
 	"property.tag-id": "Tag ID",
-	"property.tag-id-hint": "Radarr tag ID",
-	"property.tag-id-hint-2": "Sonarr tag ID",
 	"property.tag-ids": "Tag IDs",
-	"property.tag-ids-hint": "Radarr tag IDs",
-	"property.tag-ids-hint-2": "Sonarr tag IDs",
 	"property.theme-ids": "Theme IDs",
 	"property.theme-ids-hint": "IGDB theme IDs",
 	"property.time-spent": "Time spent",
 	"property.time-to-beat": "Time to beat",
-	"property.timezone": "Timezone",
-	"property.timezone-hint": "Timezone the export's dates were recorded in",
+	"property.timezone": "Time zone",
+	"property.timezone-hint": "Time zone the export's dates were recorded in",
 	"property.title-completions": "Title completions",
 	"property.tmdb-access-token": "TMDB access token",
-	"property.tmdb-access-token-hint": "Access token used to access TMDB metadata",
 	"property.token": "Token",
 	"property.total": "Total",
 	"property.total-episodes": "Total episodes",
 	"property.total-seasons": "Total seasons",
 	"property.trakt-client-id": "Trakt client ID",
-	"property.trakt-client-id-hint": "Client ID used to import data from Trakt",
 	"property.tvdb-api-key": "TVDB API key",
-	"property.tvdb-api-key-hint": "API key used to access TVDB metadata",
 	"property.twitch-client-id": "Twitch client ID",
 	"property.twitch-client-id-hint": "Client ID used to access IGDB metadata",
 	"property.twitch-client-secret": "Twitch client secret",
@@ -2000,11 +1918,10 @@
 	"property.upcoming-days-ahead-hint": "How many days ahead the home Upcoming rail looks.",
 	"property.username": "Username",
 	"property.username-hint": "Public Trakt profile slug",
-	"property.username-hint-2": "Jellyfin username",
 	"property.various-artists": "Various artists",
 	"property.viewing-country": "Viewing country",
 	"property.viewing-country-hint": "Filter Where to watch for movies and shows by this country.",
-	"property.volume-context": "Volume context",
+	"property.volume-context": "Volume",
 	"property.volumes": "Volumes",
 	"property.watch-providers": "Watch providers",
 	"property.watcharr-export": "Watcharr export",
@@ -2090,7 +2007,7 @@
 		"description": "Name of the YouTube Music service; usually not translated."
 	},
 	"query-parameter.active-only": {
-		"message": "Active only",
+		"message": "With activity only",
 		"description": "Label of a query parameter that keeps only active activity entries."
 	},
 	"query-parameter.collection": {
@@ -2106,11 +2023,11 @@
 		"description": "Label of a query parameter holding how many days ahead to look."
 	},
 	"query-parameter.entities": {
-		"message": "Entities",
+		"message": "Items",
 		"description": "Label of a query parameter that selects entries."
 	},
 	"query-parameter.entity": {
-		"message": "Entity",
+		"message": "Item",
 		"description": "Label of a query parameter that selects one entry."
 	},
 	"query-parameter.episode": {
@@ -2202,7 +2119,7 @@
 		"description": "Label of a query parameter that selects entries at an external service."
 	},
 	"query-parameter.source-runs": {
-		"message": "Source runs",
+		"message": "Imports",
 		"description": "Label of a query parameter that selects the import or integration runs events came from."
 	},
 	"query-parameter.states": {
@@ -2222,22 +2139,18 @@
 		"description": "Label of a query parameter holding the end of a time range."
 	},
 	"recommendations.clear-search": "Clear search",
-	"recommendations.error-account": "Your account could not be loaded. Check your connection and try again.",
-	"recommendations.error-collection": "This collection could not be loaded. Check your connection and try again.",
-	"recommendations.error-list": "These recommendations could not be loaded. Check your connection and try again.",
-	"recommendations.error-more": "The next recommendations could not be loaded. Check your connection and try again.",
-	"recommendations.error-more-title": "Unable to load more recommendations",
-	"recommendations.error-title": "Unable to load recommendations",
+	"recommendations.error-more-title": "Couldn't load more recommendations",
+	"recommendations.error-title": "Couldn't load recommendations",
 	"recommendations.from": {
 		"message": "From {name}",
 		"description": "{name} is the name of the collection the recommendations are for."
 	},
-	"recommendations.loading": "Loading recommendations",
+	"recommendations.loading": "Loading recommendations…",
 	"recommendations.no-match": {
 		"message": "No recommendations match “{search}”",
 		"description": "{search} is the text the user searched for."
 	},
-	"recommendations.none-description": "None of the titles in this collection have provider suggestions. Add titles from a provider, or refresh a title to fetch its suggestions.",
+	"recommendations.none-description": "No titles in this collection have suggestions yet. Refresh a title to look for some.",
 	"recommendations.none-title": "No suggestions yet",
 	"recommendations.nothing-description": "Every title suggested by this collection is already in it.",
 	"recommendations.nothing-title": "Nothing new to recommend",
@@ -2251,13 +2164,13 @@
 		"description": "{count} is the number of titles in the collection that suggested recommendations."
 	},
 	"recommendations.suggested-by": {
-		"message": " · Suggested by {count, number}",
-		"description": "Shown after a recommendation. {count} is how many titles in the collection suggested it."
+		"message": "{type} · Suggested by {count, number}",
+		"description": "Shown under a recommendation. {type} is the kind of title and {count} is how many titles in the collection suggested it."
 	},
 	"recommendations.unavailable-detail": "This collection was deleted or you no longer have access to it.",
 	"recommendations.unavailable-title": "Collection unavailable",
 	"record.actions": "Record actions",
-	"record.delete-failed": "Couldn't start deleting. Try again.",
+	"record.delete-failed": "Couldn't delete. Try again.",
 	"record.delete-records": {
 		"message": "{count, plural, one {Delete record} other {Delete # records}}",
 		"description": "{count} is the number of records."
@@ -2274,24 +2187,19 @@
 	"record.delete-review-detail": "This review will be removed permanently.",
 	"record.delete-review-title": "Delete this review?",
 	"record.edit": "Edit",
-	"refresh.failed": "Could not request a provider refresh. Try again.",
-	"refresh.idle-label": "Refresh provider data",
+	"refresh.failed": "Couldn't refresh. Try again.",
+	"refresh.idle-label": "Refresh details",
 	"refresh.last-checked": {
-		"message": "Last checked: {time}",
+		"message": "Last checked {time}",
 		"description": "{time} is the formatted date and time of the last check."
 	},
-	"refresh.queued": "Queued",
-	"refresh.queued-label": "Refresh queued",
-	"refresh.retrying": "Retrying",
-	"refresh.retrying-label": "Retrying provider refresh",
-	"refresh.running": "Refreshing",
-	"refresh.running-label": "Refreshing provider data",
-	"rejection.activity.cannot-complete-directly": "This media type cannot be completed directly.",
+	"refresh.running": "Refreshing…",
+	"rejection.activity.cannot-complete-directly": "Mark its episodes instead.",
 	"rejection.activity.detail-unsupported": {
 		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where it was consumed} other {that detail}}.",
 		"description": "Shown when a log or edit records a detail this kind of record does not hold. {field} names the detail: the platform, how much of a game was finished, time spent, or where it was consumed."
 	},
-	"rejection.activity.entity-not-found": "This media item no longer exists.",
+	"rejection.activity.entity-not-found": "This title no longer exists.",
 	"rejection.activity.episode-move-other-parent": {
 		"message": "Records can only move to another episode of the same {parent, select, show {show} podcast {podcast} other {podcast}}.",
 		"description": "Shown when a record is moved to an episode of a different series. {parent} is the kind of series the record belongs to: show or podcast."
@@ -2306,23 +2214,23 @@
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
-	"rejection.activity.pages-and-percent": "Supply pages or percent, not both.",
+	"rejection.activity.pages-and-percent": "Enter pages or a percent, not both.",
 	"rejection.activity.pages-conflict": "Pages require a book or comic book and cannot be combined with another progress amount.",
-	"rejection.consumption.basis-invalid": "How this record's progress is estimated doesn't fit this media type.",
-	"rejection.consumption.basis-missing": "This record is missing how its progress is estimated.",
-	"rejection.consumption.basis-required-for-completion": "Automatic completions need to say how progress is estimated.",
-	"rejection.consumption.basis-required-for-import": "Imported records need to say how progress is estimated.",
+	"rejection.consumption.basis-invalid": "The length used to estimate progress doesn't fit this type.",
+	"rejection.consumption.basis-missing": "Missing the title length needed to estimate progress.",
+	"rejection.consumption.basis-required-for-completion": "Missing the title length needed to estimate progress.",
+	"rejection.consumption.basis-required-for-import": "Missing the title length needed to estimate progress.",
 	"rejection.consumption.date-out-of-range": "The calendar date must be within one day of when this happened.",
 	"rejection.consumption.date-unknown-conflict": "A record can't have a calendar date and an unknown date at the same time.",
 	"rejection.consumption.item-progress": "A single item record can't include progress.",
-	"rejection.consumption.multiple-progress": "Supply only one progress amount.",
+	"rejection.consumption.multiple-progress": "Enter only one amount.",
 	"rejection.consumption.pages-unsupported": "Pages can only be recorded for books and comic books.",
 	"rejection.consumption.source-progress-immutable": "The progress this record was imported with can't be changed.",
 	"rejection.consumption.source-run-immutable": "The import this record came from can't be changed.",
 	"rejection.episode.parent-not-found": "The show or podcast this episode belongs to couldn't be found.",
 	"rejection.position.episode-not-whole": "Episode numbers are whole numbers.",
-	"rejection.position.unsupported": "This media type does not track this position.",
-	"rejection.position.volume-without-chapter": "Volume context belongs to a chapter position.",
+	"rejection.position.unsupported": "This media type doesn't track this position.",
+	"rejection.position.volume-without-chapter": "A volume needs a chapter.",
 	"rejection.progress.percent-only": "This media type tracks progress as a percent.",
 	"rejection.progress.position-only": "This media type tracks progress as a position.",
 	"rejection.record.activity-only-delete": "Only activity records can be deleted here.",
@@ -2369,7 +2277,7 @@
 		"description": "Name of the links between a media item and its genres; plural noun."
 	},
 	"relationship-schema.in-media-library.name": {
-		"message": "In Media Library",
+		"message": "In library",
 		"description": "Name of the link between a media item and the user's media library."
 	},
 	"relationship-schema.manga-credits.name": {
@@ -2377,15 +2285,15 @@
 		"description": "Name of the links between Manga and the people or companies credited on it."
 	},
 	"relationship-schema.media-monitoring.name": {
-		"message": "Media Monitoring",
+		"message": "Monitored",
 		"description": "Name of the link recording that the user follows changes to a media item."
 	},
 	"relationship-schema.media-suggestion.name": {
-		"message": "Media Suggestion",
+		"message": "Suggestions",
 		"description": "Name of the link recording a suggested media item."
 	},
 	"relationship-schema.media-trending.name": {
-		"message": "Media Trending",
+		"message": "Trending",
 		"description": "Name of the link recording a media item that is currently trending."
 	},
 	"relationship-schema.movie-credits.name": {
@@ -2401,7 +2309,7 @@
 		"description": "Name of the links between a music and the people or companies credited on it."
 	},
 	"relationship-schema.music-group-credits.name": {
-		"message": "Music group credits",
+		"message": "Album credits",
 		"description": "Name of the links between a music group and the people or companies credited on it."
 	},
 	"relationship-schema.music-group-to-music.name": {
@@ -2413,7 +2321,7 @@
 		"description": "Name of the links between a podcast and the people or companies credited on it."
 	},
 	"relationship-schema.podcast-to-podcast-episode.name": {
-		"message": "Podcast to Podcast Episode",
+		"message": "Episodes",
 		"description": "Name of the link between a podcast and one of its episodes."
 	},
 	"relationship-schema.show-credits.name": {
@@ -2425,11 +2333,11 @@
 		"description": "Name of the links between a show episode and the people or companies credited on it."
 	},
 	"relationship-schema.show-season-to-show-episode.name": {
-		"message": "Show Season to Show Episode",
+		"message": "Episodes",
 		"description": "Name of the link between a show season and one of its episodes."
 	},
 	"relationship-schema.show-to-show-season.name": {
-		"message": "Show to Show Season",
+		"message": "Seasons",
 		"description": "Name of the link between a show and one of its seasons."
 	},
 	"relationship-schema.video-game-credits.name": {
@@ -2437,7 +2345,7 @@
 		"description": "Name of the links between a video game and the people or companies credited on it."
 	},
 	"relationship-schema.video-game-group-credits.name": {
-		"message": "Video game group credits",
+		"message": "Game franchise credits",
 		"description": "Name of the links between a video game group and the people or companies credited on it."
 	},
 	"relationship-schema.video-game-group-to-video-game.name": {
@@ -2452,7 +2360,7 @@
 		"message": "Visual novel credits",
 		"description": "Name of the links between a visual novel and the people or companies credited on it."
 	},
-	"reminders.failed": "Unable to open reminders. Try again.",
+	"reminders.failed": "Couldn't open reminders. Try again.",
 	"reminders.menu": "Reminders",
 	"review.about": {
 		"message": "About",
@@ -2460,7 +2368,10 @@
 	},
 	"review.about-none": "Not a specific time",
 	"review.about-pending": "Saving your activity…",
-	"review.button": { "message": "Review", "description": "Button that opens the review form." },
+	"review.button": {
+		"message": "Rate or review",
+		"description": "Button that opens the review form."
+	},
 	"review.edit": "Edit review",
 	"review.episodes-none": "There are no episodes to review yet.",
 	"review.label": {
@@ -2488,37 +2399,37 @@
 		"message": "Reviewed",
 		"description": "Badge on a record that has a review."
 	},
-	"review.save-failed": "Couldn't start saving your review. Try again.",
+	"review.save-failed": "Couldn't save your review. Try again.",
 	"review.spoiler-label": "Spoiler — show review",
 	"review.spoiler-show": "Show spoiler review",
-	"saved-view.all-anime.name": "All Anime",
-	"saved-view.all-audiobook-series.name": "All Audiobook Series",
-	"saved-view.all-audiobooks.name": "All Audiobooks",
-	"saved-view.all-book-series.name": "All Book Series",
-	"saved-view.all-books.name": "All Books",
-	"saved-view.all-comic-book-series.name": "All Comic Book Series",
-	"saved-view.all-comic-books.name": "All Comic Books",
+	"saved-view.all-anime.name": "All anime",
+	"saved-view.all-audiobook-series.name": "All audiobook series",
+	"saved-view.all-audiobooks.name": "All audiobooks",
+	"saved-view.all-book-series.name": "All book series",
+	"saved-view.all-books.name": "All books",
+	"saved-view.all-comic-book-series.name": "All comic book series",
+	"saved-view.all-comic-books.name": "All comic books",
 	"saved-view.all-companies.name": {
-		"message": "All Companies",
+		"message": "All companies",
 		"description": "Name of a saved list showing every item of this kind in the user's library."
 	},
-	"saved-view.all-manga.name": "All Manga",
-	"saved-view.all-movie-series.name": "All Movie Series",
-	"saved-view.all-movies.name": "All Movies",
-	"saved-view.all-music-albums.name": "All Music Albums",
-	"saved-view.all-music.name": "All Music",
+	"saved-view.all-manga.name": "All manga",
+	"saved-view.all-movie-series.name": "All movie series",
+	"saved-view.all-movies.name": "All movies",
+	"saved-view.all-music-albums.name": "All music albums",
+	"saved-view.all-music.name": "All music",
 	"saved-view.all-people.name": {
-		"message": "All People",
+		"message": "All people",
 		"description": "Name of a saved list showing every item of this kind in the user's library."
 	},
-	"saved-view.all-podcasts.name": "All Podcasts",
-	"saved-view.all-shows.name": "All Shows",
-	"saved-view.all-video-game-franchises.name": "All Video Game Franchises",
-	"saved-view.all-video-games.name": "All Video Games",
-	"saved-view.all-visual-novels.name": "All Visual Novels",
-	"section.load-failed": "Unable to load this section.",
+	"saved-view.all-podcasts.name": "All podcasts",
+	"saved-view.all-shows.name": "All shows",
+	"saved-view.all-video-game-franchises.name": "All game franchises",
+	"saved-view.all-video-games.name": "All video games",
+	"saved-view.all-visual-novels.name": "All visual novels",
+	"section.load-failed": "Couldn't load this section.",
 	"section.loading": {
-		"message": "Loading {title}",
+		"message": "Loading {title}…",
 		"description": "{title} is the name of the section."
 	},
 	"show.add-season": "Add season",
@@ -2527,25 +2438,23 @@
 		"description": "{watched} is the number of aired episodes watched and {aired} is the number of aired episodes."
 	},
 	"show.edit-season": "Edit season",
-	"show.empty-detail": "This show has no seasons or episodes recorded yet.",
 	"show.empty-title": "No episodes yet",
 	"show.episode-origin": {
-		"message": "S{season, number} • E{episode, number}",
+		"message": "S{season, number} · E{episode, number}",
 		"description": "Short code of a show episode. {season} is the season number and {episode} is the episode number."
 	},
 	"show.episode-origin-specials": {
-		"message": "Specials • E{episode, number}",
+		"message": "Specials · E{episode, number}",
 		"description": "Short code of an episode in the special episodes of a show. {episode} is the episode number."
 	},
-	"show.group-empty": "No episodes have been recorded for this group yet.",
+	"show.group-empty": "No episodes yet.",
 	"show.group-label": "Episode group",
-	"show.group-loading-detail": "Fetching this group's episodes.",
 	"show.meta": {
-		"message": "{first} • {second}",
+		"message": "{first} · {second}",
 		"description": "Two facts about a season shown side by side. {first} is the release date and {second} is the episode progress."
 	},
 	"show.order-aired": "Aired order",
-	"show.order-empty-detail": "This episode order has no groups recorded yet.",
+	"show.order-empty-detail": "This order has no groups.",
 	"show.order-label": "Episode order",
 	"show.order-restoring": "Restoring your episode order.",
 	"show.progress-complete": {
@@ -2568,72 +2477,68 @@
 		"message": "{count, plural, one {# season} other {# seasons}}",
 		"description": "{count} is the number of seasons."
 	},
-	"show.season-empty": "No episodes have been recorded for this season yet.",
-	"show.season-failed": "Unable to load this season",
+	"show.season-empty": "No episodes yet.",
+	"show.season-failed": "Couldn't load this season",
 	"show.season-loading": "Loading season…",
-	"show.season-loading-detail": "Fetching this season's episodes.",
-	"show.seasons-error-malformed": "These seasons came back in a form that could not be displayed. Try again later.",
-	"show.seasons-error-title": "Unable to load episodes",
-	"show.seasons-error-transport": "The seasons could not be loaded. Check your connection and try again.",
-	"show.seasons-loading-detail": "Fetching the seasons for this show.",
+	"show.seasons-error-title": "Couldn't load episodes",
 	"signal-schema.company-media-associated.name": {
-		"message": "Company Media Associated",
+		"message": "Company credited on a title",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.company-media-group-associated.name": {
-		"message": "Company Media Group Associated",
+		"message": "Company credited on a series",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-content-count-changed.name": {
-		"message": "Media Content Count Changed",
+		"message": "Episode or chapter count changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-episode-discovered.name": {
-		"message": "Media Episode Discovered",
+		"message": "New episodes found",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-episode-images-changed.name": {
-		"message": "Media Episode Images Changed",
+		"message": "Episode image changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-episode-name-changed.name": {
-		"message": "Media Episode Name Changed",
+		"message": "Episode name changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-episodes-available.name": {
-		"message": "Media Episodes Available",
+		"message": "New episodes available",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-progress-stale.name": {
-		"message": "Media Progress Stale",
+		"message": "No recent progress",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-release-date-changed.name": {
-		"message": "Media Release Date Changed",
+		"message": "Release date changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-released.name": {
-		"message": "Media Released",
+		"message": "Released",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-season-count-changed.name": {
-		"message": "Media Season Count Changed",
+		"message": "Season count changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.media-status-changed.name": {
-		"message": "Media Status Changed",
+		"message": "Status changed",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.person-media-associated.name": {
-		"message": "Person Media Associated",
+		"message": "Person credited on a title",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.person-media-group-associated.name": {
-		"message": "Person Media Group Associated",
+		"message": "Person credited on a series",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.review-created.name": {
-		"message": "Review Created",
+		"message": "Review posted",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"source.page": "Source page",
@@ -2641,30 +2546,38 @@
 		"message": "{provider} page",
 		"description": "Link to a title's page at its data provider. {provider} is the provider name."
 	},
+	"source.details-from": {
+		"message": "Details from {provider}",
+		"description": "Names the service a title's details come from. {provider} is its name, such as TMDB."
+	},
 	"summary.aired-complete": {
 		"message": "{watched, number} of {aired, number} complete",
 		"description": "Episode progress. {watched} is episodes watched and {aired} is episodes aired."
 	},
-	"summary.error-display-detail": "The server returned details that could not be displayed. Try again later.",
-	"summary.error-display-title": "Unable to display these details",
-	"summary.error-load-detail": "The server could not load these details. Check your connection and try again.",
-	"summary.error-load-title": "Unable to load these details",
+	"summary.aired-complete-upcoming": {
+		"message": "{watched, number} of {aired, number} complete · {upcoming, number} upcoming",
+		"description": "Episode progress. {watched} of {aired} aired episodes are complete and {upcoming} more are upcoming."
+	},
+	"summary.error-load-title": "Couldn't load these details",
 	"summary.less": { "message": "Less", "description": "Button that collapses a long description." },
 	"summary.lifecycle": {
 		"message": "{state, select, on_hold {On hold} dropped {Dropped} complete {Completed} backlog {Backlog} untracked {Not tracked} in_progress {In progress} caught_up {Caught up} other {Not tracked}}",
 		"description": "Status of a title in the user's library. {state} is the status."
 	},
-	"summary.loading-detail": "Fetching the latest details.",
 	"summary.loading-title": "Loading details…",
 	"summary.more": { "message": "More", "description": "Button that expands a long description." },
 	"summary.more-genres": "More genres",
+	"summary.more-actions": {
+		"message": "More actions",
+		"description": "Label of the menu with more actions on a title."
+	},
 	"summary.rating-from": {
 		"message": "{provider} rating",
 		"description": "{provider} is the data provider that supplied the rating."
 	},
-	"summary.unavailable-missing": "This entity no longer exists.",
+	"summary.unavailable-missing": "This title no longer exists.",
 	"summary.unavailable-title": "Unavailable",
-	"summary.unavailable-unsupported": "This entity is of a different type and cannot be opened here.",
+	"summary.unavailable-unsupported": "This can't be opened here.",
 	"summary.upcoming": {
 		"message": "{count, number} upcoming",
 		"description": "{count} is the number of episodes not yet aired."
@@ -2684,9 +2597,7 @@
 		"message": "Removed from the {name} collection",
 		"description": "{name} is the name of a collection."
 	},
-	"timeline.error-malformed": "This activity came back in a form that could not be displayed. Try again later.",
-	"timeline.error-title": "Unable to load activity",
-	"timeline.error-transport": "Your recorded activity could not be loaded. Check your connection and try again.",
+	"timeline.error-title": "Couldn't load activity",
 	"timeline.latest": {
 		"message": "Latest",
 		"description": "Label of the date of the most recent activity."
@@ -2703,62 +2614,56 @@
 		"message": "{start} – {end}",
 		"description": "A range of dates. {start} is the first date and {end} is the last date."
 	},
-	"user-data.error-child-mapping-conflict": "Some child data has no unique match. Refresh the media items and try again.",
-	"user-data.error-entity-not-found": "One of these media items no longer exists. Refresh and try again.",
+	"user-data.error-child-mapping-conflict": "Some episodes or seasons don't match. Refresh both titles and try again.",
+	"user-data.error-entity-not-found": "One of these titles no longer exists. Refresh and try again.",
 	"user-data.error-failed": "Couldn't finish this change.",
-	"user-data.error-retry": "Couldn't finish this change. Retry to confirm the result safely.",
+	"user-data.error-retry": "Couldn't finish this change. Try again.",
 	"user-data.error-state-conflict": "Your data changed. Refresh this page and try again.",
-	"user-data.error-transport": "Couldn't reach the server. Retry to finish this change safely.",
-	"user-data.menu": {
-		"message": "Your data",
-		"description": "Label of the menu with actions on the user's data for one title."
-	},
+	"user-data.error-transport": "Couldn't connect. Try again.",
 	"user-data.merge": "Merge my data into…",
 	"user-data.merge-action": "Merge data",
 	"user-data.merge-detail": {
-		"message": "Merge your data from “{name}” into “{target}”? Your history, reviews, ownership, monitoring, collection memberships, and child data move. Media metadata remains on both items. Integrations may restore data.",
+		"message": "Merge your data from “{name}” into “{target}”? Your history, reviews, owned copies, monitoring, collections, and episode progress move. Title details aren't affected. Connected apps may add data back.",
 		"description": "{name} is the title being merged and {target} is the destination title."
 	},
-	"user-data.merge-title": "Merge your media data?",
+	"user-data.merge-title": "Merge your data?",
 	"user-data.merging": "Merging…",
-	"user-data.pick-different": "Choose a different media item as the merge destination.",
-	"user-data.pick-one": "Select exactly one merge destination.",
-	"user-data.pick-same-type": "Choose an existing item of the same media type.",
-	"user-data.picker-failed": "Couldn't open the entity picker. Try again.",
-	"user-data.remove": "Remove from library",
+	"user-data.pick-different": "Choose a different title to merge into.",
+	"user-data.pick-one": "Choose one title to merge into.",
+	"user-data.pick-same-type": "Choose a title of the same type.",
+	"user-data.picker-failed": "Couldn't open the title picker. Try again.",
+	"user-data.remove": "Remove your data…",
 	"user-data.remove-action": "Remove data",
 	"user-data.remove-detail": {
-		"message": "Remove all your data for “{name}”? This removes your history, reviews, ownership, monitoring, collection memberships, and child data. Media metadata remains. Integrations may restore data.",
+		"message": "Remove all your data for “{name}”? This removes your history, reviews, owned copies, monitoring, collections, and episode progress. Title details aren't affected. Connected apps may add data back.",
 		"description": "{name} is the title whose data is removed."
 	},
-	"user-data.remove-title": "Remove your media data?",
+	"user-data.remove-title": "Remove your data?",
 	"user-data.removing": "Removing…",
-	"user-data.retry-merge": "Retry merge",
-	"user-data.retry-removal": "Retry removal",
-	"user-setting.consumed-on.anime": "Where you consume: Anime",
-	"user-setting.consumed-on.anime-hint": "Sources suggested when you log anime activity.",
-	"user-setting.consumed-on.audiobook": "Where you consume: Audiobook",
-	"user-setting.consumed-on.audiobook-hint": "Sources suggested when you log audiobook activity.",
-	"user-setting.consumed-on.book": "Where you consume: Book",
-	"user-setting.consumed-on.book-hint": "Sources suggested when you log book activity.",
-	"user-setting.consumed-on.comic-book": "Where you consume: Comic book",
-	"user-setting.consumed-on.comic-book-hint": "Sources suggested when you log comic book activity.",
-	"user-setting.consumed-on.manga": "Where you consume: Manga",
-	"user-setting.consumed-on.manga-hint": "Sources suggested when you log manga activity.",
-	"user-setting.consumed-on.movie": "Where you consume: Movie",
-	"user-setting.consumed-on.movie-hint": "Sources suggested when you log movie activity.",
-	"user-setting.consumed-on.music": "Where you consume: Music",
-	"user-setting.consumed-on.music-hint": "Sources suggested when you log music activity.",
-	"user-setting.consumed-on.podcast": "Where you consume: Podcast",
-	"user-setting.consumed-on.podcast-hint": "Sources suggested when you log podcast activity.",
-	"user-setting.consumed-on.show": "Where you consume: Show",
-	"user-setting.consumed-on.show-hint": "Sources suggested when you log show activity.",
-	"user-setting.consumed-on.video-game": "Stores and formats: Video game",
-	"user-setting.consumed-on.video-game-hint": "Stores and formats suggested when you log video game activity.",
-	"user-setting.consumed-on.visual-novel": "Where you consume: Visual novel",
-	"user-setting.consumed-on.visual-novel-hint": "Sources suggested when you log visual novel activity.",
-	"user-setting.platforms.video-game": "Your platforms: Video game",
-	"user-setting.platforms.video-game-hint": "Platforms suggested when you log video game activity.",
+	"user-setting.consumed-on.anime": "Anime sources",
+	"user-setting.consumed-on.anime-hint": "Suggested when you log anime.",
+	"user-setting.consumed-on.audiobook": "Audiobook sources",
+	"user-setting.consumed-on.audiobook-hint": "Suggested when you log audiobooks.",
+	"user-setting.consumed-on.book": "Book sources",
+	"user-setting.consumed-on.book-hint": "Suggested when you log books.",
+	"user-setting.consumed-on.comic-book": "Comic book sources",
+	"user-setting.consumed-on.comic-book-hint": "Suggested when you log comic books.",
+	"user-setting.consumed-on.manga": "Manga sources",
+	"user-setting.consumed-on.manga-hint": "Suggested when you log manga.",
+	"user-setting.consumed-on.movie": "Movie sources",
+	"user-setting.consumed-on.movie-hint": "Suggested when you log movies.",
+	"user-setting.consumed-on.music": "Music sources",
+	"user-setting.consumed-on.music-hint": "Suggested when you log music.",
+	"user-setting.consumed-on.podcast": "Podcast sources",
+	"user-setting.consumed-on.podcast-hint": "Suggested when you log podcasts.",
+	"user-setting.consumed-on.show": "Show sources",
+	"user-setting.consumed-on.show-hint": "Suggested when you log shows.",
+	"user-setting.consumed-on.video-game": "Video game stores and formats",
+	"user-setting.consumed-on.video-game-hint": "Suggested when you log video games.",
+	"user-setting.consumed-on.visual-novel": "Visual novel sources",
+	"user-setting.consumed-on.visual-novel-hint": "Suggested when you log visual novels.",
+	"user-setting.platforms.video-game": "Video game platforms",
+	"user-setting.platforms.video-game-hint": "Suggested when you log video games.",
 	"video-game.original-of": {
 		"message": "{kind, select, DLC {DLC for {name}} Mod {Mod of {name}} Port {Port of {name}} Remake {Remake of {name}} Edition {Edition of {name}} Remaster {Remaster of {name}} Expansion {Expansion of {name}} Expanded_Game {Expanded game of {name}} Standalone_Expansion {Standalone expansion of {name}} related {Related to {name}} other {Related to {name}}}",
 		"description": "Heading of the game a video game derives from. {kind} is how it derives, with spaces in its name replaced by underscores, and {name} is the title of the original."
@@ -2792,46 +2697,46 @@
 		"description": "{field} is the name of a column or field in the imported data."
 	},
 	"import-failure.invalid-value": {
-		"message": "The {field} value could not be read.",
+		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column or field in the imported data."
 	},
 	"import-failure.unsupported-type": {
 		"message": "{type} is not a supported type.",
 		"description": "{type} is the item type exactly as the imported data names it."
 	},
-	"import-failure.malformed-item": "The item could not be read.",
-	"import-failure.no-identifier": "The item has no identifier that Ryot can match to media.",
-	"import-failure.fetch-failed": "The item’s details could not be fetched from the source.",
+	"import-failure.malformed-item": "Couldn't read this entry.",
+	"import-failure.no-identifier": "This entry has no ID Ryot can match to a title.",
+	"import-failure.fetch-failed": "Couldn't load this entry's details from the source.",
 	"import-failure.no-episode": "No season or episode number could be found for the show.",
 	"import-failure.too-large": "The record is too large to import.",
-	"import-failure.unresolved-season": "Season {season, number} of the show could not be found.",
-	"import-failure.unresolved-episode": "Season {season, number}, episode {episode, number} of the show could not be found.",
+	"import-failure.unresolved-season": "Couldn't find season {season, number} of the show.",
+	"import-failure.unresolved-episode": "Couldn't find S{season, number} · E{episode, number} of the show.",
 	"import-failure.unresolved-podcast-episode": {
-		"message": "The podcast episode {episode} could not be found.",
+		"message": "Couldn't find the podcast episode {episode}.",
 		"description": "{episode} is the episode’s title or number from the imported data."
 	},
 	"integration.webhook.invalid-payload": {
-		"message": "{provider} sent a payload that could not be read.",
+		"message": "{provider} sent a request Ryot couldn't read.",
 		"description": "{provider} is the name of the app that sent the webhook."
 	},
 	"integration.webhook.unsupported-media": {
-		"message": "{provider} sent a payload for an unsupported media type.",
+		"message": "{provider} sent a media type Ryot doesn't track.",
 		"description": "{provider} is the name of the app that sent the webhook."
 	},
 	"integration.webhook.missing-timing": {
-		"message": "The {provider} payload has no playback position.",
+		"message": "{provider} didn't send a playback position.",
 		"description": "{provider} is the name of the app that sent the webhook."
 	},
 	"integration.webhook.missing-episode": {
-		"message": "The {provider} payload has no season or episode number.",
+		"message": "{provider} didn't send a season or episode number.",
 		"description": "{provider} is the name of the app that sent the webhook."
 	},
 	"integration.webhook.missing-identifier": {
-		"message": "The {provider} payload has no {database} identifier.",
+		"message": "{provider} didn't send a {database} ID.",
 		"description": "{provider} is the name of the app that sent the webhook. {database} is a metadata provider such as TMDB or TVDB."
 	},
 	"integration.webhook.lookup-failed": {
-		"message": "Ryot could not find the {provider} episode on {database}.",
+		"message": "Couldn't find the {provider} episode on {database}.",
 		"description": "{provider} is the name of the app that sent the webhook. {database} is a metadata provider such as TMDB or TVDB."
 	},
 	"import-failure.missing-columns": {
@@ -2839,7 +2744,7 @@
 		"description": "{columns} lists column names from the imported file, separated by commas."
 	},
 	"import-failure.empty-file": "The file is empty or has no header row.",
-	"import-failure.unreadable-file": "The file could not be read. Export it again and retry.",
+	"import-failure.unreadable-file": "Couldn't read the file. Export it again and try again.",
 	"import-failure.unrecognized-file": {
 		"message": "{file} is not a file this source can import.",
 		"description": "{file} is the name of a file inside the uploaded archive."

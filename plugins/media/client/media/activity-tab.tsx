@@ -29,11 +29,7 @@ import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaRefreshStatus, MediaStatusMessage } from "./primitives";
 import { MediaReviewButton } from "./review";
 
-export type MediaActivityCopy = {
-	readonly emptyDetail: Text;
-	readonly recordLabel: string;
-	readonly loadingDetail: Text;
-};
+export type MediaActivityCopy = { readonly emptyDetail: Text; readonly recordLabel: string };
 
 type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
 
@@ -148,12 +144,10 @@ function MediaActivity<View>(props: {
 		);
 	}
 	if (state.status === "loading") {
-		return (
-			<MediaStatusMessage detail={props.copy.loadingDetail} title={copy.text("activity.loading")} />
-		);
+		return <MediaStatusMessage title={copy.text("activity.loading")} />;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...mediaActivityError(copy.text, state)} onRetry={props.refresh} />;
+		return <MediaStatusMessage {...mediaActivityError(copy.text)} onRetry={props.refresh} />;
 	}
 	return (
 		<MediaActivityActionsContext

@@ -32,7 +32,7 @@ export function MediaCopyVersion(props: {
 							: local(mediaCopySpecification(details.format))}
 					</span>
 					{resolution !== undefined && (
-						<Badge size="sm" variant="accent">
+						<Badge size="sm" variant="neutral">
 							{resolution}
 						</Badge>
 					)}
@@ -46,22 +46,27 @@ export function MediaCopyVersion(props: {
 							{text("ownership.video-3d")}
 						</Badge>
 					)}
-					{details.origin === "integration" && (
-						<Badge size="sm" variant="outline">
-							{text("ownership.synced")}
-						</Badge>
-					)}
 				</div>
-				{audio.length > 0 && <p className="text-xs text-text-muted">{audio.join(" · ")}</p>}
+				{audio.length > 0 && (
+					<p className="text-xs text-text-muted">
+						{formatters.list({ type: "unit", style: "short" }).format(audio)}
+					</p>
+				)}
 				{details.acquiredOn !== undefined && (
 					<p className="text-xs text-text-subtle">
-						{text("property.owned-on")} {formatDateOnlyLabel(formatters, details.acquiredOn)}
+						{text("ownership.owned-on-date", {
+							date: formatDateOnlyLabel(formatters, details.acquiredOn),
+						})}
 					</p>
+				)}
+				{details.origin === "integration" && details.sourceAddedAt === undefined && (
+					<p className="text-xs text-text-subtle">{text("ownership.from-integration")}</p>
 				)}
 				{details.sourceAddedAt !== undefined && (
 					<p className="text-xs text-text-subtle">
-						{text("ownership.source-added")}{" "}
-						{formatDateOnlyLabel(formatters, details.sourceAddedAt.slice(0, 10))}
+						{text("ownership.source-added-on", {
+							date: formatDateOnlyLabel(formatters, details.sourceAddedAt.slice(0, 10)),
+						})}
 					</p>
 				)}
 			</div>

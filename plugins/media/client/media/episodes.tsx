@@ -170,9 +170,7 @@ function MediaNextUpCard<Episode extends MediaEpisode>(props: {
 			)}
 		>
 			<div className="flex items-center gap-2">
-				<p className="text-micro font-semibold tracking-widest text-accent-text uppercase">
-					{text("episodes.next-up")}
-				</p>
+				<p className="text-label font-semibold text-accent-text">{text("episodes.next-up")}</p>
 				<p className="text-micro text-text-subtle">
 					{local(props.render.originLabel(props.episode))}
 				</p>

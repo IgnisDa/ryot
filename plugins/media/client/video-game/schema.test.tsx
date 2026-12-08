@@ -184,7 +184,7 @@ describe("video game schema", () => {
 
 		expect(container.textContent).toContain("Cast & credits");
 		expect(container.textContent).toContain("Developers & publishers");
-		expect(container.textContent).toContain("View collection");
+		expect(container.textContent).toContain("View franchise");
 		unmount();
 	});
 

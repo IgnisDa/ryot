@@ -23,29 +23,12 @@ export type MediaOverviewState<Overview> = MappedRyotQueryState<{
 	readonly overview: Overview;
 }>;
 
-type MediaOverviewFailure = Pick<
-	Extract<MediaOverviewState<never>, { status: "malformed" | "transport-error" }>,
-	"status"
->;
-
 export const mapMediaOverview = <Overview>(
 	result: RyotQueryResult<Overview>,
 ): MediaOverviewState<Overview> => {
 	const state = classifyRyotQueryResult(result);
 	return state.status === "ready" ? { status: "ready", overview: state.value } : state;
 };
-
-export const mediaOverviewError = (
-	text: MediaText,
-	state: MediaOverviewFailure,
-	subject: string,
-) => ({
-	title: text("summary.error-load-title"),
-	detail:
-		state.status === "transport-error"
-			? text("overview.error-transport", { subject })
-			: text("overview.error-malformed"),
-});
 
 export const mediaPersonAsset = (person: MediaCreditPerson) => person.image ?? undefined;
 

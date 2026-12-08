@@ -35,6 +35,12 @@ export type MediaCopy = {
 	readonly local: (message: LocalMessage) => Text;
 };
 
+/** Joins short labels with the locale's list format instead of a fixed separator. */
+export const mediaList = (formatters: Formatters, parts: readonly (string | undefined)[]) =>
+	formatters
+		.list({ type: "unit", style: "short" })
+		.format(parts.filter((part) => part !== undefined));
+
 export const useMediaCopy = (): MediaCopy => {
 	const text = useMediaMessages();
 	const formatters = useFormatters();

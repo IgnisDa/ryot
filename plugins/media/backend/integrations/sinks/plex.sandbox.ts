@@ -81,21 +81,31 @@ export default defineOperation({
 			const integration = yield* host.getCurrentIntegration();
 			const body = multipartPayload(input.rawBody, input.contentType);
 			if (body === null) {
-				return failureResult(catalogMessage("integration.plex.invalid-multipart"));
+				return failureResult(
+					catalogMessage("integration.webhook.invalid-payload", { provider: "Plex" }),
+				);
 			}
 			const payload = yield* Effect.try({
 				try: () => jsonRecord(body),
-				catch: () => failureResult(catalogMessage("integration.plex.invalid-json")),
+				catch: () =>
+					failureResult(
+						catalogMessage("integration.webhook.invalid-payload", { provider: "Plex" }),
+					),
 			}).pipe(Effect.result);
 			if (payload._tag === "Failure") {
 				return payload.failure;
 			}
 			const metadata = asRecord(payload.success["Metadata"]);
 			if (!metadata) {
-				return failureResult(catalogMessage("integration.plex.missing-metadata"));
+				return failureResult(
+					catalogMessage("integration.webhook.invalid-payload", { provider: "Plex" }),
+				);
 			}
 			const parsed = yield* Effect.try({
-				catch: () => failureResult(catalogMessage("integration.plex.invalid-fields")),
+				catch: () =>
+					failureResult(
+						catalogMessage("integration.webhook.invalid-payload", { provider: "Plex" }),
+					),
 				try: () => {
 					const settings = asRecord(integration.providerSpecifics);
 					const username =
@@ -105,7 +115,9 @@ export default defineOperation({
 					}
 					const eventName = textValue(payload.success["event"]);
 					if (!eventName) {
-						return failureResult(catalogMessage("integration.plex.missing-event"));
+						return failureResult(
+							catalogMessage("integration.webhook.invalid-payload", { provider: "Plex" }),
+						);
 					}
 					const event = eventName.toLowerCase().replace(/^media\./, "");
 					if (!["play", "stop", "pause", "resume", "scrobble"].includes(event)) {
@@ -122,7 +134,9 @@ export default defineOperation({
 						lot = "movie";
 					}
 					if (!lot) {
-						return failureResult(catalogMessage("integration.plex.unsupported-media"));
+						return failureResult(
+							catalogMessage("integration.webhook.unsupported-media", { provider: "Plex" }),
+						);
 					}
 					let percent = progressPercent(
 						Number(metadata["viewOffset"]),
@@ -134,7 +148,9 @@ export default defineOperation({
 						percent = 0;
 					}
 					if (percent === undefined) {
-						return failureResult(catalogMessage("integration.plex.missing-timing"));
+						return failureResult(
+							catalogMessage("integration.webhook.missing-timing", { provider: "Plex" }),
+						);
 					}
 					const guids = Array.isArray(metadata["Guid"])
 						? metadata["Guid"].flatMap((value) => {
@@ -148,7 +164,12 @@ export default defineOperation({
 							.find(Boolean);
 					const id = guidId("tmdb") ?? textValue(metadata["Provider_tmdb"]);
 					if (!id) {
-						return failureResult(catalogMessage("integration.plex.missing-identifier"));
+						return failureResult(
+							catalogMessage("integration.webhook.missing-identifier", {
+								provider: "Plex",
+								database: "TMDB",
+							}),
+						);
 					}
 					const label = textValue(metadata["title"]) ?? id;
 					if (lot === "movie") {
@@ -159,7 +180,9 @@ export default defineOperation({
 						Number(metadata["index"]),
 					);
 					if (!locator) {
-						return failureResult(catalogMessage("integration.plex.missing-episode"));
+						return failureResult(
+							catalogMessage("integration.webhook.missing-episode", { provider: "Plex" }),
+						);
 					}
 					const seriesName = textValue(metadata["grandparentTitle"]);
 					const externalIds = (
@@ -203,12 +226,21 @@ export default defineOperation({
 								entityRef: resolvedMediaRef("show", "tmdb", showId, label),
 							})
 						: failureResult(
-								catalogMessage("integration.plex.show-not-found"),
+								catalogMessage("integration.webhook.lookup-failed", {
+									provider: "Plex",
+									database: "TMDB",
+								}),
 								"provider_resolution",
 							),
 				),
 				Effect.orElseSucceed(() =>
-					failureResult(catalogMessage("integration.plex.lookup-failed"), "provider_resolution"),
+					failureResult(
+						catalogMessage("integration.webhook.lookup-failed", {
+							provider: "Plex",
+							database: "TMDB",
+						}),
+						"provider_resolution",
+					),
 				),
 			);
 		}).pipe(

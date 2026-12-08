@@ -13,7 +13,7 @@ export function MediaTranslationFailure(props: { readonly entityId: string }) {
 		<EnrichmentFailure
 			kind="translation"
 			entityId={props.entityId}
-			label={text("enrichment.retry-translation")}
+			label={text("common.action.try-again")}
 		>
 			{text("enrichment.translation-failed")}
 		</EnrichmentFailure>
