@@ -3,8 +3,9 @@ import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import type { UnresolvedEpisodeRef } from "../../../shared/media-history";
 import { catalogMessage } from "../../../shared/messages.generated";
-import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
+import { ImportEntityRef, type MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
 import type { YankInput } from "../schemas";
@@ -35,26 +36,102 @@ const MediaVersion = Schema.Struct({
 	Video3DFormat: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
-const Title = Schema.Struct({
-	Name: Schema.String,
-	ProviderIds: Schema.optional(Schema.Record(Schema.String, Schema.NullOr(Schema.String))),
-});
+const providerIds = Schema.optional(Schema.Record(Schema.String, Schema.NullOr(Schema.String)));
 
-const Item = Schema.Struct({
-	...Title.fields,
+const Versioned = Schema.Struct({
+	Name: Schema.String,
 	Id: Schema.NonEmptyString,
-	SeriesId: Schema.optional(Schema.String),
-	IndexNumber: Schema.optional(Schema.Int),
-	Type: Schema.Literals(["Episode", "Movie"]),
 	DateCreated: Schema.optional(Schema.String),
-	ParentIndexNumber: Schema.optional(Schema.Int),
 	MediaSources: Schema.optional(Schema.Array(MediaVersion)),
 	Video3DFormat: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
-const Listing = Schema.Struct({ Items: Schema.Array(Item), TotalRecordCount: Schema.Int });
+const Movie = Schema.Struct({
+	...Versioned.fields,
+	ProviderIds: providerIds,
+	Type: Schema.Literal("Movie"),
+});
 
-const Cursor = Schema.fromJsonString(Schema.Struct({ total: Schema.Int, offset: Schema.Int }));
+const Series = Schema.Struct({
+	Name: Schema.String,
+	ProviderIds: providerIds,
+	Id: Schema.NonEmptyString,
+	Type: Schema.Literal("Series"),
+});
+
+const Episode = Schema.Struct({
+	...Versioned.fields,
+	IndexNumber: Schema.optional(Schema.Int),
+	ParentIndexNumber: Schema.optional(Schema.Int),
+});
+
+const listing = <Item extends Schema.Top>(item: Item) =>
+	Schema.Struct({ Items: Schema.Array(item), TotalRecordCount: Schema.Int });
+
+const Show = Schema.Struct({
+	offset: Schema.Int,
+	itemIndex: Schema.Int,
+	id: Schema.NonEmptyString,
+	entityRef: ImportEntityRef,
+	total: Schema.NullOr(Schema.Int),
+});
+
+const Cursor = Schema.fromJsonString(
+	Schema.Struct({ total: Schema.Int, offset: Schema.Int, show: Schema.NullOr(Show) }),
+);
+
+const pageFailure = (itemIndex: number) =>
+	sourceFetchFailure({ itemIndex, detail: catalogMessage("import-failure.fetch-failed") });
+
+const pageEnd = (offset: number, count: number, total: number, expected: null | number) => {
+	const next = offset + count;
+	return (expected !== null && expected !== total) ||
+		next > total ||
+		(count === 0 && offset < total)
+		? null
+		: next;
+};
+
+const versionCopies = (
+	source: "emby" | "jellyfin",
+	item: typeof Versioned.Type,
+	versions: ReadonlyArray<typeof MediaVersion.Type>,
+	unresolvedEpisode?: UnresolvedEpisodeRef,
+) =>
+	versions.map((version) => {
+		const streams = version.MediaStreams ?? [];
+		const videos = streams.filter(({ Type }) => Type === "Video");
+		const track = videos.find(({ IsDefault }) => IsDefault) ?? videos[0];
+		const format3d = version.Video3DFormat ?? item.Video3DFormat;
+		return {
+			source,
+			unresolvedEpisode,
+			sourceId: JSON.stringify([item.Id, version.Id]),
+			details: technicalCopyDetails({
+				is3d: format3d === undefined ? undefined : format3d !== null && format3d !== "None",
+				addedAt: version.DateCreated ?? (versions.length === 1 ? item.DateCreated : undefined),
+				video: track
+					? {
+							width: track.Width,
+							height: track.Height,
+							interlaced: track.IsInterlaced,
+							range: track.VideoRangeType ?? track.ExtendedVideoType,
+						}
+					: undefined,
+				audio: streams
+					.filter(({ Type }) => Type === "Audio")
+					.map((audio) => ({
+						codec: audio.Codec,
+						title: audio.Title,
+						profile: audio.Profile,
+						bitrate: audio.BitRate,
+						channels: audio.Channels,
+						layout: audio.ChannelLayout,
+						spatial: audio.AudioSpatialFormat,
+					})),
+			}),
+		};
+	});
 
 export const scanMediaServer = Effect.fn(function* (
 	source: "emby" | "jellyfin",
@@ -73,145 +150,145 @@ export const scanMediaServer = Effect.fn(function* (
 		source === "jellyfin"
 			? { Accept: "application/json", Authorization: `MediaBrowser Token="${apiKey}"` }
 			: { "X-Emby-Token": apiKey, Accept: "application/json" };
+	const items = <Item extends Schema.Top>(
+		item: Item,
+		offset: number,
+		query: Record<string, string>,
+	) =>
+		httpCallJson(
+			host,
+			label,
+			"GET",
+			`${url}/Items?${new URLSearchParams({
+				...query,
+				Limit: "25",
+				UserId: userId,
+				Recursive: "true",
+				SortBy: "SortName",
+				StartIndex: String(offset),
+				EnableTotalRecordCount: "true",
+				Fields: "ProviderIds,MediaSources,MediaStreams,DateCreated",
+			})}`,
+			{ headers },
+		).pipe(Effect.flatMap(Schema.decodeUnknownEffect(listing(item))));
 	const cursor = input.ingestionArtifacts
 		? yield* Schema.decodeEffect(Cursor)(
 				new TextDecoder().decode(yield* readImportCapture("carry")),
 			)
 		: null;
-	const offset = cursor?.offset ?? 0;
-	const query = new URLSearchParams({
-		Limit: "25",
-		UserId: userId,
-		Recursive: "true",
-		SortBy: "SortName",
-		StartIndex: String(offset),
-		EnableTotalRecordCount: "true",
-		IncludeItemTypes: "Movie,Episode",
-		Fields: "ProviderIds,MediaSources,MediaStreams,DateCreated",
-	});
-	const listing = yield* httpCallJson(host, label, "GET", `${url}/Items?${query}`, {
-		headers,
-	}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Listing)));
 	const groups: MediaIntegrationAdapterResult["entityGroups"][number][] = [];
 	const failures: MediaIntegrationAdapterResult["failures"][number][] = [];
-	const seriesById = new Map<string, typeof Title.Type>();
-	for (const [index, item] of listing.Items.entries()) {
-		const itemIndex = offset + index;
-		const episode = item.Type === "Episode";
-		let title: undefined | typeof Title.Type = item;
-		if (episode) {
-			title = undefined;
-			if (item.SeriesId !== undefined) {
-				title = seriesById.get(item.SeriesId);
-				if (title === undefined) {
-					const itemId = encodeURIComponent(item.SeriesId);
-					const viewer = encodeURIComponent(userId);
-					const seriesPath =
-						source === "jellyfin"
-							? `/Items/${itemId}?UserId=${viewer}`
-							: `/Users/${viewer}/Items/${itemId}`;
-					const series = yield* httpCallJson(host, label, "GET", `${url}${seriesPath}`, {
-						headers,
-					}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Title)), Effect.result);
-					if (series._tag === "Success") {
-						title = series.success;
-						seriesById.set(item.SeriesId, title);
-					}
+	const malformed = (itemIndex: number, item: { Id: string; Name: string }) =>
+		failures.push({
+			itemIndex,
+			sourceLabel: item.Name,
+			sourceIdentifier: item.Id,
+			stage: "input_transformation",
+			detail: catalogMessage("import-failure.malformed-item"),
+		});
+	const scanEpisodes = Effect.fnUntraced(function* (show: typeof Show.Type) {
+		const page = yield* items(Episode, show.offset, {
+			ParentId: show.id,
+			IncludeItemTypes: "Episode",
+		});
+		const next = pageEnd(show.offset, page.Items.length, page.TotalRecordCount, show.total);
+		if (next === null) {
+			failures.push(pageFailure(show.itemIndex));
+			return { done: true, show: null };
+		}
+		const copies = page.Items.flatMap((episode) => {
+			if (
+				episode.IndexNumber === undefined ||
+				episode.ParentIndexNumber === undefined ||
+				!episode.MediaSources?.length
+			) {
+				malformed(show.itemIndex, episode);
+				return [];
+			}
+			return versionCopies(source, episode, episode.MediaSources, {
+				type: "show",
+				episodeNumber: episode.IndexNumber,
+				seasonNumber: episode.ParentIndexNumber,
+			});
+		});
+		if (copies.length) {
+			groups.push({
+				copies,
+				events: [],
+				collectionMemberships: [],
+				entityRef: show.entityRef,
+				itemIndex: show.itemIndex,
+			});
+		}
+		return {
+			done: false,
+			show:
+				next < page.TotalRecordCount
+					? { ...show, offset: next, total: page.TotalRecordCount }
+					: null,
+		};
+	});
+	let next: null | typeof Cursor.Type = null;
+	if (cursor?.show) {
+		const scanned = yield* scanEpisodes(cursor.show);
+		if (!scanned.done && (scanned.show || cursor.offset < cursor.total)) {
+			next = { ...cursor, show: scanned.show };
+		}
+	} else {
+		const offset = cursor?.offset ?? 0;
+		const page = yield* items(Schema.Union([Movie, Series]), offset, {
+			IncludeItemTypes: "Movie,Series",
+		});
+		const total = page.TotalRecordCount;
+		const end = pageEnd(offset, page.Items.length, total, cursor?.total ?? null);
+		if (end === null) {
+			failures.push(pageFailure(offset + page.Items.length));
+		} else {
+			next = end < total ? { total, show: null, offset: end } : null;
+			for (const [index, item] of page.Items.entries()) {
+				const itemIndex = offset + index;
+				const ref = movieOrShowImportRef({
+					sourceLabel: item.Name,
+					entitySchemaSlug: item.Type === "Series" ? "show" : "movie",
+					providerIds: {
+						imdb: item.ProviderIds?.["Imdb"] ?? undefined,
+						tmdb: item.ProviderIds?.["Tmdb"] ?? undefined,
+						tvdb: item.ProviderIds?.["Tvdb"] ?? undefined,
+					},
+				});
+				if (!ref || (item.Type === "Movie" && !item.MediaSources?.length)) {
+					malformed(itemIndex, item);
+					continue;
 				}
+				if (item.Type === "Movie") {
+					groups.push({
+						itemIndex,
+						events: [],
+						entityRef: ref,
+						collectionMemberships: [],
+						copies: versionCopies(source, item, item.MediaSources ?? []),
+					});
+					continue;
+				}
+				const scanned = yield* scanEpisodes({
+					itemIndex,
+					offset: 0,
+					total: null,
+					id: item.Id,
+					entityRef: ref,
+				});
+				next =
+					scanned.done || (!scanned.show && itemIndex + 1 >= total)
+						? null
+						: { total, show: scanned.show, offset: itemIndex + 1 };
+				break;
 			}
 		}
-		const ids = title?.ProviderIds;
-		const ref =
-			title === undefined
-				? null
-				: movieOrShowImportRef({
-						sourceLabel: title.Name,
-						entitySchemaSlug: episode ? "show" : "movie",
-						providerIds: {
-							imdb: ids?.["Imdb"] ?? undefined,
-							tmdb: ids?.["Tmdb"] ?? undefined,
-							tvdb: ids?.["Tvdb"] ?? undefined,
-						},
-					});
-		const coordinates =
-			item.IndexNumber !== undefined && item.ParentIndexNumber !== undefined
-				? {
-						type: "show" as const,
-						episodeNumber: item.IndexNumber,
-						seasonNumber: item.ParentIndexNumber,
-					}
-				: undefined;
-		if (!ref || (episode && coordinates === undefined) || !item.MediaSources?.length) {
-			failures.push({
-				itemIndex,
-				sourceLabel: item.Name,
-				sourceIdentifier: item.Id,
-				stage: "input_transformation",
-				detail: catalogMessage("import-failure.malformed-item"),
-			});
-			continue;
-		}
-		groups.push({
-			itemIndex,
-			events: [],
-			entityRef: ref,
-			collectionMemberships: [],
-			copies: item.MediaSources.map((version) => {
-				const streams = version.MediaStreams ?? [];
-				const videos = streams.filter(({ Type }) => Type === "Video");
-				const track = videos.find(({ IsDefault }) => IsDefault) ?? videos[0];
-				const format3d = version.Video3DFormat ?? item.Video3DFormat;
-				return {
-					source,
-					sourceId: JSON.stringify([item.Id, version.Id]),
-					unresolvedEpisode: episode ? coordinates : undefined,
-					details: technicalCopyDetails({
-						is3d: format3d === undefined ? undefined : format3d !== null && format3d !== "None",
-						addedAt:
-							version.DateCreated ??
-							(item.MediaSources?.length === 1 ? item.DateCreated : undefined),
-						video: track
-							? {
-									width: track.Width,
-									height: track.Height,
-									interlaced: track.IsInterlaced,
-									range: track.VideoRangeType ?? track.ExtendedVideoType,
-								}
-							: undefined,
-						audio: streams
-							.filter(({ Type }) => Type === "Audio")
-							.map((audio) => ({
-								codec: audio.Codec,
-								title: audio.Title,
-								profile: audio.Profile,
-								bitrate: audio.BitRate,
-								channels: audio.Channels,
-								layout: audio.ChannelLayout,
-								spatial: audio.AudioSpatialFormat,
-							})),
-					}),
-				};
-			}),
-		});
-	}
-	const total = listing.TotalRecordCount;
-	const next = offset + listing.Items.length;
-	if (
-		(cursor !== null && cursor.total !== total) ||
-		next > total ||
-		(listing.Items.length === 0 && offset < total)
-	) {
-		failures.push(
-			sourceFetchFailure({
-				itemIndex: next,
-				detail: catalogMessage("import-failure.fetch-failed"),
-			}),
-		);
-		return yield* captureIntegrationWindow(source, { failures, entityGroups: groups }, null);
 	}
 	return yield* captureIntegrationWindow(
 		source,
 		{ failures, entityGroups: groups },
-		next < total ? yield* Schema.encodeEffect(Cursor)({ total, offset: next }) : null,
+		next ? yield* Schema.encodeEffect(Cursor)(next) : null,
+		cursor?.show?.offset,
 	);
 });
