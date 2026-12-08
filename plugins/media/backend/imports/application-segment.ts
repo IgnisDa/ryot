@@ -34,6 +34,7 @@ export function* applyMediaSegment(
 	let { page, batch, offset, ordinal, dedupKey, itemIndex } = input;
 	const attribution = { runId: input.runId, command: input.command };
 	const issues: Array<(typeof MediaApplicationOutput.Type)["issues"][number]> = [];
+	let incomplete = false;
 	for (let iteration = 0; iteration < 48 && page < input.run.pages; iteration++) {
 		const prepared = yield* step.activity(`prepare:${batch}`, reader, {
 			offset,
@@ -109,6 +110,10 @@ export function* applyMediaSegment(
 			},
 		});
 		appendMediaIssues(issues, applied.issues, input.issueLimit);
+		incomplete ||= applied.issues.some(
+			({ reason }) =>
+				reason.code === "source-fetch-failed" || reason.code === "database-commit-failed",
+		);
 		if (confirm) {
 			let start = 0;
 			for (let part = 0; ; part++) {
@@ -163,6 +168,7 @@ export function* applyMediaSegment(
 		ordinal,
 		dedupKey,
 		itemIndex,
+		incomplete,
 		done: page >= input.run.pages,
 	};
 }

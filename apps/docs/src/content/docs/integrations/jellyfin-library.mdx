@@ -39,8 +39,9 @@ record what you watch; use [Jellyfin playback](/integrations/jellyfin-playback) 
 
 Every movie and episode the user can see becomes an owned copy of that title in Ryot, one per file
 version, with its technical details. Ryot treats Jellyfin as the source of truth: when a file is
-removed from Jellyfin, its owned copy is removed from Ryot after the next check that finishes
-without any issues.
+removed from Jellyfin, its owned copy is removed from Ryot after the next check that reads your
+whole library. Items Ryot can't match don't hold this up. If a check can't read part of the library
+or can't save a copy, your owned copies stay as they are.
 
 ## Troubleshooting
 

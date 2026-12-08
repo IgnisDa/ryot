@@ -238,6 +238,7 @@ export const seedShow = (
 		readonly name?: string;
 		readonly inLibrary?: boolean;
 		readonly properties?: Record<string, unknown>;
+		readonly provider?: { readonly providerId: string; readonly externalId: string };
 		readonly seasons: readonly {
 			readonly seasonNumber: number;
 			readonly episodes: readonly SeedEpisodeSpec[];
@@ -249,11 +250,11 @@ export const seedShow = (
 		const suffix = yield* randomUuid;
 		const show = yield* seedMediaEntity({
 			userId: null,
-			providerId: null,
 			target: client.target,
-			externalId: `seeded-show-${suffix}`,
 			name: input.name ?? `Show ${suffix}`,
 			entitySchemaSlug: schemas.showSchemaId,
+			providerId: input.provider?.providerId ?? null,
+			externalId: input.provider?.externalId ?? `seeded-show-${suffix}`,
 			properties: {
 				images: [],
 				totalSeasons: input.seasons.filter(({ seasonNumber }) => seasonNumber > 0).length,

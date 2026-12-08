@@ -56,6 +56,7 @@ const checkpointSchema = Schema.Struct({
 	ordinal: Schema.Int,
 	segment: Schema.Int,
 	collectionPage: Schema.Int,
+	incomplete: Schema.Boolean,
 	integrationContext: Schema.Unknown,
 	carry: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.String,
@@ -121,6 +122,7 @@ export default defineWorkflow({
 						segment: 0,
 						ordinal: 64,
 						carry: null,
+						incomplete: false,
 						collectionPage: 0,
 						application: null,
 						phase: "collection",
@@ -145,6 +147,7 @@ export default defineWorkflow({
 				state.collectionPage = collected.page;
 				state.carry = collected.carry;
 				if (collected.sourceFailure) {
+					state.incomplete = true;
 					appendMediaIssues(
 						state.issues,
 						[
@@ -187,6 +190,7 @@ export default defineWorkflow({
 					integrationScriptSlug: state.integrationScriptSlug,
 				});
 				state.ordinal = result.ordinal;
+				state.incomplete ||= result.incomplete;
 				appendMediaIssues(state.issues, result.issues, 1000);
 				state.application = { ...result, issues: [] };
 				yield* step.child(`progress:${state.segment}`, genericImportActivityReference, {
@@ -212,8 +216,7 @@ export default defineWorkflow({
 			});
 			if (
 				authoritativeMediaInventoryAdapters.has(state.integrationScriptSlug) &&
-				state.issues.length === 0 &&
-				sealed.summary.every(({ counts }) => counts.unsuccessful === 0 && counts.skipped === 0)
+				!state.incomplete
 			) {
 				const result = yield* step.activity(`inventory-reconcile:${state.segment}`, reconcile, {
 					runId: input.runId,

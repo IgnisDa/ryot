@@ -25,7 +25,7 @@ export default defineWorkflow({
 				step,
 			);
 			appendMediaIssues(issues, result.issues, input.issueLimit);
-			const next = { ...result, issues };
+			const next = { ...result, issues, incomplete: result.incomplete || !!checkpoint?.incomplete };
 			yield* step.child("progress", genericImportActivityReference, {
 				runId: input.runId,
 				command: input.command,

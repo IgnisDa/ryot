@@ -485,13 +485,17 @@ or taken over by an integration since fails as a conflict instead of writing it 
 returns its writes as its change set: a keyed `media-copy` upsert or delete and, for an add, an
 `in-media-library` membership merge. Its schemas live in `shared/media-ownership-operations.ts`.
 
-Jellyfin and Emby inventory integrations scan all visible movie and episode media versions.
-Plex Yank adds copies when **Sync owned copies** is enabled. It reads video and audio stream
-metadata from each Plex version. These scans write each version by its upstream identity and
-the connection's portable source key, including copies with no viewing history. A completed
-authoritative scan removes copies from that connection that are missing from the latest scan: the
-`integration.reconcile-inventory` activity returns one page of keyed deletes per change set. Scans with source,
-resolution, or write failures preserve previously recorded copies. Komga and Audiobookshelf
+Jellyfin and Emby inventory integrations page through all visible movies and series, then through
+each series' episodes, so they read each series once. Plex Yank adds copies when **Sync owned copies**
+is enabled. It reads video and audio stream metadata from each Plex version. These scans write each
+version by its upstream identity and the connection's portable source key, including copies with no
+viewing history. Each copy's import write is identified by its source and upstream identity, not its
+position in a batch. A copy already recorded is written against the title or episode it is recorded
+on, without resolving or populating that title again; only new copies need a matching title or
+episode. A scan that read every source page and saved every copy it saw removes that connection's
+copies missing from the scan: the `integration.reconcile-inventory` activity returns one page of keyed
+deletes per change set. Items the scan cannot identify or match do not prevent this. A scan that
+misses a source page or fails to save a copy preserves previously recorded copies. Komga and Audiobookshelf
 upsert the copies they identify. Hardcover and Trakt imports use the same copy model for their
 explicit ownership records. Integration metadata lookup uses integration auth.
 

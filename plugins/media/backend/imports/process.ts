@@ -78,6 +78,7 @@ export const MediaApplicationOutput = Schema.Struct({
 	ordinal: count,
 	itemIndex: count,
 	done: Schema.Boolean,
+	incomplete: Schema.Boolean,
 	dedupKey: Schema.NullOr(Schema.String),
 	issues: genericImportWorkflowResultSchema.fields.issues,
 });

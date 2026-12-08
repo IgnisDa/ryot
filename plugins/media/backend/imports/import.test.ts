@@ -126,6 +126,7 @@ it.live(
 							ordinal: 80,
 							itemIndex: 10,
 							dedupKey: null,
+							incomplete: false,
 						});
 					} else {
 						const { operation } = yield* Schema.decodeUnknownEffect(genericImportKernelInputSchema)(

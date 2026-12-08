@@ -15,9 +15,23 @@ import { Effect, Schema } from "effect";
 import { mediaImportTestCommand } from "../imports/ingestion.test-support";
 import workflow from "./media-integration-segment.sandbox";
 
-it.live(
-	"applies multiple batches and continues the same provider with only confirmed event outcomes",
-	() =>
+const issue = (code: string) => ({
+	id: code,
+	operationId: code,
+	severity: "error",
+	attribution: null,
+	recordKind: "media-copy",
+	reason: { code, key: null },
+});
+
+it.live.each([
+	{ issues: [], incomplete: false },
+	{ incomplete: false, issues: [issue("provider-resolution-failed")] },
+	{ incomplete: true, issues: [issue("source-fetch-failed")] },
+	{ incomplete: true, issues: [issue("database-commit-failed")] },
+])(
+	"applies multiple batches and continues the same provider with only confirmed event outcomes: %o",
+	({ issues, incomplete }) =>
 		Effect.gen(function* () {
 			const journal: WorkflowReplayJournalEntry[] = [];
 			const record = (request: WorkflowReplayEnvelope["requests"][number], value: JsonValue) =>
@@ -118,11 +132,16 @@ it.live(
 						});
 					} else {
 						expect(operation.action).toBe("apply");
-						record(request, { issues: [], summary: [], confirmed: confirmations[applied++] ?? [] });
+						record(request, {
+							summary: [],
+							issues: applied ? issues : [],
+							confirmed: confirmations[applied++] ?? [],
+						});
 					}
 				}
 			}
 			assert(envelope.state === "completed");
+			expect(envelope.output).toMatchObject({ incomplete });
 			expect(prepared).toBe(2);
 			expect(applied).toBe(2);
 			expect(
