@@ -14,6 +14,7 @@ describes fragments for authors, and [releasing](../../ci/release/README.md) the
   with its advisory and credits. Those entries reach the client as English Markdown, the one
   exception to the rule that user-facing text crosses boundaries as a `Message`: notes are written
   once per release and not translated, like the documentation. Section headings are kernel messages.
-- `version` parses release tags, works out the bump a set of fragments needs and whether a version
+- `version` works out, for release tags read with `parseVersion` from
+  `@ryot-io/contract/modules/system/version`, the bump a set of fragments needs and whether a version
   follows the previous release, and decides which moving pointers (Docker `latest` and
   `v<major>`, npm `latest`) a release may update.

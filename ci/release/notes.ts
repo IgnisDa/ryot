@@ -1,15 +1,11 @@
+import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
 import {
 	parseFragments,
 	parseRelease,
 	renderReleaseNotes,
 	repositoryUrl,
 } from "@ryot-io/release-notes/release";
-import {
-	formatVersion,
-	parseVersion,
-	releaseBumpProblem,
-	requiredBump,
-} from "@ryot-io/release-notes/version";
+import { releaseBumpProblem, requiredBump } from "@ryot-io/release-notes/version";
 import { Result } from "effect";
 
 import { previousTag, readTexts, sourceFiles, sourcePaths, tagExists } from "./repository.js";

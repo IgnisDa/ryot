@@ -1,11 +1,10 @@
-import type { Fragment } from "./fragment";
+import {
+	formatVersion,
+	parseVersion,
+	type Version,
+} from "@ryot-io/contract/modules/system/version";
 
-export type Version = {
-	readonly major: number;
-	readonly minor: number;
-	readonly patch: number;
-	readonly prerelease: string | undefined;
-};
+import type { Fragment } from "./fragment";
 
 type Bump = "major" | "minor" | "patch";
 
@@ -16,18 +15,6 @@ type ReleaseChannel = {
 };
 
 const bumps: ReadonlyArray<Bump> = ["patch", "minor", "major"];
-
-export const parseVersion = (value: string): Version | undefined => {
-	const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/.exec(value);
-	if (match === null) {
-		return undefined;
-	}
-	const [, major, minor, patch, prerelease] = match;
-	return { prerelease, major: Number(major), minor: Number(minor), patch: Number(patch) };
-};
-
-export const formatVersion = ({ major, minor, patch, prerelease }: Version) =>
-	`${major}.${minor}.${patch}${prerelease === undefined ? "" : `-${prerelease}`}`;
 
 export const compareStable = (left: Version, right: Version) =>
 	left.major - right.major || left.minor - right.minor || left.patch - right.patch;

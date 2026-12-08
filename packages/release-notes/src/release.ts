@@ -1,10 +1,15 @@
 import type { PublishedRelease } from "@ryot-io/contract/modules/release-notes/schemas";
+import {
+	formatVersion,
+	parseVersion,
+	type Version,
+} from "@ryot-io/contract/modules/system/version";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Result, Schema } from "effect";
 
 import { type Fragment, parseFragment, readFrontMatter, releaseTextProblem } from "./fragment";
 import { type ReleaseSection, releaseSections } from "./sections";
-import { compareStable, formatVersion, parseVersion, type Version } from "./version";
+import { compareStable } from "./version";
 
 export const releaseIntroName = "_release.md";
 
