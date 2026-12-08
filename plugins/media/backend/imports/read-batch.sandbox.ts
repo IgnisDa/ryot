@@ -1,16 +1,21 @@
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { importRecordReader, writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Array, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import { mediaImportedCopyKey } from "../../shared/media-copy";
+import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { WINDOW_BYTES } from "./collection";
 import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-schemas";
+import { copySourceKey } from "./copy-keys";
 import { importEntityRefIdentifier, importEntityRefKey } from "./groups";
 import { MediaReadBatchInput, MediaReadBatchOutput } from "./process";
 import {
 	MediaImportAdapterBatch,
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
+	type MediaImportRecordedCopy,
 } from "./schemas";
 
 export default defineOperation({
@@ -18,7 +23,7 @@ export default defineOperation({
 	input: MediaReadBatchInput,
 	output: MediaReadBatchOutput,
 	name: "Prepare captured media application batch",
-	run: (input) =>
+	run: (input, host) =>
 		Effect.gen(function* () {
 			const read = importRecordReader(MediaNormalizedSourceRecord, WINDOW_BYTES);
 			let offset = input.offset;
@@ -107,7 +112,51 @@ export default defineOperation({
 					}
 				}
 			}
-			const batch = { failures, entityGroups, totalItems: entityGroups.length + failures.length };
+			const copies = entityGroups.flatMap((group) => group.copies ?? []);
+			const sourceKey = copies.length ? yield* copySourceKey(host, input.integration) : undefined;
+			const copyKey = (copy: (typeof copies)[number]) =>
+				mediaImportedCopyKey(sourceKey, copy.source, copy.sourceId);
+			const recorded = new Map(
+				(yield* Effect.forEach(
+					Array.chunksOf(copies.map(copyKey), mediaCopyBatchSize),
+					(copyKeys) =>
+						executeRyotqlRecipe(
+							host.executeRyotql,
+							mediaCopiesRecipe({ kind: "self" }),
+							{ copyKeys },
+							{ pages: { copies: { limit: mediaCopyBatchSize } } },
+						),
+				)).flatMap(({ items }) => items.map((row) => [row.id, row] as const)),
+			);
+			const recordedCopies: MediaImportRecordedCopy[] = [];
+			const titleGroups = entityGroups.flatMap((group) => {
+				if (!group.copies?.length) {
+					return [group];
+				}
+				const unrecorded = group.copies.filter((copy) => {
+					const row = recorded.get(copyKey(copy));
+					if (row === undefined) {
+						return true;
+					}
+					recordedCopies.push({
+						...copy,
+						itemIndex: group.itemIndex,
+						subjectEntityId: row.entityId,
+						sourceLabel: group.entityRef.sourceLabel,
+						subjectEntitySchemaSlug: row.entitySchemaSlug,
+					});
+					return false;
+				});
+				return unrecorded.length || group.events.length || group.collectionMemberships.length
+					? [{ ...group, copies: unrecorded }]
+					: [];
+			});
+			const batch = {
+				failures,
+				recordedCopies,
+				entityGroups: titleGroups,
+				totalItems: titleGroups.length + recordedCopies.length + failures.length,
+			};
 			const result = yield* writeImportCapture([
 				{
 					name: "batch.json",
@@ -125,7 +174,10 @@ export default defineOperation({
 				batch: {
 					...batch,
 					failures: [],
-					entityGroups: entityGroups.map((group) =>
+					recordedCopies: recordedCopies.map((copy) =>
+						Object.assign(copy, { sourceLabel: copy.sourceLabel.slice(0, 512) }),
+					),
+					entityGroups: titleGroups.map((group) =>
 						Object.assign(group, {
 							collectionMemberships: [],
 							entityRef: {

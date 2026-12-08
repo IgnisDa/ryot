@@ -130,7 +130,7 @@ it.live(
 			expect(
 				records.map((record) => ("operationId" in record ? record.operationId : undefined)),
 			).toEqual([
-				'["media-copy",9,0]',
+				'["media-copy","trakt","[\\"movie\\",1,null,null]","copy"]',
 				'["media-membership",8,"Favorites"]',
 				'["media-membership",5,"Top Movies"]',
 				'["media-membership",6,"Trakt List 99"]',

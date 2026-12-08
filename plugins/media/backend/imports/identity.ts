@@ -16,8 +16,10 @@ export const mediaEventOperationId = (rowIndex: number, eventIndex: number) =>
 export const mediaMembershipOperationId = (rowIndex: number, collectionName: string) =>
 	JSON.stringify(["media-membership", rowIndex, collectionName]);
 
-export const mediaCopyOperationId = (rowIndex: number, copyIndex: number) =>
-	JSON.stringify(["media-copy", rowIndex, copyIndex]);
+export const mediaCopyOperationId = (
+	copy: { source: string; sourceId: string },
+	intent: "copy" | "record" | "target" | "library" = "copy",
+) => JSON.stringify(["media-copy", copy.source, copy.sourceId, intent]);
 
 export const mediaAssociationOperationId = (rowIndex: number) =>
 	JSON.stringify(["media-association", rowIndex]);

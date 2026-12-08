@@ -112,7 +112,12 @@ const expectDistinctChunkFailureIds = Effect.fnUntraced(function* (
 	const ids = failures.map(({ operationId }) => operationId);
 	expect(new Set(ids).size).toBe(ids.length);
 	yield* Schema.decodeEffect(genericImportChunkSchema)(
-		createMediaImportChunk({ failures, entityGroups: [], populationResults: [] }),
+		createMediaImportChunk({
+			failures,
+			entityGroups: [],
+			recordedCopies: [],
+			populationResults: [],
+		}),
 	);
 });
 

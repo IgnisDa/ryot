@@ -39,6 +39,7 @@ export function* applyMediaSegment(
 			offset,
 			dedupKey,
 			itemIndex,
+			integration: input.command.causation.integrationId !== undefined,
 			ingestionArtifacts: {
 				runId: input.runId,
 				captures: { records: `${input.run.prefix}-${page}` },

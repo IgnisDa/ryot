@@ -16,7 +16,12 @@ import {
 import type { MediaSourceRecord } from "./collection-schemas";
 import { mediaEventOperationId } from "./identity";
 import imdb from "./imdb.sandbox";
-import { mediaFilesystem, mediaStageInput, resetMediaFilesystem } from "./ingestion.test-support";
+import {
+	mediaFilesystem,
+	mediaStageInput,
+	readBatchHost,
+	resetMediaFilesystem,
+} from "./ingestion.test-support";
 import reader from "./read-batch.sandbox";
 import { MediaImportAdapterBatch } from "./schemas";
 
@@ -215,12 +220,16 @@ it.live(
 				}),
 			);
 			fs.files.set("records", fs.scratch.get("records.jsonl") ?? new Uint8Array());
-			const { output: prepared } = yield* reader.run({
-				offset: 0,
-				itemIndex: 0,
-				dedupKey: null,
-				ingestionArtifacts: { runId: "run", captures: { records: "records" } },
-			});
+			const { output: prepared } = yield* reader.run(
+				{
+					offset: 0,
+					itemIndex: 0,
+					dedupKey: null,
+					integration: false,
+					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
+				},
+				readBatchHost,
+			);
 			const captured = yield* Schema.decodeEffect(Schema.fromJsonString(MediaImportAdapterBatch))(
 				new TextDecoder().decode(fs.scratch.get("batch.json")),
 			);
@@ -269,12 +278,16 @@ it.live(
 			const fs = mediaFilesystem({
 				records: encoder.encode(yield* serializeMediaRecords(records)),
 			});
-			yield* reader.run({
-				offset: 0,
-				itemIndex: 0,
-				dedupKey: null,
-				ingestionArtifacts: { runId: "run", captures: { records: "records" } },
-			});
+			yield* reader.run(
+				{
+					offset: 0,
+					itemIndex: 0,
+					dedupKey: null,
+					integration: false,
+					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
+				},
+				readBatchHost,
+			);
 			const batch = yield* Schema.decodeEffect(Schema.fromJsonString(MediaImportAdapterBatch))(
 				new TextDecoder().decode(fs.scratch.get("batch.json")),
 			);

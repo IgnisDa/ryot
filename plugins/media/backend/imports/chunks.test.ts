@@ -25,6 +25,7 @@ it("keeps source record identities when groups move between write batches", () =
 	}));
 	const together = createMediaImportChunk({
 		failures: [],
+		recordedCopies: [],
 		entityGroups: groups,
 		populationResults: groups.map((_, index) => ({
 			index,
@@ -36,6 +37,7 @@ it("keeps source record identities when groups move between write batches", () =
 		(group) =>
 			createMediaImportChunk({
 				failures: [],
+				recordedCopies: [],
 				entityGroups: [group],
 				populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 			}).items,
@@ -47,6 +49,7 @@ it("keeps source record identities when groups move between write batches", () =
 
 it("writes finalized episode subjects and keeps plugin-private episode data out of the chunk", () => {
 	const chunk = createMediaImportChunk({
+		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 		failures: [
 			{
@@ -126,6 +129,7 @@ it("writes finalized episode subjects and keeps plugin-private episode data out 
 it("turns missing and failed population results into staged failures without writing the item", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		recordedCopies: [],
 		populationResults: [
 			{ index: 1, status: "failed", stage: "population", message: "Provider details failed" },
 		],
@@ -168,6 +172,7 @@ it.effect(
 		Effect.gen(function* () {
 			const chunk = createMediaImportChunk({
 				failures: [],
+				recordedCopies: [],
 				populationResults: [],
 				entityGroups: [
 					{
@@ -196,6 +201,7 @@ it.effect(
 it("emits library membership and ownership as a generic relationship mutation", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 		entityGroups: [
 			{
@@ -203,7 +209,14 @@ it("emits library membership and ownership as a generic relationship mutation", 
 				itemIndex: 0,
 				entityRef: showRef,
 				collectionMemberships: [{ collectionName: "Pinned" }],
-				copies: [{ source: "watcharr", sourceId: "copy-1", details: { format: "digital" } }],
+				copies: [
+					{
+						source: "watcharr",
+						sourceId: "copy-1",
+						details: { format: "digital" },
+						operationId: '["media-copy","watcharr","copy-1","copy"]',
+					},
+				],
 			},
 		],
 	});
@@ -247,6 +260,7 @@ it("emits library membership and ownership as a generic relationship mutation", 
 it("emits membership without ownership properties for unowned media", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 		entityGroups: [{ events: [], itemIndex: 0, entityRef: showRef, collectionMemberships: [] }],
 	});

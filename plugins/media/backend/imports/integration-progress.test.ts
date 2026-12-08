@@ -31,6 +31,7 @@ const input = (
 	},
 ): MediaImportWriteChunkInput => ({
 	failures: [],
+	recordedCopies: [],
 	integration: { importRunId: "run-1", integrationId: "integration-1" },
 	populationResults: [{ index: 0, entityId: "movie-1", status: "completed" }],
 	entityGroups: [

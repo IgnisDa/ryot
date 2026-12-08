@@ -85,7 +85,7 @@ it.live(
 							dedupKey: null,
 							itemIndex: prepared,
 							chunkHandles: [`source-batch-${prepared++}`],
-							batch: { failures: [], totalItems: 0, entityGroups: [] },
+							batch: { failures: [], totalItems: 0, entityGroups: [], recordedCopies: [] },
 						});
 					} else if (request.args.scriptSlug === "import.write-chunks") {
 						record(request, { chunkHandles: [`writes-${applied}`] });

@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import { genericImportChunkSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import { makeWorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 import type { WorkflowReplayJournalEntry } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
@@ -10,8 +11,10 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { runMediaImportBatch } from "./batch";
+import { createMediaImportChunk } from "./chunks";
+import { mediaCopyOperationId } from "./identity";
 import { mediaImportTestCommand } from "./ingestion.test-support";
-import { MediaImportAdapterBatch } from "./schemas";
+import { MediaImportAdapterBatch, MediaImportWriteChunkActivityInput } from "./schemas";
 
 const makeWorkflow = (integrationId?: string) =>
 	defineWorkflow({
@@ -46,6 +49,7 @@ it.live.each([
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				recordedCopies: [],
 				entityGroups: [
 					{
 						itemIndex: 7,
@@ -176,6 +180,7 @@ it.live(
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				recordedCopies: [],
 				entityGroups: [
 					{
 						itemIndex: 7,
@@ -265,6 +270,92 @@ it.live(
 				"import.resolve-episodes",
 				"import.write-chunks",
 			]);
+		}),
+	testTimeout,
+);
+
+const episodeCopy = (sourceId: string, seasonNumber: number) => ({
+	sourceId,
+	details: {},
+	source: "jellyfin",
+	operationId: mediaCopyOperationId({ sourceId, source: "jellyfin" }),
+	unresolvedEpisode: { seasonNumber, episodeNumber: 1, type: "show" as const },
+});
+
+it.live(
+	"reports an unmatched episode copy beside a matched one without clashing write identities",
+	() =>
+		Effect.gen(function* () {
+			const workflow = makeWorkflow("integration");
+			const journal: WorkflowReplayJournalEntry[] = [];
+			const input: typeof MediaImportAdapterBatch.Type = {
+				failures: [],
+				totalItems: 1,
+				recordedCopies: [],
+				entityGroups: [
+					{
+						events: [],
+						itemIndex: 3,
+						collectionMemberships: [],
+						copies: [episodeCopy("unmatched", 9), episodeCopy("matched", 1)],
+						entityRef: {
+							kind: "resolved",
+							externalId: "1399",
+							entitySchemaSlug: "show",
+							providerSlug: "show.tmdb",
+							sourceLabel: "Synthetic Show",
+						},
+					},
+				],
+			};
+			for (;;) {
+				const envelope = yield* workflow.run(input, makeWorkflowReplayHost(journal), {
+					metadata: {},
+					sandboxScriptId: "batch-test",
+				});
+				if (envelope.state !== "pending") {
+					expect(envelope.state).toBe("completed");
+					break;
+				}
+				const request = envelope.requests[journal.length];
+				assert(request);
+				if (request.kind === "child") {
+					journal.push({
+						request,
+						value: { results: [{ index: 0, entityId: "show-1", status: "completed" }] },
+					});
+					continue;
+				}
+				assert(request.kind === "activity");
+				if (request.args.scriptSlug === "import.resolve-episodes") {
+					journal.push({
+						request,
+						value: {
+							results: [
+								{ index: 0, entityId: null },
+								{ index: 1, entityId: "episode-1-1" },
+							],
+						},
+					});
+					continue;
+				}
+				const chunk = yield* Schema.decodeEffect(genericImportChunkSchema)(
+					createMediaImportChunk(
+						yield* Schema.decodeUnknownEffect(MediaImportWriteChunkActivityInput)(
+							request.args.input,
+						),
+						"source-key",
+					),
+				);
+				expect(chunk.failures.map(({ operationId }) => operationId)).toEqual([
+					mediaCopyOperationId({ source: "jellyfin", sourceId: "unmatched" }),
+				]);
+				expect(chunk.items[0]?.relationships.at(-1)).toMatchObject({
+					targetAlias: "copy-target:0",
+					operationId: mediaCopyOperationId({ source: "jellyfin", sourceId: "matched" }),
+				});
+				journal.push({ request, value: { chunkHandles: ["chunk"] } });
+			}
 		}),
 	testTimeout,
 );

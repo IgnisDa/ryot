@@ -5,11 +5,16 @@ import {
 	IntegrationId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import { installSandboxTestFilesystem } from "@ryot-io/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	installSandboxTestFilesystem,
+} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { type MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
+import reader from "./read-batch.sandbox";
 
+export const readBatchHost = defineSandboxTestHost(reader.manifest, {});
 export const resetMediaFilesystem = () => installSandboxTestFilesystem(undefined);
 export const mediaImportTestCommand = (integrationId?: string): LifecycleCommand => ({
 	itemIdentity: "run",

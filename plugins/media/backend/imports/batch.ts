@@ -21,7 +21,6 @@ import {
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
 import { importEntityRefIdentifier } from "./groups";
-import { mediaCopyOperationId } from "./identity";
 import type {
 	MediaImportAdapterBatch,
 	MediaImportFailure,
@@ -237,14 +236,13 @@ export function* runMediaImportBatch(
 		if (populated?.status !== "completed") {
 			return [];
 		}
-		return [...group.events, ...(group.copies ?? [])].flatMap((event, eventIndex) =>
-			event.unresolvedEpisode
+		return [...group.events, ...(group.copies ?? [])].flatMap((record) =>
+			record.unresolvedEpisode
 				? [
 						{
-							eventIndex,
-							groupIndex,
+							operationId: record.operationId,
 							parentEntityId: populated.entityId,
-							unresolvedEpisode: event.unresolvedEpisode,
+							unresolvedEpisode: record.unresolvedEpisode,
 						},
 					]
 				: [],
@@ -287,7 +285,7 @@ export function* runMediaImportBatch(
 			? yield* step.activity(`episodes-${batchIndex}`, episodes, { refs: episodeRefs })
 			: { results: [] };
 	const answeredRequests = new Set<number>();
-	const episodeEntityIdByEvent = new Map<string, null | string>();
+	const episodeEntityIdByOperation = new Map<string, null | string>();
 	for (const result of episodeOutput.results) {
 		const request = episodeRequests[result.index];
 		if (!request) {
@@ -305,7 +303,7 @@ export function* runMediaImportBatch(
 			);
 		}
 		answeredRequests.add(result.index);
-		episodeEntityIdByEvent.set(`${request.groupIndex}:${request.eventIndex}`, result.entityId);
+		episodeEntityIdByOperation.set(request.operationId, result.entityId);
 	}
 	const unansweredRequests = episodeRequests.flatMap((_, index) =>
 		answeredRequests.has(index) ? [] : [index],
@@ -321,7 +319,7 @@ export function* runMediaImportBatch(
 	const finalizedGroups: FinalizedEntityGroup[] = [];
 	for (const [groupIndex, group] of resolvedGroups.entries()) {
 		const events: FinalizedEvent[] = [];
-		for (const [eventIndex, event] of group.events.entries()) {
+		for (const event of group.events) {
 			const importedSourceRun = event.properties["sourceRun"];
 			const manualConsumption =
 				integrationId === undefined &&
@@ -358,11 +356,10 @@ export function* runMediaImportBatch(
 				events.push(finalized);
 				continue;
 			}
-			const eventKey = `${groupIndex}:${eventIndex}`;
-			if (!episodeEntityIdByEvent.has(eventKey)) {
+			if (!episodeEntityIdByOperation.has(event.operationId)) {
 				continue;
 			}
-			const subjectEntityId = episodeEntityIdByEvent.get(eventKey);
+			const subjectEntityId = episodeEntityIdByOperation.get(event.operationId);
 			if (!subjectEntityId) {
 				episodeFailures.push({
 					unit: "events",
@@ -384,13 +381,11 @@ export function* runMediaImportBatch(
 				subjectEntitySchemaSlug: episodeSchemaSlug[event.unresolvedEpisode.type],
 			});
 		}
-		const copies = (group.copies ?? []).flatMap((copy, index) => {
+		const copies = (group.copies ?? []).flatMap((copy) => {
 			if (copy.unresolvedEpisode === undefined) {
 				return [copy];
 			}
-			const subjectEntityId = episodeEntityIdByEvent.get(
-				`${groupIndex}:${group.events.length + index}`,
-			);
+			const subjectEntityId = episodeEntityIdByOperation.get(copy.operationId);
 			if (subjectEntityId) {
 				return [
 					{
@@ -406,10 +401,10 @@ export function* runMediaImportBatch(
 					recordKind: "media-copy",
 					itemIndex: group.itemIndex,
 					stage: "provider_resolution",
+					operationId: copy.operationId,
 					sourceIdentifier: copy.sourceId,
 					sourceLabel: group.entityRef.sourceLabel,
 					detail: unresolvedEpisodeDetail(copy.unresolvedEpisode),
-					operationId: mediaCopyOperationId(group.itemIndex, index),
 				});
 			}
 			return [];
@@ -422,6 +417,7 @@ export function* runMediaImportBatch(
 			? {}
 			: { integration: { integrationId, importRunId: input.runId } }),
 		entityGroups: finalizedGroups,
+		recordedCopies: batch.recordedCopies,
 		populationResults: populationOutput.results,
 		failures: [...batch.failures, ...netflixFailures, ...episodeFailures],
 	});

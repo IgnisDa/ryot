@@ -14,7 +14,11 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
+import {
+	mediaFilesystem,
+	readBatchHost,
+	resetMediaFilesystem,
+} from "../imports/ingestion.test-support";
 import reader from "../imports/read-batch.sandbox";
 import writer from "../imports/write-chunks.sandbox";
 import type { MediaIntegrationConfirmation } from "./schemas";
@@ -96,12 +100,16 @@ it.effect(
 			const bytes = fs.scratch.get("records.jsonl");
 			assert(bytes);
 			fs.files.set("records", bytes);
-			const { output: prepared } = yield* reader.run({
-				offset: 0,
-				itemIndex: 0,
-				dedupKey: null,
-				ingestionArtifacts: { runId: "run", captures: { records: "records" } },
-			});
+			const { output: prepared } = yield* reader.run(
+				{
+					offset: 0,
+					itemIndex: 0,
+					dedupKey: null,
+					integration: false,
+					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
+				},
+				readBatchHost,
+			);
 			const batch = fs.scratch.get("batch.json");
 			assert(batch);
 			fs.files.set("batch", batch);

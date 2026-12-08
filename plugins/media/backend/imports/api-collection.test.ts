@@ -207,8 +207,8 @@ it.live(
 				'["media-event",3,0]',
 				'["media-event",4,0]',
 				'["media-event",5,0]',
-				'["media-copy",6,0]',
-				'["media-copy",7,0]',
+				'["media-copy","trakt","[\\"movie\\",\\"1\\",null,null]","copy"]',
+				'["media-copy","trakt","[\\"show\\",\\"2\\",null,null]","copy"]',
 				'["media-membership",10,"Custom"]',
 			]);
 			expect(records[1]?.failure).toEqual({

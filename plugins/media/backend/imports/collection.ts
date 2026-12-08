@@ -134,18 +134,19 @@ export const normalizeMediaRecords = (
 		const originalIndex = itemIndex + group.itemIndex;
 		const { copies, ...media } = group;
 		for (const [copyIndex, copy] of (copies ?? []).entries()) {
+			const operationId = mediaCopyOperationId(copy);
 			records.push({
 				key,
+				operationId,
 				eventIndex: copyIndex,
 				itemIndex: originalIndex,
 				dedupKey: JSON.stringify(["copy", source, copy.sourceId]),
-				operationId: mediaCopyOperationId(originalIndex, copyIndex),
 				group: {
 					...media,
 					events: [],
-					copies: [copy],
 					itemIndex: originalIndex,
 					collectionMemberships: [],
+					copies: [{ ...copy, operationId }],
 				},
 			});
 		}

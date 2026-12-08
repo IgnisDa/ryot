@@ -14,6 +14,7 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const MediaReadBatchInput = Schema.Struct({
 	offset: count,
 	itemIndex: count,
+	integration: Schema.Boolean,
 	dedupKey: Schema.NullOr(Schema.String),
 	ingestionArtifacts: ingestionArtifactsSchema,
 });

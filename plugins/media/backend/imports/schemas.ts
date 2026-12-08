@@ -72,28 +72,42 @@ export type ImportMediaEvent = typeof ImportMediaEvent.Type;
 export const ImportedMediaCopy = Schema.Struct({
 	details: MediaCopyDetails,
 	source: Schema.NonEmptyString,
-	subjectEntityId: Schema.optional(Schema.NonEmptyString),
 	unresolvedEpisode: Schema.optional(UnresolvedEpisodeRef),
 	sourceId: Schema.NonEmptyString.check(Schema.isMaxLength(200)),
-	subjectEntitySchemaSlug: Schema.optional(Schema.NonEmptyString),
 });
+
+const MediaImportBatchCopy = Schema.Struct({
+	...ImportedMediaCopy.fields,
+	operationId: Schema.NonEmptyString,
+});
+
+const MediaImportRecordedCopy = Schema.Struct({
+	...MediaImportBatchCopy.fields,
+	itemIndex: Schema.Finite,
+	sourceLabel: Schema.String,
+	subjectEntityId: Schema.NonEmptyString,
+	subjectEntitySchemaSlug: Schema.NonEmptyString,
+});
+
+export type MediaImportRecordedCopy = typeof MediaImportRecordedCopy.Type;
 
 const mediaEntityGroupFields = {
 	itemIndex: Schema.Finite,
 	entityRef: ImportEntityRef,
-	copies: Schema.optional(Schema.Array(ImportedMediaCopy)),
 	collectionMemberships: Schema.Array(Schema.Struct({ collectionName: Schema.String })),
 };
 
 const ImportMediaEntityGroup = Schema.Struct({
 	...mediaEntityGroupFields,
 	events: Schema.Array(ImportMediaEvent),
+	copies: Schema.optional(Schema.Array(ImportedMediaCopy)),
 });
 
 export type ImportMediaEntityGroup = typeof ImportMediaEntityGroup.Type;
 
 export const MediaImportBatchEntityGroup = Schema.Struct({
 	...mediaEntityGroupFields,
+	copies: Schema.optional(Schema.Array(MediaImportBatchCopy)),
 	events: Schema.Array(
 		Schema.Struct({ ...ImportMediaEvent.fields, operationId: Schema.NonEmptyString }),
 	),
@@ -136,6 +150,7 @@ export const MediaImportAdapterBatch = Schema.Struct({
 	...MediaIntegrationAdapterResult.fields,
 	totalItems: Schema.Finite,
 	failures: Schema.Array(MediaImportFailure),
+	recordedCopies: Schema.Array(MediaImportRecordedCopy),
 	entityGroups: Schema.Array(MediaImportBatchEntityGroup),
 });
 
@@ -170,10 +185,20 @@ const MediaImportFinalizedEvent = Schema.Struct({
 const MediaImportFinalizedEntityGroup = Schema.Struct({
 	...mediaEntityGroupFields,
 	events: Schema.Array(MediaImportFinalizedEvent),
+	copies: Schema.optional(
+		Schema.Array(
+			Schema.Struct({
+				...MediaImportBatchCopy.fields,
+				subjectEntityId: Schema.optional(Schema.NonEmptyString),
+				subjectEntitySchemaSlug: Schema.optional(Schema.NonEmptyString),
+			}),
+		),
+	),
 });
 
 const MediaImportWriteChunkInput = Schema.Struct({
 	failures: Schema.Array(MediaImportFailure),
+	recordedCopies: Schema.Array(MediaImportRecordedCopy),
 	entityGroups: Schema.Array(MediaImportFinalizedEntityGroup),
 	ingestionArtifacts: Schema.optional(ingestionArtifactsSchema),
 	populationResults: MediaImportPopulationWorkflowOutput.fields.results,

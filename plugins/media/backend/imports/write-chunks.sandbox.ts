@@ -1,4 +1,3 @@
-import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { sandboxScratchManifestSchema } from "@ryot-io/plugin-backend-sdk/filesystem";
 import {
 	genericImportChunkSchema,
@@ -6,11 +5,10 @@ import {
 	writeImportCapture,
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Array, Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import { mediaImportedCopyKey } from "../../shared/media-copy";
-import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";
 import { createMediaImportChunk } from "./chunks";
+import { copySourceKey } from "./copy-keys";
 import { admitIntegrationProgress } from "./integration-progress";
 import { MediaImportAdapterBatch, MediaImportWriteChunkActivityInput } from "./schemas";
 
@@ -32,9 +30,14 @@ export default defineOperation({
 				),
 			);
 			const groups = new Map(original?.entityGroups.map((group) => [group.itemIndex, group]));
+			const copies = new Map(original?.recordedCopies.map((copy) => [copy.operationId, copy]));
 			const restored = {
 				...input,
 				failures: [...(original?.failures ?? []), ...input.failures],
+				recordedCopies: input.recordedCopies.map((copy) => ({
+					...copy,
+					sourceLabel: copies.get(copy.operationId)?.sourceLabel ?? copy.sourceLabel,
+				})),
 				entityGroups: input.entityGroups.map((group) => ({
 					...group,
 					collectionMemberships:
@@ -53,41 +56,11 @@ export default defineOperation({
 			};
 			const admitted = yield* admitIntegrationProgress(restored, host);
 			const integrationSourceKey =
-				admitted.integration && admitted.entityGroups.some((group) => group.copies?.length)
-					? (yield* host.getCurrentIntegration()).sourceKey
+				admitted.recordedCopies.length ||
+				admitted.entityGroups.some((group) => group.copies?.length)
+					? yield* copySourceKey(host, admitted.integration !== undefined)
 					: undefined;
-			const copyKey = (copy: { source: string; sourceId: string }) =>
-				mediaImportedCopyKey(integrationSourceKey, copy.source, copy.sourceId);
-			const copyKeys = Array.fromIterable(
-				new Set(admitted.entityGroups.flatMap((group) => (group.copies ?? []).map(copyKey))),
-			);
-			const existing = yield* Effect.forEach(Array.chunksOf(copyKeys, mediaCopyBatchSize), (keys) =>
-				executeRyotqlRecipe(
-					host.executeRyotql,
-					mediaCopiesRecipe({ kind: "self" }),
-					{ copyKeys: keys },
-					{ pages: { copies: { limit: mediaCopyBatchSize } } },
-				),
-			);
-			const targets = new Map(existing.flatMap(({ items }) => items.map((row) => [row.id, row])));
-			const entityGroups = admitted.entityGroups.map((group) =>
-				group.copies === undefined
-					? group
-					: {
-							...group,
-							copies: group.copies.map((copy) => {
-								const previous = targets.get(copyKey(copy));
-								return previous === undefined
-									? copy
-									: {
-											...copy,
-											subjectEntityId: previous.entityId,
-											subjectEntitySchemaSlug: previous.entitySchemaSlug,
-										};
-							}),
-						},
-			);
-			const chunk = createMediaImportChunk({ ...admitted, entityGroups }, integrationSourceKey);
+			const chunk = createMediaImportChunk(admitted, integrationSourceKey);
 			const contents = yield* Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
 				chunk,
 			);

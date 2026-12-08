@@ -6,7 +6,12 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { compareMediaRecords, serializeMediaRecords } from "./collection";
 import type { MediaSourceRecord } from "./collection-schemas";
-import { mediaFilesystem, mediaStageInput, resetMediaFilesystem } from "./ingestion.test-support";
+import {
+	mediaFilesystem,
+	mediaStageInput,
+	readBatchHost,
+	resetMediaFilesystem,
+} from "./ingestion.test-support";
 import type { MediaReadBatchOutput } from "./process";
 import reader from "./read-batch.sandbox";
 import spotify from "./spotify.sandbox";
@@ -70,12 +75,16 @@ it.live(
 			let dedupKey: null | string = null;
 			const events = [];
 			for (;;) {
-				const { output: batch }: { output: typeof MediaReadBatchOutput.Type } = yield* reader.run({
-					offset,
-					dedupKey,
-					itemIndex,
-					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
-				});
+				const { output: batch }: { output: typeof MediaReadBatchOutput.Type } = yield* reader.run(
+					{
+						offset,
+						dedupKey,
+						itemIndex,
+						integration: false,
+						ingestionArtifacts: { runId: "run", captures: { records: "records" } },
+					},
+					readBatchHost,
+				);
 				events.push(...batch.batch.entityGroups.flatMap((group) => group.events));
 				expect(batch.batch.entityGroups.every((group) => group.events.length <= 6)).toBe(true);
 				({ offset, dedupKey, itemIndex } = batch);

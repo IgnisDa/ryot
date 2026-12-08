@@ -33,6 +33,7 @@ import control from "../imports/control.sandbox";
 import {
 	mediaFilesystem,
 	mediaImportTestCommand,
+	readBatchHost,
 	resetMediaFilesystem,
 } from "../imports/ingestion.test-support";
 import root from "../imports/integration.sandbox";
@@ -150,7 +151,7 @@ it.effect(
 								assert(bytes);
 								fs.files.set(key, bytes);
 							}
-							const { output } = yield* reader.run(input);
+							const { output } = yield* reader.run(input, readBatchHost);
 							result = { ...output, chunkHandles: materialize(output.chunkFiles) };
 						} else {
 							expect(request.args.scriptSlug).toBe("import.write-chunks");

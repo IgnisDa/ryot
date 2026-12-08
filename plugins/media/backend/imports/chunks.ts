@@ -23,6 +23,55 @@ import type {
 	MediaImportWriteChunkInput,
 } from "./schemas";
 
+type ChunkCopy = NonNullable<MediaImportWriteChunkInput["entityGroups"][number]["copies"]>[number];
+
+const mediaLibraryEntity = (operationId: string) => ({
+	operationId,
+	properties: {},
+	existingOnly: true,
+	name: "Media Library",
+	scope: "user" as const,
+	alias: "media-library",
+	entitySchemaSlug: "media-library",
+	match: { properties: {}, name: "Media Library" },
+});
+
+const copyTarget = (copy: ChunkCopy, name: string, alias: string) =>
+	copy.subjectEntityId === undefined || copy.subjectEntitySchemaSlug === undefined
+		? []
+		: [
+				{
+					name,
+					alias,
+					properties: {},
+					entityId: copy.subjectEntityId,
+					entitySchemaSlug: copy.subjectEntitySchemaSlug,
+					operationId: mediaCopyOperationId(copy, "target"),
+				},
+			];
+
+const copyRelationship = (
+	copy: ChunkCopy,
+	targetAlias: string,
+	input: MediaImportWriteChunkInput,
+	integrationSourceKey: string | undefined,
+) => ({
+	targetAlias,
+	sourceAlias: "media-library",
+	operationId: copy.operationId,
+	relationshipSchemaSlug: mediaCopyRelationship,
+	outcome: { unit: "copies", recordKind: mediaCopyRelationship },
+	key: mediaImportedCopyKey(integrationSourceKey, copy.source, copy.sourceId),
+	propertiesMode: integrationSourceKey === undefined ? ("merge" as const) : ("replace" as const),
+	properties: {
+		...copy.details,
+		source: copy.source,
+		...(input.integration && integrationSourceKey !== undefined
+			? { integrationSourceKey, origin: "integration", seenInRun: input.integration.importRunId }
+			: { origin: "import" }),
+	},
+});
+
 const failureSource = (
 	group: Pick<ImportMediaEntityGroup, "entityRef" | "itemIndex">,
 	stage: GenericImportFailure["stage"],
@@ -89,18 +138,7 @@ export const createMediaImportChunk = (
 			sourceIdentifier: importEntityRefIdentifier(group.entityRef),
 			entities: [
 				...(group.copies ?? []).flatMap((copy, index) =>
-					copy.subjectEntityId === undefined || copy.subjectEntitySchemaSlug === undefined
-						? []
-						: [
-								{
-									properties: {},
-									alias: `copy-target:${index}`,
-									entityId: copy.subjectEntityId,
-									name: group.entityRef.sourceLabel,
-									entitySchemaSlug: copy.subjectEntitySchemaSlug,
-									operationId: JSON.stringify(["media-copy-target", group.itemIndex, index]),
-								},
-							],
+					copyTarget(copy, group.entityRef.sourceLabel, `copy-target:${index}`),
 				),
 				{
 					alias: "media",
@@ -110,16 +148,7 @@ export const createMediaImportChunk = (
 					entitySchemaSlug: group.entityRef.entitySchemaSlug,
 					operationId: mediaEntityOperationId(group.itemIndex),
 				},
-				{
-					scope: "user",
-					properties: {},
-					existingOnly: true,
-					name: "Media Library",
-					alias: "media-library",
-					entitySchemaSlug: "media-library",
-					match: { properties: {}, name: "Media Library" },
-					operationId: mediaLibraryOperationId(group.itemIndex),
-				},
+				mediaLibraryEntity(mediaLibraryOperationId(group.itemIndex)),
 			],
 			relationships: [
 				{
@@ -130,27 +159,14 @@ export const createMediaImportChunk = (
 					relationshipSchemaSlug: "in-media-library",
 					operationId: mediaLibraryMembershipOperationId(group.itemIndex),
 				},
-				...(group.copies ?? []).map((copy, index) => ({
-					sourceAlias: "media-library",
-					relationshipSchemaSlug: mediaCopyRelationship,
-					operationId: mediaCopyOperationId(group.itemIndex, index),
-					outcome: { unit: "copies", recordKind: mediaCopyRelationship },
-					key: mediaImportedCopyKey(integrationSourceKey, copy.source, copy.sourceId),
-					targetAlias: copy.subjectEntityId === undefined ? "media" : `copy-target:${index}`,
-					propertiesMode:
-						integrationSourceKey === undefined ? ("merge" as const) : ("replace" as const),
-					properties: {
-						...copy.details,
-						source: copy.source,
-						...(input.integration && integrationSourceKey !== undefined
-							? {
-									integrationSourceKey,
-									origin: "integration",
-									seenInRun: input.integration.importRunId,
-								}
-							: { origin: "import" }),
-					},
-				})),
+				...(group.copies ?? []).map((copy, index) =>
+					copyRelationship(
+						copy,
+						copy.subjectEntityId === undefined ? "media" : `copy-target:${index}`,
+						input,
+						integrationSourceKey,
+					),
+				),
 			],
 			events: group.events.map((event) => ({
 				entityAlias: "media",
@@ -191,6 +207,22 @@ export const createMediaImportChunk = (
 						})),
 					}
 				: {}),
+		});
+	}
+
+	for (const copy of input.recordedCopies) {
+		items.push({
+			events: [],
+			itemIndex: copy.itemIndex,
+			sourceLabel: copy.sourceLabel,
+			sourceIdentifier: copy.sourceId,
+			subjectEntityAlias: "copy-target",
+			recordId: mediaCopyOperationId(copy, "record"),
+			relationships: [copyRelationship(copy, "copy-target", input, integrationSourceKey)],
+			entities: [
+				...copyTarget(copy, copy.sourceLabel, "copy-target"),
+				mediaLibraryEntity(mediaCopyOperationId(copy, "library")),
+			],
 		});
 	}
 

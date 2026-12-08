@@ -156,6 +156,7 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 			const groups = (yield* fs.records()).flatMap(({ group }) => (group ? [group] : []));
 			const chunk = createMediaImportChunk({
 				failures: [],
+				recordedCopies: [],
 				entityGroups: groups,
 				populationResults: groups.map((_group, index) => ({
 					index,
