@@ -23,7 +23,6 @@ const BackupArchiveErrorReason = Schema.Literals([
 
 type BackupArchiveErrorReason = typeof BackupArchiveErrorReason.Type;
 
-/** A backup a newer Ryot exported, which this server can't restore until it runs `release`. */
 export class BackupRyotUpgradeRequired extends Schema.TaggedError<
 	BackupRyotUpgradeRequired,
 	{ readonly brand: unique symbol }

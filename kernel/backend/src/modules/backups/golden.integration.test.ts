@@ -285,6 +285,16 @@ const seedGoldenAccount = Effect.gen(function* () {
 	);
 });
 
+const writeGoldenFixture = Effect.fnUntraced(function* (archive: Uint8Array) {
+	const fs = yield* FileSystem.FileSystem;
+	if (yield* fs.exists(goldenPath)) {
+		return yield* Effect.die(
+			new Error(`Delete ${goldenPath} first; the golden backup is only replaced on purpose`),
+		);
+	}
+	return yield* fs.writeFile(goldenPath, archive);
+});
+
 const exportedArchive = Effect.fnUntraced(function* () {
 	const runs = yield* BackupsRepository;
 	const run = yield* runs.createRun({ userId: owner, kind: "export" });
@@ -392,23 +402,43 @@ layer(goldenLayer)((test) => {
 				}).pipe(Effect.scoped);
 				expect(manifest.appVersion).toBe(goldenRelease);
 				if (writeGolden) {
-					yield* (yield* FileSystem.FileSystem).writeFile(goldenPath, archive);
+					yield* writeGoldenFixture(archive);
 				}
 			}),
 		testTimeout,
 	);
 
 	test.effect(
-		"restores the golden backup on its own release and on later ones",
+		"restores the golden backup on its own release and on later ones, keeping its plugin's rule",
 		() =>
 			Effect.gen(function* () {
 				yield* seedKernelDefinitions;
 				const session = yield* DatabaseSession;
-				for (const [userId, release] of [
-					[UserId.make("recipient"), goldenRelease],
-					[UserId.make("later-reader"), "11.4.2"],
+				for (const [userId, release, installation] of [
+					[
+						UserId.make("recipient"),
+						goldenRelease,
+						{ health: "ready", incompatibilityReason: null },
+					],
+					[UserId.make("later-reader"), "11.4.2", { health: "ready", incompatibilityReason: null }],
+					[
+						UserId.make("next-major-reader"),
+						"12.0.0",
+						{ health: "incompatible", incompatibilityReason: "rebuild-required" },
+					],
 				] as const) {
 					yield* restoreGolden(userId).pipe(Effect.provideService(ServerRelease, release));
+					expect(
+						yield* session.run((db) =>
+							db
+								.select({
+									health: tables.pluginInstallation.health,
+									incompatibilityReason: tables.pluginInstallation.incompatibilityReason,
+								})
+								.from(tables.pluginInstallation)
+								.where(eq(tables.pluginInstallation.userId, userId)),
+						),
+					).toEqual([installation]);
 					const [profile] = yield* session.run((db) =>
 						db
 							.select({ name: tables.user.name, preferences: tables.user.preferences })

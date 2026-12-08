@@ -1,24 +1,40 @@
-import { versionCompatibility } from "@ryot-io/contract/modules/system/version";
+import {
+	compareVersions,
+	formatVersion,
+	type Version,
+	WORKSPACE_VERSION,
+} from "@ryot-io/contract/modules/system/version";
 
 import type { ArchiveSectionPath } from "./schemas";
 
-/**
- * The release Ryot `running` must reach to restore a backup that Ryot `written` exported: the
- * writing release when it is newer, by the plugin compatibility rule. A backup never needs a
- * rebuild, so one from an earlier major, or from a server whose release is not a version, restores.
- */
-export const requiredArchiveRelease = (written: string, running: string) => {
-	const compatibility = versionCompatibility(written, running);
-	return compatibility.code === "ryot-upgrade-required" ? compatibility.release : undefined;
-};
+const isWorkspaceRelease = (release: Version) => formatVersion(release) === WORKSPACE_VERSION;
 
 /**
- * Brings an archived JSON value that Ryot `release` wrote to the current archive shape, before it is
- * validated. Every release writes the current shape, so nothing changes yet. Embedded plugin
- * manifests are upgraded by their own step, keyed on the release that built the plugin.
+ * The release a server running `running` must reach to restore a backup that `written` exported.
+ * Only a backup whose release is newer blocks, and only when both are versions: a checkout's `0.0.0`
+ * or a value that is not a version on either side never does. Backups from earlier releases,
+ * earlier majors included, restore through `upgradeArchiveValue`.
+ */
+export const requiredArchiveRelease = (
+	written: Version | undefined,
+	running: Version | undefined,
+) =>
+	written === undefined ||
+	running === undefined ||
+	isWorkspaceRelease(written) ||
+	isWorkspaceRelease(running) ||
+	compareVersions(written, running) <= 0
+		? undefined
+		: formatVersion(written);
+
+/**
+ * Brings an archived JSON value that `release` wrote (`undefined` when the exporting server's release
+ * was not a version) to the current archive shape, before it is validated. Every release writes the
+ * current shape, so nothing changes yet. Embedded plugin manifests are upgraded by their own step,
+ * keyed on the release that built the plugin.
  */
 export const upgradeArchiveValue = (
-	_release: string,
+	_release: Version | undefined,
 	_path: "manifest.json" | ArchiveSectionPath,
 	value: unknown,
 ) => value;

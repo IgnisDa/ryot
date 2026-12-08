@@ -795,6 +795,72 @@ layer(BunFileSystem.layer)((test) => {
 					yield* restoreOn("11.2.0", unknownFormat),
 					new BackupRyotUpgradeRequired({ release: "12.0.0" }),
 				);
+				const withEntry = (appVersion: string) =>
+					mutateArchive(input({ appVersion }), (files) =>
+						Effect.sync(() => {
+							files["tags.ndjson"] = encoder.encode("{}\n");
+						}),
+					);
+				assertExitFails(
+					yield* restoreOn("11.2.0", yield* withEntry("11.3.0")),
+					new BackupRyotUpgradeRequired({ release: "11.3.0" }),
+				);
+				expect((yield* validationError(yield* withEntry("11.2.0"))).reason).toBe("unexpected_path");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"asks for the release that built a private plugin only when its manifest no longer decodes",
+		() =>
+			Effect.gen(function* () {
+				const manifest = fixtureManifest();
+				const key = pluginPackageKey({ packageId, scope: "user" });
+				const installation = records.installations[0];
+				assert(installation);
+				const withPlugin = (ryotRelease: string, extra: string) =>
+					mutateArchive(
+						input({
+							appVersion: "unknown",
+							records: {
+								...records,
+								installations: [{ ...installation, packageKey: key }, installation],
+								privatePlugins: [
+									withCatalogs({
+										key,
+										manifest,
+										packageId,
+										compiledScripts: [],
+										version: manifest.metadata.version,
+										contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+									}),
+								],
+							},
+						}),
+						(files) => {
+							const section = files["private-plugins.ndjson"];
+							assert(section);
+							const text = new TextDecoder().decode(section);
+							assert(text.split('"ryotRelease":"0.0.0"').length === 2);
+							return replaceSection(
+								files,
+								"private-plugins.ndjson",
+								encoder.encode(
+									text.replace('"ryotRelease":"0.0.0"', `"ryotRelease":"${ryotRelease}"${extra}`),
+								),
+							);
+						},
+					);
+				assertExitFails(
+					yield* restoreOn("11.2.0", yield* withPlugin("11.5.0", ',"futureField":true')),
+					new BackupRyotUpgradeRequired({ release: "11.5.0" }),
+				);
+				expect(yield* restoreOn("11.2.0", yield* withPlugin("11.5.0", ""))).toEqual(
+					Exit.succeed("unknown"),
+				);
+				expect(
+					(yield* validationError(yield* withPlugin("11.0.0", ',"futureField":true'))).reason,
+				).toBe("invalid_entry");
 			}),
 		testTimeout,
 	);

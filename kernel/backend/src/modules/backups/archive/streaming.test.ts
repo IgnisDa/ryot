@@ -3,6 +3,7 @@ import { expect } from "bun:test";
 import { it } from "@voila.dev/effect-bun-test";
 import { Schema } from "effect";
 
+import { currentArchiveShape } from "./archive.test-support";
 import { BackupArchiveError } from "./error";
 import { ARCHIVE_MAX_RECORD_BYTES, encodeArchiveJsonLine, NdjsonDecoder } from "./streaming";
 
@@ -15,7 +16,10 @@ const decodeChunks = <A, I>(
 	path: string,
 	maxRecordBytes?: number,
 ) => {
-	const decoder = new NdjsonDecoder(codec, path, { maxRecordBytes });
+	const decoder = new NdjsonDecoder(codec, path, {
+		upgrade: currentArchiveShape,
+		...(maxRecordBytes === undefined ? {} : { maxRecordBytes }),
+	});
 	const values: A[] = [];
 	for (const chunk of chunks) {
 		values.push(...decoder.push(chunk));

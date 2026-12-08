@@ -1,13 +1,14 @@
 import { Result, Schema } from "effect";
 
-import { archiveEntryTooLarge, archiveError, BackupArchiveError } from "./error";
+import { archiveEntryTooLarge, archiveError } from "./error";
 
 const encoder = new TextEncoder();
 
 export const ARCHIVE_MAX_RECORD_BYTES = 4 * 1024 * 1024;
 
-/** Brings a parsed record to the current archive shape before it is validated. */
 export type ArchiveUpgrade = (value: unknown) => unknown;
+
+type NdjsonOptions = { readonly upgrade: ArchiveUpgrade; readonly maxRecordBytes?: number };
 
 export class IncrementalSha256 {
 	get bytes() {
@@ -27,13 +28,6 @@ export class IncrementalSha256 {
 	}
 }
 
-const currentArchiveValue: ArchiveUpgrade = (value) => value;
-
-type NdjsonOptions = {
-	readonly maxRecordBytes?: number | undefined;
-	readonly upgrade?: undefined | ArchiveUpgrade;
-};
-
 export class NdjsonDecoder<A, I> {
 	#line = 0;
 	#recordBytes = 0;
@@ -47,10 +41,7 @@ export class NdjsonDecoder<A, I> {
 	constructor(
 		codec: Schema.Codec<A, I>,
 		path: string,
-		{
-			upgrade = currentArchiveValue,
-			maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES,
-		}: NdjsonOptions = {},
+		{ upgrade, maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES }: NdjsonOptions,
 	) {
 		this.#path = path;
 		this.#codec = codec;
@@ -87,19 +78,18 @@ export class NdjsonDecoder<A, I> {
 			if (line.byteLength === 0) {
 				throw archiveError("invalid_entry", `Empty NDJSON line ${this.#line}`, this.#path);
 			}
+			let parsed: unknown;
 			try {
-				const text = this.#decoder.decode(line);
-				const decoded = Schema.decodeUnknownResult(this.#codec)(this.#upgrade(JSON.parse(text)));
-				if (Result.isFailure(decoded)) {
-					throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
-				}
-				yield decoded.success;
-			} catch (error) {
-				if (error instanceof BackupArchiveError) {
-					throw error;
-				}
+				parsed = JSON.parse(this.#decoder.decode(line));
+			} catch {
 				throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
 			}
+			// The upgrade step may refuse a record with its own error, which must not read as damage.
+			const decoded = Schema.decodeUnknownResult(this.#codec)(this.#upgrade(parsed));
+			if (Result.isFailure(decoded)) {
+				throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
+			}
+			yield decoded.success;
 			start = index + 1;
 		}
 	}
@@ -171,8 +161,8 @@ export function* encodeNdjson<A, I>(
 export function* decodeNdjson<A, I>(
 	chunks: Iterable<Uint8Array>,
 	codec: Schema.Codec<A, I>,
-	path = "ndjson",
-	upgrade?: ArchiveUpgrade,
+	path: string,
+	upgrade: ArchiveUpgrade,
 ): Generator<A, void, undefined> {
 	const decoder = new NdjsonDecoder(codec, path, { upgrade });
 	for (const chunk of chunks) {

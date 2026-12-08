@@ -104,7 +104,8 @@ from their own account; no admin access is needed.
 
 You can only restore a backup into a **new, empty account** on a server that has the same plugins
 and metadata providers the backup was made with. The server must run the version of Ryot that made
-the backup or a later one; a backup from a newer Ryot waits until the server is updated.
+the backup or a later one. A backup from a newer Ryot is refused without changing anything; update
+the server, then restore it again.
 
 <Steps>
 
@@ -147,7 +148,11 @@ account's data.
 - The destination server must already have every built-in plugin the backup needs. It can be the
   same version or a newer compatible one. Restoring never installs, updates or reconfigures
   built-in plugins for anyone else.
-- Private plugins in the backup come back with your account, in their compiled form.
+- Private plugins in the backup come back with your account, in their compiled form. One that the
+  server's Ryot version can't run, because it was built for an earlier major version or for a newer
+  Ryot, comes back turned off with its data intact, the same as after a server upgrade. Rebuild it,
+  or update the server, then turn it back on. If the server can't read such a plugin at all, the
+  restore asks for the newer Ryot instead.
 - If a private plugin has the same package ID as a plugin already installed on the server, it is
   restored separately and kept turned off, with its data intact. You need to check and turn it on
   yourself.

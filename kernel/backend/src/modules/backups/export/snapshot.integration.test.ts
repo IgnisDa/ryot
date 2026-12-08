@@ -57,7 +57,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 import * as tables from "#schema/tables/combined";
 
-import { collectExportFixtureRecords } from "../archive/archive.test-support";
+import { collectExportFixtureRecords, currentArchiveShape } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
 import { ARCHIVE_CODECS } from "../archive/schemas";
 import { decodeNdjson, IncrementalSha256 } from "../archive/streaming";
@@ -1257,7 +1257,12 @@ layer(eventPagesExportLayer)((test) => {
 				expect(eventSection.bytes).toBe(eventBytes.byteLength);
 				expect(eventSection.sha256).toBe(eventHash.digest().sha256);
 				const written = Array.from(
-					decodeNdjson([eventBytes], ARCHIVE_CODECS["events.ndjson"], eventSection.path),
+					decodeNdjson(
+						[eventBytes],
+						ARCHIVE_CODECS["events.ndjson"],
+						eventSection.path,
+						currentArchiveShape,
+					),
 				);
 				expect(written.map(({ id }) => id)).toEqual(["event-1", "event-2"]);
 				expect(written.map(({ properties }) => properties)).toEqual([
