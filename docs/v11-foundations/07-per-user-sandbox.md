@@ -69,18 +69,37 @@ escaped its V8 isolate must not reach another user's runs.
 - **Connection binding needed no change.** Each generation keeps its own run map and each client
   connection its own handle registry; frames naming any other handle are dropped before reaching a
   host-call gate. A supervisor test now checks that a process cannot address another owner's run.
-- **Recovery and quarantine per owner.** Restart backoff, the healthy epoch and recovery rounds
-  already belong to one process key, so they are now per owner with no code change. Supervisor
-  records for user keys are kept after their process exits: they are small, bounded by users times
-  three tiers, and dropping them would lose restart backoff and the healthy epoch that suspended
-  recovery waits for.
+- **Quarantine stays with its owner.** User-trust crashes were charged to `user:owner:<owner>` and
+  to a global `user:content:<digest>`, which blocked another owner who installed the same archive
+  and held them behind the first owner's probation lease. The global key protected a shared process
+  that no longer exists, so the content key is now `user:owner:<owner>:content:<digest>`. The owner
+  key still quarantines all of an owner's code after three crashes, as before; the owner-scoped
+  content key never blocks on its own, but keeps the owner and content pair the identity model and
+  system namespace use.
+- **Recovery per owner.** Restart backoff, the healthy epoch and recovery rounds already belong to
+  one process key, so they are per owner with no code change.
+- **A suspended owner's process waits for its healthy epoch.** A suspended run with no healthy
+  epoch starts its owner's process and returns; the epoch then needs that process to stay up for
+  the stable period. Shared resident processes guaranteed that before, but an owner's idle process
+  could be reclaimed under memory pressure, or idle-closed if the idle limit were shorter than the
+  stable period, and never recover. The supervisor now marks the process key as awaiting its epoch,
+  and a marked process is not idle, for both idle expiry and reclaim, until the epoch is set. This
+  pins at most one 128 MiB process per suspended owner for one stable period; suspension needs three
+  collateral failures, so that is rare.
+- **Supervisor records are kept.** A record for an owner with no process, no recovery round and no
+  backoff could only be dropped by also dropping its healthy epoch, and a suspended execution
+  resumes on its next retry only if that epoch is still there: the process that set it idles out at
+  about the same time, and the retry comes later from the job queue. Dropping records would bring
+  back the stall above. Records are small and bounded by owners times three tiers, and the gauge
+  sample now walks them once per tick into per trust and tier buckets.
 - **Metrics stay per trust and tier.** Sidecar gauges now sum every owner's process of a trust and
   tier; no owner attribute is added (cardinality and user IDs in telemetry).
 - **The daemon is unchanged.** The sidecar needs no owner, so its command line and protocol keep
   `--trust user`; only the backend's placement changed.
 - **Native recovery tests reworked.** Collateral recovery now needs crashes in the victim's own
   owner's process, so the native collateral test crashes same-owner culprits and lifts the owner's
-  quarantine before the fourth crash, and the healthy epoch comes from the owner's own run.
+  quarantine before the fourth crash, and the healthy epoch comes from the owner's own run. The
+  cross-account quarantine test now asserts the opposite: another owner's copy of the plugin runs.
 - **Cold start measured, well under the one-second gate.** Before, user-trust runs reused the
   resident process; after, an owner's first run in a minute starts a process. Two measurements, 25
   samples each, medians:
