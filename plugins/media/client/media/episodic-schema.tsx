@@ -59,6 +59,7 @@ import {
 	type MediaOverviewRelationsRender,
 } from "./overview";
 import {
+	mediaListLabel,
 	mediaOverviewManagedAssets,
 	mediaRelationsAreEmpty,
 	mediaUnlinkedCreators,
@@ -207,7 +208,10 @@ export const defineEpisodicMediaSchema = <
 		rowLabel: (row) => activityRowLabel(copy, row),
 		segment: descriptor.activityCopy(copy).segment,
 		monthSummary: (rows) => mediaEpisodicMonthSummary(copy.text, rows),
-		rowSource: (row) => (row.type === "watch" || row.type === "progress" ? row.source : undefined),
+		rowSource: (row) =>
+			row.type === "watch" || row.type === "progress"
+				? mediaListLabel(copy.formatters, row.sources)
+				: undefined,
 		rowRun: (row) =>
 			(row.type === "progress" || row.type === "watch") && row.run !== undefined
 				? mediaActivityRunLabel(copy, row.run)

@@ -20,6 +20,3 @@ export const mergeConsumedOn = (...lists: readonly (readonly string[])[]): strin
 	uniqueIgnoringCase(lists.flat());
 
 export const ConsumedOnSelection = Schema.NullOr(Schema.Array(Schema.String));
-
-export const consumedOnLabel = (values: null | readonly string[]): string | undefined =>
-	values === null || values.length === 0 ? undefined : values.join(", ");

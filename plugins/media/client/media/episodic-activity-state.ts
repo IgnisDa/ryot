@@ -1,7 +1,7 @@
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 
-import { consumedOnLabel, mergeConsumedOn } from "../../shared/consumed-on";
+import { mergeConsumedOn } from "../../shared/consumed-on";
 import type { mediaReviewEventSelection } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import type { MediaCopy, MediaText } from "../messages";
@@ -109,7 +109,7 @@ export const mediaEpisodicActivityRow = <Episode extends MediaEpisodicEpisodeVal
 			type: "watch",
 			consumptionEventIds: [],
 			events: [eventRef(event)],
-			source: consumedOnLabel(event.consumedOn),
+			sources: event.consumedOn ?? [],
 			episodes: [
 				{
 					order,
@@ -191,6 +191,8 @@ export type MediaEpisodicActivityCopy = {
 
 type MediaEpisodicTimeline = MediaActivityTimeline<MediaEpisodicRow>;
 
+type MediaActivitySources = NonNullable<MediaActivityEventRow["consumedOn"]>;
+
 type MediaEpisodicReviewRow = MediaActivityReviewRow<MediaEpisodicReviewSubject>;
 
 type MediaEpisodicReviewSubject =
@@ -222,8 +224,8 @@ type MediaEpisodicProgressRow = {
 	readonly dateKey: string;
 	readonly type: "progress";
 	readonly occurredAt: string;
-	readonly source: string | undefined;
 	readonly percent: number | undefined;
+	readonly sources: MediaActivitySources;
 	readonly run?: MediaActivityProgressRun;
 	readonly episode: MediaEpisodicWatchedEpisode;
 	readonly events: readonly MediaActivityEventRef[];
@@ -247,7 +249,7 @@ type MediaEpisodicWatchRow = {
 	readonly occurredAt: string;
 	readonly calendarDate?: string;
 	readonly dateUnknown?: boolean;
-	readonly source: string | undefined;
+	readonly sources: MediaActivitySources;
 	readonly run?: MediaActivityProgressRun;
 	readonly consumptionEventIds: readonly string[];
 	readonly events: readonly MediaActivityEventRef[];
@@ -334,7 +336,7 @@ const watchDayRows = <WatchDay extends MediaEpisodicWatchDayRow>(
 							occurredAt: latest,
 							key: `watch-${day}`,
 							consumptionEventIds: eventIds,
-							source: consumedOnLabel(mergeConsumedOn(...consumedOn)),
+							sources: mergeConsumedOn(...consumedOn),
 						},
 					];
 		},
@@ -369,7 +371,7 @@ const episodeEventRow = (
 		...anchorOf(event, "progress"),
 		type: "progress",
 		events: [eventRef(event)],
-		source: consumedOnLabel(event.consumedOn),
+		sources: event.consumedOn ?? [],
 		percent: event.progressPercent ?? undefined,
 		episode: {
 			order,
@@ -394,7 +396,8 @@ export const mergeEpisodicRuns = (
 		current.type === "watch" &&
 		next.type === "watch" &&
 		current.occurredAt === next.occurredAt &&
-		current.source === next.source
+		current.sources.length === next.sources.length &&
+		current.sources.every((source, index) => source === next.sources[index])
 	) {
 		const known = new Set(current.episodes.map((episode) => episode.id));
 		const episodes = sortedEpisodes([

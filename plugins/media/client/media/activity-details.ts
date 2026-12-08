@@ -1,8 +1,8 @@
 import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { mediaActivityDetails } from "../../shared/activity-details";
-import { consumedOnLabel } from "../../shared/consumed-on";
 import { type MediaCopy, mediaMetadata } from "../messages";
+import { mediaListLabel } from "./overview-state";
 
 const { platform, consumedOn, completionExtent } = mediaActivityDetails;
 
@@ -14,7 +14,7 @@ export const completionExtentChoices = ({ local }: MediaCopy) =>
 
 /** Where and how a record was consumed: its platform, sources and completion extent. */
 export const mediaActivityDetailsLabel = (
-	{ t, local }: MediaCopy,
+	{ t, local, formatters }: MediaCopy,
 	properties: Readonly<Record<string, unknown>>,
 ) => {
 	const sources = Schema.decodeUnknownOption(consumedOn.schema)(properties["consumedOn"]);
@@ -23,7 +23,7 @@ export const mediaActivityDetailsLabel = (
 	);
 	const parts = [
 		Option.getOrUndefined(Schema.decodeUnknownOption(platform.schema)(properties["platform"])),
-		consumedOnLabel(Option.getOrNull(sources)),
+		mediaListLabel(formatters, Option.getOrNull(sources)),
 		Option.isSome(extent) ? local(completionExtent.choiceLabel(extent.value)) : undefined,
 	].filter((part) => part !== undefined);
 	return parts.length === 0 ? undefined : mediaMetadata(t, parts);

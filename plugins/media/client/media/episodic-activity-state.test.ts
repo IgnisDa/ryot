@@ -114,7 +114,7 @@ describe("episodic activity state", () => {
 		});
 	});
 
-	it("shows every source of a watch day joined", () => {
+	it("carries every source of a watch day", () => {
 		const day = view({
 			parentEvents: [],
 			episodeEvents: [],
@@ -125,7 +125,7 @@ describe("episodic activity state", () => {
 		assert(day.timeline.layout === "flat");
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
-		expect(row.source).toBe("Plex, Netflix");
+		expect(row.sources).toEqual(["Plex", "Netflix"]);
 	});
 
 	it("labels a watch day once with the sources of every record and carries their event ids", () => {
@@ -150,7 +150,7 @@ describe("episodic activity state", () => {
 		assert(day.timeline.layout === "flat");
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
-		expect(row.source).toBe("Plex, Netflix");
+		expect(row.sources).toEqual(["Plex", "Netflix"]);
 		expect(row.consumptionEventIds).toEqual(["watch-1", "watch-2"]);
 		expect(row.events).toEqual([]);
 	});
@@ -167,7 +167,7 @@ describe("episodic activity state", () => {
 		const [row] = day.timeline.rows;
 		assert(row.type === "watch");
 
-		expect(row.source).toBe("Jellyfin");
+		expect(row.sources).toEqual(["Jellyfin"]);
 		expect(row.episodes.map(({ name }) => name)).toEqual([
 			"Episode 1: The Arrest",
 			"Episode 2: The Interview",
