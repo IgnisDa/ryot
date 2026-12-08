@@ -16,7 +16,6 @@ const PHRASES = [
 	/\bleverag(?:e|es|ed|ing)\b/gi,
 ];
 
-/** Phrases a page may contain because it quotes them, keyed by path under `src/content`. */
 const EXCEPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"docs/plugins/authoring/copy-and-ui.md": ["simply", "easily", "This page covers"],
 };
@@ -26,7 +25,6 @@ const INLINE_CODE = /(`+)[^`]*?\1/g;
 
 export type PhraseViolation = { readonly line: number; readonly phrase: string };
 
-/** Banned phrases in Markdown prose, outside fenced code blocks and inline code. */
 export const phraseViolations = (
 	content: string,
 	allowed: ReadonlyArray<string> = [],
