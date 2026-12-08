@@ -58,12 +58,13 @@ export class Uploads extends Context.Service<Uploads>()(
 					.createIntent(scope, {
 						payload: {
 							kind: request.action,
+							size: request.source.size,
 							fileName: request.fileName,
 							contentType: request.contentType,
 						},
 					})
 					.pipe(Effect.mapError((error) => failWith(classifyUploadFailure(error))));
-				yield* api
+				return yield* api
 					.putBytes(scope, {
 						source: request.source,
 						uploadUrl: intent.uploadUrl,
@@ -79,10 +80,6 @@ export class Uploads extends Context.Service<Uploads>()(
 							),
 						),
 					);
-				const completion = yield* api
-					.completeIntent(scope, { params: { intentId: intent.intentId } })
-					.pipe(Effect.mapError((error) => failWith(classifyUploadFailure(error))));
-				return completion;
 			});
 
 			const uploadTemporary = Effect.fn("Uploads.uploadTemporary")(function* (

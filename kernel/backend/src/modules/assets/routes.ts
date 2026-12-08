@@ -97,13 +97,6 @@ export const UploadsRoutesLive = HttpApiBuilder.group(AppContract, "uploads", (h
 				return yield* service.createUploadIntent(user, payload).pipe(mapUploadError);
 			}),
 		)
-		.handle("completeIntent", ({ params }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const service = yield* UploadIntentsService;
-				return yield* service.completeUploadIntent(user, params.intentId).pipe(mapUploadError);
-			}),
-		)
 		.handle("resolveDownloads", ({ payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
@@ -113,25 +106,23 @@ export const UploadsRoutesLive = HttpApiBuilder.group(AppContract, "uploads", (h
 		),
 );
 
-export const LocalUploadsRoutesLive = HttpApiBuilder.group(
+export const UploadTransfersRoutesLive = HttpApiBuilder.group(
 	AppContract,
-	"localUploads",
+	"uploadTransfers",
 	(handlers) =>
 		handlers
-			.handle("put", ({ params, request }) =>
+			.handle("put", ({ query, params, request }) =>
 				Effect.gen(function* () {
 					const service = yield* UploadIntentsService;
-					yield* service
-						.putLocalIntent(
+					return yield* service
+						.transferUploadIntent(
 							params.intentId,
-							request.method,
-							request.url,
+							query.ticket,
 							request.headers["content-type"],
 							request.headers["content-length"],
 							request.stream,
 						)
 						.pipe(mapUploadError);
-					return void 0;
 				}),
 			)
 			.handleRaw("download", ({ request }) =>

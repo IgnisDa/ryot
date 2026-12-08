@@ -14,7 +14,7 @@ import { ByteSize, Clock, Context, DateTime, Effect, Layer, Option, Ref, Stream 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { dieOnSessionState } from "#platform/db/session";
-import { missingObject, writeFailed } from "#platform/storage/errors";
+import { missingObject } from "#platform/storage/errors";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
 import { databaseLayer, fakeDatabaseSession } from "#testing/effect";
@@ -118,7 +118,9 @@ const inMemoryObjectStorageLayer = Layer.unwrap(
 				writeObjectIfAbsent: (_locator, stream) =>
 					Effect.gen(function* () {
 						const chunks = yield* Stream.runCollect(
-							stream.pipe(Stream.mapError(() => writeFailed())),
+							stream.pipe(
+								Stream.mapError(() => new UploadBadRequest({ reason: { code: "upload-failed" } })),
+							),
 						);
 						const body = Uint8Array.from(Array.from(chunks).flatMap((chunk) => Array.from(chunk)));
 						return yield* Ref.modify(stored, (current) =>
@@ -386,7 +388,7 @@ layer(blockedRegistrationLayer)((test) => {
 			Effect.gen(function* () {
 				const service = yield* ManagedAssetsService;
 				const exit = yield* Effect.exit(
-					service.registerManagedAsset({
+					service.registerManagedAssetInLockedTransaction({
 						size: 1,
 						provider: "s3",
 						ownerUserId: userId,
@@ -434,7 +436,9 @@ layer(racedRegistrationLayer)((test) => {
 					contentType: "application/octet-stream",
 				});
 				yield* (yield* FakeLifecycleOperation).activate;
-				const error = yield* service.registerManagedAsset(staged.metadata).pipe(Effect.flip);
+				const error = yield* service
+					.registerManagedAssetInLockedTransaction(staged.metadata)
+					.pipe(Effect.flip);
 				expect(error).toEqual(new UploadBadRequest({ reason: { code: "lifecycle-active" } }));
 				yield* service.cleanupStagedPermanentAsset(staged);
 				expect(yield* objectStorage.stored).toBeNull();

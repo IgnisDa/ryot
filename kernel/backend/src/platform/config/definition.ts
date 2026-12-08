@@ -151,6 +151,13 @@ const fileStorage = group(
 			envKey: "FILE_STORAGE_LOCAL_TEMP_DIR",
 			description: "Directory used for temporary uploads, imports, and sandbox working files",
 		}),
+		userQuotaMiB: integerField({
+			defaultValue: 10_240,
+			label: "Per-user storage quota (MiB)",
+			envKey: "FILE_STORAGE_USER_QUOTA_MIB",
+			description:
+				"Permanent storage each user may hold, counting stored files and uploads in progress; 0 removes the limit",
+		}),
 	},
 );
 

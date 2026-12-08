@@ -7,6 +7,7 @@ export const UploadIntentInput = Schema.Struct({
 	kind: UploadKind,
 	fileName: Schema.String,
 	contentType: Schema.String,
+	size: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
 export const LocalAssetLocator = Schema.Struct({
@@ -61,8 +62,8 @@ export const TemporaryUploadToken = Schema.Struct({
 });
 export type TemporaryUploadToken = typeof TemporaryUploadToken.Type;
 
-export const CompleteUploadResponse = Schema.Union([ManagedAssetLocator, TemporaryUploadToken]);
-export type CompleteUploadResponse = typeof CompleteUploadResponse.Type;
+export const UploadCompletion = Schema.Union([ManagedAssetLocator, TemporaryUploadToken]);
+export type UploadCompletion = typeof UploadCompletion.Type;
 
 export const DownloadResolutionInput = Schema.Struct({ assets: ManagedAssetResolutionBatch });
 export type DownloadResolutionInput = typeof DownloadResolutionInput.Type;
@@ -84,15 +85,14 @@ export const UploadFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("asset-forbidden") }),
 	Schema.Struct({ code: Schema.Literal("empty-file-name") }),
 	Schema.Struct({ code: Schema.Literal("lifecycle-active") }),
+	Schema.Struct({ code: Schema.Literal("too-many-open-uploads") }),
 	Schema.Struct({ code: Schema.Literal("token-already-claimed") }),
 	Schema.Struct({ code: Schema.Literal("asset-metadata-mismatch") }),
+	Schema.Struct({ code: Schema.Literal("invalid-upload-target") }),
 	Schema.Struct({ code: Schema.Literal("invalid-download-target") }),
 	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("intent-busy") }),
-	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("intent-invalid") }),
 	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("object-missing") }),
 	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("intent-expired") }),
-	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("intent-forbidden") }),
-	Schema.Struct({ intentId: Schema.String, code: Schema.Literal("intent-provider-mismatch") }),
 	Schema.Struct({ contentType: Schema.String, code: Schema.Literal("unsupported-file-type") }),
 	Schema.Struct({ extension: Schema.String, code: Schema.Literal("unsupported-file-extension") }),
 	Schema.Struct({
@@ -109,9 +109,21 @@ export const UploadFailureReason = Schema.Union([
 		actualBytes: Schema.NullOr(Schema.Finite),
 	}),
 	Schema.Struct({
+		actualBytes: Schema.Finite,
+		expectedBytes: Schema.Finite,
+		code: Schema.Literal("upload-size-mismatch"),
+	}),
+	Schema.Struct({
 		expected: Schema.String,
 		actual: Schema.NullOr(Schema.String),
 		code: Schema.Literal("content-type-mismatch"),
+	}),
+	Schema.Struct({
+		kind: UploadKind,
+		usedBytes: Schema.Finite,
+		limitBytes: Schema.Finite,
+		requestedBytes: Schema.Finite,
+		code: Schema.Literal("storage-quota-exceeded"),
 	}),
 ]);
 export type UploadFailureReason = typeof UploadFailureReason.Type;

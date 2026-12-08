@@ -209,6 +209,25 @@ export class ManagedAssetsRepository extends Context.Service<ManagedAssetsReposi
 				return rows.map(toRecord);
 			});
 
+			const activeBytesForOwner = Effect.fn("ManagedAssetsRepository.activeBytesForOwner")(
+				function* (ownerUserId: UserId) {
+					const [row] = yield* session.run((db) =>
+						db
+							.select({
+								bytes: sql<number>`coalesce(sum(${schema.managedAsset.size}), 0)`.mapWith(Number),
+							})
+							.from(schema.managedAsset)
+							.where(
+								and(
+									eq(schema.managedAsset.ownerUserId, ownerUserId),
+									isNull(schema.managedAsset.retiredAt),
+								),
+							),
+					);
+					return row?.bytes ?? 0;
+				},
+			);
+
 			const listByOwnerAndLocators = Effect.fn("ManagedAssetsRepository.listByOwnerAndLocators")(
 				function* (ownerUserId: UserId, locators: ReadonlyArray<ManagedAssetLocator>) {
 					if (locators.length === 0) {
@@ -239,6 +258,7 @@ export class ManagedAssetsRepository extends Context.Service<ManagedAssetsReposi
 				listRetired,
 				getByLocator,
 				deleteRetired,
+				activeBytesForOwner,
 				listByOwnerAndLocators,
 				registerPermanentOwnedObject,
 			};

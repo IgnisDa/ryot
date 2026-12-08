@@ -280,7 +280,7 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 					return null;
 				}
 
-				const [accounts, assets, backupArtifacts] = yield* Effect.all([
+				const [accounts, assets, uploads, backupArtifacts] = yield* Effect.all([
 					database.run((db) =>
 						db
 							.select({
@@ -298,6 +298,15 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 							})
 							.from(uploadSchema.managedAsset)
 							.where(eq(uploadSchema.managedAsset.ownerUserId, userId)),
+					),
+					database.run((db) =>
+						db
+							.select({
+								key: uploadSchema.uploadIntent.objectKey,
+								type: uploadSchema.uploadIntent.provider,
+							})
+							.from(uploadSchema.uploadIntent)
+							.where(eq(uploadSchema.uploadIntent.userId, userId)),
 					),
 					database.run((db) =>
 						db
@@ -326,7 +335,7 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 					);
 					locators.set(`${locator.type}\0${locator.key}`, locator);
 				}
-				for (const locator of [...assets, ...backupArtifacts]) {
+				for (const locator of [...assets, ...uploads, ...backupArtifacts]) {
 					if (locator.key !== null && locator.type !== null) {
 						locators.set(`${locator.type}\0${locator.key}`, {
 							key: locator.key,

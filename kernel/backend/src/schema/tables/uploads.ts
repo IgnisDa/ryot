@@ -36,6 +36,24 @@ export const managedAsset = snakeCase.table(
 
 export const uploadIntent = snakeCase.table(
 	"upload_intent",
-	{ id: text().primaryKey(), metadata: text().notNull(), deadline: timestamptz().notNull() },
-	(table) => [index("upload_intent_deadline_idx").on(table.deadline)],
+	{
+		claimId: text(),
+		token: text().unique(),
+		id: text().primaryKey(),
+		size: integer().notNull(),
+		fileName: text().notNull(),
+		objectKey: text().notNull(),
+		contentType: text().notNull(),
+		deadline: timestamptz().notNull(),
+		kind: text().notNull().$type<"permanent" | "temporary">(),
+		provider: text().notNull().$type<ManagedAssetLocator["type"]>(),
+		state: text().notNull().$type<"pending" | "claimed" | "completed">(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		index("upload_intent_deadline_idx").on(table.deadline),
+		index("upload_intent_user_id_kind_idx").on(table.userId, table.kind),
+	],
 );

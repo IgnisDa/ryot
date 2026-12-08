@@ -95,8 +95,17 @@ client receives its networks and resolver through the layer constructor.
 Assets split upload intents in `modules/assets/uploads/`, permanent storage and managed records in
 `modules/assets/storage/`, and file delivery in `modules/assets/routes.ts`. Temporary storage is
 ephemeral local working space. Permanent uploads prefer fully configured S3 and otherwise use
-persistent local storage. A completed permanent upload intent replays its result only for the
-upload URL window.
+persistent local storage.
+
+An upload intent declares its size, and creating one reserves that many bytes. `StorageAllowance`
+admits it under the user-write lock, capping each user's open intents by count and their reserved
+bytes per kind: permanent intents plus unretired managed assets against
+`FILE_STORAGE_USER_QUOTA_MIB`, temporary intents against twice the archive limit. Usage is summed from those
+rows, so deleting an intent or retiring an asset releases its bytes. Clients send the bytes to the
+intent's signed-ticket URL, never to the provider. `ObjectStorageService` enforces every write's byte
+limit for both providers, and the transfer must match the declared size exactly. That request
+completes the intent: a permanent upload becomes a managed asset and its intent row is deleted in the
+same transaction; a temporary upload returns a token for one claim.
 
 Clients never delete managed assets. The frequent cron rechecks each asset's references 24 hours
 after registration and every 24 hours after that, so in-flight work and open editors keep their

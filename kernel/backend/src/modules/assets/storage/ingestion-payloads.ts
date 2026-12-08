@@ -18,6 +18,16 @@ export class IngestionPayloadError extends Schema.TaggedError<
 
 export const ingestionPayloadDigest = (bytes: string | Uint8Array) => sha256Hex(bytes);
 
+const requireWithinLimit = (byteSize: number, maxBytes: number) =>
+	byteSize > maxBytes
+		? Effect.fail(
+				new IngestionPayloadError({
+					kind: "corrupt",
+					message: "Ingestion payload exceeds its byte limit",
+				}),
+			)
+		: Effect.void;
+
 export class IngestionPayloads extends Context.Service<IngestionPayloads>()(
 	"@ryot-io/kernel-backend/modules/assets/storage/ingestion-payloads/IngestionPayloads",
 	{
@@ -30,12 +40,7 @@ export class IngestionPayloads extends Context.Service<IngestionPayloads>()(
 			const encodeLocator = Schema.encodeEffect(Schema.fromJsonString(ManagedAssetLocator));
 			const read = Effect.fn("IngestionPayloads.read")(
 				function* (payload: IngestionPayload, maxBytes: number) {
-					if (payload.byteSize > maxBytes) {
-						return yield* new IngestionPayloadError({
-							kind: "corrupt",
-							message: "Ingestion payload exceeds its byte limit",
-						});
-					}
+					yield* requireWithinLimit(payload.byteSize, maxBytes);
 					const locator = yield* decodeLocator(payload.locator);
 					const chunks: Uint8Array[] = [];
 					let size = 0;
@@ -107,12 +112,12 @@ export class IngestionPayloads extends Context.Service<IngestionPayloads>()(
 						message: "Ingestion payload identity changed",
 					});
 				}
+				yield* requireWithinLimit(input.bytes.byteLength, input.maxBytes);
 				yield* storage.writeObjectIfAbsent(
 					locator,
 					Stream.make(input.bytes),
 					"application/octet-stream",
 					input.bytes.byteLength,
-					input.maxBytes,
 				);
 				yield* read(payload, input.maxBytes);
 				return payload;

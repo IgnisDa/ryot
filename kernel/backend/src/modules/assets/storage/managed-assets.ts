@@ -13,7 +13,6 @@ import { CryptoHasher } from "bun";
 import { Clock, Context, DateTime, Effect, Layer, Stream } from "effect";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
-import { DatabaseSession } from "#platform/db/session";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
 
@@ -83,22 +82,7 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 			const localStorage = yield* LocalStorageService;
 			const objectStorage = yield* ObjectStorageService;
 			const repository = yield* ManagedAssetsRepository;
-			const session = yield* DatabaseSession;
 
-			const registerManagedAsset = Effect.fn("ManagedAssetsService.registerManagedAsset")(
-				function* (input: RegisterManagedAssetInput) {
-					yield* validateManagedAsset(input);
-					return yield* session.transaction(
-						Effect.gen(function* () {
-							yield* session.acquireUserWriteLock(input.ownerUserId);
-							if (yield* lifecycle.isActive(input.ownerUserId)) {
-								return yield* new UploadBadRequest({ reason: { code: "lifecycle-active" } });
-							}
-							return yield* repository.registerPermanentOwnedObject(input);
-						}),
-					);
-				},
-			);
 			const registerManagedAssetInLockedTransaction = Effect.fn(
 				"ManagedAssetsService.registerManagedAssetInLockedTransaction",
 			)(function* (input: RegisterManagedAssetInput) {
@@ -167,15 +151,12 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 					return yield* Effect.void;
 				});
 
-				let size = 0;
 				let created = false;
 				const hasher = new CryptoHasher("sha256");
 				const measured = input.stream.pipe(
-					Stream.mapEffect((chunk) =>
+					Stream.tap((chunk) =>
 						Effect.sync(() => {
-							size += chunk.byteLength;
 							hasher.update(chunk);
-							return chunk;
 						}),
 					),
 				);
@@ -185,10 +166,9 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 						measured,
 						metadata.contentType,
 						metadata.size,
-						metadata.size,
 					);
 					if (created) {
-						if (size !== metadata.size || hasher.digest("hex") !== metadata.sha256) {
+						if (hasher.digest("hex") !== metadata.sha256) {
 							return yield* new UploadBadRequest({ reason: { code: "asset-metadata-mismatch" } });
 						}
 						const stored = yield* objectStorage.statObject(locator);
@@ -267,7 +247,6 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 
 			return {
 				resolveDownloads,
-				registerManagedAsset,
 				listManagedAssetsForOwner,
 				verifyManagedAssetOwnership,
 				cleanupStagedPermanentAsset,

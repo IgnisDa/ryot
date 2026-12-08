@@ -4,6 +4,7 @@ import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	UploadBadRequest,
+	type UploadCompletion,
 	type UploadIntentResponse,
 	UploadInternalError,
 } from "@ryot-io/contract/modules/assets/schemas";
@@ -77,17 +78,14 @@ const makeRuntime = (cause: unknown) =>
 		),
 	);
 
-type UploadStep<M extends "createIntent" | "completeIntent"> = Effect.Effect<
-	ContractSuccess<"uploads", M>,
-	AuthenticatedApiError
->;
+type UploadStep<A> = Effect.Effect<A, AuthenticatedApiError>;
 
 const intent: UploadIntentResponse = {
 	method: "PUT",
 	intentId: "intent-1",
-	uploadUrl: "/uploads/local/intent-1",
 	expiresAt: "2026-01-01T00:00:00.000Z",
-	headers: { "content-type": "text/csv", "x-upload-signature": "signed" },
+	headers: { "content-type": "text/csv" },
+	uploadUrl: "uploads/intents/intent-1?ticket=signed",
 };
 
 const uploadToken = { token: "temporary-1", expiresAt: "2026-01-01T00:00:00.000Z" };
@@ -127,9 +125,8 @@ const reorderInput = {
 const makeUploadsRuntime = (
 	events: string[],
 	steps: {
-		readonly createIntent: UploadStep<"createIntent">;
-		readonly completeIntent: UploadStep<"completeIntent">;
-		readonly putBytes?: Effect.Effect<void, AuthenticatedApiError>;
+		readonly putBytes: UploadStep<UploadCompletion>;
+		readonly createIntent: UploadStep<ContractSuccess<"uploads", "createIntent">>;
 	},
 ) =>
 	ManagedRuntime.make(
@@ -140,15 +137,11 @@ const makeUploadsRuntime = (
 			makeUploadsApi({
 				putBytes: (_scope, transfer) => {
 					events.push(`put:${transfer.uploadUrl}`);
-					return steps.putBytes ?? Effect.void;
+					return steps.putBytes;
 				},
 				createIntent: (_scope, request) => {
 					events.push(`create-intent:${request.payload.fileName}`);
 					return steps.createIntent;
-				},
-				completeIntent: (_scope, request) => {
-					events.push(`complete-intent:${request.params.intentId}`);
-					return steps.completeIntent;
 				},
 			}),
 		),
@@ -571,7 +564,7 @@ describe("kernel Ryot client", () => {
 
 describe("kernel temporary uploads", () => {
 	it.live(
-		"creates an intent, transfers the bytes with its headers, then completes it",
+		"creates an intent, then transfers the bytes with its headers to complete it",
 		() => {
 			const events: string[] = [];
 			const transfers: unknown[] = [];
@@ -588,10 +581,6 @@ describe("kernel temporary uploads", () => {
 						putBytes: (_scope, transfer) => {
 							events.push(`put:${transfer.uploadUrl}`);
 							transfers.push(transfer);
-							return Effect.void;
-						},
-						completeIntent: (_scope, request) => {
-							events.push(`complete-intent:${request.params.intentId}`);
 							return Effect.succeed(uploadToken);
 						},
 					}),
@@ -603,15 +592,14 @@ describe("kernel temporary uploads", () => {
 
 				expect(events).toEqual([
 					"create-intent:items.csv",
-					"put:/uploads/local/intent-1",
-					"complete-intent:intent-1",
+					"put:uploads/intents/intent-1?ticket=signed",
 				]);
 				expect(transfers).toEqual([
 					{
 						source,
 						contentType: "text/csv",
 						headers: { ...intent.headers },
-						uploadUrl: "/uploads/local/intent-1",
+						uploadUrl: "uploads/intents/intent-1?ticket=signed",
 					},
 				]);
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
@@ -624,7 +612,7 @@ describe("kernel temporary uploads", () => {
 		() => {
 			const events: string[] = [];
 			const runtime = makeUploadsRuntime(events, {
-				completeIntent: Effect.succeed(uploadToken),
+				putBytes: Effect.succeed(uploadToken),
 				createIntent: fails(
 					new UploadBadRequest({
 						reason: { contentType: "text/csv", code: "unsupported-file-type" },
@@ -648,7 +636,7 @@ describe("kernel temporary uploads", () => {
 		() => {
 			const events: string[] = [];
 			const runtime = makeUploadsRuntime(events, {
-				completeIntent: Effect.succeed(uploadToken),
+				putBytes: Effect.succeed(uploadToken),
 				createIntent: fails(new TypeError("private network detail")),
 			});
 			return Effect.gen(function* () {
@@ -662,27 +650,28 @@ describe("kernel temporary uploads", () => {
 	);
 
 	it.live(
-		"classifies a rejected byte transfer and never completes the intent",
+		"classifies a rejected byte transfer apart from an unreachable server",
 		() =>
 			Effect.gen(function* () {
 				const rejected: string[] = [];
 				const rejectedRuntime = makeUploadsRuntime(rejected, {
 					putBytes: fails(403),
 					createIntent: Effect.succeed(intent),
-					completeIntent: Effect.succeed(uploadToken),
 				});
 				yield* Effect.gen(function* () {
 					const client = createKernelRyotClient(rejectedRuntime, scope, theme);
 					expect(yield* Effect.flip(client.uploads.uploadTemporary(uploadRequest))).toMatchObject({
 						reason: "operation-failed",
 					});
-					expect(rejected).toEqual(["create-intent:items.csv", "put:/uploads/local/intent-1"]);
+					expect(rejected).toEqual([
+						"create-intent:items.csv",
+						"put:uploads/intents/intent-1?ticket=signed",
+					]);
 				}).pipe(Effect.ensuring(Effect.promise(() => rejectedRuntime.dispose())));
 
 				const offline: string[] = [];
 				const offlineRuntime = makeUploadsRuntime(offline, {
 					createIntent: Effect.succeed(intent),
-					completeIntent: Effect.succeed(uploadToken),
 					putBytes: fails(new TypeError("Failed to fetch")),
 				});
 				yield* Effect.gen(function* () {
@@ -690,33 +679,12 @@ describe("kernel temporary uploads", () => {
 					expect(yield* Effect.flip(client.uploads.uploadTemporary(uploadRequest))).toMatchObject({
 						reason: "transport",
 					});
-					expect(offline).toEqual(["create-intent:items.csv", "put:/uploads/local/intent-1"]);
+					expect(offline).toEqual([
+						"create-intent:items.csv",
+						"put:uploads/intents/intent-1?ticket=signed",
+					]);
 				}).pipe(Effect.ensuring(Effect.promise(() => offlineRuntime.dispose())));
 			}),
-		testTimeout,
-	);
-
-	it.live(
-		"classifies a failed completion after the bytes are transferred",
-		() => {
-			const events: string[] = [];
-			const runtime = makeUploadsRuntime(events, {
-				createIntent: Effect.succeed(intent),
-				completeIntent: fails(new UploadInternalError({ reason: { code: "unexpected-error" } })),
-			});
-			return Effect.gen(function* () {
-				const client = createKernelRyotClient(runtime, scope, theme);
-				expect(yield* Effect.flip(client.uploads.uploadTemporary(uploadRequest))).toMatchObject({
-					reason: "operation-failed",
-				});
-
-				expect(events).toEqual([
-					"create-intent:items.csv",
-					"put:/uploads/local/intent-1",
-					"complete-intent:intent-1",
-				]);
-			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
 		testTimeout,
 	);
 
@@ -726,7 +694,7 @@ describe("kernel temporary uploads", () => {
 			const events: string[] = [];
 			const runtime = makeUploadsRuntime(events, {
 				createIntent: Effect.succeed(intent),
-				completeIntent: Effect.succeed({ type: "local", key: "assets/items.csv" }),
+				putBytes: Effect.succeed({ type: "local", key: "assets/items.csv" }),
 			});
 			return Effect.gen(function* () {
 				const client = createKernelRyotClient(runtime, scope, theme);
@@ -735,8 +703,7 @@ describe("kernel temporary uploads", () => {
 				});
 				expect(events).toEqual([
 					"create-intent:items.csv",
-					"put:/uploads/local/intent-1",
-					"complete-intent:intent-1",
+					"put:uploads/intents/intent-1?ticket=signed",
 				]);
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
 		},
@@ -756,8 +723,7 @@ describe("kernel permanent uploads", () => {
 					makeEntityWatchService(),
 					makeRyotQLApi(),
 					makeUploadsApi({
-						putBytes: () => Effect.void,
-						completeIntent: () => Effect.succeed(asset),
+						putBytes: () => Effect.succeed(asset),
 						createIntent: (_scope, request) => {
 							events.push({ kind: request.payload.kind, name: request.payload.fileName });
 							return Effect.succeed(intent);

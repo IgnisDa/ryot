@@ -1,5 +1,4 @@
-import { BadRequest, badRequest } from "@ryot-io/contract/errors";
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
+import { badRequest } from "@ryot-io/contract/errors";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, FileSystem, Layer, Path, PlatformError, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -8,8 +7,7 @@ import { AppConfig } from "../config/service";
 import { missingObject, writeFailed } from "./errors";
 import { HmacSigner } from "./hmac-signer";
 
-const UPLOAD_URL_EXPIRY_SECONDS = 15 * 60;
-const localUploadPath = (intentId: string) => `/uploads/local/${intentId}`;
+const DOWNLOAD_URL_EXPIRY_SECONDS = 15 * 60;
 const localDownloadPath = "/uploads/local/download";
 
 const hasSystemErrorReason = (error: unknown, reason: "AlreadyExists") =>
@@ -35,8 +33,6 @@ const isLocalObjectKind = (value: string): value is "permanent" | "temporary" =>
 
 const invalidKey = () => badRequest(kernelMessage("error.storage.object-key-invalid"));
 const invalidTarget = () => badRequest(kernelMessage("error.storage.target-invalid"));
-const tooLarge = (maxBytes: number) =>
-	badRequest(kernelMessage("error.storage.upload-too-large", { maxBytes }));
 
 export class LocalStorageService extends Context.Service<LocalStorageService>()(
 	"@ryot-io/kernel-backend/platform/storage/local-storage/LocalStorageService",
@@ -103,53 +99,6 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 			const sign = (method: string, pathname: string, expiresAt: number) =>
 				signer.sign(`${method}\n${pathname}\n${expiresAt}`);
 
-			const createUploadTarget = Effect.fn("LocalStorageService.createUploadTarget")(function* (
-				intentId: string,
-				now: number,
-			) {
-				const expiresAt = now + UPLOAD_URL_EXPIRY_SECONDS;
-				const pathname = localUploadPath(intentId);
-				const signature = yield* sign("PUT", pathname, expiresAt);
-				return {
-					expiresAt,
-					method: "PUT" as const,
-					uploadUrl: `${pathname.slice(1)}?expires=${expiresAt}&signature=${signature}`,
-				};
-			});
-
-			const verifyUploadTarget = Effect.fn("LocalStorageService.verifyUploadTarget")(function* (
-				method: string,
-				url: string,
-				now: number,
-			) {
-				const parsed = yield* Effect.try({
-					catch: invalidTarget,
-					try: () => new URL(url, "http://local.invalid"),
-				});
-				const expiresValue = parsed.searchParams.get("expires");
-				const expiresAt = Number(expiresValue);
-				const signature = parsed.searchParams.get("signature");
-				if (
-					method !== "PUT" ||
-					!/^\/uploads\/local\/[A-Za-z0-9_-]+$/.test(parsed.pathname) ||
-					!expiresValue ||
-					!/^[0-9]+$/.test(expiresValue) ||
-					!Number.isSafeInteger(expiresAt) ||
-					expiresAt <= now ||
-					!signature
-				) {
-					return yield* invalidTarget();
-				}
-				const valid = yield* signer.verify(
-					`${method}\n${parsed.pathname}\n${expiresAt}`,
-					signature,
-				);
-				if (!valid) {
-					return yield* invalidTarget();
-				}
-				return void 0;
-			});
-
 			const createDownloadTarget = Effect.fn("LocalStorageService.createDownloadTarget")(function* (
 				key: string,
 				contentType: string,
@@ -159,7 +108,7 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 					return yield* invalidKey();
 				}
 				yield* resolvePath(key);
-				const expiresAt = now + UPLOAD_URL_EXPIRY_SECONDS;
+				const expiresAt = now + DOWNLOAD_URL_EXPIRY_SECONDS;
 				const signature = yield* sign(
 					"GET,HEAD",
 					`${localDownloadPath}\n${key}\n${contentType}`,
@@ -224,40 +173,19 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 			const writeStagedObject = Effect.fn("LocalStorageService.writeStagedObject")(function* (
 				key: string,
 				stream: Stream.Stream<Uint8Array, unknown>,
-				contentLength: string | undefined,
-				maxBytes: number = UPLOAD_MAX_FILE_BYTES,
 			) {
 				const { target } = yield* resolvePath(key);
-				const declaredLength = contentLength === undefined ? null : Number(contentLength);
-				if (
-					declaredLength !== null &&
-					(!Number.isSafeInteger(declaredLength) || declaredLength < 0)
-				) {
-					return yield* badRequest(kernelMessage("error.storage.content-length-invalid"));
-				}
-				if (declaredLength !== null && declaredLength > maxBytes) {
-					return yield* tooLarge(maxBytes);
-				}
 				const staged = `${target}.${yield* random.uuidV4()}.part`;
-				let size = 0;
-				const bounded = stream.pipe(
-					Stream.mapEffect((chunk) => {
-						size += chunk.byteLength;
-						return size > maxBytes ? Effect.fail(tooLarge(maxBytes)) : Effect.succeed(chunk);
-					}),
-				);
-				yield* Stream.run(bounded, fs.sink(staged)).pipe(
+				yield* Stream.run(stream, fs.sink(staged)).pipe(
 					Effect.catch((error) =>
 						fs
 							.remove(staged, { force: true })
 							.pipe(
 								Effect.ignore,
 								Effect.andThen(
-									error instanceof BadRequest
-										? Effect.fail(error)
-										: Effect.logWarning("Local upload failed", error).pipe(
-												Effect.andThen(Effect.fail(writeFailed())),
-											),
+									Effect.logWarning("Local upload failed", error).pipe(
+										Effect.andThen(Effect.fail(writeFailed())),
+									),
 								),
 							),
 					),
@@ -268,10 +196,8 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 			const writeObject = Effect.fn("LocalStorageService.writeObject")(function* (
 				key: string,
 				stream: Stream.Stream<Uint8Array, unknown>,
-				contentLength: string | undefined,
-				maxBytes: number = UPLOAD_MAX_FILE_BYTES,
 			) {
-				const { staged, target } = yield* writeStagedObject(key, stream, contentLength, maxBytes);
+				const { staged, target } = yield* writeStagedObject(key, stream);
 				yield* fs.remove(target, { force: true }).pipe(Effect.orDie);
 				yield* fs
 					.rename(staged, target)
@@ -288,10 +214,8 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 			const writeObjectIfAbsent = Effect.fn("LocalStorageService.writeObjectIfAbsent")(function* (
 				key: string,
 				stream: Stream.Stream<Uint8Array, unknown>,
-				contentLength: string | undefined,
-				maxBytes: number = UPLOAD_MAX_FILE_BYTES,
 			) {
-				const { staged, target } = yield* writeStagedObject(key, stream, contentLength, maxBytes);
+				const { staged, target } = yield* writeStagedObject(key, stream);
 				return yield* fs.link(staged, target).pipe(
 					Effect.as(true),
 					Effect.catchIf(
@@ -331,8 +255,6 @@ export class LocalStorageService extends Context.Service<LocalStorageService>()(
 				writeObject,
 				deleteObject,
 				resolveObjectPath,
-				createUploadTarget,
-				verifyUploadTarget,
 				writeObjectIfAbsent,
 				createDownloadTarget,
 				verifyDownloadTarget,

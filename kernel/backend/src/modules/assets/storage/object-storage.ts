@@ -7,21 +7,54 @@ import { Clock, Context, Effect, Layer, Stream } from "effect";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
 
-const limitStreamBytes = (stream: Stream.Stream<Uint8Array, unknown>, maxBytes: number) => {
+type ObjectByteLimit = { readonly maxBytes: number } | { readonly exactBytes: number };
+
+const limitBytes = (stream: Stream.Stream<Uint8Array, unknown>, limit: ObjectByteLimit) => {
 	let size = 0;
-	return stream.pipe(
+	let rejection: undefined | UploadBadRequest;
+	const reject = (error: UploadBadRequest) => {
+		rejection ??= error;
+		return Effect.fail(error);
+	};
+	const violation = () =>
+		reject(
+			new UploadBadRequest({
+				reason:
+					"exactBytes" in limit
+						? { actualBytes: size, code: "upload-size-mismatch", expectedBytes: limit.exactBytes }
+						: { actualBytes: size, code: "upload-too-large", maxBytes: limit.maxBytes },
+			}),
+		);
+	const maxBytes = "exactBytes" in limit ? limit.exactBytes : limit.maxBytes;
+	const bounded = stream.pipe(
+		Stream.tapError((error) =>
+			Effect.sync(() => {
+				if (error instanceof UploadBadRequest) {
+					rejection ??= error;
+				}
+			}),
+		),
 		Stream.mapEffect((chunk) => {
 			size += chunk.byteLength;
-			return size > maxBytes
-				? Effect.fail(
-						new UploadBadRequest({
-							reason: { maxBytes, actualBytes: size, code: "upload-too-large" },
-						}),
-					)
-				: Effect.succeed(chunk);
+			return size > maxBytes ? violation() : Effect.succeed(chunk);
 		}),
+		Stream.concat(
+			Stream.fromEffectDrain(
+				Effect.suspend(() =>
+					"exactBytes" in limit && size !== limit.exactBytes ? violation() : Effect.void,
+				),
+			),
+		),
 	);
+	return { bounded, rejection: () => rejection };
 };
+
+const writeFailure = (rejection: undefined | UploadBadRequest, error: unknown) =>
+	rejection
+		? Effect.fail(rejection)
+		: Effect.logError("object write failed", error).pipe(
+				Effect.andThen(Effect.fail(new UploadBadRequest({ reason: { code: "upload-failed" } }))),
+			);
 
 export class ObjectStorageService extends Context.Service<ObjectStorageService>()(
 	"@ryot-io/kernel-backend/modules/assets/storage/object-storage/ObjectStorageService",
@@ -42,65 +75,36 @@ export class ObjectStorageService extends Context.Service<ObjectStorageService>(
 				locator: ManagedAssetLocator,
 				stream: Stream.Stream<Uint8Array, unknown>,
 				contentType: string,
-				contentLength: number | undefined,
-				maxBytes: number,
+				limit: ObjectByteLimit,
 			) {
-				if (contentLength !== undefined && contentLength > maxBytes) {
-					return yield* new UploadBadRequest({
-						reason: { maxBytes, code: "upload-too-large", actualBytes: contentLength },
-					});
-				}
-				if (locator.type === "local") {
-					return yield* localStorage
-						.writeObject(
-							locator.key,
-							stream,
-							contentLength === undefined ? undefined : String(contentLength),
-							maxBytes,
-						)
-						.pipe(
-							Effect.tapError((error) => Effect.logError("local object write failed", error)),
-							Effect.mapError(() => new UploadBadRequest({ reason: { code: "upload-failed" } })),
-						);
-				}
-				const bounded = limitStreamBytes(stream, maxBytes);
-				return yield* s3Service.writeObject(locator.key, bounded, contentType).pipe(
-					Effect.catchCause((cause) =>
-						s3Service
-							.deleteObject(locator.key)
-							.pipe(Effect.ignore, Effect.andThen(Effect.failCause(cause))),
-					),
-					Effect.tapError((error) => Effect.logError("S3 object write failed", error)),
-					Effect.mapError(() => new UploadBadRequest({ reason: { code: "upload-failed" } })),
-				);
+				const { bounded, rejection } = limitBytes(stream, limit);
+				const write: Effect.Effect<unknown, unknown> =
+					locator.type === "local"
+						? localStorage.writeObject(locator.key, bounded)
+						: s3Service
+								.writeObject(locator.key, bounded, contentType)
+								.pipe(
+									Effect.catchCause((cause) =>
+										s3Service
+											.deleteObject(locator.key)
+											.pipe(Effect.ignore, Effect.andThen(Effect.failCause(cause))),
+									),
+								);
+				yield* write.pipe(Effect.catch((error) => writeFailure(rejection(), error)));
 			});
 
 			const writeObjectIfAbsent = Effect.fn("ObjectStorageService.writeObjectIfAbsent")(function* (
 				locator: ManagedAssetLocator,
 				stream: Stream.Stream<Uint8Array, unknown>,
 				contentType: string,
-				contentLength: number,
-				maxBytes: number,
+				size: number,
 			) {
-				if (contentLength > maxBytes) {
-					return yield* new UploadBadRequest({
-						reason: { maxBytes, code: "upload-too-large", actualBytes: contentLength },
-					});
-				}
-				if (locator.type === "local") {
-					return yield* localStorage
-						.writeObjectIfAbsent(locator.key, stream, String(contentLength), maxBytes)
-						.pipe(
-							Effect.tapError((error) => Effect.logError("local object write failed", error)),
-							Effect.mapError(() => new UploadBadRequest({ reason: { code: "upload-failed" } })),
-						);
-				}
-				return yield* s3Service.writeObjectIfAbsent(
-					locator.key,
-					limitStreamBytes(stream, maxBytes),
-					contentType,
-					contentLength,
-				);
+				const { bounded, rejection } = limitBytes(stream, { exactBytes: size });
+				const write: Effect.Effect<boolean, unknown> =
+					locator.type === "local"
+						? localStorage.writeObjectIfAbsent(locator.key, bounded)
+						: s3Service.writeObjectIfAbsent(locator.key, bounded, contentType, size);
+				return yield* write.pipe(Effect.catch((error) => writeFailure(rejection(), error)));
 			});
 
 			const permanentStorageProvider = Effect.succeed(

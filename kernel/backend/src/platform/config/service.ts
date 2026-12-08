@@ -354,6 +354,15 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 			);
 		}
 
+		const userQuotaMiB = config.fileStorage.userQuotaMiB;
+		if (!(Number.isSafeInteger(userQuotaMiB) && userQuotaMiB >= 0)) {
+			return yield* Effect.fail(
+				configError(
+					`FILE_STORAGE_USER_QUOTA_MIB (${userQuotaMiB}) must be a non-negative integer.`,
+				),
+			);
+		}
+
 		const budgetMiB = config.sandbox.memoryBudgetMiB;
 		if (Option.isSome(budgetMiB) && !(Number.isInteger(budgetMiB.value) && budgetMiB.value >= 1)) {
 			return yield* Effect.fail(
@@ -378,6 +387,8 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 				s3,
 				localDir: config.fileStorage.localDir,
 				localTempDir: config.fileStorage.localTempDir,
+				userQuotaBytes:
+					userQuotaMiB === 0 ? Option.none<number>() : Option.some(userQuotaMiB * MiB),
 			},
 		};
 	});

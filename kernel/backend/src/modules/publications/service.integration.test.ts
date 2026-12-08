@@ -255,7 +255,6 @@ const publicationsLayer = (
 				testPages,
 				PublicationArtifactGrantsLive,
 				Layer.succeed(ManagedAssetsService, {
-					registerManagedAsset: () => Effect.die("unused"),
 					listManagedAssetsForOwner: () => Effect.die("unused"),
 					verifyManagedAssetOwnership: () => Effect.die("unused"),
 					cleanupStagedPermanentAsset: () => Effect.die("unused"),

@@ -1,10 +1,10 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
-	ManagedAssetLocator,
+	type ManagedAssetLocator,
 	UploadBadRequest,
+	type UploadCompletion,
 	type UploadFailureReason,
 	type UploadIntentInput,
-	UploadProvider,
 } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	isUploadContentType,
@@ -12,106 +12,52 @@ import {
 	uploadContentTypeExtensions,
 	uploadMaxBytes,
 } from "@ryot-io/contract/modules/assets/upload-policy";
-import { UserId } from "@ryot-io/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { generateId } from "better-auth";
 import { CryptoHasher } from "bun";
-import { Clock, Context, DateTime, Duration, Effect, Layer, Schema, Stream } from "effect";
+import { Clock, Context, DateTime, Duration, Effect, Layer, Stream } from "effect";
 
+import { DatabaseSession } from "#platform/db/session";
 import { LocalStorageService } from "#platform/storage/local-storage";
-import { S3Service } from "#platform/storage/s3";
+import { SignedTickets, ticketUrl } from "#platform/storage/signed-tickets";
 import { TransientValues } from "#platform/transient-values";
 
 import { ManagedAssetsService } from "../storage/managed-assets";
 import { ObjectStorageService } from "../storage/object-storage";
-import { UploadIntentsRepository } from "./intents-repository";
+import { StorageAllowance } from "./allowance";
+import { type UploadIntentRecord, UploadIntentsRepository } from "./intents-repository";
 
-const UPLOAD_TOKEN_TTL_SECONDS = 15 * 60;
-const UPLOAD_URL_EXPIRY_SECONDS = 15 * 60;
-const PROCESSING_LEASE_SECONDS = 24 * 60 * 60;
-const CLEANUP_LEASE_SECONDS = 60;
+const UPLOAD_URL_TTL = Duration.minutes(15);
+const UPLOAD_TOKEN_TTL = Duration.minutes(15);
+const PROCESSING_LEASE = Duration.hours(24);
+const CLEANUP_LEASE = Duration.minutes(1);
+const TRANSFER_TICKET_PURPOSE = "upload-transfer";
 
 const intentLockKey = (intentId: string) => `upload:lock:${intentId}`;
-const uploadTokenKey = (token: string) => `upload:token:${token}`;
 
 const uploadError = (reason: UploadFailureReason) => new UploadBadRequest({ reason });
 
-const intentFields = {
-	userId: UserId,
-	intentId: Schema.String,
-	fileName: Schema.String,
-	createdAt: Schema.Finite,
-	contentType: Schema.String,
-};
-const temporaryFields = {
-	...intentFields,
-	objectKey: Schema.String,
-	kind: Schema.Literal("temporary"),
-	provider: Schema.Literal("local"),
-};
-const TemporaryCompletion = Schema.Struct({ token: Schema.String, expiresAt: Schema.Finite });
-const UploadIntentMetadata = Schema.Union([
-	Schema.Struct({ ...temporaryFields, expiresAt: Schema.Finite, state: Schema.Literal("pending") }),
-	Schema.Struct({
-		...intentFields,
-		provider: UploadProvider,
-		objectKey: Schema.String,
-		expiresAt: Schema.Finite,
-		state: Schema.Literal("pending"),
-		kind: Schema.Literal("permanent"),
-	}),
-	Schema.Struct({
-		...temporaryFields,
-		completion: TemporaryCompletion,
-		state: Schema.Literal("completed"),
-	}),
-	Schema.Struct({
-		...intentFields,
-		completion: ManagedAssetLocator,
-		kind: Schema.Literal("permanent"),
-		state: Schema.Literal("completed"),
-	}),
-	Schema.Struct({
-		...temporaryFields,
-		claimId: Schema.String,
-		claimedAt: Schema.Finite,
-		leaseExpiresAt: Schema.Finite,
-		completion: TemporaryCompletion,
-		state: Schema.Literal("claimed"),
-	}),
-]);
-const IntentJson = Schema.fromJsonString(UploadIntentMetadata);
-const decodeIntent = Schema.decodeEffect(IntentJson, { onExcessProperty: "error" });
-const encodeIntent = Schema.encodeEffect(IntentJson);
+const normalizeContentType = (contentType: string | undefined) =>
+	contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
 
-const intentDeadline = (metadata: typeof UploadIntentMetadata.Type) => {
-	if (metadata.state === "pending") {
-		return metadata.expiresAt;
-	}
-	if (metadata.state === "claimed") {
-		return metadata.leaseExpiresAt;
-	}
-	return metadata.kind === "permanent" ? null : metadata.completion.expiresAt;
-};
+const after = (from: Date, duration: Duration.Duration) =>
+	new Date(from.getTime() + Duration.toMillis(duration));
 
-const completionResponse = (completion: ManagedAssetLocator | typeof TemporaryCompletion.Type) =>
-	"token" in completion
-		? {
-				token: completion.token,
-				expiresAt: DateTime.formatIso(DateTime.makeUnsafe(completion.expiresAt * 1000)),
-			}
-		: completion;
+const formatIso = (date: Date) => DateTime.formatIso(DateTime.makeUnsafe(date));
 
-const UploadTokenValue = Schema.Struct({ userId: UserId, intentId: Schema.String });
+const intentLocator = (intent: UploadIntentRecord): ManagedAssetLocator => ({
+	key: intent.objectKey,
+	type: intent.provider,
+});
 
 const resolveExtension = (contentType: UploadContentType) =>
 	uploadContentTypeExtensions[contentType][0];
 
 const resolveContentType = (contentType: string) => {
-	const normalized = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
-	if (!normalized || !isUploadContentType(normalized)) {
-		return Effect.fail(uploadError({ contentType: normalized, code: "unsupported-file-type" }));
+	if (!contentType || !isUploadContentType(contentType)) {
+		return Effect.fail(uploadError({ contentType, code: "unsupported-file-type" }));
 	}
-	return Effect.succeed(normalized);
+	return Effect.succeed(contentType);
 };
 
 const resolveContentTypeFromFileName = (fileName: string) => {
@@ -126,7 +72,7 @@ const resolveContentTypeFromFileName = (fileName: string) => {
 };
 
 const resolveIntentContentType = (contentType: string, fileName: string) => {
-	const normalized = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+	const normalized = normalizeContentType(contentType);
 	return !normalized || normalized === "application/octet-stream"
 		? resolveContentTypeFromFileName(fileName)
 		: resolveContentType(normalized);
@@ -150,320 +96,240 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 		make: Effect.gen(function* () {
 			const intents = yield* UploadIntentsRepository;
 			const values = yield* TransientValues;
-			const acquireLease = (key: string, ttlSeconds: number) =>
+			const session = yield* DatabaseSession;
+			const tickets = yield* SignedTickets;
+			const allowance = yield* StorageAllowance;
+			const managedAssets = yield* ManagedAssetsService;
+			const objectStorage = yield* ObjectStorageService;
+			const localStorage = yield* LocalStorageService;
+
+			const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+			const acquireLease = (key: string, ttl: Duration.Duration) =>
 				Effect.suspend(() => {
 					const owner = generateId();
-					return values.setIfAbsent(key, owner, Duration.seconds(ttlSeconds)).pipe(
+					return values.setIfAbsent(key, owner, ttl).pipe(
 						Effect.map((stored) => (stored ? owner : null)),
 						Effect.orDie,
 					);
 				});
 			const releaseLease = (key: string, owner: string) =>
 				values.removeIfEquals(key, owner).pipe(Effect.asVoid, Effect.orDie);
-			const setToken = (token: string, value: string, ttlSeconds: number) =>
-				values.set(uploadTokenKey(token), value, Duration.seconds(ttlSeconds)).pipe(Effect.orDie);
-			const s3Service = yield* S3Service;
-			const managedAssets = yield* ManagedAssetsService;
-			const objectStorage = yield* ObjectStorageService;
-			const localStorage = yield* LocalStorageService;
+			const withIntentLease = <A, E, R>(
+				intentId: string,
+				ttl: Duration.Duration,
+				busy: UploadBadRequest,
+				work: (lease: string) => Effect.Effect<A, E, R>,
+			) =>
+				Effect.gen(function* () {
+					const lease = yield* acquireLease(intentLockKey(intentId), ttl);
+					if (lease === null) {
+						return yield* busy;
+					}
+					return yield* work(lease).pipe(
+						Effect.ensuring(releaseLease(intentLockKey(intentId), lease)),
+					);
+				});
+
+			const reserveIntent = Effect.fnUntraced(function* (
+				userId: UserId,
+				input: typeof UploadIntentInput.Type,
+			) {
+				const fileName = yield* resolveFileName(input.fileName);
+				const contentType = yield* resolveIntentContentType(input.contentType, fileName);
+				const maxBytes = uploadMaxBytes(input.kind, contentType);
+				if (input.size > maxBytes) {
+					return yield* uploadError({
+						maxBytes,
+						actualBytes: input.size,
+						code: "upload-too-large",
+					});
+				}
+				const intent: UploadIntentRecord = {
+					userId,
+					fileName,
+					token: null,
+					contentType,
+					claimId: null,
+					kind: input.kind,
+					size: input.size,
+					id: generateId(),
+					state: "pending",
+					deadline: after(yield* now, UPLOAD_URL_TTL),
+					objectKey: `${input.kind}/${generateId()}.${resolveExtension(contentType)}`,
+					provider:
+						input.kind === "temporary" ? "local" : yield* objectStorage.permanentStorageProvider,
+				};
+				yield* session.transaction(
+					Effect.andThen(allowance.admit(userId, intent.kind, intent.size), intents.insert(intent)),
+				);
+				return intent;
+			});
 
 			const createUploadIntent = Effect.fn("UploadIntentsService.createUploadIntent")(function* (
 				user: CurrentUserValue,
 				input: typeof UploadIntentInput.Type,
 			) {
-				const fileName = yield* resolveFileName(input.fileName);
-				const contentType = yield* resolveIntentContentType(input.contentType, fileName);
-				const provider =
-					input.kind === "temporary" ? "local" : yield* objectStorage.permanentStorageProvider;
-				const intentId = generateId();
-				const objectKey = `${input.kind}/${generateId()}.${resolveExtension(contentType)}`;
-				const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-				const expiresAt = now + UPLOAD_URL_EXPIRY_SECONDS;
-				const target =
-					provider === "local"
-						? yield* localStorage.createUploadTarget(intentId, now)
-						: {
-								expiresAt,
-								method: "PUT" as const,
-								uploadUrl: yield* s3Service.presignUpload(
-									objectKey,
-									contentType,
-									UPLOAD_URL_EXPIRY_SECONDS,
-								),
-							};
-				const pending = {
-					intentId,
-					fileName,
-					objectKey,
-					expiresAt,
-					contentType,
-					createdAt: now,
-					userId: user.id,
-					state: "pending" as const,
-				};
-				const metadata =
-					input.kind === "temporary"
-						? { ...pending, kind: "temporary" as const, provider: "local" as const }
-						: { ...pending, provider, kind: "permanent" as const };
-				const encoded = yield* encodeIntent(metadata).pipe(Effect.orDie);
-				yield* intents.put(intentId, encoded, expiresAt);
+				const intent = yield* reserveIntent(user.id, input);
+				const ticket = yield* tickets.issue(
+					{ subject: user.id, resource: intent.id, purpose: TRANSFER_TICKET_PURPOSE },
+					UPLOAD_URL_TTL,
+				);
 				return {
-					intentId,
-					method: target.method,
-					uploadUrl: target.uploadUrl,
-					headers: { "content-type": contentType },
-					expiresAt: DateTime.formatIso(DateTime.makeUnsafe(expiresAt * 1000)),
+					intentId: intent.id,
+					method: "PUT" as const,
+					expiresAt: formatIso(intent.deadline),
+					headers: { "content-type": intent.contentType },
+					uploadUrl: ticketUrl(`uploads/intents/${intent.id}`, ticket),
 				};
 			});
 
-			const getIntent = (intentId: string) =>
-				intents
-					.get(intentId)
+			const registerPermanentUpload = (intent: UploadIntentRecord, sha256: string) =>
+				session
+					.transaction(
+						Effect.gen(function* () {
+							yield* session.acquireUserWriteLock(intent.userId);
+							yield* managedAssets.registerManagedAssetInLockedTransaction({
+								sha256,
+								size: intent.size,
+								key: intent.objectKey,
+								provider: intent.provider,
+								ownerUserId: intent.userId,
+								contentType: intent.contentType,
+							});
+							yield* intents.remove(intent.id);
+						}),
+					)
 					.pipe(
-						Effect.flatMap((raw) =>
-							raw
-								? decodeIntent(raw).pipe(
-										Effect.mapError(() => uploadError({ intentId, code: "intent-invalid" })),
-									)
-								: Effect.fail(uploadError({ intentId, code: "intent-expired" })),
+						Effect.catchTag("Conflict", () => Effect.fail(uploadError({ code: "upload-failed" }))),
+						Effect.tapError(() =>
+							objectStorage.deleteObject(intentLocator(intent)).pipe(Effect.ignore),
 						),
+						Effect.as(intentLocator(intent)),
 					);
 
-			const completeUploadIntent = Effect.fn("UploadIntentsService.completeUploadIntent")(
-				function* (user: CurrentUserValue, intentId: string) {
-					const lockKey = intentLockKey(intentId);
-					const lease = yield* acquireLease(lockKey, UPLOAD_URL_EXPIRY_SECONDS);
-					if (lease === null) {
-						return yield* uploadError({ intentId, code: "intent-busy" });
-					}
-					return yield* Effect.gen(function* () {
-						const metadata = yield* getIntent(intentId);
-						if (metadata.userId !== user.id) {
-							return yield* uploadError({ intentId, code: "intent-forbidden" });
-						}
-						if (metadata.state !== "pending") {
-							return completionResponse(metadata.completion);
-						}
-						const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-						if (metadata.expiresAt <= now) {
-							return yield* uploadError({ intentId, code: "intent-expired" });
-						}
-						const info =
-							metadata.provider === "local"
-								? yield* localStorage
-										.statObject(metadata.objectKey)
-										.pipe(Effect.mapError(() => uploadError({ intentId, code: "object-missing" })))
-								: yield* s3Service
-										.statObject(metadata.objectKey)
-										.pipe(Effect.mapError(() => uploadError({ intentId, code: "object-missing" })));
-						const maxBytes = uploadMaxBytes(metadata.kind, metadata.contentType);
-						if (Number(info.size) > maxBytes) {
-							yield* objectStorage
-								.deleteObject({ type: metadata.provider, key: metadata.objectKey })
-								.pipe(Effect.ignore);
-							return yield* uploadError({
-								maxBytes,
-								code: "upload-too-large",
-								actualBytes: Number(info.size),
-							});
-						}
-						if (
-							metadata.provider === "s3" &&
-							info.type.split(";", 1)[0]?.trim().toLowerCase() !== metadata.contentType
-						) {
-							yield* objectStorage
-								.deleteObject({ type: metadata.provider, key: metadata.objectKey })
-								.pipe(Effect.ignore);
-							return yield* uploadError({
-								actual: info.type,
-								code: "content-type-mismatch",
-								expected: metadata.contentType,
-							});
-						}
-						if (metadata.kind === "permanent") {
-							const locator: ManagedAssetLocator = {
-								type: metadata.provider,
-								key: metadata.objectKey,
-							};
-							const hasher = new CryptoHasher("sha256");
-							const objectStream = yield* objectStorage.openObject(locator);
-							yield* Stream.runForEach(objectStream, (chunk) =>
-								Effect.sync(() => {
-									hasher.update(chunk);
-								}),
-							).pipe(Effect.mapError(() => uploadError({ code: "upload-failed" })));
-							yield* managedAssets
-								.registerManagedAsset({
-									key: locator.key,
-									ownerUserId: user.id,
-									provider: locator.type,
-									size: Number(info.size),
-									sha256: hasher.digest("hex"),
-									contentType: metadata.contentType,
-								})
-								.pipe(
-									Effect.catchTag("Conflict", () =>
-										Effect.fail(uploadError({ code: "upload-failed" })),
-									),
-								);
-							const encoded = yield* encodeIntent({
-								intentId,
-								kind: "permanent",
-								state: "completed",
-								completion: locator,
-								userId: metadata.userId,
-								fileName: metadata.fileName,
-								createdAt: metadata.createdAt,
-								contentType: metadata.contentType,
-							}).pipe(Effect.orDie);
-							yield* intents.put(intentId, encoded, now + UPLOAD_URL_EXPIRY_SECONDS);
-							return completionResponse(locator);
-						}
-						const completion = { token: generateId(), expiresAt: now + UPLOAD_TOKEN_TTL_SECONDS };
-						const { expiresAt: _expiresAt, ...temporary } = metadata;
-						const completed = { ...temporary, completion, state: "completed" as const };
-						const encoded = yield* encodeIntent(completed).pipe(Effect.orDie);
-						const tokenValue = yield* Schema.encodeUnknownEffect(
-							Schema.fromJsonString(UploadTokenValue),
-						)({ intentId, userId: user.id }).pipe(Effect.orDie);
-						yield* setToken(completion.token, tokenValue, UPLOAD_TOKEN_TTL_SECONDS);
-						yield* intents.put(intentId, encoded, completion.expiresAt);
-						return completionResponse(completion);
-					}).pipe(Effect.ensuring(releaseLease(lockKey, lease)));
-				},
-			);
-
-			const putLocalIntent = Effect.fn("UploadIntentsService.putLocalIntent")(function* (
+			const receiveBytes = (
 				intentId: string,
-				method: string,
-				url: string,
+				subject: null | string,
 				contentType: string | undefined,
 				contentLength: string | undefined,
 				stream: Stream.Stream<Uint8Array, unknown>,
-			) {
-				yield* localStorage.verifyUploadTarget(
-					method,
-					url,
-					Math.floor((yield* Clock.currentTimeMillis) / 1000),
-				);
-				const lockKey = intentLockKey(intentId);
-				const lease = yield* acquireLease(lockKey, UPLOAD_URL_EXPIRY_SECONDS);
-				if (lease === null) {
-					return yield* uploadError({ intentId, code: "intent-busy" });
-				}
-				yield* Effect.gen(function* () {
-					const raw = yield* intents.get(intentId);
-					if (!raw) {
-						return yield* uploadError({ intentId, code: "intent-expired" });
-					}
-					const metadata = yield* decodeIntent(raw).pipe(
-						Effect.mapError(() => uploadError({ intentId, code: "intent-invalid" })),
-					);
-					if (metadata.state !== "pending") {
-						return yield* uploadError({ intentId, code: "intent-expired" });
-					}
-					if (metadata.provider !== "local") {
-						return yield* uploadError({ intentId, code: "intent-provider-mismatch" });
-					}
-					if (metadata.expiresAt <= Math.floor((yield* Clock.currentTimeMillis) / 1000)) {
-						return yield* uploadError({ intentId, code: "intent-expired" });
-					}
-					const normalizedContentType = contentType?.split(";")[0]?.trim().toLowerCase();
-					if (normalizedContentType !== metadata.contentType) {
-						return yield* uploadError({
-							code: "content-type-mismatch",
-							expected: metadata.contentType,
-							actual: normalizedContentType ?? null,
-						});
-					}
-					const maxBytes = uploadMaxBytes(metadata.kind, metadata.contentType);
-					const declaredBytes = contentLength === undefined ? null : Number(contentLength);
-					if (
-						declaredBytes !== null &&
-						Number.isFinite(declaredBytes) &&
-						declaredBytes > maxBytes
-					) {
-						return yield* uploadError({
-							maxBytes,
-							code: "upload-too-large",
-							actualBytes: declaredBytes,
-						});
-					}
-					const renewedStream = stream.pipe(
-						Stream.mapEffect((chunk) =>
-							values.renew(lockKey, lease, Duration.seconds(UPLOAD_URL_EXPIRY_SECONDS)).pipe(
-								Effect.orDie,
-								Effect.flatMap((renewed) =>
-									renewed
-										? Effect.succeed(chunk)
-										: Effect.fail(uploadError({ intentId, code: "intent-expired" })),
+			) =>
+				withIntentLease(
+					intentId,
+					UPLOAD_URL_TTL,
+					uploadError({ intentId, code: "intent-busy" }),
+					Effect.fnUntraced(function* (lease) {
+						const intent = yield* intents.get(intentId);
+						const receivedAt = yield* now;
+						if (intent?.state !== "pending" || intent.deadline <= receivedAt) {
+							return yield* uploadError({ intentId, code: "intent-expired" });
+						}
+						if (subject !== intent.userId) {
+							return yield* uploadError({ code: "invalid-upload-target" });
+						}
+						const actualContentType = normalizeContentType(contentType);
+						if (actualContentType !== intent.contentType) {
+							return yield* uploadError({
+								expected: intent.contentType,
+								code: "content-type-mismatch",
+								actual: actualContentType || null,
+							});
+						}
+						const declaredBytes = contentLength === undefined ? null : Number(contentLength);
+						if (declaredBytes !== null && declaredBytes !== intent.size) {
+							return yield* uploadError({
+								expectedBytes: intent.size,
+								code: "upload-size-mismatch",
+								actualBytes: Number.isFinite(declaredBytes) ? declaredBytes : -1,
+							});
+						}
+						const hasher = new CryptoHasher("sha256");
+						const received = stream.pipe(
+							Stream.mapEffect((chunk) =>
+								values.renew(intentLockKey(intentId), lease, UPLOAD_URL_TTL).pipe(
+									Effect.orDie,
+									Effect.flatMap((renewed) => {
+										if (!renewed) {
+											return Effect.fail(uploadError({ intentId, code: "intent-expired" }));
+										}
+										if (intent.kind === "permanent") {
+											hasher.update(chunk);
+										}
+										return Effect.succeed(chunk);
+									}),
 								),
 							),
-						),
-					);
-					yield* localStorage
-						.writeObject(metadata.objectKey, renewedStream, contentLength, maxBytes)
-						.pipe(
-							Effect.tapError((error) => Effect.logError("local upload failed", error)),
-							Effect.mapError(() => uploadError({ code: "upload-failed" })),
 						);
-					return void 0;
-				}).pipe(Effect.ensuring(releaseLease(lockKey, lease)));
-				return void 0;
-			});
-
-			const removeIntentRecord = (intentId: string, metadata: typeof UploadIntentMetadata.Type) =>
-				Effect.gen(function* () {
-					if (metadata.kind === "permanent" && metadata.state === "completed") {
-						yield* intents.remove(intentId);
-						return;
-					}
-					yield* objectStorage.deleteObject({ type: metadata.provider, key: metadata.objectKey });
-					if (metadata.kind === "temporary" && metadata.state !== "pending") {
-						yield* values.remove(uploadTokenKey(metadata.completion.token)).pipe(Effect.orDie);
-					}
-					yield* intents.remove(intentId);
-				});
-
-			const removeUploadIntent = Effect.fn("UploadIntentsService.removeUploadIntent")(function* (
-				intentId: string,
-			) {
-				const raw = yield* intents.get(intentId);
-				if (!raw) {
-					return;
-				}
-				const metadata = yield* decodeIntent(raw).pipe(
-					Effect.mapError(() => uploadError({ intentId, code: "intent-invalid" })),
+						yield* objectStorage.writeObject(intentLocator(intent), received, intent.contentType, {
+							exactBytes: intent.size,
+						});
+						if (intent.kind === "permanent") {
+							return yield* registerPermanentUpload(intent, hasher.digest("hex"));
+						}
+						const token = generateId();
+						const expiresAt = after(receivedAt, UPLOAD_TOKEN_TTL);
+						if (!(yield* intents.complete(intentId, token, expiresAt))) {
+							yield* objectStorage.deleteObject(intentLocator(intent)).pipe(Effect.ignore);
+							return yield* uploadError({ intentId, code: "intent-expired" });
+						}
+						return { token, expiresAt: formatIso(expiresAt) } satisfies UploadCompletion;
+					}),
 				);
-				yield* removeIntentRecord(intentId, metadata);
+
+			const transferUploadIntent = Effect.fn("UploadIntentsService.transferUploadIntent")(
+				function* (
+					intentId: string,
+					ticket: string,
+					contentType: string | undefined,
+					contentLength: string | undefined,
+					stream: Stream.Stream<Uint8Array, unknown>,
+				) {
+					const claims = yield* tickets
+						.verify(ticket, { resource: intentId, purpose: TRANSFER_TICKET_PURPOSE })
+						.pipe(Effect.mapError(() => uploadError({ code: "invalid-upload-target" })));
+					return yield* receiveBytes(intentId, claims.subject, contentType, contentLength, stream);
+				},
+			);
+
+			const uploadBytes = Effect.fn("UploadIntentsService.uploadBytes")(function* (
+				user: CurrentUserValue,
+				input: Omit<typeof UploadIntentInput.Type, "size">,
+				bytes: Uint8Array,
+			) {
+				const intent = yield* reserveIntent(user.id, { ...input, size: bytes.byteLength });
+				return yield* receiveBytes(
+					intent.id,
+					user.id,
+					intent.contentType,
+					String(bytes.byteLength),
+					Stream.make(bytes),
+				);
 			});
+
+			const removeIntent = (intent: UploadIntentRecord) =>
+				Effect.andThen(
+					objectStorage.deleteObject(intentLocator(intent)),
+					intents.remove(intent.id),
+				);
 
 			const cleanupPendingIntents = Effect.fn("UploadIntentsService.cleanupPendingIntents")(
 				function* (max: number) {
-					const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-					const intentIds = yield* intents.due(now, max);
+					const cleanupAt = yield* now;
+					const intentIds = yield* intents.due(cleanupAt, max);
 					yield* Effect.forEach(intentIds, (intentId) =>
-						Effect.gen(function* () {
-							const lockKey = intentLockKey(intentId);
-							const lease = yield* acquireLease(lockKey, CLEANUP_LEASE_SECONDS);
-							if (lease === null) {
-								return;
-							}
-							yield* Effect.gen(function* () {
-								const raw = yield* intents.get(intentId);
-								if (!raw) {
-									return yield* Effect.void;
-								}
-								const metadata = yield* decodeIntent(raw).pipe(
-									Effect.mapError(() => uploadError({ intentId, code: "intent-invalid" })),
-								);
-								const deadline = intentDeadline(metadata);
-								if (deadline !== null && deadline > now) {
-									return yield* intents.setDeadline(intentId, deadline);
-								}
-								return yield* removeIntentRecord(intentId, metadata);
-							}).pipe(Effect.ensuring(releaseLease(lockKey, lease)));
-						}).pipe(
+						withIntentLease(
+							intentId,
+							CLEANUP_LEASE,
+							uploadError({ intentId, code: "intent-busy" }),
+							() =>
+								Effect.gen(function* () {
+									const intent = yield* intents.get(intentId);
+									if (intent && intent.deadline <= cleanupAt) {
+										yield* removeIntent(intent);
+									}
+								}),
+						).pipe(
 							Effect.catchCause((cause) =>
 								Effect.logWarning("upload intent cleanup failed", cause).pipe(
 									Effect.annotateLogs({ intentId }),
@@ -474,113 +340,91 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 				},
 			);
 
-			const resolveTemporaryToken = Effect.fnUntraced(function* (token: string, userId: UserId) {
-				const rawToken = yield* values.get(uploadTokenKey(token)).pipe(Effect.orDie);
-				if (!rawToken) {
+			const completedTemporaryIntent = Effect.fnUntraced(function* (token: string, userId: UserId) {
+				const intent = yield* intents.getByToken(token);
+				if (!intent) {
 					return yield* uploadError({ code: "token-invalid" });
 				}
-				const tokenValue = yield* Schema.decodeEffect(Schema.fromJsonString(UploadTokenValue))(
-					rawToken,
-				).pipe(Effect.mapError(() => uploadError({ code: "token-invalid" })));
-				if (tokenValue.userId !== userId) {
+				if (intent.userId !== userId) {
 					return yield* uploadError({ code: "token-forbidden" });
 				}
-				return { rawToken, intentId: tokenValue.intentId };
-			});
-
-			const getCompletedTemporaryIntent = Effect.fnUntraced(function* (
-				token: string,
-				userId: UserId,
-				intentId: string,
-			) {
-				const metadata = yield* getIntent(intentId);
-				const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-				const deadline = intentDeadline(metadata);
+				const checkedAt = yield* now;
 				if (
-					metadata.userId !== userId ||
-					metadata.kind !== "temporary" ||
-					metadata.state === "pending" ||
-					deadline === null ||
-					deadline <= now ||
-					metadata.completion.token !== token
+					intent.kind !== "temporary" ||
+					intent.state === "pending" ||
+					intent.deadline <= checkedAt
 				) {
 					return yield* uploadError({ code: "token-invalid" });
 				}
-				return { now, metadata };
+				return { intent, checkedAt };
 			});
 
 			const readTemporaryUpload = Effect.fn("UploadIntentsService.readTemporaryUpload")(function* (
 				token: string,
 				userId: UserId,
 			) {
-				const { intentId } = yield* resolveTemporaryToken(token, userId);
-				const { metadata } = yield* getCompletedTemporaryIntent(token, userId, intentId);
-				return {
-					fileName: metadata.fileName,
-					locator: { type: metadata.provider, key: metadata.objectKey },
-				};
+				const { intent } = yield* completedTemporaryIntent(token, userId);
+				return { fileName: intent.fileName, locator: intentLocator(intent) };
 			});
 
 			const claimTemporaryUpload = Effect.fn("UploadIntentsService.claimTemporaryUpload")(
 				function* (token: string, userId: UserId, claimId: string) {
-					const { rawToken, intentId } = yield* resolveTemporaryToken(token, userId);
-					const lockKey = intentLockKey(intentId);
-					const lease = yield* acquireLease(lockKey, CLEANUP_LEASE_SECONDS);
-					if (lease === null) {
-						return yield* uploadError({ code: "token-busy" });
-					}
-					return yield* Effect.gen(function* () {
-						const { now, metadata } = yield* getCompletedTemporaryIntent(token, userId, intentId);
-						if (metadata.state === "claimed" && metadata.claimId !== claimId) {
-							return yield* uploadError({ code: "token-already-claimed" });
-						}
-						const resolvedPath = yield* localStorage
-							.resolveObjectPath(metadata.objectKey)
-							.pipe(Effect.mapError(() => uploadError({ intentId, code: "object-missing" })));
-						const leaseExpiresAt =
-							metadata.state === "claimed"
-								? metadata.leaseExpiresAt
-								: now + PROCESSING_LEASE_SECONDS;
-						if (metadata.state === "completed") {
-							const claimed = {
-								...metadata,
-								claimId,
-								claimedAt: now,
-								leaseExpiresAt,
-								state: "claimed" as const,
+					const { intent: found } = yield* completedTemporaryIntent(token, userId);
+					return yield* withIntentLease(
+						found.id,
+						CLEANUP_LEASE,
+						uploadError({ code: "token-busy" }),
+						Effect.fnUntraced(function* () {
+							const { intent, checkedAt } = yield* completedTemporaryIntent(token, userId);
+							if (intent.state === "claimed" && intent.claimId !== claimId) {
+								return yield* uploadError({ code: "token-already-claimed" });
+							}
+							const resolvedPath = yield* localStorage
+								.resolveObjectPath(intent.objectKey)
+								.pipe(
+									Effect.mapError(() =>
+										uploadError({ intentId: intent.id, code: "object-missing" }),
+									),
+								);
+							const leaseExpiresAt =
+								intent.state === "claimed" ? intent.deadline : after(checkedAt, PROCESSING_LEASE);
+							if (intent.state === "completed") {
+								yield* intents.claim(intent.id, claimId, leaseExpiresAt);
+							}
+							return {
+								resolvedPath,
+								intentId: intent.id,
+								fileName: intent.fileName,
+								locator: intentLocator(intent),
+								leaseExpiresAt: formatIso(leaseExpiresAt),
 							};
-							const encoded = yield* encodeIntent(claimed).pipe(Effect.orDie);
-							yield* setToken(token, rawToken, PROCESSING_LEASE_SECONDS);
-							yield* intents.put(intentId, encoded, leaseExpiresAt);
-						}
-						return {
-							intentId,
-							resolvedPath,
-							fileName: metadata.fileName,
-							locator: { type: metadata.provider, key: metadata.objectKey },
-							leaseExpiresAt: DateTime.formatIso(DateTime.makeUnsafe(leaseExpiresAt * 1000)),
-						};
-					}).pipe(Effect.ensuring(releaseLease(lockKey, lease)));
+						}),
+					);
 				},
 			);
 
 			const deleteTemporaryUpload = Effect.fn("UploadIntentsService.deleteTemporaryUpload")(
 				function* (intentId: string) {
-					const lockKey = intentLockKey(intentId);
-					const lease = yield* acquireLease(lockKey, CLEANUP_LEASE_SECONDS);
-					if (lease === null) {
-						return yield* uploadError({ intentId, code: "intent-busy" });
-					}
-					yield* removeUploadIntent(intentId).pipe(Effect.ensuring(releaseLease(lockKey, lease)));
-					return void 0;
+					yield* withIntentLease(
+						intentId,
+						CLEANUP_LEASE,
+						uploadError({ intentId, code: "intent-busy" }),
+						() =>
+							Effect.gen(function* () {
+								const intent = yield* intents.get(intentId);
+								if (intent) {
+									yield* removeIntent(intent);
+								}
+							}),
+					);
 				},
 			);
 
 			return {
-				putLocalIntent,
+				uploadBytes,
 				createUploadIntent,
 				readTemporaryUpload,
-				completeUploadIntent,
+				transferUploadIntent,
 				claimTemporaryUpload,
 				deleteTemporaryUpload,
 				cleanupPendingIntents,

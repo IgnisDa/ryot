@@ -22,9 +22,9 @@ const request = {
 const intent = {
 	intentId: "intent-1",
 	method: "PUT" as const,
-	uploadUrl: "/uploads/local/intent-1",
 	expiresAt: "2026-09-04T12:15:00.000Z",
 	headers: { "content-type": "text/csv" },
+	uploadUrl: "uploads/intents/intent-1?ticket=signed",
 };
 
 const temporaryUpload = (uploadScope: typeof scope, uploadRequest: typeof request) =>
@@ -49,24 +49,24 @@ const withUploads = Effect.fnUntraced(function* <A, E>(
 
 describe("uploads", () => {
 	it.live(
-		"hides a temporary intent, byte transfer, and completion behind one token",
+		"hides a sized temporary intent and its byte transfer behind one token",
 		() =>
 			Effect.gen(function* () {
 				const transfers: unknown[] = [];
-				const completed: string[] = [];
 
 				yield* withUploads(
 					{
 						putBytes: (_scope, transfer) => {
 							transfers.push(transfer);
-							return Effect.void;
-						},
-						completeIntent: (_scope, apiRequest) => {
-							completed.push(apiRequest.params.intentId);
 							return Effect.succeed(token);
 						},
 						createIntent: (_scope, apiRequest) => {
-							expect(apiRequest.payload.kind).toBe("temporary");
+							expect(apiRequest.payload).toEqual({
+								size: 8,
+								kind: "temporary",
+								fileName: "items.csv",
+								contentType: "text/csv",
+							});
 							return Effect.succeed(intent);
 						},
 					},
@@ -75,13 +75,12 @@ describe("uploads", () => {
 					),
 				);
 
-				expect(completed).toEqual(["intent-1"]);
 				expect(transfers).toEqual([
 					{
 						source: request.source,
 						contentType: "text/csv",
-						uploadUrl: "/uploads/local/intent-1",
 						headers: { "content-type": "text/csv" },
+						uploadUrl: "uploads/intents/intent-1?ticket=signed",
 					},
 				]);
 			}),
@@ -93,15 +92,13 @@ describe("uploads", () => {
 		() =>
 			withUploads(
 				{
-					completeIntent: () =>
-						Effect.succeed({ type: "local" as const, key: "permanent/items.csv" }),
-					putBytes: (_scope, transfer) => {
-						expect(transfer.source).toBe(request.source);
-						return Effect.void;
-					},
 					createIntent: (_scope, apiRequest) => {
 						expect(apiRequest.payload.kind).toBe("permanent");
 						return Effect.succeed(intent);
+					},
+					putBytes: (_scope, transfer) => {
+						expect(transfer.source).toBe(request.source);
+						return Effect.succeed({ type: "local" as const, key: "permanent/items.csv" });
 					},
 				},
 				Effect.map(permanentUpload(scope), (value) =>
@@ -153,10 +150,8 @@ describe("uploads", () => {
 		() =>
 			withUploads(
 				{
-					putBytes: () => Effect.void,
 					createIntent: () => Effect.succeed(intent),
-					completeIntent: () =>
-						Effect.succeed({ type: "local" as const, key: "permanent/items.csv" }),
+					putBytes: () => Effect.succeed({ type: "local" as const, key: "permanent/items.csv" }),
 				},
 				Effect.map(temporaryUploadOutcome(scope, request), (value) =>
 					expect(value).toEqual<unknown>({ outcome: "failure", reason: "malformed-result" }),
@@ -169,11 +164,7 @@ describe("uploads", () => {
 		"treats a completion that is not a permanent locator as a malformed result",
 		() =>
 			withUploads(
-				{
-					putBytes: () => Effect.void,
-					createIntent: () => Effect.succeed(intent),
-					completeIntent: () => Effect.succeed(token),
-				},
+				{ putBytes: () => Effect.succeed(token), createIntent: () => Effect.succeed(intent) },
 				Effect.map(permanentUploadOutcome(scope), (value) =>
 					expect(value).toEqual<unknown>({ outcome: "failure", reason: "malformed-result" }),
 				),

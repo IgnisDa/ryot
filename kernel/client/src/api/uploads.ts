@@ -1,6 +1,7 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
+import { UploadCompletion } from "@ryot-io/contract/modules/assets/schemas";
 import { Context, Effect, Layer } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { resolveApiUrl } from "#/api/origin";
@@ -22,8 +23,6 @@ export class UploadsApi extends Context.Service<UploadsApi>()(
 			return {
 				createIntent: (scope: ApiScope, request: ContractRequest<"uploads", "createIntent">) =>
 					api.run(scope, (client) => client.uploads.createIntent(request)),
-				completeIntent: (scope: ApiScope, request: ContractRequest<"uploads", "completeIntent">) =>
-					api.run(scope, (client) => client.uploads.completeIntent(request)),
 				resolveDownloads: (
 					scope: ApiScope,
 					request: ContractRequest<"uploads", "resolveDownloads">,
@@ -46,7 +45,9 @@ export class UploadsApi extends Context.Service<UploadsApi>()(
 						if (response.status < 200 || response.status >= 300) {
 							return yield* new AuthenticatedApiError({ cause: response.status });
 						}
-						return yield* Effect.void;
+						return yield* HttpClientResponse.schemaBodyJson(UploadCompletion)(response).pipe(
+							Effect.mapError((cause) => new AuthenticatedApiError({ cause })),
+						);
 					}),
 			};
 		}),

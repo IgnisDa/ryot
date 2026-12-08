@@ -153,7 +153,6 @@ export const makeAppConfigLayer = (
 		sandbox: { plan: slotPlan(1536) },
 		frontendUrl: "http://localhost:3000",
 		database: { connectionTimeoutMs: 10_000, url: Redacted.make("unused") },
-		fileStorage: { s3: Option.none(), localDir: "./storage", localTempDir: "./work" },
 		users: { disableLocalAuth: false, allowRegistration: true, demoAccountId: Option.none() },
 		frontend: {
 			oidcButtonLabel: Option.none(),
@@ -165,6 +164,12 @@ export const makeAppConfigLayer = (
 			batchMaxItems: 200,
 			retryWindowDays: 7,
 			historyRetentionDays: 30,
+		},
+		fileStorage: {
+			s3: Option.none(),
+			localDir: "./storage",
+			localTempDir: "./work",
+			userQuotaBytes: Option.none(),
 		},
 		scheduler: {
 			disableDispatchers: false,

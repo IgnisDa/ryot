@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { badRequest } from "@ryot-io/contract/errors";
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -32,33 +31,6 @@ const localStorageLayer = Layer.provideMerge(
 	),
 	BunCrypto.layerSecureRandom,
 );
-
-layer(localStorageLayer)((test) => {
-	test.effect(
-		"signs and validates local upload targets",
-		() =>
-			Effect.gen(function* () {
-				const localStorage = yield* LocalStorageService;
-				const target = yield* localStorage.createUploadTarget("intent-id", 1_700_000_000);
-
-				yield* localStorage.verifyUploadTarget("PUT", target.uploadUrl, 1_700_000_899);
-				const tampered = yield* Effect.exit(
-					localStorage.verifyUploadTarget(
-						"PUT",
-						target.uploadUrl.replace("expires=1700000900", "expires=1700000901"),
-						1_700_000_000,
-					),
-				);
-				assertExitFails(tampered, badRequest(kernelMessage("error.storage.target-invalid")));
-
-				const wrongMethod = yield* Effect.exit(
-					localStorage.verifyUploadTarget("POST", target.uploadUrl, 1_700_000_000),
-				);
-				assertExitFails(wrongMethod, badRequest(kernelMessage("error.storage.target-invalid")));
-			}),
-		testTimeout,
-	);
-});
 
 layer(localStorageLayer)((test) => {
 	test.effect(
@@ -101,7 +73,7 @@ layer(localStorageLayer)((test) => {
 			Effect.gen(function* () {
 				const localStorage = yield* LocalStorageService;
 				const body = new TextEncoder().encode("hello local storage");
-				yield* localStorage.writeObject(key, Stream.make(body), String(body.byteLength));
+				yield* localStorage.writeObject(key, Stream.make(body));
 				const chunks = yield* localStorage.openObject(key).pipe(Effect.flatMap(Stream.runCollect));
 				const read = new Uint8Array(body.byteLength);
 				let offset = 0;
@@ -127,7 +99,7 @@ layer(localStorageLayer)((test) => {
 				const temporaryKey = "temporary/object.csv";
 				const localStorage = yield* LocalStorageService;
 				const body = new TextEncoder().encode("temporary data");
-				yield* localStorage.writeObject(temporaryKey, Stream.make(body), String(body.byteLength));
+				yield* localStorage.writeObject(temporaryKey, Stream.make(body));
 				expect(yield* localStorage.resolveObjectPath(temporaryKey)).toMatch(
 					/\/temporary\/object\.csv$/,
 				);
@@ -142,7 +114,7 @@ layer(localStorageLayer)((test) => {
 
 layer(localStorageLayer)((test) => {
 	test.effect(
-		"rejects unsafe paths, oversized declarations, interrupted writes, and symlink escapes",
+		"rejects unsafe paths, interrupted writes, and symlink escapes",
 		() =>
 			Effect.gen(function* () {
 				const localStorage = yield* LocalStorageService;
@@ -150,21 +122,10 @@ layer(localStorageLayer)((test) => {
 				const traversal = yield* Effect.exit(localStorage.statObject("permanent/../outside.txt"));
 				assertExitFails(traversal, badRequest(kernelMessage("error.storage.object-key-invalid")));
 
-				const oversized = yield* Effect.exit(
-					localStorage.writeObject(key, Stream.empty, String(UPLOAD_MAX_FILE_BYTES + 1)),
-				);
-				assertExitFails(
-					oversized,
-					badRequest(
-						kernelMessage("error.storage.upload-too-large", { maxBytes: UPLOAD_MAX_FILE_BYTES }),
-					),
-				);
-
 				const interrupted = yield* Effect.exit(
 					localStorage.writeObject(
 						key,
 						Stream.concat(Stream.make(new Uint8Array([1])), Stream.fail("interrupted")),
-						undefined,
 					),
 				);
 				assertExitFails(interrupted, writeFailed());
@@ -176,7 +137,7 @@ layer(localStorageLayer)((test) => {
 				yield* fs.remove(`${ROOT}/permanent`, { force: true, recursive: true });
 				yield* fs.symlink(outside, `${ROOT}/permanent`);
 				const escaped = yield* Effect.exit(
-					localStorage.writeObject("permanent/escape.txt", Stream.make(new Uint8Array([1])), "1"),
+					localStorage.writeObject("permanent/escape.txt", Stream.make(new Uint8Array([1]))),
 				);
 				assertExitFails(escaped, badRequest(kernelMessage("error.storage.object-key-invalid")));
 				yield* fs.remove(`${ROOT}/permanent`, { force: true });

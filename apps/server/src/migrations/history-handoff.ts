@@ -9,7 +9,7 @@ import { ImportsServiceLive } from "@ryot-io/kernel-backend/modules/imports/laye
 import { ImportsService } from "@ryot-io/kernel-backend/modules/imports/service";
 import { MediaHistoryEvent, MediaHistoryItem } from "@ryot-io/media-plugin/shared/media-history";
 import { CryptoHasher } from "bun";
-import { Clock, Context, Effect, Layer, Schema, Stream } from "effect";
+import { Clock, Context, Effect, Layer, Schema } from "effect";
 
 import { historyHandoffTable } from "./history-handoff-sql";
 import {
@@ -306,21 +306,11 @@ const LegacyHistoryAdmissionLive = Layer.effect(
 					) {
 						return "admitted" as const;
 					}
-					const contentType = "application/json";
-					const intent = yield* uploads.createUploadIntent(user, {
-						contentType,
-						kind: "temporary",
-						fileName: part.fileName,
-					});
-					yield* uploads.putLocalIntent(
-						intent.intentId,
-						intent.method,
-						intent.uploadUrl,
-						contentType,
-						String(part.bytes.length),
-						Stream.make(part.bytes),
+					const completion = yield* uploads.uploadBytes(
+						user,
+						{ kind: "temporary", fileName: part.fileName, contentType: "application/json" },
+						part.bytes,
 					);
-					const completion = yield* uploads.completeUploadIntent(user, intent.intentId);
 					if (!("token" in completion)) {
 						return yield* Effect.die(new Error("A temporary upload completed without a token"));
 					}

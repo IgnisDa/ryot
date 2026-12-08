@@ -56,19 +56,6 @@ export class S3Service extends Context.Service<S3Service>()(
 					: Effect.fail(badRequest(kernelMessage("error.storage.not-configured"))),
 			);
 
-			const presignUpload = Effect.fn("S3Service.presignUpload")(function* (
-				key: string,
-				contentType: string,
-				expiresInSeconds: number,
-			) {
-				const configuredClient = yield* requireConfigured;
-				return yield* Effect.sync(() =>
-					configuredClient
-						.file(key)
-						.presign({ type: contentType, method: "PUT" as const, expiresIn: expiresInSeconds }),
-				).pipe(Effect.orDie);
-			});
-
 			const presignDownload = Effect.fn("S3Service.presignDownload")(function* (
 				key: string,
 				expiresInSeconds: number,
@@ -183,7 +170,6 @@ export class S3Service extends Context.Service<S3Service>()(
 				writeObject,
 				deleteObject,
 				isConfigured,
-				presignUpload,
 				presignDownload,
 				writeObjectIfAbsent,
 			};

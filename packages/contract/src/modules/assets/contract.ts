@@ -4,10 +4,10 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 import { AuthMiddleware } from "../../auth-middleware";
 import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import {
-	CompleteUploadResponse,
 	DownloadResolutionInput,
 	DownloadResolutionResponse,
 	UploadBadRequest,
+	UploadCompletion,
 	UploadIntentInput,
 	UploadIntentResponse,
 	UploadInternalError,
@@ -19,20 +19,13 @@ const uploadErrors = [
 ] as const;
 
 export const UploadsGroup = HttpApiGroup.make("uploads")
-	.annotate(OpenApi.Description, "Creates upload and download URLs and accepts temporary files")
+	.annotate(OpenApi.Description, "Creates upload intents and resolves download URLs")
 	.add(
 		AuthenticatedMutationEndpoint.post("demo-write")("createIntent", "/uploads/intents", {
 			error: uploadErrors,
 			payload: UploadIntentInput,
 			success: UploadIntentResponse,
 		}).annotate(OpenApi.Description, "Creates a provider-neutral upload intent"),
-	)
-	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")(
-			"completeIntent",
-			"/uploads/intents/:intentId/complete",
-			{ error: uploadErrors, success: CompleteUploadResponse, params: { intentId: Schema.String } },
-		).annotate(OpenApi.Description, "Completes an upload intent"),
 	)
 	.add(
 		AuthenticatedMutationEndpoint.post("read")("resolveDownloads", "/uploads/downloads", {
@@ -43,14 +36,15 @@ export const UploadsGroup = HttpApiGroup.make("uploads")
 	)
 	.middleware(AuthMiddleware);
 
-export const LocalUploadsGroup = HttpApiGroup.make("localUploads")
-	.annotate(OpenApi.Description, "Serves and accepts signed local file targets")
+export const UploadTransfersGroup = HttpApiGroup.make("uploadTransfers")
+	.annotate(OpenApi.Description, "Accepts upload bytes and serves local files through signed URLs")
 	.add(
-		HttpApiEndpoint.put("put", "/uploads/local/:intentId", {
+		HttpApiEndpoint.put("put", "/uploads/intents/:intentId", {
 			error: uploadErrors,
+			success: UploadCompletion,
+			query: { ticket: Schema.String },
 			params: { intentId: Schema.String },
-			success: Schema.Void.pipe(HttpApiSchema.status(204)),
-		}).annotate(OpenApi.Description, "Uploads bytes to a signed local upload target"),
+		}).annotate(OpenApi.Description, "Uploads the bytes of an upload intent and completes it"),
 	)
 	.add(
 		HttpApiEndpoint.get("download", "/uploads/local/download", {

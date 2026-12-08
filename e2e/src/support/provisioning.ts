@@ -59,11 +59,7 @@ export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructur
 					Bucket: input.bucketName,
 					CORSConfiguration: {
 						CORSRules: [
-							{
-								AllowedOrigins: ["*"],
-								AllowedHeaders: ["*"],
-								AllowedMethods: ["GET", "HEAD", "PUT"],
-							},
+							{ AllowedOrigins: ["*"], AllowedHeaders: ["*"], AllowedMethods: ["GET", "HEAD"] },
 						],
 					},
 				}),

@@ -2599,16 +2599,11 @@
 		"message": "The script is larger than the limit of {maxBytes, number} bytes.",
 		"description": "{maxBytes} is the maximum script source size in bytes."
 	},
-	"error.storage.content-length-invalid": "The upload size is not valid.",
 	"error.storage.delete-failed": "The file could not be deleted.",
 	"error.storage.not-configured": "File storage is not configured on this server.",
 	"error.storage.object-key-invalid": "The file reference is not valid.",
 	"error.storage.object-missing": "The file is missing or cannot be read.",
 	"error.storage.target-invalid": "This file link is not valid or has expired.",
-	"error.storage.upload-too-large": {
-		"message": "The upload exceeds the maximum size of {maxBytes, number} bytes.",
-		"description": "{maxBytes} is the size limit in bytes."
-	},
 	"error.storage.write-failed": "The file could not be saved. Try again.",
 	"error.validation.invalid": {
 		"message": "The request is not valid.",

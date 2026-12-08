@@ -19,9 +19,9 @@ const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https:
 
 const transfer: UploadByteTransfer = {
 	contentType: "text/csv",
-	uploadUrl: "/uploads/local/intent-1",
+	headers: { "content-type": "text/csv" },
+	uploadUrl: "uploads/intents/intent-1?ticket=signed",
 	source: new Blob(["id,title"], { type: "text/csv" }),
-	headers: { "content-type": "text/csv", "x-upload-signature": "signed" },
 };
 
 type StubResponse = Effect.Effect<
@@ -51,57 +51,38 @@ const stubHttp = (respond: (request: HttpClientRequest.HttpClientRequest) => Stu
 	};
 };
 
+const token = { token: "upload-token", expiresAt: "2026-09-04T12:15:00.000Z" };
+
 const accepted = (request: HttpClientRequest.HttpClientRequest) =>
-	Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 204 })));
+	Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(token)));
 
 const runPutBytes = (input: UploadByteTransfer) =>
 	Effect.flatMap(UploadsApi, (api) => api.putBytes(scope, input));
 
 describe("uploads API", () => {
 	it.live(
-		"resolves a relative upload URL and sends the blob bytes with its headers",
+		"resolves a relative upload URL, sends the blob bytes with its headers, and decodes the completion",
 		() => {
 			const http = stubHttp(accepted);
 			const runtime = ManagedRuntime.make(
 				UploadsApi.layer.pipe(Layer.provide(Layer.mergeAll(stubAuth, http.layer))),
 			);
 			return Effect.gen(function* () {
-				yield* Effect.promise(() => runtime.runPromise(runPutBytes(transfer)));
+				expect(yield* Effect.promise(() => runtime.runPromise(runPutBytes(transfer)))).toEqual(
+					token,
+				);
 
 				expect(http.seen).toHaveLength(1);
 				const sent = http.seen[0];
-				expect(sent.url).toBe("https://ryot.example/api/uploads/local/intent-1");
+				expect(sent.url).toBe("https://ryot.example/api/uploads/intents/intent-1?ticket=signed");
 				expect(sent.request.method).toBe("PUT");
-				expect(sent.request.headers).toMatchObject({
-					"content-type": "text/csv",
-					"x-upload-signature": "signed",
-				});
+				expect(sent.request.headers).toMatchObject({ "content-type": "text/csv" });
 				const body = sent.request.body;
 				expect(body._tag).toBe("Uint8Array");
 				if (body._tag === "Uint8Array") {
 					expect(body.contentType).toBe("text/csv");
 					expect(Array.from(body.body)).toEqual(Array.from(new TextEncoder().encode("id,title")));
 				}
-			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"leaves absolute presigned upload URLs untouched",
-		() => {
-			const http = stubHttp(accepted);
-			const runtime = ManagedRuntime.make(
-				UploadsApi.layer.pipe(Layer.provide(Layer.mergeAll(stubAuth, http.layer))),
-			);
-			return Effect.gen(function* () {
-				yield* Effect.promise(() =>
-					runtime.runPromise(
-						runPutBytes({ ...transfer, uploadUrl: "https://s3.example/presigned?part=1" }),
-					),
-				);
-
-				expect(http.seen[0].url).toBe("https://s3.example/presigned?part=1");
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
 		},
 		testTimeout,

@@ -7,6 +7,7 @@ import { ManagedAssetReferencesRepository } from "./storage/managed-asset-refere
 import { ManagedAssetsService } from "./storage/managed-assets";
 import { ManagedAssetsRepository } from "./storage/managed-assets-repository";
 import { ObjectStorageService } from "./storage/object-storage";
+import { StorageAllowance } from "./uploads/allowance";
 import { UploadIntentsService } from "./uploads/intents";
 import { UploadIntentsRepository } from "./uploads/intents-repository";
 
@@ -26,10 +27,13 @@ export const UploadServicesLive = Layer.merge(
 	ManagedAssetsServiceLive,
 	UploadIntentsService.layer.pipe(
 		Layer.provide(
+			Layer.mergeAll(ManagedAssetsServiceLive, ObjectStorageServiceLive, StorageAllowance.layer),
+		),
+		Layer.provide(
 			Layer.mergeAll(
-				ManagedAssetsServiceLive,
-				ObjectStorageServiceLive,
 				UploadIntentsRepository.layer,
+				ManagedAssetsRepository.layer,
+				LifecycleWriteGuard.layer,
 			),
 		),
 	),

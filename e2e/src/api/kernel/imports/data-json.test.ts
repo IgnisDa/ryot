@@ -17,7 +17,6 @@ import {
 import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
-import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Result } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -39,11 +38,11 @@ import {
 	startDataJsonImport,
 	submitDataJsonImport,
 	uninstallTestProvider,
+	uploadPermanentAsset,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { assertCompleted, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
-import { getApiUrl } from "~/support/harness-target";
 
 const findEntityId = (
 	client: Parameters<typeof createEntityFixture>[0],
@@ -565,23 +564,11 @@ describe("Native data JSON imports", () => {
 					"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7XcAAAAASUVORK5CYII=",
 				),
 			);
-			const intent = yield* user.client.call((c) =>
-				c.uploads.createIntent({
-					payload: { kind: "permanent", contentType: "image/png", fileName: "data-json.png" },
-				}),
-			);
-			const upload = yield* webRequest(new URL(intent.uploadUrl, `${getApiUrl()}/`), {
-				method: intent.method,
-				headers: intent.headers,
-				body: new Uint8Array(content),
+			const locator = yield* uploadPermanentAsset(user.client, {
+				body: content,
+				contentType: "image/png",
+				fileName: "data-json.png",
 			});
-			expect([200, 204]).toContain(upload.status);
-			const locator = yield* user.client.call((c) =>
-				c.uploads.completeIntent({ params: { intentId: intent.intentId } }),
-			);
-			if (!("key" in locator)) {
-				throw new Error("Expected a permanent managed asset locator");
-			}
 			const name = `Data JSON asset record ${yield* randomUuid}`;
 			const { run } = yield* startDataJsonImport(user, {
 				events: [],

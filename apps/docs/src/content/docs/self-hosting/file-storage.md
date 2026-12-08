@@ -73,36 +73,31 @@ FILE_STORAGE_S3_SECRET_ACCESS_KEY=your-secret-access-key
 FILE_STORAGE_S3_REGION=auto
 ```
 
-### Allow uploads from the browser (CORS)
-
-With S3, browsers upload files straight to your bucket. Add a CORS rule that allows `PUT` requests
-with a `Content-Type` header from each address you open Ryot at:
-
-```json title="CORS policy"
-[
-  {
-    "AllowedOrigins": ["https://ryot.example.com", "https://localhost"],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["content-type"]
-  }
-]
-```
+Uploads always pass through Ryot, which writes them to the bucket. The bucket needs no CORS rule
+for uploads.
 
 ## Upload limits
 
 - Each uploaded file can be up to 50 MiB.
 - A `.zip` file being uploaded for processing, such as a backup you are restoring, can be up to
   1,088 MiB.
-- An upload must finish within 15 minutes of starting.
+- An upload must start within 15 minutes of Ryot accepting it.
 - Uploaded files waiting to be processed are kept for 15 minutes, or for up to 24 hours once
   processing starts.
-- Abandoned temporary files are cleaned up on Ryot's frequent schedule, every 5 minutes by
-  default.
+- Abandoned uploads and temporary files are cleaned up on Ryot's frequent schedule, every 5
+  minutes by default.
+
+## Per-user storage quota
+
+Each user can keep up to 10 GiB of permanent files by default. The quota counts stored files and
+permanent uploads still in progress. Set `FILE_STORAGE_USER_QUOTA_MIB` to change it, or to `0` to
+remove the limit. An upload that would go over the quota is rejected before any bytes are sent.
+
+Temporary files, such as imports and backups being restored, have a separate limit of 2,176 MiB per
+user. It covers files that are uploading, waiting to be processed or being processed, and frees up
+as Ryot finishes with them. Each user can also have at most 20 uploads open at once.
 
 ## Troubleshooting
-
-**Uploads fail with S3 but work locally.** Check the bucket's CORS rule. The origin must match
-`FRONTEND_URL` exactly, including `https://` and any port.
 
 **Uploads fail behind a reverse proxy.** Raise the proxy's request size limit. See
 [Reverse proxies](/self-hosting/deployment#reverse-proxies).

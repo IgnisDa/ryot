@@ -207,8 +207,7 @@ export const ExportBackupOperationsLive = Layer.effect(
 								),
 							),
 							"application/zip",
-							undefined,
-							MAX_ARCHIVE_BYTES,
+							{ maxBytes: MAX_ARCHIVE_BYTES },
 						)
 						.pipe(
 							Effect.mapError((error) => archiveError ?? error),

@@ -6,7 +6,7 @@ import { HttpApi } from "effect/http-api";
 import { AuthMiddleware } from "./auth-middleware";
 import { AppContract } from "./contract";
 import { MutationPolicy } from "./http-annotations";
-import { LocalUploadsGroup } from "./modules/assets/contract";
+import { UploadTransfersGroup } from "./modules/assets/contract";
 import { CalendarSourcesGroup } from "./modules/calendar-sources/contract";
 import { EntitiesGroup } from "./modules/entities/contract";
 import { EntityUserDataGroup } from "./modules/entity-user-data/contract";
@@ -57,7 +57,7 @@ describe("authenticated mutation endpoints", () => {
 		for (const endpoint of [
 			AdminRyotQLGroup.endpoints.execute,
 			IntegrationsGroup.endpoints.webhook,
-			LocalUploadsGroup.endpoints.put,
+			UploadTransfersGroup.endpoints.put,
 		]) {
 			expect(endpoint.annotations.mapUnsafe.has(MutationPolicy.key), endpoint.path).toBe(false);
 		}

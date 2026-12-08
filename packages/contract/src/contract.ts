@@ -1,7 +1,7 @@
 import { HttpApi, OpenApi } from "effect/http-api";
 
 import { AccountGroup } from "./modules/account/contract";
-import { LocalUploadsGroup, UploadsGroup } from "./modules/assets/contract";
+import { UploadsGroup, UploadTransfersGroup } from "./modules/assets/contract";
 import { AssistantGroup } from "./modules/assistant/contract";
 import { AutomationsGroup } from "./modules/automations/contract";
 import { BackupDownloadsGroup, BackupsGroup } from "./modules/backups/contract";
@@ -50,13 +50,13 @@ export type AppGroups =
 	| typeof AdminRyotQLGroup
 	| typeof LiveUpdatesGroup
 	| typeof PublicationsGroup
-	| typeof LocalUploadsGroup
 	| typeof IntegrationsGroup
 	| typeof PageAuthoringGroup
 	| typeof RelationshipsGroup
 	| typeof InstanceAdminGroup
 	| typeof NotificationsGroup
 	| typeof EntityUserDataGroup
+	| typeof UploadTransfersGroup
 	| typeof BackupDownloadsGroup
 	| typeof EntityProvidersGroup
 	| typeof CalendarSourcesGroup
@@ -78,7 +78,7 @@ export const AppContract: HttpApi.HttpApi<"ryot", AppGroups> = HttpApi.make("ryo
 	.add(AccountGroup)
 	.add(EventsGroup)
 	.add(UploadsGroup)
-	.add(LocalUploadsGroup)
+	.add(UploadTransfersGroup)
 	.add(SavedViewsGroup)
 	.add(CalendarSourcesGroup)
 	.add(RemindersGroup)

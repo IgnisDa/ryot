@@ -1,4 +1,3 @@
-import { TemporaryUploadToken } from "@ryot-io/contract/modules/assets/schemas";
 import { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
 import { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
 import { ImportRunId } from "@ryot-io/contract/schema/brands";
@@ -20,7 +19,6 @@ import {
 	manualImportRunsRecipe,
 } from "@ryot-io/ryotql-recipes/import-runs";
 import { randomUuid } from "@ryot-io/testing/random";
-import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -32,6 +30,7 @@ import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
 import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider";
 import { installTestPluginBundle } from "./test-plugin";
+import { uploadTemporaryFile } from "./uploads";
 
 export const FIXTURE_IMPORT_SOURCE = "e2e_archive_import_v2";
 
@@ -584,26 +583,7 @@ export const uploadImportFile = (
 	content: string,
 	fileName: string,
 	mimeType: string,
-) =>
-	Effect.gen(function* () {
-		const intent = yield* client.call((c) =>
-			c.uploads.createIntent({ payload: { fileName, kind: "temporary", contentType: mimeType } }),
-		);
-
-		const uploadResponse = yield* webRequest(
-			new URL(intent.uploadUrl, `${client.target.apiUrl}/`),
-			{ body: content, method: intent.method, headers: intent.headers },
-		);
-		if (!uploadResponse.ok) {
-			throw new Error(`Could not upload import file (${uploadResponse.status})`);
-		}
-
-		const completion = yield* client.call((c) =>
-			c.uploads.completeIntent({ params: { intentId: intent.intentId } }),
-		);
-		const { token } = yield* Schema.decodeUnknownEffect(TemporaryUploadToken)(completion);
-		return token;
-	});
+) => uploadTemporaryFile(client, { fileName, body: content, contentType: mimeType });
 
 export const listManualImportRuns = (client: Client, after: string | undefined, limit: number) =>
 	executeRyotQLRecipe(

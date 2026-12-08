@@ -25,6 +25,7 @@ import {
 	restoreBackup,
 	startBackupExport,
 	uninstallTestPlugin,
+	uploadPermanentAsset,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { assertTaggedError } from "~/support/assertions";
@@ -159,23 +160,11 @@ describe("backup lifecycle", () => {
 			const assetBytes = new TextEncoder().encode(
 				`backup managed asset ${yield* randomUuid}\nsecond line\n`,
 			);
-			const intent = yield* source.client.call((c) =>
-				c.uploads.createIntent({
-					payload: { kind: "permanent", contentType: "text/csv", fileName: "backup-asset.csv" },
-				}),
-			);
-			const upload = yield* webRequest(new URL(intent.uploadUrl, `${getApiUrl()}/`), {
-				method: intent.method,
-				headers: intent.headers,
-				body: new Uint8Array(assetBytes),
+			const sourceLocator = yield* uploadPermanentAsset(source.client, {
+				body: assetBytes,
+				contentType: "text/csv",
+				fileName: "backup-asset.csv",
 			});
-			expect([200, 204]).toContain(upload.status);
-			const sourceLocator = yield* source.client.call((c) =>
-				c.uploads.completeIntent({ params: { intentId: intent.intentId } }),
-			);
-			if (!("key" in sourceLocator)) {
-				throw new Error("Expected a permanent asset locator");
-			}
 
 			const title = `Backup asset entity ${yield* randomUuid}`;
 			const sourceEntity = yield* createEntity(source.client, {

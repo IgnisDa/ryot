@@ -4,38 +4,21 @@ import {
 	type PluginArchivePackage,
 	writePluginArchive,
 } from "@ryot-io/plugin-archive";
-import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";
 import { compilePluginPackage, type PluginPackageInput } from "./compiled-package";
+import { uploadTemporaryFile } from "./uploads";
 
 export const uploadTemporaryArchive = (
 	client: Client,
 	bytes: Uint8Array,
 	options: { readonly fileName: string },
 ) =>
-	Effect.gen(function* () {
-		const intent = yield* client.call((c) =>
-			c.uploads.createIntent({
-				payload: { kind: "temporary", fileName: options.fileName, contentType: "application/zip" },
-			}),
-		);
-		const uploadResponse = yield* webRequest(
-			new URL(intent.uploadUrl, `${client.target.apiUrl}/`),
-			{ method: intent.method, headers: intent.headers, body: new Uint8Array(bytes) },
-		);
-		if (!uploadResponse.ok) {
-			throw new Error(`Could not upload temporary archive (${uploadResponse.status})`);
-		}
-
-		const completion = yield* client.call((c) =>
-			c.uploads.completeIntent({ params: { intentId: intent.intentId } }),
-		);
-		if (!("token" in completion)) {
-			throw new Error("Expected a temporary archive upload token");
-		}
-		return completion.token;
+	uploadTemporaryFile(client, {
+		body: bytes,
+		fileName: options.fileName,
+		contentType: "application/zip",
 	});
 
 export const uploadPrivatePluginPackage = (

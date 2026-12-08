@@ -51,6 +51,7 @@ import { JobQueue } from "#platform/jobs/queue";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
+import { SignedTickets } from "#platform/storage/signed-tickets";
 import { TransientValues } from "#platform/transient-values";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
@@ -104,7 +105,9 @@ const infrastructure = Layer.mergeAll(
 	LifecycleWriteGuard.layer,
 	S3Service.layer,
 	TransientValues.layer,
-	LocalStorageService.layer.pipe(Layer.provideMerge(HmacSigner.layer)),
+	Layer.merge(LocalStorageService.layer, SignedTickets.layer).pipe(
+		Layer.provideMerge(HmacSigner.layer),
+	),
 ).pipe(Layer.provideMerge(Layer.merge(configLayer, BunServices.layer)));
 
 const roundTripLayer = Layer.mergeAll(

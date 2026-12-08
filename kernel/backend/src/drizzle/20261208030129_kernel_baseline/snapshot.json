@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "9",
 	"dialect": "postgres",
-	"id": "c5db5460-0fc4-49f7-b689-7c992abed2dc",
+	"id": "58f51646-6ee4-4b96-91e6-846bed7ad06f",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1266,7 +1266,8 @@
 				"e|tbl|public.upload_intent",
 				"n|rel|public.upload_intent",
 				"n|type|public.upload_intent",
-				"n|rel|public.upload_intent_pkey"
+				"n|rel|public.upload_intent_pkey",
+				"n|rel|public.upload_intent_token_key"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -4065,6 +4066,22 @@
 				"n|rel|public.upload_intent_deadline_idx"
 			],
 			"reads": ["n|tbl|public.upload_intent", "n|sch|public", "n|col|public.upload_intent.deadline"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "upload_intent", "upload_intent_user_id_kind_idx"],
+			"writes": [
+				"s|idx|public.upload_intent_user_id_kind_idx",
+				"n|idx|public.upload_intent_user_id_kind_idx",
+				"e|idx|public.upload_intent_user_id_kind_idx",
+				"n|rel|public.upload_intent_user_id_kind_idx"
+			],
+			"reads": [
+				"n|tbl|public.upload_intent",
+				"n|sch|public",
+				"n|col|public.upload_intent.user_id",
+				"n|col|public.upload_intent.kind"
+			]
 		},
 		{
 			"statementType": "create_index",
@@ -7057,6 +7074,25 @@
 				"n|tbl|public.user",
 				"n|sch|public",
 				"n|col|public.two_factor.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "upload_intent"],
+			"writes": [
+				"s|fk|public.upload_intent.upload_intent_user_id_user_id_fkey",
+				"n|fk|public.upload_intent.upload_intent_user_id_user_id_fkey",
+				"e|fk|public.upload_intent.upload_intent_user_id_user_id_fkey",
+				"n|con|public.upload_intent.upload_intent_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.upload_intent",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.upload_intent.user_id",
 				"n|col|public.user.id",
 				"e|uniqueness|public.user.id"
 			]
@@ -20534,6 +20570,32 @@
 		{
 			"schema": "public",
 			"table": "upload_intent",
+			"name": "claim_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "token",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
 			"name": "id",
 			"type": "text",
 			"typeSchema": null,
@@ -20547,7 +20609,46 @@
 		{
 			"schema": "public",
 			"table": "upload_intent",
-			"name": "metadata",
+			"name": "size",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "file_name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "object_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "content_type",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -20562,6 +20663,58 @@
 			"table": "upload_intent",
 			"name": "deadline",
 			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "kind",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "provider",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "state",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "user_id",
+			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
 			"dimensions": 0,
@@ -25540,6 +25693,34 @@
 		},
 		{
 			"schema": "public",
+			"table": "upload_intent",
+			"name": "upload_intent_user_id_kind_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "kind",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"concurrently": false,
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "user_lifecycle_operation",
 			"name": "user_lifecycle_operation_user_id_idx",
 			"nameExplicit": true,
@@ -27689,6 +27870,19 @@
 		},
 		{
 			"schema": "public",
+			"table": "upload_intent",
+			"name": "upload_intent_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "user_plugin",
 			"name": "user_plugin_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -28946,6 +29140,15 @@
 			"schema": "public",
 			"table": "session",
 			"name": "session_token_key",
+			"nameExplicit": false,
+			"columns": ["token"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
+			"name": "upload_intent_token_key",
 			"nameExplicit": false,
 			"columns": ["token"],
 			"nullsNotDistinct": false,

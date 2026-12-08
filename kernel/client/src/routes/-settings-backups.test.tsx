@@ -83,15 +83,14 @@ const fileListOf = (file: File) => ({
 
 const uploadStub = () =>
 	makeUploadsApi({
-		putBytes: () => Effect.void,
-		completeIntent: () => Effect.succeed({ token: "upload_1", expiresAt: at(HOUR_MS) }),
+		putBytes: () => Effect.succeed({ token: "upload_1", expiresAt: at(HOUR_MS) }),
 		createIntent: () =>
 			Effect.succeed({
 				headers: {},
 				intentId: "intent_1",
 				method: "PUT" as const,
 				expiresAt: at(HOUR_MS),
-				uploadUrl: "/uploads/local/put",
+				uploadUrl: "uploads/intents/intent_1?ticket=signed",
 			}),
 	});
 
