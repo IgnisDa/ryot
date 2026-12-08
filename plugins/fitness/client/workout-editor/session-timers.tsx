@@ -126,7 +126,7 @@ function StopwatchControls(props: {
 					running ? text("client.timers.pause-stopwatch") : text("client.timers.start-stopwatch")
 				}
 			>
-				<AppIcon size={18} name={running ? "pause" : "play"} />
+				<AppIcon size="lg" name={running ? "pause" : "play"} />
 			</IconButton>
 			<Button
 				size="sm"
@@ -211,7 +211,7 @@ function CountdownBlock(props: {
 							subject: rest ? "rest" : "set_timer",
 						})}
 					>
-						<AppIcon size={18} name={paused ? "play" : "pause"} />
+						<AppIcon size="lg" name={paused ? "play" : "pause"} />
 					</IconButton>
 				) : null}
 				{props.dock && !rest ? (
@@ -230,7 +230,7 @@ function CountdownBlock(props: {
 			<div className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:flex-1")}>
 				{props.dock ? null : (
 					<Button size="sm" onClick={toggle} variant="secondary" disabled={props.disabled}>
-						<AppIcon size={14} name={paused ? "play" : "pause"} />
+						<AppIcon name={paused ? "play" : "pause"} />
 						{paused ? text("client.timers.resume") : text("client.timers.pause")}
 					</Button>
 				)}
@@ -344,7 +344,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 		<>
 			<Card className="grid gap-2.5 p-3.5">
 				<div className="flex items-center gap-2">
-					<Badge dot variant={paused ? "warning" : "success"}>
+					<Badge variant={paused ? "warning" : "success"}>
 						{paused ? text("client.timers.paused") : text("client.timers.active")}
 					</Badge>
 					<span className="flex-1" />
@@ -369,7 +369,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 						props.onChange((current) => toggleWorkoutPause(current, schedule.now()).draft)
 					}
 				>
-					<AppIcon size={14} name={paused ? "play" : "pause"} />
+					<AppIcon name={paused ? "play" : "pause"} />
 					{paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
 				</Button>
 			</Card>
@@ -427,7 +427,7 @@ export function DockTimers(
 						})}
 						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-[13px] font-medium tabular-nums pointer-coarse:h-10"
 					>
-						<AppIcon size={14} name={running ? "pause" : "timer"} />
+						<AppIcon size="sm" name={running ? "pause" : "timer"} />
 						{formatClock(stopwatch)}
 					</button>
 				) : null}
@@ -453,7 +453,7 @@ export function DockTimers(
 					</button>
 				)}
 				<Button variant="secondary" disabled={props.disabled} onClick={props.onAddExercises}>
-					<AppIcon size={16} name="plus" />
+					<AppIcon name="plus" />
 					{text("client.editor.exercise")}
 				</Button>
 			</div>

@@ -141,7 +141,7 @@ export function Spinner(props: { readonly label: string; readonly className?: st
 			aria-label={props.label}
 			className={clsx("flex justify-center", props.className)}
 		>
-			<AppIcon size={18} name="search" className="animate-pulse text-text-subtle" />
+			<AppIcon size="lg" name="search" className="animate-pulse text-text-subtle" />
 		</div>
 	);
 }
@@ -315,7 +315,7 @@ export function PickerSearchBar(props: {
 	return (
 		<div className="flex items-center gap-2">
 			<div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3">
-				<AppIcon size={15} name="search" className="shrink-0 text-text-subtle" />
+				<AppIcon name="search" className="shrink-0 text-text-subtle" />
 				<input
 					autoFocus
 					ref={input}
@@ -342,7 +342,7 @@ export function PickerSearchBar(props: {
 						aria-label={t(kernelMessage("ui.search-field.clear"))}
 						className="flex size-6 shrink-0 items-center justify-center rounded"
 					>
-						<AppIcon name="x" size={15} className="shrink-0 text-text-subtle" />
+						<AppIcon name="x" className="shrink-0 text-text-subtle" />
 					</button>
 				)}
 			</div>
@@ -361,7 +361,7 @@ export function PickerSearchBar(props: {
 				aria-label={t(kernelMessage("common.action.close"))}
 				className="hidden md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-md"
 			>
-				<AppIcon name="x" size={16} className="text-text-muted" />
+				<AppIcon name="x" className="text-text-muted" />
 			</button>
 		</div>
 	);
@@ -626,7 +626,7 @@ function ProviderSearchLayout(
 						{t(kernelMessage("client.provider-add.cant-find"))}
 					</p>
 					<Button variant="secondary" onClick={() => props.onCreateCustom?.(props.query.trim())}>
-						<AppIcon size={15} name="plus" />
+						<AppIcon name="plus" />
 						{t(kernelMessage("client.provider-add.create-custom"))}
 					</Button>
 				</div>
@@ -707,7 +707,7 @@ function ProviderSearchForm(
 			return (
 				<EmptyState
 					className="py-16"
-					icon={<AppIcon size={18} name="search" />}
+					icon={<AppIcon size="lg" name="search" />}
 					description={t(kernelMessage("client.provider-add.search.hint"))}
 					title={t(kernelMessage("client.provider-add.search.title", { provider: providerName }))}
 				/>
@@ -774,7 +774,7 @@ function ProviderSearchForm(
 								className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2.5"
 							>
 								<span className="flex items-center gap-2">
-									<AppIcon size={15} name="sliders-horizontal" className="text-text-muted" />
+									<AppIcon name="sliders-horizontal" className="text-text-muted" />
 									<span className="text-sm font-medium text-text">
 										{t(kernelMessage("client.provider-add.advanced"))}
 									</span>
@@ -789,7 +789,6 @@ function ProviderSearchForm(
 									) : null}
 								</span>
 								<AppIcon
-									size={16}
 									className="text-text-muted"
 									name={advancedOptionsOpen ? "chevron-up" : "chevron-down"}
 								/>

@@ -148,7 +148,7 @@ function IntegrationNotFound() {
 		>
 			<StatusState
 				className="py-16"
-				icon={<AppIcon size={36} name="search-x" className="text-text-subtle" />}
+				icon={<AppIcon size="2xl" name="search-x" className="text-text-subtle" />}
 				title={t(kernelMessage("client.route.settings.integration.not-found-title"))}
 				detail={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
 			/>
@@ -299,7 +299,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 							aria-label={t(kernelMessage("client.route.settings.integration.actions"))}
 							className="flex size-11 shrink-0 items-center justify-center text-text-muted"
 						>
-							<AppIcon size={20} name="more-horizontal" />
+							<AppIcon size="lg" name="more-horizontal" />
 						</button>
 					}
 				/>

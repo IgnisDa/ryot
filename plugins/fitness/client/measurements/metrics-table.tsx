@@ -122,7 +122,7 @@ export function MetricsTable(props: {
 													: undefined
 											}
 										>
-											<AppIcon size={16} name="star" className={clsx(pinned && "fill-current")} />
+											<AppIcon name="star" className={clsx(pinned && "fill-current")} />
 										</button>
 									</td>
 									<td className="px-3 py-2">

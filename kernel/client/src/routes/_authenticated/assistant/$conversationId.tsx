@@ -1,7 +1,6 @@
 import { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import { AssistantSprite } from "#/modules/assistant/sprite";
 import { AssistantConversation } from "#/modules/assistant/thread";
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
@@ -30,7 +29,6 @@ function Conversation() {
 					actions={parts.actions}
 					followEnd={parts.followEnd}
 					backFallbackHref="/assistant"
-					titleIcon={<AssistantSprite className="w-9" mood={parts.mood} />}
 				>
 					{parts.children}
 				</AppScreen>

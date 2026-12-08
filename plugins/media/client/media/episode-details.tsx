@@ -100,9 +100,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 					) : null}
 					{state === undefined ? null : (
 						<div className="flex">
-							<Badge dot variant={episode.state === "complete" ? "success" : "neutral"}>
-								{state}
-							</Badge>
+							<Badge variant={episode.state === "complete" ? "success" : "neutral"}>{state}</Badge>
 						</div>
 					)}
 					<div className="flex flex-wrap items-center gap-2">
@@ -114,7 +112,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							entityName={episode.name}
 						/>
 						<Button variant="secondary" onClick={props.onReview}>
-							<AppIcon size={15} name="star" />
+							<AppIcon name="star" />
 							{text("review.button")}
 						</Button>
 						<MenuButton items={[reminders.item]} label={text("episode.more-actions")} />

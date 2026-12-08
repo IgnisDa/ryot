@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
 	webDir: "dist",
 	appName: "Ryot",
 	appId: "io.ryot.app",
-	backgroundColor: "#101113",
+	backgroundColor: "#0e0e0e",
 	plugins: {
 		LocalNotifications: { presentationOptions: [] },
 		Keyboard: { autoBackdropColor: "dom", resize: KeyboardResize.None },

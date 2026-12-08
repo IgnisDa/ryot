@@ -52,7 +52,7 @@ export function MediaMonitoringControl(props: {
 			<ChipButton
 				pressed={monitored}
 				title={text("monitoring.title")}
-				icon={<AppIcon size={13} name="refresh-cw" />}
+				icon={<AppIcon name="refresh-cw" />}
 				disabled={enable.isSending || disable.isSending}
 				onClick={() => {
 					setOptimistic(!monitored);

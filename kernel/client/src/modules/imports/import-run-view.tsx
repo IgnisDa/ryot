@@ -78,7 +78,7 @@ function ImportRunContent(
 					aria-label={t(kernelMessage("client.imports.download-issues"))}
 					className="flex min-h-9 self-start items-center gap-1.5 px-3 py-1.5 text-sm"
 				>
-					<AppIcon size={15} name="download" className="text-text-muted" />
+					<AppIcon name="download" className="text-text-muted" />
 					{t(
 						props.isDownloadingIssues
 							? kernelMessage("client.imports.preparing-download")

@@ -4,7 +4,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
-import { Eyebrow, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { ShortcutHint } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
@@ -120,7 +120,7 @@ export function SidebarNav(props: SidebarNavProps) {
 				aria-keyshortcuts={props.showSearchShortcut ? KERNEL_SHORTCUTS.commandCenter : undefined}
 				className="flex h-8 items-center gap-2.5 rounded-md bg-surface-2 px-2.5 text-left transition-colors duration-100 hover:bg-surface-3 motion-reduce:transition-none"
 			>
-				<AppIcon size={16} name="search" className="text-text-muted" />
+				<AppIcon name="search" className="text-text-muted" />
 				<span className="min-w-0 flex-1 text-sm text-text-subtle">
 					{t(kernelMessage("common.action.search"))}
 				</span>
@@ -234,7 +234,7 @@ function SidebarRow(props: {
 				props.active ? "bg-nav-indicator" : "hover:bg-hover",
 			)}
 		>
-			<AppIcon size={16} name={props.item.icon} className="text-text-muted" />
+			<AppIcon name={props.item.icon} className="text-text-muted" />
 			<span
 				className={clsx(
 					"min-w-0 flex-1 truncate text-sm font-medium",
@@ -245,7 +245,7 @@ function SidebarRow(props: {
 			</span>
 			{props.item.kind !== "home" && (
 				<AppIcon
-					size={14}
+					size="sm"
 					name="chevron-right"
 					className="text-text-subtle pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100"
 				/>
@@ -271,7 +271,9 @@ function SidebarSection(props: {
 	return (
 		<section className="group flex flex-col gap-1">
 			<header className="flex items-center gap-2 px-1">
-				<Eyebrow as="h2">{t(props.title)}</Eyebrow>
+				<h2 className="min-w-0 truncate text-label font-semibold text-text-muted">
+					{t(props.title)}
+				</h2>
 				{props.count !== undefined && (
 					<span className="text-[11px] text-text-subtle tabular-nums">{props.count}</span>
 				)}
@@ -297,7 +299,7 @@ function SidebarSection(props: {
 							props.onEdit === undefined && "ml-auto",
 						)}
 					>
-						<AppIcon size={14} name="plus" />
+						<AppIcon size="sm" name="plus" />
 					</button>
 				)}
 			</header>

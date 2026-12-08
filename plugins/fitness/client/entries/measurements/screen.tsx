@@ -9,7 +9,6 @@ import {
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
@@ -177,11 +176,9 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 	);
 	return (
 		<PluginScreenFrame
+			titleIcon={view?.icon ?? "ruler"}
 			actions={compact ? undefined : controls}
 			title={view ? view.name : message("client.measurements.title")}
-			titleIcon={
-				<AppIcon size={20} name={view?.icon ?? "ruler"} className="shrink-0 text-text-muted" />
-			}
 		>
 			{compact ? controls : null}
 			<MeasurementsBody

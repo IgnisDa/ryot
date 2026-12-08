@@ -5,7 +5,7 @@ import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { I18nProvider, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, Checkbox, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	pickBrowserUploadFile,
@@ -161,7 +161,7 @@ export function PluginArchiveWizard(props: {
 					<InspectionSummary inspection={inspection} installation={props.installation} />
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						title={t(kernelMessage("client.plugins.archive.trust-title"))}
 					>
 						<ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-sm text-text-muted">
@@ -305,7 +305,7 @@ function InspectionDetails(props: {
 		<div className="flex flex-col gap-4">
 			<div className="flex items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3">
 				<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text">
-					<AppIcon size={20} name={metadata.icon} />
+					<AppIcon size="lg" name={metadata.icon} />
 				</span>
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -330,7 +330,9 @@ function InspectionDetails(props: {
 				</div>
 			</div>
 			<section className="flex flex-col gap-2">
-				<Eyebrow as="h3">{t(kernelMessage("client.plugins.archive.operations"))}</Eyebrow>
+				<h3 className="text-label font-semibold text-text-muted">
+					{t(kernelMessage("client.plugins.archive.operations"))}
+				</h3>
 				{operations.length === 0 ? (
 					<p className="text-sm text-text-muted">
 						{t(kernelMessage("client.plugins.archive.no-operations"))}

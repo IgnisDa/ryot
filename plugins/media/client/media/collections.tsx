@@ -22,7 +22,7 @@ export function MediaCollectionsControl(props: {
 			<ChipButton
 				pressed={inAny}
 				disabled={mutation.isPending}
-				icon={<AppIcon size={13} name="layers-3" />}
+				icon={<AppIcon name="layers-3" />}
 				onClick={() => mutation.mutate({ entityId: props.entityId })}
 			>
 				{mediaCollectionsLabel(copy, props.collections)}

@@ -150,7 +150,7 @@ function TrayEntries(props: {
 		<ActivityTray
 			compact={props.compact}
 			safeAreaBottom={props.safeAreaBottom}
-			dismissIcon={<AppIcon name="x" size={14} />}
+			dismissIcon={<AppIcon name="x" size="sm" />}
 			label={t(kernelMessage("client.background-submissions.tray-label"))}
 			announcement={snapshot.announcement === undefined ? "" : t(snapshot.announcement)}
 			entries={[

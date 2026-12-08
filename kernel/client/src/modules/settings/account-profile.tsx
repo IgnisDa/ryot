@@ -74,7 +74,7 @@ export function AccountProfile(props: AccountProfileProps) {
 						onClick={props.onGenerateAvatar}
 						className="flex items-center justify-center gap-2 self-start sm:self-auto"
 					>
-						<AppIcon size={15} name="rotate-ccw" className="text-text-muted" />
+						<AppIcon name="rotate-ccw" className="text-text-muted" />
 						{t(
 							props.isGenerating
 								? kernelMessage("client.settings.account.profile.generating")
@@ -173,7 +173,7 @@ function AccountNameForm(props: {
 				)}
 				{status === "saved" && (
 					<span className="inline-flex items-center gap-1.5 text-success">
-						<AppIcon size={14} name="check" />{" "}
+						<AppIcon size="sm" name="check" />{" "}
 						{t(kernelMessage("client.settings.account.profile.saved"))}
 					</span>
 				)}

@@ -185,7 +185,7 @@ export function ReminderEditor(props: {
 		>
 			<div className="grid gap-5">
 				{initial?.originalSchedule ? (
-					<Notice tone="info" icon={<AppIcon size={16} name="history" />}>
+					<Notice tone="info" icon={<AppIcon name="history" />}>
 						{t(
 							kernelMessage("client.reminders.editor.original-schedule", {
 								schedule: originalScheduleText(t, initial.originalSchedule),
@@ -239,7 +239,7 @@ export function ReminderEditor(props: {
 								searchable
 								choices={zones}
 								value={timezone}
-								searchIcon={<AppIcon size={16} name="search" />}
+								searchIcon={<AppIcon name="search" />}
 								label={t(kernelMessage("client.reminders.editor.timezone"))}
 								onChange={(zone) => {
 									setTimezone(zone);
@@ -262,7 +262,7 @@ export function ReminderEditor(props: {
 					) : null}
 				</fieldset>
 				<p className="flex gap-2 text-xs text-text-subtle">
-					<AppIcon size={14} name="info" className="mt-px shrink-0" />
+					<AppIcon size="sm" name="info" className="mt-px shrink-0" />
 					{t(kernelMessage("client.reminders.editor.fixed-instant"))}
 				</p>
 				{failure ? <Notice tone="danger">{t(failure.detail)}</Notice> : null}

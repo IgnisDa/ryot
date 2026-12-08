@@ -29,7 +29,7 @@ export function PublicationHeader(props: {
 	return (
 		<div className="flex items-start gap-3">
 			<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-2 text-text-muted">
-				<AppIcon size={20} name={publication.icon} />
+				<AppIcon size="lg" name={publication.icon} />
 			</span>
 			<div className="grid min-w-0 flex-1 gap-0.5">
 				<div className="flex flex-wrap items-center gap-2">

@@ -65,7 +65,7 @@ export function AssistantPageSave(
 			/>
 		) : (
 			<div className="flex flex-wrap items-center gap-2">
-				<AppIcon size={16} name="circle-check" className="text-success" />
+				<AppIcon name="circle-check" className="text-success" />
 				<p className="flex-1 text-sm text-text">
 					{t(kernelMessage("client.assistant.draft.saved"))}
 				</p>
@@ -184,7 +184,7 @@ export function AssistantPageDraft(props: DraftProps) {
 		<>
 			<div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-card bg-surface p-3">
 				<span className="flex size-10 items-center justify-center rounded-md bg-accent-soft text-accent-text">
-					<AppIcon size={18} name="file-text" />
+					<AppIcon size="lg" name="file-text" />
 				</span>
 				<div className="grid min-w-0 flex-1 gap-0.5">
 					<p className="truncate font-medium text-text">{name}</p>

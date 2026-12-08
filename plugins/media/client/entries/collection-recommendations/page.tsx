@@ -214,16 +214,16 @@ function Recommendations(props: {
 						onChange={setDraft}
 						className="h-9 sm:w-72"
 						onSubmit={() => commit(draft)}
+						icon={<AppIcon name="search" />}
 						label={text("recommendations.search")}
-						icon={<AppIcon size={15} name="search" />}
-						clearIcon={<AppIcon name="x" size={14} />}
+						clearIcon={<AppIcon name="x" size="sm" />}
 					/>
 				</div>
 			)}
 			{sourceCount === 0 ? (
 				<EmptyState
 					title={text("recommendations.none-title")}
-					icon={<AppIcon size={18} name="sparkles" />}
+					icon={<AppIcon size="lg" name="sparkles" />}
 					description={text("recommendations.none-description")}
 				/>
 			) : (
@@ -270,7 +270,7 @@ function CollectionRecommendationsScreen(props: { readonly collectionId: string 
 		body = (
 			<EntitlementNotice
 				entitlement="pro"
-				icon={<AppIcon size={16} name="sparkles" />}
+				icon={<AppIcon name="sparkles" />}
 				detail={text("recommendations.pro-required")}
 			/>
 		);
@@ -287,7 +287,7 @@ function CollectionRecommendationsScreen(props: { readonly collectionId: string 
 	}
 	return (
 		<PluginScreenFrame
-			titleIcon={<AppIcon size={22} name="sparkles" />}
+			titleIcon="sparkles"
 			title={message("collection-page.recommendations.label")}
 			meta={
 				collection ? (
@@ -338,12 +338,12 @@ function RecommendationResults(props: {
 		return props.searchText === "" ? (
 			<EmptyState
 				title={text("recommendations.nothing-title")}
-				icon={<AppIcon size={18} name="circle-check" />}
+				icon={<AppIcon size="lg" name="circle-check" />}
 				description={text("recommendations.nothing-description")}
 			/>
 		) : (
 			<EmptyState
-				icon={<AppIcon size={18} name="search" />}
+				icon={<AppIcon size="lg" name="search" />}
 				title={text("recommendations.no-match", { search: props.searchText })}
 				action={
 					<Button variant="secondary" onClick={props.onClearSearch}>

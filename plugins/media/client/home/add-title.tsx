@@ -37,13 +37,13 @@ export function AddTitleMenu(props: { readonly variant: "icon" | "button" }) {
 	return (
 		<MenuButton
 			label={text("home.add-title")}
-			icon={<AppIcon size={18} name="plus" />}
+			icon={<AppIcon size="lg" name="plus" />}
 			{...(props.variant === "icon"
 				? {}
 				: {
 						triggerElement: (
 							<Button variant="secondary">
-								<AppIcon size={15} name="plus" />
+								<AppIcon name="plus" />
 								{text("home.add-title")}
 							</Button>
 						),

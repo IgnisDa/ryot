@@ -9,9 +9,9 @@ import { clockTime } from "./clock";
 import { isWorkoutEditorSaving, type WorkoutEditorControllerSnapshot } from "./controller-types";
 import type { SavedEntityId } from "./use-editor-actions";
 
-const alert = <AppIcon size={16} name="circle-alert" />;
+const alert = <AppIcon name="circle-alert" />;
 
-const timerIcon = <AppIcon size={16} name="timer" />;
+const timerIcon = <AppIcon name="timer" />;
 
 export function EditorNotices(props: {
 	readonly live: boolean;
@@ -80,8 +80,8 @@ export function EditorNotices(props: {
 			{snapshot.contextError === undefined ? null : (
 				<Notice
 					tone="warning"
+					icon={<AppIcon name="refresh-cw" />}
 					title={text("client.notices.settings-title")}
-					icon={<AppIcon size={16} name="refresh-cw" />}
 					action={
 						<Button size="sm" variant="secondary" onClick={props.onRetrySettings}>
 							{text("client.notices.retry-settings")}
@@ -111,14 +111,14 @@ export function EditorNotices(props: {
 				</Notice>
 			) : null}
 			{snapshot.status === "empty" && saved !== undefined ? (
-				<Notice tone="success" icon={<AppIcon size={16} name="circle-check" />}>
+				<Notice tone="success" icon={<AppIcon name="circle-check" />}>
 					{text("client.notices.saved")}
 				</Notice>
 			) : null}
 			{ready && props.template ? (
 				<Notice
 					tone="info"
-					icon={<AppIcon size={16} name="layers-3" />}
+					icon={<AppIcon name="layers-3" />}
 					title={text("client.notices.template-title")}
 				>
 					{text("client.notices.template-body")}
@@ -127,7 +127,7 @@ export function EditorNotices(props: {
 			{ready && props.historical ? (
 				<Notice
 					tone="info"
-					icon={<AppIcon size={16} name="calendar" />}
+					icon={<AppIcon name="calendar" />}
 					title={text("client.notices.historical-title")}
 				>
 					{draft.startedAt === undefined
@@ -154,7 +154,7 @@ export function EditorNotices(props: {
 			{ready && props.paused ? (
 				<Notice
 					tone="warning"
-					icon={<AppIcon size={16} name="pause" />}
+					icon={<AppIcon name="pause" />}
 					title={text("client.notices.paused-title")}
 					action={
 						<Button size="sm" disabled={props.locked} onClick={props.onResume}>
@@ -168,8 +168,8 @@ export function EditorNotices(props: {
 			{ready && snapshot.uploading ? (
 				<Notice
 					tone="info"
+					icon={<AppIcon name="refresh-cw" />}
 					title={text("client.notices.uploading-title")}
-					icon={<AppIcon size={16} name="refresh-cw" />}
 				>
 					{text("client.notices.uploading-body")}
 				</Notice>
@@ -206,7 +206,7 @@ export function EditorNotices(props: {
 			{ready && draft.submission !== undefined ? (
 				<Notice
 					tone={saved === undefined ? "info" : "success"}
-					icon={<AppIcon size={16} name={saved === undefined ? "refresh-cw" : "circle-check"} />}
+					icon={<AppIcon name={saved === undefined ? "refresh-cw" : "circle-check"} />}
 					title={
 						saved === undefined
 							? text("client.notices.save-unfinished")

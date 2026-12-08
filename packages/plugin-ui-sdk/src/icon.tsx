@@ -228,20 +228,26 @@ const icons = {
 
 export const appIconNames = Object.keys(icons).sort();
 
-type AppIconProps = { readonly name: string; readonly size?: number; readonly className?: string };
+const iconSizes = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, "2xl": 36 } as const;
+
+type AppIconProps = {
+	readonly name: string;
+	readonly className?: string;
+	readonly size?: keyof typeof iconSizes;
+};
 
 const isIconName = (name: string): name is keyof typeof icons => Object.hasOwn(icons, name);
 
-export function AppIcon({ name, size = 16, className }: AppIconProps) {
+export function AppIcon({ name, className, size = "md" }: AppIconProps) {
 	const known = isIconName(name);
 	const Icon = known ? icons[name] : Circle;
 	return (
 		<Icon
-			size={size}
 			focusable="false"
 			strokeWidth={1.7}
 			aria-hidden="true"
 			className={className}
+			size={iconSizes[size]}
 			data-app-icon={known ? name : "fallback"}
 		/>
 	);

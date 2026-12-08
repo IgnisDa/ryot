@@ -125,8 +125,8 @@ export function MediaOwnershipControl(props: {
 		<>
 			<ChipButton
 				onClick={() => setOpen(true)}
+				icon={<AppIcon name="box" />}
 				pressed={props.owned === true}
-				icon={<AppIcon size={13} name="box" />}
 			>
 				{text(props.owned === true ? "property.owned" : "ownership.copies")}
 			</ChipButton>
@@ -136,7 +136,7 @@ export function MediaOwnershipControl(props: {
 					title={text("ownership.copies")}
 					footer={
 						<Button onClick={() => start({ action: "add" })}>
-							<AppIcon size={16} name="plus" />
+							<AppIcon name="plus" />
 							{text("ownership.add-copy")}
 						</Button>
 					}
@@ -314,7 +314,7 @@ function CopyEditor(props: {
 					>
 						<legend className="px-1.5">
 							<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-muted">
-								<AppIcon size={14} name={icon} />
+								<AppIcon size="sm" name={icon} />
 								{text(title)}
 							</span>
 						</legend>

@@ -63,7 +63,7 @@ export function MediaProviderRefreshControl({
 				onClick={refresh.submit}
 				aria-label={label.accessible}
 				disabled={busy || refresh.isPending}
-				icon={<AppIcon size={13} name="rotate-ccw" />}
+				icon={<AppIcon name="rotate-ccw" />}
 				title={
 					media.providerCheckedAt === null || media.providerCheckedAt === undefined
 						? undefined

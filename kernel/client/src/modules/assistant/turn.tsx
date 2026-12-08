@@ -148,7 +148,7 @@ export function AssistantTurn(props: {
 			) : null}
 			{turn.status === "interrupted" ? (
 				<p className="flex items-center gap-2 text-label text-text-subtle">
-					<AppIcon size={12} name="square" />
+					<AppIcon size="xs" name="square" />
 					{t(kernelMessage("client.assistant.turn.stopped"))}
 				</p>
 			) : null}

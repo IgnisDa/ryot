@@ -65,7 +65,7 @@ function OptionContent(props: { readonly option: CommandOption }) {
 	return (
 		<>
 			{props.option.art === undefined ? (
-				<AppIcon size={16} name={props.option.icon} className="shrink-0 text-text-muted" />
+				<AppIcon name={props.option.icon} className="shrink-0 text-text-muted" />
 			) : (
 				<OptionArt label={props.option.label} image={props.option.art.image} />
 			)}
@@ -150,7 +150,7 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 				onQueryChange={props.onQueryChange}
 			>
 				<div className="relative flex items-center gap-2.5 border-b border-border px-4">
-					<AppIcon size={16} name="search" className="text-text-muted" />
+					<AppIcon name="search" className="text-text-muted" />
 					<ActionSearchInput
 						ref={inputRef}
 						busy={props.pending}

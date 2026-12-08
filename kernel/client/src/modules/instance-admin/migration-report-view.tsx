@@ -2,7 +2,7 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Effect } from "effect";
@@ -58,9 +58,6 @@ export function MigrationReportView(props: {
 
 	return (
 		<section aria-labelledby="migration-report-title" className="ui-card w-full overflow-hidden">
-			<Eyebrow as="p" tone="accent" className="mb-2">
-				{t(kernelMessage("client.settings.section.administration"))}
-			</Eyebrow>
 			<h1 id="migration-report-title" className="font-display text-3xl font-semibold">
 				{t(kernelMessage("client.instance-admin.migration-report.title"))}
 			</h1>
@@ -70,7 +67,7 @@ export function MigrationReportView(props: {
 			{entries.length > 0 && <MigrationReportTable entries={entries} />}
 			{entries.length === 0 && pagination.pages.length > 0 && !pagination.isFetching && (
 				<div className="grid justify-items-center gap-2 py-12 text-center">
-					<AppIcon size={36} name="clipboard-list" className="text-text-subtle" />
+					<AppIcon size="2xl" name="clipboard-list" className="text-text-subtle" />
 					<h2 className="font-display text-lg font-semibold">
 						{t(kernelMessage("client.instance-admin.migration-report.empty-title"))}
 					</h2>
@@ -161,7 +158,7 @@ function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
 				</td>
 				<td className="px-2 py-3">
 					<span className={clsx("flex items-center gap-1.5 font-semibold", level.tone)}>
-						<AppIcon size={13} name={level.icon} />
+						<AppIcon size="xs" name={level.icon} />
 						{t(level.label)}
 					</span>
 				</td>
@@ -179,7 +176,7 @@ function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
 						>
 							<span className="min-w-0 flex-1">{entry.message}</span>
 							<AppIcon
-								size={14}
+								size="sm"
 								className="mt-0.5 shrink-0 text-text-subtle"
 								name={isExpanded ? "chevron-up" : "chevron-down"}
 							/>
@@ -244,7 +241,7 @@ function DetailList(props: { readonly entry: MigrationReportEntry }) {
 						)
 					}
 				>
-					<AppIcon size={14} name="copy" />
+					<AppIcon name="copy" />
 					{t(kernelMessage("client.instance-admin.migration-report.copy-details"))}
 				</Button>
 			</div>

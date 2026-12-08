@@ -96,14 +96,14 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 					disabled={props.disabled || !pro}
 					onClick={() => setSelected("new")}
 				>
-					<AppIcon size={15} name="plus" />
+					<AppIcon name="plus" />
 					{t(kernelMessage("client.page-authoring.new"))}
 				</Button>
 			</div>
 			{pro ? null : (
 				<EntitlementNotice
 					entitlement="pro"
-					icon={<AppIcon size={16} name="file-text" />}
+					icon={<AppIcon name="file-text" />}
 					detail={t(kernelMessage("client.page-authoring.pro-required"))}
 				/>
 			)}
@@ -119,7 +119,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 				<EmptyState
 					title={t(kernelMessage("client.page-authoring.list.empty-title"))}
 					description={t(kernelMessage("client.page-authoring.list.empty-detail"))}
-					icon={<AppIcon size={36} name="file-text" className="text-text-subtle" />}
+					icon={<AppIcon size="2xl" name="file-text" className="text-text-subtle" />}
 				/>
 			)}
 			{pages.length > 0 && (
@@ -142,7 +142,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 								)}
 							>
 								{t(kernelMessage("client.page-authoring.list.manage"))}
-								<AppIcon size={14} name="chevron-right" />
+								<AppIcon size="sm" name="chevron-right" />
 							</Button>
 						</div>
 					))}
@@ -168,7 +168,7 @@ function DocsLink() {
 			className="flex items-center gap-1.5 self-start py-1 text-sm font-medium text-accent-text"
 		>
 			{t(kernelMessage("client.page-authoring.guide"))}
-			<AppIcon size={14} name="external-link" />
+			<AppIcon size="sm" name="external-link" />
 		</a>
 	);
 }
@@ -381,7 +381,7 @@ function PageEditor(props: {
 		<div className="grid gap-8">
 			<div className="flex items-center justify-between gap-3">
 				<Button size="sm" variant="ghost" className="-ml-2.5" onClick={props.onDone}>
-					<AppIcon size={15} name="chevron-left" />
+					<AppIcon name="chevron-left" />
 					{t(kernelMessage("client.page-authoring.all-pages"))}
 				</Button>
 				<DocsLink />
@@ -483,7 +483,7 @@ function PageEditor(props: {
 											})
 										}
 									>
-										<AppIcon size={15} name="eye" />
+										<AppIcon name="eye" />
 										{t(kernelMessage("client.page-authoring.preview-compiled"))}
 									</Button>
 								)}
@@ -549,7 +549,7 @@ function PageEditor(props: {
 						detail={t(kernelMessage("client.page-authoring.write-access.detail"))}
 					>
 						<div className="flex flex-wrap items-center gap-3">
-							<Badge dot variant={page.writeAccess ? "success" : "neutral"}>
+							<Badge variant={page.writeAccess ? "success" : "neutral"}>
 								{t(
 									page.writeAccess
 										? kernelMessage("client.page-authoring.write-access.granted")
@@ -589,7 +589,7 @@ function PageEditor(props: {
 										{t(kernelMessage("client.page-authoring.navigation.icon"))}
 									</span>
 									<span className="flex items-center gap-1.5 font-mono text-xs text-text-muted">
-										<AppIcon size={14} name={viewIcon} />
+										<AppIcon size="sm" name={viewIcon} />
 										{viewIcon}
 									</span>
 								</div>
@@ -598,8 +598,8 @@ function PageEditor(props: {
 										<SearchField
 											value={iconQuery}
 											onChange={setIconQuery}
-											icon={<AppIcon size={15} name="search" />}
-											clearIcon={<AppIcon name="x" size={14} />}
+											icon={<AppIcon name="search" />}
+											clearIcon={<AppIcon name="x" size="sm" />}
 											label={t(kernelMessage("client.page-authoring.navigation.search-icons"))}
 											placeholder={t(
 												kernelMessage("client.page-authoring.navigation.search-icons"),
@@ -623,7 +623,7 @@ function PageEditor(props: {
 														title={option.value}
 														className="flex size-full items-center justify-center"
 													>
-														<AppIcon size={18} name={option.value} />
+														<AppIcon size="lg" name={option.value} />
 													</span>
 												),
 												className: clsx(
@@ -682,7 +682,7 @@ function PageEditor(props: {
 									setConfirming(true);
 								}}
 							>
-								<AppIcon size={15} name="trash-2" />
+								<AppIcon name="trash-2" />
 								{t(kernelMessage("client.page-authoring.delete.action"))}
 							</Button>
 						</div>

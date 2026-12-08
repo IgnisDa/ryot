@@ -23,9 +23,9 @@ const variantClasses = {
 const linkVariants: ReadonlySet<keyof typeof variantClasses> = new Set(["link", "linkPlain"]);
 
 const sizeClasses = {
-	md: "min-h-9 gap-2 rounded-md px-3.5 text-sm pointer-coarse:min-h-11",
-	lg: "min-h-11 gap-2 rounded-md px-4.5 text-body pointer-coarse:min-h-12",
-	sm: "min-h-8 gap-1.5 rounded-sm px-2.5 text-label pointer-coarse:min-h-10",
+	md: "min-h-9 gap-2 rounded-md px-3.5 text-sm pointer-coarse:min-h-11 [&_svg]:size-4",
+	lg: "min-h-11 gap-2 rounded-md px-4.5 text-body pointer-coarse:min-h-12 [&_svg]:size-4",
+	sm: "min-h-8 gap-1.5 rounded-sm px-2.5 text-label pointer-coarse:min-h-10 [&_svg]:size-3.5",
 } as const;
 
 type ButtonProps = ComponentProps<"button"> & {
@@ -35,14 +35,14 @@ type ButtonProps = ComponentProps<"button"> & {
 	readonly variant?: keyof typeof variantClasses;
 };
 
-const buttonClassName = (
+export const buttonClassName = (
 	variant: keyof typeof variantClasses = "primary",
 	size: keyof typeof sizeClasses = "md",
 ) =>
 	linkVariants.has(variant)
 		? variantClasses[variant]
 		: clsx(
-				"relative inline-flex items-center justify-center py-1.5 leading-5 transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+				"relative inline-flex items-center justify-center py-1.5 leading-5 [&_svg]:shrink-0 transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
 				sizeClasses[size],
 				variantClasses[variant],
 			);

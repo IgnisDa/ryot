@@ -118,7 +118,7 @@ function PluginManagement() {
 						query.refetch();
 					}}
 				>
-					<AppIcon size={14} name="rotate-ccw" className="text-text" />
+					<AppIcon name="rotate-ccw" className="text-text" />
 					{t(kernelMessage("common.action.refresh"))}
 				</Button>
 			}

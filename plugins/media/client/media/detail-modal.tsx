@@ -86,7 +86,7 @@ export function MediaDetailModal({
 					aria-label={closeLabel}
 					className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
 				>
-					<AppIcon size={22} name="circle-x" />
+					<AppIcon size="lg" name="circle-x" />
 				</button>
 			</div>
 			{toolbar}

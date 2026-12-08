@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Eyebrow, Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -106,7 +106,7 @@ export function AssistantStart(props: {
 							onClick={() => submit.setText(starter.text)}
 							className="grid h-full w-full gap-1 rounded-lg border border-border-card bg-surface p-3 text-left text-label text-text hover:border-border-emphasis disabled:opacity-60"
 						>
-							<Eyebrow>{starter.source}</Eyebrow>
+							<span className="text-label font-semibold text-text-muted">{starter.source}</span>
 							{starter.text}
 						</button>
 					</li>

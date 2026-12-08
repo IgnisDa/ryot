@@ -252,8 +252,8 @@ function EditFields(props: {
 					<Select
 						value={item.unit}
 						label={text("log.edit.item-unit")}
-						checkIcon={<AppIcon size={16} name="check" />}
-						chevronIcon={<AppIcon size={16} name="chevron-down" />}
+						checkIcon={<AppIcon name="check" />}
+						chevronIcon={<AppIcon name="chevron-down" />}
 						choices={logger.units.map((unit) => ({
 							value: unit,
 							label: text("log.unit.label", { unit }),

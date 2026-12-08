@@ -72,7 +72,7 @@ export function WorkoutMediaOverlay(props: {
 							disabled={disabled}
 							onClick={() => imageInput.current?.click()}
 						>
-							<AppIcon size={15} name="image" />
+							<AppIcon name="image" />
 							{text("client.editor-media.add-photo")}
 						</Button>
 						<Button
@@ -80,7 +80,7 @@ export function WorkoutMediaOverlay(props: {
 							disabled={disabled}
 							onClick={() => videoInput.current?.click()}
 						>
-							<AppIcon size={15} name="play" />
+							<AppIcon name="play" />
 							{text("client.editor-media.add-video")}
 						</Button>
 					</>
@@ -91,20 +91,20 @@ export function WorkoutMediaOverlay(props: {
 				{props.uploading ? (
 					<Notice
 						tone="info"
+						icon={<AppIcon name="refresh-cw" />}
 						title={text("client.notices.uploading-title")}
-						icon={<AppIcon size={16} name="refresh-cw" />}
 					>
 						{text("client.notices.uploading-body")}
 					</Notice>
 				) : null}
 				{error === undefined ? null : (
-					<Notice tone="danger" icon={<AppIcon size={16} name="circle-alert" />}>
+					<Notice tone="danger" icon={<AppIcon name="circle-alert" />}>
 						{error}
 					</Notice>
 				)}
 				{assets.length === 0 ? (
 					<EmptyState
-						icon={<AppIcon size={20} name="image" />}
+						icon={<AppIcon size="lg" name="image" />}
 						title={text("client.editor-media.empty-title")}
 						description={text("client.editor-media.empty-description")}
 					/>
@@ -137,7 +137,7 @@ export function WorkoutMediaOverlay(props: {
 											kind: kind === "images" ? "image" : "video",
 										})}
 									>
-										<AppIcon name="x" size={14} />
+										<AppIcon name="x" size="sm" />
 									</IconButton>
 								</li>
 							))}
@@ -147,7 +147,7 @@ export function WorkoutMediaOverlay(props: {
 				{props.canUpload ? null : (
 					<Notice
 						tone="info"
-						icon={<AppIcon size={16} name="info" />}
+						icon={<AppIcon name="info" />}
 						title={text("client.editor-media.pro-title")}
 					>
 						{text("client.editor-media.pro-body")}

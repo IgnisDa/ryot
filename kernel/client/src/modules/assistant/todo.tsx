@@ -22,7 +22,7 @@ export function AssistantTodo(props: {
 			{props.items.map((item) => (
 				<li key={item.content} className="flex items-start gap-2 text-label">
 					<AppIcon
-						size={14}
+						size="sm"
 						name={marks[item.status].icon}
 						className={clsx("mt-0.5", marks[item.status].tone)}
 					/>

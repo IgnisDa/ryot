@@ -177,7 +177,7 @@ function RevealedKey(props: { readonly created: Created }) {
 					{t(kernelMessage("client.access.create.usage-header"))}
 				</code>
 			</div>
-			<Notice tone="warning" icon={<AppIcon size={16} name="lock" />}>
+			<Notice tone="warning" icon={<AppIcon name="lock" />}>
 				{t(kernelMessage("client.access.create.leak-warning"))}
 			</Notice>
 		</div>

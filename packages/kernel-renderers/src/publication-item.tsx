@@ -85,7 +85,7 @@ const ItemDetails = ({ details }: { readonly details: readonly PublicationItemDe
 				<dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
 					{details.map((detail) => (
 						<div key={detail.key} className="contents">
-							<dt className="text-xs font-medium tracking-wide text-text-muted uppercase sm:pt-0.5">
+							<dt className="text-label font-semibold text-text-muted sm:pt-0.5">
 								{displayText(detail.label)}
 							</dt>
 							<dd className="text-sm text-text">
@@ -163,7 +163,7 @@ export const PublicationItem = ({
 				{chrome.compact ? null : (
 					<div>
 						<Button variant="ghost" onClick={chrome.back}>
-							<AppIcon size={16} name="chevron-left" />
+							<AppIcon name="chevron-left" />
 							{backLabel}
 						</Button>
 					</div>

@@ -79,7 +79,7 @@ export function SetSheet(props: {
 							props.onDelete();
 						}}
 					>
-						<AppIcon size={15} name="trash-2" />
+						<AppIcon name="trash-2" />
 						{text("client.sheet.delete-set")}
 					</Button>
 					<Button onClick={props.onClose}>{text("common.action.done")}</Button>
@@ -137,9 +137,9 @@ export function SetSheet(props: {
 								parse={clockFormat.parse}
 								format={clockFormat.format}
 								label={text("client.sheet.rest-label")}
+								incrementIcon={<AppIcon name="plus" />}
+								decrementIcon={<AppIcon name="minus" />}
 								aria-describedby={control["aria-describedby"]}
-								incrementIcon={<AppIcon size={16} name="plus" />}
-								decrementIcon={<AppIcon size={16} name="minus" />}
 								value={explicit === undefined ? props.inheritedRestSeconds : explicitSeconds}
 								onChange={(seconds) =>
 									onChange((item) => ({
@@ -224,7 +224,7 @@ export function SetSheet(props: {
 				) : null}
 				{summary === undefined ? null : (
 					<Button variant="secondary" onClick={props.onCopyPrevious}>
-						<AppIcon size={15} name="history" />
+						<AppIcon name="history" />
 						{text("client.sheet.copy-previous", { summary })}
 					</Button>
 				)}

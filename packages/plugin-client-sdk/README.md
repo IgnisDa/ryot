@@ -474,7 +474,7 @@ and sync count line, Count all, pagination, empty and error states, and the scre
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
 declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
-well, eyebrow, linked title and an optional detail line. `count` reads the total for the current
+well, linked title, muted type name (`typeName`) and an optional detail line. `count` reads the total for the current
 search and filter on demand. An `add` action names its button and states whether it searches
 online; only online-search actions offer "Search online" from empty and no-match states.
 

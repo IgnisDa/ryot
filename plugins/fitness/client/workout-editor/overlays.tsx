@@ -107,11 +107,7 @@ export function HistoryRequiresPro(props: {
 			title={text("client.history.exercise-title")}
 			footer={<Button onClick={props.onClose}>{text("client.history.got-it")}</Button>}
 		>
-			<Notice
-				tone="info"
-				icon={<AppIcon size={16} name="info" />}
-				title={text("client.history.pro-title")}
-			>
+			<Notice tone="info" icon={<AppIcon name="info" />} title={text("client.history.pro-title")}>
 				{text("client.history.pro-body")}
 			</Notice>
 		</EditorSheet>
@@ -183,7 +179,7 @@ export function HistoryOverlay(props: {
 				{items.length === 0 && history.isSuccess ? (
 					<EmptyState
 						title={text("client.history.empty-title")}
-						icon={<AppIcon size={20} name="history" />}
+						icon={<AppIcon size="lg" name="history" />}
 						description={text("client.history.empty-description")}
 					/>
 				) : null}
@@ -196,7 +192,7 @@ export function HistoryOverlay(props: {
 				{history.isError && !invalidCursor ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={history.retry}>
 								{text("client.history.retry")}
@@ -207,7 +203,7 @@ export function HistoryOverlay(props: {
 					</Notice>
 				) : null}
 				{invalidCursor ? (
-					<Notice tone="danger" icon={<AppIcon size={16} name="circle-alert" />}>
+					<Notice tone="danger" icon={<AppIcon name="circle-alert" />}>
 						{text("client.history.pagination-failed")}
 					</Notice>
 				) : null}
@@ -246,7 +242,7 @@ function HistorySession(props: {
 					onClick={() => setConfirming(true)}
 					disabled={result.data === undefined}
 				>
-					<AppIcon size={14} name="plus" />
+					<AppIcon name="plus" />
 					{text("client.history.add-sets")}
 				</Button>
 			</div>
@@ -273,7 +269,7 @@ function HistorySession(props: {
 			{result.isError ? (
 				<Notice
 					tone="danger"
-					icon={<AppIcon size={16} name="circle-alert" />}
+					icon={<AppIcon name="circle-alert" />}
 					action={
 						<Button size="sm" variant="secondary" onClick={result.refetch}>
 							{text("client.history.retry-sets")}
@@ -336,7 +332,7 @@ export function ReorderOverlay(
 					items={props.draft.occurrences}
 					itemKey={(item) => item.clientId}
 					label={text("property.exercise-order-2")}
-					handleIcon={<AppIcon size={18} name="grip-vertical" />}
+					handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 					itemLabel={(item) =>
 						props.names.get(item.exerciseId) ?? text("client.overlays.exercise-unavailable")
 					}
@@ -606,7 +602,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 											onClick={() => setDeleting(group.clientId)}
 											label={text("client.supersets.delete-label", { name })}
 										>
-											<AppIcon size={16} name="trash-2" />
+											<AppIcon name="trash-2" />
 										</IconButton>
 									</Card>
 								);

@@ -294,7 +294,7 @@ export function FinishReview(props: {
 				{!template && omitted > 0 ? (
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						title={text("client.wsheets.omitted", {
 							count: omitted,
 							kind: historical ? "excluded" : "unfinished",
@@ -308,7 +308,7 @@ export function FinishReview(props: {
 				{!template && unsavedAttachments.length > 0 ? (
 					<Notice
 						tone="warning"
-						icon={<AppIcon size={16} name="image" />}
+						icon={<AppIcon name="image" />}
 						title={text("client.wsheets.attachments-title")}
 					>
 						{text("client.wsheets.attachments-body", {

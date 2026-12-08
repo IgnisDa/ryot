@@ -174,9 +174,9 @@ export function ChartCard(props: {
 						<Select
 							onChange={onCompareChange}
 							value={compare?.summary.id ?? ""}
-							checkIcon={<AppIcon size={14} name="check" />}
+							checkIcon={<AppIcon size="sm" name="check" />}
 							label={text("client.measurements.compare-with")}
-							chevronIcon={<AppIcon size={14} name="chevron-down" />}
+							chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 							choices={[
 								{ value: "", label: text("client.measurements.compare-nothing") },
 								...others.map(({ summary }) => ({

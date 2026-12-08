@@ -248,9 +248,9 @@ function ShowEpisodeOrderSelector(props: {
 		<Select
 			label={text("show.order-label")}
 			className="w-full max-w-64 self-end"
+			checkIcon={<AppIcon name="check" />}
 			value={props.selected?.externalId ?? ""}
-			checkIcon={<AppIcon size={15} name="check" />}
-			chevronIcon={<AppIcon size={15} name="chevron-down" />}
+			chevronIcon={<AppIcon name="chevron-down" />}
 			onChange={(value) => props.onSelect(value === "" ? null : value)}
 			choices={[
 				{ value: "", label: text("show.order-aired") },

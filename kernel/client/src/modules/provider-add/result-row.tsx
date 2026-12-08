@@ -73,7 +73,7 @@ function InLibraryLink(props: { readonly title: string; readonly entityId: Entit
 			className="flex items-center gap-1.5"
 			aria-label={t(kernelMessage("client.provider-add.row.open", { title: props.title }))}
 		>
-			<AppIcon size={14} name="check" className="text-text-muted" />
+			<AppIcon size="sm" name="check" className="text-text-muted" />
 			<span className="text-xs text-text-muted">
 				{t(kernelMessage("client.provider-add.row.added"))}
 			</span>
@@ -106,7 +106,7 @@ function ResultAction(props: {
 					}),
 				)}
 			>
-				{importing ? <Spinner className="size-3.5" /> : <AppIcon size={14} name="clock" />}
+				{importing ? <Spinner className="size-3.5" /> : <AppIcon size="sm" name="clock" />}
 				{t(
 					importing
 						? kernelMessage("client.provider-add.row.adding")
@@ -152,7 +152,7 @@ function ResultAction(props: {
 					aria-label={t(kernelMessage("client.provider-add.row.add-label", { title: props.title }))}
 					className="flex h-7 shrink-0 items-center gap-1 rounded-pill bg-accent-soft px-2.5 md:rounded-md md:border md:border-border-strong md:bg-transparent md:px-3"
 				>
-					<AppIcon size={13} name="plus" className="text-accent-text md:hidden" />
+					<AppIcon size="xs" name="plus" className="text-accent-text md:hidden" />
 					<span className="text-xs font-medium text-accent-text md:text-text">
 						{t(kernelMessage("common.action.add"))}
 					</span>

@@ -78,7 +78,7 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 							current ? "bg-accent text-accent-ink" : "bg-surface-2 text-text",
 						)}
 					>
-						<AppIcon size={17} name={workspace.icon} />
+						<AppIcon name={workspace.icon} />
 					</span>
 					<span className="min-w-0 flex-1">
 						<span className="block truncate text-sm text-text">{label}</span>
@@ -87,7 +87,6 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 						</span>
 					</span>
 					<AppIcon
-						size={15}
 						name={current ? "circle-check" : "chevron-right"}
 						className={current ? "text-accent-text" : "text-text-subtle"}
 					/>
@@ -143,7 +142,7 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 					}
 				>
 					<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-						<AppIcon size={17} name={props.current?.icon ?? "puzzle"} />
+						<AppIcon name={props.current?.icon ?? "puzzle"} />
 					</span>
 					<span className="min-w-0 flex-1">
 						<span className="block truncate text-sm font-medium text-text">
@@ -156,7 +155,7 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 					{props.showShortcut === true && (
 						<ShortcutHint shortcut={KERNEL_SHORTCUTS.workspaceSwitcher} />
 					)}
-					<AppIcon size={15} name="chevron-down" className="shrink-0 text-text-subtle" />
+					<AppIcon name="chevron-down" className="shrink-0 text-text-subtle" />
 				</button>
 			}
 		/>

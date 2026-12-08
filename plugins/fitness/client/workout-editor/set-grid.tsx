@@ -149,7 +149,7 @@ export function SetGrid(props: {
 				{compact ? null : <span className="text-center">{text("client.template.rpe-label")}</span>}
 				{live ? (
 					<span className="flex justify-end pr-2.5">
-						<AppIcon size={13} name="check" />
+						<AppIcon size="xs" name="check" />
 					</span>
 				) : null}
 				{historical ? <span className="text-center">{text("client.grid.included")}</span> : null}
@@ -281,8 +281,8 @@ export function SetGrid(props: {
 										pressed={false}
 										variant="start"
 										disabled={props.disabled}
+										icon={<AppIcon name="play" />}
 										onClick={() => props.onStart(set)}
-										icon={<AppIcon size={15} name="play" />}
 										label={text("client.grid.start-timer", { index: number })}
 									/>
 								) : null}
@@ -291,8 +291,8 @@ export function SetGrid(props: {
 										variant="complete"
 										pressed={set.included}
 										disabled={props.disabled}
+										icon={<AppIcon name="check" />}
 										onClick={() => props.onComplete(set)}
-										icon={<AppIcon size={17} name="check" />}
 										label={
 											execution === undefined
 												? text("client.grid.complete", { index: number })
@@ -305,7 +305,7 @@ export function SetGrid(props: {
 										variant="include"
 										pressed={set.included}
 										disabled={props.disabled}
-										icon={<AppIcon size={15} name="check" />}
+										icon={<AppIcon name="check" />}
 										label={text("client.grid.include", { index: number })}
 										onClick={() =>
 											props.onChange(set.clientId, (item) => ({
@@ -337,7 +337,7 @@ export function SetGrid(props: {
 							<Collapse open={invalid === undefined && set.note !== undefined && set.note !== ""}>
 								{invalid === undefined && set.note !== undefined && set.note !== "" ? (
 									<p className="flex items-start gap-1.5 pt-0.5 pr-1.5 pb-1 pl-10 text-xs text-text-muted">
-										<AppIcon size={12} name="sticky-note" className="mt-0.5 shrink-0" />
+										<AppIcon size="xs" name="sticky-note" className="mt-0.5 shrink-0" />
 										<span className="min-w-0 [overflow-wrap:anywhere]">{set.note}</span>
 									</p>
 								) : null}
@@ -345,7 +345,7 @@ export function SetGrid(props: {
 							<Collapse open={execution !== undefined}>
 								{execution === undefined ? null : (
 									<p className="flex items-center gap-1.5 pt-0.5 pb-1 pl-10 text-xs font-semibold text-info">
-										<AppIcon size={12} name="timer" />
+										<AppIcon size="xs" name="timer" />
 										{text("client.grid.execution", {
 											time: formatClock(remainingSeconds(execution, props.now)),
 											state: execution.pausedRemainingSeconds === undefined ? "running" : "paused",
@@ -365,7 +365,7 @@ export function SetGrid(props: {
 											: "text-accent-text before:bg-accent after:bg-border",
 									)}
 								>
-									<AppIcon size={12} name="timer" />
+									<AppIcon size="xs" name="timer" />
 									{restText}
 								</button>
 							</Collapse>

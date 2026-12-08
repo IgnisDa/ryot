@@ -108,7 +108,7 @@ export function ShareSheet(props: {
 			</StatusMessage>
 		);
 	} else if (publication === undefined && !pro) {
-		content = <EntitlementNotice entitlement="pro" icon={<AppIcon size={16} name="share" />} />;
+		content = <EntitlementNotice entitlement="pro" icon={<AppIcon name="share" />} />;
 	} else if (publication === undefined) {
 		content = (
 			<PublishForm
@@ -247,7 +247,7 @@ function SharedPublication(props: {
 					disabled={preview.isPending}
 					onClick={() => preview.open(publication.id)}
 				>
-					<AppIcon size={16} name="eye" />
+					<AppIcon name="eye" />
 					{t(kernelMessage("client.publications.share.preview"))}
 				</Button>
 				<Button
@@ -320,7 +320,7 @@ function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDe
 					type="submit"
 					disabled={props.disabled || publish.isPending || createLink.isPending}
 				>
-					<AppIcon size={16} name="link" />
+					<AppIcon name="link" />
 					{t(kernelMessage("client.publications.share.publish"))}
 				</Button>
 			</div>

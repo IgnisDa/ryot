@@ -2,11 +2,11 @@ import { AppIcon } from "../icon";
 import type { SchemaFormIcons } from "./form";
 
 export const schemaFormIcons: SchemaFormIcons = {
-	close: <AppIcon name="x" size={14} />,
-	check: <AppIcon size={14} name="check" />,
-	upload: <AppIcon size={15} name="upload" />,
-	search: <AppIcon size={15} name="search" />,
-	remove: <AppIcon size={14} name="trash-2" />,
-	file: <AppIcon size={15} name="file-text" />,
-	chevron: <AppIcon size={15} name="chevron-down" />,
+	upload: <AppIcon name="upload" />,
+	search: <AppIcon name="search" />,
+	file: <AppIcon name="file-text" />,
+	close: <AppIcon name="x" size="sm" />,
+	chevron: <AppIcon name="chevron-down" />,
+	check: <AppIcon size="sm" name="check" />,
+	remove: <AppIcon size="sm" name="trash-2" />,
 };

@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 
 import { reminderReadinessQuery, reminderSubscriptionMutation } from "./service";
 
-const warningIcon = <AppIcon size={16} name="circle-alert" />;
+const warningIcon = <AppIcon name="circle-alert" />;
 
 export function ReminderReadiness(props: { readonly disabled?: boolean | undefined }) {
 	const t = useT();
@@ -111,7 +111,7 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 function RowIcon(props: { readonly name: string }) {
 	return (
 		<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-text-muted">
-			<AppIcon size={16} name={props.name} />
+			<AppIcon name={props.name} />
 		</span>
 	);
 }

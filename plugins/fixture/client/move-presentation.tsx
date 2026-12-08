@@ -8,7 +8,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { useMessages } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
-import { Badge, Eyebrow } from "@ryot-io/plugin-ui-sdk";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
@@ -98,7 +98,6 @@ function MovePresentation(props: {
 			)}
 		>
 			<div className="grid min-w-0 gap-1">
-				<Eyebrow>{props.data.type ?? text("entity-schema.move.name")}</Eyebrow>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink
 						className="min-w-0"
@@ -107,6 +106,9 @@ function MovePresentation(props: {
 						<span className="line-clamp-2 min-w-0 font-semibold text-text">{props.data.name}</span>
 					</PluginLink>
 					{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
+				</span>
+				<span className="truncate text-xs text-text-muted">
+					{props.data.type ?? text("entity-schema.move.name")}
 				</span>
 				{props.data.damageClass !== null && (
 					<span className="truncate text-xs text-text-muted">{props.data.damageClass}</span>

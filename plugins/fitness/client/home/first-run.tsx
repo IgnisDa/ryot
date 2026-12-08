@@ -94,7 +94,7 @@ function BringHistory() {
 							aria-hidden="true"
 							className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-text-muted"
 						>
-							<AppIcon size={15} name="upload" />
+							<AppIcon name="upload" />
 						</span>
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span className="text-[14px] font-medium text-text">
@@ -170,7 +170,7 @@ function SetupChecklist(props: { readonly goalSet: boolean }) {
 								step.done ? "border-success bg-success text-success-ink" : "border-border-emphasis",
 							)}
 						>
-							{step.done ? <AppIcon size={12} name="check" /> : null}
+							{step.done ? <AppIcon size="xs" name="check" /> : null}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span

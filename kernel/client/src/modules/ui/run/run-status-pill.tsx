@@ -20,7 +20,7 @@ export function RunStatusPill(props: { readonly status: PresentedRunStatus }) {
 	const pill = runStatusPill(props.status);
 	return (
 		<Badge variant="outline" className={toneClassName[pill.tone]}>
-			<AppIcon size={12} name={pill.icon} />
+			<AppIcon size="xs" name={pill.icon} />
 			{t(pill.label)}
 		</Badge>
 	);
@@ -31,7 +31,7 @@ export function RunStatusGlyph(props: { readonly status: PresentedRunStatus }) {
 	const pill = runStatusPill(props.status);
 	return (
 		<span role="img" className="shrink-0" aria-label={t(pill.label)}>
-			<AppIcon size={16} name={pill.icon} className={toneClassName[pill.tone]} />
+			<AppIcon name={pill.icon} className={toneClassName[pill.tone]} />
 		</span>
 	);
 }

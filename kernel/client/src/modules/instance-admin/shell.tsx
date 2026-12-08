@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Eyebrow, Field, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Field, TextField } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
@@ -134,9 +134,6 @@ function InstanceAdminTokenGate(props: {
 				aria-labelledby="instance-admin-title"
 				className="mx-auto w-[min(100%,460px)] md:mx-0"
 			>
-				<Eyebrow as="p" tone="accent" className="mb-2">
-					{t(kernelMessage("client.instance-admin.shell.overline"))}
-				</Eyebrow>
 				<h1 className="ui-heading" id="instance-admin-title">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</h1>
@@ -225,7 +222,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 								section === active && "bg-nav-indicator text-text",
 							)}
 						>
-							<AppIcon size={17} name={section.icon} />
+							<AppIcon name={section.icon} />
 							{t(section.label)}
 						</Link>
 					))}
@@ -238,7 +235,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 						className="flex size-11 items-center justify-center md:hidden"
 						aria-label={t(kernelMessage("client.instance-admin.shell.back"))}
 					>
-						<AppIcon size={20} name="chevron-left" />
+						<AppIcon size="lg" name="chevron-left" />
 					</Link>
 					<div className="min-w-0 flex-1">
 						<p className="truncate font-display text-lg font-semibold md:text-xl">

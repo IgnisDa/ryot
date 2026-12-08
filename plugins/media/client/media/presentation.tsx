@@ -13,7 +13,7 @@ import {
 	usePluginIdentity,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Eyebrow, RatingValue } from "@ryot-io/plugin-ui-sdk";
+import { RatingValue } from "@ryot-io/plugin-ui-sdk";
 import {
 	entityArtworkClassName,
 	fieldSyncState,
@@ -131,9 +131,6 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	return (
 		<div className="grid min-w-0 gap-1">
-			<Eyebrow>
-				{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: props.data.schemaSlug })}
-			</Eyebrow>
 			<span className="flex min-w-0 items-baseline gap-1.5">
 				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.data.id }}>
 					<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
@@ -141,6 +138,9 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 					</span>
 				</PluginLink>
 				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
+			</span>
+			<span className="truncate text-xs text-text-muted">
+				{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: props.data.schemaSlug })}
 			</span>
 			{props.data.primary !== null && (
 				<span className="truncate text-xs text-text-muted">{props.data.primary}</span>

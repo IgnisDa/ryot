@@ -16,7 +16,7 @@
 }
 
 @utility ui-heading {
-	@apply font-display text-[clamp(30px,7vw,42px)] leading-[1.18] font-semibold tracking-tight;
+	@apply font-display text-title;
 }
 
 @utility ui-page {

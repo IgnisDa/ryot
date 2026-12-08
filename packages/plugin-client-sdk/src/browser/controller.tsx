@@ -413,8 +413,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			autoFocus={autoFocus}
 			inputRef={searchInput}
 			onChange={setDraftSearch}
-			icon={<AppIcon size={15} name="search" />}
-			clearIcon={<AppIcon name="x" size={14} />}
+			icon={<AppIcon name="search" />}
+			clearIcon={<AppIcon name="x" size="sm" />}
 			onSubmit={() => commitSearch(draftSearch)}
 			label={t(kernelMessage("sdk.browser.search-view", { name }))}
 		/>
@@ -475,7 +475,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				style={{ bottom: Math.max(48, safeAreaBottom + 16) }}
 				className="absolute right-8 z-20 flex size-14 items-center justify-center rounded-pill bg-accent shadow-card"
 			>
-				<AppIcon size={28} name="plus" className="text-accent-ink" />
+				<AppIcon size="xl" name="plus" className="text-accent-ink" />
 			</button>
 		);
 	}
@@ -483,13 +483,13 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	return (
 		<PluginScreenFrame
 			title={name}
+			titleIcon={icon}
 			menuActions={actions}
 			floatingAction={floatingAction}
-			titleIcon={<AppIcon size={20} name={icon} className="shrink-0 text-text-muted" />}
 			primaryAction={
 				add && (
 					<Button shortcut="A" onClick={() => add.open()}>
-						<AppIcon size={15} name="plus" />
+						<AppIcon name="plus" />
 						{add.label}
 					</Button>
 				)
@@ -512,7 +512,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						onClick={() => setSearchOpen(true)}
 						label={t(kernelMessage("sdk.browser.search-this-view"))}
 					>
-						<AppIcon size={22} name="search" />
+						<AppIcon size="lg" name="search" />
 					</ScreenBarButton>
 				)
 			}
@@ -523,7 +523,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 							onClick={closeSearch}
 							label={t(kernelMessage("sdk.browser.exit-search"))}
 						>
-							<AppIcon size={22} name="chevron-left" />
+							<AppIcon size="lg" name="chevron-left" />
 						</ScreenBarButton>
 						{searchField("h-9.5 flex-1", true)}
 					</>
@@ -595,9 +595,9 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 								<div className="min-w-0 flex-1 basis-48">
 									<Select
 										value={selectedSort?.key ?? ""}
-										checkIcon={<AppIcon size={14} name="check" />}
+										checkIcon={<AppIcon size="sm" name="check" />}
 										label={t(kernelMessage("sdk.browser.sort-by"))}
-										chevronIcon={<AppIcon size={14} name="chevron-down" />}
+										chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 										choices={[
 											{
 												value: "",
@@ -634,7 +634,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 										}
 									}}
 								>
-									<AppIcon size={14} name={selectedSort ? directionIcon : "arrow-up-down"} />
+									<AppIcon name={selectedSort ? directionIcon : "arrow-up-down"} />
 									{directionLabel}
 								</Button>
 							</div>

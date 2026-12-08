@@ -13,14 +13,14 @@ export function CustomizeHomeRow() {
 	return (
 		<div className="flex h-11 items-center gap-2 border-b border-border bg-raised px-1">
 			<span aria-hidden="true" className="flex size-10 items-center justify-center opacity-40">
-				<AppIcon size={18} name="grip-vertical" className="text-text-subtle" />
+				<AppIcon size="lg" name="grip-vertical" className="text-text-subtle" />
 			</span>
-			<AppIcon size={17} name="house" className="shrink-0 text-text" />
+			<AppIcon name="house" className="shrink-0 text-text" />
 			<span className="min-w-0 flex-1 truncate text-sm text-text">
 				{t(kernelMessage("client.shell.home"))}
 			</span>
 			<span className="flex items-center gap-1.5 text-text-subtle">
-				<AppIcon size={13} name="lock" />
+				<AppIcon size="xs" name="lock" />
 				<span className="text-xs">{t(kernelMessage("client.shell.customize.always-shown"))}</span>
 			</span>
 		</div>
@@ -50,7 +50,7 @@ export function CustomizeRow(props: {
 			)}
 		>
 			{handle}
-			<AppIcon size={17} name={props.item.icon} className={clsx("shrink-0", muted)} />
+			<AppIcon name={props.item.icon} className={clsx("shrink-0", muted)} />
 			<span className={clsx("min-w-0 flex-1 truncate text-sm", muted)}>{name}</span>
 			<Switch
 				checked={!props.item.isHidden}

@@ -64,7 +64,7 @@ export function Menu(props: {
 			children: item.content ?? (
 				<>
 					{item.icon === undefined ? null : (
-						<AppIcon size={16} name={item.icon} className="shrink-0 text-text-muted" />
+						<AppIcon name={item.icon} className="shrink-0 text-text-muted" />
 					)}
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
 					{item.checked === true && (

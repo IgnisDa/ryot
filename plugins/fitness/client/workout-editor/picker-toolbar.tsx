@@ -24,7 +24,7 @@ import {
 const chip =
 	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-[13px] font-medium whitespace-nowrap hover:bg-hover pointer-coarse:h-10";
 
-const chevron = <AppIcon size={13} name="chevron-down" />;
+const chevron = <AppIcon size="xs" name="chevron-down" />;
 
 type FilterOption = { readonly id: string; readonly name: string };
 
@@ -107,7 +107,7 @@ export function PickerToolbar({
 					aria-hidden="true"
 					className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
 				>
-					<AppIcon size={16} name="search" />
+					<AppIcon name="search" />
 				</span>
 				<TextField
 					type="search"
@@ -129,7 +129,7 @@ export function PickerToolbar({
 					label={text("client.picker.sort-label")}
 					triggerElement={
 						<button type="button" className={chip} aria-label={text("client.picker.sort-label")}>
-							<AppIcon size={14} name="arrow-up-down" />
+							<AppIcon size="sm" name="arrow-up-down" />
 							{sortLabel(text, props.sort)}
 							{chevron}
 						</button>
@@ -211,7 +211,7 @@ export function PickerToolbar({
 										"border-accent-border bg-accent-soft text-accent-text",
 								)}
 							>
-								<AppIcon size={14} name="layers-3" />
+								<AppIcon size="sm" name="layers-3" />
 								{appliedPreset?.name ?? text("client.presets.title")}
 								{chevron}
 							</button>

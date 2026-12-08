@@ -91,8 +91,8 @@ export function AnalyticsControls({
 		label: t(kernelMessage("renderer.analytics.comparison", { comparison: code })),
 	}));
 	const icons = {
-		checkIcon: <AppIcon size={14} name="check" />,
-		chevronIcon: <AppIcon size={14} name="chevron-down" />,
+		checkIcon: <AppIcon size="sm" name="check" />,
+		chevronIcon: <AppIcon size="sm" name="chevron-down" />,
 	};
 
 	const changeRange = (value: string) => {

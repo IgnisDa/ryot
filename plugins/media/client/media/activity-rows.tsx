@@ -299,7 +299,7 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 				className="flex min-h-9 w-full items-center gap-2 rounded-md px-1 text-left hover:bg-hover pointer-coarse:min-h-11"
 			>
 				<AppIcon
-					size={14}
+					size="sm"
 					name="chevron-right"
 					className={clsx("shrink-0 text-text-subtle transition-transform", open && "rotate-90")}
 				/>

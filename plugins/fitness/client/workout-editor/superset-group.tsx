@@ -67,7 +67,7 @@ export function SupersetGroup(props: {
 					style={{ color }}
 					className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase"
 				>
-					<AppIcon size={13} name="link" />
+					<AppIcon size="xs" name="link" />
 					{props.name}
 				</span>
 				<span className="text-xs text-text-muted">

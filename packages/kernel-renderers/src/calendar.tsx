@@ -172,7 +172,7 @@ function DoneMark() {
 			className="inline-flex shrink-0 text-success"
 			aria-label={t(kernelMessage("common.action.done"))}
 		>
-			<AppIcon size={16} name="circle-check" />
+			<AppIcon name="circle-check" />
 		</span>
 	);
 }
@@ -215,7 +215,7 @@ function OccurrenceArt({ size, entry }: { readonly entry: Entry; readonly size: 
 				background: groupColorVariable(entry.color, { soft: true }),
 			}}
 		>
-			<AppIcon name={entry.source.icon} size={size === "md" ? 26 : 22} />
+			<AppIcon name={entry.source.icon} size={size === "md" ? "xl" : "lg"} />
 		</div>
 	);
 }
@@ -899,7 +899,7 @@ function Calendar({
 				label={t(kernelMessage("renderer.calendar.previous-month"))}
 				onClick={() => navigate({ month: shiftMonth(view.month, -1) })}
 			>
-				<AppIcon size={18} name="chevron-left" />
+				<AppIcon size="lg" name="chevron-left" />
 			</IconButton>
 			<span
 				aria-live="polite"
@@ -915,7 +915,7 @@ function Calendar({
 				label={t(kernelMessage("renderer.calendar.next-month"))}
 				onClick={() => navigate({ month: shiftMonth(view.month, 1) })}
 			>
-				<AppIcon size={18} name="chevron-right" />
+				<AppIcon size="lg" name="chevron-right" />
 			</IconButton>
 		</div>
 	);
@@ -1004,7 +1004,7 @@ function Calendar({
 			))}
 			<PluginScreenFrame
 				title={name}
-				titleIcon={<AppIcon size={22} name={icon} className="shrink-0 text-text-muted" />}
+				titleIcon={icon}
 				actions={
 					<>
 						{todayButton}
@@ -1029,7 +1029,7 @@ function Calendar({
 							onClick={() => setSheetOpen(true)}
 							label={t(kernelMessage("renderer.calendar.sources-hidden", { count: hiddenCount }))}
 						>
-							<AppIcon size={22} name="sliders-horizontal" />
+							<AppIcon size="lg" name="sliders-horizontal" />
 							{hiddenCount > 0 && (
 								<span
 									aria-hidden="true"

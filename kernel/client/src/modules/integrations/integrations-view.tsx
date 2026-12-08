@@ -1,14 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
-import {
-	Badge,
-	Button,
-	EmptyState,
-	Eyebrow,
-	LoadMoreButton,
-	StatusMessage,
-} from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, EmptyState, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
 import { Link } from "@tanstack/react-router";
@@ -91,13 +84,13 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 					disabled={props.readOnly === true}
 					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
-					<AppIcon size={16} name="plus" className="text-accent-ink" />
+					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.integrations.wizard.title"))}
 				</Button>
 			)}
 			{ready === undefined ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="globe" />}
+					icon={<AppIcon size="lg" name="globe" />}
 					title={t(kernelMessage("client.integrations.list.empty-title"))}
 					description={t(kernelMessage("client.integrations.list.empty-detail"))}
 					action={
@@ -115,7 +108,9 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<Eyebrow>{t(kernelMessage("client.integrations.list.connected"))}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">
+							{t(kernelMessage("client.integrations.list.connected"))}
+						</span>
 						<Button
 							type="button"
 							variant="secondary"
@@ -124,7 +119,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
 							aria-label={t(kernelMessage("client.integrations.list.sync-all-label"))}
 						>
-							<AppIcon size={14} name="rotate-ccw" className="text-text" />
+							<AppIcon name="rotate-ccw" className="text-text" />
 							{t(
 								props.isSyncing
 									? kernelMessage("client.integrations.list.syncing")
@@ -174,7 +169,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 				<span className="font-medium text-accent-text">
 					{t(kernelMessage("client.settings.section.import-data"))}
 				</span>
-				<AppIcon size={14} name="arrow-right" className="text-accent-text" />
+				<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 			</Link>
 		</div>
 	);
@@ -242,7 +237,7 @@ function IntegrationRow(props: {
 				</span>
 			</span>
 			<Badge variant="outline">{t(integrationLotLabel(props.integration.lot))}</Badge>
-			<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
+			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
 		</Link>
 	);
 }

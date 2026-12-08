@@ -205,15 +205,15 @@ function TimeForm(props: {
 						{...start}
 						showError={submitted}
 						label={text("client.adjust.start")}
-						checkIcon={<AppIcon size={14} name="check" />}
-						chevronIcon={<AppIcon size={14} name="chevron-down" />}
+						checkIcon={<AppIcon size="sm" name="check" />}
+						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					/>
 					<DateTimeField
 						{...end}
 						label={text("client.adjust.end")}
 						showError={submitted && end.value !== ""}
-						checkIcon={<AppIcon size={14} name="check" />}
-						chevronIcon={<AppIcon size={14} name="chevron-down" />}
+						checkIcon={<AppIcon size="sm" name="check" />}
+						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					/>
 					<div className="grid gap-1.5">
 						<span className="text-[13px] font-medium">

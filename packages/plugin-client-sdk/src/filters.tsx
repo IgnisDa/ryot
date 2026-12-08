@@ -447,11 +447,11 @@ function ValueEditor({
 			<MultiSelect
 				selected={draft.values}
 				choices={fieldChoices(t, field)}
-				closeIcon={<AppIcon name="x" size={18} />}
+				searchIcon={<AppIcon name="search" />}
+				closeIcon={<AppIcon name="x" size="lg" />}
 				onChange={(values) => onChange({ values })}
-				checkIcon={<AppIcon size={14} name="check" />}
-				searchIcon={<AppIcon size={16} name="search" />}
-				chevronIcon={<AppIcon size={14} name="chevron-down" />}
+				checkIcon={<AppIcon size="sm" name="check" />}
+				chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 				label={t(kernelMessage("sdk.filters.values", { field: field.label }))}
 			/>
 		);
@@ -488,8 +488,8 @@ function ValueEditor({
 }
 
 const selectIcons = {
-	checkIcon: <AppIcon size={14} name="check" />,
-	chevronIcon: <AppIcon size={14} name="chevron-down" />,
+	checkIcon: <AppIcon size="sm" name="check" />,
+	chevronIcon: <AppIcon size="sm" name="chevron-down" />,
 };
 
 type FilterRulesProps = {
@@ -614,7 +614,7 @@ function RuleRow({
 					onClick={onRemove}
 					label={t(kernelMessage("sdk.filters.remove-rule", { position }))}
 				>
-					<AppIcon name="x" size={16} />
+					<AppIcon name="x" />
 				</IconButton>
 			</div>
 		</div>
@@ -769,7 +769,7 @@ function FilterChip({
 					aria-label={removeLabel}
 					className="flex h-full items-center pr-2 pl-0.5"
 				>
-					<AppIcon name="x" size={12} />
+					<AppIcon name="x" size="xs" />
 				</button>
 			)}
 		</span>

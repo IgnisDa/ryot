@@ -115,7 +115,7 @@ export function ExerciseCard(props: {
 				</div>
 				<Notice
 					tone="danger"
-					icon={<AppIcon size={16} name="circle-alert" />}
+					icon={<AppIcon name="circle-alert" />}
 					action={
 						<Button
 							size="sm"
@@ -164,7 +164,7 @@ export function ExerciseCard(props: {
 				</div>
 				{!compact && !template ? (
 					<Button size="sm" variant="ghost" onClick={() => props.onSheet("history")}>
-						<AppIcon size={15} name="history" />
+						<AppIcon name="history" />
 						{text("client.history.title")}
 					</Button>
 				) : null}
@@ -179,7 +179,7 @@ export function ExerciseCard(props: {
 					)}
 				>
 					<AppIcon
-						size={18}
+						size="lg"
 						name="chevron-up"
 						className={clsx(
 							"transition-transform duration-200 motion-reduce:transition-none",
@@ -272,7 +272,7 @@ export function ExerciseCard(props: {
 								onClick={() => props.onSheet("notes")}
 								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-[13px] text-text-muted"
 							>
-								<AppIcon size={14} name="sticky-note" className="mt-0.5 shrink-0" />
+								<AppIcon size="sm" name="sticky-note" className="mt-0.5 shrink-0" />
 								<span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{note}</span>
 							</button>
 						)}
@@ -327,12 +327,12 @@ export function ExerciseCard(props: {
 								}
 							}}
 						>
-							<AppIcon size={15} name="plus" />
+							<AppIcon name="plus" />
 							{text("client.card.add-set")}
 						</Button>
 						<Collapse open={note === ""}>
 							<Button size="sm" variant="ghost" onClick={() => props.onSheet("notes")}>
-								<AppIcon size={14} name="pencil" />
+								<AppIcon name="pencil" />
 								{text("property.note")}
 							</Button>
 						</Collapse>

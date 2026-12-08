@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, EmptyState, Eyebrow, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { BackupRunItem } from "@ryot-io/ryotql-recipes/backups";
 import clsx from "clsx";
@@ -61,7 +61,7 @@ export function BackupsView(props: BackupsViewProps) {
 						onClick={props.onCreateExport}
 						className="flex w-full items-center justify-center gap-2 sm:w-auto sm:px-6"
 					>
-						<AppIcon size={16} name="archive" className="text-accent-ink" />
+						<AppIcon name="archive" className="text-accent-ink" />
 						{t(
 							props.isCreating
 								? kernelMessage("common.status.starting")
@@ -97,7 +97,7 @@ export function BackupsView(props: BackupsViewProps) {
 			{live === undefined ? null : <LiveBackupRunCard run={live} nowMs={props.nowMs} />}
 			{props.state.status !== "empty" ? null : (
 				<EmptyState
-					icon={<AppIcon size={20} name="archive" />}
+					icon={<AppIcon size="lg" name="archive" />}
 					title={t(kernelMessage("client.backups.empty.title"))}
 					description={t(kernelMessage("client.backups.empty.detail"))}
 					action={
@@ -118,7 +118,9 @@ export function BackupsView(props: BackupsViewProps) {
 			)}
 			{props.state.status === "empty" || historyRuns.length === 0 ? null : (
 				<div className="flex flex-col gap-2">
-					<Eyebrow>{t(kernelMessage("client.backups.recent"))}</Eyebrow>
+					<span className="text-label font-semibold text-text-muted">
+						{t(kernelMessage("client.backups.recent"))}
+					</span>
 					<div>
 						{historyRuns.map((run, index) => (
 							<BackupHistoryRow
@@ -226,7 +228,7 @@ function BackupHistoryRow(props: {
 							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
 							aria-label={t(kernelMessage("client.backups.download-aria", { relative }))}
 						>
-							<AppIcon size={15} name="download" className="text-text" />
+							<AppIcon name="download" className="text-text" />
 							{t(
 								props.isDownloading
 									? kernelMessage("client.backups.download-preparing")
@@ -246,7 +248,7 @@ function BackupHistoryRow(props: {
 								kernelMessage("client.backups.delete-aria", { relative, kind: props.run.kind }),
 							)}
 						>
-							<AppIcon size={16} name="trash-2" className="text-text-subtle" />
+							<AppIcon name="trash-2" className="text-text-subtle" />
 						</button>
 					) : null}
 				</div>

@@ -17,13 +17,11 @@ const variantClasses = {
 const toneSizeClasses = { md: "h-5.5 text-xs", sm: "h-4.5 px-1.5 text-micro" } as const;
 
 type BadgeProps = ComponentProps<"span"> & {
-	readonly dot?: boolean;
 	readonly size?: keyof typeof toneSizeClasses;
 	readonly variant?: keyof typeof variantClasses;
 };
 
 export function Badge({
-	dot,
 	children,
 	className,
 	size = "md",
@@ -39,7 +37,6 @@ export function Badge({
 			)}
 			{...props}
 		>
-			{dot === true && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
 			{children}
 		</span>
 	);

@@ -18,7 +18,6 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Eyebrow } from "@ryot-io/plugin-ui-sdk";
 import {
 	EntityArtWell,
 	entityArtworkClassName,
@@ -205,7 +204,6 @@ function FitnessFacts(props: {
 				});
 	return (
 		<div className="grid min-w-0 gap-1">
-			<Eyebrow>{schemaName(props.reference)}</Eyebrow>
 			<span className="flex min-w-0 items-baseline gap-1.5">
 				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.reference.entityId }}>
 					<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
@@ -214,6 +212,7 @@ function FitnessFacts(props: {
 				</PluginLink>
 				{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
 			</span>
+			<span className="truncate text-xs text-text-muted">{schemaName(props.reference)}</span>
 			{primary !== null && <span className="truncate text-xs text-text-muted">{primary}</span>}
 			{props.data.secondary !== null && (
 				<span className="truncate text-xs text-text-subtle">{props.data.secondary}</span>

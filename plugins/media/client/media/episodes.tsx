@@ -258,7 +258,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 							watched ? "text-success" : "text-accent-text",
 						)}
 					>
-						<AppIcon size={16} name={watched ? "circle-check" : "play"} />
+						<AppIcon name={watched ? "circle-check" : "play"} />
 						<span className={clsx(watched && "sr-only")}>{lifecycle}</span>
 					</span>
 				)}

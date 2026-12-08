@@ -48,7 +48,7 @@ export function AccountSession(props: {
 						props.isPending && "opacity-60",
 					)}
 				>
-					<AppIcon size={18} name="logout" className="text-danger" />
+					<AppIcon size="lg" name="logout" className="text-danger" />
 					<span className="flex-1 text-left text-sm font-medium text-danger">
 						{t(
 							props.isPending

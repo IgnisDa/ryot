@@ -136,7 +136,7 @@ function PreviewBanner() {
 			className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-2"
 		>
 			<span className="flex items-center gap-2 text-xs font-medium text-text">
-				<AppIcon size={14} name="eye" className="text-text-muted" />
+				<AppIcon size="sm" name="eye" className="text-text-muted" />
 				{t(kernelMessage("client.publications.visit.previewing"))}
 			</span>
 			<Button

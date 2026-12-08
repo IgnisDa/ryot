@@ -5,7 +5,6 @@ import {
 	Button,
 	DestructiveConfirmation,
 	EmptyState,
-	Eyebrow,
 	LoadMoreButton,
 	StatusMessage,
 	Switch,
@@ -83,13 +82,13 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 					disabled={props.isDemoProtected}
 					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
-					<AppIcon size={16} name="plus" className="text-accent-ink" />
+					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.notifications.add"))}
 				</Button>
 			)}
 			{ready === undefined ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="inbox" />}
+					icon={<AppIcon size="lg" name="inbox" />}
 					title={t(kernelMessage("client.notifications.empty.title"))}
 					description={t(kernelMessage("client.notifications.empty.detail"))}
 					action={
@@ -107,7 +106,9 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<Eyebrow>{t(kernelMessage("client.notifications.channels"))}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">
+							{t(kernelMessage("client.notifications.channels"))}
+						</span>
 						<Button
 							type="button"
 							variant="secondary"
@@ -116,7 +117,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 							aria-label={t(kernelMessage("client.notifications.send-test-aria"))}
 							disabled={props.isDemoProtected || props.isTesting || props.enabledCount === 0}
 						>
-							<AppIcon size={14} name="send" className="text-text" />
+							<AppIcon name="send" className="text-text" />
 							{t(
 								props.isTesting
 									? kernelMessage("client.notifications.sending")
@@ -210,7 +211,7 @@ function NotificationChannelRow(props: {
 				className="shrink-0 p-1.5 text-text-subtle disabled:opacity-50"
 				aria-label={t(kernelMessage("client.notifications.delete-aria", { name }))}
 			>
-				<AppIcon size={16} name="trash-2" />
+				<AppIcon name="trash-2" />
 			</button>
 			{isConfirming && (
 				<DestructiveConfirmation

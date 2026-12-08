@@ -348,22 +348,18 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 		const typography = yield* home.evaluate(async (element) => {
 			const heading = element.querySelector("h1");
-			const uiFaces = await document.fonts.load('16px "Geist Variable"', "Fixture");
-			const displayFaces = await document.fonts.load('16px "Lora Variable"', "Fixture");
+			const faces = await document.fonts.load('16px "Geist Variable"', "Fixture");
 			return {
 				hasHeading: heading !== null,
 				uiFamily: getComputedStyle(element).fontFamily,
-				displayFamily: heading ? getComputedStyle(heading).fontFamily : "",
-				uiLoaded: uiFaces.length > 0 && uiFaces.every(({ status }) => status === "loaded"),
-				displayLoaded:
-					displayFaces.length > 0 && displayFaces.every(({ status }) => status === "loaded"),
+				headingFamily: heading ? getComputedStyle(heading).fontFamily : "",
+				loaded: faces.length > 0 && faces.every(({ status }) => status === "loaded"),
 			};
 		});
 		expect(typography.hasHeading).toBe(true);
 		expect(typography.uiFamily).toContain("Geist Variable");
-		expect(typography.displayFamily).toContain("Lora Variable");
-		expect(typography.uiLoaded).toBe(true);
-		expect(typography.displayLoaded).toBe(true);
+		expect(typography.headingFamily).toContain("Geist Variable");
+		expect(typography.loaded).toBe(true);
 		expect(
 			yield* fixture.getByRole("region", { name: "Theme snapshot" }).getAttribute("class"),
 		).toBe("w-full max-w-md rounded-lg border border-border bg-surface p-4");

@@ -52,7 +52,7 @@ function AccountTwoFactorContent(props: Parameters<typeof AccountTwoFactor>[0]) 
 	return (
 		<div className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
 			<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-				<AppIcon size={20} name="lock" />
+				<AppIcon size="lg" name="lock" />
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block font-semibold text-text">

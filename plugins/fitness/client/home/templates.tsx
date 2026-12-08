@@ -51,7 +51,7 @@ export function TemplatesSection(props: { readonly now: Date; readonly timeZone:
 									to={fitnessRoute(`/templates/${encodeURIComponent(template.id)}/start`)}
 									aria-label={text("client.home.template-start-label", { name: template.name })}
 								>
-									<AppIcon size={14} name="play" />
+									<AppIcon size="sm" name="play" />
 									{text("client.home.template-start")}
 								</PluginLink>
 							</article>
@@ -60,7 +60,7 @@ export function TemplatesSection(props: { readonly now: Date; readonly timeZone:
 							to={fitnessRoute("/templates/new")}
 							className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border-emphasis text-[13px] font-medium text-text-muted"
 						>
-							<AppIcon size={18} name="plus" />
+							<AppIcon size="lg" name="plus" />
 							<span>{text("client.home.setup.template-action")}</span>
 						</PluginLink>
 					</div>

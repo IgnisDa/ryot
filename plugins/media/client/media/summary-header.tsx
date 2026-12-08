@@ -110,7 +110,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 			{media.description === null ? null : <MediaDescription text={media.description} />}
 			{isTitleProvisional(media) && (
 				<div className="flex items-start">
-					<TranslationChip icon={<AppIcon size={13} name="globe" />} />
+					<TranslationChip icon={<AppIcon size="xs" name="globe" />} />
 				</div>
 			)}
 			<MediaActions media={media} compact={compact} logActivity={detail.rail.logActivity} />
@@ -281,7 +281,7 @@ function MediaLibraryStrip(props: {
 		>
 			{status === undefined ? null : (
 				<span className="inline-flex items-center gap-2">
-					<Badge dot variant={status.tone}>
+					<Badge variant={status.tone}>
 						<span className="sr-only">{text("library.status", { status: status.label })}</span>
 						<span aria-hidden>{status.label}</span>
 					</Badge>
@@ -305,7 +305,7 @@ function MediaLibraryStrip(props: {
 			)}
 			<span className="inline-flex items-center gap-1.5 px-1 text-xs text-text-muted">
 				<AppIcon
-					size={14}
+					size="sm"
 					name={media.isInMediaLibrary ? "circle-check" : "library"}
 					className={media.isInMediaLibrary ? "text-success" : "text-text-subtle"}
 				/>

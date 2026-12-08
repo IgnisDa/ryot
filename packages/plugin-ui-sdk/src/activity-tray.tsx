@@ -85,9 +85,7 @@ export function Toast(props: {
 				className={clsx("mt-1.5 size-2 shrink-0 rounded-full", markerClasses[entry.tone])}
 			/>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<p className="truncate text-micro font-medium tracking-wide text-text-subtle uppercase">
-					{entry.source}
-				</p>
+				<p className="truncate text-label font-medium text-text-muted">{entry.source}</p>
 				<p className="font-medium break-words">{entry.title}</p>
 				<p className={toneClasses[entry.tone]}>{entry.status}</p>
 				{entry.detail === undefined ? null : (

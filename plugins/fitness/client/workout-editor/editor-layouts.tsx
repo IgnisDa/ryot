@@ -73,7 +73,7 @@ export function CompactDock(props: {
 						disabled={props.locked}
 						onClick={() => props.onOverlay("picker")}
 					>
-						<AppIcon size={16} name="plus" />
+						<AppIcon name="plus" />
 						{text("client.editor.exercise")}
 					</Button>
 					<span className="flex-1" />
@@ -110,7 +110,7 @@ export function CompactBarActions(props: {
 					onClick={props.onTogglePause}
 					label={props.paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
 				>
-					<AppIcon size={20} name={props.paused ? "play" : "pause"} />
+					<AppIcon size="lg" name={props.paused ? "play" : "pause"} />
 				</ScreenBarButton>
 			) : null}
 			<MenuButton
@@ -184,7 +184,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				disabled={props.locked}
 				onClick={() => onOverlay("picker")}
 			>
-				<AppIcon size={16} name="plus" />
+				<AppIcon name="plus" />
 				{text("client.editor.add-exercises")}
 			</Button>
 			<p className="text-center text-xs text-text-subtle">
@@ -232,7 +232,7 @@ export function WideEditor({
 			onClick={() => onOverlay(overlay)}
 			variant={extra.primary === true ? "primary" : "ghost"}
 		>
-			<AppIcon size={15} name={icon} />
+			<AppIcon name={icon} />
 			{label}
 		</Button>
 	);
@@ -258,7 +258,7 @@ export function WideEditor({
 							disabled={locked}
 							onClick={(event) => props.onOpenDetails(event.currentTarget)}
 						>
-							<AppIcon size={14} name="pencil" />
+							<AppIcon name="pencil" />
 							{text("client.editor.details")}
 						</Button>
 					</div>
@@ -320,7 +320,7 @@ export function WideEditor({
 							icon="sliders-horizontal"
 							onClick={() => onOverlay("preferences")}
 							label={text("client.editor.preferences")}
-							trailing={<AppIcon size={15} name="chevron-right" className="text-text-subtle" />}
+							trailing={<AppIcon name="chevron-right" className="text-text-subtle" />}
 						/>
 					) : null}
 				</RowGroup>
@@ -364,7 +364,7 @@ function RailButton(
 			{...button}
 			className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-hover disabled:opacity-50"
 		>
-			<AppIcon size={17} name={icon} className="shrink-0 text-text-muted" />
+			<AppIcon name={icon} className="shrink-0 text-text-muted" />
 			<span className="flex-1 text-sm font-medium">{label}</span>
 			{trailing}
 		</button>

@@ -62,7 +62,7 @@ export function AssistantApproval(props: {
 		const outcome = settled[props.state];
 		return (
 			<div className="flex items-center gap-2 rounded-lg border border-border-card bg-surface px-3 py-2 text-label text-text-muted">
-				<AppIcon size={14} name={outcome.icon} className={outcome.tone} />
+				<AppIcon size="sm" name={outcome.icon} className={outcome.tone} />
 				<span>{t(outcome.label)}</span>
 				<span aria-hidden="true">·</span>
 				<span className="min-w-0 truncate font-medium text-text">{subject.title}</span>

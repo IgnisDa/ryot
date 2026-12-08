@@ -16,7 +16,7 @@ export function BrowserSearching() {
 	const t = useT();
 	return (
 		<section className={panel}>
-			<AppIcon size={36} name="search" className="animate-pulse text-text-subtle" />
+			<AppIcon size="2xl" name="search" className="animate-pulse text-text-subtle" />
 			<p className="text-sm text-text-muted">{t(kernelMessage("sdk.browser.searching"))}</p>
 		</section>
 	);
@@ -55,7 +55,7 @@ export function BrowserEmpty({
 	const t = useT();
 	return (
 		<section className={panel}>
-			<AppIcon size={40} name="library" className="text-text-subtle" />
+			<AppIcon size="2xl" name="library" className="text-text-subtle" />
 			<h2 className="text-xl font-semibold">
 				{t(kernelMessage("sdk.browser.empty-title", { name }))}
 			</h2>
@@ -72,7 +72,7 @@ export function BrowserEmpty({
 					onClick={() => add.open()}
 					className="mt-2 flex items-center gap-2 rounded-pill py-2"
 				>
-					<AppIcon size={16} name={add.searchesOnline ? "search" : "plus"} />
+					<AppIcon name={add.searchesOnline ? "search" : "plus"} />
 					{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
 				</Button>
 			)}
@@ -108,7 +108,7 @@ export function BrowserPagination({
 			disabled={disabled}
 			onClick={onLoadMore}
 			isFetchingNextPage={isFetchingNextPage}
-			icon={<AppIcon size={16} name="chevron-down" className="text-text" />}
+			icon={<AppIcon name="chevron-down" className="text-text" />}
 			aria-label={t(
 				kernelMessage(
 					isFetchingNextPage ? "sdk.browser.loading-more-results" : "sdk.browser.load-more-results",
@@ -145,7 +145,7 @@ export function BrowserNoMatches({
 	}
 	return (
 		<section className={panel}>
-			<AppIcon size={36} name="search-x" className="text-text-subtle" />
+			<AppIcon size="2xl" name="search-x" className="text-text-subtle" />
 			<h2 className="text-xl font-semibold">
 				{t(kernelMessage("sdk.browser.no-matches-title", { name }))}
 			</h2>
@@ -162,11 +162,11 @@ export function BrowserNoMatches({
 						onClick={() => add.open(query)}
 						className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-left"
 					>
-						<AppIcon size={16} name="globe" className="text-accent-text" />
+						<AppIcon name="globe" className="text-accent-text" />
 						<span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
 							{t(kernelMessage("sdk.browser.search-online-for", { query }))}
 						</span>
-						<AppIcon size={15} name="arrow-right" className="text-text-subtle" />
+						<AppIcon name="arrow-right" className="text-text-subtle" />
 					</button>
 				</div>
 			)}

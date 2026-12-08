@@ -4,9 +4,9 @@ import { useFormatters, useLocale, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import { Check, ChevronDown, Search, X } from "lucide-react";
 import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } from "react";
 
+import { AppIcon } from "./icon";
 import { useReportBlock } from "./report";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
@@ -34,10 +34,10 @@ type ChoiceProps<Value extends string> = {
 	readonly choices: ReadonlyArray<Choice<Value>>;
 };
 
-const defaultCheck = <Check size={14} />;
-const defaultChevron = <ChevronDown size={16} />;
-const defaultSearch = <Search size={16} />;
-const defaultClear = <X size={18} />;
+const defaultCheck = <AppIcon size="sm" name="check" />;
+const defaultChevron = <AppIcon name="chevron-down" />;
+const defaultSearch = <AppIcon name="search" />;
+const defaultClear = <AppIcon name="x" size="lg" />;
 
 const fieldClassName =
 	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-subtle motion-reduce:transition-none pointer-coarse:h-11";

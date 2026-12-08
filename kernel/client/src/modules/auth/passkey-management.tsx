@@ -144,7 +144,7 @@ export function PasskeyManagement(props: {
 							) : (
 								<>
 									<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-										<AppIcon size={18} name="key-round" />
+										<AppIcon size="lg" name="key-round" />
 									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-semibold text-text">{label(passkey)}</span>

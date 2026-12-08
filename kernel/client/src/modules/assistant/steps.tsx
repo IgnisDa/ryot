@@ -63,14 +63,14 @@ export function AssistantSteps(props: {
 				className="flex w-full items-center gap-2 px-3 py-2 text-left text-text-muted"
 			>
 				<AppIcon
-					size={14}
+					size="sm"
 					name={props.live ? "loader-circle" : "check"}
 					className={props.live ? spinning : "text-success"}
 				/>
 				<span className="min-w-0 flex-1 truncate">{props.summary}</span>
 				{props.live ? null : (
 					<AppIcon
-						size={14}
+						size="sm"
 						name="chevron-right"
 						className={clsx(
 							"text-text-subtle transition-transform motion-reduce:transition-none",
@@ -98,10 +98,10 @@ function StepRow(props: { readonly step: AssistantTranscriptStep }) {
 	return (
 		<li className="grid grid-cols-[1rem_minmax(0,1fr)] items-baseline gap-2 py-1">
 			{icon === null ? (
-				<AppIcon size={14} name="sparkles" className="text-text-subtle" />
+				<AppIcon size="sm" name="sparkles" className="text-text-subtle" />
 			) : (
 				<span className="flex">
-					<AppIcon size={14} name={icon.name} className={icon.className} />
+					<AppIcon size="sm" name={icon.name} className={icon.className} />
 					<span className="sr-only">{t(icon.label)}</span>
 				</span>
 			)}

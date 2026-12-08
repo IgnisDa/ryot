@@ -254,7 +254,7 @@ function MembershipForm(props: {
 						onClick={props.onClose}
 						aria-label={t(kernelMessage("client.collections.back-to-collections"))}
 					>
-						<AppIcon size={16} name="chevron-left" />
+						<AppIcon name="chevron-left" />
 						{t(kernelMessage("common.action.back"))}
 					</Button>
 					{editing ? (

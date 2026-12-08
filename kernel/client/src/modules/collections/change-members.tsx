@@ -140,7 +140,7 @@ function AddConfirmation(props: {
 							onClick={props.onBack}
 							aria-label={t(kernelMessage("client.collections.back-to-collections"))}
 						>
-							<AppIcon size={16} name="chevron-left" />
+							<AppIcon name="chevron-left" />
 							{t(kernelMessage("common.action.back"))}
 						</Button>
 					)}

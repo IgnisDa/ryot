@@ -2046,7 +2046,6 @@
 	"client.route.onboarding.heading": "Your Ryot, your server.",
 	"client.route.onboarding.intro": "Choose where your data lives. Ryot checks the connection before saving your selection.",
 	"client.route.onboarding.invalid-url": "Enter a valid URL, including http:// or https://.",
-	"client.route.onboarding.overline": "Your private library",
 	"client.route.onboarding.page-title": "Set up your server",
 	"client.route.onboarding.self-hosted-detail": "Connect to a Ryot instance you manage.",
 	"client.route.onboarding.self-hosted-label": "Self-hosted",

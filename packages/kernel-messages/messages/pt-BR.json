@@ -1460,7 +1460,6 @@
 	"client.route.onboarding.heading": "Seu Ryot, seu servidor.",
 	"client.route.onboarding.intro": "Escolha onde seus dados ficam. O Ryot verifica a conexão antes de salvar sua seleção.",
 	"client.route.onboarding.invalid-url": "Insira uma URL válida, incluindo http:// ou https://.",
-	"client.route.onboarding.overline": "Sua biblioteca privada",
 	"client.route.onboarding.page-title": "Configure seu servidor",
 	"client.route.onboarding.self-hosted-detail": "Conecte-se a uma instância do Ryot que você gerencia.",
 	"client.route.onboarding.self-hosted-label": "Auto-hospedado",

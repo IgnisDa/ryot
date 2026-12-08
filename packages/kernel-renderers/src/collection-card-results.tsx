@@ -28,7 +28,7 @@ const CollectionCard = ({
 		<EntityCard
 			layout={layout}
 			reference={reference}
-			eyebrow={t(kernelMessage("definition.entity-schema.collection"))}
+			typeName={t(kernelMessage("definition.entity-schema.collection"))}
 			title={reference.name ?? t(kernelMessage("renderer.collections.untitled"))}
 			detail={<span className="text-xs text-text-muted">{t(countMessage(count))}</span>}
 		/>

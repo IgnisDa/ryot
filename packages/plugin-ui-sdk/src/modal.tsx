@@ -66,7 +66,7 @@ export function ModalClose(props: {
 			disabled={props.disabled ?? false}
 			render={
 				<IconButton size="sm" label={props.label} className={props.className}>
-					{props.children ?? <AppIcon name="x" size={18} />}
+					{props.children ?? <AppIcon name="x" size="lg" />}
 				</IconButton>
 			}
 		/>

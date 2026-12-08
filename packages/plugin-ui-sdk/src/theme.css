@@ -51,9 +51,9 @@
 	--color-chart-seq-4: var(--chart-seq-4);
 	--color-chart-seq-5: var(--chart-seq-5);
 	--font-ui: var(--font-family-ui);
-	--font-display: var(--font-family-display);
 	--text-title: 1.75rem;
 	--text-title--line-height: 2.125rem;
+	--text-title--letter-spacing: -0.015em;
 	--text-timer: 2rem;
 	--text-timer--line-height: 2.25rem;
 	--text-metric: 1.375rem;
@@ -79,6 +79,12 @@
 	--animate-sync-pulse: sync-pulse 1.4s ease-in-out infinite;
 	--animate-settle-ring: settle-ring 900ms ease-out forwards;
 	--animate-sync-sweep: sync-sweep 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@utility font-display {
+	font-family: var(--font-family-ui);
+	font-weight: 600;
+	letter-spacing: -0.02em;
 }
 
 @keyframes sync-pulse {

@@ -8,7 +8,6 @@ import {
 	Button,
 	CopyField,
 	DestructiveConfirmation,
-	Eyebrow,
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
@@ -196,9 +195,6 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 
 	return (
 		<section className="ui-card max-w-6xl" aria-labelledby="instance-admin-users-title">
-			<Eyebrow as="p" tone="accent" className="mb-2">
-				{t(kernelMessage("client.settings.section.administration"))}
-			</Eyebrow>
 			<h1 id="instance-admin-users-title" className="font-display text-3xl font-semibold">
 				{t(kernelMessage("client.instance-admin.users.title"))}
 			</h1>
@@ -553,7 +549,7 @@ function UserRow(props: {
 								)}
 								className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-strong bg-raised text-text-muted hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-text-subtle"
 							>
-								<AppIcon size={18} name="more-horizontal" />
+								<AppIcon size="lg" name="more-horizontal" />
 							</button>
 						}
 					/>

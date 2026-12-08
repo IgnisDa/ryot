@@ -2,7 +2,7 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Eyebrow, ReorderableList } from "@ryot-io/plugin-ui-sdk";
+import { ReorderableList } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
@@ -97,7 +97,7 @@ export function CustomizePanel(props: CustomizePanelProps) {
 					onMove={(fromIndex, toIndex) => props.onMove("savedViews", fromIndex, toIndex)}
 				/>
 				<p className="flex items-start gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-xs leading-5 text-text-muted">
-					<AppIcon size={15} name="info" className="mt-0.5 shrink-0" />
+					<AppIcon name="info" className="mt-0.5 shrink-0" />
 					<span className="min-w-0 flex-1">
 						{t(kernelMessage("client.shell.customize.collections-note"))}
 					</span>
@@ -112,7 +112,7 @@ function CustomizeSection({ anchorRef, scrollRef, ...props }: SectionProps) {
 	return (
 		<section className="flex flex-col gap-1.5">
 			<h2 ref={anchorRef} className="flex px-1">
-				<Eyebrow>
+				<span className="text-label font-semibold text-text-muted">
 					{t(
 						kernelMessage("client.shell.customize.section-heading", {
 							title: props.title,
@@ -120,7 +120,7 @@ function CustomizeSection({ anchorRef, scrollRef, ...props }: SectionProps) {
 							total: props.counts.total,
 						}),
 					)}
-				</Eyebrow>
+				</span>
 			</h2>
 			<div className="overflow-hidden rounded-lg border border-border bg-raised">
 				{props.leading}
@@ -138,7 +138,7 @@ function CustomizeSection({ anchorRef, scrollRef, ...props }: SectionProps) {
 						onPickUp={() => Effect.runFork(impactHaptic)}
 						onDrop={() => Effect.runFork(selectionHaptic)}
 						itemLabel={(item) => formatDisplayText(t, item.name)}
-						handleIcon={<AppIcon size={18} name="grip-vertical" />}
+						handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 						renderItem={({ item, index, handle }) => (
 							<CustomizeRow
 								item={item}

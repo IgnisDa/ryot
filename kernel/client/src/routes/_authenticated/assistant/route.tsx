@@ -35,7 +35,7 @@ function AssistantLayout() {
 						variant="outline"
 						onClick={() => void navigate({ to: "/assistant/new" })}
 					>
-						<AppIcon size={14} name="plus" />
+						<AppIcon name="plus" />
 						{t(kernelMessage("client.assistant.new-chat"))}
 					</Button>
 				</div>

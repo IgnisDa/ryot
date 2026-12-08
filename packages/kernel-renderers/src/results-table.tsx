@@ -163,7 +163,7 @@ const ResultsTableContent = ({
 		<ManagedAssetProvider assets={assets}>
 			<PluginScreenFrame
 				title={viewTitle}
-				titleIcon={<AppIcon size={20} name={viewIcon} className="shrink-0 text-text-muted" />}
+				titleIcon={viewIcon}
 				viewOptions={{
 					activeCount,
 					open: filtersOpen,
@@ -252,7 +252,7 @@ const ResultsTableContent = ({
 							disabled={result.isFetching}
 							onClick={result.fetchNextPage}
 							isFetchingNextPage={result.isFetchingNextPage}
-							icon={<AppIcon size={16} name="chevron-down" className="text-text" />}
+							icon={<AppIcon name="chevron-down" className="text-text" />}
 							aria-label={t(
 								kernelMessage(
 									result.isFetchingNextPage

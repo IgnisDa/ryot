@@ -204,8 +204,8 @@ export function PositionProgress(props: {
 					className="w-44"
 					value={draft.position}
 					invalid={props.error !== undefined}
-					incrementIcon={<AppIcon size={16} name="plus" />}
-					decrementIcon={<AppIcon size={16} name="minus" />}
+					incrementIcon={<AppIcon name="plus" />}
+					decrementIcon={<AppIcon name="minus" />}
 					parse={(input) => parsePositionNumber(unit, input)}
 					onChange={(position) => props.onChange({ position })}
 					inputMode={unit === "episodes" ? "numeric" : "decimal"}
@@ -344,8 +344,8 @@ export function WhenField(props: {
 		? text("log.when.episode-on", { verb: logger.copy.verb })
 		: text("log.when.finished");
 	const icons = {
-		checkIcon: <AppIcon size={16} name="check" />,
-		chevronIcon: <AppIcon size={16} name="chevron-down" />,
+		checkIcon: <AppIcon name="check" />,
+		chevronIcon: <AppIcon name="chevron-down" />,
 	};
 	const dateTimeField = (
 		key: "started" | "finished",

@@ -53,7 +53,7 @@ function AccountPasskeysContent(
 	return (
 		<div className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
 			<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-				<AppIcon size={20} name="key-round" />
+				<AppIcon size="lg" name="key-round" />
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block font-semibold text-text">

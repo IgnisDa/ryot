@@ -1466,7 +1466,6 @@
 	"client.route.onboarding.heading": "你的 Ryot，你的服务器。",
 	"client.route.onboarding.intro": "选择数据的存放位置。Ryot 会先检查连接，再保存你的选择。",
 	"client.route.onboarding.invalid-url": "请输入有效的 URL，包含 http:// 或 https://。",
-	"client.route.onboarding.overline": "你的私有资料库",
 	"client.route.onboarding.page-title": "设置你的服务器",
 	"client.route.onboarding.self-hosted-detail": "连接到你管理的 Ryot 实例。",
 	"client.route.onboarding.self-hosted-label": "自托管",

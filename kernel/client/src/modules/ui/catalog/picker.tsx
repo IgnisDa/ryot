@@ -1,7 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Badge, EmptyState, Eyebrow, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Badge, EmptyState, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
@@ -61,7 +61,7 @@ export function CatalogPicker<Source>(props: {
 			<EmptyState
 				title={props.copy.emptyTitle}
 				description={props.copy.emptyDetail}
-				icon={<AppIcon size={20} name="inbox" />}
+				icon={<AppIcon size="lg" name="inbox" />}
 			/>
 		);
 	}
@@ -102,14 +102,14 @@ export function CatalogPicker<Source>(props: {
 			</form>
 			{groups.length === 0 ? (
 				<EmptyState
-					icon={<AppIcon size={20} name="search-x" />}
+					icon={<AppIcon size="lg" name="search-x" />}
 					title={t(kernelMessage("client.ui.catalog.no-match-title"))}
 					description={t(kernelMessage("client.ui.catalog.no-match-detail"))}
 				/>
 			) : (
 				groups.map((group) => (
 					<div key={group.key} className="flex flex-col gap-1.5">
-						<Eyebrow>{group.heading}</Eyebrow>
+						<span className="text-label font-semibold text-text-muted">{group.heading}</span>
 						<div>
 							{group.entries.map((entry, index) => (
 								<CatalogOption
@@ -155,7 +155,7 @@ function CatalogOption(props: {
 			</span>
 			<Badge variant="outline">{props.entry.badge}</Badge>
 			{props.entry.isAvailable ? (
-				<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
+				<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
 			) : null}
 		</button>
 	);

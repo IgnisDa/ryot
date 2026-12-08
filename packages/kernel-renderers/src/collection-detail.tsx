@@ -291,7 +291,7 @@ const CollectionBrowser = ({
 								}),
 							)}
 						>
-							<AppIcon size={16} name="more-horizontal" />
+							<AppIcon name="more-horizontal" />
 						</IconButton>
 					)}
 					items={results.items.map((item) =>

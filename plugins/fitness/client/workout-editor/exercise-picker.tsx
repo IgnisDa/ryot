@@ -300,7 +300,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{presets.status === "error" ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.reload}>
 								{text("client.presets.retry-load")}
@@ -313,7 +313,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{presets.writeError ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.retryWrite}>
 								{text("client.presets.retry-save")}
@@ -326,7 +326,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 				{options.isError ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={options.refetch}>
 								{text("client.picker.retry-filters")}
@@ -337,14 +337,14 @@ export function ExercisePicker(props: ExercisePickerProps) {
 					</Notice>
 				) : null}
 				{providerSearch.notice ? (
-					<Notice tone="info" icon={<AppIcon size={16} name="info" />}>
+					<Notice tone="info" icon={<AppIcon name="info" />}>
 						{providerSearch.notice}
 					</Notice>
 				) : null}
 				{providerSearch.failed ? (
 					<Notice
 						tone="danger"
-						icon={<AppIcon size={16} name="circle-alert" />}
+						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button
 								size="sm"
@@ -373,7 +373,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						{exercises.isError && !invalidCursor ? (
 							<Notice
 								tone="danger"
-								icon={<AppIcon size={16} name="circle-alert" />}
+								icon={<AppIcon name="circle-alert" />}
 								action={
 									<Button size="sm" variant="secondary" onClick={exercises.retry}>
 										{text("common.action.retry")}
@@ -385,7 +385,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						) : null}
 						{noMatches ? (
 							<EmptyState
-								icon={<AppIcon size={20} name="search-x" />}
+								icon={<AppIcon size="lg" name="search-x" />}
 								description={text("client.picker.no-match-hint")}
 								title={
 									search.trim() === ""
@@ -428,7 +428,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 									text("client.picker.searching")
 								) : (
 									<>
-										<AppIcon size={15} name="external-link" />
+										<AppIcon name="external-link" />
 										{text("client.picker.add-from-provider")}
 									</>
 								)}
@@ -485,7 +485,7 @@ function ExerciseOption(props: {
 					props.selected ? "border-accent-deep bg-accent text-accent-ink" : "border-border-strong",
 				)}
 			>
-				{props.selected ? <AppIcon size={14} name="check" /> : null}
+				{props.selected ? <AppIcon size="sm" name="check" /> : null}
 			</span>
 		</button>
 	);

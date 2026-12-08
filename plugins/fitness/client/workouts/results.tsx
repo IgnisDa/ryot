@@ -38,7 +38,7 @@ function RecordBadge(props: { readonly count: null | number }) {
 	const text = useFitnessMessages();
 	return props.count !== null && props.count > 0 ? (
 		<Badge variant="accent">
-			<AppIcon size={12} name="star" />
+			<AppIcon size="xs" name="star" />
 			{countLabel(text, "pr", props.count)}
 		</Badge>
 	) : null;
@@ -266,7 +266,7 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 							name: card.name,
 						})}
 					>
-						<AppIcon size={14} name={open ? "chevron-up" : "chevron-down"} />
+						<AppIcon size="sm" name={open ? "chevron-up" : "chevron-down"} />
 					</button>
 				</div>
 			</div>

@@ -81,7 +81,7 @@ export function ResumeBanner(props: {
 					aria-hidden="true"
 					className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"
 				>
-					<AppIcon size={16} name="play" />
+					<AppIcon name="play" />
 				</span>
 				<div className="min-w-0">
 					<p className="text-[12.5px] text-text-muted">{banner.title}</p>
@@ -134,7 +134,7 @@ export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 					className={secondaryLinkClass}
 					to={fitnessRoute(`/workouts/${encodeURIComponent(card.id)}/repeat`)}
 				>
-					<AppIcon size={14} name="rotate-ccw" />
+					<AppIcon size="sm" name="rotate-ccw" />
 					{text("client.home.repeat")}
 				</PluginLink>
 				<PluginLink

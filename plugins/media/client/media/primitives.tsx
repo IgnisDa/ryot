@@ -86,7 +86,7 @@ export function MediaFactRow(props: {
 					{compact && (
 						<div className="flex w-5 items-center">
 							<AppIcon
-								size={18}
+								size="lg"
 								name={fact.icon}
 								className={fact.iconClass ?? "text-text-subtle"}
 							/>
@@ -122,8 +122,8 @@ function MediaFact(props: {
 }
 
 export const mediaShelfIcons = {
-	next: <AppIcon size={16} name="chevron-right" />,
-	previous: <AppIcon size={16} name="chevron-left" />,
+	next: <AppIcon name="chevron-right" />,
+	previous: <AppIcon name="chevron-left" />,
 };
 
 export function MediaMarkdown(props: { readonly text: string }) {

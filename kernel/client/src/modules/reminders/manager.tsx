@@ -201,7 +201,7 @@ export function ReminderManager(props: {
 				/>
 				{props.entityId ? (
 					<Button size="sm" disabled={writesDisabled} onClick={() => setEditor("new")}>
-						<AppIcon size={14} name="plus" />
+						<AppIcon name="plus" />
 						{t(kernelMessage("client.reminders.new"))}
 					</Button>
 				) : null}
@@ -241,7 +241,7 @@ export function ReminderManager(props: {
 			{!query.isPending && !query.isError && reminders.length === 0 ? (
 				<EmptyState
 					title={t(emptyStates[tab].title)}
-					icon={<AppIcon size={18} name="clock" />}
+					icon={<AppIcon size="lg" name="clock" />}
 					description={t(emptyStates[tab].description)}
 					className="rounded-lg border border-dashed border-border"
 				/>
@@ -260,13 +260,11 @@ export function ReminderManager(props: {
 											{row.message}
 										</p>
 									</div>
-									<Badge dot variant={statusVariant(row)}>
-										{status}
-									</Badge>
+									<Badge variant={statusVariant(row)}>{status}</Badge>
 								</div>
 								<div className="grid gap-1 text-label text-text-muted">
 									<p className="flex items-center gap-1.5">
-										<AppIcon size={14} name="calendar" />
+										<AppIcon size="sm" name="calendar" />
 										<span>
 											{row.dueAt
 												? formatDateTime(formatters, row.dueAt, row.timezone ?? "UTC")
@@ -315,7 +313,7 @@ export function ReminderManager(props: {
 											disabled={writesDisabled}
 											onClick={() => setEditor(row)}
 										>
-											<AppIcon size={14} name="pencil" />
+											<AppIcon name="pencil" />
 											{t(kernelMessage("client.reminders.edit"))}
 										</Button>
 									) : null}
@@ -328,7 +326,7 @@ export function ReminderManager(props: {
 											onClick={() => change(row, "cancel")}
 											disabled={writesDisabled || mutation.isPending}
 										>
-											<AppIcon size={14} name="circle-x" />
+											<AppIcon name="circle-x" />
 											{t(kernelMessage("client.reminders.cancel"))}
 										</Button>
 									) : (
@@ -340,7 +338,7 @@ export function ReminderManager(props: {
 													disabled={writesDisabled}
 													onClick={() => setEditor(row)}
 												>
-													<AppIcon size={14} name="rotate-ccw" />
+													<AppIcon name="rotate-ccw" />
 													{t(kernelMessage("client.reminders.schedule-again"))}
 												</Button>
 											) : null}
@@ -350,7 +348,7 @@ export function ReminderManager(props: {
 												onClick={() => change(row, "remove")}
 												disabled={writesDisabled || mutation.isPending}
 											>
-												<AppIcon size={14} name="archive" />
+												<AppIcon name="archive" />
 												{t(kernelMessage("client.reminders.remove-history"))}
 											</Button>
 										</>
@@ -364,7 +362,7 @@ export function ReminderManager(props: {
 											onClick={() => setDetail(detail === row.id ? null : row.id)}
 										>
 											{t(kernelMessage("client.reminders.channel-outcomes"))}
-											<AppIcon size={14} name={detail === row.id ? "chevron-up" : "chevron-down"} />
+											<AppIcon size="sm" name={detail === row.id ? "chevron-up" : "chevron-down"} />
 										</Button>
 									) : null}
 								</div>

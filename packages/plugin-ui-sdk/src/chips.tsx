@@ -44,7 +44,7 @@ export function ChipButton({
 			{...props}
 		>
 			{icon === undefined ? null : (
-				<span aria-hidden="true" className="-ml-0.5 flex">
+				<span aria-hidden="true" className="-ml-0.5 flex [&>svg]:size-3.5">
 					{icon}
 				</span>
 			)}

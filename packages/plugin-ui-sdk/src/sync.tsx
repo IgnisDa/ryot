@@ -166,12 +166,6 @@ export function EntityArtWell(props: {
 			>
 				{entityMonogram(props.monogram)}
 			</span>
-			{pending && (
-				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-0 animate-sync-sweep bg-linear-to-r from-transparent via-raised to-transparent motion-reduce:animate-none"
-				/>
-			)}
 			{pending && <SyncPip reason="populating" className="absolute top-1 right-1" />}
 		</div>
 	);

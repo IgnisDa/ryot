@@ -44,7 +44,7 @@ export function AccountSummary(props: AccountSummaryProps) {
 						aria-label={t(kernelMessage("client.shell.account.pro"))}
 						className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border border-border bg-surface"
 					>
-						<AppIcon size={9} name="crown" className="text-accent-text" />
+						<AppIcon size="xs" name="crown" className="text-accent-text" />
 					</span>
 				)}
 			</span>
@@ -52,7 +52,7 @@ export function AccountSummary(props: AccountSummaryProps) {
 				<span className="block truncate text-sm font-medium text-text">{snapshot.user.name}</span>
 				<span className="block truncate text-xs text-text-muted">{snapshot.user.email}</span>
 			</span>
-			<AppIcon size={15} name="settings" className="shrink-0 text-text-subtle" />
+			<AppIcon name="settings" className="shrink-0 text-text-subtle" />
 		</a>
 	);
 }

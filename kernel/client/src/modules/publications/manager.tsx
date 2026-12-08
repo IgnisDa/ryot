@@ -344,7 +344,7 @@ function PublicationCard(props: {
 							disabled={preview.isPending}
 							onClick={() => preview.open(publication.id)}
 						>
-							<AppIcon size={16} name="eye" />
+							<AppIcon name="eye" />
 							{t(kernelMessage("client.publications.manager.preview"))}
 						</Button>
 						<Button

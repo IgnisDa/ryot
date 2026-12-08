@@ -197,7 +197,6 @@ export function PublicationLinks(props: {
 							description={t(linkDetail(t, formatters, link, now))}
 							leading={
 								<AppIcon
-									size={16}
 									name="link"
 									className={isActive(link, now) ? "text-text-muted" : "text-text-subtle"}
 								/>
@@ -270,7 +269,7 @@ export function PublicationLinks(props: {
 						disabled={props.disabled}
 						onClick={() => setAdding(true)}
 					>
-						<AppIcon size={16} name="plus" />
+						<AppIcon name="plus" />
 						{t(kernelMessage("client.publications.link.new"))}
 					</Button>
 				</div>

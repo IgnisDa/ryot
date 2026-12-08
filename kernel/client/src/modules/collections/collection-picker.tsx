@@ -174,11 +174,11 @@ function CollectionOptions(props: {
 							<span className="flex shrink-0 items-center gap-2">
 								{option.added ? (
 									<Badge size="sm" variant="success">
-										<AppIcon size={12} name="check" />
+										<AppIcon size="xs" name="check" />
 										{t(kernelMessage("client.collections.picker.added"))}
 									</Badge>
 								) : null}
-								<AppIcon size={15} name="chevron-right" className="text-text-subtle" />
+								<AppIcon name="chevron-right" className="text-text-subtle" />
 							</span>
 						</Button>
 					</li>

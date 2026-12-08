@@ -18,7 +18,7 @@ export function MediaLibraryTitle(props: {
 					title={text("library.in-library")}
 					aria-label={text("library.in-library")}
 				>
-					<AppIcon size={12} name="circle-check" className="inline-block align-baseline" />
+					<AppIcon size="xs" name="circle-check" className="inline-block align-baseline" />
 				</span>
 			)}
 			{props.name}

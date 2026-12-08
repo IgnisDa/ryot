@@ -75,7 +75,6 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 			>
 				<span className="min-w-0 flex-1 text-sm font-medium text-text">{helpLabel}</span>
 				<AppIcon
-					size={16}
 					className="shrink-0 text-text-subtle"
 					name={isOpen ? "chevron-up" : "chevron-down"}
 				/>
@@ -101,7 +100,7 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 							<span className="text-sm font-medium text-accent-text">
 								{t(kernelMessage("client.imports.input.guide"))}
 							</span>
-							<AppIcon size={14} name="arrow-right" className="text-accent-text" />
+							<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 						</a>
 					)}
 				</div>

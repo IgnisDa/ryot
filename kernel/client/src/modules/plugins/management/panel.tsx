@@ -6,7 +6,6 @@ import {
 	Button,
 	DestructiveConfirmation,
 	entitlementActionLabel,
-	Eyebrow,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -85,7 +84,7 @@ export function PluginManagementPanel(props: {
 					onClick={() => props.onOpenArchive()}
 					className={clsx(compactButtonClassName, "flex shrink-0 items-center gap-1.5 self-start")}
 				>
-					<AppIcon size={14} name="plus" />
+					<AppIcon name="plus" />
 					{entitlementActionLabel(
 						t,
 						t(kernelMessage("client.plugins.archive.install")),
@@ -121,20 +120,20 @@ export function PluginManagementPanel(props: {
 	);
 }
 
-function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
-	return (
-		<section className="flex flex-col gap-2">
-			<Eyebrow as="h3">{props.title}</Eyebrow>
-			{props.children}
-		</section>
-	);
-}
-
 function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
 	return props.feedback === undefined ? null : (
 		<StatusMessage className="text-sm" tone={props.feedback.tone}>
 			{props.feedback.message}
 		</StatusMessage>
+	);
+}
+
+function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
+	return (
+		<section className="flex flex-col gap-2">
+			<h3 className="text-label font-semibold text-text-muted">{props.title}</h3>
+			{props.children}
+		</section>
 	);
 }
 
@@ -151,7 +150,7 @@ function InstallationCard(props: InstallationProps) {
 						installation.isHidden && "opacity-60",
 					)}
 				>
-					<AppIcon size={18} name={installation.icon} />
+					<AppIcon size="lg" name={installation.icon} />
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="flex min-w-0 items-baseline gap-2">
@@ -180,7 +179,6 @@ function InstallationCard(props: InstallationProps) {
 				</span>
 				<span className={clsx(pillClassName, health.className)}>{t(health.label)}</span>
 				<AppIcon
-					size={16}
 					name="chevron-down"
 					className="shrink-0 text-text-subtle transition-transform group-open:rotate-180"
 				/>
@@ -246,7 +244,7 @@ function InstallationDetails(props: InstallationProps) {
 					role="status"
 					className="flex gap-2.5 rounded-lg border border-warning/40 bg-surface-2 px-3 py-2.5 text-sm text-text"
 				>
-					<AppIcon size={16} name="circle-alert" className="mt-0.5 shrink-0 text-warning" />
+					<AppIcon name="circle-alert" className="mt-0.5 shrink-0 text-warning" />
 					<div className="flex flex-col gap-1">
 						{installation.healthReason === null ? null : <p>{installation.healthReason}</p>}
 						{installation.incompatibilityReason === "package-identity-conflict" ? (
@@ -286,14 +284,14 @@ function InstallationDetails(props: InstallationProps) {
 					href={`/settings/plugin-preferences/${encodeURIComponent(installation.installationId)}`}
 				>
 					{t(kernelMessage("client.plugins.panel.preferences"))}
-					<AppIcon size={14} name="arrow-right" />
+					<AppIcon size="sm" name="arrow-right" />
 				</a>
 				<a
 					href="/settings/backups"
 					className="flex items-center gap-1 px-2 py-1.5 text-sm font-medium text-accent-text"
 				>
 					{t(kernelMessage("client.plugins.panel.backup"))}
-					<AppIcon size={14} name="arrow-right" />
+					<AppIcon size="sm" name="arrow-right" />
 				</a>
 			</div>
 			{installation.scope === "user" ? (

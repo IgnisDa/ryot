@@ -28,7 +28,7 @@ function AssistantHome() {
 			title={ASSISTANT_NAME}
 			barActions={
 				<Button size="sm" variant="ghost" onClick={() => void navigate({ to: "/assistant/new" })}>
-					<AppIcon size={14} name="plus" />
+					<AppIcon name="plus" />
 					{t(kernelMessage("client.assistant.new-chat"))}
 				</Button>
 			}

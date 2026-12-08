@@ -39,9 +39,9 @@ function PluginPreferencesRoute() {
 									to="/settings/plugin-preferences/$installationId"
 									className="flex min-h-14 items-center gap-3 px-4 text-sm text-text hover:bg-surface-2"
 								>
-									<AppIcon size={18} name={setting.icon} className="shrink-0 text-text-muted" />
+									<AppIcon size="lg" name={setting.icon} className="shrink-0 text-text-muted" />
 									<span className="min-w-0 flex-1 truncate">{name}</span>
-									<AppIcon size={15} name="chevron-right" className="text-text-subtle" />
+									<AppIcon name="chevron-right" className="text-text-subtle" />
 								</Link>
 							</li>
 						))}

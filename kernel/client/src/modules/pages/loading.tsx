@@ -49,7 +49,7 @@ export function ClientPageLoading(props: {
 						aria-hidden="true"
 						className="relative mb-5 flex size-14 items-center justify-center rounded-2xl border border-accent/20 bg-accent/10 text-accent"
 					>
-						<AppIcon size={26} name={props.icon ?? "puzzle"} />
+						<AppIcon size="xl" name={props.icon ?? "puzzle"} />
 						<span className="absolute -right-1 bottom-2 size-2 animate-pulse rounded-full border-2 border-bg bg-accent motion-reduce:animate-none" />
 					</div>
 					<h1 className="max-w-full text-base font-medium wrap-break-word text-text">

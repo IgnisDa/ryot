@@ -29,7 +29,7 @@ export function WizardShell(props: {
 						aria-label={props.closeLabel}
 						className="p-1 text-text-muted"
 					>
-						<AppIcon name="x" size={20} />
+						<AppIcon name="x" size="lg" />
 					</button>
 				</div>
 				<p className="text-xs text-text-subtle">{t(props.stepLabel)}</p>

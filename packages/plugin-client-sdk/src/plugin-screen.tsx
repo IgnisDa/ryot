@@ -37,9 +37,9 @@ type PluginScreenFrameProps = {
 	readonly meta?: ReactNode;
 	readonly backLabel?: Text;
 	readonly menuLabel?: Text;
+	readonly titleIcon?: string;
 	readonly children: ReactNode;
 	readonly actions?: ReactNode;
-	readonly titleIcon?: ReactNode;
 	readonly searchRow?: ReactNode;
 	readonly barActions?: ReactNode;
 	/** A message from the document's own catalogs or user-authored text; the host shows it too. */
@@ -80,7 +80,7 @@ export function PluginScreenFrame({
 				onClick={chrome.back}
 				label={backLabel ?? t(kernelMessage("sdk.screen.go-back"))}
 			>
-				<AppIcon size={22} name="chevron-left" />
+				<AppIcon size="lg" name="chevron-left" />
 			</ScreenBarButton>
 		)),
 		Match.when("drawer", () => (
@@ -88,7 +88,7 @@ export function PluginScreenFrame({
 				onClick={chrome.openDrawer}
 				label={menuLabel ?? t(kernelMessage("sdk.screen.open-navigation"))}
 			>
-				<AppIcon size={22} name="menu" />
+				<AppIcon size="lg" name="menu" />
 			</ScreenBarButton>
 		)),
 		Match.when("none", () => null),
@@ -153,7 +153,7 @@ export function PluginScreenFrame({
 									}),
 								)}
 							>
-								<AppIcon size={22} name="sliders-horizontal" />
+								<AppIcon size="lg" name="sliders-horizontal" />
 							</ScreenBarButton>
 						)}
 						{moreActions?.("bar")}
@@ -182,17 +182,17 @@ export function PluginScreenFrame({
 export const viewLayoutOptions = [
 	{
 		value: "grid",
-		content: <AppIcon size={15} name="grid" />,
+		content: <AppIcon name="grid" />,
 		label: kernelMessage("sdk.screen.layout", { layout: "grid" }),
 	},
 	{
 		value: "list",
-		content: <AppIcon size={15} name="list" />,
+		content: <AppIcon name="list" />,
 		label: kernelMessage("sdk.screen.layout", { layout: "list" }),
 	},
 	{
 		value: "table",
-		content: <AppIcon size={15} name="table" />,
+		content: <AppIcon name="table" />,
 		label: kernelMessage("sdk.screen.layout", { layout: "table" }),
 	},
 ] as const satisfies readonly {
@@ -268,7 +268,7 @@ function ViewFiltersButton({
 				}),
 			)}
 		>
-			<AppIcon size={15} name="sliders-horizontal" className="text-text-muted" />
+			<AppIcon name="sliders-horizontal" className="text-text-muted" />
 			{t(kernelMessage("sdk.filters.title"))}
 		</Button>
 	);

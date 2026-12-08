@@ -65,7 +65,7 @@ export function PasskeySignIn(props: {
 				variant="secondary"
 				disabled={props.disabled || pending}
 			>
-				<AppIcon size={16} name="key-round" />
+				<AppIcon name="key-round" />
 				{t(
 					pending
 						? kernelMessage("client.auth.passkey.waiting")

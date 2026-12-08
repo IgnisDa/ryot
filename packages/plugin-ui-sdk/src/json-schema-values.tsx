@@ -107,7 +107,7 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 					className="inline-flex max-w-full items-center gap-1 rounded-sm text-left text-text-subtle hover:text-text"
 				>
 					<AppIcon
-						size={14}
+						size="sm"
 						name="chevron-right"
 						className={clsx(
 							"shrink-0 transition-transform duration-100 motion-reduce:transition-none",

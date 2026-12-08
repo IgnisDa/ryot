@@ -132,13 +132,13 @@ export function IngestionRunReport(props: {
 				<h2 className="flex items-center gap-2 text-base font-semibold text-text">
 					{(failed || completedWithIssues) && (
 						<AppIcon
-							size={18}
+							size="lg"
 							name="circle-alert"
 							className={failed ? "shrink-0 text-danger" : "shrink-0 text-warning"}
 						/>
 					)}
 					{status === "completed" && !completedWithIssues && (
-						<AppIcon size={18} name="circle-check" className="shrink-0 text-success" />
+						<AppIcon size="lg" name="circle-check" className="shrink-0 text-success" />
 					)}
 					{showSpinner && <Spinner className="text-accent" />}
 					{t(title)}

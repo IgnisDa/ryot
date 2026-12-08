@@ -100,7 +100,6 @@ export function CopyField(props: {
 				)}
 				<Button size="sm" onClick={copy} variant="ghost" className="shrink-0">
 					<AppIcon
-						size={16}
 						name={presentation.icon}
 						className={clsx(status === "copied" && "text-success")}
 					/>
@@ -114,7 +113,7 @@ export function CopyField(props: {
 						className={iconButtonClassName("sm", "ghost")}
 						aria-label={t(kernelMessage("ui.copy-field.open-in-new-tab"))}
 					>
-						<AppIcon size={16} name="external-link" />
+						<AppIcon name="external-link" />
 					</a>
 				)}
 			</div>

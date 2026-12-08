@@ -38,7 +38,7 @@ export function PickerSelectionTray(props: {
 									className="inline-flex h-8 max-w-44 items-center gap-1.5 rounded-pill border border-accent-border bg-accent-soft px-3 text-[13px] font-medium text-accent-text pointer-coarse:h-10"
 								>
 									<span className="truncate">{exercise.name}</span>
-									<AppIcon name="x" size={13} />
+									<AppIcon name="x" size="xs" />
 								</button>
 							</li>
 						))}

@@ -98,7 +98,7 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 			{props.onCreate === undefined ? null : (
 				<div className="flex items-center justify-end gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 					<Button variant="secondary" onClick={() => props.onCreate?.(trimmed)}>
-						<AppIcon size={15} name="plus" />
+						<AppIcon name="plus" />
 						{t(
 							trimmed === ""
 								? kernelMessage("client.provider-add.create-new")

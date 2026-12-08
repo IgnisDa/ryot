@@ -65,12 +65,12 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
 			{draft === undefined ? (
 				<Button onClick={() => client.navigation.push(fitnessRoute("/workouts/new"))}>
-					<AppIcon size={15} name="plus" />
+					<AppIcon name="plus" />
 					{text("client.home.start-empty")}
 				</Button>
 			) : (
 				<Button onClick={() => client.navigation.push(fitnessRoute("/workout-editor"))}>
-					<AppIcon size={15} name="play" />
+					<AppIcon name="play" />
 					{draftBanner(formatters, text, draft, now, timeZone).resumeLabel}
 				</Button>
 			)}
@@ -85,9 +85,9 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 	return (
 		<WorkoutProcessing>
 			<PluginScreenFrame
+				titleIcon="home"
 				title={message("client.home.title")}
 				actions={compact ? undefined : controls}
-				titleIcon={<AppIcon size={20} name="home" className="shrink-0 text-text-muted" />}
 				meta={
 					<p className="pb-2 text-[13px] text-text-muted">
 						{[formatHomeDate(formatters, now, timeZone), phrase]

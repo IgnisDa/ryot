@@ -28,7 +28,7 @@ export function EditorStates(props: {
 			{snapshot.status === "empty" && !props.saved && !props.requested ? (
 				<EmptyState
 					title={text("client.editor.empty-title")}
-					icon={<AppIcon size={20} name="dumbbell" />}
+					icon={<AppIcon size="lg" name="dumbbell" />}
 					description={text("client.editor.empty-description")}
 					action={
 						<div className="grid w-72 max-w-full gap-2">
@@ -44,7 +44,7 @@ export function EditorStates(props: {
 								disabled={!context?.pro}
 								onClick={() => props.onStart(true)}
 							>
-								<AppIcon size={15} name="layers-3" />
+								<AppIcon name="layers-3" />
 								{text("client.home.setup.template-action")}
 							</Button>
 							{context !== undefined && !context.pro ? (

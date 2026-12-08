@@ -1,0 +1,81 @@
+import clsx from "clsx";
+import type { ReactNode } from "react";
+
+type DetailHeaderProps = {
+	readonly title: ReactNode;
+	readonly compact: boolean;
+	readonly meta?: ReactNode;
+	readonly media?: ReactNode;
+	readonly status?: ReactNode;
+	readonly className?: string;
+	readonly actions?: ReactNode;
+	readonly children?: ReactNode;
+};
+
+export function DetailHeader(props: DetailHeaderProps) {
+	const identity = (
+		<div className="grid min-w-0 content-start gap-2">
+			<h1
+				className={clsx(
+					"font-display text-balance wrap-anywhere text-text",
+					props.compact ? "text-title" : "text-display",
+				)}
+			>
+				{props.title}
+			</h1>
+			{props.meta === undefined ? null : (
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+					{props.meta}
+				</div>
+			)}
+			{props.status === undefined ? null : (
+				<div className="flex flex-wrap items-center gap-2">{props.status}</div>
+			)}
+		</div>
+	);
+	const actions =
+		props.actions === undefined ? null : (
+			<div className="flex flex-wrap items-center gap-2">{props.actions}</div>
+		);
+
+	if (props.media === undefined) {
+		return (
+			<header className={clsx("grid gap-4", props.className)}>
+				<div
+					className={clsx(
+						"flex gap-4",
+						props.compact ? "flex-col" : "flex-wrap items-end justify-between",
+					)}
+				>
+					{identity}
+					{actions}
+				</div>
+				{props.children}
+			</header>
+		);
+	}
+
+	if (props.compact) {
+		return (
+			<header className={clsx("grid gap-4", props.className)}>
+				<div className="flex items-end gap-4">
+					<div className="w-28 shrink-0">{props.media}</div>
+					{identity}
+				</div>
+				{props.children}
+				{actions}
+			</header>
+		);
+	}
+
+	return (
+		<header className={clsx("grid grid-cols-[12rem_minmax(0,1fr)] gap-8", props.className)}>
+			{props.media}
+			<div className="grid min-w-0 content-start gap-4">
+				{identity}
+				{props.children}
+				{actions}
+			</div>
+		</header>
+	);
+}

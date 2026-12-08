@@ -99,7 +99,7 @@ export function CredentialList<Id extends string>(props: {
 									: "bg-accent-soft text-accent-text",
 							)}
 						>
-							<AppIcon size={18} name={row.icon} />
+							<AppIcon size="lg" name={row.icon} />
 						</span>
 						<div className="grid min-w-0 flex-1 gap-0.5">
 							<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

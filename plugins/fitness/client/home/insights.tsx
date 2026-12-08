@@ -115,7 +115,7 @@ export function PersonalBestsSection(props: {
 											aria-hidden="true"
 											className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-text"
 										>
-											<AppIcon size={14} name="star" />
+											<AppIcon size="sm" name="star" />
 										</span>
 										<span className="flex min-w-0 flex-col">
 											<span className="truncate text-[14px] font-medium text-text">{row.name}</span>

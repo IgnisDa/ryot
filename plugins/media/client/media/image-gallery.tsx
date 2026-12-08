@@ -110,7 +110,7 @@ function GalleryCloseButton(props: { readonly label: string; readonly onClick: (
 			aria-label={props.label}
 			className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
 		>
-			<AppIcon size={22} name="circle-x" />
+			<AppIcon size="lg" name="circle-x" />
 		</button>
 	);
 }
@@ -451,7 +451,7 @@ function GalleryLightboxBody(props: {
 						aria-label={text("gallery.previous")}
 						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
 					>
-						<AppIcon size={18} name="chevron-left" />
+						<AppIcon size="lg" name="chevron-left" />
 					</button>
 				)}
 				<ManagedAssetProvider assets={collectManagedAssetLocators([image])}>
@@ -471,7 +471,7 @@ function GalleryLightboxBody(props: {
 						disabled={index === props.total - 1}
 						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
 					>
-						<AppIcon size={18} name="chevron-right" />
+						<AppIcon size="lg" name="chevron-right" />
 					</button>
 				)}
 			</div>

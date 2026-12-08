@@ -34,7 +34,7 @@ export function CustomizeSidebarPanel(props: {
 					aria-label={t(kernelMessage("client.shell.customize.close-label"))}
 					className="rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text"
 				>
-					<AppIcon name="x" size={18} />
+					<AppIcon name="x" size="lg" />
 				</button>
 			</div>
 			<CustomizePanel
