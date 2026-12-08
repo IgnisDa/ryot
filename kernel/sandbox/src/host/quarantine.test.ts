@@ -7,7 +7,9 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
+import { TestClock } from "effect/testing";
 
+import { QUARANTINE_MS } from "./crash-store";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { makeSandboxHostConfigLayer, testExecutionId } from "./host.test-support";
 import type { SandboxPrincipal } from "./principal";
@@ -68,7 +70,7 @@ layer(Layer.provideMerge(quarantineLayer, BunCrypto.layerSecureRandom))((test) =
 					const session = yield* open(principal, "user");
 					expect(session.identities).toEqual([
 						`user:owner:${userId}`,
-						`user:content:${contentHash}`,
+						`user:owner:${userId}:content:${contentHash}`,
 					]);
 				}),
 			),
@@ -134,7 +136,7 @@ layer(Layer.provideMerge(quarantineLayer, BunCrypto.layerSecureRandom))((test) =
 		testTimeout,
 	);
 	test.effect(
-		"content quarantine follows the executable set across accounts and renamed modules",
+		"keeps a crash quarantine with its owner when another owner runs the same executable set",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -153,24 +155,21 @@ layer(Layer.provideMerge(quarantineLayer, BunCrypto.layerSecureRandom))((test) =
 					});
 					const rotatedHash = testHash();
 					const rotated = makePrincipal(firstOwner, rotatedHash, { different: rotatedHash });
-					const healthyHash = testHash();
-					const healthy = makePrincipal(secondOwner, healthyHash, { healthy: healthyHash });
-					yield* open(repacked, "user");
 					yield* open(rotated, "user");
-					yield* open(healthy, "user");
 					for (let index = 0; index < 3; index++) {
 						yield* (yield* open(first, "user")).recordCrash;
 					}
-					for (const principal of [repacked, rotated]) {
-						assertExitFails(
-							yield* Effect.exit(open(principal, "user")),
-							new SandboxRunError({
-								kind: "resource-unavailable",
-								message: "Sandbox execution is quarantined or awaiting exclusive probation",
-							}),
-						);
-					}
-					expect((yield* open(healthy, "user")).probation).toBe(false);
+					assertExitFails(
+						yield* Effect.exit(open(rotated, "user")),
+						new SandboxRunError({
+							kind: "resource-unavailable",
+							message: "Sandbox execution is quarantined or awaiting exclusive probation",
+						}),
+					);
+					expect((yield* open(repacked, "user")).probation).toBe(false);
+					yield* TestClock.adjust(QUARANTINE_MS);
+					expect((yield* open(first, "user")).probation).toBe(true);
+					expect((yield* open(repacked, "user")).probation).toBe(false);
 				}),
 			),
 		testTimeout,

@@ -373,7 +373,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 	);
 
 	test.effect(
-		"blocks identical plugins across accounts after a crash quarantine",
+		"keeps a crash quarantine with its owner when another account runs the same plugin",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -386,24 +386,21 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 						nativeInput(compiled, testExecutionId("crash"), { mode: "crash" }),
 						owner,
 					);
+					const retried = asPlugin(
+						nativeInput(compiled, testExecutionId("retried"), { mode: "healthy" }),
+						owner,
+					);
 					const repacked = asPlugin(
 						nativeInput(compiled, testExecutionId("repacked"), { mode: "healthy" }),
 						other,
 						true,
 					);
-					const healthyCompiled = yield* compileTestScript(
-						definition(testExecutionId("healthy"), `() => Effect.succeed("healthy")`),
-					);
-					const healthy = asPlugin(
-						nativeInput(healthyCompiled, testExecutionId("healthy"), { mode: "healthy" }),
-						other,
-					);
-					for (const input of [repacked, healthy]) {
+					for (const input of [retried, repacked]) {
 						yield* track(input);
 					}
 					yield* quarantineThroughCrashes(supervisor, crash, track);
-					yield* assertQuarantinedWithoutDispatch(supervisor, [repacked]);
-					expect(yield* runSupervisedNative(supervisor, healthy)).toMatchObject({
+					yield* assertQuarantinedWithoutDispatch(supervisor, [retried]);
+					expect(yield* runSupervisedNative(supervisor, repacked)).toMatchObject({
 						success: true,
 						value: { output: "healthy" },
 					});

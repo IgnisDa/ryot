@@ -21,12 +21,12 @@ product eligibility, or implements product capabilities; the backend provides th
 
 The Rust sidecar runs each invocation in a fresh isolate. The sidecar and backend use a duplex inherited socket with framed messages. An execution-scoped host-call gate validates each operation, and sealed SDK bindings expose only the approved host surface.
 
-Processes are keyed by trust and snapshot tier, and user-trust processes also by owner.
-System-trust processes are shared by every user. A user-trust run (a private plugin or model-written
-`execute` code) goes to a process dedicated to its owner, the user its isolation identity names, so
-code a user installed never shares an address space with another user's runs. Each connection addresses only the runs admitted to its own generation: frames
-naming any other handle are dropped before they reach a host-call gate, so a compromised process
-cannot issue host calls for runs placed elsewhere.
+Processes are keyed by trust and snapshot tier, and user-trust processes also by owner. System-trust
+processes are shared by every user. A user-trust run (a private plugin or model-written `execute`
+code) goes to a process dedicated to its owner, the user its isolation identity names, so code a
+user installed never shares an address space with another user's runs. Each connection addresses
+only the runs admitted to its own generation: frames naming any other handle are dropped before they
+reach a host-call gate, so a compromised process cannot issue host calls for runs placed elsewhere.
 
 Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, at startup, from
 `SANDBOX_MEMORY_BUDGET_MIB`:
@@ -37,8 +37,8 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
   process lets an idle owner's process stay warm while every slot runs. Each slot then holds one run
   (298 MiB: isolate headroom, stacks and staging, protocol frames, and Rust delivery and disposal
   overhead), the 128 MiB of a lazy process for it, and the run's own 173 MiB of host-call memory:
-  599 MiB. A budget that cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB of memory give one slot
-  and 3 GiB or more give two.
+  599 MiB. A budget that cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB
+  of memory give one slot and 3 GiB or more give two.
 - Everything else follows the slot count: job kinds whose handlers run sandbox scripts take one job
   per slot, each sidecar lane has one worker thread per slot, and the backend's database pools are
   sized from it.
@@ -97,7 +97,16 @@ Artifact reads use 1 MiB slices; scratch writes are limited to 256 KiB. Before d
 ## Recovery
 
 Recovery state, restart backoff and the healthy epoch belong to one process key, so a user-trust
-process failing affects only its owner's runs. `SandboxStateStore` holds sidecar recovery state with a failure count capped at three. State exists only once a collateral failure is recorded: reads of a run without it store nothing, and the run returns no recovery identity, so its caller has nothing to clear. Reaching the cap suspends the queue until a healthy epoch. Recovery uses stable, exclusive probes. An owner/content pair is quarantined for one hour after three failures in ten minutes; probation probes run exclusively. System recovery state has a separate namespace. User-store failures fail closed.
+process failing affects only its owner's runs. `SandboxStateStore` holds sidecar recovery state with
+a failure count capped at three. State exists only once a collateral failure is recorded: reads of a
+run without it store nothing, and the run returns no recovery identity, so its caller has nothing to
+clear. Reaching the cap suspends the queue until a healthy epoch. A process started for a suspended
+run is not idle until it has run long enough to set that epoch, so neither idle expiry nor memory
+reclaim closes it first. Recovery uses stable, exclusive probes. Crash quarantine charges a
+user-trust crash to its owner and to that owner's copy of the content: three crashes in ten minutes
+on either key block every run carrying it for one hour, after which those runs are probation probes
+that run exclusively. Quarantine never crosses owners, even for identical content. System recovery
+state has a separate namespace. User-store failures fail closed.
 User-tier isolation identifies pinned plugin code by owner and executable-set digest, and user-owned
 agent code by its execution user and compiled-content hash. Agent code requires no plugin revision;
 crash quarantine uses this isolation identity.

@@ -96,17 +96,6 @@ type RunResult = {
 	readonly inline: ReadonlyArray<WorkflowReplayJournalEntry>;
 	readonly pendingInline: ReadonlyArray<SandboxInlineProgress>;
 };
-type Instance = {
-	waiting: number;
-	failures: number;
-	nextStartAt: number;
-	readonly key: ProcessKey;
-	current: undefined | Generation;
-	healthyEpoch: string | undefined;
-	recovery: undefined | RecoveryRound;
-	readonly starts: Semaphore.Semaphore;
-};
-
 type Generation = {
 	closing: boolean;
 	draining: boolean;
@@ -116,6 +105,18 @@ type Generation = {
 	readonly scope: Scope.Closeable;
 	readonly runs: Map<string, ActiveRun>;
 	readonly stopped: Deferred.Deferred<void>;
+};
+
+type Instance = {
+	waiting: number;
+	failures: number;
+	nextStartAt: number;
+	awaitingEpoch: boolean;
+	readonly key: ProcessKey;
+	current: undefined | Generation;
+	healthyEpoch: string | undefined;
+	recovery: undefined | RecoveryRound;
+	readonly starts: Semaphore.Semaphore;
 };
 
 type ActiveRun = {
@@ -153,6 +154,7 @@ const resident = (key: ProcessKey) => isResidentInstance(key.instance);
 const idle = (entry: Instance, generation: Generation) =>
 	!resident(entry.key) &&
 	!generation.closing &&
+	!entry.awaitingEpoch &&
 	entry.recovery === undefined &&
 	generation.runs.size === 0 &&
 	entry.waiting === 0;
@@ -218,6 +220,12 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 					instance: sandboxInstanceKey(tier.success, identity?.ownerId ?? null),
 				} satisfies ProcessKey;
 			});
+			// A suspended run resumes only after its process proves stable, so that process is not idle
+			// until then.
+			const markHealthy = Effect.fnUntraced(function* (entry: Instance) {
+				entry.healthyEpoch = yield* random.uuidV4();
+				entry.awaitingEpoch = false;
+			});
 			const getInstance = Effect.fnUntraced(function* (key: ProcessKey) {
 				const existing = instances.get(key.instance);
 				if (existing !== undefined) {
@@ -230,6 +238,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 					nextStartAt: 0,
 					current: undefined,
 					recovery: undefined,
+					awaitingEpoch: false,
 					healthyEpoch: undefined,
 					starts: yield* Semaphore.make(1),
 				};
@@ -651,7 +660,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 									clockNow - generation.readyAt >= SANDBOX_LIMITS.sidecar.stableMs &&
 									entry.healthyEpoch === undefined
 								) {
-									entry.healthyEpoch = yield* random.uuidV4();
+									yield* markHealthy(entry);
 								}
 								if (
 									idle(entry, generation) &&
@@ -920,6 +929,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 							.pipe(Effect.mapError(unavailableRecovery));
 						if (state.suspended) {
 							if (entry.healthyEpoch === undefined) {
+								entry.awaitingEpoch = true;
 								yield* ensure(entry, options.lease);
 								return yield* new SidecarRecoverySuspended({ instance: key.instance });
 							}
@@ -948,7 +958,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 							}
 							if (Result.isSuccess(result)) {
 								if (result.success.done.outcome.status === "completed") {
-									entry.healthyEpoch = yield* random.uuidV4();
+									yield* markHealthy(entry);
 								}
 								yield* protectedLease.protection.survived;
 								// Only a recorded collateral failure stores recovery state for the caller to clear.
@@ -1009,21 +1019,33 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 				yield* recordSandboxActiveExecutions(executions.activeExecutions);
 				yield* recordSandboxAdmission(admission.snapshot());
 				const now = yield* Clock.currentTimeMillis;
+				const gauges = new Map<
+					string,
+					{
+						runs: number;
+						hostCalls: number;
+						backoffMs: number;
+						readonly tier: typeof SidecarTier.Type;
+						readonly trust: typeof SandboxTrust.Type;
+					}
+				>();
 				for (const trust of SandboxTrust.literals) {
 					for (const tier of SidecarTier.literals) {
-						const entries = [...instances.values()].filter(
-							(entry) => entry.key.trust === trust && entry.key.tier === tier,
-						);
-						const runs = entries.flatMap((entry) => [...(entry.current?.runs.values() ?? [])]);
-						yield* recordSandboxSidecarGauges({
-							tier,
-							trust,
-							runs: runs.length,
-							hostCalls: runs.reduce((sum, activeRun) => sum + activeRun.pending, 0),
-							backoffMs: Math.max(0, ...entries.map((entry) => entry.nextStartAt - now)),
-						});
+						gauges.set(`${trust}/${tier}`, { tier, trust, runs: 0, hostCalls: 0, backoffMs: 0 });
 					}
 				}
+				for (const entry of instances.values()) {
+					const gauge = gauges.get(`${entry.key.trust}/${entry.key.tier}`);
+					if (gauge === undefined) {
+						continue;
+					}
+					gauge.backoffMs = Math.max(gauge.backoffMs, entry.nextStartAt - now);
+					for (const activeRun of entry.current?.runs.values() ?? []) {
+						gauge.runs++;
+						gauge.hostCalls += activeRun.pending;
+					}
+				}
+				yield* Effect.forEach(gauges.values(), recordSandboxSidecarGauges, { discard: true });
 			});
 			const reclaim = Effect.gen(function* () {
 				let oldest: undefined | { readonly entry: Instance; readonly generation: Generation };

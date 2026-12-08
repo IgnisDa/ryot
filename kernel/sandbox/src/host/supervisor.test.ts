@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
 import { assert } from "@ryot-io/testing/assert";
@@ -1911,18 +1912,17 @@ supervisorTest("dispatches host calls only for runs admitted to the sending proc
 	),
 );
 
-supervisorTest("recovers and quarantines a crashed process for its owner alone", () =>
+supervisorTest("contains a crash and its restart backoff to the crashing owner", () =>
 	withSupervisor(({ harness, supervisor }) =>
 		Effect.gen(function* () {
-			const ownerPrincipal = makePrincipal([], "crashing-owner");
-			const ownerFiber = yield* startRun(supervisor, harness, [], {
-				principal: ownerPrincipal,
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const run = (owner: UserId) =>
+				startRun(supervisor, harness, [], {
+					principal: makePrincipal([], "shared-plugin", owner),
+				}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const ownerFiber = yield* run(userId);
 			const owner = yield* awaitConnection(harness, "user/core");
 			const ownerRun = yield* Queue.take(owner.nextRun);
-			const otherFiber = yield* startRun(supervisor, harness, [], {
-				principal: makePrincipal([], "surviving-other", otherUserId),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const otherFiber = yield* run(otherUserId);
 			const other = yield* awaitConnection(harness, "user/core", owner.generation);
 			const otherRun = yield* Queue.take(other.nextRun);
 
@@ -1937,18 +1937,18 @@ supervisorTest("recovers and quarantines a crashed process for its owner alone",
 			expect(
 				harness.protectionEvents
 					.filter((event) => event.type === "strike")
-					.map((event) => event.principal),
-			).toEqual([ownerPrincipal]);
+					.map((event) => sandboxSubjectUserId(event.principal.subject)),
+			).toEqual([userId]);
 			expect(other.finalized).toBe(false);
 			yield* harness.complete(other, otherRun);
 			expect((yield* Fiber.join(otherFiber)).recovery).toBeUndefined();
 
-			const retryFiber = yield* startRun(supervisor, harness, [], {
-				principal: makePrincipal([], "crashing-owner-retry"),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			yield* TestClock.adjust("999 millis");
+			const retryFiber = yield* run(userId);
+			const otherAgainFiber = yield* run(otherUserId);
+			yield* harness.complete(other, yield* Queue.take(other.nextRun));
+			yield* Fiber.join(otherAgainFiber);
 			expect(connectionsOf(harness, "user/core")).toHaveLength(2);
-			yield* TestClock.adjust("1 millis");
+			yield* TestClock.adjust("1 second");
 			const replacement = yield* awaitConnection(harness, "user/core", other.generation);
 			yield* harness.complete(replacement, yield* Queue.take(replacement.nextRun));
 			yield* Fiber.join(retryFiber);
@@ -1957,10 +1957,89 @@ supervisorTest("recovers and quarantines a crashed process for its owner alone",
 			).toEqual([
 				[userCoreInstance, owner.generation],
 				[`user/${otherUserId}/core`, other.generation],
+				[`user/${otherUserId}/core`, other.generation],
 				[userCoreInstance, replacement.generation],
 			]);
 		}),
 	),
+);
+
+supervisorTest("refuses a user-trust run with no owner before admission", () =>
+	withSupervisor(({ harness, admission, supervisor }) =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				startRun(supervisor, harness, [], {
+					principal: { ...makePrincipal([], "ownerless"), pluginRevision: null },
+				}),
+			);
+			expect(failure).toMatchObject({
+				kind: "invalid-input",
+				message: "Sandbox user execution has no owner",
+			});
+			expect(harness.protectionEvents).toEqual([]);
+			expect(admission.snapshot().reservations).toBe(0);
+		}),
+	),
+);
+
+supervisorTest(
+	"keeps a suspended owner's process until it proves healthy under memory pressure",
+	() =>
+		Effect.gen(function* () {
+			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
+			const admission = yield* SandboxSidecarAdmission.make.pipe(
+				Effect.provideService(SandboxHostConfig, config),
+			);
+			yield* withSupervisor(({ harness, supervisor }) =>
+				Effect.gen(function* () {
+					const pinHash = sha256Hex(moduleSource);
+					const executionId = yield* randomUuid;
+					const suspendedRun = startRun(supervisor, harness, [], { pinHash, executionId });
+					recoveryStateFor(harness, executionId, userCoreInstance, pinHash).suspended = true;
+					expect(yield* Effect.flip(suspendedRun)).toMatchObject({
+						_tag: "SidecarRecoverySuspended",
+					});
+					const suspended = yield* awaitConnection(harness, "user/core");
+					const latestGeneration = () =>
+						Math.max(...harness.connections.map(({ generation }) => generation));
+					const idleRun = Effect.fnUntraced(function* (owner: UserId) {
+						const latest = latestGeneration();
+						const fiber = yield* startRun(supervisor, harness, [], {
+							principal: makePrincipal([], "pressure", owner),
+						}).pipe(Effect.forkScoped({ startImmediately: true }));
+						const connection = yield* awaitConnection(harness, "user/core", latest);
+						yield* harness.complete(connection, yield* Queue.take(connection.nextRun));
+						yield* Fiber.join(fiber);
+						return connection;
+					});
+					yield* TestClock.adjust("1 second");
+					const other = yield* idleRun(otherUserId);
+					yield* idleRun(UserId.make("third-user"));
+					expect(other.finalized).toBe(true);
+					expect(suspended.finalized).toBe(false);
+
+					yield* TestClock.adjust("59 seconds");
+					yield* Deferred.await(suspended.exitConfirmed);
+					const latest = latestGeneration();
+					const resumedFiber = yield* startRun(supervisor, harness, [], {
+						pinHash,
+						executionId,
+					}).pipe(Effect.forkScoped({ startImmediately: true }));
+					expect(
+						yield* awaitRecoveryCall(
+							harness,
+							(call) => call.executionId === executionId && call.operation === "resume",
+						),
+					).toMatchObject({ suspended: false });
+					const resumed = yield* awaitConnection(harness, "user/core", latest);
+					yield* harness.complete(resumed, yield* Queue.take(resumed.nextRun));
+					yield* Fiber.join(resumedFiber);
+				}),
+			).pipe(
+				Effect.provideService(SandboxSidecarAdmission, admission),
+				Effect.provideService(SandboxHostConfig, config),
+			);
+		}),
 );
 
 supervisorTest(
