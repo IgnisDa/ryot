@@ -565,7 +565,7 @@ function PublicationEditorForm(props: {
 							return (
 								<div key={key} className="grid gap-1">
 									<div className="flex items-center justify-between gap-3">
-										<span className="text-body text-text">{changeLabel}</span>
+										<span className="text-body text-text">{formatDisplayText(t, field.label)}</span>
 										<Switch
 											label={changeLabel}
 											disabled={mode === "snapshot"}

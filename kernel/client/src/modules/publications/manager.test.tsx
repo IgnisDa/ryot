@@ -123,7 +123,7 @@ it.live(
 				);
 				fireEvent.pointerDown(snapshot, { pointerType: "mouse" });
 				fireEvent.click(snapshot);
-				expect(screen.getByText(/Captures the first page of every query/)).toBeDefined();
+				expect(screen.getByText(/Saves a copy of the page as it is now/)).toBeDefined();
 				expect(screen.getByRole("switch", { name: "Visitors can change Heading" })).toHaveProperty(
 					"disabled",
 					true,

@@ -885,12 +885,13 @@ describe("SchemaForm", () => {
 		expect(screen.getByRole("button", { name: "Add Metadata" })).toBeTruthy();
 	});
 
-	it("names the OAuth field whose connect transport is missing", () => {
+	it("explains under the OAuth field that its connect transport is missing", () => {
 		render(<SchemaFormHarness schema={oauthSchema} onSubmit={() => undefined} />);
 
 		expect(screen.getByLabelText("Name")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Connect Account" })).toBeNull();
-		expect(screen.getByText("OAuth connections are not available for Account.")).toBeTruthy();
+		expect(screen.getByText("Account")).toBeTruthy();
+		expect(screen.getByText("Connecting accounts isn't available here.")).toBeTruthy();
 	});
 
 	it("renders a connect control for an OAuth connection field given a connect transport", () => {
@@ -938,11 +939,12 @@ describe("SchemaForm", () => {
 		expect(screen.getByText("https://example.test/b.png")).toBeTruthy();
 	});
 
-	it("names the asset field whose upload transport is missing", () => {
+	it("explains under the asset field that its upload transport is missing", () => {
 		render(<SchemaFormHarness schema={assetSchema} onSubmit={() => undefined} />);
 
 		expect(screen.queryByRole("button", { name: "Add Images" })).toBeNull();
-		expect(screen.getByText("Uploads are not available for Images.")).toBeTruthy();
+		expect(screen.getByText("Images")).toBeTruthy();
+		expect(screen.getByText("Uploads aren't available here.")).toBeTruthy();
 	});
 
 	it("disables an immutable field with an explanation when editing but not when creating", () => {

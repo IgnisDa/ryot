@@ -128,8 +128,8 @@ reduced motion inside its document, not through kernel-only CSS.
 | `ActivityTray` / `Toast`          | Shell-owned activity notices: attributed `source`, text-only `title`/`status`/`detail`, one optional action, and dismissal. The tray owns one visually hidden polite region; callers throttle its `announcement`. Compact trays span the bottom above the safe area.                                                                                                                                                                                                                                                                                                                 |
 | `JsonSchemaValues`                | Read-only labeled view of a JSON value described by a JSON Schema document. Follows `$defs` references and `anyOf`/`oneOf` branches, orders fields by the schema, labels them from `title` or the raw key, and lists unknown fields last. Nested objects and object arrays render as labelled groups with their field or item count under a left rule; groups below the second level start collapsed.                                                                                                                                                                                |
 
-`groupColors`, `groupColorVariable`, and `Card.groupColor` provide labeled group identity; never
-communicate identity through color alone.
+`groupColors` and `groupColorVariable` provide labeled group identity; never communicate identity
+through color alone.
 
 `resultsLayoutClasses` supplies the shared `grid` and `list` result layouts. Place the result grid
 inside an `@container` wrapper so its columns follow the available width.
@@ -280,6 +280,8 @@ name for its owned layout; use `width="readable"` for a narrow column. Safe-area
 Detail screens pass `hideTitle` and render `DetailHeader` as their first content: one `<h1>` at the
 display size (title size when `compact`), with optional `media` (poster or artwork), a muted `meta`
 line, a `status` row, `actions`, and `children` for content between the identity and the actions.
+Inside a dialog whose own title is already a heading, pass `headingLevel={2}` so the page keeps a
+single `<h1>`.
 
 `useFollowEnd(scrollRoot, content, key)` keeps a growing scroller pinned to its end while the reader
 is there. Scrolling away stops following until the reader returns to the end; a new `key` moves them

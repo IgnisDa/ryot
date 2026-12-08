@@ -158,7 +158,7 @@ describe("Instance Admin users administration", () => {
 						expect(within(dialog).queryByRole("alert")).toBeNull();
 					} else {
 						expect(within(dialog).getByRole("alert").textContent).toBe(
-							"Could not reset this user. Try again.",
+							"Couldn't reset this user. Try again.",
 						);
 					}
 					fireEvent.click(within(dialog).getByRole("button", { name: "Reset account" }));

@@ -216,7 +216,7 @@ it.live("duplicates an exercise into a pre-filled editor and adds it to the libr
 		yield* visible(frame.getByLabel("Name", { exact: true }));
 		expect(yield* fieldValue(frame, "Name")).toBe(`Dup source ${id}`);
 		yield* frame.getByLabel("Name", { exact: true }).fill(`Dup copy ${id}`);
-		yield* frame.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* visible(frame.getByRole("heading", { level: 1, exact: true, name: `Dup copy ${id}` }));
 
 		yield* page.goto(`${frontendUrl}/p/ryot/fitness/workouts/new`);

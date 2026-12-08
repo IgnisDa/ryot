@@ -1,8 +1,6 @@
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 
-import { type GroupColor, groupColorVariable } from "./group-colors";
-
 const cardPadding = { none: "", md: "p-4", lg: "p-5" } as const;
 
 export function RowGroup({ className, ...props }: ComponentProps<"div">) {
@@ -18,15 +16,10 @@ export function RowGroup({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function Card({
-	style,
 	className,
-	groupColor,
 	padding = "md",
 	...props
-}: ComponentProps<"div"> & {
-	readonly padding?: keyof typeof cardPadding;
-	readonly groupColor?: undefined | GroupColor;
-}) {
+}: ComponentProps<"div"> & { readonly padding?: keyof typeof cardPadding }) {
 	return (
 		<div
 			className={clsx(
@@ -34,11 +27,6 @@ export function Card({
 				cardPadding[padding],
 				className,
 			)}
-			style={
-				groupColor === undefined
-					? style
-					: { boxShadow: `inset 3px 0 0 ${groupColorVariable(groupColor)}`, ...style }
-			}
 			{...props}
 		/>
 	);

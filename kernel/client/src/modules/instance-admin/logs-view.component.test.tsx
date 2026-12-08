@@ -73,7 +73,7 @@ describe("ServerLogsView", () => {
 						expect(screen.queryByRole("alert")).toBeNull();
 					} else {
 						expect(screen.getByRole("alert").textContent).toBe(
-							"Could not download the logs. Check the server and try again.",
+							"Couldn't download the logs. Check the server and try again.",
 						);
 					}
 					fireEvent.click(download);
@@ -318,7 +318,7 @@ describe("ServerLogsView", () => {
 				);
 
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(alert.textContent).toContain("Could not load the server logs");
+				expect(alert.textContent).toContain("Couldn't load the server logs");
 				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Refresh" })));
 				yield* Effect.promise(() => screen.findByText("server.log"));
 				expect(attempts).toBe(2);

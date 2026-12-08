@@ -29,7 +29,7 @@ it.live("creates a private target inline while creating a custom exercise", () =
 		const picker = targetPicker(page);
 		yield* picker.getByLabel("Search", { exact: true }).fill("Rotator Cuff");
 		yield* picker.getByRole("button", { exact: true, name: 'Create "Rotator Cuff"' }).click();
-		const form = picker.getByRole("form", { exact: true, name: "New Muscle" });
+		const form = picker.getByRole("form", { exact: true, name: "Muscle" });
 		expect(yield* form.getByLabel("Name", { exact: true }).inputValue()).toBe("Rotator Cuff");
 		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* visible(form.getByText("Kind is required", { exact: true }));
@@ -38,7 +38,7 @@ it.live("creates a private target inline while creating a custom exercise", () =
 		yield* picker.waitFor({ state: "hidden" });
 
 		yield* visible(frame.getByText("Rotator Cuff", { exact: true }));
-		yield* frame.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		const detail = page.locator("iframe:visible").contentFrame();
 		yield* visible(detail.getByRole("heading", { level: 1, exact: true, name: exerciseName }));

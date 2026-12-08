@@ -119,7 +119,7 @@ describe("provider search result row", () => {
 		);
 		expect(screen.queryByRole("status")).toBeNull();
 		expect(
-			screen.getByText("The provider could not import this item. Try again later."),
+			screen.getByText("The provider couldn't import this item. Try again later."),
 		).toBeTruthy();
 		expect(view.container.firstElementChild?.getAttribute("aria-busy")).toBeNull();
 

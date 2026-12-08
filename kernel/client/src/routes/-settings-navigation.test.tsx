@@ -283,7 +283,7 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"keeps the banner and reports when server logout cannot open",
+		"keeps the banner and reports when the server sign-out page cannot open",
 		() =>
 			Effect.gen(function* () {
 				const clears: string[] = [];
@@ -293,7 +293,7 @@ describe("settings navigation", () => {
 
 				fireEvent.click(screen.getByRole("button", { name: "Stop impersonating" }));
 				const error = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(error.textContent).toBe("Couldn't open the server logout page. Try again.");
+				expect(error.textContent).toBe("Couldn't open the server's sign-out page. Try again.");
 				expect(screen.getByTestId("impersonation-banner")).toBeTruthy();
 				expect(clears).toEqual([]);
 			}),
@@ -535,7 +535,7 @@ describe("settings navigation", () => {
 				);
 				yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
 
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				fireEvent.click(screen.getByRole("menuitemradio", { name: /^Switch to Journal / }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -1625,6 +1625,9 @@ describe("document title and skip-link target", () => {
 			Effect.gen(function* () {
 				mountView("/", null, []);
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "No workspaces" }));
+				expect(
+					screen.getByText("Turn on a workspace in your account settings.").getAttribute("role"),
+				).toBe("status");
 
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.title).toBe("No workspaces — Ryot")),

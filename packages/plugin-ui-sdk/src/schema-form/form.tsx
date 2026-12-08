@@ -337,11 +337,7 @@ function AssetControl(props: NodeProps) {
 	const t = useT();
 	const { icons, uploadAsset, renderAsset } = props.context;
 	if (uploadAsset === undefined || renderAsset === undefined) {
-		return (
-			<FieldMessage>
-				{t(kernelMessage("ui.schema-form.uploads-unavailable", { label: props.property.label }))}
-			</FieldMessage>
-		);
+		return <FieldMessage>{t(kernelMessage("ui.schema-form.uploads-unavailable"))}</FieldMessage>;
 	}
 	const multiple = props.property.type === "array";
 	const property = props.property.type === "array" ? props.property.items : props.property;
@@ -617,6 +613,7 @@ function SchemaNode(props: NodeProps) {
 					size="sm"
 					variant="secondary"
 					className="self-start"
+					aria-label={t(kernelMessage("ui.schema-form.add-object", { label: property.label }))}
 					onClick={() => {
 						props.onChange(
 							Object.fromEntries(
@@ -627,7 +624,7 @@ function SchemaNode(props: NodeProps) {
 						);
 					}}
 				>
-					{t(kernelMessage("ui.schema-form.add-object", { label: property.label }))}
+					{t(kernelMessage("common.action.add"))}
 				</Button>
 			) : (
 				<NodeControl {...props} />
@@ -744,11 +741,7 @@ function NodeControl(props: NodeProps) {
 		(property.type === "enum" || property.type === "enum-array") &&
 		property.choices.kind === "dynamic"
 	) {
-		return (
-			<FieldMessage>
-				{t(kernelMessage("ui.schema-form.choices-unresolved", { label: property.label }))}
-			</FieldMessage>
-		);
+		return <FieldMessage>{t(kernelMessage("ui.schema-form.choices-unresolved"))}</FieldMessage>;
 	}
 	switch (field.control) {
 		case "list":
@@ -916,9 +909,7 @@ function NodeControl(props: NodeProps) {
 			);
 		case "oauth-connection":
 			return context.connectOAuth === undefined || field.oauthProvider === undefined ? (
-				<FieldMessage>
-					{t(kernelMessage("ui.schema-form.oauth-unavailable", { label: property.label }))}
-				</FieldMessage>
+				<FieldMessage>{t(kernelMessage("ui.schema-form.oauth-unavailable"))}</FieldMessage>
 			) : (
 				<SchemaOAuthField
 					label={field.label}

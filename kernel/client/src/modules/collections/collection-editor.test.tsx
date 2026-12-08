@@ -269,7 +269,7 @@ const errors = [
 		message: "This collection no longer exists.",
 		cause: new CollectionNotFound({ reason: { collectionId, code: "collection-not-found" } }),
 	},
-	{ cause: "transport", message: "The collection could not be saved. Try again." },
+	{ cause: "transport", message: "The collection couldn't be saved. Try again." },
 ];
 
 for (const { cause, message } of errors) {
@@ -327,20 +327,20 @@ it.live(
 				let confirmation = within(screen.getByRole("alertdialog", { name: "Delete Favourites?" }));
 				fireEvent.click(confirmation.getByRole("button", { name: "Delete collection" }));
 				yield* Effect.promise(() =>
-					screen.findByText("The collection could not be deleted. Try again."),
+					screen.findByText("The collection couldn't be deleted. Try again."),
 				);
 				expect(view.outcomes).toEqual([]);
 				fireEvent.click(confirmation.getByRole("button", { name: "Cancel" }));
 				fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
 				confirmation = within(screen.getByRole("alertdialog", { name: "Delete Favourites?" }));
-				expect(screen.queryByText("The collection could not be deleted. Try again.")).toBeNull();
+				expect(screen.queryByText("The collection couldn't be deleted. Try again.")).toBeNull();
 				fireEvent.click(confirmation.getByRole("button", { name: "Delete collection" }));
 				yield* Effect.promise(() =>
-					screen.findByText("The collection could not be deleted. Try again."),
+					screen.findByText("The collection couldn't be deleted. Try again."),
 				);
 				fireEvent.click(confirmation.getByRole("button", { name: "Delete collection" }));
 				yield* Effect.promise(() => waitFor(() => expect(attempts).toBe(3)));
-				expect(screen.queryByText("The collection could not be deleted. Try again.")).toBeNull();
+				expect(screen.queryByText("The collection couldn't be deleted. Try again.")).toBeNull();
 				expect(confirmation.getByRole("button", { name: "Cancel" }).matches(":disabled")).toBe(
 					true,
 				);

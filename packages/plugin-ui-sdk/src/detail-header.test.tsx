@@ -44,4 +44,11 @@ describe("DetailHeader", () => {
 
 		expect(container.querySelector("header")?.textContent).toBe("Example titleStartDescription");
 	});
+
+	it("uses a second-level heading inside a dialog that already has a title", () => {
+		render(<DetailHeader compact headingLevel={2} title="Example title" />);
+
+		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+		expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Example title");
+	});
 });

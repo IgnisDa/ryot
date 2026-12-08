@@ -1,4 +1,6 @@
-import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
+import { joinMetadata } from "@ryot-io/plugin-client-sdk/react";
 
 import type { ProviderSearchResultItem } from "#/modules/provider-add/search-controller";
 
@@ -10,13 +12,11 @@ type ProviderSearchResultItemDisplay = {
 
 export const describeProviderSearchResultItem = (
 	item: ProviderSearchResultItem,
-	formatters: Formatters,
+	t: (message: Message) => Text,
 ): ProviderSearchResultItemDisplay => {
 	return {
 		title: item.title,
 		imageUrl: item.imageUrl,
-		metaText:
-			item.metadata &&
-			formatters.list({ type: "unit", style: "short" }).format(item.metadata.map(String)),
+		metaText: item.metadata && joinMetadata(t, item.metadata.map(String)),
 	};
 };

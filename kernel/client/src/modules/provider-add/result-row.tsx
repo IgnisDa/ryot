@@ -1,6 +1,6 @@
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -23,8 +23,7 @@ export function ProviderSearchResultRow(props: {
 	readonly onAdd: (withEntryEvent: boolean) => void;
 }) {
 	const t = useT();
-	const formatters = useFormatters();
-	const display = describeProviderSearchResultItem(props.item, formatters);
+	const display = describeProviderSearchResultItem(props.item, t);
 	const [withEntryEvent, setWithEntryEvent] = useState(false);
 	const add = (next: boolean) => {
 		setWithEntryEvent(next);

@@ -161,7 +161,7 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("A reminder"));
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() =>
-					screen.findByText(/Retry the same action to reuse its submission/),
+					screen.findByText("Couldn't confirm the change. Trying again won't repeat it."),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() => screen.findByText("Reminder cancelled."));
@@ -223,7 +223,7 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("A reminder"));
 				fireEvent.click(screen.getByRole("button", { name: "Cancel reminder" }));
 				yield* Effect.promise(() =>
-					screen.findByText(/Retry the same action to reuse its submission/),
+					screen.findByText("Couldn't confirm the change. Trying again won't repeat it."),
 				);
 				fireEvent.click(screen.getByRole("radio", { name: "History" }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Remove history" }));

@@ -623,13 +623,13 @@ describe("integrations list", () => {
 				expect(pause.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(pause);
-				yield* Effect.promise(() => screen.findByText("Could not update integrations. Try again."));
+				yield* Effect.promise(() => screen.findByText("Couldn't update integrations. Try again."));
 				expect(pause.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(pause);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByText("Could not update integrations. Try again.")).toBeNull(),
+						expect(screen.queryByText("Couldn't update integrations. Try again.")).toBeNull(),
 					),
 				);
 				expect(
@@ -759,7 +759,7 @@ describe("integrations list", () => {
 				);
 				fireEvent.click(syncAll);
 				yield* Effect.promise(() =>
-					screen.findByText("Integration sync could not be started. Try again."),
+					screen.findByText("Integration sync couldn't be started. Try again."),
 				);
 
 				fireEvent.click(syncAll);
@@ -900,7 +900,7 @@ describe("integration detail", () => {
 				);
 				current = null;
 				fireEvent.click(screen.getByRole("button", { name: "Check setup again" }));
-				yield* Effect.promise(() => screen.findByText("Could not check setup."));
+				yield* Effect.promise(() => screen.findByText("Couldn't check setup."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(
 					"https://edited.example",
 				);

@@ -375,7 +375,7 @@
 	"client.auth.hosted.sign-up-failed": "Couldn't create your account. Try again.",
 	"client.auth.hosted.two-factor-disable-failed": "Couldn't turn off two-factor authentication. Try again.",
 	"client.auth.hosted.two-factor-setup-failed": "Couldn't start two-factor setup. Try again.",
-	"client.auth.impersonation.logout-failed": "Couldn't open the server logout page. Try again.",
+	"client.auth.impersonation.logout-failed": "Couldn't open the server's sign-out page. Try again.",
 	"client.auth.impersonation.stop-failed": "Couldn't stop impersonation. Try again.",
 	"client.auth.management.backup-codes-label": "Backup codes",
 	"client.auth.management.cant-scan": "Can't scan it? Enter this setup key instead:",
@@ -1543,10 +1543,6 @@
 	},
 	"client.provider-add.create.failed": "Couldn't create this item. Try again.",
 	"client.provider-add.create.name": "Name",
-	"client.provider-add.create.new": {
-		"message": "New {name}",
-		"description": "{name} is the name of the kind of item being created."
-	},
 	"client.provider-add.create.refused": "This item couldn't be created here.",
 	"client.provider-add.create.submit": "Create",
 	"client.provider-add.existing.empty": "Nothing here yet.",
@@ -1717,7 +1713,7 @@
 	"client.publications.manager.stopping": "Stopping…",
 	"client.publications.manager.visitors-can-change": {
 		"message": "Visitors can change {label}",
-		"description": "{label} is the name of the page argument."
+		"description": "Accessible name of the switch beside a page argument. {label} is the argument's name."
 	},
 	"client.publications.mode.label": "Mode",
 	"client.publications.mode.live": "Live",
@@ -1920,7 +1916,6 @@
 	"client.route.entity.plugin-unavailable": "Required plugin unavailable",
 	"client.route.no-workspaces.account-settings": "Account settings",
 	"client.route.no-workspaces.detail": "Turn on a workspace in your account settings.",
-	"client.route.no-workspaces.heading": "No workspaces are turned on",
 	"client.route.no-workspaces.title": "No workspaces",
 	"client.route.oauth-consent.access-request": {
 		"message": "{clientName} wants to access your Ryot account.",
@@ -2360,6 +2355,10 @@
 	"common.action.sign-out": "Sign out",
 	"common.action.stop": "Stop",
 	"common.action.try-again": "Try again",
+	"common.format.metadata": {
+		"message": "{first} · {rest}",
+		"description": "Separates short metadata parts, such as a year and a runtime. {first} is one part and {rest} the parts after it, already separated."
+	},
 	"common.status.deleting": "Deleting…",
 	"common.status.loading": "Loading…",
 	"common.status.loading-more": "Loading more…",
@@ -2928,6 +2927,7 @@
 		"message": "Add {relationship}",
 		"description": "{relationship} is the name of a kind of link, such as Authors."
 	},
+	"sdk.entity-editor.create": "Create",
 	"sdk.entity-editor.delete-detail": "Items with history or linked items cannot be deleted.",
 	"sdk.entity-editor.delete-failed": "Couldn't delete. Try again.",
 	"sdk.entity-editor.delete-title": "Delete this item?",
@@ -2942,10 +2942,6 @@
 	},
 	"sdk.entity-editor.save-failed": "Couldn't save. Try again.",
 	"sdk.entity-editor.stale": "This changed elsewhere. Reload and try again.",
-	"sdk.entity-editor.title": {
-		"message": "{mode, select, edit {Edit {name}} create {New {name}} other {{name}}}",
-		"description": "Editor title. {name} is the item type's name, such as Task."
-	},
 	"sdk.entity-editor.unavailable": "This item is unavailable.",
 	"sdk.entity-editor.uploads-unsupported": "File uploads are not supported here.",
 	"sdk.entity-results.open-item": {
@@ -3461,12 +3457,9 @@
 	},
 	"ui.schema-form.add-object": {
 		"message": "Add {label}",
-		"description": "{label} is the label of an optional group of fields."
+		"description": "Accessible name of the Add button of an optional group of fields. {label} is the group's label."
 	},
-	"ui.schema-form.choices-unresolved": {
-		"message": "Couldn't load the options for {label}.",
-		"description": "{label} is the field label."
-	},
+	"ui.schema-form.choices-unresolved": "Couldn't load the options.",
 	"ui.schema-form.immutable": "Can't be changed after creation",
 	"ui.schema-form.list-item": {
 		"message": "{label} item {position, number}",
@@ -3480,10 +3473,7 @@
 		"message": "Move {label} item {position, number} up",
 		"description": "{label} is the list field's label; {position} is the entry's position."
 	},
-	"ui.schema-form.oauth-unavailable": {
-		"message": "OAuth connections are not available for {label}.",
-		"description": "{label} is the form field's label."
-	},
+	"ui.schema-form.oauth-unavailable": "Connecting accounts isn't available here.",
 	"ui.schema-form.remove-item": {
 		"message": "Remove {label} item {position, number}",
 		"description": "{label} is the list field's label; {position} is the entry's position."
@@ -3502,10 +3492,7 @@
 		"message": "Time zone: {zone}",
 		"description": "{zone} is an IANA time zone name, such as Europe/Berlin."
 	},
-	"ui.schema-form.uploads-unavailable": {
-		"message": "Uploads are not available for {label}.",
-		"description": "{label} is the form field's label."
-	},
+	"ui.schema-form.uploads-unavailable": "Uploads aren't available here.",
 	"ui.search-field.clear": "Clear search",
 	"ui.select.no-matches": "No matching options.",
 	"ui.select.placeholder": "Select an option",

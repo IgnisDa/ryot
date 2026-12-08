@@ -121,7 +121,7 @@ it.live(
 			yield* dialog.getByRole("button", { exact: true, name: "Delete page" }).click();
 			yield* dialog
 				.getByText(
-					"This page is used by a saved view or publication. Remove those references before deleting it.",
+					"A saved view or shared page uses this page. Remove those first, then delete it.",
 					{ exact: true },
 				)
 				.waitFor({ state: "visible" });

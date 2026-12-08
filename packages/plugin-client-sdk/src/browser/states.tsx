@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
+import { Button, LoadMoreButton, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 export type AddAction = {
@@ -15,9 +15,11 @@ const panel = "grid min-h-96 place-content-center justify-items-center gap-2 tex
 export function BrowserSearching() {
 	const t = useT();
 	return (
-		<section className={panel}>
-			<AppIcon size="2xl" name="search" className="animate-pulse text-text-subtle" />
-			<p className="text-body text-text-muted">{t(kernelMessage("sdk.browser.searching"))}</p>
+		<section role="status" className={panel}>
+			<p className="flex items-center gap-2 text-body text-text-muted">
+				<Spinner />
+				{t(kernelMessage("sdk.browser.searching"))}
+			</p>
 		</section>
 	);
 }

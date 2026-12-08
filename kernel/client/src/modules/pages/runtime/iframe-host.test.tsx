@@ -1038,9 +1038,10 @@ describe("PageIframeHost", () => {
 
 				host.move(home, 0, 1);
 
-				yield* Effect.promise(() =>
+				const notice = yield* Effect.promise(() =>
 					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
+				expect(notice.getAttribute("role")).toBe("alert");
 				expect(checks).toBe(1);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
 				expect(reloads).toBe(0);
@@ -1220,7 +1221,7 @@ it.live(
 				onLoadDocument: () => Effect.fail(new AuthenticatedApiError({ cause: "unavailable" })),
 			});
 			try {
-				yield* Effect.promise(() => screen.findByText("This preview could not be opened."));
+				yield* Effect.promise(() => screen.findByText("This preview couldn't be opened."));
 				expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 				expect(screen.getByRole("button", { name: "Retry preview" })).toBeDefined();
 			} finally {

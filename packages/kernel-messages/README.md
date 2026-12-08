@@ -29,6 +29,10 @@
 UI keys are prefixed by owner: `common.*` for generic words, `ui.*` for the UI SDK, `sdk.*` for the
 client SDK, `renderer.*` for kernel renderers and `recipe.*` for kernel recipe display text.
 
+Type names and field labels are sentence case, so visible text shows them on their own, as a
+title, heading or label beside a plain verb button, never inside a sentence ("New Show season").
+Only an accessible name, whose letter case is not heard, embeds one (`ui.select.search-field`).
+
 Error reasons use `error.<area>.<problem>` keys, where `<area>` is the owning backend module or
 contract concept (`error.storage.write-failed`, `error.validation.invalid`). One sentence has one
 key; callers in other modules reuse it. Identifiers, paths and user text are string parameters,

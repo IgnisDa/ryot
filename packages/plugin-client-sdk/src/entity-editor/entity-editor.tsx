@@ -64,19 +64,6 @@ export type EntityEditorProps = {
 	readonly onSaved: (entityId: string, parentEntityId: string | undefined) => void;
 };
 
-type EntityEditorMode =
-	| { readonly kind: "edit"; readonly entityId: string }
-	| {
-			readonly kind: "create";
-			readonly initialName?: string;
-			readonly seedEntityId?: string;
-			readonly initialProperties?: EditorProperties;
-			readonly parents?: Readonly<Record<string, string>>;
-	  };
-
-const editorTitle = (mode: EntityEditorMode, name: Message) =>
-	kernelMessage("sdk.entity-editor.title", { name, mode: mode.kind });
-
 type DefinitionsInput = { readonly entitySchemaSlug: string; readonly packageId: PluginPackageId };
 
 type SourceInput = DefinitionsInput & {
@@ -88,6 +75,16 @@ type SourceInput = DefinitionsInput & {
 		"slug" | "direction" | "relatedEntitySchemaSlug"
 	>[];
 };
+
+type EntityEditorMode =
+	| { readonly kind: "edit"; readonly entityId: string }
+	| {
+			readonly kind: "create";
+			readonly initialName?: string;
+			readonly seedEntityId?: string;
+			readonly initialProperties?: EditorProperties;
+			readonly parents?: Readonly<Record<string, string>>;
+	  };
 
 const definitionsQuery = createRyotQuery(
 	({ input, client }: { readonly client: RyotClient; readonly input: DefinitionsInput }) =>
@@ -230,16 +227,12 @@ export function EntityEditor(props: EntityEditorProps) {
 export function EntityEditorScreen(
 	props: Omit<EntityEditorProps, "onSaved" | "onCancel" | "onDeleted">,
 ) {
-	const { mode, packageId, entitySchemaSlug } = props;
+	const { packageId, entitySchemaSlug } = props;
 	const client = useRyot();
 	const navigation = usePluginNavigation();
 	const definitions = useRyotQuery(definitionsQuery, { packageId, entitySchemaSlug });
 	return (
-		<PluginScreenFrame
-			title={
-				definitions.data === undefined ? null : editorTitle(mode, definitions.data.entity.name)
-			}
-		>
+		<PluginScreenFrame title={definitions.data === undefined ? null : definitions.data.entity.name}>
 			<EntityEditor
 				{...props}
 				onCancel={() => navigation.back()}
@@ -529,8 +522,8 @@ function EntityEditorForm(
 
 	return (
 		<ActionForm
+			label={t(definitions.entity.name)}
 			onSubmit={() => void form.handleSubmit()}
-			label={t(editorTitle(mode, definitions.entity.name))}
 			className="mx-auto flex w-full max-w-2xl flex-col gap-5"
 		>
 			<Field error={nameError} label={t(kernelMessage("sdk.entity-editor.name"))}>
@@ -597,7 +590,11 @@ function EntityEditorForm(
 					{t(kernelMessage("common.action.cancel"))}
 				</Button>
 				<Button loading={status.kind === "saving"} onClick={() => void form.handleSubmit()}>
-					{t(kernelMessage("common.action.save"))}
+					{t(
+						kernelMessage(
+							mode.kind === "create" ? "sdk.entity-editor.create" : "common.action.save",
+						),
+					)}
 				</Button>
 			</div>
 			{deleting === null ? null : (

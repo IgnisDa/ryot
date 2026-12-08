@@ -69,7 +69,7 @@
 	animation: assistant-sprite-spin 4s linear infinite;
 }
 .assistant-sprite[data-mood="oops"] .assistant-sprite-body {
-	animation: assistant-sprite-wobble 1.3s ease-in-out 2;
+	animation: assistant-sprite-wobble 1.3s ease-in-out;
 }
 .assistant-sprite .assistant-sprite-sweat {
 	animation: assistant-sprite-drip 1.2s ease-in both;

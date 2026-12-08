@@ -596,6 +596,7 @@ export function PageIframeHost(
 					>
 						<StatusState
 							className="py-16"
+							detailTone="danger"
 							detail={t(kernelMessage("client.pages.host.update-detail"))}
 							action={
 								<Button type="button" onClick={props.onReloadCurrent}>

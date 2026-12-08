@@ -215,7 +215,7 @@ describe("Hosted OAuth login", () => {
 
 				yield* Effect.promise(() => screen.findByText("Sign-in unavailable"));
 				expect(
-					screen.getByText("This server has no browser sign-in method enabled."),
+					screen.getByText("This server has no way to sign in from a browser turned on."),
 				).not.toBeNull();
 			}),
 		testTimeout,

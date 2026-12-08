@@ -1246,7 +1246,7 @@ describe("client page routes", () => {
 				fireEvent.click(
 					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "Compass"' })),
 				);
-				const form = yield* Effect.promise(() => screen.findByRole("form", { name: "New Unit" }));
+				const form = yield* Effect.promise(() => screen.findByRole("form", { name: "Unit" }));
 				expect(screen.getByRole("textbox", { name: "Name" })).toHaveProperty("value", "Compass");
 				fireEvent.click(screen.getByRole("button", { name: "Create" }));
 				yield* Effect.promise(() => screen.findByText("Kind is required"));
@@ -1256,7 +1256,7 @@ describe("client page routes", () => {
 					target: { value: "tool" },
 				});
 				fireEvent.click(screen.getByRole("button", { name: "Create" }));
-				yield* Effect.promise(() => screen.findByText("This item could not be created here."));
+				yield* Effect.promise(() => screen.findByText("This item couldn't be created here."));
 				fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
 				yield* Effect.promise(() =>
@@ -1316,7 +1316,7 @@ describe("client page routes", () => {
 				fireEvent.click(
 					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "sample"' })),
 				);
-				yield* Effect.promise(() => screen.findByRole("form", { name: "New Unit" }));
+				yield* Effect.promise(() => screen.findByRole("form", { name: "Unit" }));
 				fireEvent.change(screen.getByRole("textbox", { name: "Kind" }), {
 					target: { value: "novel" },
 				});
@@ -1379,7 +1379,7 @@ describe("client page routes", () => {
 					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
 				]);
 				expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
-				expect(screen.getByRole("button", { name: /^Fixture workspace,/ })).toBeTruthy();
+				expect(screen.getByRole("button", { name: "Fixture workspace" })).toBeTruthy();
 				expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
 					"page",
 				);
@@ -1419,8 +1419,8 @@ describe("client page routes", () => {
 					],
 				});
 
-				yield* Effect.promise(() => screen.findByRole("button", { name: /^Other workspace,/ }));
-				expect(screen.queryByRole("button", { name: /^Fixture workspace,/ })).toBeNull();
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Other workspace" }));
+				expect(screen.queryByRole("button", { name: "Fixture workspace" })).toBeNull();
 			}),
 		testTimeout,
 	);

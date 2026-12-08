@@ -88,7 +88,7 @@ it.live("connects, edits and deletes an integration from settings", () =>
 			yield* page.waitForURL((url) => url.pathname.startsWith("/settings/integrations/"));
 			yield* page.getByRole("heading", { level: 1, name: INTEGRATION_NAME }).waitFor();
 			yield* page.getByRole("textbox", { name: "Webhook URL" }).waitFor({ state: "visible" });
-			yield* page.getByText("This integration has not run yet.").waitFor({ state: "visible" });
+			yield* page.getByText("This integration hasn't run yet.").waitFor({ state: "visible" });
 
 			yield* page.getByLabel("Name", { exact: true }).fill(RENAMED_INTEGRATION);
 			yield* page.getByRole("button", { name: "Save changes" }).click();
@@ -115,7 +115,7 @@ it.live("keeps the wizard in the URL so closing it returns to the list", () =>
 			yield* wizard(page).waitFor({ state: "visible" });
 
 			yield* wizard(page).getByLabel("Search services").fill(`nomatch${SUITE_ID}`);
-			yield* wizard(page).getByText("Nothing matches that").waitFor({ state: "visible" });
+			yield* wizard(page).getByText("No matches", { exact: true }).waitFor({ state: "visible" });
 
 			yield* wizard(page).getByRole("button", { name: "Close the integration wizard" }).click();
 			yield* wizard(page).waitFor({ state: "hidden" });

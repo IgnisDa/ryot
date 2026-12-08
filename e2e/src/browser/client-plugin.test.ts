@@ -332,10 +332,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		expect(yield* page.evaluate(() => history.length)).toBe(historyLength + 1);
 
 		yield* page.getByRole("button", { name: / workspace$/ }).click();
-		yield* page
-			.getByRole("menuitemradio", { name: "Switch to Fixture workspace" })
-			.and(page.getByTitle(`${installed.packageId} · `))
-			.click();
+		yield* page.getByRole("menuitemradio", { name: "Switch to Fixture workspace" }).click();
 		yield* page.waitForURL(fixtureUrl);
 		yield* frame.waitFor({ state: "visible" });
 

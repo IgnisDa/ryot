@@ -10,21 +10,23 @@ type DetailHeaderProps = {
 	readonly className?: string;
 	readonly actions?: ReactNode;
 	readonly children?: ReactNode;
+	readonly headingLevel?: 1 | 2;
 };
 
 export function DetailHeader(props: DetailHeaderProps) {
+	const Heading = props.headingLevel === 2 ? "h2" : "h1";
 	const identity = (
 		<div className="grid min-w-0 content-start gap-2">
-			<h1
+			<Heading
 				className={clsx(
 					"font-display text-balance wrap-anywhere text-text",
 					props.compact ? "text-title" : "text-display",
 				)}
 			>
 				{props.title}
-			</h1>
+			</Heading>
 			{props.meta === undefined ? null : (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-muted">
 					{props.meta}
 				</div>
 			)}

@@ -11,6 +11,7 @@ export const PLUGIN_COMMON_MESSAGE_KEYS = [
 	"common.action.refresh",
 	"common.action.save",
 	"common.action.try-again",
+	"common.format.metadata",
 	"common.status.deleting",
 	"common.status.loading",
 	"common.status.saving",

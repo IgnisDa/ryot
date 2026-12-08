@@ -425,7 +425,7 @@ it.live(
 				expect(address).toHaveProperty("value", "weekly-entries");
 				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
 				yield* Effect.promise(() =>
-					screen.findByText("Ryo could not complete this request. Try again."),
+					screen.findByText("Ryo couldn't complete this request. Try again."),
 				);
 				expect(screen.getByRole("textbox", { name: "Page name" }).hasAttribute("disabled")).toBe(
 					true,

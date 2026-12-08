@@ -135,7 +135,7 @@ describe("workspace switcher", () => {
 		);
 		expect(screen.getByText("2 views")).toBeTruthy();
 
-		fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 		const menu = screen.getByRole("menu", { name: "Workspaces" });
 		expect(
@@ -175,7 +175,7 @@ describe("workspace switcher", () => {
 		);
 
 		expect(screen.getByText("3 views")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 		const menu = screen.getByRole("menu", { name: "Workspaces" });
 		expect(within(menu).getByText("First, Second, Third +1")).toBeTruthy();
@@ -198,7 +198,7 @@ describe("workspace switcher", () => {
 					{ wrapper: wrapper },
 				);
 
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 				const item = screen.getByRole("menuitemradio", { name: /^Switch to Fixture / });
 				yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(item)));
@@ -229,7 +229,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 
 				fireEvent.keyDown(document, { key: " ", ctrlKey: true, shiftKey: true });
 
@@ -262,7 +262,7 @@ describe("workspace switcher", () => {
 		};
 		const rendered = render(<WorkspaceSwitcherView {...props} open />, { wrapper: wrapper });
 
-		fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 		expect(changes).toEqual([false]);
 		expect(screen.getByRole("menu", { name: "Workspaces" })).toBeTruthy();
@@ -332,7 +332,7 @@ describe("workspace switcher", () => {
 
 		expect(screen.queryByRole("menu")).toBeNull();
 		expect(
-			screen.getByRole("button", { name: /^Fixture workspace,/ }).getAttribute("aria-keyshortcuts"),
+			screen.getByRole("button", { name: "Fixture workspace" }).getAttribute("aria-keyshortcuts"),
 		).toBe(null);
 	});
 
@@ -352,7 +352,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 				fireEvent.click(trigger);
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -392,7 +392,7 @@ describe("workspace switcher", () => {
 					</>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 				fireEvent.click(trigger);
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -430,7 +430,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 				fireEvent.click(trigger);
 
 				fireEvent.click(screen.getByRole("menuitemradio", { name: /^Switch to Fixture / }));
@@ -472,7 +472,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 				trigger.focus();
 				yield* Effect.promise(() => user.keyboard("{ArrowDown}"));
 				const selected = yield* Effect.promise(() =>
@@ -508,7 +508,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				const trigger = screen.getByRole("button", { name: /^Fixture workspace,/ });
+				const trigger = screen.getByRole("button", { name: "Fixture workspace" });
 				fireEvent.click(trigger);
 
 				fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
@@ -548,7 +548,7 @@ describe("workspace switcher", () => {
 					/>,
 					{ wrapper: wrapper },
 				);
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				const menu = screen.getByRole("menu");
 				const fixture = screen.getByRole("menuitemradio", { name: /^Switch to Fixture / });
 				const other = screen.getByRole("menuitemradio", { name: /^Switch to Other / });
@@ -588,7 +588,7 @@ describe("workspace switcher", () => {
 					</>,
 					{ wrapper: wrapper },
 				);
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(document.activeElement).toBe(
@@ -618,7 +618,7 @@ describe("workspace switcher", () => {
 			{ wrapper: wrapper },
 		);
 
-		fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 		expect(screen.queryByRole("menuitem", { name: "Customize sidebar" })).toBeNull();
 	});
@@ -638,7 +638,7 @@ describe("workspace switcher", () => {
 			{ wrapper: wrapper },
 		);
 
-		fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 		fireEvent.click(screen.getByRole("menuitem", { name: "Customize sidebar" }));
 
 		return waitFor(() => expect(events).toEqual(["closed"]));
@@ -661,7 +661,7 @@ describe("workspace switcher", () => {
 					{ wrapper: wrapper },
 				);
 
-				fireEvent.click(screen.getByRole("button", { name: /^Fixture workspace,/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 				const menu = screen.getByRole("menu", { name: "Workspaces" });
 				fireEvent.keyDown(menu, { key: "ArrowDown" });
 

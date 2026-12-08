@@ -1,6 +1,7 @@
 export { localDay } from "./local-day";
 export { AssetArtWell } from "./assets/art";
 export type { Text } from "@ryot-io/i18n/text";
+export { joinMetadata } from "./i18n/metadata";
 export { ActiveScreenContext } from "./active-screen";
 export type { Formatters } from "@ryot-io/i18n/formatters";
 export { PreferencesGate } from "./queries/preferences-gate";
