@@ -15,8 +15,8 @@ it.each(["entry-too-large", "total-size-exceeded", "entry-count-exceeded"] as co
 	"presents %s as a safety limit rather than archive damage",
 	(issue) => {
 		expect(renderedNotice({ issue, code: "archive-invalid" })).toEqual<unknown>({
-			label: "Backup limit reached",
-			detail: "This backup exceeds a supported size or entry limit. No account data was changed.",
+			label: "Backup too large",
+			detail: "This backup is too large to restore. Nothing in your account was changed.",
 		});
 	},
 );

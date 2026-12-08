@@ -1,5 +1,5 @@
 import type { Message } from "@ryot-io/i18n/message";
-import { useT } from "@ryot-io/i18n/react";
+import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Collapse } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -93,12 +93,13 @@ export function AssistantSteps(props: {
 function StepRow(props: { readonly step: AssistantTranscriptStep }) {
 	const { step } = props;
 	const t = useT();
+	const richText = useRichText(kernelMessage);
 	const detail = stepDetail(step);
 	const icon = step.kind === "reasoning" ? null : statusIcons[step.status];
 	return (
 		<li className="grid grid-cols-[1rem_minmax(0,1fr)] items-baseline gap-2 py-1">
 			{icon === null ? (
-				<AppIcon size="sm" name="sparkles" className="text-text-subtle" />
+				<AppIcon size="sm" name="lightbulb" className="text-text-subtle" />
 			) : (
 				<span className="flex">
 					<AppIcon size="sm" name={icon.name} className={icon.className} />
@@ -106,8 +107,14 @@ function StepRow(props: { readonly step: AssistantTranscriptStep }) {
 				</span>
 			)}
 			<div className="min-w-0">
-				<span className="font-medium text-text">{t(stepTitle(step))}</span>
-				{detail === undefined ? null : <span className="text-text-subtle"> · {detail}</span>}
+				{detail === undefined ? (
+					<span className="font-medium text-text">{t(stepTitle(step))}</span>
+				) : (
+					richText("client.assistant.step.with-detail", {
+						detail: <span className="text-text-subtle">{detail}</span>,
+						title: <span className="font-medium text-text">{t(stepTitle(step))}</span>,
+					})
+				)}
 				{step.kind === "reasoning" ? (
 					<p className="mt-1 whitespace-pre-wrap text-text-muted">{step.text}</p>
 				) : null}

@@ -28,7 +28,7 @@ it("names the missing configuration when the provider is not configured", () => 
 		retryable: false,
 		title: "Alpha Provider isn't configured on this server",
 		detail:
-			"A server administrator needs to add Alpha Provider API key to this plugin's configuration.",
+			"Your server administrator needs to add Alpha Provider API key to this plugin's settings.",
 	});
 });
 

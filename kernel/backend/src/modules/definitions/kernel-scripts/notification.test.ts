@@ -52,9 +52,7 @@ it.effect(
 			expect(messages).toEqual([
 				{ params: { provider: providerName }, key: "notification.integration-disabled" },
 			]);
-			expect(renderInEnglish(messages)).toEqual([
-				"Integration Data webhook has been disabled due to too many errors",
-			]);
+			expect(renderInEnglish(messages)).toEqual(["Data webhook was paused after too many errors."]);
 		}),
 	testTimeout,
 );

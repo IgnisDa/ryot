@@ -3,8 +3,7 @@ import type { EntityId } from "@ryot-io/contract/schema/brands";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
-import { useT } from "@ryot-io/i18n/react";
-import type { Text } from "@ryot-io/i18n/text";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Dialog, Field, Notice, Select, TextArea, TextField } from "@ryot-io/plugin-ui-sdk";
@@ -18,24 +17,10 @@ import { useRef, useState } from "react";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { selectIcons } from "#/modules/ui/select-icons";
 
+import { formatReminderTime } from "./presentation";
 import { type ReminderCommand, reminderCommandMutation } from "./service";
 
 type Reminder = RemindersResult["items"][number];
-type OriginalSchedule = NonNullable<Reminder["originalSchedule"]>;
-
-const originalScheduleText = (t: (message: Message) => Text, schedule: OriginalSchedule) => {
-	const value =
-		schedule.date ?? schedule.dueAt ?? t(kernelMessage("client.reminders.not-available"));
-	return schedule.timezone === null
-		? value
-		: t(
-				kernelMessage("client.reminders.editor.schedule-with-zone", {
-					value,
-					timezone: schedule.timezone,
-				}),
-			);
-};
-
 export function ReminderEditor(props: {
 	readonly entityId: EntityId;
 	readonly onClose: () => void;
@@ -45,6 +30,7 @@ export function ReminderEditor(props: {
 	readonly parentEntityId: null | EntityId;
 }) {
 	const t = useT();
+	const formatters = useFormatters();
 	const schedule = useRyotSchedule();
 	const mutation = useRyotMutation(reminderCommandMutation);
 	const initial = props.initial;
@@ -186,13 +172,15 @@ export function ReminderEditor(props: {
 			<div className="grid gap-5">
 				{initial?.originalSchedule ? (
 					<Notice tone="info" icon={<AppIcon name="history" />}>
-						{t(
-							kernelMessage("client.reminders.editor.original-schedule", {
-								schedule: originalScheduleText(t, initial.originalSchedule),
-							}),
-						)}
+						<p>
+							{t(
+								kernelMessage("client.reminders.editor.original-schedule", {
+									schedule: formatReminderTime(t, formatters, initial.originalSchedule),
+								}),
+							)}
+						</p>
 						{initial.originalSchedule.mayHaveSent ? (
-							<> {t(kernelMessage("client.reminders.editor.may-have-sent"))}</>
+							<p>{t(kernelMessage("client.reminders.editor.may-have-sent"))}</p>
 						) : null}
 					</Notice>
 				) : null}
@@ -261,7 +249,7 @@ export function ReminderEditor(props: {
 						/>
 					) : null}
 				</fieldset>
-				<p className="flex gap-2 text-xs text-text-subtle">
+				<p className="flex gap-2 text-label text-text-subtle">
 					<AppIcon size="sm" name="info" className="mt-px shrink-0" />
 					{t(kernelMessage("client.reminders.editor.fixed-instant"))}
 				</p>

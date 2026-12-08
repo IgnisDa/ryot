@@ -111,7 +111,7 @@ export const CollectionOrder = ({
 				</Button>
 			}
 		>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("renderer.collection-order.instructions"))}
 			</p>
 			{move.error !== null && (
@@ -184,12 +184,12 @@ export const CollectionOrder = ({
 							)}
 						>
 							{handle}
-							<span className="w-7 shrink-0 text-right text-xs text-text-subtle tabular-nums">
+							<span className="w-7 shrink-0 text-right text-label text-text-subtle tabular-nums">
 								{index + 1}
 							</span>
 							<div className="grid min-w-0 flex-1 gap-0.5 pl-2">
-								<span className="truncate text-sm font-medium text-text">{item.name}</span>
-								<span className="truncate text-xs text-text-muted">{schemaName(item)}</span>
+								<span className="truncate text-body font-medium text-text">{item.name}</span>
+								<span className="truncate text-label text-text-muted">{schemaName(item)}</span>
 							</div>
 							<div className="flex shrink-0 items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
 								{jumps.map(({ kind, icon }) => (

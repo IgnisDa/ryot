@@ -56,7 +56,7 @@ function OptionArt(props: { readonly label: string; readonly image: null | Asset
 			state="absent"
 			monogram={props.label}
 			referrerPolicy="no-referrer"
-			className="h-9 w-6.5 shrink-0 rounded-sm text-xs"
+			className="h-9 w-6.5 shrink-0 rounded-sm text-label"
 		/>
 	);
 }
@@ -109,23 +109,25 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 		})),
 	}));
 	if (props.ask !== undefined) {
-		const ask = t(kernelMessage("client.shell.sidebar.ask", { name: ASSISTANT_NAME }));
-		const text = t(kernelMessage("client.command-center.ask-text", { text: props.ask.text }));
+		const ask = t(
+			kernelMessage("client.command-center.ask-text", {
+				name: ASSISTANT_NAME,
+				text: props.ask.text,
+			}),
+		);
 		actionGroups.push({
 			key: ASK_ID,
 			count: undefined,
 			label: t(kernelMessage("client.command-center.ask-heading")),
 			items: [
 				{
+					label: ask,
 					key: ASK_ID,
-					label: `${ask} ${text}`,
 					onSelect: props.ask.onAsk,
 					content: (
 						<>
-							<AssistantSprite mood="thinking" className="w-6" />
-							<span className="min-w-0 flex-1 truncate text-body text-text">
-								{ask} <span className="text-accent-text">{text}</span>
-							</span>
+							<AssistantSprite mood="idle" className="w-6" />
+							<span className="min-w-0 flex-1 truncate text-body text-text">{ask}</span>
 						</>
 					),
 				},
@@ -213,7 +215,7 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 									onClick={props.onRetry}
 									className="rounded px-2 py-0.5 text-label font-medium text-text underline"
 								>
-									{t(kernelMessage("common.action.retry"))}
+									{t(kernelMessage("common.action.try-again"))}
 								</button>
 							</div>
 						)}

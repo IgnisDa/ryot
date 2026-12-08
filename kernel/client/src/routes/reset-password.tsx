@@ -13,7 +13,7 @@ import {
 	AuthTextField,
 	useAuthSubmission,
 } from "#/modules/auth/form-fields";
-import { validatePassword } from "#/modules/auth/form-values";
+import { MINIMUM_PASSWORD_LENGTH, validatePassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -167,7 +167,13 @@ function ResetPasswordForm(props: {
 					<h1 className="ui-heading" id="reset-password-title">
 						{t(kernelMessage("client.route.reset-password.choose-title"))}
 					</h1>
-					<p className="ui-subtitle">{t(kernelMessage("client.route.reset-password.hint"))}</p>
+					<p className="ui-subtitle">
+						{t(
+							kernelMessage("client.route.reset-password.hint", {
+								minimum: MINIMUM_PASSWORD_LENGTH,
+							}),
+						)}
+					</p>
 				</div>
 				<Notice
 					tone="warning"

@@ -214,7 +214,7 @@ it.live(
 				);
 				expect(approve.hasAttribute("disabled")).toBe(true);
 				expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
-				expect(screen.getByText("Declined")).toBeDefined();
+				expect(screen.getByText(/^Declined/)).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -270,10 +270,10 @@ it.live(
 				expect(screen.getByText("7%").tagName).toBe("STRONG");
 				const trail = screen.getByRole("button", { name: /Worked for 12 s · 2 steps/ });
 				expect(trail.getAttribute("aria-expanded")).toBe("false");
-				expect(screen.queryByText("Searched capabilities")).toBeNull();
+				expect(screen.queryByText("Looked up what it can do")).toBeNull();
 				fireEvent.click(trail);
 				expect(
-					yield* Effect.promise(() => screen.findByText("Searched capabilities")),
+					yield* Effect.promise(() => screen.findByText("Looked up what it can do")),
 				).toBeDefined();
 				expect(screen.getByText("Compare monthly totals")).toBeDefined();
 			} finally {
@@ -643,6 +643,6 @@ it.live("names typed provider, stale approval and demo failures", () =>
 					}),
 				),
 			),
-		).toContain("demo sessions");
+		).toContain("the demo");
 	}),
 );

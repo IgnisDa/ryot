@@ -262,7 +262,7 @@ function LoadFailure(props: { readonly onRetry: () => void }) {
 				{t(kernelMessage("sdk.entity-editor.load-failed"))}
 			</StatusMessage>
 			<Button variant="secondary" onClick={props.onRetry}>
-				{t(kernelMessage("common.action.retry"))}
+				{t(kernelMessage("common.action.try-again"))}
 			</Button>
 		</div>
 	);

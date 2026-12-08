@@ -340,7 +340,7 @@ it.live("shows a kernel notice for a Media schema with no detail renderer", () =
 		yield* page.waitForURL(`${frontendUrl}/e/${library.id}`);
 
 		yield* page
-			.getByRole("heading", { level: 1, exact: true, name: "Entity page not registered" })
+			.getByRole("heading", { level: 1, exact: true, name: "This item can't be shown" })
 			.waitFor({ state: "visible" });
 		expect(yield* mediaPluginFrame(page).count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),

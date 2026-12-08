@@ -232,9 +232,8 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 			yield* page
 				.getByRole("heading", { level: 1, exact: true, name: "Opening Fixture" })
 				.waitFor({ state: "visible" });
-			const status = page.getByRole("status").filter({ hasText: "Getting your view ready" });
+			const status = page.getByRole("status").filter({ hasText: "Opening Fixture" });
 			expect(yield* page.getByRole("main").count).toBe(1);
-			expect(yield* status.locator('[data-app-icon="puzzle"]').count).toBe(1);
 			expect(yield* page.getByRole("heading", { level: 1 }).count).toBe(1);
 			const layout = yield* status.evaluate((element) => {
 				const main = element.closest("main");
@@ -252,13 +251,13 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 			});
 			expect(Math.abs(layout.horizontalOffset)).toBeLessThan(2);
 			expect(Math.abs(layout.verticalOffset)).toBeLessThan(50);
-			expect(layout.titleSize).toBe(16);
+			expect(layout.titleSize).toBe(15);
 			const animations = yield* status
-				.locator('[aria-hidden="true"] span')
+				.locator('[aria-hidden="true"]')
 				.evaluateAll((elements) =>
 					elements.map((element) => getComputedStyle(element).animationName),
 				);
-			expect(animations.every((animation) => animation === "none")).toBe(compact);
+			expect(animations).toEqual(["spin"]);
 			if (compact) {
 				yield* page.getByRole("button", { name: "Open navigation" }).click();
 				yield* page.getByRole("dialog", { name: "Navigation" }).waitFor({ state: "visible" });
@@ -332,7 +331,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		);
 		expect(yield* page.evaluate(() => history.length)).toBe(historyLength + 1);
 
-		yield* page.getByRole("button", { name: /workspace,/ }).click();
+		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page
 			.getByRole("menuitemradio", { name: "Switch to Fixture workspace" })
 			.and(page.getByTitle(`${installed.packageId} · `))
@@ -368,7 +367,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		const shellFrame = Option.getOrThrow(yield* frame.elementHandle());
 		const sameFrame = () => frame.evaluate((current, initial) => current === initial, shellFrame);
 
-		const switcherTrigger = page.getByRole("button", { name: /workspace,/ });
+		const switcherTrigger = page.getByRole("button", { name: / workspace$/ });
 		const switcherMenu = page.getByRole("menu", { name: "Workspaces" });
 		yield* switcherTrigger.click();
 		yield* switcherMenu.waitFor({ state: "visible" });
@@ -497,7 +496,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 
 		yield* fixture.getByRole("button", { name: "Crash during render" }).click();
 		yield* expectVisibleText(page.locator("body"), "This plugin stopped working.");
-		const reload = page.getByRole("button", { name: "Retry" });
+		const reload = page.getByRole("button", { name: "Try again" });
 		yield* reload.waitFor({ state: "visible" });
 		yield* reload.click();
 		yield* frame.waitFor({ state: "visible" });
@@ -524,7 +523,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		yield* updateFixtureClientPlugin(client, "B");
 		yield* expectVisibleText(
 			page.locator("body"),
-			"An update is available. Reloading will discard unsaved local state.",
+			"Reload to get the latest version. Unsaved changes will be lost.",
 		);
 		yield* home.locator(fixtureClientRevisionSelector("A")).waitFor({ state: "visible" });
 		yield* expectVisibleText(home, "Greeted 1 time.");

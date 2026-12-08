@@ -560,7 +560,7 @@ describe("collection detail", () => {
 				yield* answerCollection(page, { revision: 2, name: "Shelf", members: [itemMember] });
 				yield* openMenu("More actions");
 				const reorder = yield* Effect.promise(() =>
-					screen.findByRole("menuitem", { name: "Reorder (Pro)" }),
+					screen.findByRole("menuitem", { name: "Reorder · Pro" }),
 				);
 				expect(reorder.getAttribute("aria-disabled")).toBe("true");
 			}),

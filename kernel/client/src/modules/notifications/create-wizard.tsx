@@ -7,7 +7,7 @@ import {
 	useRyotMutation,
 	useSchemaAssetUpload,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	type SchemaAssetUpload,
 	SchemaForm,
@@ -59,10 +59,9 @@ export function NotificationChannelCreateWizard(props: {
 	/** The channel list is static, so only the ready-state copy is reachable. */
 	const pickerCopy = {
 		searchLabel: t(kernelMessage("client.notifications.wizard.search")),
+		errorDetail: t(kernelMessage("client.ui.wizard.service.error-detail")),
 		emptyTitle: t(kernelMessage("client.notifications.wizard.empty-title")),
 		errorTitle: t(kernelMessage("client.notifications.wizard.error-title")),
-		emptyDetail: t(kernelMessage("client.notifications.wizard.empty-detail")),
-		errorDetail: t(kernelMessage("client.notifications.wizard.error-detail")),
 		loadingDetail: t(kernelMessage("client.notifications.wizard.loading-detail")),
 	};
 	const create = useRyotMutation(createNotificationChannelMutation);
@@ -199,10 +198,10 @@ function ConfigureStep(props: {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-display text-lg font-semibold text-text">
+				<h3 className="font-display text-heading font-semibold text-text">
 					{formatDisplayText(t, props.definition.name)}
 				</h3>
-				<p className="text-sm leading-6 text-text-muted">{t(props.definition.description)}</p>
+				<p className="text-body leading-6 text-text-muted">{t(props.definition.description)}</p>
 			</div>
 			<SchemaForm
 				form={props.form}
@@ -242,16 +241,13 @@ function ReviewStep(props: {
 	const rows = schemaReviewRows(formatters, t, props.definition.schema, props.values);
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
-				<div className="flex items-center justify-between gap-3">
-					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
-						{formatDisplayText(t, props.definition.name)}
-					</span>
-					<Badge variant="outline">{t(props.definition.badge)}</Badge>
-				</div>
+			<div className="flex flex-col gap-3">
+				<span className="truncate text-heading font-semibold text-text">
+					{formatDisplayText(t, props.definition.name)}
+				</span>
 				<SchemaReviewRowList rows={rows} />
 			</div>
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.notifications.wizard.review-note"))}
 			</p>
 			{props.failureDetail === undefined ? null : (

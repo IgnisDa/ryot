@@ -197,7 +197,7 @@ export function AnalyticsControls({
 						<p
 							role="alert"
 							id={`${id}-date-error`}
-							className="w-full text-xs font-medium text-danger"
+							className="w-full text-label font-medium text-danger"
 						>
 							{t(kernelMessage("renderer.analytics.invalid-dates"))}
 						</p>

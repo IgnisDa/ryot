@@ -99,7 +99,7 @@ function IntegrationPending() {
 			backFallbackHref="/settings/integrations"
 			title={t(kernelMessage("client.route.settings.integration.title"))}
 		>
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.integration.loading"))}
 			</StatusMessage>
 		</SettingsFrame>
@@ -114,8 +114,8 @@ function DemoIntegrationDetail() {
 			title={t(kernelMessage("client.route.settings.integration.title"))}
 		>
 			<StatusState
+				className="py-16"
 				detail={t(demoProtectionMessage)}
-				className="rounded-xl border border-border bg-surface p-6"
 				title={t(kernelMessage("client.route.settings.integration.demo-unavailable"))}
 			/>
 		</SettingsFrame>
@@ -278,7 +278,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 			title={title}
 			backFallbackHref="/settings/integrations"
 			meta={
-				<p className="text-xs text-text-subtle">
+				<p className="text-label text-text-subtle">
 					{t(
 						kernelMessage("client.route.settings.integration.meta", {
 							lot: integrationLotLabel(integration.lot),

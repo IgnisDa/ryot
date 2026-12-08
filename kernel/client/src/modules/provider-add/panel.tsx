@@ -24,6 +24,7 @@ import {
 	EmptyState,
 	LoadMoreButton,
 	RadioGroup,
+	Spinner,
 	StatusMessage,
 	useFieldEscape,
 	useValueChange,
@@ -134,14 +135,14 @@ type ProviderSearchPanelProps = {
 	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
 };
 
-export function Spinner(props: { readonly label: string; readonly className?: string }) {
+export function LoadingStatus(props: { readonly label: string; readonly className?: string }) {
 	return (
 		<div
 			role="status"
 			aria-label={props.label}
-			className={clsx("flex justify-center", props.className)}
+			className={clsx("flex justify-center text-text-subtle", props.className)}
 		>
-			<AppIcon size="lg" name="search" className="animate-pulse text-text-subtle" />
+			<Spinner />
 		</div>
 	);
 }
@@ -176,8 +177,8 @@ export function PanelFailure(props: {
 			: describeSearchFailure(t, formatters, props.error, props.providerName);
 	return (
 		<div className={clsx("flex flex-col items-center justify-center gap-3 px-6", props.className)}>
-			<p className="text-center text-base font-medium text-text">{copy.title}</p>
-			<StatusMessage tone="error" className="max-w-xl text-center text-sm">
+			<p className="text-center text-body font-medium text-text">{copy.title}</p>
+			<StatusMessage tone="error" className="max-w-xl text-center text-body">
 				{copy.detail}
 			</StatusMessage>
 			{copy.retryable && props.onRetry !== undefined ? (
@@ -324,7 +325,7 @@ export function PickerSearchBar(props: {
 					aria-label={props.label}
 					placeholder={t(kernelMessage("common.action.search"))}
 					onChange={(event) => props.onChange(event.target.value)}
-					className="min-w-0 flex-1 bg-transparent text-base text-text outline-none md:text-sm"
+					className="min-w-0 flex-1 bg-transparent text-base text-text outline-none md:text-body"
 					onKeyDown={
 						onEnter === undefined
 							? undefined
@@ -351,7 +352,7 @@ export function PickerSearchBar(props: {
 				onClick={props.onClose}
 				className="flex min-h-6 items-center px-1 md:hidden"
 			>
-				<span className="text-sm font-medium text-text-muted">
+				<span className="text-body font-medium text-text-muted">
 					{t(kernelMessage("common.action.cancel"))}
 				</span>
 			</button>
@@ -368,7 +369,7 @@ export function PickerSearchBar(props: {
 }
 
 function StatusLine(props: { readonly text: string }) {
-	return <p className="text-sm text-text-muted">{props.text}</p>;
+	return <p className="text-body text-text-muted">{props.text}</p>;
 }
 
 function ProviderSearchSession(props: ProviderSearchSessionProps) {
@@ -389,18 +390,18 @@ function ProviderSearchOptions(props: ProviderSearchSessionProps) {
 			<ProviderSearchLayout {...props}>
 				{options.isError && !options.isFetching ? (
 					<div className="grid gap-2 rounded-lg bg-surface-2 p-3">
-						<p className="text-sm text-text-muted">
+						<p className="text-body text-text-muted">
 							{t(kernelMessage("client.provider-add.filters.load-failed"))}
 						</p>
 						<Button
 							onClick={options.refetch}
 							aria-label={t(kernelMessage("client.provider-add.filters.retry"))}
 						>
-							{t(kernelMessage("common.action.retry"))}
+							{t(kernelMessage("common.action.try-again"))}
 						</Button>
 					</div>
 				) : (
-					<Spinner
+					<LoadingStatus
 						className="items-center py-2"
 						label={t(kernelMessage("client.provider-add.filters.loading"))}
 					/>
@@ -493,7 +494,7 @@ function ProviderSearchResults(props: {
 			);
 			return (
 				<div className="grid justify-items-center gap-2">
-					<StatusMessage tone="error" className="text-center text-sm">
+					<StatusMessage tone="error" className="text-center text-body">
 						{message}
 					</StatusMessage>
 					<Button
@@ -539,7 +540,7 @@ function ProviderSearchResults(props: {
 				/>
 			)}
 			{props.isRefreshing ? (
-				<Spinner label={t(kernelMessage("client.provider-add.refreshing"))} />
+				<LoadingStatus label={t(kernelMessage("client.provider-add.refreshing"))} />
 			) : null}
 			{renderPaginationAction()}
 		</div>
@@ -597,7 +598,7 @@ function ProviderSearchLayout(
 				/>
 				{Match.value(props.providers).pipe(
 					Match.when({ status: "loading" }, () => (
-						<Spinner
+						<LoadingStatus
 							className="min-h-32 items-center"
 							label={t(kernelMessage("client.provider-add.providers.loading"))}
 						/>
@@ -622,7 +623,7 @@ function ProviderSearchLayout(
 			</div>
 			{props.onCreateCustom === undefined ? null : (
 				<div className="flex items-center justify-end gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.provider-add.cant-find"))}
 					</p>
 					<Button variant="secondary" onClick={() => props.onCreateCustom?.(props.query.trim())}>
@@ -725,7 +726,7 @@ function ProviderSearchForm(
 				);
 			}
 			return (
-				<Spinner
+				<LoadingStatus
 					className="min-h-32 items-center"
 					label={t(kernelMessage("client.provider-add.search.searching"))}
 				/>
@@ -775,11 +776,11 @@ function ProviderSearchForm(
 							>
 								<span className="flex items-center gap-2">
 									<AppIcon name="sliders-horizontal" className="text-text-muted" />
-									<span className="text-sm font-medium text-text">
+									<span className="text-body font-medium text-text">
 										{t(kernelMessage("client.provider-add.advanced"))}
 									</span>
 									{activeOptionCount > 0 ? (
-										<span className="text-xs text-text-muted">
+										<span className="text-label text-text-muted">
 											{t(
 												kernelMessage("client.provider-add.advanced-count", {
 													count: activeOptionCount,

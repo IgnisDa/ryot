@@ -28,7 +28,6 @@ const GROUPS = {
  * until it is described.
  */
 export type NotificationChannelDefinition = {
-	readonly badge: Message;
 	readonly schema: AppSchema;
 	readonly name: DisplayText;
 	readonly group: ChannelGroup;
@@ -41,7 +40,6 @@ const notificationChannelDefinitions = {
 		name: "Pushsafer",
 		slug: "push_safer",
 		group: GROUPS.push,
-		badge: kernelMessage("client.notifications.badge.push"),
 		description: kernelMessage("client.notifications.channel.push-safer.description"),
 		schema: {
 			fields: {
@@ -61,7 +59,6 @@ const notificationChannelDefinitions = {
 		slug: "discord",
 		name: "Discord",
 		group: GROUPS.chat,
-		badge: kernelMessage("client.notifications.badge.webhook"),
 		description: kernelMessage("client.notifications.channel.discord.description"),
 		schema: {
 			fields: {
@@ -81,7 +78,6 @@ const notificationChannelDefinitions = {
 		name: "Pushbullet",
 		group: GROUPS.push,
 		slug: "push_bullet",
-		badge: kernelMessage("client.notifications.badge.push"),
 		description: kernelMessage("client.notifications.channel.push-bullet.description"),
 		schema: {
 			fields: {
@@ -100,7 +96,6 @@ const notificationChannelDefinitions = {
 	email: {
 		slug: "email",
 		group: GROUPS.email,
-		badge: kernelMessage("client.notifications.badge.smtp"),
 		name: kernelMessage("client.notifications.channel.email.name"),
 		description: kernelMessage("client.notifications.channel.email.description"),
 		schema: {
@@ -121,7 +116,6 @@ const notificationChannelDefinitions = {
 		slug: "apprise",
 		name: "Apprise",
 		group: GROUPS.relay,
-		badge: kernelMessage("client.notifications.badge.relay"),
 		description: kernelMessage("client.notifications.channel.apprise.description"),
 		schema: {
 			fields: {
@@ -150,7 +144,6 @@ const notificationChannelDefinitions = {
 		slug: "gotify",
 		name: "Gotify",
 		group: GROUPS.push,
-		badge: kernelMessage("client.notifications.badge.push"),
 		description: kernelMessage("client.notifications.channel.gotify.description"),
 		schema: {
 			fields: {
@@ -186,7 +179,6 @@ const notificationChannelDefinitions = {
 		name: "Pushover",
 		slug: "push_over",
 		group: GROUPS.push,
-		badge: kernelMessage("client.notifications.badge.push"),
 		description: kernelMessage("client.notifications.channel.push-over.description"),
 		schema: {
 			fields: {
@@ -221,7 +213,6 @@ const notificationChannelDefinitions = {
 		slug: "telegram",
 		name: "Telegram",
 		group: GROUPS.chat,
-		badge: kernelMessage("client.notifications.badge.bot"),
 		description: kernelMessage("client.notifications.channel.telegram.description"),
 		schema: {
 			fields: {
@@ -257,7 +248,6 @@ const notificationChannelDefinitions = {
 		slug: "ntfy",
 		name: "ntfy",
 		group: GROUPS.push,
-		badge: kernelMessage("client.notifications.badge.push"),
 		description: kernelMessage("client.notifications.channel.ntfy.description"),
 		schema: {
 			fields: {
@@ -320,7 +310,6 @@ export const notificationChannelEntry =
 			group,
 			isAvailable,
 			key: definition.slug,
-			badge: t(definition.badge),
 			description: t(definition.description),
 			name: formatDisplayText(t, definition.name),
 			requirement: isAvailable ? undefined : t(SMTP_REQUIRED_MESSAGE),

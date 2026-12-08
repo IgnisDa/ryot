@@ -1,3 +1,5 @@
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	createContext,
 	type ReactNode,
@@ -34,6 +36,7 @@ export function usePageTitle(title: string) {
 }
 
 export function PageTitleProvider(props: { readonly children: ReactNode }) {
+	const t = useT();
 	const [entries, setEntries] = useState<readonly TitleEntry[]>([]);
 	const registry = useMemo<PageTitleRegistry>(
 		() => ({
@@ -44,11 +47,19 @@ export function PageTitleProvider(props: { readonly children: ReactNode }) {
 		[],
 	);
 	const resolved = entries.at(-1)?.title;
+	const documentTitle =
+		resolved === undefined
+			? APPLICATION_NAME
+			: t(
+					kernelMessage("client.navigation.document-title", {
+						title: resolved,
+						application: APPLICATION_NAME,
+					}),
+				);
 
 	useEffect(() => {
-		document.title =
-			resolved === undefined ? APPLICATION_NAME : `${resolved} — ${APPLICATION_NAME}`;
-	}, [resolved]);
+		document.title = documentTitle;
+	}, [documentTitle]);
 
 	return (
 		<PageTitleRegistryContext value={registry}>

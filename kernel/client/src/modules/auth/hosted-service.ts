@@ -63,14 +63,11 @@ export const requestDemoSignIn = (fetcher: OAuthFetch, baseURL: string) =>
 		const payload: unknown = yield* Effect.tryPromise({
 			try: () => response.json(),
 			catch: () =>
-				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.demo-read-failed") }),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.demo-open-failed") }),
 		});
 		return yield* Schema.decodeUnknownEffect(DemoSignInResponse)(payload).pipe(
 			Effect.mapError(
-				() =>
-					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.demo-response-invalid"),
-					}),
+				() => new HostedAuthError({ reason: kernelMessage("client.auth.hosted.demo-open-failed") }),
 			),
 		);
 	});
@@ -79,9 +76,7 @@ export const requestInitializationStatus = (fetcher: OAuthFetch, baseURL: string
 	Effect.gen(function* () {
 		const response = yield* Effect.tryPromise({
 			catch: () =>
-				new HostedAuthError({
-					reason: kernelMessage("client.auth.hosted.initialization-check-failed"),
-				}),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.initialization-failed") }),
 			try: () =>
 				fetcher(new URL("/api/auth/initialization-status", baseURL), {
 					method: "GET",
@@ -94,21 +89,19 @@ export const requestInitializationStatus = (fetcher: OAuthFetch, baseURL: string
 				reason:
 					response.status === 401
 						? kernelMessage("client.auth.hosted.session-ended")
-						: kernelMessage("client.auth.hosted.initialization-check-failed"),
+						: kernelMessage("client.auth.hosted.initialization-failed"),
 			});
 		}
 		const payload = yield* Effect.tryPromise({
 			try: () => response.json() as Promise<unknown>,
 			catch: () =>
-				new HostedAuthError({
-					reason: kernelMessage("client.auth.hosted.initialization-read-failed"),
-				}),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.initialization-failed") }),
 		});
 		return yield* Schema.decodeUnknownEffect(InitializationStatusResponse)(payload).pipe(
 			Effect.mapError(
 				() =>
 					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.initialization-status-invalid"),
+						reason: kernelMessage("client.auth.hosted.initialization-failed"),
 					}),
 			),
 		);
@@ -121,16 +114,12 @@ export const requestImpersonationRedeem = (fetcher: OAuthFetch, baseURL: string,
 		}).pipe(
 			Effect.mapError(
 				() =>
-					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.impersonation-prepare-failed"),
-					}),
+					new HostedAuthError({ reason: kernelMessage("client.auth.hosted.impersonation-failed") }),
 			),
 		);
 		const response = yield* Effect.tryPromise({
 			catch: () =>
-				new HostedAuthError({
-					reason: kernelMessage("client.auth.hosted.impersonation-continue-failed"),
-				}),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.impersonation-failed") }),
 			try: () =>
 				fetcher(new URL("/api/auth/impersonation/redeem", baseURL), {
 					body,
@@ -142,22 +131,18 @@ export const requestImpersonationRedeem = (fetcher: OAuthFetch, baseURL: string,
 		});
 		if (!response.ok) {
 			return yield* new HostedAuthError({
-				reason: kernelMessage("client.auth.hosted.impersonation-continue-failed"),
+				reason: kernelMessage("client.auth.hosted.impersonation-failed"),
 			});
 		}
 		const payload: unknown = yield* Effect.tryPromise({
 			try: () => response.json(),
 			catch: () =>
-				new HostedAuthError({
-					reason: kernelMessage("client.auth.hosted.impersonation-read-failed"),
-				}),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.impersonation-failed") }),
 		});
 		return yield* Schema.decodeUnknownEffect(ImpersonationRedeemResponse)(payload).pipe(
 			Effect.mapError(
 				() =>
-					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.impersonation-response-invalid"),
-					}),
+					new HostedAuthError({ reason: kernelMessage("client.auth.hosted.impersonation-failed") }),
 			),
 		);
 	});
@@ -169,9 +154,7 @@ export const requestConsentDetails = Effect.fn("HostedAuthService.requestConsent
 		}).pipe(
 			Effect.mapError(
 				() =>
-					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.consent-prepare-failed"),
-					}),
+					new HostedAuthError({ reason: kernelMessage("client.auth.hosted.consent-load-failed") }),
 			),
 		);
 		const response = yield* Effect.tryPromise({
@@ -198,14 +181,12 @@ export const requestConsentDetails = Effect.fn("HostedAuthService.requestConsent
 		const payload: unknown = yield* Effect.tryPromise({
 			try: () => response.json(),
 			catch: () =>
-				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.consent-read-failed") }),
+				new HostedAuthError({ reason: kernelMessage("client.auth.hosted.consent-load-failed") }),
 		});
 		return yield* Schema.decodeUnknownEffect(OAuthConsentDetails)(payload).pipe(
 			Effect.mapError(
 				() =>
-					new HostedAuthError({
-						reason: kernelMessage("client.auth.hosted.consent-response-invalid"),
-					}),
+					new HostedAuthError({ reason: kernelMessage("client.auth.hosted.consent-load-failed") }),
 			),
 		);
 	},
@@ -412,7 +393,7 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 							? Effect.succeed({ ...enrollment, backupCodes: result.backupCodes })
 							: Effect.fail(
 									new HostedAuthError({
-										reason: kernelMessage("client.auth.hosted.setup-key-invalid"),
+										reason: kernelMessage("client.auth.hosted.two-factor-setup-failed"),
 									}),
 								);
 					}),
@@ -432,7 +413,7 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 							? Effect.succeed(result.backupCodes)
 							: Effect.fail(
 									new HostedAuthError({
-										reason: kernelMessage("client.auth.hosted.backup-codes-missing"),
+										reason: kernelMessage("client.auth.hosted.backup-codes-failed"),
 									}),
 								),
 					),

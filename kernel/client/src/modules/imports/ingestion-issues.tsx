@@ -89,7 +89,7 @@ export function IngestionIssues(
 	const t = useT();
 	if (query.isError && query.pages.length === 0) {
 		return (
-			<div role="alert" className="text-sm text-danger">
+			<div role="alert" className="text-body text-danger">
 				{t(kernelMessage("client.imports.issues.load-failed"))}{" "}
 				<Button variant="secondary" onClick={query.refetch}>
 					{t(kernelMessage("common.action.try-again"))}
@@ -104,13 +104,13 @@ export function IngestionIssues(
 	return (
 		<section className="grid gap-4">
 			<div className="flex flex-wrap items-start justify-between gap-3">
-				<h2 className="text-base font-semibold text-text">
+				<h2 className="text-body font-semibold text-text">
 					{t(kernelMessage("client.imports.issues.title"))}
 				</h2>
 				<div className="grid gap-2">{props.children}</div>
 			</div>
 			{query.errorOperation === "refresh" ? (
-				<div role="alert" className="text-sm text-danger">
+				<div role="alert" className="text-body text-danger">
 					{t(kernelMessage("client.imports.issues.refresh-failed"))}{" "}
 					<Button variant="secondary" onClick={query.refetch}>
 						{t(kernelMessage("common.action.try-again"))}
@@ -118,7 +118,7 @@ export function IngestionIssues(
 				</div>
 			) : null}
 			{issues.map(({ id, data: issue }) => (
-				<div key={id} className="border-b border-border py-3 text-sm text-text-muted">
+				<div key={id} className="border-b border-border py-3 text-body text-text-muted">
 					<p className="font-medium text-text">
 						{t(
 							kernelMessage("client.imports.issues.heading", {
@@ -131,9 +131,9 @@ export function IngestionIssues(
 						)}
 					</p>
 					{props.leadIssueId === id ? null : (
-						<p className="mt-1 text-sm text-text">{t(readableIssueMessage(issue))}</p>
+						<p className="mt-1 text-body text-text">{t(readableIssueMessage(issue))}</p>
 					)}
-					<details className="mt-2 text-xs">
+					<details className="mt-2 text-label">
 						<summary className="cursor-pointer py-1">
 							{t(kernelMessage("client.imports.report.technical-details"))}
 						</summary>

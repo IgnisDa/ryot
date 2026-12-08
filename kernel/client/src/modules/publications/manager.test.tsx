@@ -94,7 +94,7 @@ const mountManager = (requests: unknown[]) =>
 
 const chooseOverviewPage = Effect.gen(function* () {
 	fireEvent.click(
-		yield* Effect.promise(() => screen.findByRole("button", { name: "New publication" })),
+		yield* Effect.promise(() => screen.findByRole("button", { name: "New shared page" })),
 	);
 	fireEvent.click(yield* Effect.promise(() => screen.findByRole("combobox", { name: /^Page:/ })));
 	expect(screen.queryByRole("option", { name: "Draft" })).toBeNull();
@@ -129,7 +129,7 @@ it.live(
 					true,
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Publish" }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New publication" }));
+				yield* Effect.promise(() => screen.findByRole("button", { name: "New shared page" }));
 				expect(requests).toEqual([
 					{
 						mode: "snapshot",
@@ -160,7 +160,7 @@ it.live(
 				expect(screen.getAllByText("Visitors could enter any text")).toHaveLength(2);
 				fireEvent.click(screen.getByRole("switch", { name: "Visitors can change Heading" }));
 				fireEvent.click(screen.getByRole("button", { name: "Publish" }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New publication" }));
+				yield* Effect.promise(() => screen.findByRole("button", { name: "New shared page" }));
 				expect(requests).toEqual([
 					{
 						mode: "live",

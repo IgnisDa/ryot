@@ -533,7 +533,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				<>
 					<div
 						role="status"
-						className="flex h-10 items-center gap-2 text-xs text-text-muted @2xl:text-sm"
+						className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
 					>
 						<span>
 							{viewResultLabel(t, formatters, {
@@ -576,7 +576,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					<>
 						{compact && (
 							<div className="mt-4 flex items-center justify-between gap-3">
-								<span className="text-[15px] text-text">
+								<span className="text-body text-text">
 									{t(kernelMessage("sdk.browser.view-as"))}
 								</span>
 								<SegmentedControl
@@ -653,7 +653,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				{renderSummary?.(current.items.length)}
 				{content}
 				{!initial && result.isError && (
-					<div role="alert" className="flex items-center justify-center gap-3 text-sm text-danger">
+					<div
+						role="alert"
+						className="flex items-center justify-center gap-3 text-body text-danger"
+					>
 						<span>
 							{t(
 								kernelMessage(
@@ -663,12 +666,12 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						</span>
 						<Button
 							variant="ghost"
-							className="text-sm"
+							className="text-body"
 							onClick={staleCollection ? result.refetch : result.retry}
 						>
 							{t(
 								kernelMessage(
-									staleCollection ? "sdk.browser.reload-collection" : "common.action.retry",
+									staleCollection ? "sdk.browser.reload-collection" : "common.action.try-again",
 								),
 							)}
 						</Button>

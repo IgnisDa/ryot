@@ -36,7 +36,7 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 						className={clsx(
 							"flex flex-col",
 							isIndex
-								? "divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface"
+								? "divide-y divide-border overflow-hidden rounded-lg border border-border-card bg-surface"
 								: "gap-1",
 						)}
 					>
@@ -49,7 +49,7 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 									aria-current={isActive ? "page" : undefined}
 									onClick={activateLink(() => props.onSelect(section))}
 									className={clsx(
-										"flex items-center gap-3 text-sm",
+										"flex items-center gap-3 text-body",
 										isIndex ? "min-h-13 px-4" : "min-h-11 rounded-lg px-3",
 										isActive && "bg-nav-indicator text-text",
 										!isActive && "hover:bg-surface-2",

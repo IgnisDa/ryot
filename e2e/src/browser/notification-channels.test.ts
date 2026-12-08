@@ -73,22 +73,17 @@ it.live("adds, pauses, tests and deletes a notification channel", () =>
 			yield* addDiscordChannel(page);
 			const row = page.getByText(`Discord webhook at ${provider.url}`);
 			yield* row.waitFor({ state: "visible" });
-			expect(yield* row.innerText()).toContain("Active");
+			expect(yield* row.innerText()).not.toContain("Paused");
 
 			yield* page
-				.getByRole("button", { name: "Send a test notification to every enabled channel" })
+				.getByRole("button", { name: "Send a test notification to your channels" })
 				.click();
-			yield* page
-				.getByText("Test notification queued. Delivery results are shown separately.")
-				.waitFor({ state: "visible" });
-			yield* page
-				.getByText("Accepted by all selected notification providers.", { exact: false })
-				.waitFor({ state: "visible" });
+			yield* page.getByText("Test notification sent.").waitFor({ state: "visible" });
 			expect(provider.requests).toHaveLength(1);
 
 			yield* page.getByRole("switch", { name: "Pause the Discord channel" }).click();
 			yield* page
-				.getByRole("switch", { name: "Enable the Discord channel" })
+				.getByRole("switch", { name: "Resume the Discord channel" })
 				.waitFor({ state: "visible" });
 			expect(yield* row.innerText()).toContain("Paused");
 
@@ -111,11 +106,11 @@ it.live("hides email behind the SMTP requirement and keeps the wizard in the URL
 
 			yield* wizard(page).getByRole("button", { name: "Email is unavailable" }).waitFor();
 			yield* wizard(page)
-				.getByText("SMTP is not configured on this server.")
+				.getByText("Email isn't set up on this server.")
 				.waitFor({ state: "visible" });
 
 			yield* wizard(page).getByLabel("Search channels").fill(`nomatch${SUITE_ID}`);
-			yield* wizard(page).getByText("Nothing matches that").waitFor({ state: "visible" });
+			yield* wizard(page).getByText("No matches").waitFor({ state: "visible" });
 
 			yield* wizard(page)
 				.getByRole("button", { name: "Close the notification channel wizard" })

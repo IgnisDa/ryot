@@ -16,13 +16,13 @@ export function StatusState(props: StatusStateProps) {
 		<div className={clsx("flex flex-col items-center justify-center gap-3 px-6", props.className)}>
 			{props.icon}
 			{props.title === undefined ? null : (
-				<p className="text-center text-base font-medium text-text">{props.title}</p>
+				<p className="text-center text-body font-medium text-text">{props.title}</p>
 			)}
 			{props.detail === undefined ? null : (
 				<p
 					role={props.detailTone === "danger" ? "alert" : "status"}
 					className={clsx(
-						"max-w-xl text-center text-sm",
+						"max-w-xl text-center text-body",
 						props.detailTone === "danger" ? "text-danger" : "text-text-muted",
 					)}
 				>

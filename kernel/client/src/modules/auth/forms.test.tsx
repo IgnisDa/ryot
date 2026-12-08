@@ -171,7 +171,7 @@ describe("credentials form", () => {
 				yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "Sup3rSecret"));
 				yield* Effect.promise(() => user.click(submitButton()));
 
-				expect(screen.getByRole("alert").textContent).toBe("Could not sign in.");
+				expect(screen.getByRole("alert").textContent).toBe("Couldn't sign in. Try again.");
 
 				yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "!"));
 
@@ -289,7 +289,7 @@ describe("two-factor form", () => {
 				);
 				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Verify" })));
 
-				expect(screen.getByRole("alert").textContent).toBe("Could not verify that code.");
+				expect(screen.getByRole("alert").textContent).toBe("Couldn't verify that code. Try again.");
 				expect(screen.getByLabelText<HTMLInputElement>("Authenticator code").value).toBe("");
 			}),
 		testTimeout,

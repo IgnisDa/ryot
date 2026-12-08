@@ -170,10 +170,8 @@ describe("demo entry route", () => {
 				mountDemo({ failHosted: true });
 
 				yield* Effect.promise(() => screen.findByText("Demo unavailable"));
-				expect(
-					screen.getByText("The shared demo account is not available on this server."),
-				).not.toBeNull();
-				expect(screen.queryByText("Could not open the shared demo.")).toBeNull();
+				expect(screen.getByText("The demo isn't available on this server.")).not.toBeNull();
+				expect(screen.queryByText("Couldn't open the demo. Try again.")).toBeNull();
 			}),
 		testTimeout,
 	);

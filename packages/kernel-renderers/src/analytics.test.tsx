@@ -182,7 +182,7 @@ it.effect(
 				}),
 			);
 
-			fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 			yield* Effect.promise(() =>
 				answerUserPreferences(page, 3, {
 					outcome: "success",
@@ -288,7 +288,7 @@ it.effect(
 				waitFor(() => expect(screen.getByText("Could not load this section.")).toBeDefined()),
 			);
 			expect(loaded).toEqual(["second"]);
-			fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 			yield* Effect.promise(() =>
 				waitFor(() =>
 					expect(screen.getByText("second-local / all-time / Europe/Paris")).toBeDefined(),
@@ -370,7 +370,7 @@ it.effect(
 				yield* Effect.promise(() => screen.findByRole("combobox", { name: "Range: Last 30 days" })),
 			);
 			const locked = yield* Effect.promise(() =>
-				screen.findByRole("option", { name: "Last 90 days (Pro)" }),
+				screen.findByRole("option", { name: "Last 90 days · Pro" }),
 			);
 			expect(locked.getAttribute("aria-disabled")).toBe("true");
 			expect(

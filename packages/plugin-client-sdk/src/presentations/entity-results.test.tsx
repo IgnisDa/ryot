@@ -428,7 +428,7 @@ describe("EntityResults", () => {
 				const item = listFor([reference("one")]);
 				const { draw, clock, container } = render([registration], item);
 				yield* flush(clock);
-				expect(container.textContent).toContain("This presentation is unavailable.");
+				expect(container.textContent).toContain("This item can't be shown.");
 				expect(container.querySelector('a[href="/e/one"]')).not.toBeNull();
 				expect(container.querySelector("button")).toBeNull();
 				draw(null);
@@ -569,7 +569,7 @@ describe("EntityResults", () => {
 				yield* flush(clock);
 				for (const entityId of ["thrown", "extra", "missing"]) {
 					draw(listFor([reference(entityId)]));
-					expect(container.textContent).toContain("This entity could not be loaded.");
+					expect(container.textContent).toContain("This item couldn't be loaded.");
 					expect(container.querySelector("button")).toBeNull();
 					expect(container.querySelector("a")?.getAttribute("href")).toBe(`/e/${entityId}`);
 				}
@@ -601,11 +601,11 @@ describe("EntityResults", () => {
 				};
 				const { clock, container } = render([registration], listFor([reference("crash")]));
 				yield* flush(clock);
-				expect(container.textContent).toContain("This entity could not be displayed.");
+				expect(container.textContent).toContain("This item couldn't be shown.");
 				const attemptsBeforeRetry = renderAttempts;
 				clickRetry(container);
 				expect(renderAttempts).toBeGreaterThan(attemptsBeforeRetry);
-				expect(container.textContent).toContain("This entity could not be displayed.");
+				expect(container.textContent).toContain("This item couldn't be shown.");
 			}),
 		testTimeout,
 	);
@@ -827,7 +827,7 @@ it.live(
 				/>,
 			);
 			yield* flush(clock);
-			expect(container.textContent).toContain("This entity could not be loaded.");
+			expect(container.textContent).toContain("This item couldn't be loaded.");
 		}),
 	testTimeout,
 );
@@ -903,7 +903,7 @@ it.live(
 				/>,
 			);
 			yield* flush(clock);
-			expect(container.textContent).toContain("This entity could not be loaded.");
+			expect(container.textContent).toContain("This item couldn't be loaded.");
 			expect(queries).toEqual([]);
 		}),
 	testTimeout,

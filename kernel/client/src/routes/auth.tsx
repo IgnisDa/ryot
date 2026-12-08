@@ -2,7 +2,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Effect, Match } from "effect";
+import { Effect } from "effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { decodeServerOrigin } from "#/api/origin";
@@ -42,12 +42,7 @@ export const Route = createFileRoute("/auth")({
 
 function OAuthLaunchPending() {
 	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.auth.preparing-title"))}
-			message={t(kernelMessage("client.route.auth.preparing-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.auth.preparing-title"))} />;
 }
 
 function OAuthLaunchUnavailable({ error }: { error: unknown }) {
@@ -55,17 +50,14 @@ function OAuthLaunchUnavailable({ error }: { error: unknown }) {
 	const router = useRouter();
 	const reason =
 		typeof error === "object" && error !== null && "reason" in error ? error.reason : undefined;
-	const message = Match.value(reason).pipe(
-		Match.when("unknown-native-application", () =>
-			kernelMessage("client.route.auth.launch-unknown-application"),
-		),
-		Match.when("storage-failed", () => kernelMessage("client.route.auth.launch-storage-failed")),
-		Match.orElse(() => kernelMessage("client.route.auth.launch-unavailable")),
-	);
 	return (
 		<AuthStatus
-			message={t(message)}
 			title={t(kernelMessage("client.route.auth.launch-failed-title"))}
+			message={
+				reason === "unknown-native-application"
+					? t(kernelMessage("client.route.auth.launch-unknown-application"))
+					: undefined
+			}
 			actions={
 				<Button
 					type="button"

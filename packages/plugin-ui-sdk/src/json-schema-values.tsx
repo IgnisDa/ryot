@@ -57,6 +57,18 @@ const resolve = (schema: JsonValue | undefined, root: JsonSchema, value: JsonVal
 
 const OPEN_DEPTH = 2;
 
+const acronyms = new Set(["id", "ids", "url", "api", "uri", "urls"]);
+
+const fieldLabel = (key: string) => {
+	const words = key
+		.replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.split(/[\s_-]+/)
+		.filter((word) => word !== "")
+		.map((word) => (acronyms.has(word.toLowerCase()) ? word.toUpperCase() : word.toLowerCase()));
+	const [first = key, ...rest] = words;
+	return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(" ");
+};
+
 const isComposite = (value: JsonValue) =>
 	(isJsonArray(value) && value.some((item) => item !== null && typeof item === "object")) ||
 	(isJsonObject(value) && Object.keys(value).length > 0);
@@ -202,7 +214,7 @@ function Value(props: ValueProps): ReactNode {
 				const child = value[key] ?? null;
 				const childSchema = resolve(properties[key], root, child);
 				const title = childSchema["title"];
-				const label = typeof title === "string" ? title : key;
+				const label = typeof title === "string" ? title : fieldLabel(key);
 				return isComposite(child) ? (
 					<Group
 						term

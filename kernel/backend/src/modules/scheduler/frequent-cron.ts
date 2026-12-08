@@ -3,7 +3,7 @@ import { Clock, DateTime, Duration, Effect, Layer, Schema } from "effect";
 import { AppConfig } from "#platform/config/service";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 
-import { DEFAULT_FREQUENT_INTERVAL, parseFrequentSchedule } from "./cron";
+import { frequentCronInterval, parseFrequentSchedule } from "./service";
 
 export const FrequentCronJob = makeJobKind("frequent-cron", { payload: Schema.Struct({}) });
 
@@ -15,7 +15,7 @@ export const scheduleFrequentCron = Effect.gen(function* () {
 	}
 	const queue = yield* JobQueue;
 	const interval = Duration.toMillis(
-		parseFrequentSchedule(config.scheduler.frequentCronJobsSchedule) ?? DEFAULT_FREQUENT_INTERVAL,
+		frequentCronInterval(config.scheduler.frequentCronJobsSchedule),
 	);
 	const nowMs = yield* Clock.currentTimeMillis;
 	const runAt = DateTime.toDateUtc(

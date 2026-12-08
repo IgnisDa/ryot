@@ -466,7 +466,7 @@ describe("import data list", () => {
 					"someone",
 				);
 				current = catalogSources;
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => screen.findByText("Set TOKEN on your server."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
@@ -500,10 +500,10 @@ describe("import data list", () => {
 				const row = yield* Effect.promise(() =>
 					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
 				);
-				expect(row.textContent).toContain("12 created");
+				expect(row.textContent).toContain("12 added");
 				expect(
 					screen.getByRole("link", { name: /Open the Unknown source import from/ }).textContent,
-				).toContain("9 created · 0 updated · 0 unchanged · 0 skipped · 3 unsuccessful");
+				).toContain("9 added · 0 updated · 0 unchanged · 0 skipped · 3 failed");
 
 				fireEvent.click(row);
 				yield* Effect.promise(() =>
@@ -594,7 +594,7 @@ describe("import data list", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load imports"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load imports"));
 				available = true;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -864,7 +864,7 @@ describe("import data list", () => {
 					screen.findByRole("dialog", { name: "Start an import" }),
 				);
 
-				expect(within(dialog).getByText("Unable to load services")).not.toBeNull();
+				expect(within(dialog).getByText("Couldn't load services")).not.toBeNull();
 				expect(within(dialog).queryByText(/down/)).toBeNull();
 			}),
 		testTimeout,
@@ -923,7 +923,7 @@ describe("import run detail", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load this import"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load this import"));
 				expect(loads).toBe(1);
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -954,7 +954,7 @@ describe("import run detail", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Unable to load this import"));
+				yield* Effect.promise(() => screen.findByText("Couldn't load this import"));
 				retry = true;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -1215,11 +1215,7 @@ describe("import run detail", () => {
 				expect(confirm.disabled).toBe(false);
 				fireEvent.click(confirm);
 				yield* Effect.promise(() => waitFor(() => expect(cancelled).toEqual(["run_1"])));
-				expect(
-					screen.getByText(
-						"This keeps running on your server, even if you close Ryot or the server restarts.",
-					),
-				).not.toBeNull();
+				expect(screen.getByText("You can close Ryot. The import keeps going.")).not.toBeNull();
 			}),
 		testTimeout,
 	);

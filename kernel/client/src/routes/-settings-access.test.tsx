@@ -262,9 +262,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const { queries } = mountView({ demo: true, keys: () => [makeKey()] });
-			yield* Effect.promise(() =>
-				screen.findByText("This operation is unavailable while using the shared demo account."),
-			);
+			yield* Effect.promise(() => screen.findByText("This action isn't available in the demo."));
 			expect(screen.queryByRole("button", { name: "Create key" })).toBeNull();
 			expect(queries).toEqual([]);
 		}),

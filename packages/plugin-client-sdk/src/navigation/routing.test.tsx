@@ -601,13 +601,13 @@ describe("PluginRouter", () => {
 				]);
 				sendEntityLocation("entity-1", "fixture-sample");
 				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Entity renderer unavailable")),
+					waitFor(() => expect(container.textContent).toContain("This item can't be shown")),
 				);
 				const component = store.getSnapshot().screens[0]?.element.type;
 
 				sendEntityLocation("entity-2", "fixture-sample", { index: 0, key: "k0" });
 				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Entity renderer unavailable")),
+					waitFor(() => expect(container.textContent).toContain("This item can't be shown")),
 				);
 
 				expect(store.getSnapshot().screens[0]?.element.type).toBe(component);
@@ -649,7 +649,7 @@ describe("PluginRouter", () => {
 
 				act(() => channel.sendEntity("task-1", "fixture-task"));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Entity renderer unavailable")),
+					waitFor(() => expect(container.textContent).toContain("This item can't be shown")),
 				);
 
 				expect(channel.store.getSnapshot().screens[0]?.element.type).not.toBe(EntityRenderer);

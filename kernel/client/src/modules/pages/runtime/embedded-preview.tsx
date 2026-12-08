@@ -56,7 +56,7 @@ export function EmbeddedPagePreview(props: {
 		return (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: retry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: retry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.pages.preview.unavailable"))}
 			</StatusMessage>
@@ -65,7 +65,7 @@ export function EmbeddedPagePreview(props: {
 	const prepared = preview.data;
 	if (prepared === undefined || preview.isFetching) {
 		return (
-			<StatusMessage tone="pending" className="text-sm">
+			<StatusMessage tone="pending" className="text-body">
 				{t(kernelMessage("client.pages.preview.loading"))}
 			</StatusMessage>
 		);

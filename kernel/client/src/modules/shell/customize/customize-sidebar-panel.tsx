@@ -21,10 +21,10 @@ export function CustomizeSidebarPanel(props: {
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-start gap-3 border-b border-border px-4 py-4">
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<h1 className="font-display text-base font-semibold text-text">
+					<h1 className="font-display text-body font-semibold text-text">
 						{t(kernelMessage("client.shell.customize.title"))}
 					</h1>
-					<p className="text-xs leading-5 text-text-muted">
+					<p className="text-label leading-5 text-text-muted">
 						{t(kernelMessage("client.shell.customize.subtitle"))}
 					</p>
 				</div>
@@ -47,7 +47,7 @@ export function CustomizeSidebarPanel(props: {
 			<div className="flex shrink-0 flex-col gap-2.5 border-t border-border p-3">
 				{props.readOnly === true && <DemoProtectionMessage />}
 				{props.customize.error !== null && (
-					<p role="alert" className="text-xs text-danger">
+					<p role="alert" className="text-label text-danger">
 						{t(props.customize.error)}
 					</p>
 				)}
@@ -56,7 +56,7 @@ export function CustomizeSidebarPanel(props: {
 						type="button"
 						onClick={props.onLeave}
 						aria-label={t(kernelMessage("client.shell.customize.cancel-label"))}
-						className="rounded-lg px-3 py-2 text-sm font-medium text-text-muted"
+						className="rounded-lg px-3 py-2 text-body font-medium text-text-muted"
 					>
 						{t(kernelMessage("common.action.cancel"))}
 					</button>
@@ -66,7 +66,7 @@ export function CustomizeSidebarPanel(props: {
 						onClick={props.onSave}
 						aria-label={t(kernelMessage("client.shell.customize.save-label"))}
 						className={clsx(
-							"rounded-lg px-3 py-2 text-sm font-medium",
+							"rounded-lg px-3 py-2 text-body font-medium",
 							canSave ? "bg-accent text-accent-ink" : "bg-surface-2 text-text-subtle",
 						)}
 					>

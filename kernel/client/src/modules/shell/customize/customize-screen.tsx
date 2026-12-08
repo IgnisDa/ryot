@@ -23,12 +23,12 @@ export function CustomizeScreen(props: {
 					<button
 						type="button"
 						onClick={props.onLeave}
-						className="text-sm font-medium text-text-muted"
+						className="text-body font-medium text-text-muted"
 						aria-label={t(kernelMessage("client.shell.customize.cancel-label"))}
 					>
 						{t(kernelMessage("common.action.cancel"))}
 					</button>
-					<h1 className="pointer-events-none absolute inset-x-0 text-center font-display text-[19px] font-semibold text-text">
+					<h1 className="pointer-events-none absolute inset-x-0 text-center font-display text-heading font-semibold text-text">
 						{t(kernelMessage("client.shell.customize.title"))}
 					</h1>
 					<button
@@ -37,7 +37,7 @@ export function CustomizeScreen(props: {
 						onClick={props.onSave}
 						aria-label={t(kernelMessage("client.shell.customize.save-label"))}
 						className={clsx(
-							"text-sm font-medium",
+							"text-body font-medium",
 							canSave ? "text-accent-text" : "text-text-subtle",
 						)}
 					>
@@ -50,7 +50,7 @@ export function CustomizeScreen(props: {
 				</div>
 			</div>
 			{props.customize.error !== null && (
-				<p role="alert" className="shrink-0 px-4 pt-3 text-xs text-danger">
+				<p role="alert" className="shrink-0 px-4 pt-3 text-label text-danger">
 					{t(props.customize.error)}
 				</p>
 			)}

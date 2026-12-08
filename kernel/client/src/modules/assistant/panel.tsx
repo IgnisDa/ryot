@@ -135,12 +135,14 @@ function PanelLayout(
 				<div className="grid min-w-0 flex-1">
 					<h2 className="truncate text-body font-semibold text-text">{props.title}</h2>
 					<span className="truncate text-micro text-text-subtle">
-						{t(
-							kernelMessage("client.assistant.panel.subtitle", {
-								name: ASSISTANT_NAME,
-								mood: assistantMoodLabels[props.mood],
-							}),
-						)}
+						{props.mood === "idle"
+							? ASSISTANT_NAME
+							: t(
+									kernelMessage("client.assistant.panel.subtitle", {
+										name: ASSISTANT_NAME,
+										mood: assistantMoodLabels[props.mood],
+									}),
+								)}
 					</span>
 				</div>
 				{props.actions}

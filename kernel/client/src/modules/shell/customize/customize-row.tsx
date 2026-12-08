@@ -16,12 +16,14 @@ export function CustomizeHomeRow() {
 				<AppIcon size="lg" name="grip-vertical" className="text-text-subtle" />
 			</span>
 			<AppIcon name="house" className="shrink-0 text-text" />
-			<span className="min-w-0 flex-1 truncate text-sm text-text">
+			<span className="min-w-0 flex-1 truncate text-body text-text">
 				{t(kernelMessage("client.shell.home"))}
 			</span>
 			<span className="flex items-center gap-1.5 text-text-subtle">
 				<AppIcon size="xs" name="lock" />
-				<span className="text-xs">{t(kernelMessage("client.shell.customize.always-shown"))}</span>
+				<span className="text-label">
+					{t(kernelMessage("client.shell.customize.always-shown"))}
+				</span>
 			</span>
 		</div>
 	);
@@ -51,7 +53,7 @@ export function CustomizeRow(props: {
 		>
 			{handle}
 			<AppIcon name={props.item.icon} className={clsx("shrink-0", muted)} />
-			<span className={clsx("min-w-0 flex-1 truncate text-sm", muted)}>{name}</span>
+			<span className={clsx("min-w-0 flex-1 truncate text-body", muted)}>{name}</span>
 			<Switch
 				checked={!props.item.isHidden}
 				onChange={() => props.onToggle(props.item.id)}

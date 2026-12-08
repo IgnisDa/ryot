@@ -3,14 +3,14 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { usePageTitle } from "#/modules/navigation/page-title";
-import { mainContentProps } from "#/modules/navigation/skip-link";
 import { ClientPage } from "#/modules/pages/documents/page";
 import { useClearClientPageDocument } from "#/modules/pages/documents/state";
 import { ClientPageNotice } from "#/modules/pages/notice";
 import type { ClientPagePreparation } from "#/modules/pages/preparation/prepare";
 import { effectiveCatalogPlugin } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
+import { AppScreen } from "#/modules/shell/app-screen";
+import { StatusState } from "#/modules/ui/status-state";
 
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name")({
 	component: Outlet,
@@ -48,22 +48,12 @@ export function PluginRoutePage({
 function PluginNotFound() {
 	const t = useT();
 	useClearClientPageDocument();
-	usePageTitle(t(kernelMessage("client.route.plugin.not-found")));
 	return (
-		<main {...mainContentProps} className="ui-page">
-			<section
-				aria-labelledby="plugin-route-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
-				<div>
-					<h1 className="ui-heading" id="plugin-route-title">
-						{t(kernelMessage("client.route.plugin.not-found"))}
-					</h1>
-					<p role="status" className="ui-subtitle">
-						{t(kernelMessage("client.route.page-not-found.detail"))}
-					</p>
-				</div>
-			</section>
-		</main>
+		<AppScreen title={t(kernelMessage("client.route.plugin.not-found"))}>
+			<StatusState
+				className="py-16"
+				detail={t(kernelMessage("client.route.page-not-found.detail"))}
+			/>
+		</AppScreen>
 	);
 }

@@ -65,9 +65,9 @@ describe("provider search result row", () => {
 				entry={{ status: "queued" }}
 			/>,
 		);
-		expect(screen.getByRole("status", { name: "Queued Fixture item" }).textContent).toContain(
-			"Queued",
-		);
+		expect(
+			screen.getByRole("status", { name: "Waiting to add Fixture item" }).textContent,
+		).toContain("Waiting to add");
 		expect(screen.queryByRole("button", { name: "Add Fixture item" })).toBeNull();
 
 		view.rerender(

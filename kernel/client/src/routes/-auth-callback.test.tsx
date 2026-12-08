@@ -158,7 +158,7 @@ describe("OAuth callback", () => {
 		() =>
 			Effect.gen(function* () {
 				const { router } = mountCallback("/auth/callback?code=code-1&state=spent", { fail: true });
-				yield* Effect.promise(() => screen.findByText("Could not complete sign-in"));
+				yield* Effect.promise(() => screen.findByText("Couldn't complete sign-in"));
 				expect(router.state.location.pathname).toBe("/auth/callback");
 			}),
 		testTimeout,
@@ -190,7 +190,7 @@ describe("OAuth callback", () => {
 		() =>
 			Effect.gen(function* () {
 				const { rejected } = mountCallback("/auth/callback?error=access_denied&state=state");
-				yield* Effect.promise(() => screen.findByText("Could not complete sign-in"));
+				yield* Effect.promise(() => screen.findByText("Couldn't complete sign-in"));
 				expect(rejected).toEqual(["state"]);
 			}),
 		testTimeout,

@@ -22,7 +22,7 @@ export function PublicationModeField(props: {
 					{ value: "snapshot", label: t(kernelMessage("client.publications.mode.snapshot")) },
 				]}
 			/>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(
 					props.value === "live"
 						? kernelMessage("client.publications.mode.live-detail")

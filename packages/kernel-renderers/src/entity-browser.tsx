@@ -280,9 +280,7 @@ export default function EntityBrowserPage({
 	const page = Schema.decodeUnknownResult(EntityBrowserPageInput)(usePageContext());
 	return Result.isFailure(page) ? (
 		<PluginScreenFrame title={kernelMessage("renderer.entity-browser.title")}>
-			<StatusMessage tone="error">
-				{t(kernelMessage("renderer.entity-browser.invalid"))}
-			</StatusMessage>
+			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
 		</PluginScreenFrame>
 	) : (
 		<BrowseDefinitions

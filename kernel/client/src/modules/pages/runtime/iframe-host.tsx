@@ -47,6 +47,7 @@ import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
 import type { ThemeStore } from "#/modules/theme/store";
+import { StatusState } from "#/modules/ui/status-state";
 
 const PLUGIN_BACK_SETTLE_MS = 500;
 const BOOTSTRAP_TIMEOUT_MS = 15_000;
@@ -67,7 +68,6 @@ const afterFlush = (
 export function PageIframeHost(
 	props: PluginBridgeHostHandlers & {
 		readonly title: Text;
-		readonly icon?: string;
 		readonly active: boolean;
 		readonly inert?: boolean;
 		readonly theme: ThemeStore;
@@ -533,12 +533,12 @@ export function PageIframeHost(
 	return (
 		<div className="relative h-full w-full">
 			{persistenceFailed && (
-				<div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between gap-2 bg-surface px-4 py-2 text-sm">
+				<div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between gap-2 bg-surface px-4 py-2 text-body">
 					<StatusMessage tone="error">
 						{t(kernelMessage("client.pages.host.save-failed"))}
 					</StatusMessage>
 					<Button type="button" variant="secondary" onClick={retryDocument}>
-						{t(kernelMessage("common.action.retry"))}
+						{t(kernelMessage("common.action.try-again"))}
 					</Button>
 				</div>
 			)}
@@ -578,7 +578,6 @@ export function PageIframeHost(
 					) : (
 						<ClientPageLoading
 							{...chrome}
-							icon={props.icon}
 							title={t(kernelMessage("client.pages.host.opening", { title: props.title }))}
 						/>
 					)}
@@ -595,14 +594,15 @@ export function PageIframeHost(
 						safeAreaTop={props.viewport.safeAreaTop}
 						title={t(kernelMessage("client.pages.host.update-title"))}
 					>
-						<section className="ui-stack ui-card mx-auto w-[min(100%,480px)]">
-							<p role="alert" className="text-text-muted">
-								{t(kernelMessage("client.pages.host.update-detail"))}
-							</p>
-							<Button type="button" onClick={props.onReloadCurrent}>
-								{t(kernelMessage("client.pages.host.update-reload"))}
-							</Button>
-						</section>
+						<StatusState
+							className="py-16"
+							detail={t(kernelMessage("client.pages.host.update-detail"))}
+							action={
+								<Button type="button" onClick={props.onReloadCurrent}>
+									{t(kernelMessage("client.pages.host.update-reload"))}
+								</Button>
+							}
+						/>
 					</PluginChromeFrame>
 				</div>
 			) : null}
@@ -661,14 +661,16 @@ function PluginNotice(props: {
 				safeAreaTop={props.safeAreaTop}
 				title={t(kernelMessage("client.pages.host.unavailable-title"))}
 			>
-				<section className="ui-stack ui-card mx-auto w-[min(100%,480px)]">
-					<p role="alert" className="text-text-muted">
-						{t(kernelMessage("client.pages.host.unavailable-detail"))}
-					</p>
-					<Button type="button" onClick={props.onRetry}>
-						{t(kernelMessage("common.action.retry"))}
-					</Button>
-				</section>
+				<StatusState
+					className="py-16"
+					detailTone="danger"
+					detail={t(kernelMessage("client.pages.host.unavailable-detail"))}
+					action={
+						<Button type="button" variant="secondary" onClick={props.onRetry}>
+							{t(kernelMessage("common.action.try-again"))}
+						</Button>
+					}
+				/>
 			</PluginChromeFrame>
 		</div>
 	);

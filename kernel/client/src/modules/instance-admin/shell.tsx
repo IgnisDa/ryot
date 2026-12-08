@@ -22,7 +22,7 @@ const sections = [
 		label: kernelMessage("client.instance-admin.users.title"),
 	},
 	{
-		icon: "file-text",
+		icon: "clipboard-list",
 		path: "/instance-admin/migration-report",
 		label: kernelMessage("client.instance-admin.migration-report.title"),
 	},
@@ -196,16 +196,19 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 	usePageTitle(t(active.label));
 
 	return (
-		<div className="flex min-h-dvh bg-surface-2 text-text">
+		<div className="flex min-h-dvh bg-bg text-text">
 			<aside
 				data-testid="instance-admin-sidebar"
 				className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface px-4 py-6 md:flex"
 			>
-				<Link to="/" className="mb-8 flex min-h-11 items-center gap-2 px-3 text-sm text-text-muted">
+				<Link
+					to="/"
+					className="mb-8 flex min-h-11 items-center gap-2 px-3 text-body text-text-muted"
+				>
 					<AppIcon name="chevron-left" />
 					{t(kernelMessage("client.instance-admin.shell.back"))}
 				</Link>
-				<p className="px-3 font-display text-2xl font-semibold">
+				<p className="px-3 font-display text-heading font-semibold">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</p>
 				<nav
@@ -218,7 +221,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 							key={section.path}
 							aria-current={section === active ? "page" : undefined}
 							className={clsx(
-								"flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-text-muted",
+								"flex min-h-11 items-center gap-3 rounded-lg px-3 text-body text-text-muted",
 								section === active && "bg-nav-indicator text-text",
 							)}
 						>
@@ -237,11 +240,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 					>
 						<AppIcon size="lg" name="chevron-left" />
 					</Link>
-					<div className="min-w-0 flex-1">
-						<p className="truncate font-display text-lg font-semibold md:text-xl">
-							{t(active.label)}
-						</p>
-					</div>
+					<div className="min-w-0 flex-1" />
 					<Button type="button" variant="ghost" onClick={onLock}>
 						<span className="flex items-center gap-2">
 							<AppIcon name="lock" /> {t(kernelMessage("client.instance-admin.shell.lock"))}
@@ -259,7 +258,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 							aria-current={section === active ? "page" : undefined}
 							onClick={() => void navigate({ replace: true, to: section.path })}
 							className={clsx(
-								"shrink-0 rounded-lg px-3 py-2 text-sm text-text-muted",
+								"shrink-0 rounded-lg px-3 py-2 text-body text-text-muted",
 								section === active && "bg-nav-indicator text-text",
 							)}
 						>

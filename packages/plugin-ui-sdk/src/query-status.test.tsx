@@ -22,8 +22,8 @@ it("shows first-load pending without data", () => {
 
 it("offers retry when the first load fails", () => {
 	const retries = renderStatus({ isError: true, data: undefined });
-	expect(screen.getByRole("alert").textContent).toBe("Could not load this content.");
-	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+	expect(screen.getByRole("alert").textContent).toBe("Couldn't load this content.");
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 	expect(retries).toEqual(["retry"]);
 	expect(screen.queryByText(/Data:/)).toBeNull();
 });

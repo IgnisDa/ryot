@@ -28,29 +28,27 @@ export function PublicationHeader(props: {
 	const active = publication.revokedAt === null;
 	return (
 		<div className="flex items-start gap-3">
-			<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-2 text-text-muted">
-				<AppIcon size="lg" name={publication.icon} />
-			</span>
+			<AppIcon size="lg" name={publication.icon} className="mt-0.5 shrink-0 text-text-muted" />
 			<div className="grid min-w-0 flex-1 gap-0.5">
 				<div className="flex flex-wrap items-center gap-2">
-					<Heading className="truncate text-base font-semibold text-text">
+					<Heading className="truncate text-body font-semibold text-text">
 						{publication.title}
 					</Heading>
-					<Badge variant="neutral">
-						{t(
-							publication.definition.mode === "snapshot"
-								? kernelMessage("client.publications.mode.snapshot")
-								: kernelMessage("client.publications.mode.live"),
-						)}
-					</Badge>
+					{publication.definition.mode === "snapshot" && (
+						<Badge size="sm" variant="neutral">
+							{t(kernelMessage("client.publications.mode.snapshot"))}
+						</Badge>
+					)}
 					{!active && (
-						<Badge variant="danger">{t(kernelMessage("client.publications.status.revoked"))}</Badge>
+						<Badge size="sm" variant="danger">
+							{t(kernelMessage("client.publications.status.revoked"))}
+						</Badge>
 					)}
 				</div>
 				{active ? (
 					<PublicationStatusLine publicationId={PublicationId.make(publication.id)} />
 				) : (
-					<span className="text-xs text-text-muted">
+					<span className="text-label text-text-muted">
 						{t(kernelMessage("client.publications.status.revoked-detail"))}
 					</span>
 				)}
@@ -64,7 +62,7 @@ function PublicationStatusLine(props: { readonly publicationId: PublicationId })
 	const status = useRyotQuery(publicationStatusQuery, props.publicationId);
 	if (status.data === undefined) {
 		return (
-			<span className="text-xs text-text-muted">
+			<span className="text-label text-text-muted">
 				{t(
 					status.isError
 						? kernelMessage("client.publications.status.unavailable")
@@ -76,20 +74,16 @@ function PublicationStatusLine(props: { readonly publicationId: PublicationId })
 	if (status.data.status === "ready") {
 		const count = status.data.itemCount;
 		if (count === undefined) {
-			return (
-				<span className="text-xs text-text-muted">
-					{t(kernelMessage("client.publications.status.ready"))}
-				</span>
-			);
+			return null;
 		}
 		return (
-			<span className="text-xs text-text-muted">
+			<span className="text-label text-text-muted">
 				{t(kernelMessage("sdk.browser.item-count", { count }))}
 			</span>
 		);
 	}
 	return (
-		<span className="text-xs font-medium text-danger">
+		<span className="text-label font-medium text-danger">
 			{t(attentionMessages[status.data.reason.code])}
 		</span>
 	);

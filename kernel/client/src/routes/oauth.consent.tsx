@@ -46,12 +46,7 @@ export const Route = createFileRoute("/oauth/consent")({
 
 function ConsentPending() {
 	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-consent.checking-title"))}
-			message={t(kernelMessage("client.route.oauth-consent.checking-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.oauth-consent.checking-title"))} />;
 }
 
 function ConsentLogin(props: { readonly oauthQuery: string }) {
@@ -205,15 +200,11 @@ function ConsentRequest(props: {
 						{props.details.scopes.flatMap((scope) =>
 							isOAuthAccessScope(scope)
 								? []
-								: [
-										<li key={scope}>
-											<code>{scope}</code> — {t(permissionDescriptions[scope])}
-										</li>,
-									],
+								: [<li key={scope}>{t(permissionDescriptions[scope])}</li>],
 						)}
 					</ul>
 				</div>
-				<p className="text-sm text-text-subtle">
+				<p className="text-body text-text-subtle">
 					{t(kernelMessage("client.route.oauth-consent.publisher-warning"))}
 				</p>
 				{props.error && <FieldMessage>{t(props.error)}</FieldMessage>}

@@ -75,10 +75,10 @@ it("keeps same-name importer option values and groups owner-qualified", () => {
 		importSourceEntry(right, t, testFormatters, pluginNames).group.key,
 	);
 	expect<string>(importSourceEntry(left, t, testFormatters, pluginNames).group.heading).toBe(
-		"Whiskey Tracker · Private · home/whiskey",
+		"Whiskey Tracker · Private",
 	);
 	expect<string>(importSourceEntry(right, t, testFormatters, pluginNames).group.heading).toBe(
-		"Other · Private · acme/whiskey",
+		"Other · Private",
 	);
 });
 

@@ -1,5 +1,6 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Row, RowGroup } from "@ryot-io/plugin-ui-sdk";
 
 import type { ServerOrigin } from "#/api/origin";
 import { SettingsSection } from "#/modules/settings/settings-section";
@@ -11,12 +12,12 @@ export function AboutServer(props: { readonly server: ServerOrigin }) {
 			title={t(kernelMessage("client.settings.about.server.title"))}
 			detail={t(kernelMessage("client.settings.about.server.detail"))}
 		>
-			<div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
-				<p className="truncate text-sm font-medium text-text">{props.server}</p>
-				<p className="text-xs leading-4 text-text-muted">
-					{t(kernelMessage("client.settings.about.server.note"))}
-				</p>
-			</div>
+			<RowGroup>
+				<Row
+					title={<span className="block truncate">{props.server}</span>}
+					description={t(kernelMessage("client.settings.about.server.note"))}
+				/>
+			</RowGroup>
 		</SettingsSection>
 	);
 }

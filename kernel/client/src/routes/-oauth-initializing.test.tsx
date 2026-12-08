@@ -82,11 +82,7 @@ describe("OAuth initialization", () => {
 				yield* Effect.promise(() =>
 					screen.findByRole("heading", { name: "Preparing your account" }),
 				);
-				expect(
-					screen.getByText(
-						"Your account is secure. Ryot is preparing your workspace and will continue automatically.",
-					),
-				).not.toBeNull();
+				expect(screen.getByText("This continues automatically.")).not.toBeNull();
 				expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
 			}),
 		testTimeout,
@@ -133,16 +129,16 @@ describe("OAuth initialization", () => {
 						return statusCalls === 1
 							? Effect.fail(
 									new HostedAuthError({
-										reason: kernelMessage("client.auth.hosted.initialization-check-failed"),
+										reason: kernelMessage("client.auth.hosted.initialization-failed"),
 									}),
 								)
 							: Effect.never;
 					}),
 				});
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Account initialization paused" }),
-				);
-				expect(screen.getByText("Could not check account initialization.")).not.toBeNull();
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Account setup paused" }));
+				expect(
+					screen.getByText("Couldn't finish setting up your account. Try again."),
+				).not.toBeNull();
 
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -150,7 +146,9 @@ describe("OAuth initialization", () => {
 					screen.findByRole("heading", { name: "Preparing your account" }),
 				);
 				yield* Effect.promise(() => waitFor(() => expect(statusCalls).toBe(2)));
-				expect(screen.queryByText("Could not check account initialization.")).toBeNull();
+				expect(
+					screen.queryByText("Couldn't finish setting up your account. Try again."),
+				).toBeNull();
 			}),
 		testTimeout,
 	);

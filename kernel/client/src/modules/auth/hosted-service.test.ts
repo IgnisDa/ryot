@@ -113,7 +113,7 @@ describe("hosted auth initialization status", () => {
 
 				expect(yield* Effect.flip(request)).toMatchObject({
 					_tag: "HostedAuthError",
-					reason: kernelMessage("client.auth.hosted.initialization-status-invalid"),
+					reason: kernelMessage("client.auth.hosted.initialization-failed"),
 				});
 			}),
 		testTimeout,
@@ -185,9 +185,7 @@ describe("hosted impersonation redemption", () => {
 						"ticket",
 					),
 				);
-				expect(failure.reason).toEqual(
-					kernelMessage("client.auth.hosted.impersonation-response-invalid"),
-				);
+				expect(failure.reason).toEqual(kernelMessage("client.auth.hosted.impersonation-failed"));
 			}),
 		testTimeout,
 	);
@@ -277,7 +275,7 @@ describe("hosted consent details", () => {
 						"query",
 					),
 				);
-				expect(error.reason).toEqual(kernelMessage("client.auth.hosted.consent-response-invalid"));
+				expect(error.reason).toEqual(kernelMessage("client.auth.hosted.consent-load-failed"));
 			}),
 		testTimeout,
 	);

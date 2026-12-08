@@ -27,7 +27,7 @@ export function IngestionReadinessNotice(props: {
 }) {
 	const t = useT();
 	return props.readiness.ready ? null : (
-		<div role="status" className="text-sm text-text-muted">
+		<div role="status" className="text-body text-text-muted">
 			<p className="font-medium">{t(kernelMessage("client.imports.setup-required"))}</p>
 			{props.readiness.blockReasons.length === 0 ? (
 				<p>{t(kernelMessage("client.ui.wizard.service.installation-unavailable"))}</p>

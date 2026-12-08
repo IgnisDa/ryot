@@ -723,9 +723,7 @@ layer(services)((test) => {
 						subject: pseudo(kernelMessage("notification.email.subject")),
 					},
 				});
-				expect(pseudo(disabled)).not.toBe(
-					"Integration example has been disabled due to too many errors",
-				);
+				expect(pseudo(disabled)).not.toBe("example was paused after too many errors.");
 				const reminder = yield* deliver(
 					{
 						...(yield* freshInput("australian")),

@@ -18,7 +18,7 @@ const schema = {
 };
 
 describe("JsonSchemaValues", () => {
-	it("labels fields from schema titles or keys in schema order and renders nested values", () => {
+	it("labels fields from schema titles or readable keys in schema order and renders nested values", () => {
 		const { container } = render(
 			<JsonSchemaValues
 				schema={schema}
@@ -36,8 +36,8 @@ describe("JsonSchemaValues", () => {
 			Array.from(container.querySelectorAll(":scope > div > dl > div > dt")).map(
 				(term) => term.textContent,
 			),
-		).toEqual(["pinned", "Taken", "tags", "comment", "values · 1 item", "extra"]);
-		expect(screen.getByText("metricId")).toBeTruthy();
+		).toEqual(["Pinned", "Taken", "Tags", "Comment", "Values · 1 item", "Extra"]);
+		expect(screen.getByText("Metric ID")).toBeTruthy();
 		expect(screen.getByText("room-temperature")).toBeTruthy();
 		expect(screen.getByText("a, b")).toBeTruthy();
 		expect(screen.getByText("No")).toBeTruthy();
@@ -51,8 +51,8 @@ describe("JsonSchemaValues", () => {
 				value={{ project: { tasks: [{ name: "Draft", steps: [{ minutes: 5 }, { minutes: 3 }] }] } }}
 			/>,
 		);
-		const project = screen.getByRole("button", { name: "project · 1 field" });
-		const tasks = screen.getByRole("button", { name: "tasks · 1 item" });
+		const project = screen.getByRole("button", { name: "Project · 1 field" });
+		const tasks = screen.getByRole("button", { name: "Tasks · 1 item" });
 		const item = screen.getByRole("button", { name: "Item 1 · 2 fields" });
 		expect([project, tasks].map((group) => group.getAttribute("aria-expanded"))).toEqual([
 			"true",
@@ -64,10 +64,10 @@ describe("JsonSchemaValues", () => {
 		fireEvent.click(item);
 		expect(screen.getByText("Draft")).toBeTruthy();
 		expect(
-			screen.getByRole("button", { name: "steps · 2 items" }).getAttribute("aria-expanded"),
+			screen.getByRole("button", { name: "Steps · 2 items" }).getAttribute("aria-expanded"),
 		).toBe("false");
 
 		fireEvent.click(project);
-		expect(screen.queryByRole("button", { name: "tasks · 1 item" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Tasks · 1 item" })).toBeNull();
 	});
 });

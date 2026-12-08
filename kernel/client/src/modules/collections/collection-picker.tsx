@@ -139,7 +139,7 @@ function CollectionOptions(props: {
 		) : (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: result.retry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: result.retry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.collections.picker.load-failed"))}
 			</StatusMessage>

@@ -423,7 +423,7 @@ describe("client page routes", () => {
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Opening your page" }));
 				expect(screen.getAllByRole("main")).toHaveLength(1);
 				expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-				expect(screen.getByRole("status").textContent).toContain("Getting your view ready");
+				expect(screen.getByRole("status").textContent).toContain("Opening your page");
 
 				yield* Deferred.succeed(preparation, prepared);
 				yield* Effect.promise(() => screen.findByRole("heading", { name: title }));
@@ -2036,7 +2036,7 @@ describe("client page routes", () => {
 				expect(first.getAttribute("srcdoc")).toContain("<title>document-1</title>");
 				bridge.port.postMessage({ reason: "failed", type: "lifecycle-close" });
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Retry" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 				);
 				const next = yield* Effect.promise(() =>
 					waitFor(() => {
@@ -2175,7 +2175,7 @@ describe("client page routes", () => {
 
 				act(() => view.events.send());
 				yield* Effect.promise(() =>
-					screen.findByText("An update is available. Reloading will discard unsaved local state."),
+					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Reload updated page" }));
 				yield* Effect.promise(() => waitFor(() => expect(preparation).toBe(3)));
@@ -2330,7 +2330,7 @@ describe("client page routes", () => {
 	);
 
 	it.live.each([
-		[{ code: "entity-not-found", entityId: EntityId.make("missing") }, "Entity not found"],
+		[{ code: "entity-not-found", entityId: EntityId.make("missing") }, "Item not found"],
 		[
 			{
 				ownerPluginId: "plugin-2",
@@ -2346,7 +2346,7 @@ describe("client page routes", () => {
 				code: "entity-detail-page-not-registered",
 				entitySchemaSlug: EntitySchemaSlug.make("unit"),
 			},
-			"Entity page not registered",
+			"This item can't be shown",
 		],
 	] as const)(
 		"renders the explicit entity preparation branch %#",

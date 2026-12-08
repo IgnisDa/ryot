@@ -55,15 +55,15 @@ export function SelectedReadiness(props: {
 		notice = (
 			<StatusMessage
 				tone="error"
-				className="text-sm"
-				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+				className="text-body"
+				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.imports.setup-check-failed"))}
 			</StatusMessage>
 		);
 	} else if (readiness === undefined) {
 		notice = (
-			<StatusMessage tone="pending" className="text-sm">
+			<StatusMessage tone="pending" className="text-body">
 				{t(
 					query.status === "success"
 						? props.missingLabel

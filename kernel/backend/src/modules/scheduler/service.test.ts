@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { Duration } from "effect";
 
-import { parseFrequentSchedule } from "./cron";
+import { parseFrequentSchedule } from "./service";
 
 const frequentIntervalMillis = (value: string | undefined) => {
 	const parsed = parseFrequentSchedule(value);

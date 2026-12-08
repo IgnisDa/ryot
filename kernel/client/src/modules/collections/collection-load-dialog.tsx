@@ -17,7 +17,7 @@ export function CollectionLoadDialog(props: {
 			{props.failed ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("renderer.collection-detail.load-failed"))}
 				</StatusMessage>

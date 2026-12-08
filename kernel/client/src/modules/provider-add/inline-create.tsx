@@ -108,7 +108,7 @@ export function InlineEntityCreate(props: {
 			label={t(kernelMessage("client.provider-add.create.new", { name: definitionName }))}
 		>
 			<div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-				<h2 className="text-base font-semibold text-text">
+				<h2 className="text-body font-semibold text-text">
 					{t(kernelMessage("client.provider-add.create.new", { name: definitionName }))}
 				</h2>
 				<Field error={nameError} label={t(kernelMessage("client.provider-add.create.name"))}>

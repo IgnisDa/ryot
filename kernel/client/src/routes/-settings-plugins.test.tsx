@@ -288,7 +288,7 @@ it.live(
 			});
 			const wizard = yield* chooseArchive;
 
-			yield* Effect.promise(() => wizard.findByText("This package is already installed."));
+			yield* Effect.promise(() => wizard.findByText("This plugin is already installed."));
 			expect(wizard.queryByText("Only install plugins you trust")).toBeNull();
 		}),
 	testTimeout,

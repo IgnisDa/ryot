@@ -179,7 +179,7 @@ describe("workspace switcher", () => {
 
 		const menu = screen.getByRole("menu", { name: "Workspaces" });
 		expect(within(menu).getByText("First, Second, Third +1")).toBeTruthy();
-		expect(within(menu).getByText("Custom workspace · 0 views")).toBeTruthy();
+		expect(within(menu).getByText("No views")).toBeTruthy();
 	});
 
 	it.live(
@@ -720,6 +720,6 @@ describe("workspace picker summary", () => {
 		).toBe("First, Second, Third +1");
 		expect<string>(
 			workspacePickerSummary(testFormatters, data, "installation-ryot/other", testKernelText),
-		).toBe("Custom workspace · 0 views");
+		).toBe("No views");
 	});
 });

@@ -77,7 +77,7 @@ it.live("connects, edits and deletes an integration from settings", () =>
 			const row = integrationRow(page, INTEGRATION_NAME);
 			yield* row.waitFor({ state: "visible" });
 			expect(yield* row.innerText()).toContain("Webhook");
-			expect(yield* row.innerText()).toContain("Active · Never synced");
+			expect(yield* row.innerText()).toContain("Never synced");
 
 			yield* page.getByRole("button", { name: "Sync all integrations" }).click();
 			yield* page

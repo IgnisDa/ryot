@@ -92,7 +92,7 @@ it.live("hides the Calendar view from the sidebar and keeps it hidden after a re
 		const link = sidebar.getByRole("link", { exact: true, name: "Calendar" });
 		yield* link.waitFor({ state: "visible" });
 
-		yield* page.getByRole("button", { name: /workspace,/ }).click();
+		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
 		yield* page.getByRole("switch", { name: "Show Calendar in sidebar" }).click();
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
@@ -101,7 +101,7 @@ it.live("hides the Calendar view from the sidebar and keeps it hidden after a re
 
 		yield* page.reload;
 		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
-		yield* page.getByRole("button", { name: /workspace,/ }).click();
+		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
 		const restored = page.getByRole("switch", { name: "Show Calendar in sidebar" });
 		yield* restored.waitFor({ state: "visible" });

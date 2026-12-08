@@ -68,7 +68,7 @@ export function ReminderDeliveries(props: {
 			{query.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: query.retry, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.reminders.delivery.load-failed"))}
 				</StatusMessage>

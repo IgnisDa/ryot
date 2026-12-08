@@ -33,3 +33,6 @@ export const parseFrequentSchedule = (value: string | undefined): null | Duratio
 
 	return unit.startsWith("hour") ? Duration.hours(amount) : Duration.minutes(amount);
 };
+
+export const frequentCronInterval = (value: string | undefined): Duration.Duration =>
+	parseFrequentSchedule(value) ?? DEFAULT_FREQUENT_INTERVAL;

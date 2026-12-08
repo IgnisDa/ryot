@@ -136,7 +136,7 @@ export function PublicationsManager(props: {
 
 	return (
 		<div className="grid gap-4">
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("client.publications.manager.intro"))}
 			</p>
 			<div>
@@ -147,7 +147,7 @@ export function PublicationsManager(props: {
 			{query.isError && publications.length === 0 ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.publications.manager.load-failed"))}
 				</StatusMessage>
@@ -258,7 +258,7 @@ function PublicationEditor(props: {
 			{pages.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: pages.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: pages.refetch, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.page-authoring.list.load-failed"))}
 				</StatusMessage>
@@ -270,7 +270,7 @@ function PublicationEditor(props: {
 					label={t(kernelMessage("client.publications.manager.load-more-pages"))}
 				/>
 			) : null}
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("client.publications.manager.page-help"))}
 			</p>
 			{content}
@@ -318,15 +318,13 @@ function PublicationCard(props: {
 	return (
 		<Card className="grid gap-4" id={`publication-${publication.id}`}>
 			<PublicationHeader heading="h2" publication={publication} />
-			<p className="text-sm text-text-muted">
-				{t(
-					publication.definition.mode === "snapshot"
-						? kernelMessage("client.publications.manager.snapshot-summary")
-						: kernelMessage("client.publications.manager.live-summary"),
-				)}
-			</p>
+			{publication.definition.mode === "snapshot" && (
+				<p className="text-body text-text-muted">
+					{t(kernelMessage("client.publications.manager.snapshot-summary"))}
+				</p>
+			)}
 			{publication.description === null ? null : (
-				<p className="text-sm text-text-muted">{publication.description}</p>
+				<p className="text-body text-text-muted">{publication.description}</p>
 			)}
 			{active && (
 				<PublicationLinks
@@ -553,7 +551,7 @@ function PublicationEditorForm(props: {
 			</PublicationDetailsFields>
 			{props.page.kind === "page" && Object.keys(props.schema.fields).length > 0 ? (
 				<div className="grid gap-2">
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.publications.manager.arguments-help"))}
 					</p>
 					<fieldset className="grid gap-3" disabled={props.disabled}>
@@ -567,7 +565,7 @@ function PublicationEditorForm(props: {
 							return (
 								<div key={key} className="grid gap-1">
 									<div className="flex items-center justify-between gap-3">
-										<span className="text-sm text-text">{changeLabel}</span>
+										<span className="text-body text-text">{changeLabel}</span>
 										<Switch
 											label={changeLabel}
 											disabled={mode === "snapshot"}
@@ -579,7 +577,9 @@ function PublicationEditorForm(props: {
 											}
 										/>
 									</div>
-									{risk === null ? null : <span className="text-xs text-warning">{t(risk)}</span>}
+									{risk === null ? null : (
+										<span className="text-label text-warning">{t(risk)}</span>
+									)}
 								</div>
 							);
 						})}

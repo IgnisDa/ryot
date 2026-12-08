@@ -25,13 +25,11 @@ const modeContent = {
 		action: kernelMessage("common.action.sign-in"),
 		title: kernelMessage("client.auth.mode.login.title"),
 		pending: kernelMessage("client.auth.mode.login.pending"),
-		subtitle: kernelMessage("client.auth.mode.login.subtitle"),
 	},
 	signup: {
 		title: kernelMessage("client.auth.mode.signup.title"),
 		action: kernelMessage("client.auth.mode.signup.action"),
 		pending: kernelMessage("client.auth.mode.signup.pending"),
-		subtitle: kernelMessage("client.auth.mode.signup.subtitle"),
 	},
 } as const;
 
@@ -189,12 +187,9 @@ export function CredentialsForm(props: {
 
 	return (
 		<div className="ui-stack">
-			<div>
-				<h1 id="auth-title" className="ui-heading">
-					{t(content.title)}
-				</h1>
-				<p className="ui-subtitle">{t(content.subtitle)}</p>
-			</div>
+			<h1 id="auth-title" className="ui-heading">
+				{t(content.title)}
+			</h1>
 			{props.signupAllowed && (
 				<div
 					role="group"

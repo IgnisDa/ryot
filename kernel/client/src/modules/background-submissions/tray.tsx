@@ -120,7 +120,7 @@ export function backgroundSubmissionTrayEntry(options: {
 	} else if (isRetryable(state) && installed) {
 		action = {
 			onClick: () => tray.retry(entry.id, catalog),
-			label: options.t(kernelMessage("common.action.retry")),
+			label: options.t(kernelMessage("common.action.try-again")),
 		};
 	}
 	return {

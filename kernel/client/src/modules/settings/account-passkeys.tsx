@@ -1,13 +1,9 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { Button, buttonClassName, Row, RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Link } from "@tanstack/react-router";
 
 import { SettingsSection } from "#/modules/settings/settings-section";
-
-const manageClassName =
-	"min-h-11 shrink-0 rounded-lg border border-border-strong px-4 py-2.5 font-semibold text-text";
 
 export function AccountPasskeys(props: {
 	readonly isDemo: boolean;
@@ -43,7 +39,7 @@ function AccountPasskeysContent(
 		) : (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.settings.account.passkeys.load-failed"))}
 			</StatusMessage>
@@ -51,27 +47,25 @@ function AccountPasskeysContent(
 	}
 
 	return (
-		<div className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
-			<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-				<AppIcon size="lg" name="key-round" />
-			</span>
-			<span className="min-w-0 flex-1">
-				<span className="block font-semibold text-text">
-					{t(kernelMessage("client.settings.account.passkeys.title"))}
-				</span>
-				<span className="block text-sm text-text-muted">
-					{t(kernelMessage("client.settings.account.passkeys.count", { count: props.count }))}
-				</span>
-			</span>
-			{props.onOpenNative ? (
-				<Button type="button" variant="secondary" onClick={props.onOpenNative}>
-					{t(kernelMessage("client.settings.account.passkeys.manage"))}
-				</Button>
-			) : (
-				<Link to="/oauth/passkeys" className={manageClassName} search={{ from: "settings" }}>
-					{t(kernelMessage("client.settings.account.passkeys.manage"))}
-				</Link>
-			)}
-		</div>
+		<RowGroup>
+			<Row
+				title={t(kernelMessage("client.settings.account.passkeys.count", { count: props.count }))}
+				trailing={
+					props.onOpenNative ? (
+						<Button type="button" variant="secondary" onClick={props.onOpenNative}>
+							{t(kernelMessage("client.settings.account.passkeys.manage"))}
+						</Button>
+					) : (
+						<Link
+							to="/oauth/passkeys"
+							search={{ from: "settings" }}
+							className={buttonClassName("secondary", "md")}
+						>
+							{t(kernelMessage("client.settings.account.passkeys.manage"))}
+						</Link>
+					)
+				}
+			/>
+		</RowGroup>
 	);
 }

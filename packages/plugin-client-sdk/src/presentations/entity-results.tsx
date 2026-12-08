@@ -248,13 +248,11 @@ export const EntityCard = ({
 			<div className="grid min-w-0 flex-1 gap-1">
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink className="min-w-0" to={{ kind: "entity", entityId: reference.entityId }}>
-						<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
-							{title}
-						</span>
+						<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">{title}</span>
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>
-				<span className="truncate text-xs text-text-muted">{typeName}</span>
+				<span className="truncate text-label text-text-muted">{typeName}</span>
 				{detail}
 			</div>
 		</article>
@@ -296,7 +294,7 @@ const ItemFailure = ({
 			<BasicEntityLink reference={reference} />
 			{onRetry && (
 				<Button type="button" variant="ghost" onClick={onRetry}>
-					{t(kernelMessage("common.action.retry"))}
+					{t(kernelMessage("common.action.try-again"))}
 				</Button>
 			)}
 		</article>

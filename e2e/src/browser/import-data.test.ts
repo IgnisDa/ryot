@@ -252,7 +252,7 @@ it.live("keeps the wizard in the URL so closing it returns to the list", () =>
 			yield* wizard(page).waitFor({ state: "visible" });
 
 			yield* wizard(page).getByLabel("Search services").fill(`nomatch${SUITE_ID}`);
-			yield* wizard(page).getByText("Nothing matches that").waitFor({ state: "visible" });
+			yield* wizard(page).getByText("No matches").waitFor({ state: "visible" });
 
 			yield* wizard(page).getByRole("button", { name: "Close the import wizard" }).click();
 			yield* wizard(page).waitFor({ state: "hidden" });

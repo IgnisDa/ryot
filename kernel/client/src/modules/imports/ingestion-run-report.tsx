@@ -24,13 +24,13 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 		return null;
 	}
 	return (
-		<details className="rounded-xl border border-border px-4 text-sm">
+		<details className="rounded-xl border border-border px-4 text-body">
 			<summary className="cursor-pointer py-3 font-medium text-text">
 				{t(kernelMessage("client.imports.report.technical-details"))}
 			</summary>
 			<div className="grid gap-3 pb-4 text-text-muted">
 				{failureReason === null ? null : (
-					<p className="break-all font-mono text-xs">{failureReason.code}</p>
+					<p className="break-all font-mono text-label">{failureReason.code}</p>
 				)}
 				<ol className="grid gap-3">
 					{activities.map((activity) => (
@@ -44,7 +44,7 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 								)}
 							</p>
 							<p>{ingestionActivityProgressText(t, activity)}</p>
-							<time className="text-xs" dateTime={activity.lastAdvancedAt}>
+							<time className="text-label" dateTime={activity.lastAdvancedAt}>
 								{t(
 									kernelMessage("client.imports.report.last-advancement", {
 										time: formatDateTime(formatters, activity.lastAdvancedAt),
@@ -52,7 +52,7 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 								)}
 							</time>
 							{activity.wait === null ? null : (
-								<p className="text-xs">
+								<p className="text-label">
 									{t(
 										activity.wait.key === null
 											? kernelMessage("client.imports.report.waiting", { code: activity.wait.code })
@@ -114,10 +114,7 @@ export function IngestionRunReport(props: {
 	} else if (activity?.state === "running") {
 		title = kernelMessage("client.imports.report.current-step", { kind: activity.kind });
 	} else if (activity?.state === "waiting") {
-		title = kernelMessage("client.imports.report.activity", {
-			kind: activity.kind,
-			state: activity.state,
-		});
+		title = kernelMessage("client.imports.report.waiting-title");
 	}
 	const notice = status === "failed" ? importRunFailureNotice(run.failureReason) : undefined;
 	const failed = status === "failed";
@@ -127,9 +124,9 @@ export function IngestionRunReport(props: {
 		outcomes.some((outcome) => counts[outcome] > 0),
 	);
 	return (
-		<section className="grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+		<section className="grid gap-4">
 			<div role="status" className="grid gap-2">
-				<h2 className="flex items-center gap-2 text-base font-semibold text-text">
+				<h2 className="flex items-center gap-2 text-body font-semibold text-text">
 					{(failed || completedWithIssues) && (
 						<AppIcon
 							size="lg"
@@ -145,28 +142,28 @@ export function IngestionRunReport(props: {
 				</h2>
 				{notice ? (
 					<div className="grid gap-1">
-						<p className="text-sm font-medium text-text">
+						<p className="text-body font-medium text-text">
 							{t(props.failureDetail ?? notice.label)}
 						</p>
 						{props.failureDetail === undefined ? (
-							<p className="text-sm text-text-muted">{t(notice.detail)}</p>
+							<p className="text-body text-text-muted">{t(notice.detail)}</p>
 						) : null}
 					</div>
 				) : null}
 				{status === "blocked" ? (
 					<>
-						<ul className="grid gap-1 text-sm text-text">
+						<ul className="grid gap-1 text-body text-text">
 							{run.blockReasons.map((reason) => (
 								<li key={`${reason.code}:${reason.key}`}>
 									{t(ingestionBlockReasonMessage(reason))}
 								</li>
 							))}
 						</ul>
-						<p className="text-sm text-text-muted">
+						<p className="text-body text-text-muted">
 							{t(kernelMessage("client.imports.report.resumes"))}
 						</p>
 						{run.blockDeadline === null ? null : (
-							<time dateTime={run.blockDeadline} className="text-xs text-text-muted">
+							<time dateTime={run.blockDeadline} className="text-label text-text-muted">
 								{t(
 									kernelMessage("client.imports.report.deadline", {
 										deadline: formatDateTime(formatters, run.blockDeadline),
@@ -177,12 +174,12 @@ export function IngestionRunReport(props: {
 					</>
 				) : null}
 				{status === "expired" ? (
-					<p className="text-sm text-text-muted">
+					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.imports.report.expired"))}
 					</p>
 				) : null}
 				{progress === undefined ? null : (
-					<p className="text-sm tabular-nums text-text-muted">{progress}</p>
+					<p className="text-body tabular-nums text-text-muted">{progress}</p>
 				)}
 				{showBar ? (
 					<ProgressBar
@@ -195,7 +192,7 @@ export function IngestionRunReport(props: {
 				) : null}
 			</div>
 			{terminal && !saved ? (
-				<p className="text-sm text-text-muted">
+				<p className="text-body text-text-muted">
 					{t(kernelMessage("client.imports.report.nothing-saved"))}
 				</p>
 			) : null}
@@ -203,8 +200,8 @@ export function IngestionRunReport(props: {
 				<dl className="grid gap-3 border-t border-border pt-4">
 					{results.map(({ unit, counts, recordKind }) => (
 						<div key={`${recordKind}:${unit}`} className="flex flex-col gap-1">
-							<dt className="text-xs font-medium text-text-muted">{unit}</dt>
-							<dd className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-text">
+							<dt className="text-label font-medium text-text-muted">{unit}</dt>
+							<dd className="flex flex-wrap gap-x-4 gap-y-1 text-body tabular-nums text-text">
 								{outcomes
 									.filter((outcome) => counts[outcome] > 0)
 									.map((outcome) => (

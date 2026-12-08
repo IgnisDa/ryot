@@ -147,8 +147,8 @@ function SelectedCollection(props: {
 			failed={result.isError}
 			onRetry={result.refetch}
 			missing={result.data !== undefined}
+			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.collections.load.title"))}
-			closeLabel={t(kernelMessage("client.collections.close-membership"))}
 		/>
 	);
 }
@@ -239,7 +239,7 @@ function MembershipForm(props: {
 			title={title}
 			dismissible={!busy}
 			onClose={props.onClose}
-			closeLabel={t(kernelMessage("client.collections.close-membership"))}
+			closeLabel={t(kernelMessage("common.action.close"))}
 			description={
 				editing && !hasFields
 					? t(kernelMessage("client.collections.membership.in-collection"))

@@ -91,13 +91,24 @@ const reviewPropertyRows = (
 				t,
 				child,
 				Reflect.get(value, key),
-				`${label} / ${formatDisplayText(t, child.label)}`,
+				t(
+					kernelMessage("client.ui.review-rows.nested-label", {
+						parent: label,
+						child: formatDisplayText(t, child.label),
+					}),
+				),
 			),
 		);
 	}
 	if (property.type === "array" && Array.isArray(value)) {
 		return value.flatMap((item, index) =>
-			reviewPropertyRows(formatters, t, property.items, item, `${label} ${index + 1}`),
+			reviewPropertyRows(
+				formatters,
+				t,
+				property.items,
+				item,
+				t(kernelMessage("client.ui.review-rows.list-item-label", { label, position: index + 1 })),
+			),
 		);
 	}
 	if (Array.isArray(value)) {
@@ -129,7 +140,7 @@ export function SchemaReviewRowList(props: { readonly rows: readonly SchemaRevie
 	const t = useT();
 	if (props.rows.length === 0) {
 		return (
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{t(kernelMessage("client.ui.wizard.service.nothing-needed"))}
 			</p>
 		);
@@ -141,8 +152,8 @@ export function SchemaReviewRowList(props: { readonly rows: readonly SchemaRevie
 					key={row.label}
 					className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
 				>
-					<span className="text-xs text-text-subtle sm:w-40">{row.label}</span>
-					<span className="min-w-0 flex-1 text-sm font-medium text-text">{row.value}</span>
+					<span className="text-label text-text-subtle sm:w-40">{row.label}</span>
+					<span className="min-w-0 flex-1 text-body font-medium text-text">{row.value}</span>
 				</div>
 			))}
 		</div>

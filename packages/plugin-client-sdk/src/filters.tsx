@@ -107,7 +107,7 @@ export function ViewFiltersSheet({
 			}
 		>
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="font-display text-lg font-semibold text-text">{title}</h2>
+				<h2 className="font-display text-heading font-semibold text-text">{title}</h2>
 				<ModalClose label={t(kernelMessage("common.action.close"))} />
 			</div>
 			{children}
@@ -655,7 +655,9 @@ function FilterRulesPanel({
 	if (group === null) {
 		return (
 			<div className="mt-4 grid gap-2">
-				<p className="text-xs text-text-muted">{t(kernelMessage("sdk.filters.custom-applied"))}</p>
+				<p className="text-label text-text-muted">
+					{t(kernelMessage("sdk.filters.custom-applied"))}
+				</p>
 				<Button variant="secondary" onClick={() => onChange(undefined)}>
 					{t(kernelMessage("sdk.filters.clear-all"))}
 				</Button>
@@ -726,7 +728,7 @@ function FilterRulesPanel({
 }
 
 const chipClassName =
-	"inline-flex h-7 max-w-full items-center rounded-pill border border-accent-border bg-accent-soft text-xs font-medium text-accent-text pointer-coarse:h-9";
+	"inline-flex h-7 max-w-full items-center rounded-pill border border-accent-border bg-accent-soft text-label font-medium text-accent-text pointer-coarse:h-9";
 
 type FilterChipsProps = {
 	readonly onOpen: () => void;
@@ -911,7 +913,7 @@ function FilterChipsList({
 				size="sm"
 				variant="ghost"
 				onClick={() => onChange(undefined)}
-				className="text-xs text-accent-text"
+				className="text-label text-accent-text"
 			>
 				{t(kernelMessage("sdk.selection.clear"))}
 			</Button>

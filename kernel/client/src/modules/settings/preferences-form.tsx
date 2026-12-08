@@ -15,6 +15,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
+	Card,
 	Field,
 	Select,
 	type SelectChoice,
@@ -75,8 +76,8 @@ export function PreferenceRow(props: {
 	return (
 		<div className="flex items-center gap-4 px-4 py-3.5">
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="text-sm font-medium text-text">{props.title}</span>
-				<span className="text-xs leading-4 text-text-muted">{props.detail}</span>
+				<span className="text-body font-medium text-text">{props.title}</span>
+				<span className="text-label leading-4 text-text-muted">{props.detail}</span>
 			</div>
 			<Switch
 				label={props.title}
@@ -149,7 +150,7 @@ export function PreferencesForm(props: {
 							title={t(kernelMessage("client.route.settings.preferences.language-title"))}
 							detail={t(kernelMessage("client.route.settings.preferences.language-detail"))}
 						>
-							<div className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-surface p-5 lg:grid-cols-2">
+							<Card padding="lg" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 								<form.Field name="interfaceLocale">
 									{(field) => (
 										<InterfaceLocaleField
@@ -175,13 +176,13 @@ export function PreferencesForm(props: {
 										/>
 									)}
 								</form.Field>
-							</div>
+							</Card>
 						</SettingsSection>
 						<SettingsSection
 							title={t(kernelMessage("client.route.settings.preferences.reporting-title"))}
 							detail={t(kernelMessage("client.route.settings.preferences.reporting-detail"))}
 						>
-							<div className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-surface p-5 lg:grid-cols-2">
+							<Card padding="lg" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 								<form.Subscribe selector={(state) => state.values.interfaceLocale}>
 									{(interfaceLocale) => (
 										<form.Field name="weekStart">
@@ -263,7 +264,7 @@ export function PreferencesForm(props: {
 										</Field>
 									)}
 								</form.Field>
-							</div>
+							</Card>
 						</SettingsSection>
 					</div>
 				)}

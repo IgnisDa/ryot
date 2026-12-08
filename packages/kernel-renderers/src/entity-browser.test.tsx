@@ -297,9 +297,7 @@ describe("entity browser", () => {
 			Effect.gen(function* () {
 				const { subject: _subject, ...withoutSubject } = browserSettings;
 				openBrowser({ settings: withoutSubject });
-				yield* Effect.promise(() =>
-					screen.findByText("This entity browser configuration is invalid."),
-				);
+				yield* Effect.promise(() => screen.findByText("This view is set up incorrectly."));
 			}),
 		testTimeout,
 	);

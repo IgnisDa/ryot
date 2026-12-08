@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Badge, Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import type { SchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { toSchemaFormPayload } from "@ryot-io/plugin-ui-sdk/schema-form";
 
@@ -25,18 +25,18 @@ export function ImportReviewStep(props: {
 	const rows = schemaReviewRows(formatters, t, props.source.inputSchema, props.values);
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
-				<div className="flex items-center justify-between gap-3">
-					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
+			<div className="flex flex-col gap-3">
+				<div className="flex items-baseline justify-between gap-3">
+					<span className="min-w-0 flex-1 truncate text-heading font-semibold text-text">
 						{t(props.source.name)}
 					</span>
-					<Badge variant="outline">
+					<span className="shrink-0 text-label text-text-subtle">
 						{importSourceInputShape(t, formatters, props.source.inputSchema)}
-					</Badge>
+					</span>
 				</div>
 				<SchemaReviewRowList rows={rows} />
 			</div>
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.imports.review.undoable-note"))}
 			</p>
 			{props.failureDetail === undefined ? null : (

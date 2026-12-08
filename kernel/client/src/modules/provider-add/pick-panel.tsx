@@ -15,12 +15,12 @@ import { useEffect, useState } from "react";
 import { providerEntityImportEntry } from "#/modules/provider-add/import-controller";
 import {
 	type ImportProviderEntity,
+	LoadingStatus,
 	PanelFailure,
 	PickerSearchBar,
 	ProviderChips,
 	type ProviderSummariesState,
 	SEARCH_DEBOUNCE_MS,
-	Spinner,
 	useExternalIdLookup,
 	useProviderEntityImports,
 } from "#/modules/provider-add/panel";
@@ -146,7 +146,10 @@ function ExistingEntities(props: {
 				<Button onClick={pagination.retry}>{t(kernelMessage("common.action.try-again"))}</Button>
 			</div>
 		) : (
-			<Spinner className="py-4" label={t(kernelMessage("client.provider-add.existing.loading"))} />
+			<LoadingStatus
+				className="py-4"
+				label={t(kernelMessage("client.provider-add.existing.loading"))}
+			/>
 		);
 	}
 	return (
@@ -155,7 +158,7 @@ function ExistingEntities(props: {
 			aria-label={t(kernelMessage("client.provider-add.existing.label"))}
 		>
 			{entities.length === 0 ? (
-				<p className="text-sm text-text-muted">
+				<p className="text-body text-text-muted">
 					{t(
 						props.query.trim() === ""
 							? kernelMessage("client.provider-add.existing.empty")
@@ -175,7 +178,7 @@ function ExistingEntities(props: {
 				))
 			)}
 			{pagination.errorOperation === "append" ? (
-				<StatusMessage tone="error" className="text-sm">
+				<StatusMessage tone="error" className="text-body">
 					{t(kernelMessage("client.provider-add.existing.more-failed"))}
 				</StatusMessage>
 			) : null}
@@ -227,7 +230,7 @@ function ProviderResults(props: {
 		importEntity: props.importEntity,
 	});
 
-	const heading = <h3 className="text-sm font-semibold text-text">{providerName}</h3>;
+	const heading = <h3 className="text-body font-semibold text-text">{providerName}</h3>;
 	if (pagination.pages.length === 0 || materializedIds === undefined) {
 		return (
 			<section className="grid gap-2" aria-label={providerName}>
@@ -240,7 +243,7 @@ function ProviderResults(props: {
 						providerName={providerName}
 					/>
 				) : (
-					<Spinner
+					<LoadingStatus
 						className="py-4"
 						label={t(kernelMessage("client.provider-add.search.searching"))}
 					/>
@@ -253,7 +256,7 @@ function ProviderResults(props: {
 		<section className="grid gap-2" aria-label={providerName}>
 			{heading}
 			{visible.length === 0 ? (
-				<p className="text-sm text-text-muted">
+				<p className="text-body text-text-muted">
 					{t(kernelMessage("client.provider-add.no-other-results", { query: props.query }))}
 				</p>
 			) : (
@@ -270,7 +273,7 @@ function ProviderResults(props: {
 				</div>
 			)}
 			{pagination.errorOperation === "append" ? (
-				<StatusMessage tone="error" className="text-sm">
+				<StatusMessage tone="error" className="text-body">
 					{t(kernelMessage("client.provider-add.results.more-failed"))}
 				</StatusMessage>
 			) : null}

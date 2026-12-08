@@ -1,4 +1,4 @@
-import { useT } from "@ryot-io/i18n/react";
+import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
@@ -36,6 +36,7 @@ export function AssistantStart(props: {
 }) {
 	const { submit } = props;
 	const t = useT();
+	const richText = useRichText(kernelMessage);
 	const { catalog } = usePluginCatalog();
 	const provider = useRyotQuery(providerQuery, {});
 	const ready = provider.data != null;
@@ -53,7 +54,7 @@ export function AssistantStart(props: {
 			{provider.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.assistant.provider.load-failed"))}
 				</StatusMessage>
@@ -78,25 +79,22 @@ export function AssistantStart(props: {
 				disabled={!ready}
 				placeholder={t(kernelMessage("client.assistant.composer.label", { name: ASSISTANT_NAME }))}
 				footer={
-					provider.data == null ? undefined : (
-						<>
-							{t(
-								kernelMessage("client.assistant.start.provider-summary", {
-									model: provider.data.model,
-									source: provider.data.source,
-								}),
-							)}{" "}
-							·{" "}
-							<Link className="underline" to="/settings/assistant">
-								{t(kernelMessage("client.assistant.start.change"))}
-							</Link>
-						</>
-					)
+					provider.data == null
+						? undefined
+						: richText("client.assistant.start.provider-summary", {
+								model: provider.data.model,
+								source: provider.data.source,
+								change: (
+									<Link className="underline" to="/settings/assistant">
+										{t(kernelMessage("client.assistant.start.change"))}
+									</Link>
+								),
+							})
 				}
 			/>
 			<ul
+				className="grid gap-0.5"
 				aria-label={t(kernelMessage("client.assistant.start.suggestions"))}
-				className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2"
 			>
 				{assistantStarters(catalog, t).map((starter) => (
 					<li key={`${starter.source}:${starter.text}`}>
@@ -104,10 +102,12 @@ export function AssistantStart(props: {
 							type="button"
 							disabled={!ready || submit.locked}
 							onClick={() => submit.setText(starter.text)}
-							className="grid h-full w-full gap-1 rounded-lg border border-border-card bg-surface p-3 text-left text-label text-text hover:border-border-emphasis disabled:opacity-60"
+							className="w-full rounded-md px-2 py-1.5 text-left text-body text-text hover:bg-hover disabled:opacity-60"
 						>
-							<span className="text-label font-semibold text-text-muted">{starter.source}</span>
-							{starter.text}
+							{richText("client.assistant.start.suggestion", {
+								text: starter.text,
+								source: <span className="text-text-subtle">{starter.source}</span>,
+							})}
 						</button>
 					</li>
 				))}

@@ -51,7 +51,7 @@ export function AccessManager(props: { readonly isDemo: boolean }) {
 	const [creating, setCreating] = useState(false);
 	const pro = useEntitlement("pro");
 	const intro = (
-		<p className="text-sm text-text-muted">{t(kernelMessage("client.access.intro"))}</p>
+		<p className="text-body text-text-muted">{t(kernelMessage("client.access.intro"))}</p>
 	);
 
 	if (props.isDemo) {
@@ -123,8 +123,8 @@ function AccessSection(props: {
 		<section aria-label={props.title} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-center">
 				<div className="grid flex-1 gap-1">
-					<h2 className="text-base font-semibold text-text">{props.title}</h2>
-					<p className="text-sm text-text-muted">{props.description}</p>
+					<h2 className="text-body font-semibold text-text">{props.title}</h2>
+					<p className="text-body text-text-muted">{props.description}</p>
 				</div>
 				{props.action}
 			</div>
@@ -156,6 +156,13 @@ function ConnectedAppsList() {
 			label={t(kernelMessage("client.access.apps.title"))}
 			loadingLabel={t(kernelMessage("client.access.apps.loading"))}
 			loadFailedTitle={t(kernelMessage("client.access.apps.load-failed"))}
+			empty={
+				<EmptyState
+					icon={<AppIcon size="lg" name="link" />}
+					title={t(kernelMessage("client.access.apps.empty-title"))}
+					className="rounded-xl border border-dashed border-border-emphasis"
+				/>
+			}
 			loadMore={
 				query.data?.pageInfo.hasMore === true
 					? {
@@ -164,14 +171,6 @@ function ConnectedAppsList() {
 							label: t(kernelMessage("client.access.apps.load-more")),
 						}
 					: null
-			}
-			empty={
-				<EmptyState
-					icon={<AppIcon size="lg" name="link" />}
-					title={t(kernelMessage("client.access.apps.empty-title"))}
-					className="rounded-xl border border-dashed border-border-emphasis"
-					description={t(kernelMessage("client.access.apps.empty-description"))}
-				/>
 			}
 			revoke={{
 				reset: revoke.reset,
@@ -249,7 +248,6 @@ function ApiKeysList(props: { readonly onCreate: (trigger: HTMLButtonElement) =>
 					icon={<AppIcon size="lg" name="key-round" />}
 					title={t(kernelMessage("client.access.keys.empty-title"))}
 					className="rounded-xl border border-dashed border-border-emphasis"
-					description={t(kernelMessage("client.access.keys.empty-description"))}
 					action={
 						<Button variant="secondary" onClick={(event) => props.onCreate(event.currentTarget)}>
 							<AppIcon name="plus" />
@@ -276,7 +274,7 @@ function ApiKeysList(props: { readonly onCreate: (trigger: HTMLButtonElement) =>
 					name: keyName(t, key),
 					access: writeAccessLabel(t, key.writeAccess),
 					secondary: (
-						<code className="truncate font-mono text-xs text-text-muted">
+						<code className="truncate font-mono text-label text-text-muted">
 							{key.start ?? ""}
 							<span aria-hidden="true">{KEY_MASK}</span>
 						</code>

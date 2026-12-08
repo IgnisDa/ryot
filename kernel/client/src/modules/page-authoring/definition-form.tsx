@@ -144,14 +144,14 @@ export function DefinitionForm(props: {
 			>
 				<RowGroup>
 					{props.files.length === 0 ? (
-						<p className="px-4 py-3 text-sm text-text-muted">
+						<p className="px-4 py-3 text-body text-text-muted">
 							{t(kernelMessage("client.page-authoring.definition.no-files"))}
 						</p>
 					) : (
 						<ul className="divide-y divide-border">
 							{props.files.map((file) => (
 								<li key={file.path} className="flex items-center justify-between gap-2 px-4 py-2">
-									<span className="flex min-w-0 items-center gap-2 font-mono text-sm text-text">
+									<span className="flex min-w-0 items-center gap-2 font-mono text-body text-text">
 										<AppIcon name="file-text" className="shrink-0 text-text-subtle" />
 										<span className="break-all">{file.path}</span>
 									</span>

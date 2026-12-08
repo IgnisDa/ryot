@@ -293,7 +293,7 @@ describe("settings navigation", () => {
 
 				fireEvent.click(screen.getByRole("button", { name: "Stop impersonating" }));
 				const error = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(error.textContent).toBe("Could not open the server logout page. Please try again.");
+				expect(error.textContent).toBe("Couldn't open the server logout page. Try again.");
 				expect(screen.getByTestId("impersonation-banner")).toBeTruthy();
 				expect(clears).toEqual([]);
 			}),
@@ -649,9 +649,9 @@ describe("account settings", () => {
 					}),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Could not load your account."));
+				yield* Effect.promise(() => screen.findByText("Couldn't load your account."));
 				retry = true;
-				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
 				expect(sessionReads).toBeGreaterThan(2);
@@ -931,7 +931,7 @@ describe("account settings", () => {
 			expect(input.hasAttribute("disabled")).toBe(true);
 			expect(screen.getByRole("button", { name: "Saving…" }).hasAttribute("disabled")).toBe(true);
 			yield* Deferred.succeed(gate, undefined);
-			yield* Effect.promise(() => screen.findByText("Could not save your name. Try again."));
+			yield* Effect.promise(() => screen.findByText("Couldn't save your name. Try again."));
 			expect(screen.getByDisplayValue("New Name")).toBe(input);
 			fireEvent.click(screen.getByRole("button", { name: "Save" }));
 			yield* Effect.promise(() => screen.findByText("Name saved"));
@@ -1031,7 +1031,7 @@ describe("account settings", () => {
 				fireEvent.click(screen.getByRole("button", { name: "New avatar" }));
 
 				yield* Effect.promise(() =>
-					screen.findByText("Could not generate a new avatar. Try again."),
+					screen.findByText("Couldn't generate a new avatar. Try again."),
 				);
 				expect(screen.getByRole("button", { name: "New avatar" }).hasAttribute("disabled")).toBe(
 					false,
@@ -1061,7 +1061,7 @@ describe("account settings", () => {
 				fireEvent.click(screen.getByRole("button", { name: "New avatar" }));
 
 				yield* Effect.promise(() =>
-					screen.findByText("Could not generate a new avatar. Try again."),
+					screen.findByText("Couldn't generate a new avatar. Try again."),
 				);
 				const profile = screen.getByRole("heading", { name: "Profile" }).closest("section");
 				expect(profile?.textContent).toContain("user@ryot.example");
@@ -1113,7 +1113,7 @@ describe("account settings", () => {
 
 				fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-				yield* Effect.promise(() => screen.findByText("Could not sign out."));
+				yield* Effect.promise(() => screen.findByText("Couldn't sign out."));
 				expect(view.router.state.location.pathname).toBe("/settings/account");
 				expect(screen.getByRole("button", { name: "Sign out" }).hasAttribute("disabled")).toBe(
 					false,
@@ -1255,12 +1255,10 @@ describe("preferences settings", () => {
 					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
 				);
 
-				yield* Effect.promise(() =>
-					screen.findByText("This operation is unavailable while using the shared demo account."),
-				);
+				yield* Effect.promise(() => screen.findByText("This action isn't available in the demo."));
 				expect(
 					screen
-						.getByRole("combobox", { name: "Content language: Provider default" })
+						.getByRole("combobox", { name: "Content language: Default" })
 						.hasAttribute("disabled"),
 				).toBe(true);
 				expect(screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
@@ -1281,7 +1279,7 @@ describe("preferences settings", () => {
 			Effect.gen(function* () {
 				mountPreferences();
 				yield* Effect.promise(() =>
-					screen.findByRole("combobox", { name: "Content language: Provider default" }),
+					screen.findByRole("combobox", { name: "Content language: Default" }),
 				);
 
 				expect(screen.getByRole("radiogroup", { name: "Appearance" })).not.toBeNull();
@@ -1291,9 +1289,7 @@ describe("preferences settings", () => {
 					screen.getByText("Choose the language of the app and the content you discover."),
 				).not.toBeNull();
 				expect(screen.queryByRole("switch")).toBeNull();
-				expect(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				).not.toBeNull();
+				expect(screen.getByRole("combobox", { name: "Content language: Default" })).not.toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1327,9 +1323,7 @@ describe("preferences settings", () => {
 				);
 				expect(submit.hasAttribute("disabled")).toBe(true);
 
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
 				expect(submit.hasAttribute("disabled")).toBe(false);
 				fireEvent.click(submit);
@@ -1362,7 +1356,9 @@ describe("preferences settings", () => {
 					screen.findByRole("textbox", { name: "Reporting time zone" }),
 				);
 				fireEvent.change(input, { target: { value: "+05:30" } });
-				yield* Effect.promise(() => screen.findByText("Enter a valid IANA time zone."));
+				yield* Effect.promise(() =>
+					screen.findByText("Enter a time zone such as America/New_York."),
+				);
 				expect(screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
 					true,
 				);
@@ -1398,7 +1394,7 @@ describe("preferences settings", () => {
 
 				fireEvent.click(screen.getByRole("combobox", { name: "Interface language: English" }));
 				expect(screen.queryByRole("option", { name: /en-XA/ })).toBeNull();
-				chooseOption("Use device locale");
+				chooseOption("Use device language");
 				fireEvent.click(
 					screen.getByRole("combobox", {
 						name: "First day of the week: Language default (Sunday)",
@@ -1429,11 +1425,9 @@ describe("preferences settings", () => {
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Other language…");
-				fireEvent.change(screen.getByRole("textbox", { name: "Custom entity language code" }), {
+				fireEvent.change(screen.getByRole("textbox", { name: "Language code" }), {
 					target: { value: "sv" },
 				});
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -1452,9 +1446,7 @@ describe("preferences settings", () => {
 				const gate = Deferred.makeUnsafe<void>();
 				mountPreferences(makeUserSettingsStub({ updatePreferences: () => Deferred.await(gate) }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -1482,12 +1474,10 @@ describe("preferences settings", () => {
 					makeUserSettingsStub({ updatePreferences: () => Effect.die("save failed") }),
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-				yield* Effect.promise(() => screen.findByText("Could not save preferences. Try again."));
+				yield* Effect.promise(() => screen.findByText("Couldn't save preferences. Try again."));
 				expect(view.interestEvents).toEqual(["acquire"]);
 			}),
 		testTimeout,
@@ -1502,13 +1492,11 @@ describe("preferences settings", () => {
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-				yield* Effect.promise(() => screen.findByText("Could not save preferences. Try again."));
+				yield* Effect.promise(() => screen.findByText("Couldn't save preferences. Try again."));
 				expect(
 					screen
 						.getByRole("combobox", { name: "Content language: Spanish" })
@@ -1538,12 +1526,10 @@ describe("preferences settings", () => {
 					}),
 				);
 				yield* Effect.promise(() =>
-					screen.findByRole("combobox", { name: "Content language: Provider default" }),
+					screen.findByRole("combobox", { name: "Content language: Default" }),
 				);
 
-				fireEvent.click(
-					screen.getByRole("combobox", { name: "Content language: Provider default" }),
-				);
+				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
 				const language = screen.getByRole("combobox", { name: "Content language: Spanish" });
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -1551,9 +1537,7 @@ describe("preferences settings", () => {
 				yield* Effect.promise(() => screen.findByText("Preferences saved."));
 				yield* Effect.promise(() => waitFor(() => expect(settingsReads).toBe(2)));
 				expect(screen.getByRole("combobox", { name: "Content language: Spanish" })).toBe(language);
-				expect(
-					screen.queryByText("Could not load your settings. Check the server and try again."),
-				).toBeNull();
+				expect(screen.queryByText("Couldn't load your settings. Try again.")).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1572,9 +1556,7 @@ describe("preferences settings", () => {
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Preferences" }));
 
 				expect(screen.getByRole("radiogroup", { name: "Appearance" })).not.toBeNull();
-				yield* Effect.promise(() =>
-					screen.findByText("Could not load your settings. Check the server and try again."),
-				);
+				yield* Effect.promise(() => screen.findByText("Couldn't load your settings. Try again."));
 			}),
 		testTimeout,
 	);
@@ -1642,9 +1624,7 @@ describe("document title and skip-link target", () => {
 		() =>
 			Effect.gen(function* () {
 				mountView("/", null, []);
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "No workspaces enabled" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "No workspaces" }));
 
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.title).toBe("No workspaces — Ryot")),

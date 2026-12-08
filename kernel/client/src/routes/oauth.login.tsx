@@ -163,7 +163,7 @@ function OAuthLogin() {
 						{(passkeys || methods.oidc) && (
 							<div className="ui-stack">
 								{methods.emailSignIn && (
-									<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-xs text-text-subtle uppercase before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
+									<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-subtle before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
 										{t(kernelMessage("client.route.oauth-login.or"))}
 									</p>
 								)}
@@ -192,7 +192,7 @@ function OAuthLogin() {
 								)}
 							</div>
 						)}
-						<p className="text-center text-xs text-text-subtle">
+						<p className="text-center text-label text-text-subtle">
 							{t(
 								kernelMessage("client.route.oauth-login.server", {
 									hostname: new URL(server).hostname,

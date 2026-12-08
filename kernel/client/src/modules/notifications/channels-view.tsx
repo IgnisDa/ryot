@@ -44,7 +44,6 @@ type NotificationChannelsViewProps = {
 	readonly isFetching?: boolean;
 	readonly enabledCount: number;
 	readonly onSendTest: () => void;
-	readonly testSucceeded: boolean;
 	readonly onShowMore: () => void;
 	readonly isDemoProtected: boolean;
 	readonly isFetchingNextPage: boolean;
@@ -70,7 +69,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.notifications.intro"))}
 			</p>
 			{props.isDemoProtected ? <DemoProtectionMessage /> : null}
@@ -90,7 +89,6 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 				<EmptyState
 					icon={<AppIcon size="lg" name="inbox" />}
 					title={t(kernelMessage("client.notifications.empty.title"))}
-					description={t(kernelMessage("client.notifications.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -113,7 +111,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 							type="button"
 							variant="secondary"
 							onClick={props.onSendTest}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
+							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.notifications.send-test-aria"))}
 							disabled={props.isDemoProtected || props.isTesting || props.enabledCount === 0}
 						>
@@ -126,9 +124,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 						</Button>
 					</div>
 					{props.testDetail === undefined ? null : (
-						<StatusMessage className="text-sm" tone={props.testSucceeded ? "success" : "error"}>
-							{props.testDetail}
-						</StatusMessage>
+						<StatusMessage tone="error">{props.testDetail}</StatusMessage>
 					)}
 					<div>
 						{ready.channels.map((channel, index) => (
@@ -153,7 +149,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 							disabled={props.isFetching}
 							isFetchingNextPage={props.isFetchingNextPage}
 							label={t(kernelMessage("client.notifications.show-more"))}
-							className="self-start py-2 text-sm font-medium text-accent-text"
+							className="self-start py-2 text-body font-medium text-accent-text"
 							aria-label={t(kernelMessage("client.notifications.show-more-aria"))}
 						/>
 					) : null}
@@ -188,8 +184,8 @@ function NotificationChannelRow(props: {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-sm font-medium text-text">{name}</span>
-				<span className="truncate text-xs text-text-subtle">
+				<span className="truncate text-body font-medium text-text">{name}</span>
+				<span className="truncate text-label text-text-subtle">
 					{notificationChannelDetail(t, formatters, props.channel, props.nowMs)}
 				</span>
 			</span>

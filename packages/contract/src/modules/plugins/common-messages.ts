@@ -9,7 +9,6 @@ export const PLUGIN_COMMON_MESSAGE_KEYS = [
 	"common.action.delete",
 	"common.action.done",
 	"common.action.refresh",
-	"common.action.retry",
 	"common.action.save",
 	"common.action.try-again",
 	"common.status.deleting",

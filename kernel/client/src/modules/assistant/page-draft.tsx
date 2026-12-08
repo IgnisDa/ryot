@@ -8,7 +8,7 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useNavigate } from "@tanstack/react-router";
@@ -66,7 +66,7 @@ export function AssistantPageSave(
 		) : (
 			<div className="flex flex-wrap items-center gap-2">
 				<AppIcon name="circle-check" className="text-success" />
-				<p className="flex-1 text-sm text-text">
+				<p className="flex-1 text-body text-text">
 					{t(kernelMessage("client.assistant.draft.saved"))}
 				</p>
 				<Button variant="secondary" disabled={props.disabled} onClick={() => setSharing(true)}>
@@ -138,7 +138,7 @@ function DraftSource(props: { readonly pageId: string }) {
 	const page = useRyotQuery(pageQuery, { reload: 0, pageId: props.pageId });
 	if (page.data == null) {
 		return (
-			<StatusMessage className="text-sm" tone={page.isError ? "error" : "pending"}>
+			<StatusMessage className="text-body" tone={page.isError ? "error" : "pending"}>
 				{t(
 					page.isError
 						? kernelMessage("client.assistant.draft.source-unavailable")
@@ -183,22 +183,18 @@ export function AssistantPageDraft(props: DraftProps) {
 	return (
 		<>
 			<div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-card bg-surface p-3">
-				<span className="flex size-10 items-center justify-center rounded-md bg-accent-soft text-accent-text">
-					<AppIcon size="lg" name="file-text" />
-				</span>
 				<div className="grid min-w-0 flex-1 gap-0.5">
 					<p className="truncate font-medium text-text">{name}</p>
-					<p className="flex flex-wrap items-center gap-1.5 text-label text-text-subtle">
-						<Badge size="sm" variant="neutral">
-							{t(kernelMessage("client.assistant.draft.badge"))}
-						</Badge>
+					<p className="text-label text-text-subtle">
 						{t(
-							kernelMessage("client.assistant.draft.revision", {
-								revision: props.identity.draftRevision,
-							}),
-						)}
-						{files === undefined ? null : (
-							<> · {t(kernelMessage("client.assistant.draft.files", { count: files }))}</>
+							files === undefined
+								? kernelMessage("client.assistant.draft.revision", {
+										revision: props.identity.draftRevision,
+									})
+								: kernelMessage("client.assistant.draft.summary", {
+										files,
+										revision: props.identity.draftRevision,
+									}),
 						)}
 					</p>
 				</div>

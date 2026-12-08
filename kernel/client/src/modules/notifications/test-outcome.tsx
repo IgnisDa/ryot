@@ -35,7 +35,7 @@ export function NotificationTestOutcome(props: { readonly id: string }) {
 				: outcomeLabels[result.outcome];
 	}
 	return (
-		<StatusMessage className="mt-3 text-sm" tone={outcome.isError ? "error" : "pending"}>
+		<StatusMessage className="mt-3 text-body" tone={outcome.isError ? "error" : "pending"}>
 			{t(detail)}
 		</StatusMessage>
 	);

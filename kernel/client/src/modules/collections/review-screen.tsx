@@ -158,7 +158,7 @@ function CollectionReviews(props: {
 			{query.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: query.retry, label: t(kernelMessage("common.action.retry")) }}
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.try-again")) }}
 				>
 					{t(kernelMessage("client.collections.reviews.load-failed"))}
 				</StatusMessage>
@@ -183,7 +183,10 @@ function CollectionReviews(props: {
 			{editor !== null && scale === undefined && preferences.isError ? (
 				<StatusMessage
 					tone="error"
-					action={{ onClick: preferences.refetch, label: t(kernelMessage("common.action.retry")) }}
+					action={{
+						onClick: preferences.refetch,
+						label: t(kernelMessage("common.action.try-again")),
+					}}
 				>
 					{t(kernelMessage("client.collections.reviews.preferences-failed"))}
 				</StatusMessage>

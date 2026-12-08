@@ -3,7 +3,6 @@ import {
 	definitionKey,
 	type PluginPackageReference,
 } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
@@ -15,10 +14,10 @@ export type CatalogEntryGroup = { readonly key: string; readonly heading: string
 export type CatalogEntry = {
 	readonly key: string;
 	readonly name: string;
-	readonly badge: string;
 	readonly description: string;
 	readonly isAvailable: boolean;
 	readonly group: CatalogEntryGroup;
+	readonly kind?: string | undefined;
 	readonly requirement: string | undefined;
 };
 
@@ -33,18 +32,13 @@ export const pluginNamesByInstallation = (
 	new Map(catalog.map(({ name, installationId }) => [installationId, name]));
 
 const pluginInstallationLabel = (
-	input: {
-		readonly name: string;
-		readonly packageId: null | PluginPackageId;
-		readonly scope: null | PluginPackageReference["scope"];
-	},
+	input: { readonly name: string; readonly scope: null | PluginPackageReference["scope"] },
 	t: Translate,
 ) =>
 	t(
 		kernelMessage("client.ui.catalog.installation", {
 			name: input.name,
 			scope: input.scope ?? "unavailable",
-			packageId: input.packageId ?? t(kernelMessage("client.ui.catalog.unknown-package")),
 		}),
 	);
 
@@ -52,7 +46,6 @@ export const pluginCatalogGroup = (
 	item: {
 		readonly pluginName: Message | undefined;
 		readonly reference: DeclarationReference;
-		readonly packageId: null | PluginPackageId;
 		readonly pluginScope: null | PluginPackageReference["scope"];
 	},
 	t: Translate,
@@ -64,7 +57,6 @@ export const pluginCatalogGroup = (
 				heading: pluginInstallationLabel(
 					{
 						scope: item.pluginScope,
-						packageId: item.packageId,
 						name: t(item.pluginName ?? kernelMessage("client.ui.catalog.untitled-plugin")),
 					},
 					t,

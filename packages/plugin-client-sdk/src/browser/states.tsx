@@ -17,7 +17,7 @@ export function BrowserSearching() {
 	return (
 		<section className={panel}>
 			<AppIcon size="2xl" name="search" className="animate-pulse text-text-subtle" />
-			<p className="text-sm text-text-muted">{t(kernelMessage("sdk.browser.searching"))}</p>
+			<p className="text-body text-text-muted">{t(kernelMessage("sdk.browser.searching"))}</p>
 		</section>
 	);
 }
@@ -34,8 +34,8 @@ export function BrowserInlineError({
 	const t = useT();
 	return (
 		<section className={panel}>
-			<h2 className="text-xl font-semibold">{title}</h2>
-			<p className="text-sm text-text-muted">{message}</p>
+			<h2 className="text-heading font-semibold">{title}</h2>
+			<p className="text-body text-text-muted">{message}</p>
 			<Button variant="link" className="mt-2" onClick={onRetry}>
 				{t(kernelMessage("common.action.try-again"))}
 			</Button>
@@ -56,10 +56,10 @@ export function BrowserEmpty({
 	return (
 		<section className={panel}>
 			<AppIcon size="2xl" name="library" className="text-text-subtle" />
-			<h2 className="text-xl font-semibold">
+			<h2 className="text-heading font-semibold">
 				{t(kernelMessage("sdk.browser.empty-title", { name }))}
 			</h2>
-			<p className="text-sm text-text-muted">
+			<p className="text-body text-text-muted">
 				{message ??
 					t(
 						kernelMessage(
@@ -98,7 +98,7 @@ export function BrowserPagination({
 	const t = useT();
 	if (!hasMore) {
 		return (
-			<p className="text-center text-xs text-text-subtle">
+			<p className="text-center text-label text-text-subtle">
 				{t(kernelMessage("sdk.browser.end-of-results", { name, count: loaded }))}
 			</p>
 		);
@@ -114,7 +114,7 @@ export function BrowserPagination({
 					isFetchingNextPage ? "sdk.browser.loading-more-results" : "sdk.browser.load-more-results",
 				),
 			)}
-			className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-[15px] text-text disabled:opacity-60 @2xl:h-8.5 @2xl:w-auto @2xl:border @2xl:border-border @2xl:bg-surface @2xl:text-[13px]"
+			className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-body text-text disabled:opacity-60 @2xl:h-8.5 @2xl:w-auto @2xl:border @2xl:border-border @2xl:bg-surface @2xl:text-label"
 		/>
 	);
 }
@@ -146,10 +146,10 @@ export function BrowserNoMatches({
 	return (
 		<section className={panel}>
 			<AppIcon size="2xl" name="search-x" className="text-text-subtle" />
-			<h2 className="text-xl font-semibold">
+			<h2 className="text-heading font-semibold">
 				{t(kernelMessage("sdk.browser.no-matches-title", { name }))}
 			</h2>
-			<p className="text-sm text-text-muted">{message}</p>
+			<p className="text-body text-text-muted">{message}</p>
 			{filtered && (
 				<Button className="mt-2" variant="secondary" onClick={onClearFilters}>
 					{t(kernelMessage("sdk.filters.clear"))}
@@ -163,7 +163,7 @@ export function BrowserNoMatches({
 						className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-left"
 					>
 						<AppIcon name="globe" className="text-accent-text" />
-						<span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
+						<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
 							{t(kernelMessage("sdk.browser.search-online-for", { query }))}
 						</span>
 						<AppIcon name="arrow-right" className="text-text-subtle" />

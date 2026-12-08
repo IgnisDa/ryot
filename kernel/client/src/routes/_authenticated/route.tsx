@@ -77,20 +77,16 @@ function RestoringSession() {
 	const t = useT();
 	usePageTitle(t(kernelMessage("client.route.authenticated.restoring-title")));
 	return (
-		<main {...mainContentProps} className="ui-page">
-			<section
-				aria-labelledby="session-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
-				<div>
-					<h1 id="session-title" className="ui-heading">
-						{t(kernelMessage("client.route.authenticated.restoring-heading"))}
-					</h1>
-					<p role="status" className="ui-subtitle">
-						{t(kernelMessage("client.route.authenticated.restoring-detail"))}
-					</p>
-				</div>
-			</section>
+		<main
+			{...mainContentProps}
+			className="grid min-h-dvh place-content-center gap-2 px-6 text-center"
+		>
+			<h1 className="text-heading font-semibold text-text">
+				{t(kernelMessage("client.route.authenticated.restoring-heading"))}
+			</h1>
+			<p role="status" className="text-body text-text-muted">
+				{t(kernelMessage("client.route.authenticated.restoring-detail"))}
+			</p>
 		</main>
 	);
 }
@@ -99,20 +95,16 @@ function AuthenticatedLoadError() {
 	const t = useT();
 	usePageTitle(t(kernelMessage("client.route.authenticated.load-failed-title")));
 	return (
-		<main {...mainContentProps} className="ui-page">
-			<section
-				aria-labelledby="authenticated-load-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
-				<div>
-					<h1 className="ui-heading" id="authenticated-load-title">
-						{t(kernelMessage("client.route.authenticated.load-failed-title"))}
-					</h1>
-					<p role="alert" className="ui-subtitle">
-						{t(kernelMessage("client.route.authenticated.load-failed-detail"))}
-					</p>
-				</div>
-			</section>
+		<main
+			{...mainContentProps}
+			className="grid min-h-dvh place-content-center gap-2 px-6 text-center"
+		>
+			<h1 className="text-heading font-semibold text-text">
+				{t(kernelMessage("client.route.authenticated.load-failed-title"))}
+			</h1>
+			<p role="alert" className="text-body text-text-muted">
+				{t(kernelMessage("client.route.authenticated.load-failed-detail"))}
+			</p>
 		</main>
 	);
 }

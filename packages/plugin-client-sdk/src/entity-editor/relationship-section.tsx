@@ -88,9 +88,9 @@ export function RelationshipSection(props: {
 
 	return (
 		<section aria-label={definitionName} className="flex flex-col gap-2">
-			<h3 className="text-sm font-semibold text-text">{definitionName}</h3>
+			<h3 className="text-body font-semibold text-text">{definitionName}</h3>
 			{targets.length === 0 ? (
-				<p className="text-xs text-text-subtle">
+				<p className="text-label text-text-subtle">
 					{t(kernelMessage("sdk.entity-editor.none-added"))}
 				</p>
 			) : (
@@ -166,7 +166,9 @@ function TargetRow(props: {
 	return (
 		<li className="flex flex-col gap-2 rounded-lg border border-border-card bg-surface p-3">
 			<div className="flex flex-row items-center gap-2">
-				<span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{target.name}</span>
+				<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
+					{target.name}
+				</span>
 				{props.fixed ? null : (
 					<Button
 						size="sm"

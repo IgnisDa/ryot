@@ -76,7 +76,7 @@ function Onboarding() {
 	if (checking) {
 		submitLabel = t(kernelMessage("client.route.onboarding.checking"));
 	} else if (connection.status === "error") {
-		submitLabel = t(kernelMessage("common.action.retry"));
+		submitLabel = t(kernelMessage("common.action.try-again"));
 	}
 
 	function connect() {
@@ -128,21 +128,21 @@ function Onboarding() {
 		>
 			<section aria-labelledby="onboarding-title" className="mx-auto w-[min(100%,480px)] md:mx-0">
 				<h1 id="onboarding-title" className="ui-heading">
-					{t(kernelMessage("client.route.onboarding.heading"))}
+					{t(kernelMessage("client.route.onboarding.choose-server"))}
 				</h1>
 				<p className="ui-subtitle">{t(kernelMessage("client.route.onboarding.intro"))}</p>
 			</section>
 
 			<form
 				noValidate
-				className="ui-card mx-auto w-[min(100%,480px)] md:mx-0"
+				className="mx-auto w-[min(100%,480px)] md:mx-0"
 				onSubmit={(event) => {
 					event.preventDefault();
 					void connect();
 				}}
 			>
 				<fieldset disabled={checking}>
-					<legend className="mb-2.5 text-label font-semibold">
+					<legend className="sr-only">
 						{t(kernelMessage("client.route.onboarding.choose-server"))}
 					</legend>
 					<div className="grid gap-2.5">
@@ -160,8 +160,8 @@ function Onboarding() {
 									className="mt-0.75 size-4.5 accent-accent"
 								/>
 								<span className="grid gap-0.75">
-									<strong className="text-base font-semibold">{t(option.label)}</strong>
-									<small className="text-sm text-text-muted">{t(option.description)}</small>
+									<strong className="text-body font-semibold">{t(option.label)}</strong>
+									<small className="text-body text-text-muted">{t(option.description)}</small>
 								</span>
 							</label>
 						))}

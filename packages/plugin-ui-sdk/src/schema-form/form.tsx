@@ -746,12 +746,7 @@ function NodeControl(props: NodeProps) {
 	) {
 		return (
 			<FieldMessage>
-				{t(
-					kernelMessage("ui.schema-form.choices-unresolved", {
-						label: property.label,
-						source: property.choices.source,
-					}),
-				)}
+				{t(kernelMessage("ui.schema-form.choices-unresolved", { label: property.label }))}
 			</FieldMessage>
 		);
 	}

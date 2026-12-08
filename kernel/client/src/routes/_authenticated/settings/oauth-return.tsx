@@ -61,7 +61,7 @@ function OAuthReturnRoute() {
 		>
 			{Match.value(state).pipe(
 				Match.when("completing", () => (
-					<StatusMessage tone="pending" className="py-16 text-center text-sm">
+					<StatusMessage tone="pending" className="py-16 text-center text-body">
 						{t(kernelMessage("client.route.settings.oauth-return.completing"))}
 					</StatusMessage>
 				)),

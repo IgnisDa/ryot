@@ -34,11 +34,6 @@ export const integrationTitle = (
 		: trimmed;
 };
 
-export const integrationStateLabel = (integration: { readonly isDisabled: boolean }) =>
-	kernelMessage("client.integrations.state", {
-		state: integration.isDisabled ? "paused" : "active",
-	});
-
 export const integrationSyncLabel = (
 	formatters: Formatters,
 	t: (message: Message) => Text,

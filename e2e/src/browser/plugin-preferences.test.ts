@@ -36,9 +36,9 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		});
 
 		yield* page.goto(`${target.frontendUrl}/settings/preferences`);
-		yield* page.getByRole("combobox", { name: "Content language: Provider default" }).waitFor();
+		yield* page.getByRole("combobox", { name: "Content language: Default" }).waitFor();
 		expect(yield* page.getByRole("switch", { name: "Show NSFW content" }).count).toBe(0);
-		yield* page.getByRole("combobox", { name: "Content language: Provider default" }).click();
+		yield* page.getByRole("combobox", { name: "Content language: Default" }).click();
 		yield* page.getByRole("option", { exact: true, name: "Spanish" }).click();
 		yield* page.getByRole("button", { name: "Save changes" }).click();
 		yield* page.getByText("Preferences saved.").waitFor({ state: "visible" });

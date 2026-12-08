@@ -98,7 +98,10 @@ export function ShareSheet(props: {
 		content = publications.isError ? (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: publications.refetch, label: t(kernelMessage("common.action.retry")) }}
+				action={{
+					onClick: publications.refetch,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
 			>
 				{t(kernelMessage("client.publications.share.load-failed"))}
 			</StatusMessage>
@@ -211,7 +214,7 @@ function PublishDefaultsGate(
 		return props.isError ? (
 			<StatusMessage
 				tone="error"
-				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.publications.share.defaults-failed"))}
 			</StatusMessage>

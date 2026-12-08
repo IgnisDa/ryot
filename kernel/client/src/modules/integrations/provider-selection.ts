@@ -39,7 +39,7 @@ export const integrationProviderEntry = (
 	name: t(provider.name),
 	description: t(provider.description),
 	key: integrationProviderItemKey(provider),
-	badge: t(integrationLotLabel(provider.lot)),
+	kind: t(integrationLotLabel(provider.lot)),
 	requirement: integrationProviderRequirement(provider, t),
 	isAvailable: provider.isCreatable && provider.readiness.ready,
 	group: pluginCatalogGroup(

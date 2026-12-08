@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { BackupRunItem } from "@ryot-io/ryotql-recipes/backups";
 import clsx from "clsx";
@@ -49,7 +49,7 @@ export function BackupsView(props: BackupsViewProps) {
 	const historyRuns = live === undefined ? runs : runs.filter((run) => run.id !== live.id);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-sm leading-6 text-text-muted">
+			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.backups.intro"))}
 			</p>
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -80,17 +80,17 @@ export function BackupsView(props: BackupsViewProps) {
 				</Button>
 			</div>
 			{live === undefined ? null : (
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{t(kernelMessage("client.backups.live-reason"))}
 				</span>
 			)}
 			{props.createFailureDetail === undefined ? null : (
-				<StatusMessage tone="error" className="text-sm">
+				<StatusMessage tone="error" className="text-body">
 					{props.createFailureDetail}
 				</StatusMessage>
 			)}
 			{props.downloadFailureDetail === undefined ? null : (
-				<StatusMessage tone="error" className="text-sm">
+				<StatusMessage tone="error" className="text-body">
 					{props.downloadFailureDetail}
 				</StatusMessage>
 			)}
@@ -99,7 +99,6 @@ export function BackupsView(props: BackupsViewProps) {
 				<EmptyState
 					icon={<AppIcon size="lg" name="archive" />}
 					title={t(kernelMessage("client.backups.empty.title"))}
-					description={t(kernelMessage("client.backups.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -147,9 +146,9 @@ function LiveBackupRunCard(props: { readonly nowMs: number; readonly run: Backup
 	const progress = backupRunProgress(t, formatters, props.run);
 	const label = t(backupRunKindLabel(props.run.kind));
 	return (
-		<div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+		<Card className="flex flex-col gap-3">
 			<div className="flex items-center justify-between gap-3">
-				<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">{label}</span>
+				<span className="min-w-0 flex-1 truncate text-body font-semibold text-text">{label}</span>
 				<RunStatusPill status={props.run.status} />
 			</div>
 			<div className="flex flex-col gap-2">
@@ -165,15 +164,15 @@ function LiveBackupRunCard(props: { readonly nowMs: number; readonly run: Backup
 					/>
 				)}
 				<div className="flex items-center justify-between gap-3">
-					<span className="text-xs text-text-subtle">
+					<span className="text-label text-text-subtle">
 						{runStartedLabel(formatters, t, props.run, props.nowMs)}
 					</span>
-					<span className="text-xs font-medium tabular-nums text-text-subtle">
+					<span className="text-label font-medium tabular-nums text-text-subtle">
 						{progress.label}
 					</span>
 				</div>
 			</div>
-		</div>
+		</Card>
 	);
 }
 
@@ -205,17 +204,17 @@ function BackupHistoryRow(props: {
 			<div className="flex items-center gap-3">
 				<RunStatusGlyph status={props.run.status} />
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<span className="truncate text-sm font-medium text-text">{kind}</span>
-					<span className="truncate text-xs text-text-subtle">
+					<span className="truncate text-body font-medium text-text">{kind}</span>
+					<span className="truncate text-label text-text-subtle">
 						{runHistoryCaption(formatters, t, props.run, props.nowMs)}
 					</span>
 				</span>
-				<span className="line-clamp-2 max-w-40 text-right text-xs tabular-nums text-text-muted">
+				<span className="line-clamp-2 max-w-40 text-right text-label tabular-nums text-text-muted">
 					{backupRunOutcomeLabel(t, formatters, props.run, props.nowMs)}
 				</span>
 			</div>
 			{notice === undefined ? null : (
-				<p className="text-xs leading-5 text-danger">{t(notice.detail)}</p>
+				<p className="text-label leading-5 text-danger">{t(notice.detail)}</p>
 			)}
 			{!canDownload && !canDelete ? null : (
 				<div className="flex items-center gap-3">
@@ -225,7 +224,7 @@ function BackupHistoryRow(props: {
 							variant="secondary"
 							disabled={props.downloadDisabled}
 							onClick={() => props.onDownload(props.run)}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
+							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.backups.download-aria", { relative }))}
 						>
 							<AppIcon name="download" className="text-text" />
@@ -237,7 +236,7 @@ function BackupHistoryRow(props: {
 						</Button>
 					) : null}
 					{canDownload && expiry !== undefined ? (
-						<span className="min-w-0 flex-1 text-xs text-text-subtle">{t(expiry)}</span>
+						<span className="min-w-0 flex-1 text-label text-text-subtle">{t(expiry)}</span>
 					) : null}
 					{canDelete ? (
 						<button

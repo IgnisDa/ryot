@@ -103,7 +103,7 @@ function ImportRunPending() {
 	const t = useT();
 	return (
 		<ImportRunFrame title={t(kernelMessage("client.route.settings.import-run.title"))}>
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.import-run.loading"))}
 			</StatusMessage>
 		</ImportRunFrame>
@@ -304,7 +304,7 @@ function ImportRunRoute() {
 		);
 	} else if (detail.isPending) {
 		body = (
-			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.import-run.loading"))}
 			</StatusMessage>
 		);
@@ -319,7 +319,7 @@ function ImportRunRoute() {
 			meta={
 				run === undefined ? undefined : (
 					<div className="flex flex-col gap-2">
-						<p className="text-xs text-text-subtle">
+						<p className="text-label text-text-subtle">
 							{t(
 								kernelMessage(
 									integrationId === undefined
@@ -330,7 +330,7 @@ function ImportRunRoute() {
 							)}
 						</p>
 						{duration === undefined ? null : (
-							<span className="text-xs tabular-nums text-text-subtle">{duration}</span>
+							<span className="text-label tabular-nums text-text-subtle">{duration}</span>
 						)}
 					</div>
 				)

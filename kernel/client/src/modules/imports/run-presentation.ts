@@ -133,12 +133,12 @@ export const importRunFailureNotice = (
 	}
 	return Match.value(reason).pipe(
 		Match.when({ code: "captured-input-unavailable" }, () => ({
+			detail: kernelMessage("client.imports.failure.captured-input.detail"),
 			label: kernelMessage("client.imports.failure.captured-input-unavailable.label"),
-			detail: kernelMessage("client.imports.failure.captured-input-unavailable.detail"),
 		})),
 		Match.when({ code: "captured-input-corrupt" }, () => ({
+			detail: kernelMessage("client.imports.failure.captured-input.detail"),
 			label: kernelMessage("client.imports.failure.captured-input-corrupt.label"),
-			detail: kernelMessage("client.imports.failure.captured-input-corrupt.detail"),
 		})),
 		Match.when({ code: "source-fetch-failed" }, () => ({
 			label: kernelMessage("client.imports.failure.source-fetch-failed.label"),

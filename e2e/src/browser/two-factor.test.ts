@@ -58,7 +58,7 @@ it.live("enrolls and removes an authenticator app from account settings", () =>
 		yield* challenge.waitFor({ state: "visible" });
 		yield* challenge.fill(generateTotpCode(secret));
 		yield* page.getByRole("button", { exact: true, name: "Verify" }).click();
-		yield* page.getByRole("button", { name: "Disable two-factor authentication" }).click();
+		yield* page.getByRole("button", { name: "Turn off two-factor authentication" }).click();
 		yield* page.getByRole("button", { name: "Turn off two-factor authentication" }).click();
 		yield* page.getByText("Two-factor authentication is off.").waitFor({ state: "visible" });
 		yield* returnToSettings(page, "Off");

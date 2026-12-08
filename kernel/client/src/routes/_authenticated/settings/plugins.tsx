@@ -83,14 +83,14 @@ function PluginManagement() {
 	const content = (() => {
 		if (query.status === "pending") {
 			return (
-				<StatusMessage tone="pending" className="text-sm">
+				<StatusMessage tone="pending" className="text-body">
 					{t(kernelMessage("client.route.settings.plugins.loading"))}
 				</StatusMessage>
 			);
 		}
 		if (query.status === "error") {
 			return (
-				<p role="alert" className="text-sm text-danger">
+				<p role="alert" className="text-body text-danger">
 					{errorDetail(t, query.error)}
 				</p>
 			);
@@ -112,7 +112,7 @@ function PluginManagement() {
 			actions={
 				<Button
 					variant="secondary"
-					className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm"
+					className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 					onClick={() => {
 						setFeedback(undefined);
 						query.refetch();

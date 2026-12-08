@@ -81,7 +81,7 @@ const SectionFailure = ({ retry }: { readonly retry: () => void }) => {
 		<StatusMessage
 			blocked
 			tone="error"
-			action={{ onClick: retry, label: t(kernelMessage("common.action.retry")) }}
+			action={{ onClick: retry, label: t(kernelMessage("common.action.try-again")) }}
 		>
 			{t(kernelMessage("sdk.analytics.section-failed"))}
 		</StatusMessage>

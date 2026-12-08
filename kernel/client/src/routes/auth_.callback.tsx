@@ -88,22 +88,17 @@ export const Route = createFileRoute("/auth_/callback")({
 		),
 });
 
+function CompletingSignIn() {
+	const t = useT();
+	return <AuthStatus title={t(kernelMessage("client.route.auth-callback.completing-title"))} />;
+}
+
 function CouldNotCompleteSignIn() {
 	const t = useT();
 	return (
 		<AuthStatus
 			title={t(kernelMessage("client.route.auth-callback.failed-title"))}
 			message={t(kernelMessage("client.route.auth-callback.failed-detail"))}
-		/>
-	);
-}
-
-function CompletingSignIn() {
-	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.auth-callback.completing-title"))}
-			message={t(kernelMessage("client.route.auth-callback.completing-detail"))}
 		/>
 	);
 }

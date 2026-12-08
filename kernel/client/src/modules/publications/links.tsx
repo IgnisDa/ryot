@@ -49,9 +49,7 @@ export const publicationFailureText = (
 			return t(kernelMessage("client.publications.error.required-field", { field: reason.field }));
 		}
 		if (reason.code === "snapshot-too-large") {
-			return t(
-				kernelMessage("client.publications.error.snapshot-too-large", { limit: reason.limitBytes }),
-			);
+			return t(kernelMessage("client.publications.error.snapshot-too-large"));
 		}
 		if (reason.code === "source-unavailable") {
 			return t(kernelMessage("client.publications.error.source-unavailable"));
@@ -185,7 +183,7 @@ export function PublicationLinks(props: {
 		>
 			{created === null ? null : <CreatedLink url={created} title={props.publication.title} />}
 			{links.length === 0 ? (
-				<p className="text-sm text-text-muted">
+				<p className="text-body text-text-muted">
 					{t(kernelMessage("client.publications.link.empty"))}
 				</p>
 			) : (

@@ -80,19 +80,19 @@ const unavailableCopy: Record<PublicationUnavailableCode, { title: Message; deta
 	},
 	"bindings-invalid": {
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
-		detail: kernelMessage("client.publications.visit.unavailable.bindings-invalid.detail"),
+		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
 	"source-unavailable": {
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
-		detail: kernelMessage("client.publications.visit.unavailable.source-unavailable.detail"),
+		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
 	"snapshot-too-large": {
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
-		detail: kernelMessage("client.publications.visit.unavailable.snapshot-too-large.detail"),
+		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
 	"dependency-unavailable": {
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
-		detail: kernelMessage("client.publications.visit.unavailable.dependency-unavailable.detail"),
+		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
 };
 
@@ -135,7 +135,7 @@ function PreviewBanner() {
 			role="status"
 			className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-2"
 		>
-			<span className="flex items-center gap-2 text-xs font-medium text-text">
+			<span className="flex items-center gap-2 text-label font-medium text-text">
 				<AppIcon size="sm" name="eye" className="text-text-muted" />
 				{t(kernelMessage("client.publications.visit.previewing"))}
 			</span>
@@ -198,7 +198,7 @@ function PublicationVisitAttempt(props: {
 	if (state.kind === "loading") {
 		return (
 			<main {...mainContentProps} className="ui-page">
-				<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				<StatusMessage tone="pending" className="py-16 text-center text-body">
 					{t(kernelMessage("client.publications.visit.opening"))}
 				</StatusMessage>
 			</main>
@@ -287,7 +287,6 @@ function PublicationFrame(props: {
 			freshnessCheckRevision={0}
 			onHeader={() => undefined}
 			serverUrl={session.origin}
-			icon={page.publication.icon}
 			onOpenDrawer={() => undefined}
 			onFlushReady={() => undefined}
 			onScreenState={() => undefined}
