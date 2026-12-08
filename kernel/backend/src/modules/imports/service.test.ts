@@ -16,7 +16,7 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
-import { DownloadTickets } from "#platform/storage/download-tickets";
+import { SignedTickets } from "#platform/storage/signed-tickets";
 import { makeWorkflowEngine } from "#testing/effect";
 
 import { DataImportAdmission } from "./data-admission";
@@ -134,7 +134,7 @@ const serviceCase = (
 		const dependencies = Layer.mergeAll(
 			ingestionTestDatabase(),
 			Layer.mock(AuthRepository)({}),
-			Layer.mock(DownloadTickets)({}),
+			Layer.mock(SignedTickets)({}),
 			Layer.mock(UploadIntentsService)({}),
 			Layer.mock(DataImportAdmission)({}),
 			Layer.mock(ImportsRepository)({

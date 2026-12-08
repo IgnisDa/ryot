@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { streamDownloadResponse } from "#platform/http/download-response";
-import { downloadTicketUrl } from "#platform/storage/download-tickets";
+import { ticketUrl } from "#platform/storage/signed-tickets";
 
 import { BackupsService } from "./service";
 
@@ -30,7 +30,7 @@ export const BackupsRoutesLive = HttpApiBuilder.group(AppContract, "backups", (h
 				const service = yield* BackupsService;
 				const ticket = yield* service.createDownloadTicket(user, params.id);
 				return {
-					url: downloadTicketUrl(`/backups/runs/${encodeURIComponent(params.id)}/download`, ticket),
+					url: ticketUrl(`/backups/runs/${encodeURIComponent(params.id)}/download`, ticket),
 				};
 			}),
 		)

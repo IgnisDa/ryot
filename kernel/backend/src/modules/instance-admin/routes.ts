@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { streamDownloadResponse } from "#platform/http/download-response";
-import { downloadTicketUrl } from "#platform/storage/download-tickets";
+import { ticketUrl } from "#platform/storage/signed-tickets";
 
 import { ServerLogs } from "./logs";
 import { InstanceAdminService } from "./service";
@@ -82,7 +82,7 @@ export const ServerLogsRoutesLive = HttpApiBuilder.group(AppContract, "serverLog
 				const service = yield* ServerLogs;
 				const ticket = yield* service.createFileDownloadTicket(params.id);
 				return {
-					url: downloadTicketUrl(
+					url: ticketUrl(
 						`/instance-admin/logs/files/${encodeURIComponent(params.id)}/download`,
 						ticket,
 					),
@@ -93,7 +93,7 @@ export const ServerLogsRoutesLive = HttpApiBuilder.group(AppContract, "serverLog
 			Effect.gen(function* () {
 				const service = yield* ServerLogs;
 				const ticket = yield* service.createAllDownloadTicket();
-				return { url: downloadTicketUrl("/instance-admin/logs/download", ticket) };
+				return { url: ticketUrl("/instance-admin/logs/download", ticket) };
 			}),
 		),
 );

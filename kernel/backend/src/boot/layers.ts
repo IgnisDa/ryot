@@ -161,10 +161,10 @@ import { JobQueue } from "#platform/jobs/queue";
 import { JobHandlers, JobWorkerLive } from "#platform/jobs/worker";
 import { ObservabilityLive } from "#platform/observability/observability";
 import { ServerRun } from "#platform/server-run";
-import { DownloadTickets } from "#platform/storage/download-tickets";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
+import { SignedTickets } from "#platform/storage/signed-tickets";
 import { TransientValues } from "#platform/transient-values";
 
 import { AdmittedWorkflowCatalogueLive } from "./admitted-workflows";
@@ -180,7 +180,7 @@ import { ServerLive } from "./server";
 const ConfigLive = Layer.mergeAll(AppConfig.layer, BunServices.layer, BunCrypto.layerSecureRandom);
 
 const SignedUrlInfrastructureLive = Layer.provideMerge(
-	Layer.mergeAll(LocalStorageService.layer, DownloadTickets.layer),
+	Layer.mergeAll(LocalStorageService.layer, SignedTickets.layer),
 	HmacSigner.layer,
 );
 

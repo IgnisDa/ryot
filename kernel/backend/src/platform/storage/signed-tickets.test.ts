@@ -7,10 +7,10 @@ import { TestClock } from "effect/testing";
 
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { DownloadTicketInvalid, DownloadTickets } from "./download-tickets";
 import { HmacSigner } from "./hmac-signer";
+import { DOWNLOAD_TICKET_TTL, SignedTicketInvalid, SignedTickets } from "./signed-tickets";
 
-const ticketsLayer = DownloadTickets.layer.pipe(
+const ticketsLayer = SignedTickets.layer.pipe(
 	Layer.provide(HmacSigner.layer),
 	Layer.provide(
 		makeAppConfigLayer({
@@ -24,12 +24,11 @@ layer(ticketsLayer)((test) => {
 		"binds tickets to a subject, purpose, and resource",
 		() =>
 			Effect.gen(function* () {
-				const tickets = yield* DownloadTickets;
-				const ticket = yield* tickets.issue({
-					resource: "run-1",
-					subject: "user-1",
-					purpose: "backup-run",
-				});
+				const tickets = yield* SignedTickets;
+				const ticket = yield* tickets.issue(
+					{ resource: "run-1", subject: "user-1", purpose: "backup-run" },
+					DOWNLOAD_TICKET_TTL,
+				);
 
 				const claims = yield* tickets.verify(ticket, { resource: "run-1", purpose: "backup-run" });
 				expect(claims.subject).toBe("user-1");
@@ -48,9 +47,9 @@ layer(ticketsLayer)((test) => {
 					}),
 				);
 
-				expect(wrongPurpose).toBeInstanceOf(DownloadTicketInvalid);
-				expect(wrongResource).toBeInstanceOf(DownloadTicketInvalid);
-				expect(tampered).toBeInstanceOf(DownloadTicketInvalid);
+				expect(wrongPurpose).toBeInstanceOf(SignedTicketInvalid);
+				expect(wrongResource).toBeInstanceOf(SignedTicketInvalid);
+				expect(tampered).toBeInstanceOf(SignedTicketInvalid);
 			}),
 		testTimeout,
 	);
@@ -59,18 +58,17 @@ layer(ticketsLayer)((test) => {
 		"expires tickets after the allowed window",
 		() =>
 			Effect.gen(function* () {
-				const tickets = yield* DownloadTickets;
-				const ticket = yield* tickets.issue({
-					subject: null,
-					resource: "all",
-					purpose: "server-logs-all",
-				});
+				const tickets = yield* SignedTickets;
+				const ticket = yield* tickets.issue(
+					{ subject: null, resource: "all", purpose: "server-logs-all" },
+					DOWNLOAD_TICKET_TTL,
+				);
 
 				yield* TestClock.adjust("6 minutes");
 				const expired = yield* Effect.flip(
 					tickets.verify(ticket, { resource: "all", purpose: "server-logs-all" }),
 				);
-				expect(expired).toBeInstanceOf(DownloadTicketInvalid);
+				expect(expired).toBeInstanceOf(SignedTicketInvalid);
 			}),
 		testTimeout,
 	);

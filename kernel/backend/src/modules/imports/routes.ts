@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { streamDownloadResponse } from "#platform/http/download-response";
-import { downloadTicketUrl } from "#platform/storage/download-tickets";
+import { ticketUrl } from "#platform/storage/signed-tickets";
 
 import { ImportRunCancellationService } from "./cancellation-service";
 import { ImportsService } from "./service";
@@ -41,7 +41,7 @@ export const ImportsRoutesLive = HttpApiBuilder.group(AppContract, "imports", (h
 					.createFailuresDownloadTicket(user, params.runId)
 					.pipe(dieOnDbError);
 				return {
-					url: downloadTicketUrl(
+					url: ticketUrl(
 						`/imports/runs/${encodeURIComponent(params.runId)}/failures/download`,
 						ticket,
 					),

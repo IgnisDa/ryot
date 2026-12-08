@@ -15,7 +15,7 @@ import { Cause, Context, DateTime, Effect, Layer } from "effect";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
-import { DownloadTickets } from "#platform/storage/download-tickets";
+import { DOWNLOAD_TICKET_TTL, SignedTickets } from "#platform/storage/signed-tickets";
 
 import { ExportBackupJob } from "./export/job";
 import { BackupAccountCleanliness } from "./restore/account-cleanliness";
@@ -61,7 +61,7 @@ export class BackupsService extends Context.Service<BackupsService>()(
 			const repository = yield* BackupsRepository;
 			const staging = yield* BackupStaging;
 			const cleanliness = yield* BackupAccountCleanliness;
-			const downloadTickets = yield* DownloadTickets;
+			const tickets = yield* SignedTickets;
 
 			const assertAccountIsClean = (userId: UserId) => cleanliness.assertAccountIsClean(userId);
 
@@ -164,21 +164,20 @@ export class BackupsService extends Context.Service<BackupsService>()(
 				runId: BackupRunId,
 			) {
 				yield* resolveDownloadArtifact(user.id, runId);
-				return yield* downloadTickets.issue({
-					resource: runId,
-					subject: user.id,
-					purpose: "backup-run",
-				});
+				return yield* tickets.issue(
+					{ resource: runId, subject: user.id, purpose: "backup-run" },
+					DOWNLOAD_TICKET_TTL,
+				);
 			});
 
 			const downloadRunWithTicket = Effect.fn("BackupsService.downloadRunWithTicket")(function* (
 				runId: BackupRunId,
 				ticket: string,
 			) {
-				const claims = yield* downloadTickets
+				const claims = yield* tickets
 					.verify(ticket, { resource: runId, purpose: "backup-run" })
 					.pipe(
-						Effect.catchTag("DownloadTicketInvalid", () =>
+						Effect.catchTag("SignedTicketInvalid", () =>
 							Effect.fail(new BackupNotFound({ reason: { code: "artifact-not-found" } })),
 						),
 					);

@@ -9,7 +9,7 @@ import { Context, Effect, Layer, Ref, Stream } from "effect";
 
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { JobQueue } from "#platform/jobs/queue";
-import { DownloadTickets } from "#platform/storage/download-tickets";
+import { SignedTickets } from "#platform/storage/signed-tickets";
 import { databaseLayer, type MockOverrides } from "#testing/effect";
 
 import { BackupAccountCleanliness } from "./restore/account-cleanliness";
@@ -86,7 +86,7 @@ const makeLayer = (input: {
 				Layer.mock(BackupAccountCleanliness, {
 					assertAccountIsClean: () => Effect.void.pipe(Effect.as(undefined)),
 				}),
-				Layer.mock(DownloadTickets)({
+				Layer.mock(SignedTickets)({
 					issue: () => Effect.succeed("test-ticket"),
 					verify: (_ticket, expected) =>
 						Effect.succeed({ ...expected, subject: user.id, expiresAt: Number.MAX_SAFE_INTEGER }),

@@ -33,7 +33,7 @@ import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-se
 import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { DatabaseSession } from "#platform/db/session";
-import { DownloadTickets } from "#platform/storage/download-tickets";
+import { DOWNLOAD_TICKET_TTL, SignedTickets } from "#platform/storage/signed-tickets";
 
 import { DataImportAdmission } from "./data-admission";
 import { IngestionExecution } from "./execution-service";
@@ -86,7 +86,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const database = yield* DatabaseSession;
 			const uploads = yield* UploadIntentsService;
 			const repository = yield* ImportsRepository;
-			const downloadTickets = yield* DownloadTickets;
+			const tickets = yield* SignedTickets;
 			const authRepository = yield* AuthRepository;
 			const sources = yield* SourceCatalog;
 			const dataAdmission = yield* DataImportAdmission;
@@ -520,20 +520,19 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const createFailuresDownloadTicket = Effect.fn("ImportsService.createFailuresDownloadTicket")(
 				function* (user: CurrentUserValue, runId: ImportRunId) {
 					yield* requireImportRun(user, runId);
-					return yield* downloadTickets.issue({
-						resource: runId,
-						subject: user.id,
-						purpose: "import-run-failures",
-					});
+					return yield* tickets.issue(
+						{ resource: runId, subject: user.id, purpose: "import-run-failures" },
+						DOWNLOAD_TICKET_TTL,
+					);
 				},
 			);
 
 			const downloadFailuresWithTicket = Effect.fn("ImportsService.downloadFailuresWithTicket")(
 				function* (ticket: string, runId: ImportRunId) {
-					const claims = yield* downloadTickets
+					const claims = yield* tickets
 						.verify(ticket, { resource: runId, purpose: "import-run-failures" })
 						.pipe(
-							Effect.catchTag("DownloadTicketInvalid", () =>
+							Effect.catchTag("SignedTicketInvalid", () =>
 								Effect.fail(new ImportNotFoundError({ reason: { runId, code: "run-not-found" } })),
 							),
 						);

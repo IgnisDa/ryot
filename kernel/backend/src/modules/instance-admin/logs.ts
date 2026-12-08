@@ -9,7 +9,7 @@ import { Base64Url } from "effect/encoding";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 
 import { AppConfig } from "#platform/config/service";
-import { DownloadTickets } from "#platform/storage/download-tickets";
+import { DOWNLOAD_TICKET_TTL, SignedTickets } from "#platform/storage/signed-tickets";
 
 type LogFile = ContractSuccess<"serverLogs", "list">["files"][number];
 
@@ -240,16 +240,22 @@ export class ServerLogs extends Context.Service<ServerLogs>()(
 	{
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;
-			const tickets = yield* DownloadTickets;
+			const tickets = yield* SignedTickets;
 			const logs = yield* makeServerLogs(config.observability.logging.file.path);
 			const createFileDownloadTicket = Effect.fn("ServerLogs.createFileDownloadTicket")(function* (
 				id: string,
 			) {
 				yield* logs.assertFileAvailable(id);
-				return yield* tickets.issue({ resource: id, subject: null, purpose: "server-log-file" });
+				return yield* tickets.issue(
+					{ resource: id, subject: null, purpose: "server-log-file" },
+					DOWNLOAD_TICKET_TTL,
+				);
 			});
 			const createAllDownloadTicket = Effect.fn("ServerLogs.createAllDownloadTicket")(() =>
-				tickets.issue({ subject: null, resource: "all", purpose: "server-logs-all" }),
+				tickets.issue(
+					{ subject: null, resource: "all", purpose: "server-logs-all" },
+					DOWNLOAD_TICKET_TTL,
+				),
 			);
 			const downloadFileWithTicket = Effect.fn("ServerLogs.downloadFileWithTicket")(function* (
 				id: string,
@@ -257,7 +263,7 @@ export class ServerLogs extends Context.Service<ServerLogs>()(
 			) {
 				yield* tickets
 					.verify(ticket, { resource: id, purpose: "server-log-file" })
-					.pipe(Effect.catchTag("DownloadTicketInvalid", () => Effect.fail(unavailable())));
+					.pipe(Effect.catchTag("SignedTicketInvalid", () => Effect.fail(unavailable())));
 				return yield* logs.downloadFile(id);
 			});
 			const downloadAllWithTicket = Effect.fn("ServerLogs.downloadAllWithTicket")(function* (
@@ -265,7 +271,7 @@ export class ServerLogs extends Context.Service<ServerLogs>()(
 			) {
 				yield* tickets
 					.verify(ticket, { resource: "all", purpose: "server-logs-all" })
-					.pipe(Effect.catchTag("DownloadTicketInvalid", () => Effect.fail(unavailable())));
+					.pipe(Effect.catchTag("SignedTicketInvalid", () => Effect.fail(unavailable())));
 				return yield* logs.downloadAll();
 			});
 			return {
