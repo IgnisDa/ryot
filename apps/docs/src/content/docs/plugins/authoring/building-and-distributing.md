@@ -59,7 +59,8 @@ bun add --exact --dev @ryot-io/cli@$RYOT_VERSION
 
 Include every other `@ryot-io/*` package your plugin uses, such as `@ryot-io/plugin-backend-sdk`.
 Packages under the `develop` tag are built from Ryot's latest code; an archive built with them runs
-on a `develop` image built from the same or a later commit.
+on a `develop` image built from the same or a later commit, and on later releases with the same
+major version.
 
 ## Translate it
 

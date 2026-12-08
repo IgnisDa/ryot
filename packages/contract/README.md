@@ -15,14 +15,17 @@ definitions; generated compiler code owns application bootstrap.
 ### Releases and manifest compatibility
 
 `modules/system/version` reads Ryot versions: npm package versions (`11.0.0`, `11.1.0-beta.1`,
-`11.0.1-develop.5.gabc`) and the `git describe` value a server reports (`v11.0.0`,
-`v11.0.0-5-gabc`), which it reads as the develop version published from that commit.
+`11.0.1-develop.5.gabc`) and the `git describe --long` value a build reports (`v11.0.0-5-gabc`),
+which it reads as the develop version published from that commit: the next patch after a stable tag,
+or the prerelease extended with `develop.<commits>.g<commit>` after a prerelease tag, so develop
+builds order after their prerelease and before the next one. A trailing `-dirty` is ignored.
 `compareVersions` orders them by semantic version precedence, ignoring a develop version's commit, and
 `versionCompatibility(built, running)` is the one compatibility rule: the same major and not newer.
 A newer build answers `ryot-upgrade-required` with the release it needs, an earlier major
-`rebuild-required`. `WORKSPACE_VERSION` (`0.0.0`, every workspace's version in a checkout) on either
-side, and a running value that is not a version (`unknown`), match everything, so plugins built in a
-checkout run on a server built from it.
+`rebuild-required`. A running `WORKSPACE_VERSION` (`0.0.0`, every workspace's version in a checkout)
+or a running value that is not a version (`unknown`, a self-built image) runs everything; a build at
+`WORKSPACE_VERSION` runs nowhere else, so an archive built in a checkout never installs on a released
+server.
 
 The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
 authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a

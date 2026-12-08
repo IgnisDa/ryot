@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { assemble } from "./tooling/assemble";
 import { readShippedPlugins } from "./tooling/shipped-plugins";
-import { resolveVersion } from "./tooling/version";
 
 type ProcessCommand = readonly [string, ...string[]];
 
@@ -61,7 +61,6 @@ const program = Effect.gen(function* () {
 	const path = yield* Path.Path;
 	const plugins = yield* readShippedPlugins;
 	const fs = yield* FileSystem.FileSystem;
-	const version = yield* resolveVersion;
 
 	yield* assemble;
 
@@ -86,7 +85,7 @@ const program = Effect.gen(function* () {
 		while (restart) {
 			const result = yield* Effect.raceFirst(
 				runCommand([process.execPath, "run", "--watch", "src/main.ts"], serverRoot, {
-					RYOT_VERSION: version,
+					RYOT_VERSION: WORKSPACE_VERSION,
 				}).pipe(Effect.map((exitCode) => ({ exitCode, restart: false as const }))),
 				archiveAssembled.pipe(Effect.as({ restart: true as const })),
 			);

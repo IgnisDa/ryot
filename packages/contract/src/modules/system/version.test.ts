@@ -24,8 +24,13 @@ describe("parseVersion", () => {
 	it("reads a build described after a tag as the develop version published from it", () => {
 		expect(develop("v11.0.0-5-gabc123")).toBe("11.0.1-develop.5.gabc123");
 		expect(develop("v11.0.0-5-gabc123-dirty")).toBe("11.0.1-develop.5.gabc123");
-		expect(develop("v11.1.0-beta.1-3-gabc123")).toBe("11.1.0-develop.3.gabc123");
+		expect(develop("v11.0.0-0-gabc123")).toBe("11.0.1-develop.0.gabc123");
+		expect(develop("v11.1.0-beta.1-3-gabc123")).toBe("11.1.0-beta.1.develop.3.gabc123");
 		expect(develop("11.0.1-develop.5.gabc123")).toBe("11.0.1-develop.5.gabc123");
+	});
+
+	it("ignores a checkout's dirty marker at a tag", () => {
+		expect(develop("v11.0.0-dirty")).toBe("11.0.0");
 	});
 });
 
@@ -77,9 +82,34 @@ describe("versionCompatibility", () => {
 		expect(versionCompatibility("11.0.1-develop.5.gabc", "11.0.1")).toEqual(compatible);
 	});
 
-	it("matches checkout builds and servers that do not know their version", () => {
-		expect(versionCompatibility("0.0.0", "11.4.0")).toEqual(compatible);
-		expect(versionCompatibility("0.0.0", "v11.0.0-5-gabc-dirty")).toEqual(compatible);
+	it("orders develop builds after a prerelease between that prerelease and the next", () => {
+		expect(versionCompatibility("11.1.0-beta.1.develop.3.gabc", "v11.1.0-beta.1")).toEqual({
+			code: "ryot-upgrade-required",
+			release: "11.1.0-beta.1.develop.3.gabc",
+		});
+		expect(versionCompatibility("11.1.0-beta.1.develop.3.gabc", "v11.1.0-beta.2")).toEqual(
+			compatible,
+		);
+		expect(versionCompatibility("11.1.0-rc.1.develop.3.gabc", "v11.1.0-rc.1-4-gdef")).toEqual(
+			compatible,
+		);
+		expect(versionCompatibility("11.1.0-beta.2", "v11.1.0-beta.1-9-gdef")).toEqual({
+			release: "11.1.0-beta.2",
+			code: "ryot-upgrade-required",
+		});
+	});
+
+	it("matches the develop packages and image built from a release commit", () => {
+		expect(versionCompatibility("11.0.1-develop.0.gabc123456789", "v11.0.0-0-gabc1234")).toEqual(
+			compatible,
+		);
+	});
+
+	it("runs checkout builds only on servers that run as a checkout or do not know their version", () => {
+		expect(versionCompatibility("0.0.0", "0.0.0")).toEqual(compatible);
+		expect(versionCompatibility("0.0.0", "unknown")).toEqual(compatible);
+		expect(versionCompatibility("0.0.0", "11.4.0")).toEqual(rebuild);
+		expect(versionCompatibility("0.0.0", "v11.0.0-5-gabc-dirty")).toEqual(rebuild);
 		expect(versionCompatibility("12.0.0", "0.0.0")).toEqual(compatible);
 		expect(versionCompatibility("12.0.0", "unknown")).toEqual(compatible);
 	});
