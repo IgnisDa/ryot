@@ -82,9 +82,9 @@ This only covers what you watch from now on. To bring over your past watches, us
 ## Troubleshooting
 
 **The service says "Set tvdbApiKey on your server."** Ryot needs a TVDB API key for this integration
-even if you use `tmdb` as the metadata provider. Ask your administrator to set
+even if you use `tmdb` as the metadata provider. Ask your server administrator to set
 `RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY`.
 
-**Runs fail with "missing a TMDB identifier".** Jellyfin has not matched that item to TMDB (or TVDB,
-if you chose it). Items that only have an IMDb ID cannot be recorded. Use **Identify** in Jellyfin to
-fix the match.
+**Runs fail with "Jellyfin didn't send a TMDB ID." or "Couldn't find the Jellyfin episode on
+TMDB."** Jellyfin has not matched that item to TMDB (or TVDB, if you chose it). Items that only have
+an IMDb ID cannot be recorded. Use **Identify** in Jellyfin to fix the match.

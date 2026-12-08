@@ -11,8 +11,8 @@ Published releases are available from GHCR with Helm 3.8 or later:
 ```bash
 helm install ryot oci://ghcr.io/ignisda/charts/ryot \
   --version x.y.z \
-  --set secret.adminAccessToken.value="$(openssl rand -hex 16)" \
-  --set postgres.auth.password="$(openssl rand -hex 16)" \
+  --set secret.adminAccessToken.value="$(openssl rand -hex 32)" \
+  --set postgres.auth.password="$(openssl rand -hex 32)" \
   --set config.frontendUrl="https://ryot.your-domain.com"
 ```
 
@@ -22,8 +22,8 @@ Omit `--version` to install the latest chart. Each GitHub release publishes a ch
 
 ```bash
 helm install ryot ./ci/helm/ryot \
-  --set secret.adminAccessToken.value="$(openssl rand -hex 16)" \
-  --set postgres.auth.password="$(openssl rand -hex 16)" \
+  --set secret.adminAccessToken.value="$(openssl rand -hex 32)" \
+  --set postgres.auth.password="$(openssl rand -hex 32)" \
   --set config.frontendUrl="https://ryot.your-domain.com"
 ```
 

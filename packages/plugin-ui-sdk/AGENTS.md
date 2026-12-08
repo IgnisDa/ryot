@@ -1,7 +1,7 @@
 # Client UI SDK
 
 - Keep shared rules/keyframes in `theme.css` and token values in `palette.css`; ship no component stylesheets. Every mapped token needs a root value.
-- Read the README's Visual Foundations before adding a token, size, or variant. Add no decorative variants (eyebrow labels, badge dots, icon tiles, loading shimmer) or pixel-size props.
+- Read the README's Visual Foundations before adding a token, size, or variant. Add no decorative variants (eyebrow labels, badge dots, icon tiles, loading shimmer).
 - Use theme tokens and shared components, not per-screen restyling. Plugin documents lack kernel `ui-*` utilities; size touch controls with pointer variants and keep touch text inputs at least 16px.
 - Guard each animation with reduced-motion variants; kernel CSS does not reach plugin documents. Keep Tailwind source scannable and review compiler allowlists for new runtime dependencies/export subpaths.
 - Keep `AppSchema`, icons, sync marks, and tint on their existing subpaths. `EntityArtWell` is the missing-image primitive. Components accept icon nodes (`ScreenFrame` `titleIcon` names an `AppIcon`); forms receive upload transport rather than client capabilities.

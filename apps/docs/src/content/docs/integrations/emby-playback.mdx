@@ -33,13 +33,14 @@ To import which titles you own on Emby, use [Emby library](/integrations/emby-li
 
 ## What gets synced
 
-- Your progress through movies and episodes. Other item types fail with "unsupported media type".
+- Your progress through movies and episodes. Other item types fail with "Emby sent a media type
+  Ryot doesn't track."
 - Episodes are recorded against their show. Ryot finds the show on TMDB from the details Emby sends,
   so the show does not need to be in your library first.
 - The integration has no user filter: limit the webhook to your user in Emby.
 
 ## Troubleshooting
 
-**Runs fail with "Could not resolve Emby episode to a TMDB show".** Ryot could not work out which
+**Runs fail with "Couldn't find the Emby episode on TMDB."** Ryot could not work out which
 show the episode belongs to. Check the show's metadata in Emby, or add the show to Ryot and log the
 episode by hand.

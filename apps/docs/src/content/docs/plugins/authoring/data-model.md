@@ -73,7 +73,7 @@ Without an `editor`, entities change only through your plugin's own code, such a
 [action](/plugins/authoring/backend) or an import.
 
 Every entity type that people can open also needs a screen. List it under `client.entities` with a
-`detailPage`, or Ryot shows "Entity page not registered". See
+`detailPage`, or Ryot shows "This item can't be shown". See
 [Screens](/plugins/authoring/screens).
 
 ## Events: history on an entity
@@ -171,5 +171,5 @@ The [manifest reference](/plugins/reference/manifest) and
 
 Once your plugin is installed, an update may **add** entity types, properties, events and
 relationships, but it cannot remove or change the ones that already exist. Ryot refuses an update
-that would, with "The update cannot migrate this plugin's existing schemas." Plan your slugs and
+that would, with "This update can't keep your existing data from this plugin." Plan your slugs and
 types before you share a plugin, and add a new field instead of changing an old one.

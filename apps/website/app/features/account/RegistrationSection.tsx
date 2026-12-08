@@ -52,7 +52,7 @@ const CodeForm = (props: { email: string; redirectTo?: string }) => {
 					<OtpSlot key={index} index={index} />
 				))}
 			</OTPInput>
-			{fetcher.state === "idle" && fetcher.data ? (
+			{fetcher.state === "idle" && fetcher.data?.codeError ? (
 				<p role="alert" className="error">
 					{fetcher.data.codeError}
 				</p>

@@ -197,7 +197,10 @@ const App = () => {
 					</div>
 					<div className="p-4 bg-gray-50 rounded-md">
 						<h3 className="font-medium text-gray-800 mb-2">Reset extension</h3>
-						<p className="text-sm text-gray-600 mb-3">Removes your Ryot URL from this browser.</p>
+						<p className="text-sm text-gray-600 mb-3">
+							Removes all of the extension's data from this browser, including your integration URL
+							and settings.
+						</p>
 						<button
 							type="button"
 							onClick={() => handleClear()}
@@ -237,7 +240,8 @@ const App = () => {
 							type="text"
 							value={url}
 							id="url-input"
-							aria-describedby="url-help"
+							aria-invalid={formState.error ? true : undefined}
+							aria-describedby={formState.error ? "url-error" : "url-help"}
 							onChange={(e) => {
 								const newUrl = e.target.value;
 								setUrl(newUrl);
@@ -246,7 +250,9 @@ const App = () => {
 							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border focus:outline-none ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-blue-600"}`}
 						/>
 						{formState.error ? (
-							<div className="text-red-500 text-xs mt-1">{formState.error}</div>
+							<p role="alert" id="url-error" className="text-red-500 text-xs mt-1">
+								{formState.error}
+							</p>
 						) : (
 							<p id="url-help" className="text-xs text-gray-500">
 								Copy it from the browser extension integration under Settings → Integrations in

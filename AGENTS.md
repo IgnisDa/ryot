@@ -61,11 +61,11 @@
 
 ## Copy And UI
 
-- Follow the [copy and UI guide](apps/docs/src/content/docs/plugins/authoring/copy-and-ui.md) for interface text, terminology, layout, and motion. Every word, badge, icon, and animation must orient the user, communicate state, or reduce friction.
+- Follow the [copy and UI guide](apps/docs/src/content/docs/plugins/authoring/copy-and-ui.md) for interface text, terminology, layout, and motion.
 - User-facing text describes the person's task, never the machinery: no IDs, slugs, package IDs, revisions, schema names, queue or provider states, or byte limits. Administration screens may show technical detail an administrator needs.
 - Hints, descriptions, empty states, and loading states never repeat their label, title, button, or the page intro; disabled buttons never carry instructions.
 - Badges mark only exceptional or non-default states; normal states get none.
-- Build UI from UI SDK primitives, theme tokens, the theme type scale, and `AppIcon` size tokens: no arbitrary pixel sizes, CSS uppercase on translated text, or cards inside cards.
+- In the kernel client and plugins, build UI from UI SDK primitives, theme tokens, the theme type scale, and `AppIcon` size tokens: no arbitrary pixel sizes, CSS uppercase on translated text, or cards inside cards.
 - Animate continuously only while work is in flight and once only on a state change or user action; never present sample data as the user's.
 - When an English message changes meaning, or a key is renamed or deleted, apply it to every locale of that catalog.
 

@@ -79,7 +79,7 @@ catalog for tests.
 
 Nothing replaces installing the plugin and clicking through it. Two ways to do that:
 
-- **A Ryot server you already run.** Build, then use **Update package** in **Settings → Plugins**
+- **A Ryot server you already run.** Build, then use **Update** in **Settings → Plugins**
   each time. Raise `version` so you can tell builds apart.
 - **A development server from source.** Follow [Contributing](/community/contributing) to run Ryot
   from a copy of its source code. Installing private plugins still needs

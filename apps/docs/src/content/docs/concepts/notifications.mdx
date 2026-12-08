@@ -67,7 +67,7 @@ there, but cannot recall a message already on its way.
 
 ## Troubleshooting
 
-**The test could not be sent, or may have been sent.**
+**"Couldn't send the test notification to any channel." or "It may have been sent."**
 Open the channel's service and check the details you entered, such as the webhook URL, token or
 topic. Then delete the channel, add it again with the right values and send another test.
 
@@ -76,9 +76,9 @@ By default Ryot only sends to public internet addresses. To reach a server on yo
 server administrator must allow its address with `SERVER_EGRESS_ALLOWED_NETWORKS`. See
 [Configuration](/self-hosting/configuration).
 
-**Every test says "Not sent" even though channels are not paused.**
+**Every test says "Not sent. Notifications are unavailable right now."**
 The server administrator has turned off all notifications with `SERVER_DISABLE_NOTIFICATIONS`.
 
 **I see "The test notification couldn't be sent. Try again."**
-Ryot could not reach your server to queue the test. Check your connection and choose
+Ryot couldn't reach your server to send the test. Check your connection and choose
 **Send test notification** again.

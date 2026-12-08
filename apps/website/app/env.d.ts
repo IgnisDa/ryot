@@ -3,12 +3,7 @@ declare module "*.mdx" {
 
 	type BlogTableOfContentsItem = { id: string; depth: 2 | 3; label: string };
 
-	type BlogFrontmatter = {
-		title: string;
-		description: string;
-		publishedAt: string;
-		properties: { labels: string[] };
-	};
+	type BlogFrontmatter = { title: string; description: string; publishedAt: string };
 
 	export const frontmatter: BlogFrontmatter;
 	export const tableOfContents: undefined | readonly BlogTableOfContentsItem[];

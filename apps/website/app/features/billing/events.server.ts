@@ -199,7 +199,11 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 		if (!element) {
 			return yield* new WebsiteFailure({ cause: "Purchase confirmation email is missing" });
 		}
-		yield* sendEmail({ element, recipient: account.email, subject: PurchaseCompleteEmail.subject });
+		yield* sendEmail({
+			element,
+			recipient: account.email,
+			subject: PurchaseCompleteEmail.subject(notice.kind),
+		});
 		const notifiedOn = yield* DateTime.nowAsDate;
 		yield* fromPromise(() =>
 			db.update(billingEvent).set({ notifiedOn, notice: null }).where(eventFilter(event)),

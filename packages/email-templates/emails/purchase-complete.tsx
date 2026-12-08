@@ -18,7 +18,10 @@ export type PurchaseCompleteEmailProps = {
 		  };
 };
 
-const subject = "Your Ryot Pro purchase";
+type PurchaseKind = NonNullable<PurchaseCompleteEmailProps["details"]>["kind"];
+
+const subject = (kind: PurchaseKind) =>
+	kind === "self_hosted" ? "Your Ryot Pro purchase" : "Your Ryot Cloud plan";
 
 const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) => {
 	if (!props.details) {
@@ -30,7 +33,7 @@ const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) => {
 			: `Your Ryot Cloud ${props.planType} plan is active.`;
 	const summary = props.renewOn ? `${purchase} It renews on ${props.renewOn}.` : purchase;
 	return (
-		<Layout lang="en" dir="ltr" headingText={subject} previewText={summary}>
+		<Layout lang="en" dir="ltr" previewText={summary} headingText={subject(props.details.kind)}>
 			<Text>{summary}</Text>
 			<Text>
 				{props.details.kind === "self_hosted" ? (

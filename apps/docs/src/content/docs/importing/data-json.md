@@ -22,7 +22,7 @@ This page is a technical reference. For movie and show history, the simpler
 ## The document
 
 A document is a JSON object with three arrays. All three are required; use `[]` for any you do not
-need. A document can be up to 32 MiB.
+need. A document can be up to 32 MB.
 
 ```json title="data.json"
 { "entities": [], "relationships": [], "events": [] }
@@ -165,10 +165,10 @@ an entity reference and `details.creditRelationship` as a relationship reference
 1. Save your document as a `.json` file.
 2. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Data import**.
 3. Upload the file under **JSON file**.
-4. Optional: fill in **Submission key** (see [Retries and submission keys](#retries-and-submission-keys)).
+4. Optional: fill in **Retry key** (see [Retry safely](#retry-safely)).
 5. Select **Continue**, then **Start import**.
 
-Uploading the same file again without a submission key starts a new import, which can add the same
+Uploading the same file again without a retry key starts a new import, which can add the same
 records twice.
 
 ## Send a webhook
@@ -192,9 +192,9 @@ curl --fail \
 Each request starts an import, which you can follow under the integration's **Recent runs** or in
 **Settings → Import data**.
 
-## Retries and submission keys
+## Retry safely
 
-The `Idempotency-Key` header (or the **Submission key** field when uploading) makes retries safe:
+The `Idempotency-Key` header (or the **Retry key** field when uploading) makes retries safe:
 
 - Sending the **same document with the same key** returns the original import instead of starting a
   new one. This holds even after that import finished, failed or was cancelled.
@@ -211,6 +211,6 @@ Use a new key for each new document, and reuse a key only to retry the same docu
   still go ahead.
 - A record that refers to a key not in the document fails with "Unknown reference".
 - Records that refer to each other in a loop cannot be created and fail.
-- A single record can be up to about 3 MiB. A larger record fails, and the rest of the document
+- A single record can be up to about 3 MB. A larger record fails, and the rest of the document
   still imports.
 - Each failed record is listed with its reason in the import report.
