@@ -61,7 +61,8 @@ image area.
 Build the content with components from `@ryot-io/plugin-ui-sdk`, such as `Button`,
 `StatusMessage`, `QueryStatus`, `Modal`, `Tabs` and `TextField`, and style it with Tailwind utility
 classes. Ryot's colors are available as classes such as `text-text`, `text-text-muted`, `bg-surface`
-and `border-border`, and they follow the user's light or dark theme.
+and `border-border`, and they follow the user's light or dark theme. Follow
+[Copy and UI](/plugins/authoring/copy-and-ui) for wording, status and layout.
 
 :::caution[Use the SDK's layout values]
 Your code runs in a frame, so CSS media queries measure the frame, not the device. Read

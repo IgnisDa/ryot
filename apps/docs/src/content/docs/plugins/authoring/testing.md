@@ -3,7 +3,7 @@ title: Test your plugin
 description: Run your plugin's backend scripts and screens in tests, and try it on a real server.
 sidebar:
   label: Testing
-  order: 6
+  order: 7
 ---
 
 You can test most of a plugin without a Ryot server: backend scripts are plain functions over an

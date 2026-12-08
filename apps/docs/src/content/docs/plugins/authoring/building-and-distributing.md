@@ -3,7 +3,7 @@ title: Build and share your plugin
 description: Build a plugin archive, version it, translate it and share it with other Ryot users.
 sidebar:
   label: Building and sharing
-  order: 7
+  order: 8
 ---
 
 A finished plugin is a single `.zip` archive that anyone with [Ryot Pro](/self-hosting/pro-key) can
