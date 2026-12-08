@@ -329,6 +329,8 @@
 	"client.backups.failure.plugin-missing.label": "Plugin fehlt",
 	"client.backups.failure.plugin-unreadable.detail": "Eines deiner Plugins kann von dieser Ryot-Version nicht gelesen werden, daher wurde die Sicherung abgebrochen. Aktualisiere das Plugin mit einem neu erstellten Archiv oder aktualisiere Ryot und sichere dann erneut.",
 	"client.backups.failure.plugin-unreadable.label": "Plugin muss aktualisiert werden",
+	"client.backups.failure.ryot-upgrade-required.detail": "Diese Sicherung wurde mit einer neueren Ryot-Version erstellt, daher wurde nichts geändert. Stelle sie wieder her, sobald dieser Server Ryot {release} oder neuer verwendet.",
+	"client.backups.failure.ryot-upgrade-required.label": "Neueres Ryot nötig",
 	"client.backups.failure.stopped-early.detail": "Der Vorgang wurde vor dem Abschluss beendet. Es blieb nichts halb geschrieben zurück.",
 	"client.backups.failure.stopped-early.label": "Vorzeitig beendet",
 	"client.backups.failure.upload-expired.detail": "Der Upload ist abgelaufen, bevor die Wiederherstellung begann, daher wurde nichts geändert. Lade das Backup erneut hoch.",

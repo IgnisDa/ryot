@@ -7,6 +7,7 @@ import { Context, DateTime, Effect, FileSystem, Layer, Result, Schema, Stream } 
 
 import { unexpected } from "#lib/domain/logged-rejection";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
+import { ServerRelease } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { makeJobKind } from "#platform/jobs/queue";
@@ -18,7 +19,6 @@ import { BackupsRepository } from "../runs/repository";
 import { BackupStaging } from "../staging";
 import { BackupExportSnapshot, BackupPluginUnreadable, spooledArchiveSections } from "./snapshot";
 
-const BACKUP_APP_VERSION = "backend-v1";
 const EXPORT_EXPIRY_MILLIS = 24 * 60 * 60 * 1_000;
 const dateFromMillis = (milliseconds: number) => new Date(milliseconds);
 const MAX_ARCHIVE_BYTES = ARCHIVE_LIMITS.maxTotalUncompressedBytes + 64 * 1024 * 1024;
@@ -198,8 +198,8 @@ export const ExportBackupOperationsLive = Layer.effect(
 						archiveId: payload.runId,
 						createdAt: run.createdAt,
 						records: snapshot.records,
-						appVersion: BACKUP_APP_VERSION,
 						redactions: snapshot.redactions,
+						appVersion: yield* ServerRelease,
 						requiredPlugins: snapshot.requiredPlugins,
 						sections: spooledArchiveSections(fs, snapshot.sections),
 						blobs: snapshot.blobs.map(({ filePath, ...metadata }) => ({

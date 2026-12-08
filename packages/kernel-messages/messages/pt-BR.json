@@ -329,6 +329,8 @@
 	"client.backups.failure.plugin-missing.label": "Plugin ausente",
 	"client.backups.failure.plugin-unreadable.detail": "Esta versão do Ryot não consegue ler um dos seus plugins, então o backup parou. Atualize esse plugin com um arquivo recompilado, ou atualize o Ryot, e faça o backup novamente.",
 	"client.backups.failure.plugin-unreadable.label": "Plugin precisa ser atualizado",
+	"client.backups.failure.ryot-upgrade-required.detail": "Este backup foi criado com uma versão mais recente do Ryot, então nada foi alterado. Restaure-o quando este servidor usar o Ryot {release} ou posterior.",
+	"client.backups.failure.ryot-upgrade-required.label": "Ryot mais recente necessário",
 	"client.backups.failure.stopped-early.detail": "A operação parou antes de terminar. Nenhuma gravação ficou incompleta.",
 	"client.backups.failure.stopped-early.label": "Interrompido antes do fim",
 	"client.backups.failure.upload-expired.detail": "O envio expirou antes de a restauração começar, então nada foi alterado. Envie o backup novamente.",

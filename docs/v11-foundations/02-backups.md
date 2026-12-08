@@ -35,4 +35,66 @@ after v11 is caught by CI instead of by a user.
 
 ## Decisions
 
-_Filled in by the implementer._
+- **`appVersion` is `ServerRelease`.** Export reads the same `Context.Reference` phase 01 compares
+  archives against (defaulting to `RYOT_VERSION`, the system configuration value), so there is one
+  release source and tests override it per effect. The field keeps its name; it already meant "the
+  application that wrote this".
+- **The backup rule is stated on its own.** `requiredArchiveRelease` refuses a backup only when
+  both its `appVersion` and the server release parse (phase 01's `parseVersion`) and the backup's is
+  newer (`compareVersions`); a `0.0.0` or a value that is not a version (`unknown`, a bare SHA) on
+  either side never blocks, and earlier releases, earlier majors included, restore through the
+  upgrade step because a backup can't be rebuilt. It reuses phase 01's parsing and ordering (develop
+  builds by commit count, prereleases before their release) but not `versionCompatibility`, whose
+  workspace and rebuild outcomes describe plugin archives and are changing in phase 01.
+- **The release is checked before anything else can fail.** Restore reads only `appVersion` from
+  the parsed manifest before validating it, and a failure while reading the ZIP (an entry this
+  release does not know, structure checks) is replaced by `ryot-upgrade-required` when the completed
+  manifest names a newer release. Path and limit checks still stop reading at once; only the reported
+  failure changes, so a newer backup asks for its release instead of reading as damaged.
+- **A separate error, not a new archive error reason.** `BackupRyotUpgradeRequired { release }` is
+  not a damaged or unsupported archive, so it stays out of `BackupArchiveError` and maps to a new
+  `BackupRunFailure` `{ code: "ryot-upgrade-required", release }`, mirroring phase 01's code. The
+  client shows "Newer Ryot needed" with the release; the copy is in all seven kernel locales.
+- **One upgrade function, per entry.** `upgradeArchiveValue(release, path, value)` in
+  `archive/upgrade.ts` runs on each parsed JSON entry (manifest, profile, metadata sections and every
+  streamed NDJSON record) before schema validation, through a required `upgrade` option on the NDJSON
+  decoder, so no reader skips it and streaming memory stays independent of record count. It receives
+  the parsed writing release, or `undefined` for one that is not a version. Keying on the section path
+  lets a future step change one section without touching the others. The format `version` stays 1.
+- **Embedded manifests decode through `upgradePluginManifest` once.** The archive schema's private
+  plugin `manifest` field decodes through phase 01's function (keyed on the plugin's own
+  `ryotRelease`), not through the backup step. Private plugin restore then used to decode the already
+  decoded manifest again (`decodePluginManifest`, and `normalizePluginSource` inside it), which would
+  apply a non-identity upgrade twice; it now checks the decoded manifest with `checkPluginSource`
+  directly. Phase 01's other `normalizePluginSource` callers that pass an already decoded manifest
+  are unchanged.
+- **Export to restore still upgrades a manifest twice; phase 01 owns that.** Export writes the
+  repository's already-upgraded retained manifest (`export/snapshot.ts`), and restore upgrades it
+  again from its recorded release and re-hashes it. The cause is that phase 01's repository returns
+  upgraded manifests while keeping the original `ryotRelease`; it is being fixed there, so phase 02
+  leaves it alone. With the identity upgrade it changes nothing.
+- **Restored private plugins follow the boot sweep's rule.** The restore writer computes each private
+  installation's state with phase 01's `retainedManifestIncompatibility` against `ServerRelease`, the
+  helper the boot sweep uses, and restores one it can't run as `incompatible` with `rebuild-required`
+  or `ryot-upgrade-required` (no health reason, like the sweep). A package identity conflict still
+  takes precedence; an archived `incompatible` intent is kept otherwise.
+- **A newer plugin whose manifest no longer decodes refuses the backup.** A plugin can't be persisted
+  without a manifest this server reads, so restoring it as incompatible is impossible. When its
+  recorded release is newer by phase 01's rule (only reachable through a backup whose own release
+  never blocks, such as one from an `unknown` server), restore fails as `ryot-upgrade-required` naming
+  the plugin's release. An undecodable manifest that needs a rebuild instead (no newer release) still
+  fails as an invalid entry; there is no backup failure for "rebuild this plugin" (see open question
+  in the report).
+- **Golden fixture.** `kernel/backend/src/modules/backups/fixtures/11.0.0.zip` (about 5 KB) is
+  exported by the real export job with `ServerRelease` `11.0.0`: a profile with non-default
+  preferences, a private plugin (entity, event and relationship schemas, recording `ryotRelease`
+  `11.0.0`), two plugin entities and a kernel collection, a plugin relationship and a `member-of`,
+  one event with properties, a custom results-table saved view with a RyotQL document, and a cancelled
+  reminder. `11.0.0` is the release the fixture stands for, not the checkout's `git describe`, so the
+  first post-v11 upgrade step can key on it. The same test file's export test writes it only with
+  `RYOT_WRITE_GOLDEN_BACKUP=1` (Turbo does not pass that variable, so it runs through the package
+  script) and refuses to replace an existing fixture, so regenerating means deleting it on purpose;
+  without the variable the test still exports and checks the recorded release. The restore test runs
+  the real restore job on 11.0.0, 11.4.2 (plugin ready) and 12.0.0 (plugin `incompatible`,
+  `rebuild-required`) and checks representative rows; another test restores on 10.6.3 and expects the
+  failure with nothing written. Regeneration rules are in the backups README.

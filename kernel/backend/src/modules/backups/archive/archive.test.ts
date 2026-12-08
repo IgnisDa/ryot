@@ -8,14 +8,16 @@ import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, FileSystem, Schema, Stream } from "effect";
+import { Effect, Exit, FileSystem, Schema, Stream } from "effect";
 import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";
 
 import { checkPluginSource, pluginContentHash } from "#modules/plugins/packages/pipeline";
-import { fixtureClientArtifact } from "#modules/plugins/source.test-support";
+import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
+import { ServerRelease } from "#platform/build-info";
 
 import { publicationFields } from "../publications.test-support";
 import {
@@ -29,7 +31,7 @@ import {
 	archiveFixtureInput,
 	collectFixtureRecords,
 } from "./archive.test-support";
-import { BackupArchiveError } from "./error";
+import { BackupArchiveError, BackupRyotUpgradeRequired } from "./error";
 import {
 	ArchiveEvent,
 	ArchiveManifest,
@@ -260,8 +262,20 @@ const validationError = Effect.fn(function* (
 		),
 		Effect.scoped,
 		Effect.flip,
+		Effect.map((error) => {
+			assert(error instanceof BackupArchiveError);
+			return error;
+		}),
 	);
 });
+
+const restoreOn = (running: string, archive: Uint8Array) =>
+	validateArchive(asChunks(archive)).pipe(
+		Effect.map(({ manifest }) => manifest.appVersion),
+		Effect.scoped,
+		Effect.provideService(ServerRelease, running),
+		Effect.exit,
+	);
 
 const event = (id = "event-1"): ArchiveEvent => ({
 	id,
@@ -735,8 +749,123 @@ layer(BunFileSystem.layer)((test) => {
 					Effect.scoped,
 					Effect.flip,
 				);
-				expect(error).toBeInstanceOf(BackupArchiveError);
+				assert(error instanceof BackupArchiveError);
 				expect(error.reason).toBe("unsupported_format");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"restores backups from this or an earlier release and asks for a newer Ryot otherwise",
+		() =>
+			Effect.gen(function* () {
+				const written = (appVersion: string) => archiveBytes(input({ appVersion }));
+				for (const [appVersion, running] of [
+					["11.2.0", "11.2.0"],
+					["11.0.0", "11.2.0"],
+					["10.6.3", "11.2.0"],
+					["11.1.0-beta.1", "11.1.0"],
+					["11.0.1-develop.5.gabc", "v11.0.0-5-gdef"],
+					["0.0.0", "11.2.0"],
+					["11.3.0", "0.0.0"],
+					["11.3.0", "unknown"],
+					["unknown", "11.2.0"],
+				] as const) {
+					expect(yield* restoreOn(running, yield* written(appVersion))).toEqual(
+						Exit.succeed(appVersion),
+					);
+				}
+				for (const [appVersion, running, release] of [
+					["11.3.0", "11.2.0", "11.3.0"],
+					["12.0.0", "11.2.0", "12.0.0"],
+					["11.1.0", "11.1.0-beta.1", "11.1.0"],
+					["v11.2.0-4-gabc", "11.2.0", "11.2.1-develop.4.gabc"],
+				] as const) {
+					assertExitFails(
+						yield* restoreOn(running, yield* written(appVersion)),
+						new BackupRyotUpgradeRequired({ release }),
+					);
+				}
+				const unknownFormat = yield* mutateArchive(input({ appVersion: "12.0.0" }), (files) =>
+					Effect.gen(function* () {
+						const manifestFile = files["manifest.json"];
+						assert(manifestFile !== undefined);
+						const manifest = yield* decodeManifest(manifestFile);
+						files["manifest.json"] = encoder.encode(
+							stableStringify({ ...manifest, version: 2, sections: [] }),
+						);
+					}),
+				);
+				assertExitFails(
+					yield* restoreOn("11.2.0", unknownFormat),
+					new BackupRyotUpgradeRequired({ release: "12.0.0" }),
+				);
+				const withEntry = (appVersion: string) =>
+					mutateArchive(input({ appVersion }), (files) =>
+						Effect.sync(() => {
+							files["tags.ndjson"] = encoder.encode("{}\n");
+						}),
+					);
+				assertExitFails(
+					yield* restoreOn("11.2.0", yield* withEntry("11.3.0")),
+					new BackupRyotUpgradeRequired({ release: "11.3.0" }),
+				);
+				expect((yield* validationError(yield* withEntry("11.2.0"))).reason).toBe("unexpected_path");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"asks for the release that built a private plugin only when its manifest no longer decodes",
+		() =>
+			Effect.gen(function* () {
+				const manifest = fixtureManifest();
+				const key = pluginPackageKey({ packageId, scope: "user" });
+				const installation = records.installations[0];
+				assert(installation);
+				const withPlugin = (ryotRelease: string, extra: string) =>
+					mutateArchive(
+						input({
+							appVersion: "unknown",
+							records: {
+								...records,
+								installations: [{ ...installation, packageKey: key }, installation],
+								privatePlugins: [
+									withCatalogs({
+										key,
+										manifest,
+										packageId,
+										compiledScripts: [],
+										version: manifest.metadata.version,
+										contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+									}),
+								],
+							},
+						}),
+						(files) => {
+							const section = files["private-plugins.ndjson"];
+							assert(section);
+							const text = new TextDecoder().decode(section);
+							assert(text.split('"ryotRelease":"0.0.0"').length === 2);
+							return replaceSection(
+								files,
+								"private-plugins.ndjson",
+								encoder.encode(
+									text.replace('"ryotRelease":"0.0.0"', `"ryotRelease":"${ryotRelease}"${extra}`),
+								),
+							);
+						},
+					);
+				assertExitFails(
+					yield* restoreOn("11.2.0", yield* withPlugin("11.5.0", ',"futureField":true')),
+					new BackupRyotUpgradeRequired({ release: "11.5.0" }),
+				);
+				expect(yield* restoreOn("11.2.0", yield* withPlugin("11.5.0", ""))).toEqual(
+					Exit.succeed("unknown"),
+				);
+				expect(
+					(yield* validationError(yield* withPlugin("11.0.0", ',"futureField":true'))).reason,
+				).toBe("invalid_entry");
 			}),
 		testTimeout,
 	);
@@ -748,7 +877,7 @@ layer(BunFileSystem.layer)((test) => {
 				const error = yield* validateArchive(
 					asChunks(zipSync({ "../manifest.json": new Uint8Array() })),
 				).pipe(Effect.scoped, Effect.flip);
-				expect(error).toBeInstanceOf(BackupArchiveError);
+				assert(error instanceof BackupArchiveError);
 				expect(error.reason).toBe("invalid_path");
 			}),
 		testTimeout,

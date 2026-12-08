@@ -146,7 +146,7 @@ it("keeps restored installations inactive when required secrets were redacted", 
 				},
 			},
 			false,
-			false,
+			null,
 		),
 	).toEqual({
 		isHidden: true,
@@ -221,7 +221,7 @@ it("preserves needs-configuration health when the secret was already absent", ()
 			},
 			{ fields: {}, unknownKeys: "strict" },
 			false,
-			false,
+			null,
 		),
 	).toEqual({
 		isHidden: true,
@@ -316,6 +316,30 @@ it.effect(
 	testTimeout,
 );
 
+it("restores a private installation this release can't run as incompatible with the reason", () => {
+	for (const reason of ["rebuild-required", "ryot-upgrade-required"] as const) {
+		expect(
+			resolveRestoredInstallationLifecycle(
+				{
+					healthReason: null,
+					hiddenIntent: false,
+					lifecycleIntent: "ready",
+					configuredSecretPaths: [],
+					incompatibilityReason: null,
+				},
+				{ fields: {} },
+				false,
+				reason,
+			),
+		).toEqual({
+			isHidden: false,
+			healthReason: null,
+			health: "incompatible",
+			incompatibilityReason: reason,
+		});
+	}
+});
+
 it("preserves exported quarantine and hidden intent even when no system conflict remains", () => {
 	const state = {
 		hiddenIntent: false,
@@ -324,7 +348,7 @@ it("preserves exported quarantine and hidden intent even when no system conflict
 		lifecycleIntent: "incompatible" as const,
 		incompatibilityReason: "package-identity-conflict" as const,
 	};
-	expect(resolveRestoredInstallationLifecycle(state, { fields: {} }, false, false)).toEqual({
+	expect(resolveRestoredInstallationLifecycle(state, { fields: {} }, false, null)).toEqual({
 		isHidden: false,
 		health: "incompatible",
 		healthReason: "Identity conflict",
@@ -335,7 +359,7 @@ it("preserves exported quarantine and hidden intent even when no system conflict
 			{ ...state, hiddenIntent: true, lifecycleIntent: "ready", incompatibilityReason: null },
 			{ fields: {} },
 			false,
-			true,
+			"package-identity-conflict",
 		),
 	).toMatchObject({
 		isHidden: true,
@@ -395,7 +419,7 @@ it("detects nested required installation secrets in objects and arrays", () => {
 				},
 				schema,
 				false,
-				false,
+				null,
 			),
 		).toEqual({
 			isHidden: true,

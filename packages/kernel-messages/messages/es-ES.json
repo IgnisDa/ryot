@@ -329,6 +329,8 @@
 	"client.backups.failure.plugin-missing.label": "Falta un complemento",
 	"client.backups.failure.plugin-unreadable.detail": "Esta versión de Ryot no puede leer uno de tus complementos, así que la copia se detuvo. Actualiza ese complemento con un archivo recompilado, o actualiza Ryot, y vuelve a hacer la copia.",
 	"client.backups.failure.plugin-unreadable.label": "Hay que actualizar un complemento",
+	"client.backups.failure.ryot-upgrade-required.detail": "Esta copia se creó con una versión más reciente de Ryot, así que no se ha cambiado nada. Restáurala cuando este servidor use Ryot {release} o posterior.",
+	"client.backups.failure.ryot-upgrade-required.label": "Se necesita un Ryot más reciente",
 	"client.backups.failure.stopped-early.detail": "El proceso se ha detenido antes de terminar. No ha quedado nada escrito a medias.",
 	"client.backups.failure.stopped-early.label": "Detenido antes de terminar",
 	"client.backups.failure.upload-expired.detail": "La subida caducó antes de que empezara la restauración, así que no se ha cambiado nada. Vuelve a subir la copia de seguridad.",
