@@ -128,7 +128,6 @@ export async function withRegistrationServer<T>(
 		const output = captureOutput([
 			databaseUrl.toString(),
 			TEST_ADMIN_ACCESS_TOKEN,
-			"dummy-root-key",
 		]);
 		const processErrors: string[] = [];
 		backendProcess = spawn(BACKEND_PATH, [], {
