@@ -140,8 +140,8 @@ it.live("notifies only a credited person's monitor once per role on first media 
 			.sort((left, right) => compareCodeUnits(String(left), String(right)));
 		expect(bodies).toEqual(
 			[
-				`${personName} has been associated with ${movieName} as Actor`,
-				`${personName} has been associated with ${movieName} as Director`,
+				`${personName} is credited on ${movieName} as Actor`,
+				`${personName} is credited on ${movieName} as Director`,
 			].sort(compareCodeUnits),
 		);
 		expect(fakeApprise.requests.filter(({ path }) => path === "/notify/media-importer")).toEqual(
@@ -257,7 +257,7 @@ describe("dual-writer canonical identity", () => {
 				const created = yield* pollAssociationNotification("dual-writer-monitor");
 				expect(created).toHaveLength(1);
 				expect(requireObjectRecord(created[0]?.body, "Missing notification body").body).toBe(
-					`${dwPersonName} has been associated with ${dwMovieName} as Actor`,
+					`${dwPersonName} is credited on ${dwMovieName} as Actor`,
 				);
 
 				// The person's own authoritative outgoing sync now rewrites the same edge with
@@ -368,7 +368,7 @@ describe("association lifecycle via cron refresh", () => {
 			const baseline = yield* pollAssociationNotification("role-update-monitor");
 			expect(baseline).toHaveLength(1);
 			expect(requireObjectRecord(baseline[0]?.body, "Missing notification body").body).toBe(
-				`${ruPersonName} has been associated with ${ruMovieName} as Actor`,
+				`${ruPersonName} is credited on ${ruMovieName} as Actor`,
 			);
 
 			// The movie's additive incoming sync never touches an existing edge's properties
@@ -382,7 +382,7 @@ describe("association lifecycle via cron refresh", () => {
 			const updated = yield* pollAssociationNotification("role-update-monitor");
 			expect(updated).toHaveLength(1);
 			expect(requireObjectRecord(updated[0]?.body, "Missing notification body").body).toBe(
-				`${ruPersonName} has been associated with ${ruMovieName} as Director`,
+				`${ruPersonName} is credited on ${ruMovieName} as Director`,
 			);
 		}),
 	);
@@ -488,7 +488,7 @@ describe("association lifecycle via cron refresh", () => {
 				const recreated = yield* pollAssociationNotification("delete-recreate-monitor");
 				expect(recreated).toHaveLength(1);
 				expect(requireObjectRecord(recreated[0]?.body, "Missing notification body").body).toBe(
-					`${drPersonName} has been associated with ${drMovieName} as Actor`,
+					`${drPersonName} is credited on ${drMovieName} as Actor`,
 				);
 			}),
 	);

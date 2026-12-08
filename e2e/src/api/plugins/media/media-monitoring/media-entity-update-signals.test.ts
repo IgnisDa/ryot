@@ -239,9 +239,9 @@ describe("hierarchical media entity-update signals", () => {
 					.sort((left, right) => compareCodeUnits(String(left), String(right)));
 				expect(bodies).toEqual(
 					[
-						`Episode image changed for S1E1 in ${showName}`,
-						`Episode name changed from "Episode 1" to "Episode 1 Renamed" (S1E1) for ${showName}`,
-						`Episode release date changed from Jan 1, 2026 to Feb 1, 2026 (S1E1) for ${showName}`,
+						`Episode image changed for S1 · E1 in ${showName}`,
+						`Episode name changed from "Episode 1" to "Episode 1 Renamed" (S1 · E1) for ${showName}`,
+						`Episode release date changed from Jan 1, 2026 to Feb 1, 2026 (S1 · E1) for ${showName}`,
 					].sort(compareCodeUnits),
 				);
 			}),

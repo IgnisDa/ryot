@@ -191,6 +191,9 @@ it.live("downloads failures beyond the first page from an import detail", () =>
 			yield* row.waitFor({ state: "visible" });
 			yield* row.click();
 			yield* page.getByRole("heading", { level: 1, name: "E2E harvest handle import" }).waitFor();
+			yield* page
+				.getByText("Completed with issues", { exact: true })
+				.waitFor({ timeout: 60_000, state: "visible" });
 			yield* page.getByRole("button", { name: "Show more record issues" }).waitFor();
 
 			const downloadFiber = yield* page
