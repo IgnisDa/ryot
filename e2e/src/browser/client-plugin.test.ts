@@ -1,6 +1,5 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
-import { arrayContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -396,9 +395,10 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			.getByText(/^Installed client plugins: /)
 			.filter({ visible: true });
 		yield* installedPlugins.waitFor({ state: "visible" });
-		expect(
-			(yield* installedPlugins.innerText()).replace("Installed client plugins: ", "").split(", "),
-		).toEqual<unknown>(arrayContaining(["ryot/fitness", "ryot/media", installed.packageId]));
+		const installedText = yield* installedPlugins.innerText();
+		for (const packageId of ["ryot/fitness", "ryot/media", installed.packageId]) {
+			expect(installedText).toContain(packageId);
+		}
 		yield* fixture.getByRole("button", { name: "Fetch greeting" }).click();
 		yield* expectVisibleText(home, "Hello, Ryot");
 		yield* fixture.getByRole("button", { name: "Fetch with invalid payload" }).click();

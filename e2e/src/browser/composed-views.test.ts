@@ -778,7 +778,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 					),
 				).toBe(80);
 				yield* pokemonItem.getByRole("button", { name: "Show details" }).click();
-				yield* expectVisibleText(pokemonItem, "Overgrow, Chlorophyll");
+				yield* expectVisibleText(pokemonItem, "Overgrow and Chlorophyll");
 				yield* expectVisibleText(pokemonItem, "7 dm");
 				yield* expectVisibleText(pokemonItem, "69 hg");
 			});

@@ -10,15 +10,15 @@ const PokemonTypes = ({ name, types }: PokemonTypesProps) => {
 	const title = text("pokemon-types.title", { name });
 	return (
 		<section className="rounded-lg border border-border bg-surface p-4 text-text">
-			<h3 className="font-display text-lg">{title}</h3>
+			<h3 className="font-display text-heading">{title}</h3>
 			<div aria-label={title} className="mt-2 flex flex-wrap gap-2">
 				{types.length === 0 && (
-					<span className="text-sm text-text-muted">{text("common.status.unavailable")}</span>
+					<span className="text-body text-text-muted">{text("common.status.unavailable")}</span>
 				)}
 				{types.map((type) => (
 					<span
 						key={type}
-						className="rounded-full border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-text"
+						className="rounded-full border border-accent bg-accent-soft px-2.5 py-1 text-label font-medium text-accent-text"
 					>
 						{type}
 					</span>
