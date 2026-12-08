@@ -76,7 +76,11 @@ import {
 } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin, StoredPlugin } from "#modules/plugins/packages/types";
 import { pluginUserSettingsTooLargeMessage } from "#modules/plugins/preferences/user-settings-size";
-import { normalizeInMemorySource, withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	normalizeInMemorySource,
+	recordedAsBuilt,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
@@ -976,14 +980,16 @@ it.effect(
 					{ ...dependency, entitySchemaSlug: "bottle", entitySchemaPluginKey: key },
 				],
 				privatePlugins: [
-					withCatalogs({
-						key,
-						packageId,
-						version: "v1",
-						compiledScripts: [],
-						contentHash: "a".repeat(64),
-						manifest: packageValue.manifest,
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							key,
+							packageId,
+							version: "v1",
+							compiledScripts: [],
+							contentHash: "a".repeat(64),
+							manifest: packageValue.manifest,
+						}),
+					),
 				],
 			};
 			const error = yield* preflightProvenance(

@@ -65,8 +65,8 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 						);
 					}
 					const source = {
-						manifest,
 						catalogs: item.catalogs,
+						manifest: item.recordedManifest,
 						compiledScripts: item.compiledScripts,
 						...(item.compiledClient ? { compiledClient: item.compiledClient } : {}),
 					};

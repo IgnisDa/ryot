@@ -12,7 +12,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
-import { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
+import { ArchivePrivatePluginRecord } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -124,7 +124,7 @@ layer(makeLayer())((test) => {
 			);
 			return Effect.gen(function* () {
 				const service = yield* PluginBackupRestore;
-				const archived = yield* Schema.encodeEffect(ArchivePrivatePlugin)(
+				const archived = yield* Schema.encodeEffect(ArchivePrivatePluginRecord)(
 					withCatalogs({
 						manifest,
 						contentHash,
@@ -137,8 +137,10 @@ layer(makeLayer())((test) => {
 				);
 				expect(archived).not.toHaveProperty("files");
 				expect(archived.compiledClient?.files.at(-1)?.contents).toBe("AP+AQQ==");
-				const decoded = yield* Schema.decodeEffect(ArchivePrivatePlugin)(archived);
-				const prepared = yield* service.prepare([decoded]);
+				const decoded = yield* Schema.decodeEffect(ArchivePrivatePluginRecord)(archived);
+				const prepared = yield* service.prepare([
+					{ ...decoded, manifest, recordedManifest: decoded.manifest },
+				]);
 
 				expect(prepared[0]?.normalized.compiledClient).toEqual(compiledClient);
 				expect(prepared[0]?.normalized.contentHash).toBe(contentHash);
@@ -147,6 +149,8 @@ layer(makeLayer())((test) => {
 					.prepare([
 						{
 							...decoded,
+							manifest,
+							recordedManifest: decoded.manifest,
 							compiledClient: {
 								...compiledClient,
 								files: files.map((file) =>
@@ -179,14 +183,16 @@ layer(makeLayer())((test) => {
 				const service = yield* PluginBackupRestore;
 				const error = yield* service
 					.prepare([
-						withCatalogs({
-							manifest,
-							compiledScripts: [],
-							contentHash: "a".repeat(64),
-							version: manifest.metadata.version,
-							packageId: manifest.metadata.packageId,
-							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								manifest,
+								compiledScripts: [],
+								contentHash: "a".repeat(64),
+								version: manifest.metadata.version,
+								packageId: manifest.metadata.packageId,
+								key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
+							}),
+						),
 					])
 					.pipe(Effect.flip);
 				expect(error.message).toContain("source hash");
@@ -233,14 +239,16 @@ layer(
 			return Effect.gen(function* () {
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
-					withCatalogs({
-						manifest,
-						contentHash,
-						compiledScripts: [],
-						version: manifest.metadata.version,
-						packageId: manifest.metadata.packageId,
-						key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							manifest,
+							contentHash,
+							compiledScripts: [],
+							version: manifest.metadata.version,
+							packageId: manifest.metadata.packageId,
+							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
+						}),
+					),
 				]);
 				expect(prepared).toHaveLength(1);
 				expect(yield* (yield* FakeBackupRepository).persists).toBe(0);
@@ -281,14 +289,16 @@ layer(makeLayer())((test) => {
 				});
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
-					withCatalogs({
-						manifest,
-						contentHash,
-						compiledScripts,
-						version: manifest.metadata.version,
-						packageId: manifest.metadata.packageId,
-						key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							manifest,
+							contentHash,
+							compiledScripts,
+							version: manifest.metadata.version,
+							packageId: manifest.metadata.packageId,
+							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
+						}),
+					),
 				]);
 				expect(prepared[0]?.normalized.scripts[0]?.compiledCode).toBe("export {};");
 				expect(prepared[0]?.normalized.scripts[0]).not.toHaveProperty("source");
@@ -318,14 +328,16 @@ layer(makeLayer())((test) => {
 			return Effect.gen(function* () {
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
-					withCatalogs({
-						manifest,
-						contentHash,
-						compiledScripts: [],
-						version: manifest.metadata.version,
-						packageId: manifest.metadata.packageId,
-						key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							manifest,
+							contentHash,
+							compiledScripts: [],
+							version: manifest.metadata.version,
+							packageId: manifest.metadata.packageId,
+							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
+						}),
+					),
 				]);
 				const error = yield* service.prepare([...prepared, ...prepared]).pipe(Effect.flip);
 				expect(error.message).toContain("duplicate private plugin identity");
@@ -376,14 +388,16 @@ describe("private package backup restore in PostgreSQL", () => {
 						packageId: sourceV2.manifest.metadata.packageId,
 					});
 					const prepared = yield* service.prepare([
-						withCatalogs({
-							key,
-							compiledScripts: [],
-							manifest: sourceV2.manifest,
-							contentHash: sourceV2.contentHash,
-							version: sourceV2.manifest.metadata.version,
-							packageId: sourceV2.manifest.metadata.packageId,
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								key,
+								compiledScripts: [],
+								manifest: sourceV2.manifest,
+								contentHash: sourceV2.contentHash,
+								version: sourceV2.manifest.metadata.version,
+								packageId: sourceV2.manifest.metadata.packageId,
+							}),
+						),
 					]);
 					const destinationPluginId = (yield* session.transaction(
 						service.persist(UserId.make("recipient"), prepared),

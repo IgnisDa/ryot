@@ -1,5 +1,5 @@
 import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	builtinSavedViewId,
 	definitionKey,
@@ -90,6 +90,7 @@ import {
 	ARCHIVE_SECTION_PATHS,
 	archivePluginDefinitionContract,
 	decodeArchiveJsonObject,
+	recordedPrivatePlugin,
 } from "../archive/schemas";
 import type {
 	ArchiveMetadata,
@@ -1099,21 +1100,14 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 									"Backup private client artifact package identity is invalid",
 								);
 							}
-							// Backups keep the manifest as its revision recorded it; restore runs the upgrade step.
-							const manifest = yield* Schema.decodeUnknownEffect(PluginManifest)(
-								compiledArtifacts.recordedManifest,
-							).pipe(
-								Effect.mapError(() =>
-									archiveError("invalid_entry", "Backup private plugin manifest is invalid"),
-								),
-							);
 							const record = {
-								manifest,
+								manifest: plugin.manifest,
 								contentHash: plugin.contentHash,
 								catalogs: compiledArtifacts.catalogs,
 								version: plugin.manifest.metadata.version,
 								packageId: plugin.manifest.metadata.packageId,
 								compiledScripts: compiledArtifacts.compiledScripts,
+								recordedManifest: compiledArtifacts.recordedManifest,
 								key: yield* requirePluginKey(pluginKeyById, plugin.id),
 								...(compiledClient ? { compiledClient } : {}),
 							};
@@ -1121,7 +1115,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								try: () =>
 									encodeArchiveJsonLine(
 										ARCHIVE_CODECS["private-plugins.ndjson"],
-										record,
+										recordedPrivatePlugin(record),
 										"private-plugins.ndjson",
 									),
 								catch: (error) =>

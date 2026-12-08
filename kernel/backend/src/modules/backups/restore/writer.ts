@@ -2,6 +2,8 @@ import { unknownToMessage } from "@ryot-io/contract/errors";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
 import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
 	builtinSavedViewReference,
 	definitionKey,
@@ -94,7 +96,6 @@ import { PluginInstallationRepository } from "#modules/plugins/installations/rep
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { validateAdditiveSchemaEvolution } from "#modules/plugins/packages/schema-evolution";
 import type { StoredPlugin } from "#modules/plugins/packages/types";
-import { retainedManifestIncompatibility } from "#modules/plugins/packages/validation";
 import {
 	isPluginUserSettingsTooLarge,
 	pluginUserSettingsTooLargeMessage,
@@ -325,15 +326,19 @@ export const resolveRestoredInstallationLifecycle = (
 	};
 };
 
-// A restored private plugin follows the rule the boot sweep applies to retained revisions.
+// A restored private plugin follows the rule the boot sweep applies to retained revisions. Its
+// manifest has already decoded, so only the release it records remains to check.
 const restoredPrivateIncompatibility = (
 	systemIdentityConflict: boolean,
-	manifest: unknown,
+	manifest: PluginManifest,
 	release: string,
-) =>
-	systemIdentityConflict
-		? ("package-identity-conflict" as const)
-		: (retainedManifestIncompatibility(manifest, release)?.code ?? null);
+) => {
+	if (systemIdentityConflict) {
+		return "package-identity-conflict" as const;
+	}
+	const compatibility = pluginManifestCompatibility(manifest, release);
+	return compatibility.code === "compatible" ? null : compatibility.code;
+};
 
 export const resolveRestoredIntegrationDisabled = (
 	integration: {

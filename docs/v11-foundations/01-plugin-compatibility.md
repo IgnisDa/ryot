@@ -160,14 +160,14 @@ incompatible archive into a database error.
     a read archive), and `NormalizedPlugin` carries `recordedManifest` next to `manifest`.
   - `pluginContentHash` covers the recorded manifest, `PluginRepository.persist` stores it in
     `plugin_revision.manifest`, and `listCompiledPackageArtifacts` returns it as `recordedManifest`,
-    which backup export now writes instead of the decoded manifest (phase 02 relies on this; its
-    archive schema still types the field as `PluginManifest`, so export strictly decodes the recorded
-    form to type it, which phase 02 replaces with its raw field). Retained recovery and retained
+    which backup export writes instead of the decoded manifest. Since the phase 02 merge the backup
+    record keeps that raw form (`ArchivePrivatePluginRecord`) and the backup reader decodes it once
+    (see phase 02's Decisions). Retained recovery and retained
     artifact validation recompute the hash from the recorded manifest, so a later non-identity
     upgrade can't make an unchanged revision look stale.
   - `upgradePluginManifest` runs exactly once at each decode boundary, always on a recorded
     manifest: the archive reader, retained revision reads, `decodePluginManifest` in the backend
-    (ingestion of a recorded source, the validation worker's request, backup restore). Nothing
+    (ingestion of a recorded source, the validation worker's request), and the backup reader. Nothing
     passes an upgraded manifest back into it: `normalizePluginSource` takes the manifest its caller
     decoded together with the recorded source, retained recovery checks only the release recorded
     in the manifest it already read, and system plugin sources reach ingestion as recorded sources.

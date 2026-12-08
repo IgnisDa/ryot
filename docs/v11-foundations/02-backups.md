@@ -61,25 +61,26 @@ after v11 is caught by CI instead of by a user.
   decoder, so no reader skips it and streaming memory stays independent of record count. It receives
   the parsed writing release, or `undefined` for one that is not a version. Keying on the section path
   lets a future step change one section without touching the others. The format `version` stays 1.
-- **Embedded manifests decode through `upgradePluginManifest` once.** The archive schema's private
-  plugin `manifest` field decodes through phase 01's function (keyed on the plugin's own
-  `ryotRelease`), not through the backup step. Private plugin restore then used to decode the already
-  decoded manifest again (`decodePluginManifest`, and `normalizePluginSource` inside it), which would
-  apply a non-identity upgrade twice; it now checks the decoded manifest with `checkPluginSource`
-  directly. Phase 01's other `normalizePluginSource` callers that pass an already decoded manifest
-  are unchanged.
-- **Export to restore still upgrades a manifest twice; phase 01 owns that.** Export writes the
-  repository's already-upgraded retained manifest (`export/snapshot.ts`), and restore upgrades it
-  again from its recorded release and re-hashes it. The cause is that phase 01's repository returns
-  upgraded manifests while keeping the original `ryotRelease`; it is being fixed there, so phase 02
-  leaves it alone. With the identity upgrade it changes nothing.
+- **Embedded manifests are stored raw and decode once, in the reader.** A private plugin record
+  keeps its manifest as the plugin's revision recorded it (`ArchivePrivatePluginRecord`, `manifest:
+unknown`), the form its content hash covers, so export writes the repository's recorded manifest
+  and the archive writer writes whatever recorded form it is given. The backup reader decodes it
+  once through phase 01's `upgradePluginManifest` (keyed on the plugin's own `ryotRelease`, not the
+  backup step) and returns `ArchivePrivatePlugin` with both the decoded `manifest` and the
+  `recordedManifest`. Restore checks the decoded manifest with `checkPluginSource`, and the content
+  hash and the persisted revision use the recorded one. This replaces the first design, where the
+  schema field itself decoded through `upgradePluginManifest` and export wrote an upgraded manifest
+  that restore then upgraded and hashed again; it was reconciled with phase 01's recorded-manifest
+  design when this branch merged.
 - **Restored private plugins follow the boot sweep's rule.** The restore writer computes each private
-  installation's state with phase 01's `retainedManifestIncompatibility` against `ServerRelease`, the
-  helper the boot sweep uses, and restores one it can't run as `incompatible` with `rebuild-required`
+  installation's state against `ServerRelease` with phase 01's `pluginManifestCompatibility`, on
+  the manifest it already decoded (the boot sweep's `retainedManifestIncompatibility` would decode it
+  again), and restores one it can't run as `incompatible` with `rebuild-required`
   or `ryot-upgrade-required` (no health reason, like the sweep). A package identity conflict still
   takes precedence; an archived `incompatible` intent is kept otherwise.
 - **A newer plugin whose manifest no longer decodes refuses the backup.** A plugin can't be persisted
-  without a manifest this server reads, so restoring it as incompatible is impossible. When its
+  without a manifest this server reads, so restoring it as incompatible is impossible. The reader
+  decides this from the result of its one decode rather than a separate probe. When its
   recorded release is newer by phase 01's rule (only reachable through a backup whose own release
   never blocks, such as one from an `unknown` server), restore fails as `ryot-upgrade-required` naming
   the plugin's release. An undecodable manifest that needs a rebuild instead (no newer release) still

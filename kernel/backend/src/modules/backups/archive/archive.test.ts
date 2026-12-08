@@ -16,7 +16,11 @@ import { Effect, Exit, FileSystem, Schema, Stream } from "effect";
 import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";
 
 import { checkPluginSource, pluginContentHash } from "#modules/plugins/packages/pipeline";
-import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	fixtureClientArtifact,
+	recordedAsBuilt,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 import { ServerRelease } from "#platform/build-info";
 
 import { publicationFields } from "../publications.test-support";
@@ -36,7 +40,7 @@ import {
 	ArchiveEvent,
 	ArchiveManifest,
 	archivePluginDefinitionContract,
-	ArchivePrivatePlugin,
+	ArchivePrivatePluginRecord,
 	type ArchiveRecords,
 } from "./schemas";
 import { encodeNdjson, IncrementalSha256 } from "./streaming";
@@ -455,6 +459,7 @@ layer(BunFileSystem.layer)((test) => {
 					contentHash,
 					compiledClient,
 					compiledScripts,
+					recordedManifest: manifest,
 					version: manifest.metadata.version,
 					catalogs: manifestCatalogs(manifest),
 					packageId: manifest.metadata.packageId,
@@ -466,9 +471,9 @@ layer(BunFileSystem.layer)((test) => {
 				const section = unzipSync(archive)["private-plugins.ndjson"];
 				assert(section);
 				const text = new TextDecoder().decode(section);
-				const decoded = yield* Schema.decodeEffect(Schema.fromJsonString(ArchivePrivatePlugin))(
-					text,
-				);
+				const decoded = yield* Schema.decodeEffect(
+					Schema.fromJsonString(ArchivePrivatePluginRecord),
+				)(text);
 				expect(decoded).not.toHaveProperty("files");
 				expect(decoded.compiledScripts).toEqual(compiledScripts);
 				expect(text).not.toContain('"source":');
@@ -526,6 +531,7 @@ layer(BunFileSystem.layer)((test) => {
 							packageId,
 							key: privateKey,
 							compiledScripts: [],
+							recordedManifest: manifest,
 							version: manifest.metadata.version,
 							catalogs: manifestCatalogs(manifest),
 							contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
@@ -655,6 +661,7 @@ layer(BunFileSystem.layer)((test) => {
 								manifest,
 								contentHash,
 								compiledScripts,
+								recordedManifest: manifest,
 								version: manifest.metadata.version,
 								catalogs: manifestCatalogs(manifest),
 								packageId: manifest.metadata.packageId,
@@ -831,14 +838,16 @@ layer(BunFileSystem.layer)((test) => {
 								...records,
 								installations: [{ ...installation, packageKey: key }, installation],
 								privatePlugins: [
-									withCatalogs({
-										key,
-										manifest,
-										packageId,
-										compiledScripts: [],
-										version: manifest.metadata.version,
-										contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
-									}),
+									recordedAsBuilt(
+										withCatalogs({
+											key,
+											manifest,
+											packageId,
+											compiledScripts: [],
+											version: manifest.metadata.version,
+											contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+										}),
+									),
 								],
 							},
 						}),

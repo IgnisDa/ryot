@@ -32,13 +32,15 @@ Every NDJSON reader must pass the step. Every release writes the current shape, 
 identity; an archive change adds its conversion there, keyed on the writing release, instead of a
 new format version.
 
-Private plugin manifests are not part of that step: they decode through `upgradePluginManifest`,
-keyed on the release that built the plugin, and private plugin restore uses that decoded manifest
-without upgrading it again. Restored private installations follow the plugin compatibility rule the
-boot sweep applies (`retainedManifestIncompatibility`): one this release can't run is restored
-`incompatible` with `rebuild-required` or `ryot-upgrade-required` and keeps its data. A plugin whose
-recorded release is newer and whose manifest no longer decodes can't be restored at all, so the
-backup fails as `ryot-upgrade-required` naming the plugin's release.
+Private plugin manifests are not part of that step. A backup stores each one as the plugin's
+revision recorded it (`ArchivePrivatePluginRecord`), the form its content hash covers. The reader
+decodes it once through `upgradePluginManifest`, keyed on the release that built the plugin, and
+hands restore both forms (`ArchivePrivatePlugin`): checks use the decoded manifest, and the content
+hash and the restored revision use the recorded one. Restored private installations follow the
+plugin compatibility rule the boot sweep applies: one whose recorded release this release can't run
+is restored `incompatible` with `rebuild-required` or `ryot-upgrade-required` and keeps its data. A
+plugin whose recorded release is newer and whose manifest no longer decodes can't be restored at
+all, so the backup fails as `ryot-upgrade-required` naming the plugin's release.
 
 `fixtures/11.0.0.zip` is a golden backup that `golden.integration.test.ts` restores on its own
 release, a later minor and the next major, checking the profile, private plugin and its installation

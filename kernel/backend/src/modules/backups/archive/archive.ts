@@ -5,7 +5,6 @@ import {
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import { parseVersion } from "@ryot-io/contract/modules/system/version";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {
 	Cause,
 	Effect,
@@ -33,10 +32,13 @@ import {
 	type ArchiveAssetManifest,
 	type ArchiveBlobManifest,
 	ArchiveManifest,
+	type ArchivePrivatePlugin,
+	type ArchivePrivatePluginRecord,
 	ArchiveProfile,
 	type ArchiveRequiredPlugin,
 	type ArchiveSectionManifest,
 	type ArchiveSectionPath,
+	recordedPrivatePlugin,
 } from "./schemas";
 import {
 	type ArchiveMetadata,
@@ -162,7 +164,11 @@ const boundedSection = (
 	bufferSection(
 		path,
 		path === "private-plugins.ndjson"
-			? encodeNdjson(records.privatePlugins, ARCHIVE_CODECS["private-plugins.ndjson"], path)
+			? encodeNdjson(
+					records.privatePlugins.map(recordedPrivatePlugin),
+					ARCHIVE_CODECS["private-plugins.ndjson"],
+					path,
+				)
 			: encodeNdjson(records.installations, ARCHIVE_CODECS["installations.ndjson"], path),
 		count,
 		limits.maxMetadataEntryBytes,
@@ -952,19 +958,22 @@ const newerArchiveRelease = (entries: ReadonlyMap<string, ExtractedEntry>, runni
 	});
 };
 
-// A private plugin a newer Ryot built can be restored as incompatible only while its manifest still
-// decodes here; otherwise the backup needs that release.
-const requireReadablePluginManifest = (record: unknown, running: string) => {
-	const manifest = isObjectRecord(record) ? record["manifest"] : undefined;
-	const compatibility = pluginManifestCompatibility(manifest, running);
-	if (
-		compatibility.code === "ryot-upgrade-required" &&
-		Result.isFailure(upgradePluginManifest(manifest))
-	) {
-		throw new BackupRyotUpgradeRequired({ release: compatibility.release });
-	}
-	return record;
-};
+// A private plugin's manifest decodes once, through the plugin's own upgrade step keyed on the
+// release that built it. One a newer Ryot built can be restored as incompatible only while its
+// manifest still decodes here; otherwise the backup needs that release.
+const decodePrivatePlugin =
+	(running: string) =>
+	(plugin: ArchivePrivatePluginRecord): ArchivePrivatePlugin => {
+		const upgraded = upgradePluginManifest(plugin.manifest);
+		if (Result.isSuccess(upgraded)) {
+			return { ...plugin, manifest: upgraded.success, recordedManifest: plugin.manifest };
+		}
+		const compatibility = pluginManifestCompatibility(plugin.manifest, running);
+		if (compatibility.code === "ryot-upgrade-required") {
+			throw new BackupRyotUpgradeRequired({ release: compatibility.release });
+		}
+		throw archiveError("invalid_entry", "Invalid private-plugins.ndjson", "private-plugins.ndjson");
+	};
 
 // The writing release is read before the manifest is validated, so a backup from a newer Ryot whose
 // format this server does not know still asks for that release rather than looking unsupported.
@@ -1031,11 +1040,7 @@ const validateExtracted = (
 	);
 	validateSectionCount("profile.json", profileSection, 1);
 
-	const readMetadataSection = <A, I>(
-		path: BoundedSectionPath,
-		codec: Schema.Codec<A, I>,
-		sectionUpgrade = upgrade(path),
-	) => {
+	const readMetadataSection = <A, I>(path: BoundedSectionPath, codec: Schema.Codec<A, I>) => {
 		const entry = requireEntry(entries, path);
 		const section = sections.get(path);
 		if (section === undefined) {
@@ -1045,7 +1050,7 @@ const validateExtracted = (
 			codec,
 			entry,
 			Math.min(limits.maxRecordsPerSection, limits.maxPluginRecords),
-			sectionUpgrade,
+			upgrade(path),
 		);
 		validateSectionCount(path, section, records.length);
 		return records;
@@ -1053,8 +1058,7 @@ const validateExtracted = (
 	const privatePlugins = readMetadataSection(
 		"private-plugins.ndjson",
 		ARCHIVE_CODECS["private-plugins.ndjson"],
-		(value) => requireReadablePluginManifest(upgrade("private-plugins.ndjson")(value), running),
-	);
+	).map(decodePrivatePlugin(running));
 	const installations = readMetadataSection(
 		"installations.ndjson",
 		ARCHIVE_CODECS["installations.ndjson"],

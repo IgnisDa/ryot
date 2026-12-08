@@ -13,7 +13,6 @@ import {
 	PageOrigin,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { upgradePluginManifest } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
@@ -50,15 +49,7 @@ import {
 	PluginClientArtifactMetadata,
 } from "@ryot-io/plugin-client-contract";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import {
-	Effect,
-	Result,
-	Schema,
-	type SchemaAST,
-	SchemaGetter,
-	SchemaIssue,
-	SchemaParser,
-} from "effect";
+import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
 
 import {
 	decodeDataEntityRecord,
@@ -245,31 +236,40 @@ const ArchivePluginCompiledScript = strictStruct({
 });
 type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 
-// A private plugin's manifest records the release that built the plugin, so it decodes through the
-// plugin manifest's own upgrade step rather than the backup's.
-const ArchivePluginManifest = Schema.Unknown.pipe(
-	Schema.decodeTo(Schema.toType(PluginManifest), {
-		encode: SchemaGetter.transformEffect(SchemaParser.encodeEffect(PluginManifest)),
-		decode: SchemaGetter.transformEffect((input) =>
-			Result.match(upgradePluginManifest(input), {
-				onSuccess: Effect.succeed,
-				onFailure: (message) => Effect.fail(new SchemaIssue.InvalidValue({ message }, input)),
-			}),
-		),
-	}),
-);
-
-export const ArchivePrivatePlugin = strictStruct({
+export const ArchivePrivatePluginRecord = strictStruct({
 	key: Schema.String,
 	contentHash: sha256,
 	version: Schema.String,
+	manifest: Schema.Unknown,
 	packageId: PluginPackageId,
-	manifest: ArchivePluginManifest,
 	catalogs: Schema.Record(Schema.String, CompiledCatalog),
 	compiledScripts: Schema.Array(ArchivePluginCompiledScript),
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
 });
-export type ArchivePrivatePlugin = typeof ArchivePrivatePlugin.Type;
+export type ArchivePrivatePluginRecord = typeof ArchivePrivatePluginRecord.Type;
+
+/**
+ * A private plugin as a backup stores it, with its manifest as the plugin's revision recorded it
+ * (the form the content hash covers), and that manifest decoded once through the plugin's own
+ * upgrade step.
+ */
+export type ArchivePrivatePlugin = Omit<ArchivePrivatePluginRecord, "manifest"> & {
+	readonly manifest: PluginManifest;
+	readonly recordedManifest: unknown;
+};
+
+export const recordedPrivatePlugin = (
+	plugin: ArchivePrivatePlugin,
+): ArchivePrivatePluginRecord => ({
+	key: plugin.key,
+	version: plugin.version,
+	catalogs: plugin.catalogs,
+	packageId: plugin.packageId,
+	contentHash: plugin.contentHash,
+	manifest: plugin.recordedManifest,
+	compiledScripts: plugin.compiledScripts,
+	...(plugin.compiledClient ? { compiledClient: plugin.compiledClient } : {}),
+});
 
 const ArchiveSavedViewReference = Schema.Union([
 	strictStruct({ savedViewId: Schema.String, kind: Schema.Literal("custom") }),
@@ -811,7 +811,7 @@ export const ARCHIVE_CODECS = {
 	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,
-	"private-plugins.ndjson": ArchivePrivatePlugin,
+	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,
 	"notification-subscriptions.ndjson": ArchiveNotificationSubscription,
