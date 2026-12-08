@@ -33,7 +33,8 @@ Write the text for the reader, not the code:
 
 - Say what changed for them in one or two sentences, and what they must do if `action` is set.
   Name configuration, commands and API fields exactly, and link the documentation page that covers
-  them.
+  them with its full URL, such as `https://docs.ryot.io/self-hosting/configuration`, because the
+  notes also appear on GitHub.
 - Write about one change. Edit the existing fragment when a later pull request changes the same
   unreleased change.
 - Leave out pull request numbers, commits, internal names, advisory links and credits in prose;

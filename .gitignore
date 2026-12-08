@@ -15,6 +15,7 @@ ryot-vite-*
 *.mobileprovision
 *.orig.*
 apps/docs/src/data/configuration.json
+apps/docs/src/content/docs/changelog.md
 .worktrees
 .wxt
 web-ext.config.ts

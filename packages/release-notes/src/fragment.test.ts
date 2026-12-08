@@ -48,6 +48,14 @@ describe("parseFragment", () => {
 		expect(failure(fragment("kind: feature", " "))).toContain("needs text");
 		expect(failure(fragment("kind: feature", "## Collections\n\nShared."))).toContain("headings");
 		expect(failure(fragment("kind: [feature"))).toContain("not valid YAML");
+		expect(failure(fragment("kind: feature", "See [Sharing](/concepts/sharing/)."))).toContain(
+			"full URLs",
+		);
+		const linked = fragment(
+			"kind: feature",
+			"See [Sharing](https://docs.ryot.io/concepts/sharing/).",
+		);
+		expect(Result.isSuccess(parseFragment(linked))).toBe(true);
 	});
 
 	it("rejects an advisory on a note that is not about security", () => {

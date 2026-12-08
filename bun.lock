@@ -55,6 +55,7 @@
         "@ryot-io/kernel-messages": "workspace:*",
         "@ryot-io/media-plugin": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/server": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "astro": "7.4.13",

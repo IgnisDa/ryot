@@ -5,7 +5,7 @@
 	"scripts": {
 		"dev": "bun --bun astro dev",
 		"build": "bun --bun astro build",
-		"generate": "bun run tooling/generate-configuration.ts",
+		"generate": "bun run tooling/generate-configuration.ts && bun run tooling/generate-changelog.ts",
 		"test": "ryot-test",
 		"check": "bun --bun astro sync && bun --check && bun fmt . --check && oxlint . && bun run tooling/check-phrases.ts",
 		"fix": "bun fmt . --write && oxlint . --fix"
@@ -24,6 +24,7 @@
 		"@ryot-io/kernel-messages": "workspace:*",
 		"@ryot-io/media-plugin": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/server": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"astro": "7.4.13",

@@ -18,6 +18,9 @@ release with its own notes.
 3. Commit, merge, and push the tag `v<version>` on the release commit.
 4. For each security advisory the script lists, set the patched version and publish the advisory
    once the release is out.
+5. For a release from a maintenance branch, add its `releases/<version>/` directory to `main` in a
+   pull request. The docs changelog page is generated from `releases/` on the newest release, so it
+   lists only what `main` has.
 
 Pre-release tags such as `v11.1.0-beta.1` need no preparation. Their notes list the fragments still
 in `.changes/`, which stay there for the stable release.

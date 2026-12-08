@@ -169,6 +169,7 @@ export default defineConfig({
 					],
 				},
 				section("Community", "community"),
+				"changelog",
 			],
 		}),
 	],

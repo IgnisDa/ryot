@@ -77,6 +77,11 @@ Every pull request is checked automatically: CI builds the Linux image and runs 
 parts of the repository your change touches. A maintainer can publish a preview image of your pull
 request once these checks pass.
 
+If your change is something people using, running or building on Ryot would notice, add a
+release-note fragment as described in
+[`.changes/README.md`](https://github.com/ignisda/ryot/blob/main/.changes/README.md). It becomes
+part of the [changelog](/changelog). A maintainer labels the other pull requests `no-release-note`.
+
 ## Contributor License Agreement
 
 External contributors must sign the

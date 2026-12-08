@@ -4,7 +4,8 @@
 		"generate": {
 			"outputLogs": "errors-only",
 			"dependsOn": ["^build"],
-			"outputs": ["src/data/configuration.json"]
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/releases/**"],
+			"outputs": ["src/data/configuration.json", "src/content/docs/changelog.md"]
 		},
 		"build": { "dependsOn": ["^transit", "generate"] },
 		"check": { "dependsOn": ["$TURBO_EXTENDS$", "generate"] },

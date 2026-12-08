@@ -46,6 +46,15 @@ describe("parseRelease", () => {
 			expect.stringContaining("_release.md: "),
 		]);
 	});
+
+	it("rejects headings in the introduction", () => {
+		const release = parseRelease([
+			{ name: "_release.md", source: "---\ndate: 2026-12-08\n---\n\n## Upgrading\n" },
+		]);
+		expect(Result.isFailure(release) ? release.failure : []).toEqual([
+			"_release.md: Release-note text cannot contain headings; release notes add their own.",
+		]);
+	});
 });
 
 describe("renderReleaseNotes", () => {
@@ -73,6 +82,12 @@ describe("renderReleaseNotes", () => {
 				"## New\n\n- timeout text.",
 				"## Fixed\n\n- crash text.",
 			].join("\n\n"),
+		);
+	});
+
+	it("nests sections under the requested heading level", () => {
+		expect(renderReleaseNotes({ intro: "", fragments: [note("crash")] }, 4)).toBe(
+			"#### Fixed\n\n- crash text.",
 		);
 	});
 

@@ -49,16 +49,18 @@ export const readFrontMatter = (
 	}
 };
 
-const hasHeading = (body: string) => {
+export const releaseTextProblem = (text: string) => {
 	let fenced = false;
-	for (const line of body.split("\n")) {
+	for (const line of text.split("\n")) {
 		if (/^\s*(?:```|~~~)/.test(line)) {
 			fenced = !fenced;
 		} else if (!fenced && /^#{1,6}\s/.test(line)) {
-			return true;
+			return "Release-note text cannot contain headings; release notes add their own.";
+		} else if (!fenced && /\]\((?!https?:\/\/)/.test(line)) {
+			return "Link with full URLs, such as https://docs.ryot.io/…, because release notes also appear on GitHub.";
 		}
 	}
-	return false;
+	return undefined;
 };
 
 export const parseFragment = (source: string): Result.Result<Fragment, string> => {
@@ -70,8 +72,9 @@ export const parseFragment = (source: string): Result.Result<Fragment, string> =
 	if (body.length === 0) {
 		return Result.fail("A fragment needs text after its front matter.");
 	}
-	if (hasHeading(body)) {
-		return Result.fail("Fragment text cannot contain headings; release notes add their own.");
+	const problem = releaseTextProblem(body);
+	if (problem !== undefined) {
+		return Result.fail(problem);
 	}
 	const decoded = decodeFrontMatter(data);
 	if (Result.isFailure(decoded)) {

@@ -26,9 +26,12 @@ Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and 
 
 <Steps>
 
-1. [Back up your server](/self-hosting/backups#whole-server-backups).
+1. Read the [changelog](/changelog) for every release since yours, and follow any steps under
+   "Before you upgrade".
 
-2. Pull the new image and restart Ryot. With Docker Compose:
+2. [Back up your server](/self-hosting/backups#whole-server-backups).
+
+3. Pull the new image and restart Ryot. With Docker Compose:
 
    ```bash
    docker compose pull ryot
@@ -38,8 +41,8 @@ Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and 
    On Kubernetes, run `helm upgrade` with the same values you installed with. See the chart's
    [upgrade notes](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/README.md#upgrades).
 
-3. Wait for `<FRONTEND_URL>/api/system/health` to respond. Ryot applies any database changes
-   before it starts answering requests.
+4. Wait for `<FRONTEND_URL>/api/system/health` to respond. Ryot applies any database changes
+   before it starts answering requests, then follow any steps under "After upgrading".
 
 </Steps>
 

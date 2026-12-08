@@ -7,6 +7,7 @@ import {
 	fragmentKinds,
 	parseFragment,
 	readFrontMatter,
+	releaseTextProblem,
 } from "./fragment";
 
 export const releaseIntroName = "_release.md";
@@ -55,14 +56,17 @@ export const parseRelease = (
 		introFile === undefined
 			? Result.fail(`${releaseIntroName}: every release has one`)
 			: readFrontMatter(introFile.source).pipe(
-					Result.flatMap(({ data, body }) =>
-						decodeReleaseFrontMatter(data).pipe(
-							Result.mapBoth({
-								onFailure: (error) => error.message,
-								onSuccess: ({ date }) => ({ date, intro: body }),
-							}),
-						),
-					),
+					Result.flatMap(({ data, body }) => {
+						const problem = releaseTextProblem(body);
+						return problem === undefined
+							? decodeReleaseFrontMatter(data).pipe(
+									Result.mapBoth({
+										onFailure: (error) => error.message,
+										onSuccess: ({ date }) => ({ date, intro: body }),
+									}),
+								)
+							: Result.fail(problem);
+					}),
 					Result.mapError((problem) => `${releaseIntroName}: ${problem}`),
 				);
 	const problems = [
@@ -104,7 +108,7 @@ const renderEntry = ({ body, credits, advisory }: NamedFragment) => {
 	return `- ${text.replaceAll(/\n(?=.)/g, "\n  ")}`;
 };
 
-export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes) => {
+export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes, headingLevel = 2) => {
 	const sorted = sortBy(fragments, [
 		({ kind }) => fragmentKinds.indexOf(kind),
 		({ audience }) => fragmentAudiences.indexOf(audience),
@@ -115,7 +119,9 @@ export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes) => {
 			(fragment) =>
 				matches(fragment) && !sections.slice(0, index).some(([, earlier]) => earlier(fragment)),
 		);
-		return entries.length === 0 ? [] : [`## ${title}\n\n${entries.map(renderEntry).join("\n")}`];
+		return entries.length === 0
+			? []
+			: [`${"#".repeat(headingLevel)} ${title}\n\n${entries.map(renderEntry).join("\n")}`];
 	});
 	return [intro, ...blocks].filter((block) => block.length > 0).join("\n\n");
 };

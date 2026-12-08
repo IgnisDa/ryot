@@ -29,7 +29,7 @@ export const parseVersion = (value: string): Version | undefined => {
 export const formatVersion = ({ major, minor, patch, prerelease }: Version) =>
 	`${major}.${minor}.${patch}${prerelease === undefined ? "" : `-${prerelease}`}`;
 
-const compareStable = (left: Version, right: Version) =>
+export const compareStable = (left: Version, right: Version) =>
 	left.major - right.major || left.minor - right.minor || left.patch - right.patch;
 
 export const requiredBump = (fragments: ReadonlyArray<Pick<Fragment, "kind">>): Bump => {
