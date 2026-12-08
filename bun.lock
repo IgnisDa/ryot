@@ -750,6 +750,7 @@
       "name": "@ryot-io/release-notes",
       "version": "0.0.0",
       "dependencies": {
+        "@ryot-io/ts-utils": "workspace:*",
         "effect": "4.1.2",
         "yaml": "2.9.1",
       },

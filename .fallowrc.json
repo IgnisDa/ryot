@@ -3,6 +3,7 @@
 	"minimumVersion": "3.54.0",
 	"entry": [
 		"apps/website/server.ts",
+		"ci/release/prepare.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",
 		"plugins/*/client/entries/**"

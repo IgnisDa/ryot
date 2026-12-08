@@ -1,9 +1,12 @@
 import { Result, Schema } from "effect";
 import { parse } from "yaml";
 
+export const fragmentKinds = ["breaking", "security", "deprecation", "feature", "fix"] as const;
+export const fragmentAudiences = ["users", "admins", "developers"] as const;
+
 const FragmentFrontMatter = Schema.Struct({
-	kind: Schema.Literals(["breaking", "security", "deprecation", "feature", "fix"]),
-	audience: Schema.optionalKey(Schema.Literals(["users", "admins", "developers"])),
+	kind: Schema.Literals(fragmentKinds),
+	audience: Schema.optionalKey(Schema.Literals(fragmentAudiences)),
 	action: Schema.optionalKey(Schema.Literals(["before-upgrade", "after-upgrade"])),
 	advisory: Schema.optionalKey(
 		Schema.String.check(Schema.isPattern(/^GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}$/)),
@@ -31,9 +34,16 @@ export type Fragment = FrontMatter & {
 
 type FrontMatter = typeof FragmentFrontMatter.Type;
 
-const parseYaml = (source: string): Result.Result<unknown, string> => {
+export const readFrontMatter = (
+	source: string,
+): Result.Result<{ readonly body: string; readonly data: unknown }, string> => {
+	const [, frontMatter, content] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];
+	if (frontMatter === undefined || content === undefined) {
+		return Result.fail("The file starts with front matter between two `---` lines.");
+	}
 	try {
-		return Result.succeed(parse(source));
+		const data: unknown = parse(frontMatter);
+		return Result.succeed({ data, body: content.trim() });
 	} catch (error) {
 		return Result.fail(`Front matter is not valid YAML: ${String(error)}`);
 	}
@@ -52,24 +62,20 @@ const hasHeading = (body: string) => {
 };
 
 export const parseFragment = (source: string): Result.Result<Fragment, string> => {
-	const [, frontMatter, content] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];
-	if (frontMatter === undefined || content === undefined) {
-		return Result.fail("A fragment starts with front matter between two `---` lines.");
+	const read = readFrontMatter(source);
+	if (Result.isFailure(read)) {
+		return Result.fail(read.failure);
 	}
-	const body = content.trim();
+	const { data, body } = read.success;
 	if (body.length === 0) {
 		return Result.fail("A fragment needs text after its front matter.");
 	}
 	if (hasHeading(body)) {
 		return Result.fail("Fragment text cannot contain headings; release notes add their own.");
 	}
-	const decoded = parseYaml(frontMatter).pipe(
-		Result.flatMap((value) =>
-			decodeFrontMatter(value).pipe(Result.mapError((error) => error.message)),
-		),
-	);
+	const decoded = decodeFrontMatter(data);
 	if (Result.isFailure(decoded)) {
-		return Result.fail(decoded.failure);
+		return Result.fail(decoded.failure.message);
 	}
 	return Result.succeed({
 		...decoded.success,

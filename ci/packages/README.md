@@ -26,12 +26,13 @@ from their own installation, so the CLI's version decides which Ryot server an a
 
 Every package is published at the same version, which `version.ts` derives from git:
 
-| Trigger              | Version                                        | npm tag                           |
-| -------------------- | ---------------------------------------------- | --------------------------------- |
-| Tag `v11.0.0`        | `11.0.0`                                       | `latest`                          |
-| Tag `v11.1.0-beta.1` | `11.1.0-beta.1`                                | `next`                            |
-| Push to `main`       | `11.0.1-develop.<commits since tag>.g<commit>` | `develop`                         |
-| Pull request         | The merge commit's develop version             | `develop` on a throwaway registry |
+| Trigger                       | Version                                        | npm tag                           |
+| ----------------------------- | ---------------------------------------------- | --------------------------------- |
+| Tag `v11.0.0`                 | `11.0.0`                                       | `latest`                          |
+| Tag `v11.0.5` after `v11.1.0` | `11.0.5`                                       | `release-11.0`                    |
+| Tag `v11.1.0-beta.1`          | `11.1.0-beta.1`                                | `next`                            |
+| Push to `main`                | `11.0.1-develop.<commits since tag>.g<commit>` | `develop`                         |
+| Pull request                  | The merge commit's develop version             | `develop` on a throwaway registry |
 
 A develop version uses the next patch after the last release tag and carries the same commit count
 and commit as the `develop` image's `git describe` version. Pushes to `main` publish only when a

@@ -5,7 +5,7 @@ what people see or must do. A release collects the fragments into its notes, so 
 users, administrators and plugin developers read. A pull request that changes nothing they would
 notice, such as a refactor, test or documentation change, carries the `no-release-note` label
 instead. The `Release Note` workflow enforces one or the other, and `bun run check` validates every
-fragment.
+fragment. [Releasing](../ci/release/README.md) describes how fragments become release notes.
 
 Name the file after the change in kebab case, for example `.changes/share-collections.md`:
 
@@ -36,7 +36,7 @@ Write the text for the reader, not the code:
   them.
 - Write about one change. Edit the existing fragment when a later pull request changes the same
   unreleased change.
-- Leave out pull request numbers, commits, internal names and credits in prose; the release adds
-  links and credits.
+- Leave out pull request numbers, commits, internal names, advisory links and credits in prose;
+  the release adds advisory links and credits, and links the full diff.
 - Mark paid features with `[PRO]` and unfinished ones with `[BETA]`. Images are allowed. Headings
   are not, because the release notes group fragments under their own headings.

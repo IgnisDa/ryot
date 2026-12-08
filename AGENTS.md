@@ -40,7 +40,7 @@
 | `packages/languages`                                                                  | Environment-neutral ISO 639 lookup.                                                                                                                                                                         |
 | `packages/ts-utils`                                                                   | Environment-neutral, product-agnostic helpers (ordering, bytes, hashing, JSON, metrics). Plugins reach them only through Plugin Kit.                                                                        |
 | `packages/testing`                                                                    | Shared test infrastructure: runners, the PostgreSQL container, assertions, and fakes.                                                                                                                       |
-| `packages/release-notes`                                                              | Release-note fragment model shared by the release tooling. Authors follow [`.changes/README.md`](.changes/README.md).                                                                                       |
+| `packages/release-notes`                                                              | Release-note fragments, release rendering, and release versions shared by the release tooling. Authors follow [`.changes/README.md`](.changes/README.md).                                                   |
 
 ## Engineering
 

@@ -44,7 +44,7 @@ describe("parseFragment", () => {
 	});
 
 	it("rejects fragments that the release notes cannot render", () => {
-		expect(failure("kind: feature\n\nNo front matter.")).toContain("front matter");
+		expect(failure("kind: feature\n\nNo front matter.")).toContain("front matter between");
 		expect(failure(fragment("kind: feature", " "))).toContain("needs text");
 		expect(failure(fragment("kind: feature", "## Collections\n\nShared."))).toContain("headings");
 		expect(failure(fragment("kind: [feature"))).toContain("not valid YAML");

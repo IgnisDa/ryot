@@ -32,9 +32,9 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - name: Require the release commit to be on main
+      - name: Require the release commit to be on main or a maintenance branch
         if: github.ref_type == 'tag'
-        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+        run: git branch --remotes --contains HEAD --format='%(refname:short)' | grep -qE '^origin/(main|release/v[0-9]+(\.[0-9]+)?)$'
 
   validate:
     needs: trusted-source
@@ -77,11 +77,13 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ steps.repositories.outputs.names }}
+          flavor: latest=false
           tags: |
             type=raw,value=develop,enable=${{ github.ref_type == 'branch' }}
             type=semver,pattern=v{{version}},enable=${{ github.ref_type == 'tag' }}
             type=semver,pattern=v{{major}}.{{minor}},enable=${{ github.ref_type == 'tag' }}
-            type=semver,pattern=v{{major}},enable=${{ github.ref_type == 'tag' }}
+            type=semver,pattern=v{{major}},enable=${{ github.ref_type == 'tag' && needs.prepare-release-artifacts.outputs.major-latest == 'true' }}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' && needs.prepare-release-artifacts.outputs.latest == 'true' }}
             type=raw,value=sha-${{ env.SHORT_SHA }},priority=100
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
@@ -103,6 +105,9 @@ jobs:
     needs: trusted-source
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
+    outputs:
+      latest: ${{ steps.channel.outputs.latest }}
+      major-latest: ${{ steps.channel.outputs.major-latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,6 +119,11 @@ jobs:
           bun-version-file: package.json
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Render the release notes
+        run: bun ci/release/notes.ts "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+      - name: Choose which release pointers move
+        id: channel
+        run: bun ci/release/channel.ts "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - name: Build documentation and browser extensions
         run: bun run turbo build --filter=@ryot-io/docs --filter=@ryot-io/browser-extension
       - name: Build Kodi plugin
@@ -125,6 +135,13 @@ jobs:
           path: |
             apps/browser-extension/dist/*.zip
             tmp/script.ryot.zip
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload release notes
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes.md
           if-no-files-found: error
           retention-days: 1
       - name: Upload documentation
@@ -224,36 +241,33 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Download release assets
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: release-assets
           path: release-assets
-      - name: Generate changelog
-        id: changelog
-        uses: metcalfc/changelog-generator@031a6408a9ad7fa6dcda49b7222ab2b54110a680 # v5.0.1
+      - name: Download release notes
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          myToken: ${{ secrets.GITHUB_TOKEN }}
+          name: release-notes
+          path: release-notes
       - name: Create Release
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
-          body: |
-            ## What's Changed
-            ${{ steps.changelog.outputs.changelog }}
+          body_path: release-notes/release-notes.md
           files: release-assets/**/*.zip
           fail_on_unmatched_files: true
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ needs.prepare-release-artifacts.outputs.latest }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy-docs:
     needs:
       - create-release
+      - prepare-release-artifacts
+    if: needs.prepare-release-artifacts.outputs.latest == 'true'
     runs-on: ubuntu-24.04
     environment: release
     permissions:

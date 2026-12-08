@@ -23,10 +23,11 @@ artifacts instead. Jobs that run Turbo serve its remote cache from the Actions c
 network. Pull request caches are visible only to that pull request, and `PR Cache Cleanup` deletes
 them when it closes. Main Publication and other release workflows use no caches.
 
-Main Publication takes protected main pushes, protected release tags on main, and manual runs on
-protected main. It promotes both architectures from the current run. Release builds and publishers
-run with Actions caches disabled. The release tag run also publishes the chart, bundled extensions,
-and documentation.
+Main Publication takes protected main pushes, protected release tags on main or a `release/v*`
+maintenance branch, and manual runs on protected main. It promotes both architectures from the
+current run. Release builds and publishers run with Actions caches disabled. The release tag run also
+publishes the release notes, the chart, bundled extensions, and, for the newest release, the
+documentation; see [releasing](../release/README.md).
 
 Publish PR Preview runs on the protected default branch and accepts a PR number. It finds a
 successful PR Validation run for the current same-repository PR and downloads both OCI archives
@@ -36,8 +37,8 @@ during PR Validation. The publishing runner handles the archived images as data.
 
 ## Repository settings
 
-- Use GitHub rulesets to require a pull request before merging to `main` and restrict matching
-  release tag creation and updates to release maintainers.
+- Use GitHub rulesets to require a pull request before merging to `main` and `release/v*` branches,
+  and restrict matching release tag creation and updates to release maintainers.
 - Require the `validate / Validation result` status check before merging to `main`. It fails when
   any validation job fails or is cancelled and passes when the plan skips a job.
 - Publishing jobs log in to GHCR with the workflow token and request `packages: write`; they run

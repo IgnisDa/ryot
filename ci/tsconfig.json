@@ -3,11 +3,12 @@
 	"compilerOptions": {
 		"strict": true,
 		"noEmit": true,
-		"module": "nodenext",
+		"module": "esnext",
 		"types": ["bun-types"],
 		"lib": ["ESNext"],
 		"resolveJsonModule": true,
-		"moduleResolution": "nodenext",
+		"moduleResolution": "bundler",
+		"moduleDetection": "force",
 		"noUncheckedIndexedAccess": true
 	},
 	"include": ["*.ts", "packages/*.ts", "release/*.ts"]
