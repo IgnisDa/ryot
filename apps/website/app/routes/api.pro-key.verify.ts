@@ -9,8 +9,12 @@ const expirySchema = z
 	.optional()
 	.transform((value, ctx) => {
 		if (value === undefined) return undefined;
-		const date = new Date(value);
-		if (Number.isNaN(date.getTime())) {
+		const date = new Date(`${value}T00:00:00.000Z`);
+		const isCalendarDate =
+			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+			!Number.isNaN(date.getTime()) &&
+			date.toISOString().slice(0, 10) === value;
+		if (!isCalendarDate) {
 			ctx.addIssue({ code: "custom", message: "Invalid expiry" });
 			return z.NEVER;
 		}
@@ -20,9 +24,16 @@ const expirySchema = z
 const unavailable = () =>
 	new Response(null, { status: 503, headers: responseHeaders });
 
+const methodNotAllowed = () =>
+	new Response(null, {
+		status: 405,
+		headers: { ...responseHeaders, Allow: "POST" },
+	});
+
+export const loader = () => methodNotAllowed();
+
 export const action = async ({ request }: Route.ActionArgs) => {
-	if (request.method !== "POST")
-		return new Response(null, { status: 405, headers: { Allow: "POST" } });
+	if (request.method !== "POST") return methodNotAllowed();
 
 	const key = request.headers
 		.get("authorization")
