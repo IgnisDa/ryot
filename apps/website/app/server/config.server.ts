@@ -41,12 +41,12 @@ const serverVariablesSchema = z.object({
 	SERVER_ADMIN_ACCESS_TOKEN: z.string(),
 	SERVER_OIDC_CLIENT_SECRET: z.string(),
 	PADDLE_WEBHOOK_SECRET_KEY: z.string(),
+	UNKEY_PRO_VERIFICATION_KEY: z.string(),
 	POLAR_AB_PERCENT: z.string().optional(),
 	SERVER_SMTP_PORT: z.string().optional(),
 	POLAR_SANDBOX: zodBoolAsString.optional(),
 	PADDLE_SANDBOX: zodBoolAsString.optional(),
 	SERVER_SMTP_SECURE: zodBoolAsString.optional(),
-	UNKEY_PRO_VERIFICATION_KEY: z.string().optional(),
 	TURNSTILE_VERIFY_URL: z
 		.url()
 		.default("https://challenges.cloudflare.com/turnstile/v0/siteverify"),
@@ -82,17 +82,15 @@ export const getUnkeyClient = memoize(() => {
 	});
 });
 
-export const getProKeyVerifier = memoize(() => {
-	const rootKey = getServerVariables().UNKEY_PRO_VERIFICATION_KEY;
-	return rootKey
-		? new Unkey({
-				rootKey,
-				timeoutMs: 4000,
-				retryConfig: { strategy: "none" },
-				serverURL: getServerVariables().UNKEY_SERVER_URL,
-			})
-		: undefined;
-});
+export const getProKeyVerifier = memoize(
+	() =>
+		new Unkey({
+			timeoutMs: 4000,
+			retryConfig: { strategy: "none" },
+			serverURL: getServerVariables().UNKEY_SERVER_URL,
+			rootKey: getServerVariables().UNKEY_PRO_VERIFICATION_KEY,
+		}),
+);
 
 export const getPolarClient = memoize(() =>
 	createPolar({

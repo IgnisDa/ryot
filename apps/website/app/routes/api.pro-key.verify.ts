@@ -38,9 +38,6 @@ export const action = ({ request }: Route.ActionArgs) =>
 				try: getProKeyVerifier,
 				catch: (cause) => new WebsiteFailure({ cause }),
 			});
-			if (client === undefined) {
-				return unavailable();
-			}
 			const { data } = yield* fromPromise(() => client.keys.verifyKey({ key }));
 			const expiry: unknown = data.meta?.["expiry"];
 			if (data.valid && expiry !== undefined && !isCalendarDate(expiry)) {
