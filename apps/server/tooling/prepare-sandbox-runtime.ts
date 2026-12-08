@@ -26,6 +26,7 @@ import { ExecutionFiles } from "@ryot-io/sandbox/host/file-access";
 import { SandboxHostCallGate } from "@ryot-io/sandbox/host/host-call-gate";
 import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
 import { unusedSandboxHostFunctions } from "@ryot-io/sandbox/host/host.test-support";
+import { sandboxInstanceKey } from "@ryot-io/sandbox/host/instance";
 import type { SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
 import type { SandboxPrincipal } from "@ryot-io/sandbox/host/principal";
 import { SandboxSidecarQuarantine } from "@ryot-io/sandbox/host/quarantine";
@@ -312,7 +313,10 @@ const smoke = Effect.gen(function* () {
 	const completedKeys: string[] = [];
 	for (const fixture of fixtures) {
 		const located = yield* supervisor.locate(fixture.principal);
-		const expectedKey = `${fixture.trust}/${fixture.expectedTier}`;
+		const expectedKey = sandboxInstanceKey(
+			fixture.expectedTier,
+			fixture.trust === "user" ? ownerId : null,
+		);
 		if (
 			located.trust !== fixture.trust ||
 			located.tier !== fixture.expectedTier ||

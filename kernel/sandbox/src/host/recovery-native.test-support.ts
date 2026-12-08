@@ -39,14 +39,18 @@ import { SandboxSidecarSupervisor } from "./supervisor";
 type Event = Effect.Success<Connection["next"]>;
 type Connection = Effect.Success<ReturnType<SandboxSidecarClient["Service"]["connect"]>>;
 type NativeFrameEvidence = {
-	readonly instance: string;
+	readonly sidecar: string;
 	readonly frame: Event | SidecarInboundFrame;
 };
 type NativeConnectionEvidence = {
-	readonly instance: string;
+	readonly sidecar: string;
 	readonly generation: number;
 	readonly connection: Connection;
 };
+
+// Every owner's user-trust process of one tier shares this label.
+export const sandboxSidecarKind = (key: { readonly tier: string; readonly trust: string }) =>
+	`${key.trust}/${key.tier}`;
 
 export const killNativeConnection = Effect.fnUntraced(function* (connection: Connection) {
 	if (process.platform === "linux") {
@@ -93,7 +97,7 @@ export class NativeRecoveryEvidence extends Context.Service<
 		readonly received: NativeFrameEvidence[];
 		readonly connections: NativeConnectionEvidence[];
 		readonly timeline: Array<{
-			readonly instance: string;
+			readonly sidecar: string;
 			readonly direction: "sent" | "received";
 			readonly frame: Event | SidecarInboundFrame;
 		}>;
@@ -106,17 +110,17 @@ const recordingClient = recordingSidecarClient(
 			evidence.connections.push({
 				connection,
 				generation: connection.generation,
-				instance: `${settings.trust}/${settings.tier}`,
+				sidecar: sandboxSidecarKind(settings),
 			});
 		},
 		received: (frame, settings) =>
 			Effect.sync(() => {
-				const record = { frame, instance: `${settings.trust}/${settings.tier}` };
+				const record = { frame, sidecar: sandboxSidecarKind(settings) };
 				evidence.received.push(record);
 				evidence.timeline.push({ ...record, direction: "received" });
 			}),
 		sent: (frame, settings) => {
-			const record = { frame, instance: `${settings.trust}/${settings.tier}` };
+			const record = { frame, sidecar: sandboxSidecarKind(settings) };
 			evidence.sent.push(record);
 			Queue.offerUnsafe(evidence.sentSignal, undefined);
 			evidence.timeline.push({ ...record, direction: "sent" });

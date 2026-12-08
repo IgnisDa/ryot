@@ -1392,10 +1392,11 @@ it.effect(
 				expect(frameValue(reply)).toEqual(hostSuccess("GET"));
 				expect(interactive.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				expect(background.transientMemory()).toEqual(backgroundMemory);
+				const plan = slotPlan(1454);
 				expect(admission.snapshot()).toMatchObject({
 					runs: 2,
 					waiting: 1,
-					bytes: admission.snapshot().capacity,
+					bytes: plan.residentBytes + 2 * (plan.slotBytes.run + plan.slotBytes.process),
 				});
 				expect(yield* Deferred.isDone(secondAdmitted)).toBe(false);
 				for (const released of replies.written.splice(0)) {

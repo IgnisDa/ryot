@@ -229,12 +229,30 @@ layer(admissionLayer)((test) => {
 					yield* Effect.yieldNow;
 					expect(yield* Deferred.isDone(secondAdmitted)).toBe(false);
 					yield* Scope.close(leaseScope, Exit.void);
-					yield* Effect.yieldNow;
-					expect(tight.snapshot()).toMatchObject({ runs: 0, bytes: idle + 128 * MiB });
-					expect(yield* Deferred.isDone(secondAdmitted)).toBe(false);
-					yield* Scope.close(processScope, Exit.void);
 					yield* Deferred.await(secondAdmitted);
 					yield* Fiber.join(second);
+					expect(tight.snapshot()).toMatchObject({ runs: 0, bytes: idle + 128 * MiB });
+
+					const warmScope = yield* acquireScope;
+					const warmProcessScope = yield* acquireScope;
+					const warm = yield* tight
+						.reserveRun("user/full", "interactive")
+						.pipe(Scope.provide(warmScope));
+					yield* tight.reserveProcess("user/full", 2, warm).pipe(Scope.provide(warmProcessScope));
+					yield* Scope.close(warmScope, Exit.void);
+					expect(tight.snapshot()).toMatchObject({ processes: 2, bytes: idle + 256 * MiB });
+					const thirdAdmitted = yield* Deferred.make<void>();
+					const third = yield* Effect.scoped(
+						tight
+							.reserveRun("user/other/core", "interactive")
+							.pipe(Effect.andThen(Deferred.succeed(thirdAdmitted, undefined))),
+					).pipe(Effect.forkScoped({ startImmediately: true }));
+					yield* Effect.yieldNow;
+					expect(yield* Deferred.isDone(thirdAdmitted)).toBe(false);
+					yield* Scope.close(processScope, Exit.void);
+					yield* Deferred.await(thirdAdmitted);
+					yield* Fiber.join(third);
+					yield* Scope.close(warmProcessScope, Exit.void);
 					expect(tight.snapshot()).toMatchObject({ runs: 0, bytes: idle, processes: 0 });
 				}),
 			),
@@ -278,10 +296,10 @@ it("plans slots from the memory budget", () => {
 		Result.succeed({ slots: 5, backgroundLimit: 4 }),
 	]);
 	expect(planRefusal(Option.some(854), 8 * GiB)).toBe(
-		"Sandbox memory budget cannot fit the resident processes and one slot",
+		"Sandbox memory budget cannot fit the reserved processes and one slot",
 	);
 	expect(planRefusal(Option.none(), 1.5 * GiB)).toBe(
-		"Sandbox memory budget cannot fit the resident processes and one slot",
+		"Sandbox memory budget cannot fit the reserved processes and one slot",
 	);
 	expect(planRefusal(Option.some(2049), 4 * GiB)).toBe(
 		"Sandbox memory budget exceeds half the effective host memory",

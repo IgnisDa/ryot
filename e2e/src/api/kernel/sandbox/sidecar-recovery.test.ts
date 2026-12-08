@@ -87,10 +87,6 @@ export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* e
 				.readFileString(logFile)
 				.pipe(Effect.map((contents) => contents.split(fixture.checkpoint).length - 1));
 			const pid = requirePresent(target.serverPid, "server pid");
-			const before = requirePresent(
-				yield* userCoreProcess(pid),
-				"User/core sidecar must be resident",
-			);
 			const run = yield* client.call((c) =>
 				c.imports.createRun({
 					payload: {
@@ -121,7 +117,10 @@ export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* e
 			expect(yield* listImportedEntityNames(client, fixture.entitySchemaSlug)).toEqual([
 				fixture.committedName,
 			]);
-			expect(yield* userCoreProcess(pid)).toEqual(before);
+			const before = requirePresent(
+				yield* userCoreProcess(pid),
+				"The parked import's sidecar must be running",
+			);
 			const job = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
 				scriptId: installed.scriptId,

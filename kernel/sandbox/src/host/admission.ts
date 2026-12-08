@@ -52,7 +52,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const { plan } = yield* SandboxHostConfig;
 			const clock = yield* Clock.Clock;
 			const { slots, backgroundLimit } = plan;
-			const capacity = plan.residentBytes + slots * (plan.slotBytes.run + plan.slotBytes.process);
+			const capacity = plan.capacityBytes;
 			yield* Effect.logInfo("Sandbox slots planned").pipe(
 				Effect.annotateLogs({ slots, backgroundLimit, capacityBytes: capacity }),
 			);
@@ -288,6 +288,8 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 							granted: Deferred.makeUnsafe<void, SandboxRunError>(),
 						};
 						queues[lane].push(waiter);
+						// The pressure signal resumes reclamation synchronously, so bytes may already be free.
+						grant();
 						return yield* restore(Deferred.await(waiter.granted)).pipe(
 							Effect.ensuring(
 								Effect.sync(() => {
