@@ -12,10 +12,10 @@ lasting architecture and rationale belong in the owning package's README.
 
 | Phase                                         | What it settles                                                                                    | Checkout | Wave | Status  |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------- | ---- | ------- |
-| [01](01-plugin-compatibility.md)              | Archives record the Ryot version that built them; the server enforces same-major compatibility    | main     | 1    | pending |
-| [07](07-per-user-sandbox.md)                  | Code a user installed runs in that user's own sandbox process                                      | worktree | 1    | pending |
+| [01](01-plugin-compatibility.md)              | Archives record the Ryot version that built them; the server enforces same-major compatibility    | main     | 1    | merged  |
+| [07](07-per-user-sandbox.md)                  | Code a user installed runs in that user's own sandbox process                                      | worktree | 1    | merged  |
 | [04](04-plugin-permissions.md)                | Plugins declare the sites they call; reserved publisher names                                      | main     | 2    | pending |
-| [02](02-backups.md)                           | Backups record their release and restore through one upgrade step; a golden v11 backup fixture     | worktree | 2    | pending |
+| [02](02-backups.md)                           | Backups record their release and restore through one upgrade step; a golden v11 backup fixture     | worktree | 2    | merged  |
 | [05](05-ownership.md)                         | Plugins see an ownership field instead of raw `userId`; writes separate actor from owner           | main     | 3    | pending |
 | [06](06-client-version.md)                    | The server tells mobile and extension clients whether they are compatible                          | worktree | 3    | pending |
 | [03](03-user-page-artifacts.md)               | User pages and shared pages keep working after the page compiler or bridge changes                 | main     | 4    | pending |
