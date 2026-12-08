@@ -11,14 +11,14 @@ property enumeration order with one trailing newline. Readers accept valid JSON 
 metadata remains tab-indented JSON. ZIP entries use epoch mtime, OS 0, and deflate level 6.
 
 `manifest.json` records `ryotRelease`, the Ryot release that built the archive, and it is the
-archive's only compatibility marker: compiled backend metadata has no script format and compiled
-client metadata has none of the client artifact versions (the reader restores the current ones). The
-reader takes the release of the Ryot that will run the archive and checks the recorded one with
-`pluginManifestCompatibility` from `@ryot-io/contract` before it decodes the manifest, so a newer
-archive is refused as `ryot-upgrade-required` (the error's `release` names the release it needs)
-rather than as an invalid manifest, and an earlier major, or an archive that records no release, as
-`rebuild-required`. Readers and the writer decode the manifest with `upgradePluginManifest`. Tooling
-that reads archives built in the same checkout passes `WORKSPACE_VERSION`.
+archive's only compatibility marker: compiled backend metadata has no script format, and compiled
+client metadata and its hash carry no client artifact versions. The reader takes the release of the
+Ryot that will run the archive and checks the recorded one with `pluginManifestCompatibility` from
+`@ryot-io/contract` before it decodes the manifest, so a newer archive fails with
+`PluginArchiveRyotUpgradeRequired`, naming the release it needs, rather than as an invalid manifest,
+and an earlier major, or an archive that records no release, with the `rebuild-required` reason.
+The reader decodes the manifest with `upgradePluginManifest` and returns it with `recordedManifest`, the manifest as the archive stores it, which servers persist and hash; the writer takes a manifest already in the current shape and decodes it strictly. Tooling that reads archives
+built in the same checkout passes `WORKSPACE_VERSION`.
 
 Compiled script entry labels remain canonical `backend/**` or `shared/**` `.sandbox.ts` paths;
 they identify authored entries, not source files stored in the archive. `compiled-backend/metadata.json`

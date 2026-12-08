@@ -1,6 +1,6 @@
 import { type PluginManifest, PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
-import type { PluginArchiveCatalogs, PluginArchivePackage } from "@ryot-io/plugin-archive";
+import type { PluginArchiveCatalogs, PluginArchiveInput } from "@ryot-io/plugin-archive";
 import {
 	compiledPluginModules,
 	compilePluginManifestScripts,
@@ -15,9 +15,9 @@ import { Effect, Schema } from "effect";
 
 import { manifestEnglish } from "./manifest-text";
 
-export type PluginPackageInput = Pick<PluginArchivePackage, "manifest"> &
+export type PluginPackageInput = Pick<PluginArchiveInput, "manifest"> &
 	Pick<PluginClientCompilerPackageInput, "files"> &
-	Partial<Pick<PluginArchivePackage, "catalogs" | "compiledClient" | "compiledScripts">>;
+	Partial<Pick<PluginArchiveInput, "catalogs" | "compiledClient" | "compiledScripts">>;
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -97,5 +97,5 @@ export const compilePluginPackage = (input: PluginPackageInput) =>
 			catalogs,
 			compiledScripts,
 			...(compiledClient ? { compiledClient } : {}),
-		} satisfies PluginArchivePackage;
+		} satisfies PluginArchiveInput;
 	});

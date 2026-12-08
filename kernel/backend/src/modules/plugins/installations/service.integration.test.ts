@@ -27,7 +27,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Cause, Context, Effect, Exit, Layer, Option, Ref, Stream } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Ref, Result, Stream } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
 import {
@@ -37,7 +37,7 @@ import {
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { withCatalogs } from "#modules/plugins/source.test-support";
+import { recordedAsBuilt, withCatalogs } from "#modules/plugins/source.test-support";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
@@ -51,10 +51,11 @@ import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import { PluginIngestionRetirement } from "../packages/ingestion-retirement";
 import { pluginContentHash } from "../packages/pipeline";
-import { PluginRepository } from "../packages/repository";
+import { PluginRepository, type UnreadablePrivatePlugin } from "../packages/repository";
 import { PluginRevisionActivation } from "../packages/revision-activation";
 import { SystemPlugins } from "../packages/system";
 import type { StoredPlugin } from "../packages/types";
+import { decodeRetainedManifest } from "../packages/validation";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import {
 	type PluginInstallationHydratedState,
@@ -217,8 +218,9 @@ type FakeInstallationOptions = {
 	readonly homeTargets?: ReadonlyMap<string, NonNullable<HomeSavedView>>;
 	readonly installations?: ReadonlyArray<PluginInstallationHydratedState>;
 	readonly privateInstallations?: ReadonlyArray<PluginPrivateInstallationRow>;
-	readonly retainedArtifacts?: Effect.Success<
-		ReturnType<PluginRepository["Service"]["listCompiledPackageArtifacts"]>
+	readonly retainedArtifacts?: Omit<
+		Effect.Success<ReturnType<PluginRepository["Service"]["listCompiledPackageArtifacts"]>>,
+		"recordedManifest"
 	>;
 };
 
@@ -249,6 +251,27 @@ const record = <Key extends keyof Recordings>(
 ) => Ref.update(recordings, (current) => ({ ...current, [key]: [...current[key], value] }));
 
 const makeLayer = (options: FakeInstallationOptions = {}) => {
+	const retainedPlugin = (plugin: StoredPlugin) =>
+		Effect.map(
+			Effect.result(
+				options.retainedManifests?.[plugin.id] === undefined
+					? Effect.succeed(plugin.manifest)
+					: decodeRetainedManifest(options.retainedManifests[plugin.id], plugin.id),
+			),
+			(decoded): StoredPlugin | UnreadablePrivatePlugin =>
+				Result.isSuccess(decoded)
+					? plugin
+					: {
+							id: plugin.id,
+							scope: "user",
+							ownerId: userId,
+							status: plugin.status,
+							packageId: plugin.packageId,
+							unreadable: decoded.failure,
+							contentHash: plugin.contentHash,
+							activationId: plugin.activationId,
+						},
+		);
 	let cleanupInterrupted = false;
 	const installations = options.installations ?? [];
 	const privatePlugins = options.privatePlugins ?? [];
@@ -334,6 +357,23 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 					),
 				);
 			};
+			const findStoredPrivate = (pluginId: string) =>
+				Effect.gen(function* () {
+					if (
+						(yield* Ref.get(ingestionLocked)) &&
+						options.currentPrivatePluginOnLock?.id === pluginId
+					) {
+						return options.currentPrivatePluginOnLock;
+					}
+					const { persisted } = yield* Ref.get(recordings);
+					const saved = persisted.find(
+						({ plugin }) => `${plugin.metadata.packageId}-plugin-id` === pluginId,
+					);
+					return (
+						privatePlugins.find(({ id }) => id === pluginId) ??
+						(saved ? storedPrivatePlugin(saved.plugin) : null)
+					);
+				});
 			const transactionScope = Effect.map(database.isTransactionActive, (active) =>
 				active ? ("transaction" as const) : ("root" as const),
 			);
@@ -372,7 +412,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 					lockIngestion,
 					lockIngestionForUser: lockIngestion,
 					findReferencedRemovedDeclarations: () => Effect.succeed([]),
-					listPrivateForUser: () => Effect.succeed([...privatePlugins]),
 					deactivate: (pluginId) => record(recordings, "deactivated", pluginId),
 					listPrivatePluginIds: () => Effect.succeed(privatePlugins.map(({ id }) => id)),
 					hasEntityReferences: () => Effect.succeed(options.hasEntityReferences ?? false),
@@ -394,6 +433,10 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 							Ref.get(systemPlugins),
 							(plugins) => plugins.find((plugin) => plugin.id === id) ?? null,
 						),
+					findPrivateTargetForUser: (pluginId) =>
+						Effect.flatMap(findStoredPrivate(pluginId), (plugin) =>
+							plugin ? retainedPlugin(plugin) : Effect.succeed(null),
+						),
 					findActiveRetainedManifest: (pluginId) =>
 						Effect.succeed(
 							options.retainedManifests?.[pluginId] ??
@@ -403,6 +446,10 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 						Effect.map(
 							Ref.get(systemPlugins),
 							(plugins) => plugins.find((plugin) => plugin.packageId === packageId) ?? null,
+						),
+					listPrivateForUser: () =>
+						Effect.map(Effect.forEach(privatePlugins, retainedPlugin), (plugins) =>
+							plugins.filter((plugin): plugin is StoredPlugin => !("unreadable" in plugin)),
 						),
 					persist: (plugin, identity) =>
 						record(recordings, "persisted", { identity, plugin: plugin.manifest }).pipe(
@@ -415,15 +462,28 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 									(plugin) => plugin.id === pluginId && plugin.contentHash === contentHash,
 								),
 						),
-					listCompiledPackageArtifacts: () =>
+					findPrivateByIdForUser: (pluginId) =>
+						Effect.flatMap(findStoredPrivate(pluginId), (plugin) =>
+							plugin
+								? Effect.flatMap(retainedPlugin(plugin), (retained) =>
+										"unreadable" in retained
+											? Effect.fail(retained.unreadable)
+											: Effect.succeed(plugin),
+									)
+								: Effect.succeed(null),
+						),
+					listCompiledPackageArtifacts: (pluginId) =>
 						Effect.gen(function* () {
 							yield* record(recordings, "artifactReadScopes", yield* transactionScope);
-							return (
-								options.retainedArtifacts ?? {
+							return {
+								...(options.retainedArtifacts ?? {
 									compiledScripts: [],
 									catalogs: manifestCatalogs(privateManifest()),
-								}
-							);
+								}),
+								recordedManifest:
+									options.retainedManifests?.[pluginId] ??
+									(yield* findStoredPrivate(pluginId))?.manifest,
+							};
 						}),
 					findUninstalledActivation: (activationId) =>
 						Effect.map(Ref.get(recordings), (current) => {
@@ -441,23 +501,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 												?.id ?? null,
 									}
 								: null;
-						}),
-					findPrivateByIdForUser: (pluginId) =>
-						Effect.gen(function* () {
-							if (
-								(yield* Ref.get(ingestionLocked)) &&
-								options.currentPrivatePluginOnLock?.id === pluginId
-							) {
-								return options.currentPrivatePluginOnLock;
-							}
-							const { persisted } = yield* Ref.get(recordings);
-							const saved = persisted.find(
-								({ plugin }) => `${plugin.metadata.packageId}-plugin-id` === pluginId,
-							);
-							return (
-								privatePlugins.find(({ id }) => id === pluginId) ??
-								(saved ? storedPrivatePlugin(saved.plugin) : null)
-							);
 						}),
 				}),
 				Layer.mock(PluginInstallationRepository)({
@@ -1004,12 +1047,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				);
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({
-							userId,
-							manifest,
-							config: {},
-							compiledScripts: compiledScriptsFor(manifest, files),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								manifest,
+								config: {},
+								compiledScripts: compiledScriptsFor(manifest, files),
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -1033,12 +1078,14 @@ layer(
 				const service = yield* PluginInstallationService;
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({
-							userId,
-							config: {},
-							compiledScripts: [],
-							manifest: privateManifest({ metadata: { ...privateManifest().metadata } }),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								config: {},
+								compiledScripts: [],
+								manifest: privateManifest({ metadata: { ...privateManifest().metadata } }),
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -1065,7 +1112,9 @@ layer(makeLayer({ systemPackageIdAddedOnLock: privateManifest().metadata.package
 					const failure = failureOf(
 						yield* Effect.exit(
 							service.installPrivatePlugin(
-								withCatalogs({ userId, manifest, config: {}, compiledScripts: [] }),
+								recordedAsBuilt(
+									withCatalogs({ userId, manifest, config: {}, compiledScripts: [] }),
+								),
 							),
 						),
 					);
@@ -1111,12 +1160,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
 				const installed = yield* service.installPrivatePlugin(
-					withCatalogs({
-						userId,
-						compiledScripts: [],
-						manifest: configuredManifest,
-						config: { token: "secret-value" },
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							compiledScripts: [],
+							manifest: configuredManifest,
+							config: { token: "secret-value" },
+						}),
+					),
 				);
 				expect((yield* fake.created)[0]).toMatchObject({
 					isHidden: false,
@@ -1143,7 +1194,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const service = yield* PluginInstallationService;
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({ userId, config: {}, compiledScripts: [], manifest: configuredManifest }),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								config: {},
+								compiledScripts: [],
+								manifest: configuredManifest,
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -1166,7 +1224,14 @@ layer(makeLayer({ privatePlugins: [privatePlugin] }))("plugin installation harne
 				const service = yield* PluginInstallationService;
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({ userId, config: {}, compiledScripts: [], manifest: privateManifest() }),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								config: {},
+								compiledScripts: [],
+								manifest: privateManifest(),
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -1390,13 +1455,15 @@ layer(
 				for (const update of [
 					service.updateInstallation(userId, privateInstallation.id, { sortOrder: 1 }),
 					service.updatePrivatePlugin(
-						withCatalogs({
-							userId,
-							compiledScripts: [],
-							manifest: privateManifest(),
-							contentHash: privatePlugin.contentHash,
-							installationId: privateInstallation.id,
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								compiledScripts: [],
+								manifest: privateManifest(),
+								contentHash: privatePlugin.contentHash,
+								installationId: privateInstallation.id,
+							}),
+						),
 					),
 				]) {
 					const failure = failureOf(yield* Effect.exit(update));
@@ -1845,16 +1912,18 @@ layer(
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
 				const result = yield* service.updatePrivatePlugin(
-					withCatalogs({
-						userId,
-						manifest: nextManifest,
-						config: { region: "ca" },
-						contentHash: upgradedOperationPlugin.contentHash,
-						installationId: `${upgradedOperationPlugin.id}-installation`,
-						compiledScripts: compiledScriptsFor(nextManifest, {
-							[operationScript.entry]: bytes(operationScriptSource),
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							manifest: nextManifest,
+							config: { region: "ca" },
+							contentHash: upgradedOperationPlugin.contentHash,
+							installationId: `${upgradedOperationPlugin.id}-installation`,
+							compiledScripts: compiledScriptsFor(nextManifest, {
+								[operationScript.entry]: bytes(operationScriptSource),
+							}),
 						}),
-					}),
+					),
 				);
 
 				const persisted = yield* fake.persisted;
@@ -1910,16 +1979,21 @@ layer(makeLayer({ privatePlugins: [configuredPlugin], installations: [configured
 					const changedSlug = failureOf(
 						yield* Effect.exit(
 							service.updatePrivatePlugin(
-								withCatalogs({
-									userId,
-									compiledScripts: [],
-									contentHash: configuredPlugin.contentHash,
-									installationId: configuredInstallation.id,
-									manifest: {
-										...configuredManifest,
-										metadata: { ...configuredManifest.metadata, packageId: testPluginPackageId() },
-									},
-								}),
+								recordedAsBuilt(
+									withCatalogs({
+										userId,
+										compiledScripts: [],
+										contentHash: configuredPlugin.contentHash,
+										installationId: configuredInstallation.id,
+										manifest: {
+											...configuredManifest,
+											metadata: {
+												...configuredManifest.metadata,
+												packageId: testPluginPackageId(),
+											},
+										},
+									}),
+								),
 							),
 						),
 					);
@@ -1930,13 +2004,15 @@ layer(makeLayer({ privatePlugins: [configuredPlugin], installations: [configured
 					expect(yield* fake.persisted).toEqual([]);
 
 					const invalidConfig = yield* service.updatePrivatePlugin(
-						withCatalogs({
-							userId,
-							compiledScripts: [],
-							manifest: nextManifest,
-							contentHash: configuredPlugin.contentHash,
-							installationId: configuredInstallation.id,
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								compiledScripts: [],
+								manifest: nextManifest,
+								contentHash: configuredPlugin.contentHash,
+								installationId: configuredInstallation.id,
+							}),
+						),
 					);
 					expect(invalidConfig).toEqual<unknown>({
 						id: configuredInstallation.id,
@@ -2052,13 +2128,15 @@ layer(makeLayer({ installations: [exampleSystemInstallation] }))(
 						failureOf(
 							yield* Effect.exit(
 								service.updatePrivatePlugin(
-									withCatalogs({
-										userId,
-										compiledScripts: [],
-										manifest: exampleSystemPlugin.manifest,
-										contentHash: exampleSystemPlugin.contentHash,
-										installationId: `${exampleSystemPlugin.id}-installation`,
-									}),
+									recordedAsBuilt(
+										withCatalogs({
+											userId,
+											compiledScripts: [],
+											manifest: exampleSystemPlugin.manifest,
+											contentHash: exampleSystemPlugin.contentHash,
+											installationId: `${exampleSystemPlugin.id}-installation`,
+										}),
+									),
 								),
 							),
 						),
@@ -2070,13 +2148,15 @@ layer(makeLayer({ installations: [exampleSystemInstallation] }))(
 						failureOf(
 							yield* Effect.exit(
 								service.updatePrivatePlugin(
-									withCatalogs({
-										userId,
-										compiledScripts: [],
-										contentHash: "unknown",
-										installationId: "foreign",
-										manifest: configuredManifest,
-									}),
+									recordedAsBuilt(
+										withCatalogs({
+											userId,
+											compiledScripts: [],
+											contentHash: "unknown",
+											installationId: "foreign",
+											manifest: configuredManifest,
+										}),
+									),
 								),
 							),
 						),
@@ -2116,12 +2196,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const service = yield* PluginInstallationService;
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({
-							userId,
-							manifest,
-							config: {},
-							compiledScripts: compiledScriptsFor(manifest, files),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								manifest,
+								config: {},
+								compiledScripts: compiledScriptsFor(manifest, files),
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -2159,12 +2241,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const service = yield* PluginInstallationService;
 				const exit = yield* Effect.exit(
 					service.installPrivatePlugin(
-						withCatalogs({
-							userId,
-							manifest,
-							config: {},
-							compiledScripts: compiledScriptsFor(manifest, files),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								manifest,
+								config: {},
+								compiledScripts: compiledScriptsFor(manifest, files),
+							}),
+						),
 					),
 				);
 				const failure = failureOf(exit);
@@ -2204,12 +2288,14 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
 				const installed = yield* service.installPrivatePlugin(
-					withCatalogs({
-						userId,
-						config: {},
-						manifest: operationManifest,
-						compiledScripts: operationCompiledScripts,
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							config: {},
+							manifest: operationManifest,
+							compiledScripts: operationCompiledScripts,
+						}),
+					),
 				);
 				expect(installed).toEqual<unknown>({
 					pluginId: "test/private-fixture-plugin-id",
@@ -2238,12 +2324,14 @@ layer(
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
 				const installed = yield* service.installPrivatePlugin(
-					withCatalogs({
-						userId,
-						config: {},
-						manifest: operationManifest,
-						compiledScripts: operationCompiledScripts,
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							config: {},
+							manifest: operationManifest,
+							compiledScripts: operationCompiledScripts,
+						}),
+					),
 				);
 				expect(yield* fake.dispatched).toHaveLength(1);
 				yield* service.dispatchPendingInstallationLifecycle();
@@ -2275,13 +2363,15 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [privateInstal
 					const fake = yield* FakeInstallationDependencies;
 					const service = yield* PluginInstallationService;
 					const updated = yield* service.updatePrivatePlugin(
-						withCatalogs({
-							userId,
-							manifest: nextManifest,
-							contentHash: privatePlugin.contentHash,
-							installationId: privateInstallation.id,
-							compiledScripts: compiledScriptsFor(nextManifest, files),
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								manifest: nextManifest,
+								contentHash: privatePlugin.contentHash,
+								installationId: privateInstallation.id,
+								compiledScripts: compiledScriptsFor(nextManifest, files),
+							}),
+						),
 					);
 					expect(updated).toEqual<unknown>({
 						id: privateInstallation.id,
@@ -2371,13 +2461,14 @@ const releasedPlugin = (ryotRelease: string) =>
 const newerPlugin = releasedPlugin("11.3.0");
 const unreadablePlugin = releasedPlugin("11.1.0");
 const currentPlugin = releasedPlugin("11.2.0");
+const unreadableManifests = {
+	[unreadablePlugin.id]: { ...unreadablePlugin.manifest, metadata: { slug: 42 } },
+};
 
 layer(
 	makeLayer({
+		retainedManifests: unreadableManifests,
 		privatePlugins: [newerPlugin, unreadablePlugin, currentPlugin],
-		retainedManifests: {
-			[unreadablePlugin.id]: { ...unreadablePlugin.manifest, metadata: { slug: 42 } },
-		},
 		installations: [newerPlugin, unreadablePlugin, currentPlugin].map(({ id }) =>
 			installationRow({ pluginId: id, isInitialized: true }),
 		),
@@ -2397,6 +2488,92 @@ layer(
 					{ pluginId: unreadablePlugin.id, incompatibilityReason: "rebuild-required" },
 				]);
 				expect(yield* fake.invalidatedUsers).toEqual([userId, userId]);
+			}),
+		testTimeout,
+	);
+});
+
+const unreadableInstallation = installationRow({
+	isInitialized: true,
+	health: "incompatible",
+	pluginId: unreadablePlugin.id,
+	incompatibilityReason: "rebuild-required",
+});
+const unreadableLayer = (archiveBytes?: Uint8Array) =>
+	makeLayer({
+		privatePlugins: [unreadablePlugin],
+		retainedManifests: unreadableManifests,
+		installations: [unreadableInstallation],
+		...(archiveBytes === undefined ? {} : { archiveBytes }),
+	});
+
+layer(unreadableLayer())("plugin installation harness", (test) => {
+	test.effect(
+		"updates a plugin whose retained revision this release can't read from a rebuilt archive",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeInstallationDependencies;
+				const service = yield* PluginInstallationService;
+				const result = yield* service.updatePrivatePlugin(
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							compiledScripts: [],
+							manifest: unreadablePlugin.manifest,
+							contentHash: unreadablePlugin.contentHash,
+							installationId: unreadableInstallation.id,
+						}),
+					),
+				);
+				expect(result).toEqual<unknown>({
+					pluginId: unreadablePlugin.id,
+					id: unreadableInstallation.id,
+				});
+				expect((yield* fake.persisted).map(({ identity }) => identity)).toEqual([
+					{ scope: "user", ownerId: userId, pluginId: unreadablePlugin.id },
+				]);
+				expect(yield* fake.healthUpdates).toEqual([
+					{ health: "ready", healthReason: null, id: unreadableInstallation.id },
+				]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(unreadableLayer())("plugin installation harness", (test) => {
+	test.effect(
+		"uninstalls a plugin whose retained revision this release can't read",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeInstallationDependencies;
+				const service = yield* PluginInstallationService;
+				expect(
+					yield* service.uninstallPlugin(
+						userId,
+						unreadableInstallation.id,
+						unreadablePlugin.activationId,
+					),
+				).toEqual<unknown>({ id: unreadableInstallation.id, pluginId: unreadablePlugin.id });
+				expect(yield* fake.deactivated).toEqual([unreadablePlugin.id]);
+				expect(yield* fake.removed).toEqual([unreadableInstallation.id]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	unreadableLayer(
+		writePluginArchive(withCatalogs({ compiledScripts: [], manifest: privateManifest() })),
+	),
+)("plugin installation harness", (test) => {
+	test.effect(
+		"installs another private plugin while one retained revision can't be read",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginInstallationService;
+				expect(
+					yield* service.installPrivatePlugin({ userId, config: {}, uploadToken: "upload" }),
+				).toMatchObject({ pluginId: "test/private-fixture-plugin-id" });
 			}),
 		testTimeout,
 	);
@@ -2619,13 +2796,15 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [incompatibleI
 					const fake = yield* FakeInstallationDependencies;
 					const service = yield* PluginInstallationService;
 					const result = yield* service.updatePrivatePlugin(
-						withCatalogs({
-							userId,
-							compiledScripts: [],
-							manifest: privatePlugin.manifest,
-							contentHash: privatePlugin.contentHash,
-							installationId: incompatibleInstallation.id,
-						}),
+						recordedAsBuilt(
+							withCatalogs({
+								userId,
+								compiledScripts: [],
+								manifest: privatePlugin.manifest,
+								contentHash: privatePlugin.contentHash,
+								installationId: incompatibleInstallation.id,
+							}),
+						),
 					);
 					expect(result).toEqual<unknown>({
 						pluginId: privatePlugin.id,
@@ -2659,15 +2838,17 @@ layer(
 				const failure = failureOf(
 					yield* Effect.exit(
 						service.updatePrivatePlugin(
-							withCatalogs({
-								userId,
-								compiledScripts: [],
-								contentHash: privatePlugin.contentHash,
-								installationId: incompatibleInstallation.id,
-								manifest: privateManifest({
-									dependencies: { missing: { scope: "user", packageId: testPluginPackageId() } },
+							recordedAsBuilt(
+								withCatalogs({
+									userId,
+									compiledScripts: [],
+									contentHash: privatePlugin.contentHash,
+									installationId: incompatibleInstallation.id,
+									manifest: privateManifest({
+										dependencies: { missing: { scope: "user", packageId: testPluginPackageId() } },
+									}),
 								}),
-							}),
+							),
 						),
 					),
 				);
@@ -2698,13 +2879,15 @@ layer(
 				const service = yield* PluginInstallationService;
 				const fake = yield* FakeInstallationDependencies;
 				const updated = yield* service.updatePrivatePlugin(
-					withCatalogs({
-						userId,
-						compiledScripts: [],
-						manifest: privatePlugin.manifest,
-						contentHash: privatePlugin.contentHash,
-						installationId: incompatibleInstallation.id,
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							userId,
+							compiledScripts: [],
+							manifest: privatePlugin.manifest,
+							contentHash: privatePlugin.contentHash,
+							installationId: incompatibleInstallation.id,
+						}),
+					),
 				);
 				expect(updated).toEqual<unknown>({
 					pluginId: privatePlugin.id,
@@ -3073,13 +3256,15 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [hiddenQuarant
 					};
 					expect(
 						yield* service.updatePrivatePlugin(
-							withCatalogs({
-								userId,
-								manifest,
-								compiledScripts: [],
-								installationId: hiddenQuarantine.id,
-								contentHash: privatePlugin.contentHash,
-							}),
+							recordedAsBuilt(
+								withCatalogs({
+									userId,
+									manifest,
+									compiledScripts: [],
+									installationId: hiddenQuarantine.id,
+									contentHash: privatePlugin.contentHash,
+								}),
+							),
 						),
 					).toEqual<unknown>({ id: hiddenQuarantine.id, pluginId: privatePlugin.id });
 					expect((yield* fake.persisted)[0]).toMatchObject({

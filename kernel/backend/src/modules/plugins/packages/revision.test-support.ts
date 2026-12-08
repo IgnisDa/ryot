@@ -24,6 +24,7 @@ import { PluginConfigEncryptionKey } from "../configuration/encryption-key";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginHomeSavedViewReferences } from "../installations/home-saved-view-references";
 import { PluginInstallationRepository } from "../installations/repository";
+import { recordedAsBuilt } from "../source.test-support";
 import { PluginIngestionFence } from "./ingestion-fence";
 import { pluginContentHash, storedPluginScripts } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -202,6 +203,7 @@ export const revisionPackage = (
 	};
 	return {
 		manifest,
+		recordedManifest: manifest,
 		contentHash: `${slug}-${version}`,
 		catalogs: manifestCatalogs(manifest),
 		scripts: revisionScripts(manifest, version),
@@ -243,7 +245,7 @@ export const installRevisionPackage = Effect.fn(function* (
 		Effect.gen(function* () {
 			yield* plugins.lockIngestion();
 			const pluginId = yield* plugins.persist(
-				packageValue,
+				recordedAsBuilt(packageValue),
 				owner ? { scope: "user", ownerId: owner } : { ownerId: null, scope: "system" },
 			);
 			const installation = yield* installations.upsertState({

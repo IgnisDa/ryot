@@ -37,13 +37,14 @@ const emptyManifest = (packageId: PluginPackageId): PluginManifest => ({
 });
 
 /**
- * Seeds an active system plugin whose revision `revisionId` has an empty manifest, installed and
- * initialized for each of `userIds` as `<pluginId>:<userId>`. A test inserts the definitions it reads
- * against `revisionId` itself. `storedManifest` replaces the stored manifest document only, for
- * revisions an older or newer release wrote.
+ * Seeds an active plugin, system unless `ownerId` is given, whose revision `revisionId` has an empty
+ * manifest, installed and initialized for each of `userIds` as `<pluginId>:<userId>`. A test inserts
+ * the definitions it reads against `revisionId` itself. `storedManifest` replaces the stored
+ * manifest document only, for revisions an older or newer release wrote.
  */
 export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (input: {
 	readonly pluginId: string;
+	readonly ownerId?: string;
 	readonly revisionId: string;
 	readonly packageId: PluginPackageId;
 	readonly userIds: ReadonlyArray<string>;
@@ -60,7 +61,12 @@ export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (inp
 		Effect.gen(function* () {
 			yield* db
 				.insert(tables.plugin)
-				.values({ id: input.pluginId, status: "inactive", packageId: input.packageId });
+				.values({
+					id: input.pluginId,
+					status: "inactive",
+					packageId: input.packageId,
+					ownerId: input.ownerId ?? null,
+				});
 			yield* db
 				.insert(tables.pluginRevision)
 				.values({

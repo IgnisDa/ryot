@@ -360,6 +360,7 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	};
 	return {
 		manifest,
+		recordedManifest: manifest,
 		contentHash: `${name}-content`,
 		catalogs: manifestCatalogs(manifest, {
 			"test.fixture": "Fixture",

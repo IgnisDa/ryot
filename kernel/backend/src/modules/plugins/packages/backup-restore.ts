@@ -68,8 +68,8 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 						);
 					}
 					const normalizedSource = yield* asInvalidBackup(
-						normalizePluginSource({
-							manifest,
+						normalizePluginSource(manifest, {
+							manifest: item.manifest,
 							catalogs: item.catalogs,
 							compiledScripts: item.compiledScripts,
 							...(item.compiledClient ? { compiledClient: item.compiledClient } : {}),

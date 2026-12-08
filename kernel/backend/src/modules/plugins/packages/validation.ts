@@ -57,6 +57,10 @@ const assertAutomationScript = (
 		? Effect.void
 		: Effect.fail(fail(`${kind} script ${scriptSlug} must be an automation script`));
 
+/**
+ * Decodes a recorded manifest (as an archive, a retained revision or a backup stores it) for use, so
+ * it is the one call of the upgrade step for that manifest; never pass it a decoded manifest.
+ */
 export const decodePluginManifest = (input: unknown) =>
 	Effect.mapError(
 		Effect.fromResult(upgradePluginManifest(input)),

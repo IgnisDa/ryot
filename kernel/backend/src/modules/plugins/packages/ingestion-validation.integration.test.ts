@@ -16,11 +16,11 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginInstallationRepository } from "../installations/repository";
-import { loadPluginSource } from "../source.test-support";
+import { loadPluginSource, normalizeInMemorySource } from "../source.test-support";
 import { fixturePackageRoot } from "../test-support";
 import { PluginIngestionRetirement } from "./ingestion-retirement";
 import { PluginIngestionService } from "./ingestion-service";
-import { normalizePluginPackage, normalizePluginSource } from "./pipeline";
+import { normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { PluginRevisionActivation } from "./revision-activation";
 import { SystemPlugins } from "./system";
@@ -98,7 +98,7 @@ layer(ingestionLayer(500), { excludeTestServices: true })((test) => {
 				const ingestion = yield* PluginIngestionService;
 				const repository = yield* PluginRepository;
 				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
-				const normalized = normalizePluginPackage(yield* normalizePluginSource(source));
+				const normalized = normalizePluginPackage(yield* normalizeInMemorySource(source));
 
 				const exit = yield* Effect.exit(
 					ingestion.validateActiveSystemPlugins(

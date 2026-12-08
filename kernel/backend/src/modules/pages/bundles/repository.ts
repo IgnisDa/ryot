@@ -23,10 +23,10 @@ export const clientArtifactMatches = (
 	metadata.clientDeclarationHash ===
 		("clientDeclarationHash" in artifact ? artifact.clientDeclarationHash : null) &&
 	jsonValueEquals(metadata.imports, artifact.imports) &&
-	metadata.format === artifact.format &&
-	metadata.apiVersion === artifact.apiVersion &&
-	metadata.bridgeVersion === artifact.bridgeVersion &&
-	metadata.compilerVersion === artifact.compilerVersion &&
+	metadata.format === ("format" in artifact ? artifact.format : null) &&
+	metadata.apiVersion === ("apiVersion" in artifact ? artifact.apiVersion : null) &&
+	metadata.bridgeVersion === ("bridgeVersion" in artifact ? artifact.bridgeVersion : null) &&
+	metadata.compilerVersion === ("compilerVersion" in artifact ? artifact.compilerVersion : null) &&
 	files.length === artifact.files.length &&
 	artifact.files.every((file) =>
 		files.some(
@@ -102,11 +102,22 @@ export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRe
 					const files = yield* session.run((db) =>
 						db.select().from(clientArtifactFile).where(eq(clientArtifactFile.artifactHash, hash)),
 					);
-					const { packageId, pageDeclarationHash, clientDeclarationHash, ...versions } = metadata;
+					const {
+						format,
+						packageId,
+						apiVersion,
+						bridgeVersion,
+						compilerVersion,
+						pageDeclarationHash,
+						clientDeclarationHash,
+						...identity
+					} = metadata;
 					const artifact = yield* Schema.decodeUnknownEffect(ClientArtifact)({
-						...versions,
+						...identity,
 						...(pageDeclarationHash === null ? {} : { kind: "page", pageDeclarationHash }),
-						...(packageId === null ? {} : { packageId, clientDeclarationHash }),
+						...(packageId === null
+							? { format, apiVersion, bridgeVersion, compilerVersion }
+							: { packageId, clientDeclarationHash }),
 						files: files.map(({ contents, artifactHash: _hash, ...file }) => ({
 							...file,
 							contents: new Uint8Array(contents),
@@ -128,12 +139,12 @@ export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRe
 								.insert(clientArtifact)
 								.values({
 									hash: artifact.hash,
-									format: artifact.format,
 									imports: artifact.imports,
-									apiVersion: artifact.apiVersion,
-									bridgeVersion: artifact.bridgeVersion,
-									compilerVersion: artifact.compilerVersion,
+									format: "format" in artifact ? artifact.format : null,
 									packageId: "packageId" in artifact ? artifact.packageId : null,
+									apiVersion: "apiVersion" in artifact ? artifact.apiVersion : null,
+									bridgeVersion: "bridgeVersion" in artifact ? artifact.bridgeVersion : null,
+									compilerVersion: "compilerVersion" in artifact ? artifact.compilerVersion : null,
 									pageDeclarationHash:
 										"pageDeclarationHash" in artifact ? artifact.pageDeclarationHash : null,
 									clientDeclarationHash:

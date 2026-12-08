@@ -1,5 +1,5 @@
 import { commonMessageKeyIssues } from "@ryot-io/contract/modules/plugins/common-messages";
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	pluginManifestCompatibility,
 	upgradePluginManifest,
@@ -11,7 +11,6 @@ import { LocaleTag, SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import {
 	clientArtifactFileFields,
 	clientArtifactMetadata,
-	clientArtifactVersions,
 	clientDeclarationHash,
 	isPluginClientArtifactContentType,
 	isPluginSourceFile,
@@ -25,7 +24,7 @@ import { decodeExecutableText, encodeExecutableText } from "@ryot-io/ts-utils/ex
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
-import { Effect, Result, Schema, Stream, Struct } from "effect";
+import { Effect, Result, Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate } from "fflate";
 
 export const PLUGIN_ARCHIVE_LIMITS = {
@@ -71,7 +70,6 @@ export const PluginArchiveErrorReason = Schema.Literals([
 	"path-non-utf8",
 	"path-noncanonical",
 	"rebuild-required",
-	"ryot-upgrade-required",
 	"total-uncompressed-bytes-exceeded",
 	"unexpected-entry",
 	"unsupported-compression",
@@ -88,25 +86,30 @@ export type PluginArchiveCompiledScript = {
 	readonly operation?: PluginProviderOperation;
 };
 
+export type PluginArchiveInput = Omit<
+	PluginArchivePackage,
+	"compiledScripts" | "recordedManifest"
+> & { readonly compiledScripts?: ReadonlyArray<PluginArchiveCompiledScript> };
+
 export type PluginArchivePackage = {
 	readonly manifest: PluginManifest;
+	/** The manifest as the archive stores it, before the upgrade step: what servers persist and hash. */
+	readonly recordedManifest: unknown;
 	readonly catalogs: PluginArchiveCatalogs;
 	readonly compiledClient?: PluginClientArtifactType;
 	readonly compiledScripts: ReadonlyArray<PluginArchiveCompiledScript>;
 };
 
-type PluginArchiveInput = Omit<PluginArchivePackage, "compiledScripts"> & {
-	readonly compiledScripts?: ReadonlyArray<PluginArchiveCompiledScript>;
-};
-
-/** `release` names the Ryot release a `ryot-upgrade-required` archive needs. */
 export class PluginArchiveError extends Schema.TaggedError<
 	PluginArchiveError,
 	{ readonly brand: unique symbol }
->()("PluginArchiveError", {
-	reason: PluginArchiveErrorReason,
-	release: Schema.optionalKey(Schema.String),
-}) {}
+>()("PluginArchiveError", { reason: PluginArchiveErrorReason }) {}
+
+/** An archive built by a newer Ryot release than the one reading it; `release` is the one it needs. */
+export class PluginArchiveRyotUpgradeRequired extends Schema.TaggedError<
+	PluginArchiveRyotUpgradeRequired,
+	{ readonly brand: unique symbol }
+>()("PluginArchiveRyotUpgradeRequired", { release: Schema.String }) {}
 
 const compiledBackendMetadataPath = "compiled-backend/metadata.json";
 const compiledBackendFilePrefix = "compiled-backend/files/";
@@ -127,16 +130,8 @@ const PluginArchiveCompiledScriptsMetadata = strictStruct({
 
 const PluginClientArtifactArchiveFileMetadata = strictStruct(clientArtifactFileFields);
 
-// Archives leave out the client artifact versions: the release a manifest records implies them.
-const clientArtifactVersionKeys = [
-	"format",
-	"apiVersion",
-	"bridgeVersion",
-	"compilerVersion",
-] as const;
-
 const PluginClientArtifactArchiveMetadata = strictStruct({
-	...Struct.omit(PluginClientArtifactMetadata.fields, clientArtifactVersionKeys),
+	...PluginClientArtifactMetadata.fields,
 	files: Schema.Array(PluginClientArtifactArchiveFileMetadata),
 });
 
@@ -159,29 +154,27 @@ const decodeOrFail = <A, I>(
 };
 
 const normalizeError = (error: unknown) =>
-	error instanceof PluginArchiveError ? error : failure("malformed-zip");
+	error instanceof PluginArchiveError || error instanceof PluginArchiveRyotUpgradeRequired
+		? error
+		: failure("malformed-zip");
 
 const ManifestJson = Schema.fromJsonString(Schema.Unknown);
-
-const upgradeManifest = (input: unknown) => {
-	const upgraded = upgradePluginManifest(input);
-	if (Result.isFailure(upgraded)) {
-		throw failure("manifest-invalid");
-	}
-	return upgraded.success;
-};
 
 /** Reads an archive's manifest after checking that Ryot `release` runs the release that built it. */
 const readCompatibleManifest = (text: string, release: string) => {
 	const input = decodeOrFail(ManifestJson, text, "manifest-invalid");
 	const compatibility = pluginManifestCompatibility(input, release);
 	if (compatibility.code === "ryot-upgrade-required") {
-		throw new PluginArchiveError({ reason: compatibility.code, release: compatibility.release });
+		throw new PluginArchiveRyotUpgradeRequired({ release: compatibility.release });
 	}
 	if (compatibility.code === "rebuild-required") {
 		throw failure(compatibility.code);
 	}
-	return upgradeManifest(input);
+	const upgraded = upgradePluginManifest(input);
+	if (Result.isFailure(upgraded)) {
+		throw failure("manifest-invalid");
+	}
+	return { recorded: input, manifest: upgraded.success };
 };
 
 const validateCompressedBytes = (bytes: number) => {
@@ -699,8 +692,8 @@ class PluginArchiveReader {
 	#compiledClientFileCount = 0;
 	#unzipFailure: unknown = null;
 	readonly #archive: Uint8Array[] = [];
-	#failure: null | PluginArchiveError = null;
 	readonly #entries = new Map<string, ExtractedEntry>();
+	#failure: null | PluginArchiveError | PluginArchiveRyotUpgradeRequired = null;
 	readonly #unzip = new Unzip((file) => {
 		this.#entryCount += 1;
 		try {
@@ -809,7 +802,7 @@ class PluginArchiveReader {
 		} catch {
 			throw failure("manifest-invalid");
 		}
-		const manifest = readCompatibleManifest(text, this.#release);
+		const { manifest, recorded } = readCompatibleManifest(text, this.#release);
 		const compiledBackendFiles = new Map<string, Uint8Array>();
 		const compiledClientFiles = new Map<string, Uint8Array>();
 		const catalogs: Record<string, CompiledCatalog> = {};
@@ -845,6 +838,7 @@ class PluginArchiveReader {
 			manifest,
 			catalogs,
 			compiledScripts,
+			recordedManifest: recorded,
 			...(compiledClient === undefined ? {} : { compiledClient }),
 		} satisfies PluginArchivePackage;
 	}
@@ -895,10 +889,7 @@ class PluginArchiveReader {
 			}
 			return { ...file, contents };
 		});
-		return validateCompiledClientArtifact(
-			{ ...metadata, ...clientArtifactVersions, files },
-			manifest,
-		);
+		return validateCompiledClientArtifact({ ...metadata, files }, manifest);
 	}
 
 	#readCompiledScripts(
@@ -990,8 +981,10 @@ export const writePluginArchive = (pluginPackage: PluginArchiveInput) => {
 			throw failure("manifest-invalid");
 		}
 		validateEntryBytes("manifest.json", manifestBytes.byteLength, manifestBytes.byteLength);
-		const manifest = upgradeManifest(
-			decodeOrFail(ManifestJson, decoder.decode(manifestBytes), "manifest-invalid"),
+		const manifest = decodeOrFail(
+			Schema.fromJsonString(PluginManifest),
+			decoder.decode(manifestBytes),
+			"manifest-invalid",
 		);
 		const entries: Array<readonly [string, Uint8Array]> = [["manifest.json", manifestBytes]];
 		const compiledScripts = validateCompiledScripts(manifest, pluginPackage.compiledScripts ?? []);
@@ -1009,7 +1002,7 @@ export const writePluginArchive = (pluginPackage: PluginArchiveInput) => {
 		if (pluginPackage.compiledClient !== undefined) {
 			const artifact = validateCompiledClientArtifact(pluginPackage.compiledClient, manifest);
 			const encodedMetadata = Schema.encodeResult(PluginClientArtifactArchiveMetadata)({
-				...Struct.omit(artifact, clientArtifactVersionKeys),
+				...artifact,
 				files: artifact.files
 					.map(({ contents: _contents, ...file }) => file)
 					.sort((left, right) => compareCodeUnits(left.name, right.name)),
@@ -1042,7 +1035,7 @@ export const writePluginArchive = (pluginPackage: PluginArchiveInput) => {
 export const readPluginArchive = (
 	input: Uint8Array | AsyncIterable<Uint8Array>,
 	release: string,
-): Effect.Effect<PluginArchivePackage, PluginArchiveError> =>
+): Effect.Effect<PluginArchivePackage, PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
 	input instanceof Uint8Array
 		? Effect.try({ catch: normalizeError, try: () => readPluginArchiveBytes(input, release) })
 		: readPluginArchiveStream(Stream.fromAsyncIterable(input, normalizeError), release);
@@ -1050,7 +1043,7 @@ export const readPluginArchive = (
 export const readPluginArchiveStream = <E>(
 	input: Stream.Stream<Uint8Array, E>,
 	release: string,
-): Effect.Effect<PluginArchivePackage, E | PluginArchiveError> =>
+): Effect.Effect<PluginArchivePackage, E | PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
 	Effect.gen(function* () {
 		const reader = new PluginArchiveReader(release);
 		yield* Stream.runForEach(input, (chunk) =>

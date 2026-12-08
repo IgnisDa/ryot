@@ -357,15 +357,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 										reason: { pluginId: localPluginId, code: "integration-referenced" },
 									});
 								}
-								const schemaSlugs = plugin.manifest.entitySchemas.map(
-									({ slug: entitySchemaSlug }) => entitySchemaSlug,
-								);
-								if (
-									yield* repository.hasEntityReferences({
-										pluginId: plugin.id,
-										entitySchemaSlugs: schemaSlugs,
-									})
-								) {
+								if (yield* repository.hasEntityReferences(plugin.id)) {
 									return yield* new PluginConflictError({
 										reason: { pluginId: localPluginId, code: "entity-referenced" },
 									});

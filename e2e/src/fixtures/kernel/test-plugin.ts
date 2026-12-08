@@ -51,9 +51,11 @@ export type TestPluginScript = PluginScript extends infer Script
 				Omit<Script, "entry" | GeneratedDependencyFields>
 		: never
 	: never;
+
 type PluginScript = TestPluginManifest["scripts"][number];
 type PluginProvider = TestPluginManifest["providers"][number];
 type InstallPluginPayload = ContractPayload<"plugins", "install">;
+type CompiledPackage = Omit<PluginArchivePackage, "recordedManifest">;
 type PluginOperationResult = ContractSuccess<"testSupport", "installSystemPlugin">;
 type TestPluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 type TestPluginOwner =
@@ -155,7 +157,7 @@ const systemPluginClient = (target?: HarnessTarget) => {
 };
 
 export const installTestSupportSystemPlugin = (
-	input: { target?: HarnessTarget } & (PluginPackageInput | PluginArchivePackage),
+	input: { target?: HarnessTarget } & (CompiledPackage | PluginPackageInput),
 ) =>
 	Effect.gen(function* () {
 		const pluginPackage = "files" in input ? yield* compilePluginPackage(input) : input;
@@ -178,7 +180,7 @@ export const installTestSupportSystemPlugin = (
 	});
 
 export const updateTestSupportSystemPlugin = (
-	input: (PluginPackageInput | PluginArchivePackage) & {
+	input: (CompiledPackage | PluginPackageInput) & {
 		readonly pluginId: PluginId;
 		readonly contentHash: string;
 		readonly target?: HarnessTarget;

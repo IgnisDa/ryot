@@ -25,7 +25,6 @@ export {
 	pluginExportSpecifier,
 	CLIENT_ARTIFACT_FORMAT,
 	clientArtifactMetadata,
-	clientArtifactVersions,
 	CLIENT_COMPILER_VERSION,
 	clientArtifactFileFields,
 	PluginClientArtifactFile,

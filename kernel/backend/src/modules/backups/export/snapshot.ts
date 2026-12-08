@@ -1,5 +1,5 @@
 import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	builtinSavedViewId,
 	definitionKey,
@@ -13,6 +13,7 @@ import {
 	type BackupRunId,
 	EntityId,
 	EventId,
+	PluginPackageId,
 	type PublicationId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -412,6 +413,12 @@ const transientEvidenceSchemas = (context: {
 	return [...schemas.values()];
 };
 
+/** A private plugin this release can't read, so its data can't be exported faithfully. */
+export class BackupPluginUnreadable extends Schema.TaggedError<
+	BackupPluginUnreadable,
+	{ readonly brand: unique symbol }
+>()("BackupPluginUnreadable", { packageId: PluginPackageId }) {}
+
 export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>()(
 	"@ryot-io/kernel-backend/modules/backups/export/snapshot/BackupExportSnapshot",
 	{
@@ -437,6 +444,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				definitions: DefinitionSnapshot,
 			) {
 				const systemPlugins = yield* plugins.listActiveSystemPlugins(pluginRecordLimit + 1);
+				const [unreadable] = yield* plugins.listUnreadablePrivateForUser(userId);
+				if (unreadable) {
+					return yield* new BackupPluginUnreadable({ packageId: unreadable.packageId });
+				}
 				const privatePlugins = yield* plugins.listPrivateForUser(userId, pluginRecordLimit + 1);
 				if (systemPlugins.length + privatePlugins.length > pluginRecordLimit) {
 					return yield* archiveError(
@@ -1088,8 +1099,16 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 									"Backup private client artifact package identity is invalid",
 								);
 							}
+							// Backups keep the manifest as its revision recorded it; restore runs the upgrade step.
+							const manifest = yield* Schema.decodeUnknownEffect(PluginManifest)(
+								compiledArtifacts.recordedManifest,
+							).pipe(
+								Effect.mapError(() =>
+									archiveError("invalid_entry", "Backup private plugin manifest is invalid"),
+								),
+							);
 							const record = {
-								manifest: plugin.manifest,
+								manifest,
 								contentHash: plugin.contentHash,
 								catalogs: compiledArtifacts.catalogs,
 								version: plugin.manifest.metadata.version,

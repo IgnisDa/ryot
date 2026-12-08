@@ -171,25 +171,38 @@ Every archive manifest records `ryotRelease`, the Ryot release that built it, an
 compatibility marker: Ryot runs an archive built with its own major and the same or an earlier
 release (`versionCompatibility` in `@ryot-io/contract/modules/system/version`). `ServerRelease`
 (`platform/build-info`) is the release compared against: `RYOT_VERSION`, the version the system
-configuration reports. Tests provide another value with `Effect.provideService`.
+configuration reports. Servers started from a checkout (`apps/server/dev.ts`, the e2e harness) run
+as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide another value with
+`Effect.provideService`.
 
 - Inspection, private install and update read uploads with that release, so an incompatible archive
   answers HTTP 400 `PluginRequestError` with `ryot-upgrade-required` (naming the release it needs) or
-  `rebuild-required` instead of an invalid archive. System plugin discovery reads
-  `SERVER_PLUGINS_SYSTEM_DIR` the same way, so an incompatible system archive fails startup, as an
-  invalid one does.
-- Retained revisions decode their stored manifest with `upgradePluginManifest`. One that no longer
-  decodes fails with `PluginRevisionIncompatibleError`, never `DbError`: routes answer the same
-  `PluginRequestError` reasons, or `installation-not-ready` where an endpoint declares no request
-  error, such as uninstall. Within a major this happens only after a downgrade below the release that
-  wrote the revision, so changes that need its manifest, including an update, wait until Ryot runs
-  that release again.
-- A retained revision's compatibility changes only with the server's release, so boot
-  (`reconcileSystemInstallations`) checks the active revision of every private plugin once and marks
-  the installations it can't run `incompatible` with the reason `rebuild-required` or
-  `ryot-upgrade-required`. It does not retire their ingestion; their scripts stop running because the
-  installation is no longer executable. Turning the plugin back on runs retained recovery, which
-  checks the release again, and updating it with a compatible archive also clears the reason.
+  `rebuild-required` instead of an invalid archive.
+- System plugin discovery reads `SERVER_PLUGINS_SYSTEM_DIR` with `WORKSPACE_VERSION`: the archives
+  there ship with the server, built in the same checkout, so they always match it, whatever release
+  the server reports.
+- A revision stores, hashes and exports its manifest as the archive recorded it
+  (`NormalizedPlugin.recordedManifest`, `listCompiledPackageArtifacts().recordedManifest`); the
+  upgraded manifest is for use in memory only. `upgradePluginManifest` runs once per decode boundary,
+  always on a recorded manifest (the archive reader, retained reads, `decodePluginManifest`), and
+  `normalizePluginSource` takes the manifest its caller decoded together with the recorded source.
+- Retained revisions decode their stored manifest with `upgradePluginManifest`. Bulk reads never
+  fail because of one that no longer decodes: `listPrivateForUser` leaves it out (it can't run, and
+  the boot check turns it off) and `listUnreadablePrivateForUser` returns it. Backup export refuses
+  with the `plugin-unreadable` run failure instead of exporting the account without it. Update and
+  uninstall resolve their target with `findPrivateTargetForUser`, which returns the plugin's identity
+  without its manifest, so a rebuilt archive can replace an unreadable revision, without the
+  additive-evolution and removed-declaration checks that need the previous manifest, and the plugin
+  can be uninstalled. Reads that need the manifest fail with the typed
+  `PluginRevisionIncompatibleError`, never `DbError`, which routes answer as `PluginRequestError`
+  reasons, or `installation-not-ready` where an endpoint declares no request error.
+- Reads of a retained revision that decodes don't check its release: the server's release changes
+  only with a restart, so boot (`reconcileSystemInstallations`) checks the active revision of every
+  private plugin once and marks the installations it can't run `incompatible` with the reason
+  `rebuild-required` or `ryot-upgrade-required`. It does not retire their ingestion; their scripts
+  stop running because the installation is no longer executable. Turning the plugin back on runs
+  retained recovery, which checks the release again, and updating it with a compatible archive also
+  clears the reason.
 
 ## Private installation
 

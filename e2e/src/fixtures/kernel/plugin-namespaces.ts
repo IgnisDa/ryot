@@ -13,7 +13,7 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { Message } from "@ryot-io/i18n/message";
-import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
+import type { PluginArchiveInput } from "@ryot-io/plugin-archive";
 import {
 	and,
 	ascending,
@@ -1121,7 +1121,7 @@ export const updateNamespacePackage = (
 	installed: Pick<NamespaceInstallResult, "id"> & {
 		readonly installation: { readonly contentHash: string };
 	},
-	pluginPackage: PluginPackageInput | PluginArchivePackage,
+	pluginPackage: PluginPackageInput | PluginArchiveInput,
 	config?: ContractPayload<"plugins", "update">["config"],
 ) =>
 	Effect.gen(function* () {

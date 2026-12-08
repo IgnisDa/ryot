@@ -110,6 +110,10 @@ export const backupRunFailureNotice = (failure: null | BackupRunFailure): Backup
 					label: kernelMessage("client.backups.failure.plugin-missing.label"),
 					detail: kernelMessage("client.backups.failure.plugin-missing.detail"),
 				})),
+				Match.when({ code: "plugin-unreadable" }, () => ({
+					label: kernelMessage("client.backups.failure.plugin-unreadable.label"),
+					detail: kernelMessage("client.backups.failure.plugin-unreadable.detail"),
+				})),
 				Match.when({ code: "upload-unavailable" }, () => ({
 					label: kernelMessage("client.backups.failure.upload-expired.label"),
 					detail: kernelMessage("client.backups.failure.upload-expired.detail"),

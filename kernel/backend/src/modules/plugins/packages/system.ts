@@ -1,7 +1,7 @@
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { type PluginArchivePackage, readPluginArchive } from "@ryot-io/plugin-archive";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
-import { ServerRelease } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 
 import { PluginValidationError } from "./validation";
@@ -26,10 +26,9 @@ export const discoverSystemPlugins = Effect.fn("discoverSystemPlugins")(function
 			}
 		}
 	}
-	const release = yield* ServerRelease;
 	const sources: Array<PluginArchivePackage> = [];
 	for (const archivePath of archivePaths) {
-		const source = yield* readPluginArchive(yield* fs.readFile(archivePath), release);
+		const source = yield* readPluginArchive(yield* fs.readFile(archivePath), WORKSPACE_VERSION);
 		if (
 			sources.some(
 				({ manifest }) => manifest.metadata.packageId === source.manifest.metadata.packageId,

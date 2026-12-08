@@ -3,9 +3,6 @@ import { expect } from "bun:test";
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
-	CLIENT_API_VERSION,
-	CLIENT_BRIDGE_PROTOCOL_VERSION,
-	CLIENT_COMPILER_VERSION,
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientArtifact,
@@ -833,9 +830,7 @@ export default function Alpha() {
 				expect(javascript).toMatch(/export\{[^}]+as alpha,[^}]+as zulu\}/);
 				expect(javascript).toMatch(/import\{["']?item-card["']? ?as \w+\}from/);
 				expect(javascript).not.toContain("function Alpha");
-				expect(artifact.apiVersion).toBe(CLIENT_API_VERSION);
-				expect(artifact.bridgeVersion).toBe(CLIENT_BRIDGE_PROTOCOL_VERSION);
-				expect(artifact.compilerVersion).toBe(CLIENT_COMPILER_VERSION);
+				expect(artifact).not.toHaveProperty("compilerVersion");
 				expect(artifact.hash).toBe(
 					clientArtifactMetadata(input.packageId, artifact.files, artifact).hash,
 				);

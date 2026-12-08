@@ -15,9 +15,8 @@ import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { loadPluginSource, withCatalogs } from "../source.test-support";
+import { loadPluginSource, normalizeInMemorySource, withCatalogs } from "../source.test-support";
 import { fixturePackageRoot } from "../test-support";
-import { normalizePluginSource } from "./pipeline";
 
 const manifest = () => ({
 	...fixtureManifest(),
@@ -60,11 +59,11 @@ layer(compilerPlatformLayer)((test) => {
 					},
 				} satisfies PluginManifest;
 				const source = yield* loadPluginSource(fixturePackageRoot(), pluginManifest);
-				const normalized = yield* normalizePluginSource(source);
+				const normalized = yield* normalizeInMemorySource(source);
 				expect(normalized.manifest.client?.analyticsSections).toEqual(
 					pluginManifest.client.analyticsSections,
 				);
-				const invalid = yield* normalizePluginSource({
+				const invalid = yield* normalizeInMemorySource({
 					...source,
 					manifest: {
 						...source.manifest,
@@ -92,7 +91,7 @@ layer(compilerPlatformLayer)((test) => {
 					client: manifest().client,
 				} satisfies PluginManifest;
 				const source = yield* loadPluginSource(fixturePackageRoot(), pluginManifest);
-				const normalized = yield* normalizePluginSource(source);
+				const normalized = yield* normalizeInMemorySource(source);
 
 				expect(normalized.compiledClient?.hash).toBe(source.compiledClient?.hash);
 				expect(normalized.contentHash).toMatch(/^[a-f0-9]{64}$/);
@@ -145,7 +144,7 @@ layer(compilerPlatformLayer)((test) => {
 					manifest: compiledManifest,
 				});
 				const decoded = yield* readPluginArchive(archive, WORKSPACE_VERSION);
-				const normalized = yield* normalizePluginSource(decoded);
+				const normalized = yield* normalizeInMemorySource(decoded);
 				expect(normalized.compiledClient).toEqual(artifact);
 				expect(normalized.compiledScripts).toEqual(compiledScripts);
 			}),
@@ -162,7 +161,7 @@ layer(compilerPlatformLayer)((test) => {
 				} satisfies PluginManifest;
 				const source = yield* loadPluginSource(fixturePackageRoot(), pluginManifest);
 				const error = yield* Effect.flip(
-					normalizePluginSource(
+					normalizeInMemorySource(
 						withCatalogs({ manifest: source.manifest, compiledScripts: source.compiledScripts }),
 					),
 				);
@@ -189,7 +188,7 @@ layer(compilerPlatformLayer)((test) => {
 					return;
 				}
 				const error = yield* Effect.flip(
-					normalizePluginSource({
+					normalizeInMemorySource({
 						...source,
 						compiledClient: { ...compiledClient, hash: "0".repeat(64) },
 					}),
@@ -232,7 +231,7 @@ layer(compilerPlatformLayer)((test) => {
 					}),
 					files,
 				};
-				const error = yield* normalizePluginSource({ ...source, compiledClient: artifact }).pipe(
+				const error = yield* normalizeInMemorySource({ ...source, compiledClient: artifact }).pipe(
 					Effect.flip,
 				);
 				expect(error.issues).toContain(

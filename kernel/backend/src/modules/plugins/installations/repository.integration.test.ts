@@ -8,6 +8,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 
+import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
@@ -115,7 +116,7 @@ describe("installation revision persistence", () => {
 					const quarantined = yield* session.transaction(
 						Effect.gen(function* () {
 							yield* plugins.lockIngestion();
-							yield* plugins.persist(plugin, { ownerId: null, scope: "system" });
+							yield* plugins.persist(recordedAsBuilt(plugin), { ownerId: null, scope: "system" });
 							return yield* installations.quarantinePackageIdentityConflicts(
 								plugin.manifest.metadata.packageId,
 							);
@@ -229,7 +230,7 @@ describe("installation revision persistence", () => {
 						Effect.gen(function* () {
 							yield* plugins.lockIngestion();
 							const pluginIds = yield* Effect.forEach([empty, seeded], (plugin) =>
-								plugins.persist(plugin, { ownerId: null, scope: "system" }),
+								plugins.persist(recordedAsBuilt(plugin), { ownerId: null, scope: "system" }),
 							);
 							yield* installations.provisionSystemInstallationsForUser(owner);
 							return pluginIds;
@@ -279,7 +280,8 @@ describe("installation revision persistence", () => {
 							yield* plugins.lockIngestion();
 							const pluginIds = yield* Effect.forEach(
 								[revisionPackage("first-empty"), revisionPackage("second-empty")],
-								(plugin) => plugins.persist(plugin, { ownerId: null, scope: "system" }),
+								(plugin) =>
+									plugins.persist(recordedAsBuilt(plugin), { ownerId: null, scope: "system" }),
 							);
 							yield* installations.provisionSystemInstallationsForUser(owner);
 							yield* session.run((db) =>
@@ -343,7 +345,10 @@ describe("installation revision persistence", () => {
 						Effect.gen(function* () {
 							yield* plugins.lockIngestion();
 							const pluginId = yield* plugins.persist(
-								{ ...plugin, manifest: { ...plugin.manifest, ryotRelease: "11.3.0" } },
+								recordedAsBuilt({
+									...plugin,
+									manifest: { ...plugin.manifest, ryotRelease: "11.3.0" },
+								}),
 								{ scope: "user", ownerId: owner },
 							);
 							return yield* installations.create({
@@ -573,10 +578,10 @@ describe("installation revision persistence", () => {
 						clientConfig: { endpoint: "https://notes.test" },
 					});
 					const pluginId = yield* session.transaction(
-						(yield* PluginIngestionLock).persistUserPlugin(configuredPackage("v2", true), {
-							scope: "user",
-							ownerId: owner,
-						}),
+						(yield* PluginIngestionLock).persistUserPlugin(
+							recordedAsBuilt(configuredPackage("v2", true)),
+							{ scope: "user", ownerId: owner },
+						),
 					);
 					expect(yield* (yield* RecordedActivations).activated).toEqual([pluginId]);
 					expect(yield* clientProjection(installed.installation.id)).toEqual({

@@ -327,6 +327,8 @@
 	"client.backups.failure.limit-reached.label": "备份过大",
 	"client.backups.failure.plugin-missing.detail": "此备份需要一个尚未安装在此服务器上的插件。请先安装，再重新恢复。",
 	"client.backups.failure.plugin-missing.label": "缺少插件",
+	"client.backups.failure.plugin-unreadable.detail": "此版本的 Ryot 无法读取你的某个插件，因此备份已停止。请用重新构建的归档更新该插件，或更新 Ryot，然后再次备份。",
+	"client.backups.failure.plugin-unreadable.label": "插件需要更新",
 	"client.backups.failure.stopped-early.detail": "操作尚未完成便已停止。未留下写入不完整的内容。",
 	"client.backups.failure.stopped-early.label": "提前停止",
 	"client.backups.failure.upload-expired.detail": "上传在恢复开始前已过期，因此未做任何更改。请重新上传备份。",

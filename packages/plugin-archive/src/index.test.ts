@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	clientArtifactMetadata,
@@ -14,7 +15,14 @@ import { Effect, Schema } from "effect";
 import { unzipSync, Zip, ZipDeflate, zipSync } from "fflate";
 
 import type { PluginArchiveErrorReason, PluginArchivePackage } from "./index";
-import { PLUGIN_ARCHIVE_LIMITS, readPluginArchive, writePluginArchive } from "./index";
+import {
+	PLUGIN_ARCHIVE_LIMITS,
+	PluginArchiveRyotUpgradeRequired,
+	readPluginArchive,
+	writePluginArchive,
+} from "./index";
+
+type ArchiveInput = Omit<PluginArchivePackage, "recordedManifest">;
 
 const encoder = new TextEncoder();
 const packageId = PluginPackageId.make("test/archive");
@@ -90,11 +98,11 @@ const fixture = {
 			},
 		},
 	},
-} satisfies PluginArchivePackage;
+} satisfies ArchiveInput;
 
 const scriptEntry = "backend/main.sandbox.ts";
 const scriptJavascript = 'const manifest = "fixture";\n';
-const scriptManifest: PluginArchivePackage["manifest"] = {
+const scriptManifest: ArchiveInput["manifest"] = {
 	...fixture.manifest,
 	scripts: [
 		{
@@ -112,11 +120,11 @@ const scriptManifest: PluginArchivePackage["manifest"] = {
 	],
 };
 const compiledScriptFixture = { entry: scriptEntry, javascript: scriptJavascript };
-const scriptFixture: PluginArchivePackage = {
+const scriptFixture = {
 	...fixture,
 	manifest: scriptManifest,
 	compiledScripts: [compiledScriptFixture],
-};
+} satisfies ArchiveInput;
 
 const clientFixture = (files: PluginClientArtifact["files"]): PluginClientArtifact => ({
 	...clientArtifactMetadata(packageId, files, {
@@ -593,7 +601,7 @@ describe("plugin archive", () => {
 		() =>
 			Effect.gen(function* () {
 				const providerEntry = "backend/providers/fixture/provider.sandbox.ts";
-				const providerPackage: PluginArchivePackage = {
+				const providerPackage: ArchiveInput = {
 					...scriptFixture,
 					compiledScripts: [
 						compiledScriptFixture,
@@ -872,7 +880,7 @@ describe("plugin archive", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const error = yield* Effect.flip(readPluginArchive(input, serverRelease));
-				expect(error.reason).toBe("malformed-zip");
+				expect(error).toMatchObject({ reason: "malformed-zip" });
 			}),
 		);
 	});
@@ -948,14 +956,26 @@ describe("plugin archive", () => {
 	);
 
 	describe("the release that built the archive", () => {
-		it.live("accepts an earlier release of the same major and a checkout build", () =>
+		it.live("accepts an earlier release of the same major", () =>
 			Effect.gen(function* () {
-				for (const ryotRelease of ["11.0.0", "11.2.0", "11.2.0-beta.1", "0.0.0"]) {
+				for (const ryotRelease of ["11.0.0", "11.2.0", "11.2.0-beta.1"]) {
 					const manifest = { ...fixture.manifest, ryotRelease };
-					expect((yield* readPluginArchive(builtBy(manifest), serverRelease)).manifest).toEqual(
-						manifest,
-					);
+					const read = yield* readPluginArchive(builtBy(manifest), serverRelease);
+					expect(read.manifest).toEqual(manifest);
+					expect(read.recordedManifest).toEqual(manifest);
 				}
+			}),
+		);
+
+		it.live("reads a checkout build only on a server running as a checkout", () =>
+			Effect.gen(function* () {
+				const manifest = { ...fixture.manifest, ryotRelease: WORKSPACE_VERSION };
+				expect((yield* readPluginArchive(builtBy(manifest), WORKSPACE_VERSION)).manifest).toEqual(
+					manifest,
+				);
+				expect(
+					yield* Effect.flip(readPluginArchive(builtBy(manifest), serverRelease)),
+				).toMatchObject({ reason: "rebuild-required" });
 			}),
 		);
 
@@ -967,7 +987,7 @@ describe("plugin archive", () => {
 						serverRelease,
 					),
 				);
-				expect(error).toMatchObject({ release: "11.3.0", reason: "ryot-upgrade-required" });
+				expect(error).toEqual(new PluginArchiveRyotUpgradeRequired({ release: "11.3.0" }));
 			}),
 		);
 

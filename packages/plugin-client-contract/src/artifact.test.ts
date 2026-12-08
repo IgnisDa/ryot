@@ -1,11 +1,9 @@
 import { expect, it } from "bun:test";
 
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { anyOf } from "@ryot-io/testing/matchers";
 
 import {
-	CLIENT_API_VERSION,
-	CLIENT_BRIDGE_PROTOCOL_VERSION,
-	CLIENT_COMPILER_VERSION,
 	clientArtifactFile,
 	clientArtifactMetadata,
 	clientDeclarationHash,
@@ -38,12 +36,11 @@ it("builds stable metadata from the plugin name, sorted byte hashes, and metadat
 		contentType: "text/css; charset=utf-8",
 	});
 
-	expect(clientArtifactMetadata(packageId, [first, second], identity)).toMatchObject({
-		format: 1,
+	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual<unknown>({
 		packageId,
-		apiVersion: CLIENT_API_VERSION,
-		compilerVersion: CLIENT_COMPILER_VERSION,
-		bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
+		hash: anyOf(String),
+		imports: identity.imports,
+		clientDeclarationHash: identity.clientDeclarationHash,
 	});
 	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual(
 		clientArtifactMetadata(packageId, [second, first], identity),

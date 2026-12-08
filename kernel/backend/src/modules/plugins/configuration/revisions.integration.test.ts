@@ -16,6 +16,7 @@ import {
 	insertManagedAsset,
 	managedAssetProperty,
 } from "#lib/domain/managed-asset-writes.test-support";
+import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/core";
 
@@ -189,7 +190,10 @@ layer(revisionDatabaseLayer)((test) => {
 				const pluginId = yield* session.transaction(
 					Effect.gen(function* () {
 						yield* plugins.lockIngestion();
-						return yield* plugins.persist(assetConfigPackage(), { ownerId: null, scope: "system" });
+						return yield* plugins.persist(recordedAsBuilt(assetConfigPackage()), {
+							ownerId: null,
+							scope: "system",
+						});
 					}),
 				);
 				const [plugin] = yield* session.run((db) =>

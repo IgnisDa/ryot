@@ -327,6 +327,8 @@
 	"client.backups.failure.limit-reached.label": "Sauvegarde trop volumineuse",
 	"client.backups.failure.plugin-missing.detail": "Cette sauvegarde nécessite un plugin absent de ce serveur. Installez-le, puis relancez la restauration.",
 	"client.backups.failure.plugin-missing.label": "Plugin manquant",
+	"client.backups.failure.plugin-unreadable.detail": "Cette version de Ryot ne peut pas lire l'un de vos plugins, la sauvegarde s'est donc arrêtée. Mettez ce plugin à jour avec une archive reconstruite, ou mettez Ryot à jour, puis relancez la sauvegarde.",
+	"client.backups.failure.plugin-unreadable.label": "Plugin à mettre à jour",
 	"client.backups.failure.stopped-early.detail": "L’opération s’est arrêtée avant la fin. Aucune écriture n’est restée incomplète.",
 	"client.backups.failure.stopped-early.label": "Arrêt prématuré",
 	"client.backups.failure.upload-expired.detail": "Le téléversement a expiré avant le début de la restauration, rien n'a donc été modifié. Téléversez à nouveau la sauvegarde.",

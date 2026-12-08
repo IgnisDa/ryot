@@ -127,6 +127,7 @@ const multiProviderPackage = (
 	};
 	return {
 		manifest,
+		recordedManifest: manifest,
 		contentHash: `multi-${version}`,
 		catalogs: manifestCatalogs(manifest),
 		scripts: revisionScripts(manifest, version),

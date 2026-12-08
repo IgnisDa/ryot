@@ -15,7 +15,7 @@ import { Effect, FileSystem, Schema, Stream } from "effect";
 import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";
 
 import { checkPluginSource, pluginContentHash } from "#modules/plugins/packages/pipeline";
-import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
+import { fixtureClientArtifact } from "#modules/plugins/source.test-support";
 
 import { publicationFields } from "../publications.test-support";
 import {
@@ -431,6 +431,7 @@ layer(BunFileSystem.layer)((test) => {
 					javascript: "export {};",
 				}));
 				const contentHash = yield* checkPluginSource(manifest, {
+					manifest,
 					compiledClient,
 					compiledScripts,
 					catalogs: manifestCatalogs(manifest),
@@ -441,11 +442,12 @@ layer(BunFileSystem.layer)((test) => {
 					compiledClient,
 					compiledScripts,
 					version: manifest.metadata.version,
+					catalogs: manifestCatalogs(manifest),
 					packageId: manifest.metadata.packageId,
 					key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
 				};
 				const archive = yield* archiveBytes(
-					input({ records: { ...records, privatePlugins: [withCatalogs(privatePlugin)] } }),
+					input({ records: { ...records, privatePlugins: [privatePlugin] } }),
 				);
 				const section = unzipSync(archive)["private-plugins.ndjson"];
 				assert(section);
@@ -458,7 +460,7 @@ layer(BunFileSystem.layer)((test) => {
 				expect(text).not.toContain('"source":');
 				expect(text).toContain('"contents":"AP+AQQ=="');
 				const validated = yield* validateArchive(asChunks(archive));
-				expect(validated.records.privatePlugins).toEqual([withCatalogs(privatePlugin)]);
+				expect(validated.records.privatePlugins).toEqual([privatePlugin]);
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);
@@ -492,16 +494,6 @@ layer(BunFileSystem.layer)((test) => {
 					integrations: [null, systemKey, systemKey, privateKey, privateKey].map((key, index) =>
 						Object.assign(integration(key), { id: `integration-${index}` }),
 					),
-					privatePlugins: [
-						withCatalogs({
-							manifest,
-							packageId,
-							key: privateKey,
-							compiledScripts: [],
-							version: manifest.metadata.version,
-							contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
-						}),
-					],
 					savedViews: [
 						view,
 						...[systemKey, privateKey].flatMap((pluginKey, index) =>
@@ -513,6 +505,17 @@ layer(BunFileSystem.layer)((test) => {
 								}),
 							),
 						),
+					],
+					privatePlugins: [
+						{
+							manifest,
+							packageId,
+							key: privateKey,
+							compiledScripts: [],
+							version: manifest.metadata.version,
+							catalogs: manifestCatalogs(manifest),
+							contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+						},
 					],
 				};
 				const first = yield* archiveBytes(input({ records: archiveRecords }));
@@ -613,6 +616,7 @@ layer(BunFileSystem.layer)((test) => {
 					javascript: "export {};",
 				}));
 				const contentHash = yield* checkPluginSource(manifest, {
+					manifest,
 					compiledScripts,
 					catalogs: manifestCatalogs(manifest),
 				});
@@ -632,14 +636,15 @@ layer(BunFileSystem.layer)((test) => {
 						...records,
 						installations: [incomplete],
 						privatePlugins: [
-							withCatalogs({
+							{
 								key,
 								manifest,
 								contentHash,
 								compiledScripts,
 								version: manifest.metadata.version,
+								catalogs: manifestCatalogs(manifest),
 								packageId: manifest.metadata.packageId,
-							}),
+							},
 						],
 					},
 				});

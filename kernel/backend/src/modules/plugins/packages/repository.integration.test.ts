@@ -21,6 +21,7 @@ import {
 	clientArtifactMatches,
 	ClientArtifactsRepository,
 } from "#modules/pages/bundles/repository";
+import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { seedPluginRevision } from "#testing/plugin-revision";
@@ -119,7 +120,11 @@ describe("plugin repository revisions", () => {
 					};
 					expect(
 						yield* session.transaction(
-							repository.persist(renamed, { ownerId: null, scope: "system", pluginId: firstId }),
+							repository.persist(recordedAsBuilt(renamed), {
+								ownerId: null,
+								scope: "system",
+								pluginId: firstId,
+							}),
 						),
 					).toBe(firstId);
 					expect(
@@ -282,7 +287,10 @@ describe("plugin repository revisions", () => {
 						),
 					};
 					const pluginId = yield* session.transaction(
-						repository.persist(withCatalogs(plugin), { scope: "user", ownerId: owner }),
+						repository.persist(recordedAsBuilt(withCatalogs(plugin)), {
+							scope: "user",
+							ownerId: owner,
+						}),
 					);
 					yield* session.run((db) =>
 						db
@@ -308,6 +316,7 @@ describe("plugin repository revisions", () => {
 
 					expect(yield* repository.listCompiledPackageArtifacts(pluginId)).toEqual({
 						compiledClient,
+						recordedManifest: manifest,
 						catalogs: manifestCatalogs(manifest),
 						compiledScripts: [{ entry, javascript }],
 					});
@@ -516,18 +525,8 @@ describe("plugin repository revisions", () => {
 								entitySchemaPluginId: first.pluginId,
 							}),
 					);
-					expect(
-						yield* repository.hasEntityReferences({
-							pluginId: first.pluginId,
-							entitySchemaSlugs: ["notes-entity"],
-						}),
-					).toBe(true);
-					expect(
-						yield* repository.hasEntityReferences({
-							pluginId: other.pluginId,
-							entitySchemaSlugs: ["notes-entity"],
-						}),
-					).toBe(false);
+					expect(yield* repository.hasEntityReferences(first.pluginId)).toBe(true);
+					expect(yield* repository.hasEntityReferences(other.pluginId)).toBe(false);
 				}),
 			testTimeout,
 		);
@@ -556,12 +555,7 @@ describe("plugin repository revisions", () => {
 								entitySchemaSlug: "kernel-entity",
 							}),
 					);
-					expect(
-						yield* repository.hasEntityReferences({
-							entitySchemaSlugs: [],
-							pluginId: installed.pluginId,
-						}),
-					).toBe(true);
+					expect(yield* repository.hasEntityReferences(installed.pluginId)).toBe(true);
 				}),
 			testTimeout,
 		);
@@ -1200,25 +1194,52 @@ describe("plugin repository revisions", () => {
 				}),
 			testTimeout,
 		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"reports a retained revision this release cannot read as needing a rebuild",
+			"keeps a private plugin this release can't read out of bulk reads but reachable by its owner",
 			() =>
 				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
 					const repository = yield* PluginRepository;
 					const packageId = testPluginPackageId();
 					yield* seedPluginRevision({
 						packageId,
-						userIds: [],
+						ownerId: owner,
+						userIds: [owner],
 						pluginId: "unreadable-plugin",
 						revisionId: "unreadable-revision",
 						storedManifest: (manifest) => Struct.omit(manifest, ["ryotRelease"]),
 					});
-					assertExitFails(
-						yield* Effect.exit(repository.findActiveSystemPluginById("unreadable-plugin")),
-						new PluginRevisionIncompatibleError({
-							pluginId: "unreadable-plugin",
-							requirement: { code: "rebuild-required" },
+					const readableId = yield* session.transaction(
+						Effect.gen(function* () {
+							yield* repository.lockIngestion();
+							return yield* repository.persist(revisionPackage("readable"), {
+								scope: "user",
+								ownerId: owner,
+							});
 						}),
+					);
+					const incompatible = new PluginRevisionIncompatibleError({
+						pluginId: "unreadable-plugin",
+						requirement: { code: "rebuild-required" },
+					});
+					expect((yield* repository.listPrivateForUser(owner)).map(({ id }) => id)).toEqual([
+						readableId,
+					]);
+					expect(yield* repository.listUnreadablePrivateForUser(owner)).toMatchObject([
+						{ packageId, id: "unreadable-plugin", unreadable: incompatible },
+					]);
+					expect(
+						yield* repository.findPrivateTargetForUser("unreadable-plugin", owner),
+					).toMatchObject({ packageId, scope: "user", unreadable: incompatible });
+					expect(yield* repository.findPrivateByPackageIdForUser(packageId, owner)).toMatchObject({
+						status: "active",
+						id: "unreadable-plugin",
+					});
+					assertExitFails(
+						yield* Effect.exit(repository.findPrivateByIdForUser("unreadable-plugin", owner)),
+						incompatible,
 					);
 				}),
 			testTimeout,

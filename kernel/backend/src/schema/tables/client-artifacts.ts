@@ -15,13 +15,13 @@ import {
 export const clientArtifact = snakeCase.table(
 	"client_artifact",
 	{
+		format: smallint(),
+		apiVersion: smallint(),
+		bridgeVersion: smallint(),
 		pageDeclarationHash: text(),
-		format: smallint().notNull(),
+		compilerVersion: smallint(),
 		clientDeclarationHash: text(),
-		apiVersion: smallint().notNull(),
 		hash: text().notNull().primaryKey(),
-		bridgeVersion: smallint().notNull(),
-		compilerVersion: smallint().notNull(),
 		packageId: text().$type<PluginPackageId>(),
 		imports: jsonb().$type<readonly PluginClientImport[]>().notNull().default([]),
 	},
@@ -30,6 +30,10 @@ export const clientArtifact = snakeCase.table(
 		check(
 			"client_artifact_package_declaration_check",
 			sql`(${table.packageId} is null) = (${table.clientDeclarationHash} is null)`,
+		),
+		check(
+			"client_artifact_server_versions_check",
+			sql`num_nonnulls(${table.format}, ${table.apiVersion}, ${table.bridgeVersion}, ${table.compilerVersion}) = case when ${table.packageId} is null then 4 else 0 end`,
 		),
 	],
 );

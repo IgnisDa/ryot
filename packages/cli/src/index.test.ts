@@ -570,7 +570,17 @@ export default ${helper}({
 					pluginPackage.catalogs["en"]?.["plugin.name"],
 				);
 				expect(pluginPackage.compiledScripts).toHaveLength(1);
-				expect(pluginPackage.manifest.ryotRelease).toBe(WORKSPACE_VERSION);
+				const cli = yield* Schema.decodeEffect(
+					Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
+				)(
+					yield* fs.readFileString(
+						yield* path.fromFileUrl(new URL("../package.json", import.meta.url)),
+					),
+				);
+				expect(pluginPackage.manifest.ryotRelease).toBe(cli.version);
+				expect(yield* Effect.flip(readPluginArchive(first, "11.4.0"))).toMatchObject({
+					reason: "rebuild-required",
+				});
 				expect(pluginPackage.compiledScripts[0]).toMatchObject({
 					entry: "backend/main.sandbox.ts",
 				});

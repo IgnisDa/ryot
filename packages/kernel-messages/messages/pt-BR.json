@@ -327,6 +327,8 @@
 	"client.backups.failure.limit-reached.label": "Backup grande demais",
 	"client.backups.failure.plugin-missing.detail": "Este backup precisa de um plugin que não está instalado neste servidor. Instale-o e restaure novamente.",
 	"client.backups.failure.plugin-missing.label": "Plugin ausente",
+	"client.backups.failure.plugin-unreadable.detail": "Esta versão do Ryot não consegue ler um dos seus plugins, então o backup parou. Atualize esse plugin com um arquivo recompilado, ou atualize o Ryot, e faça o backup novamente.",
+	"client.backups.failure.plugin-unreadable.label": "Plugin precisa ser atualizado",
 	"client.backups.failure.stopped-early.detail": "A operação parou antes de terminar. Nenhuma gravação ficou incompleta.",
 	"client.backups.failure.stopped-early.label": "Interrompido antes do fim",
 	"client.backups.failure.upload-expired.detail": "O envio expirou antes de a restauração começar, então nada foi alterado. Envie o backup novamente.",

@@ -32,8 +32,7 @@ export const PluginClientArtifactFile = pluginClientArtifactFile(Schema.Uint8Arr
 
 export type PluginClientArtifactFile = Schema.Schema.Type<typeof PluginClientArtifactFile>;
 
-/** The versions of this release's client artifacts, which the server records for every artifact it stores. */
-export const clientArtifactVersions = {
+const serverArtifactVersions = {
 	format: CLIENT_ARTIFACT_FORMAT,
 	apiVersion: CLIENT_API_VERSION,
 	compilerVersion: CLIENT_COMPILER_VERSION,
@@ -76,7 +75,6 @@ export const PluginClientArtifactMetadata = strictStruct({
 	imports: clientImports,
 	packageId: PluginPackageId,
 	clientDeclarationHash: Schema.String,
-	...clientVersionFields,
 });
 
 export type PluginClientArtifactMetadata = Schema.Schema.Type<typeof PluginClientArtifactMetadata>;
@@ -121,7 +119,7 @@ export const pageClientArtifactMetadata = (
 	files: readonly PluginClientArtifactFile[],
 	identity: Pick<PageClientArtifactMetadata, "imports" | "pageDeclarationHash">,
 ): PageClientArtifactMetadata => ({
-	...artifactMetadata(
+	...serverArtifactMetadata(
 		files,
 		{ kind: "page", pageDeclarationHash: identity.pageDeclarationHash },
 		identity.imports,
@@ -154,29 +152,25 @@ export const clientArtifactMetadata = (
 	identity: Pick<PluginClientArtifactMetadata, "imports" | "clientDeclarationHash">,
 ): PluginClientArtifactMetadata => {
 	const owner = { packageId, clientDeclarationHash: identity.clientDeclarationHash };
-	return { ...artifactMetadata(files, owner, identity.imports), ...owner };
+	const imports = sortedImports(identity.imports);
+	return { ...owner, imports, hash: artifactHash(files, { ...owner, imports }) };
 };
 
 export const clientRuntimeArtifactMetadata = (
 	name: string,
 	files: readonly PluginClientArtifactFile[],
 	imports: readonly PluginClientImport[] = [],
-): ClientRuntimeArtifactMetadata => artifactMetadata(files, { kind: "kernel" }, imports, name);
+): ClientRuntimeArtifactMetadata =>
+	serverArtifactMetadata(files, { kind: "kernel" }, imports, name);
 
-/** Plugin artifacts are identified by their package; kernel and page artifacts by their name. */
-const artifactMetadata = (
+const sortedImports = (imports: readonly PluginClientImport[]) =>
+	sortBy(imports, ({ reference, exportName }) => pluginExportSpecifier(reference, exportName));
+
+const artifactHash = (
 	files: readonly PluginClientArtifactFile[],
-	owner:
-		| { readonly kind: "kernel" }
-		| { readonly kind: "page"; readonly pageDeclarationHash: string }
-		| Pick<PluginClientArtifactMetadata, "packageId" | "clientDeclarationHash">,
-	imports: readonly PluginClientImport[],
+	metadata: Readonly<Record<string, unknown>>,
 	artifactName?: string,
-): ClientRuntimeArtifactMetadata => {
-	const sortedImports = sortBy(imports, ({ reference, exportName }) =>
-		pluginExportSpecifier(reference, exportName),
-	);
-	const identity = { ...clientArtifactVersions, ...owner, imports: sortedImports };
+) => {
 	const fileIdentity = files
 		.map(({ name, contents, contentType, staticImports }) => ({
 			name,
@@ -185,11 +179,28 @@ const artifactMetadata = (
 			sha256: sha256Hex(contents),
 		}))
 		.sort((left, right) => compareCodeUnits(left.name, right.name));
+	return sha256Hex(stableStringify({ metadata, name: artifactName, files: fileIdentity }));
+};
+
+/**
+ * Kernel and page artifacts are compiled by the server, so their identity includes the client
+ * versions it compiled them for; plugin artifacts are identified by their package and contents alone.
+ */
+const serverArtifactMetadata = (
+	files: readonly PluginClientArtifactFile[],
+	owner:
+		{ readonly kind: "kernel" } | { readonly kind: "page"; readonly pageDeclarationHash: string },
+	imports: readonly PluginClientImport[],
+	artifactName: string,
+): ClientRuntimeArtifactMetadata => {
+	const sorted = sortedImports(imports);
 	return {
-		...clientArtifactVersions,
-		imports: sortedImports,
-		hash: sha256Hex(
-			stableStringify({ name: artifactName, metadata: identity, files: fileIdentity }),
+		...serverArtifactVersions,
+		imports: sorted,
+		hash: artifactHash(
+			files,
+			{ ...serverArtifactVersions, ...owner, imports: sorted },
+			artifactName,
 		),
 	};
 };

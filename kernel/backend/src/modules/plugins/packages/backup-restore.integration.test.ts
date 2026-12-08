@@ -18,7 +18,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { databaseLayer } from "#testing/effect";
 
-import { fixtureClientArtifact, withCatalogs } from "../source.test-support";
+import { fixtureClientArtifact, recordedAsBuilt, withCatalogs } from "../source.test-support";
 import { PluginBackupRestore } from "./backup-restore";
 import { checkPluginSource, pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -275,6 +275,7 @@ layer(makeLayer())((test) => {
 			const compiledScripts = [{ entry, javascript: "export {};" }];
 			return Effect.gen(function* () {
 				const contentHash = yield* checkPluginSource(manifest, {
+					manifest,
 					compiledScripts,
 					catalogs: manifestCatalogs(manifest),
 				});
@@ -356,10 +357,16 @@ describe("private package backup restore in PostgreSQL", () => {
 					const sourceV1 = packageAt("1.0.0");
 					const sourceV2 = packageAt("2.0.0");
 					const sourcePluginId = yield* session.transaction(
-						plugins.persist(withCatalogs(sourceV1), { scope: "user", ownerId: "owner" }),
+						plugins.persist(recordedAsBuilt(withCatalogs(sourceV1)), {
+							scope: "user",
+							ownerId: "owner",
+						}),
 					);
 					yield* session.transaction(
-						plugins.persist(withCatalogs(sourceV2), { scope: "user", ownerId: "owner" }),
+						plugins.persist(recordedAsBuilt(withCatalogs(sourceV2)), {
+							scope: "user",
+							ownerId: "owner",
+						}),
 					);
 					const [current] = yield* plugins.listPrivateForUser("owner");
 					expect(current?.contentHash).toBe(sourceV2.contentHash);

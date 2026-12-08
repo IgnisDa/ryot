@@ -25,7 +25,7 @@ import {
 	or,
 	sql,
 } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { definitionText } from "#modules/definitions/text";
@@ -52,7 +52,7 @@ import type {
 	StoredPlugin,
 	StoredPluginIdentity,
 } from "./types";
-import { decodeRetainedManifest } from "./validation";
+import { decodeRetainedManifest, type PluginRevisionIncompatibleError } from "./validation";
 
 type PluginPointerRow = typeof schema.plugin.$inferSelect;
 
@@ -73,6 +73,20 @@ const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
 	join ${schema.sandboxScript} pinned on pinned.id = w.script_id
 	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 ))`;
+
+/** A private plugin whose retained revision this release can't read; only its identity is known. */
+export type UnreadablePrivatePlugin = StoredPluginIdentity & {
+	readonly status: string;
+	readonly contentHash: string;
+	readonly unreadable: PluginRevisionIncompatibleError;
+};
+
+type UnreadableRevision = {
+	readonly id: string;
+	readonly pluginId: string;
+	readonly contentHash: string;
+	readonly unreadable: PluginRevisionIncompatibleError;
+};
 
 type LoadedPluginRevision = PluginRevision & {
 	readonly id: string;
@@ -123,7 +137,16 @@ const toLoadedRevision = Effect.fn(function* (
 	scripts: ReadonlyArray<{ readonly slug: string; readonly contentHash: string }>,
 	decode: ManifestDecoder,
 ) {
-	const manifest = yield* decode(row.id, row.manifest, row.pluginId);
+	const decoded = yield* Effect.result(decode(row.id, row.manifest, row.pluginId));
+	if (Result.isFailure(decoded)) {
+		return {
+			id: row.id,
+			pluginId: row.pluginId,
+			unreadable: decoded.failure,
+			contentHash: row.contentHash,
+		} satisfies UnreadableRevision;
+	}
+	const manifest = decoded.success;
 	const storedHashes = new Map(scripts.map((script) => [script.slug, script.contentHash]));
 	const compiledHashes: Record<string, string> = {};
 	const descriptors: Array<PluginScriptDescriptor> = [];
@@ -178,8 +201,13 @@ const loadRevisionsForSession = (database: DatabaseSession["Service"], decode: M
 		);
 	});
 
-const lookupRevisionForSession = (loadRevisions: ReturnType<typeof loadRevisionsForSession>) =>
-	Effect.fn("PluginRepository.lookupRevision")(function* (pluginRevisionId: string) {
+const readableRevision = (revision: UnreadableRevision | LoadedPluginRevision) =>
+	"unreadable" in revision ? Effect.fail(revision.unreadable) : Effect.succeed(revision);
+
+const lookupRetainedRevisionForSession = (
+	loadRevisions: ReturnType<typeof loadRevisionsForSession>,
+) =>
+	Effect.fn("PluginRepository.lookupRetainedRevision")(function* (pluginRevisionId: string) {
 		const [revision] = yield* loadRevisions([pluginRevisionId]);
 		if (!revision) {
 			return yield* new DbError({
@@ -189,31 +217,44 @@ const lookupRevisionForSession = (loadRevisions: ReturnType<typeof loadRevisions
 		return revision;
 	});
 
-const toStoredPlugin = (pointer: PluginPointerRow, revision: LoadedPluginRevision) => {
-	const identity: StoredPluginIdentity =
-		pointer.ownerId === null
-			? {
-					ownerId: null,
-					id: pointer.id,
-					scope: "system",
-					packageId: pointer.packageId,
-					activationId: pointer.activationId,
-				}
-			: {
-					scope: "user",
-					id: pointer.id,
-					ownerId: pointer.ownerId,
-					packageId: pointer.packageId,
-					activationId: pointer.activationId,
-				};
-	return {
-		...identity,
+const pluginIdentity = (pointer: PluginPointerRow): StoredPluginIdentity =>
+	pointer.ownerId === null
+		? {
+				ownerId: null,
+				id: pointer.id,
+				scope: "system",
+				packageId: pointer.packageId,
+				activationId: pointer.activationId,
+			}
+		: {
+				scope: "user",
+				id: pointer.id,
+				ownerId: pointer.ownerId,
+				packageId: pointer.packageId,
+				activationId: pointer.activationId,
+			};
+
+const toStoredPlugin = (pointer: PluginPointerRow, revision: LoadedPluginRevision) =>
+	({
+		...pluginIdentity(pointer),
 		status: pointer.status,
 		scripts: revision.scripts,
 		manifest: revision.manifest,
 		contentHash: revision.contentHash,
-	} satisfies StoredPlugin;
-};
+	}) satisfies StoredPlugin;
+
+const toRetainedPlugin = (
+	pointer: PluginPointerRow,
+	revision: UnreadableRevision | LoadedPluginRevision,
+): StoredPlugin | UnreadablePrivatePlugin =>
+	"unreadable" in revision
+		? {
+				...pluginIdentity(pointer),
+				status: pointer.status,
+				unreadable: revision.unreadable,
+				contentHash: revision.contentHash,
+			}
+		: toStoredPlugin(pointer, revision);
 
 export class PluginRepository extends Context.Service<PluginRepository>()(
 	"@ryot-io/kernel-backend/modules/plugins/packages/repository/PluginRepository",
@@ -222,7 +263,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 			const database = yield* DatabaseSession;
 			const decodeManifest = makeManifestDecoder();
 			const loadRevisions = loadRevisionsForSession(database, decodeManifest);
-			const lookupRevision = lookupRevisionForSession(loadRevisions);
+			const lookupRetainedRevision = lookupRetainedRevisionForSession(loadRevisions);
+			const lookupRevision = (pluginRevisionId: string) =>
+				Effect.flatMap(lookupRetainedRevision(pluginRevisionId), readableRevision);
 			const configs = yield* PluginConfigRevisions;
 			const definitions = yield* DefinitionRepository;
 			const artifacts = yield* ClientArtifactsRepository;
@@ -259,7 +302,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				(userId: string) => lockPluginIngestionForUser(database, userId),
 			);
 
-			const toStoredPlugins = Effect.fn(function* (rows: ReadonlyArray<PluginPointerRow>) {
+			const toRetainedPlugins = Effect.fn(function* (rows: ReadonlyArray<PluginPointerRow>) {
 				const revisions = yield* loadRevisions(
 					rows.flatMap(({ activeRevisionId }) => (activeRevisionId ? [activeRevisionId] : [])),
 				);
@@ -269,9 +312,14 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						? revisionsById.get(row.activeRevisionId)
 						: undefined;
 					return revision
-						? Effect.succeed(toStoredPlugin(row, revision))
+						? Effect.succeed(toRetainedPlugin(row, revision))
 						: new DbError({ message: `Plugin ${row.packageId} has no retained active revision` });
 				});
+			});
+			const toStoredPlugins = Effect.fn(function* (rows: ReadonlyArray<PluginPointerRow>) {
+				return yield* Effect.forEach(yield* toRetainedPlugins(rows), (plugin) =>
+					"unreadable" in plugin ? Effect.fail(plugin.unreadable) : Effect.succeed(plugin),
+				);
 			});
 
 			const activeSystem = and(eq(schema.plugin.status, "active"), isNull(schema.plugin.ownerId));
@@ -327,9 +375,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						.limit(1),
 				);
 				const [row] = rows;
-				return row?.activeRevisionId
-					? toStoredPlugin(row, yield* lookupRevision(row.activeRevisionId))
-					: null;
+				return row?.activeRevisionId ? { ...pluginIdentity(row), status: row.status } : null;
 			});
 			const findUninstalledActivation = Effect.fn("PluginRepository.findUninstalledActivation")(
 				function* (activationId: string) {
@@ -398,7 +444,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				return row ? { ...row, id: SandboxScriptId.make(row.id) } : null;
 			});
 
-			const listPrivateForUser = Effect.fn("PluginRepository.listPrivateForUser")(function* (
+			const readPrivateForUser = Effect.fn("PluginRepository.readPrivateForUser")(function* (
 				userId: string,
 				limit?: number,
 			) {
@@ -415,7 +461,23 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						);
 					return limit === undefined ? query : query.limit(limit);
 				});
-				return yield* toStoredPlugins(rows);
+				return yield* toRetainedPlugins(rows);
+			});
+			/** The user's private plugins this release can read; the others can't run anywhere. */
+			const listPrivateForUser = Effect.fn("PluginRepository.listPrivateForUser")(function* (
+				userId: string,
+				limit?: number,
+			) {
+				return (yield* readPrivateForUser(userId, limit)).filter(
+					(plugin): plugin is StoredPlugin => !("unreadable" in plugin),
+				);
+			});
+			const listUnreadablePrivateForUser = Effect.fn(
+				"PluginRepository.listUnreadablePrivateForUser",
+			)(function* (userId: string) {
+				return (yield* readPrivateForUser(userId)).filter(
+					(plugin): plugin is UnreadablePrivatePlugin => "unreadable" in plugin,
+				);
 			});
 
 			const findPrivateByIdForUser = Effect.fn("PluginRepository.findPrivateByIdForUser")(
@@ -438,6 +500,29 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						return null;
 					}
 					return toStoredPlugin(row, yield* lookupRevision(row.activeRevisionId));
+				},
+			);
+			/** A private plugin to update or uninstall, which works even when this release can't read it. */
+			const findPrivateTargetForUser = Effect.fn("PluginRepository.findPrivateTargetForUser")(
+				function* (pluginId: string, userId: string) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select(pluginPointerFields)
+							.from(schema.plugin)
+							.where(
+								and(
+									eq(schema.plugin.id, pluginId),
+									eq(schema.plugin.status, "active"),
+									isNotNull(schema.plugin.ownerId),
+									eq(schema.plugin.ownerId, userId),
+								),
+							)
+							.limit(1),
+					);
+					if (!row?.activeRevisionId) {
+						return null;
+					}
+					return toRetainedPlugin(row, yield* lookupRetainedRevision(row.activeRevisionId));
 				},
 			);
 
@@ -482,10 +567,14 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							.where(activeSystem)
 							.orderBy(asc(schema.plugin.packageId)),
 					);
+					const revisions = yield* loadRevisions(
+						rows.flatMap(({ activeRevisionId }) => (activeRevisionId ? [activeRevisionId] : [])),
+					);
 					const revisionsById = new Map(
-						(yield* loadRevisions(
-							rows.flatMap(({ activeRevisionId }) => (activeRevisionId ? [activeRevisionId] : [])),
-						)).map((revision) => [revision.id, revision]),
+						(yield* Effect.forEach(revisions, readableRevision)).map((revision) => [
+							revision.id,
+							revision,
+						]),
 					);
 					return rows.flatMap(({ id, activeRevisionId }) => {
 						const revision = activeRevisionId ? revisionsById.get(activeRevisionId) : undefined;
@@ -538,27 +627,27 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				},
 			);
 
-			const hasEntityReferences = Effect.fn("PluginRepository.hasEntityReferences")(
-				function* (input: { pluginId: string; entitySchemaSlugs: ReadonlyArray<string> }) {
-					const [row] = yield* database.run((db) =>
-						db
-							.select({ id: schema.entity.id })
-							.from(schema.entity)
-							.leftJoin(
-								schema.sandboxProvider,
-								eq(schema.entity.providerId, schema.sandboxProvider.id),
-							)
-							.where(
-								or(
-									eq(schema.entity.entitySchemaPluginId, input.pluginId),
-									eq(schema.sandboxProvider.pluginId, input.pluginId),
-								),
-							)
-							.limit(1),
-					);
-					return row !== undefined;
-				},
-			);
+			const hasEntityReferences = Effect.fn("PluginRepository.hasEntityReferences")(function* (
+				pluginId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.entity.id })
+						.from(schema.entity)
+						.leftJoin(
+							schema.sandboxProvider,
+							eq(schema.entity.providerId, schema.sandboxProvider.id),
+						)
+						.where(
+							or(
+								eq(schema.entity.entitySchemaPluginId, pluginId),
+								eq(schema.sandboxProvider.pluginId, pluginId),
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
 
 			const hasIntegrationReferences = Effect.fn("PluginRepository.hasIntegrationReferences")(
 				function* (input: { pluginId: string; pluginInstallationId?: string }) {
@@ -900,10 +989,10 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 
 				const catalogs = yield* listRevisionCatalogs(revision.id);
 				const normalizeRetainedArtifacts = (compiledClient?: PluginClientArtifact) =>
-					normalizePluginSource({
-						manifest,
+					normalizePluginSource(manifest, {
 						catalogs,
 						compiledScripts,
+						manifest: revision.manifest,
 						...(compiledClient ? { compiledClient } : {}),
 					}).pipe(
 						Effect.mapError(
@@ -940,9 +1029,11 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						message: `Plugin ${pluginId} retained package hash does not match its artifacts`,
 					});
 				}
+				const recordedManifest: unknown = revision.manifest;
 				return {
 					catalogs,
 					compiledScripts,
+					recordedManifest,
 					...(archivedClient ? { compiledClient: archivedClient } : {}),
 				};
 			});
@@ -1142,7 +1233,10 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						)
 						.limit(1),
 				);
-				if (existingRevision && !jsonValueEquals(existingRevision.manifest, plugin.manifest)) {
+				if (
+					existingRevision &&
+					!jsonValueEquals(existingRevision.manifest, plugin.recordedManifest)
+				) {
 					return yield* new DbError({
 						message: "Immutable plugin revision conflicts with stored manifest",
 					});
@@ -1189,7 +1283,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 												),
 										})
 										.from(
-											sql`(select ${JSON.stringify(plugin.manifest)}::jsonb as manifest) as source`,
+											sql`(select ${JSON.stringify(plugin.recordedManifest)}::jsonb as manifest) as source`,
 										),
 								)
 								.returning({ id: schema.pluginRevision.id }),
@@ -1607,6 +1701,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				rotatePrivateActivation,
 				listActiveSystemPlugins,
 				hasDefinitionReferences,
+				findPrivateTargetForUser,
 				resolveEnvironmentConfig,
 				listActiveHttpRateLimits,
 				hasIntegrationReferences,
@@ -1618,6 +1713,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findActiveRetainedManifest,
 				findRevisionClientArtifact,
 				findClientArtifactForSource,
+				listUnreadablePrivateForUser,
 				listCompiledPackageArtifacts,
 				setEnvironmentConfigRevision,
 				findPrivateByPackageIdForUser,

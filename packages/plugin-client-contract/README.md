@@ -33,8 +33,10 @@ storage, RyotQL, entity-watch, and external-link payloads), `src/bridge/backgrou
 
 `src/artifact.ts` defines artifact schemas, exact-byte file copies, and the single metadata hash
 calculation used by the compiler, ingestion, and server assembly. A plugin artifact's hash includes
-its package ID and client declaration hash, versions, sorted resolved imports, and sorted file names,
-MIME types, and byte hashes; kernel and page artifacts include their name instead of a package. The package entry point exports these
+its package ID and client declaration hash, sorted resolved imports, and sorted file names, MIME
+types, and byte hashes, but no version: the Ryot release its manifest records is the only thing that
+decides whether a server runs it. Kernel and page artifacts are compiled by the server, so they include
+their name and the client versions instead of a package. The package entry point exports these
 definitions for callers. `PageClientArtifact` adds `kind: "page"` and `pageDeclarationHash` to the
 generic artifact metadata. The page hash covers those fields, name, versions, sorted resolved imports
 and every output byte and MIME type. `PageClientDeclaration` and `pageDeclarationHash` define portable compiler identity from the entry
@@ -42,12 +44,9 @@ and scoped package dependencies. Queries, page IDs, installation IDs, ownership 
 runtime metadata and do not participate, so backup restore can remap them without recompiling. Page artifacts have their own strict byte and base64 codecs and belong
 to the `ClientArtifact` union.
 
-The client artifact format, client API, compiler, and bridge protocol remain version 1.
-There are no compatibility adapters for earlier development builds. `clientArtifactVersions` holds
-them. Plugin archives leave them out of their client metadata, because the Ryot release a plugin
-manifest records decides whether a server runs the archive; the archive reader restores them, so
-stored plugin artifacts carry the same versions as the server-compiled kernel and page artifacts,
-compositions and bridge identity.
+The client artifact format, client API, compiler, and bridge protocol remain version 1. They
+identify server-compiled artifacts, compositions and the bridge; plugin artifacts carry none. There
+are no compatibility adapters for earlier development builds.
 
 `ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. Its page context
 carries renderer identity, settings, optional named data sources, and route parameters. Authenticated
