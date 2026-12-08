@@ -1,6 +1,6 @@
 # Pro Key Verification
 
-Ryot uses [Unkey](https://unkey.com) to verify Pro license keys. This page explains how
+Ryot verifies Pro license keys through its hosted verification service. This page explains how
 the verification process works and what happens when verification fails.
 
 ## How It Works
@@ -8,9 +8,9 @@ the verification process works and what happens when verification fails.
 When you provide a `SERVER_PRO_KEY` environment variable, Ryot verifies it using the
 following process:
 
-1. **API Call**: Ryot sends a verification request to Unkey's API
-   (`https://api.unkey.com/v2/keys.verifyKey`)
-2. **Response Check**: Unkey responds with whether the key is valid and optionally an
+1. **API Call**: Ryot sends the key to the verification service
+   (`https://ryot.io/api/pro-key/verify`)
+2. **Response Check**: The service responds with whether the key is valid and optionally an
    expiry date
 3. **Expiry Validation**: If the key has an expiry date, Ryot checks if the subscription
    is still active
@@ -33,7 +33,7 @@ Ryot gracefully falls back to the community version in these scenarios:
 | Invalid key                       | Community version (with warning log)          |
 | Expired subscription              | Community version (with warning log)          |
 | Network error during verification | Community version (verification fails safely) |
-| Unkey API unavailable             | Community version (verification fails safely) |
+| Verification service unavailable  | Community version (verification fails safely) |
 
 Since the Pro and community versions are fully compatible, you can switch between them at
 any time by simply updating the environment variable and restarting the server.
@@ -56,5 +56,6 @@ If Pro features are not working as expected:
 
 ## Privacy
 
-The verification process only sends your license key to Unkey's API. No other data about
-your Ryot instance or usage is transmitted during verification.
+The verification process only sends your license key to Ryot's verification service, which
+checks it with [Unkey](https://unkey.com). No other data about your Ryot instance or usage is
+transmitted during verification.
