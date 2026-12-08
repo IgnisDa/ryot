@@ -3,11 +3,9 @@ title: Deployment
 description: Requirements for running Ryot and how to deploy it on Kubernetes, Fly, Railway, Dokku and one-click platforms.
 ---
 
-import { LinkCard, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-Most people run Ryot with [Docker Compose](/getting-started/installation). This page covers what
-Ryot needs from the machine it runs on, how to put it behind a reverse proxy, and how to deploy it
-on other platforms.
+Most people run Ryot with [Docker Compose](/getting-started/installation).
 
 ## Requirements
 
@@ -32,12 +30,12 @@ share the smaller of 1,536 MiB and half of that memory. You can set a different 
 `SANDBOX_MEMORY_BUDGET_MIB`, up to half of the visible memory. A plugin that uses too much memory
 fails only its own task. This budget only covers plugins, not Ryot as a whole.
 
-The budget decides how many plugin tasks run at once: one for every 599 MiB left after the first
-256 MiB. With the default budget, a server with 2 or 2.5 GiB of memory runs one task at a time and
-a server with 3 GiB or more runs two. Background work such as imports and syncs never takes the
-last free task when there are two or more, so what you do in the app does not wait behind it. Ryot
-also runs that many imports at a time and queues the rest, so one person importing a large library
-does not hold everyone else up.
+The budget decides how many plugin tasks run at once. With the default budget:
+
+| Visible memory | Plugin tasks at once |
+| -------------- | -------------------- |
+| 2 to 2.5 GiB   | 1                    |
+| 3 GiB or more  | 2                    |
 
 ### PostgreSQL memory
 
@@ -165,13 +163,8 @@ older log files from **Instance Admin → Server logs** at `<FRONTEND_URL>/insta
 
 ## Settings that live in the database
 
-Ryot creates an encryption key the first time it starts and stores it in PostgreSQL. It protects
-plugin settings and personal Ryo provider keys. There is nothing to configure, and the key moves
-with the database when you replace the server.
-
-Back up the database as a whole. If the key is missing while encrypted settings exist, Ryot
-refuses to start rather than quietly creating a new key. Account backups do not include this key
-or the encrypted settings.
+Plugin settings and personal Ryo provider keys are encrypted with a key Ryot stores in PostgreSQL.
+There is nothing to configure; see [The encryption key](/self-hosting/backups#the-encryption-key).
 
 ## Platforms
 
@@ -182,8 +175,8 @@ your own database.
 
 ```bash
 helm install ryot oci://ghcr.io/ignisda/charts/ryot \
-  --set secret.adminAccessToken.value="$(openssl rand -hex 16)" \
-  --set postgres.auth.password="$(openssl rand -hex 16)" \
+  --set secret.adminAccessToken.value="$(openssl rand -hex 32)" \
+  --set postgres.auth.password="$(openssl rand -hex 32)" \
   --set config.frontendUrl="https://ryot.example.com"
 ```
 
@@ -233,7 +226,7 @@ databases, ingress and secrets, and its commented
 4. Set the admin access token and the public address.
 
    ```bash
-   fly secrets set SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 16)" FRONTEND_URL='https://<app>.fly.dev'
+   fly secrets set SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 32)" FRONTEND_URL='https://<app>.fly.dev'
    ```
 
 5. Optional: store files in S3 instead. The supplied `fly.toml` mounts a `ryot_storage` volume at
@@ -272,7 +265,7 @@ dokku apps:create ryot
 dokku postgres:create ryot-service
 dokku postgres:link ryot-service ryot
 dokku ports:set ryot http:80:8000
-dokku config:set --no-restart ryot SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 16)"
+dokku config:set --no-restart ryot SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 32)"
 dokku domains:add ryot "ryot.$(cat /home/dokku/VHOST)"
 dokku config:set --no-restart ryot FRONTEND_URL="https://ryot.$(cat /home/dokku/VHOST)"
 dokku letsencrypt:enable ryot
@@ -349,15 +342,5 @@ PostgreSQL on a private HTTPS address. Open it to create your first account. Wee
 </TabItem>
 </Tabs>
 
-## Next steps
-
-<LinkCard
-  title="Configuration"
-  description="Every environment variable, metadata providers and Ryo."
-  href="/self-hosting/configuration"
-/>
-<LinkCard
-  title="Back up and restore"
-  description="Protect your server before upgrades and moves."
-  href="/self-hosting/backups"
-/>
+Next, see [Configuration](/self-hosting/configuration) and
+[Back up and restore](/self-hosting/backups).

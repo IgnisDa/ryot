@@ -7,8 +7,7 @@ sidebar:
 
 The manifest is the static declaration of everything a plugin contributes: its identity, schemas,
 scripts, views, providers and client surface. The server and kernel client import it directly, and
-`ryot plugin build` validates it before anything else. This page lists every section and documents
-the declarations that do not have their own page.
+`ryot plugin build` validates it before anything else.
 
 ## Authoring the manifest
 

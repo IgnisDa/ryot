@@ -8,7 +8,7 @@ sidebar:
 
 import { Badge, Steps } from "@astrojs/starlight/components";
 
-Turn on **Monitor** for a show you are waiting on, an upcoming game or a favourite director, and
+Turn on **Monitor** for a show you are waiting on, an upcoming game or a favorite director, and
 Ryot keeps its details up to date and tells you when something changes: a new episode, a release
 date, a new role.
 
@@ -17,12 +17,12 @@ date, a new role.
 <Steps>
 
 1. Open the title, person or company.
-2. Select **Monitor**. It changes to **Monitoring**.
+2. Turn on **Monitor**. A check mark shows while the item is monitored.
 
 </Steps>
 
-Monitoring also adds the item to your library. Select **Monitoring** again to stop; the item stays in
-your library. Only items from a provider can be monitored, not [custom media](/apps/media/custom-media).
+Monitoring also adds the item to your library. Turn **Monitor** off again to stop; the item stays in
+your library. Only items from a provider can be monitored, not [custom media](/media/custom-media).
 
 To get the notifications below, set up at least one
 [notification channel](/concepts/notifications), such as Discord, ntfy or email.
@@ -43,7 +43,7 @@ Ryot checks every monitored item with its provider once a day and sends a notifi
 | A new credit                           | "Zendaya has been associated with Dune: Part Three as an actor" |
 
 Upcoming releases of titles you monitor also appear in the **Upcoming** section of the Media home
-page, as far ahead as set in [Media settings](/apps/media/library#media-settings).
+page, as far ahead as set in [Media settings](/media/library#media-settings).
 
 ### Without monitoring
 
@@ -51,14 +51,14 @@ You do not have to monitor everything:
 
 - For shows and podcasts in your library that you are caught up on, Ryot tells you "New episodes of …
   are available" when the next episode arrives.
-- <Badge text="Pro" variant="caution" /> Ryot tells you when a title has been **In progress** for 7
-  days, or **On hold** for 14 days, with no activity.
+- <Badge text="Pro" /> Ryot tells you when a title has been **In progress** for 7 days, or **On
+  hold** for 14 days, with no activity.
 
 ## Refresh details now
 
 Provider details are refreshed automatically for monitored items. To refresh any item from a
-provider right away, select **Refresh** on its page. Hover over it to see when the details were
-last checked. The button shows **Queued**, **Refreshing** or **Retrying** while it works.
+provider right away, select **Refresh details** on its page. Hover over it to see when the details
+were last checked.
 
 A refresh updates the title, its seasons and episodes, credits and recommendations. You can refresh
 the same item again a minute after the last refresh finishes.
@@ -66,7 +66,7 @@ the same item again a minute after the last refresh finishes.
 ## Troubleshooting
 
 **I never get release notifications.**
-Check that the item shows **Monitoring** and that you have a working
+Check that the item is monitored and that you have a working
 [notification channel](/concepts/notifications). Send a test notification to make sure it arrives.
 
 **A release notification arrived late or not at all.**
@@ -78,5 +78,5 @@ administrators can change when the daily check runs with `SCHEDULER_INFREQUENT_C
 Imports bring in titles without their full credits. Credits load when you first open the title, or
 at the next daily check.
 
-**"Unable to change monitoring. Try again."**
+**"Couldn't change monitoring. Try again."**
 The change did not save. Try again in a moment. Custom items cannot be monitored.

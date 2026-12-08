@@ -8,7 +8,7 @@ sidebar:
 
 **Data import** is Ryot's own, general-purpose import format. One JSON document can add entities
 (things you track), relationships between them and events (things that happened to them), for any
-app installed on your server. It is built into Ryot, so it works without a plugin's importer. Use it
+plugin installed on your server. It is built into Ryot, so it works without a plugin's importer. Use it
 to bring data from a service Ryot has no importer for, or to feed Ryot from your own scripts.
 
 You can send a document in two ways:
@@ -43,7 +43,7 @@ Entity schemas, relationship schemas and providers are named by an `owner` and a
 { "owner": { "kind": "plugin", "pluginId": "PLUGIN_ID" }, "slug": "movie" }
 ```
 
-- For schemas that come with an app (plugin), the owner is `{ "kind": "plugin", "pluginId": "…" }`.
+- For schemas that come with a plugin, the owner is `{ "kind": "plugin", "pluginId": "…" }`.
   Plugin IDs are different on every server. Find yours in **Settings → Plugins**: open the plugin
   and look under **Technical details** for **Plugin ID**.
 - For schemas built into Ryot itself, the owner is `{ "kind": "kernel" }`.
@@ -59,7 +59,7 @@ Each entity has a `key`, an `entitySchema` and one of three `kind` values:
 | `provider` | `provider`, `identifierType`, `value` | Looks the entity up with a metadata provider. If the lookup fails, the record fails; no custom entity is made instead. |
 
 `provider` is an owner and slug, like a schema. The identifier types each provider accepts depend on
-the provider. For example, the Media app's `movie.tmdb` provider accepts `"identifierType": "imdb"`
+the provider. For example, the Media plugin's `movie.tmdb` provider accepts `"identifierType": "imdb"`
 with an IMDb ID such as `tt0133093` as the `value`.
 
 ### Relationships

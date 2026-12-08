@@ -150,7 +150,7 @@ Add a `sort` to a field to offer it as a sort order too. See
 
 ## Views
 
-`savedViews` adds views to your workspace's sidebar, such as **All Workouts**. A view pairs a query
+`savedViews` adds views to your workspace's sidebar, such as **All workouts**. A view pairs a query
 with a layout (list, grid or table) and can offer an **Add** button that searches for or creates
 items. Views use the `listPresentation` and `gridPresentation` components you register under
 `client.entities`. Views are the most involved part of the manifest; start from

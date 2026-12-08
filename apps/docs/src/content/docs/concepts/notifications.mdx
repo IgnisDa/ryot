@@ -33,42 +33,41 @@ so if you need to change them, delete the channel and add it again.
 | Relays        | Apprise, which can forward to many other services |
 
 **Email** only works if the server administrator has configured SMTP. If it has not, Email shows
-**SMTP is not configured on this server** in the list and cannot be added.
+**Email isn't set up on this server.** in the list and cannot be added.
 
 ## Send a test
 
-Choose **Send test notification**. Ryot sends a test message to every enabled channel and then shows
-the result:
+Choose **Send test notification**. Ryot sends a test message to every channel that is not paused and
+then shows the result:
 
-| Result                 | What it means                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| **Accepted**           | Every channel's service accepted the message. It does not prove you read it.             |
-| **Partially accepted** | At least one channel did not accept it.                                                  |
-| **Failed**             | The services rejected the message.                                                       |
-| **Delivery unknown**   | The message may have reached a service, but Ryot could not confirm it. It is not resent. |
-| **Not sent**           | No channel was enabled, or the server has notifications turned off.                      |
+| Result                                                    | What it means                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Test notification sent.**                               | Every channel's service accepted the message. It does not prove you read it. |
+| **Couldn't send the test notification to some channels.** | At least one channel did not accept it.                                      |
+| **Couldn't send the test notification to any channel.**   | The services rejected the message.                                           |
+| **It may have been sent. Ryot won't send it again.**      | The message may have reached a service, but Ryot could not confirm it.       |
+| **Not sent.**                                             | Every channel is paused, or the server has notifications turned off.         |
 
 ## Pause or delete a channel
 
-Use the switch next to a channel to pause it; paused channels show **Paused** and receive nothing until
-you turn them back on. To remove a channel and its settings, choose **Delete channel**.
+Use the switch next to a channel to pause it. A paused channel receives nothing until you resume it. To remove a channel and its settings, choose **Delete channel**.
 
-A notification goes to the channels that were enabled when it was created. Adding a channel later
+A notification goes to the channels that were active when it was created. Adding a channel later
 does not send old notifications to it. Pausing or deleting a channel stops anything not yet sent
 there, but cannot recall a message already on its way.
 
 ## What Ryot notifies you about
 
 - **Reminders** you set on titles, episodes, exercises or workouts. See [Reminders](/concepts/reminders).
-- **Integrations** that Ryot turned off after too many errors, so you know to fix them. See
+- **Integrations** that Ryot paused after too many errors, so you know to fix them. See
   [Integrations](/integrations/overview).
-- **Your apps.** Apps can send their own notifications. For example, Media tells you when a title,
-  person or company you follow with **Monitor** has news: a release today, newly found episodes, a
-  changed release date or status, or a new credit. See [Media](/apps/media).
+- **Your plugins.** Plugins can send their own notifications. For example, Media tells you when a
+  title, person or company you monitor has news: a release today, newly found episodes, a changed
+  release date or status, or a new credit. See [Monitoring](/media/monitoring).
 
 ## Troubleshooting
 
-**The test says Failed or Delivery unknown.**
+**The test could not be sent, or may have been sent.**
 Open the channel's service and check the details you entered, such as the webhook URL, token or
 topic. Then delete the channel, add it again with the right values and send another test.
 
@@ -77,9 +76,9 @@ By default Ryot only sends to public internet addresses. To reach a server on yo
 server administrator must allow its address with `SERVER_EGRESS_ALLOWED_NETWORKS`. See
 [Configuration](/self-hosting/configuration).
 
-**Every test says Not sent even though channels are enabled.**
+**Every test says "Not sent" even though channels are not paused.**
 The server administrator has turned off all notifications with `SERVER_DISABLE_NOTIFICATIONS`.
 
-**I see "The test notification could not be sent".**
+**I see "The test notification couldn't be sent. Try again."**
 Ryot could not reach your server to queue the test. Check your connection and choose
 **Send test notification** again.

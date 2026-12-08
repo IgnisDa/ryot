@@ -4,7 +4,6 @@ description: Have Ryot record every song you finish on Spotify, with when you pl
 sidebar:
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -44,7 +43,7 @@ A Spotify app in development mode only works for up to five Spotify accounts, wh
 dashboard under **User Management**. The app owner needs Spotify Premium. Other accounts get an
 error when they try to connect.
 
-The server also needs Ryot Pro and a TMDB access token. See
+The server also needs a TMDB access token. See
 [Movies and shows](/self-hosting/providers/movies-and-shows).
 
 ## Set it up
@@ -75,8 +74,8 @@ The server also needs Ryot Pro and a TMDB access token. See
 ## Troubleshooting
 
 **Every check fails.** The connection has expired or was revoked in Spotify. Open the integration and
-select **Connect again** under **Spotify account**. Turn on **Disable on continuous errors** if you
-want Ryot to switch the integration off and notify you when this happens.
+select **Connect again** under **Spotify account**. Turn on **Pause after repeated errors** if
+you want Ryot to pause the integration and notify you when this happens.
 
 **"This service isn't set up for connecting on this server."** The Spotify client ID or secret is
 missing on the server. See [Before you start](#before-you-start).

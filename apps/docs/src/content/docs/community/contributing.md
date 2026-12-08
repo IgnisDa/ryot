@@ -5,9 +5,6 @@ sidebar:
   order: 2
 ---
 
-Thanks for helping improve Ryot. This page shows how to run Ryot from source and what happens when
-you open a pull request.
-
 :::note
 Read the `AGENTS.md` files that apply to the code you change before you start. They contain the
 project's editing rules.
@@ -76,16 +73,9 @@ checks pass, then run their tests. At the end, `bun run check` must pass for the
 
 ## Pull requests
 
-**PR Validation** runs on every pull request. It builds the Linux image for both architectures from
-the PR's merge commit and checks all six sandbox runtime keys. Full sandbox and backend tests run
-when a change touches the backend, sandbox, server, packages, plugins or shared build inputs.
-Kubernetes acceptance tests run for chart, deployment or shared build-input changes. Release tags
-require full validation.
-
-To try an open pull request from this repository as an image, wait for PR Validation to succeed,
-then run **Publish PR Preview** from the default branch with the PR number. Pull the result as
-`ghcr.io/ignisda/ryot-preview:pr-<number>`. The preview follows the validated merge commit. Use
-**Main Publication** on the default branch to republish the current main image.
+Every pull request is checked automatically: CI builds the Linux image and runs the tests for the
+parts of the repository your change touches. A maintainer can publish a preview image of your pull
+request once these checks pass.
 
 ## Contributor License Agreement
 

@@ -45,8 +45,6 @@ Passkeys are an extra way to sign in: your password keeps working. They are not 
 your server only allows single sign-on, or when you open Ryot at an IP address or over plain HTTP
 at an address other than `localhost`.
 
-On the mobile apps, **Manage** opens the same page in your browser.
-
 ## Turn on two-factor authentication
 
 Two-factor authentication asks for a code from an authenticator app, such as 1Password, Google
@@ -67,11 +65,12 @@ Authenticator or Aegis, each time you sign in with your password.
 The next time you sign in, Ryot asks for a code after your password. If you lose your phone,
 select **Use a backup code** on that screen.
 
-To get new backup codes, select **Manage** and then **Regenerate backup codes**. Your old codes stop
+To get new backup codes, select **Manage** and then **Generate new backup codes**. Your old codes stop
 working. To turn two-factor authentication off, select **Manage** and then
-**Disable two-factor authentication**.
+**Turn off two-factor authentication**.
 
-On the mobile apps, **Manage** opens the same page in your browser.
+On the mobile apps, **Manage** for passkeys and two-factor authentication opens the same page in
+your browser.
 
 If your server only allows single sign-on, two-factor authentication in Ryot is not available. Use
 the two-factor settings of your sign-on provider instead.
@@ -94,7 +93,7 @@ disconnects apps you approved. Add your passkeys and create API keys again after
 
 **Settings → Access** lists everything that can reach your account besides you.
 
-### Connected apps <Badge text="Pro" variant="caution" />
+### Connected apps <Badge text="Pro" />
 
 AI assistants and other apps you approve on Ryot's sign-in page appear here, with when they were
 connected and last used. Select **Revoke access** to disconnect one. It loses access within
@@ -109,12 +108,8 @@ API keys let scripts, automations and other apps use your account.
 1. Select **Create key**.
 2. Give the key a **Name**, such as "Home server".
 3. Choose an **Expiration**: **30 days**, **90 days**, **1 year** or **Never**.
-4. Choose its **Access**:
-   - **Read only**: can read your data but never change it.
-   - **Ask before each change** (the default): each change waits for your approval in the app.
-     Apps that cannot ask, and direct API requests, cannot change anything.
-   - **Allow changes without asking**: can change and delete your data, including through your
-     apps, without asking.
+4. Choose its **Access** level: **Read only**, **Ask before each change** (the default) or
+   **Allow changes without asking**. See [access levels](/concepts/mcp#choose-an-access-level).
 5. Select **Create key** and copy the key. This is the only time Ryot shows it.
 
 </Steps>

@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-import { Aside, LinkCard, Steps } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 This guide gets Ryot running on your own computer or server with Docker Compose. It takes about
 ten minutes. If you would rather not run a server, use [Ryot Cloud](https://app.ryot.io) instead.
@@ -49,7 +49,7 @@ services:
       - TZ=Europe/Amsterdam
       - FRONTEND_URL=https://ryot.your-domain.com # REQUIRED: public URL of this instance (IP address is fine too)
       - DATABASE_URL=postgres://postgres:postgres@ryot-db:5432/postgres # REQUIRED
-      - SERVER_ADMIN_ACCESS_TOKEN=28ebb3ae554fa9867ba0 # REQUIRED: set to a long random string [min 32 characters]
+      - SERVER_ADMIN_ACCESS_TOKEN=replace-with-output-of-openssl-rand-hex-32 # REQUIRED
     volumes:
       - ryot_storage:/home/ryot/storage
 
@@ -83,7 +83,7 @@ volumes:
    docker compose up -d
    ```
 
-   The first start takes a little longer while Ryot prepares the database and its built-in apps.
+   The first start takes a little longer while Ryot prepares the database and its built-in plugins.
 
 6. Open your `FRONTEND_URL` in a browser. Ryot sends you to its sign-in page.
 
@@ -91,8 +91,6 @@ volumes:
    select **Create account**. Ryot prepares your account and opens your library.
 
 </Steps>
-
-You are ready to go. Continue with [First steps](/getting-started/first-steps).
 
 ## What the required settings mean
 
@@ -106,15 +104,10 @@ Set all three before you start Ryot.
 - `DATABASE_URL`: How Ryot connects to PostgreSQL. The value in the file matches the `ryot-db` service. If you
   change `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB`, change this URL to match.
 
-- `SERVER_ADMIN_ACCESS_TOKEN`: A long random secret of at least 32 characters. Ryot uses it to protect sign-ins and file links,
-  and you enter it to unlock **Instance Admin**, where you manage the accounts on your server.
-  Store it somewhere safe.
-
-<Aside type="caution" title="Do not change the admin token later">
-  Changing `SERVER_ADMIN_ACCESS_TOKEN` on a running server signs everyone out and can lock out
-  people who use two-factor authentication. See [Deployment](/self-hosting/deployment) before you
-  rotate it.
-</Aside>
+- `SERVER_ADMIN_ACCESS_TOKEN`: A long random secret, such as the output of `openssl rand -hex 32`.
+  Ryot uses it to protect sign-ins and file links, and you enter it to unlock **Instance Admin**,
+  where you manage the accounts on your server. Store it somewhere safe and do not change it later;
+  [Configuration](/self-hosting/configuration#the-essentials) explains what a change breaks.
 
 Every other setting is optional. See [Configuration](/self-hosting/configuration) for the full
 list, including how to turn off sign-ups and use single sign-on.
@@ -131,31 +124,8 @@ Back up the database regularly. See [Backups](/self-hosting/backups).
 
 ## Choose an image tag
 
-Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and the
-[GitHub Container Registry](https://ghcr.io/ignisda/ryot). Each release gets several tags. For
-example, release `v11.2.3` is tagged `v11.2.3`, `v11.2`, `v11` and `latest`, plus a tag for its
-commit.
-
-- `v11` (used above) follows every release of this major version. This is the best choice for
-  most people.
-- A full version such as `v11.2.3` never changes. Use it if you want to upgrade only by hand.
-- `latest` follows every release, including future major versions that may need extra upgrade
-  steps.
-- A pre-release such as `v11.0.0-beta.1` gets only its full version tag. The `v11` and `latest`
-  tags move only for stable releases.
-
-<Aside type="danger">
-  The `develop` tag follows unreleased code. It can contain severe bugs and cause data loss. Do not
-  use it for data you care about.
-</Aside>
-
-To move to a newer version, see [Upgrading](/self-hosting/upgrading).
-
-## Other platforms
-
-The image runs on Linux amd64 and arm64. The host must support the Landlock and seccomp security
-features that Ryot uses to run apps safely. Guides for Kubernetes, Railway and other platforms,
-reverse proxy settings and memory sizing are in [Deployment](/self-hosting/deployment).
+The file above uses the `v11` tag, which follows every release of this major version. To pin a
+version or move to a newer one, see [Upgrading](/self-hosting/upgrading).
 
 ## Troubleshooting
 
@@ -167,17 +137,13 @@ You opened Ryot at a different address from `FRONTEND_URL`. Open the address sho
 Sign-ups are turned off with `USERS_ALLOW_REGISTRATION=false`, or password sign-in is turned off
 with `USERS_DISABLE_LOCAL_AUTH=true`. See [Authentication](/self-hosting/authentication).
 
-**"Authentication unavailable"**
+**"Sign-in unavailable"**
 Password sign-in is turned off and no single sign-on provider is configured. Configure one, or
 remove `USERS_DISABLE_LOCAL_AUTH`.
 
 **The container keeps restarting.**
 Run `docker compose logs ryot` and read the last lines, which usually name the setting or
-problem. If they mention Landlock or seccomp, your host does not support these features; see
-[Deployment](/self-hosting/deployment).
+problem. If they mention Landlock or seccomp, your host does not support the security features Ryot
+uses to run plugins safely; see [Deployment](/self-hosting/deployment#plugin-runtime-requirements).
 
-<LinkCard
-  title="Next: First steps"
-  description="Find your way around and add your first items."
-  href="/getting-started/first-steps"
-/>
+Next, continue with [First steps](/getting-started/first-steps).

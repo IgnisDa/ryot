@@ -10,6 +10,32 @@ const section = (label: string, directory: string, options: { collapsed?: boolea
 });
 
 const providers = ["movies-and-shows", "music", "anime-and-manga", "books", "video-games", "trakt"];
+const media = [
+	"tracking",
+	"history-correction",
+	"reviews",
+	"library",
+	"people-and-groups",
+	"monitoring",
+	"custom-media",
+];
+const fitness = [
+	"workouts",
+	"workout-history",
+	"templates",
+	"exercises",
+	"measurements",
+	"settings",
+];
+const integrations = {
+	emby: "emby-playback",
+	"plex-yank": "plex-library",
+	"plex-sink": "plex-playback",
+	"emby-inventory": "emby-library",
+	"jellyfin-sink": "jellyfin-playback",
+	"jellyfin-inventory": "jellyfin-library",
+	"jellyfin-push": "jellyfin-watched-status",
+};
 
 export default defineConfig({
 	server: { port: 3002 },
@@ -22,16 +48,26 @@ export default defineConfig({
 		"/deployment": "/self-hosting/deployment",
 		"/contributing": "/community/contributing",
 		"/concepts/pro-key": "/self-hosting/pro-key",
+		"/guides/custom-media": "/media/custom-media",
 		"/configuration": "/self-hosting/configuration",
 		"/concepts/overview": "/concepts/how-ryot-works",
 		"/guides/private-plugins": "/plugins/installing",
-		"/guides/custom-media": "/apps/media/custom-media",
 		"/migration/older": "/self-hosting/upgrading/older",
 		"/guides/file-storage": "/self-hosting/file-storage",
 		"/guides/authentication": "/self-hosting/authentication",
-		"/concepts/history-correction": "/apps/media/history-correction",
+		"/concepts/history-correction": "/media/history-correction",
 		...Object.fromEntries(
 			providers.map((page) => [`/guides/${page}`, `/self-hosting/providers/${page}`]),
+		),
+		"/apps/media": "/media",
+		"/apps/fitness": "/fitness",
+		...Object.fromEntries(media.map((page) => [`/apps/media/${page}`, `/media/${page}`])),
+		...Object.fromEntries(fitness.map((page) => [`/apps/fitness/${page}`, `/fitness/${page}`])),
+		...Object.fromEntries(
+			Object.entries(integrations).map(([from, to]) => [
+				`/integrations/${from}`,
+				`/integrations/${to}`,
+			]),
 		),
 	},
 	integrations: [
@@ -96,10 +132,8 @@ export default defineConfig({
 						"concepts/mcp",
 					],
 				},
-				{
-					label: "Apps",
-					items: [section("Media", "apps/media"), section("Fitness", "apps/fitness")],
-				},
+				section("Media", "media"),
+				section("Fitness", "fitness"),
 				{
 					label: "Bring your data",
 					items: [

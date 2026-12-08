@@ -7,8 +7,7 @@ sidebar:
 ---
 
 A finished plugin is a single `.zip` archive that anyone with [Ryot Pro](/self-hosting/pro-key) can
-install from **Settings → Plugins**. This page covers building that archive and what to think about
-before you hand it to someone else.
+install from **Settings → Plugins**.
 
 ## Build the archive
 

@@ -5,7 +5,7 @@ sidebar:
 description: Keep Ryot up to date, and upgrade a v10 server to v11 step by step.
 ---
 
-import { Aside, LinkCard, Steps } from "@astrojs/starlight/components";
+import { Aside, Steps } from "@astrojs/starlight/components";
 
 Most updates only need a new image and a restart. Moving to a new major version, such as from
 `v10` to `v11`, needs extra steps that are described on this page.
@@ -14,8 +14,13 @@ Most updates only need a new image and a restart. Moving to a new major version,
 
 Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and the
 [GitHub Container Registry](https://ghcr.io/ignisda/ryot). A release such as `v11.2.3` is tagged
-`v11.2.3`, `v11.2`, `v11`, `latest` and `sha-<commit>`. Use the `v11` tag to receive every `v11` update and never
-jump to a new major version by surprise.
+`v11.2.3`, `v11.2`, `v11`, `latest` and `sha-<commit>`.
+
+- `v11` follows every `v11` release and never jumps to a new major version by surprise. This is the
+  best choice for most people.
+- A full version such as `v11.2.3` never changes. Use it if you want to upgrade only by hand.
+- A pre-release such as `v11.0.0-beta.1` gets only its full version tag. The `v11` and `latest`
+  tags move only for stable releases.
 
 <Steps>
 
@@ -126,12 +131,12 @@ volumes:
   postgres_storage:
 ```
 
-Two settings are now stricter:
+Check two settings:
 
 - **`FRONTEND_URL` is required.** Set it to the exact address you open Ryot at, such as
   `https://ryot.your-domain.com`, with nothing after the domain or port.
-- **`SERVER_ADMIN_ACCESS_TOKEN` must be at least 32 characters long.** If yours is shorter,
-  generate a new one, for example with `openssl rand -hex 16`.
+- **`SERVER_ADMIN_ACCESS_TOKEN` should be a long random string.** If yours is short, replace it
+  now with the output of `openssl rand -hex 32`.
 
 <Aside type="tip" title="Using S3?">
   Keep your `FILE_STORAGE_S3_*` settings exactly as they were. Ryot moves your existing images
@@ -274,13 +279,11 @@ keys. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby
 browser extension) keep working, so you do not need to change anything in those apps.
 
 Legacy Generic JSON integrations are not carried over. Recreate them as **Data webhook**
-integrations. Manual data imports and Data webhooks use the `v11` Data JSON format; `v10` Generic
-JSON payloads are not compatible. See [Data JSON](/importing/data-json).
+integrations. Manual data imports and Data webhooks use the `v11`
+[Data import (JSON)](/importing/data-json) format; `v10` Generic JSON payloads are not compatible.
 
-<Aside>
-  In `v11`, the AniList, Spotify, YouTube Music, Jellyfin push and Ryot browser extension
-  integrations require [Ryot Pro](/self-hosting/pro-key).
-</Aside>
+Some integrations now require Ryot Pro; [Ryot Pro](/self-hosting/pro-key#what-pro-unlocks) lists
+them.
 
 ### What to expect after the upgrade
 
@@ -302,8 +305,8 @@ runs.
 
 **Not carried over:**
 
-- Share links. To share again, publish a collection or saved view; see
-  [Share a collection](/concepts/collections#share-a-collection).
+- Share links. To share again, share a collection or saved view; see
+  [Sharing](/concepts/sharing).
 - Saved filters.
 - Past import reports.
 - Notification history.
@@ -313,9 +316,3 @@ runs.
 
 - The old JSON export. Use [account backups](/self-hosting/backups#account-backups) instead.
   Exports made with `v10` cannot be imported into `v11`.
-
-<LinkCard
-  title="Older migrations"
-  description="Upgrade guides for v1 through v10."
-  href="/self-hosting/upgrading/older"
-/>

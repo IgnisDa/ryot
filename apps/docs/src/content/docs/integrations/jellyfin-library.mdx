@@ -1,5 +1,5 @@
 ---
-title: Jellyfin inventory
+title: Jellyfin library
 description: Have Ryot keep a list of the movies and episodes on your Jellyfin server as owned copies.
 ---
 
@@ -7,9 +7,9 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Jellyfin inventory has Ryot check your Jellyfin server regularly and record every movie and episode
+Jellyfin library has Ryot check your Jellyfin server regularly and record every movie and episode
 on it as an owned copy in Ryot, with details such as resolution, HDR and audio format. It does not
-record what you watch; use [Jellyfin Sink](/integrations/jellyfin-sink) for that.
+record what you watch; use [Jellyfin playback](/integrations/jellyfin-playback) for that.
 
 ## Before you start
 
@@ -28,7 +28,7 @@ record what you watch; use [Jellyfin Sink](/integrations/jellyfin-sink) for that
 <Steps>
 
 1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
-   **Jellyfin inventory**.
+   **Jellyfin library**.
 2. Enter the Jellyfin address under **Base URL**, the user ID under **Server user ID** and the key
    under **API key**.
 3. Select **Continue**, then **Connect**.

@@ -16,14 +16,14 @@ feeds your views, home page, calendar and stats.
 A title joins your library when you add it, log activity for it, import or sync it, record an owned
 copy, or start monitoring it. Its page then shows **In your library** under the title.
 
-Titles you only come across, such as a recommendation or a film in an actor's credits, are not in
+Titles you only come across, such as a recommendation or a movie in an actor's credits, are not in
 your library until you add them. Anywhere Ryot lists titles, the ones already in your library are
 tinted and have a small check mark.
 
 ## Find titles
 
-Each type has a view in the sidebar: **All Movies**, **All Shows**, **All Books** and so on, plus
-views for series and collections, **All People** and **All Companies**. Use search, filters and
+Each type has a view in the sidebar: **All movies**, **All shows**, **All books** and so on, plus
+views for series and franchises, **All people** and **All companies**. Use search, filters and
 sorting to narrow them down. Useful Media filters include:
 
 - **Status**: such as **Backlog**, **In progress**, **On hold** or **Completed**.
@@ -33,9 +33,9 @@ sorting to narrow them down. Useful Media filters include:
 - **Genres**, **Source** (a provider, or **Custom**) and **Publish year**.
 
 See [Views](/concepts/views) for how search, filters and layouts work, and
-[Collections](/concepts/collections) to build your own lists, such as a watchlist.
+[Collections](/concepts/collections) to build your own lists, such as comfort movies.
 
-### Collection recommendations <Badge text="Pro" variant="caution" />
+### Collection recommendations <Badge text="Pro" />
 
 A collection of movies, shows, books or other titles has a **Recommendations** page that suggests
 titles based on what is already in it. See [Collections](/concepts/collections).
@@ -57,32 +57,34 @@ Record the DVDs, Blu-rays, digital purchases and other copies you own.
 A title with at least one copy counts as **Owned** in filters. Removing the last copy clears that,
 but keeps the title in your library with its history.
 
-Some integrations, such as [Plex yank](/integrations/plex-yank), Jellyfin, Emby, Komga and
-[Audiobookshelf](/integrations/audiobookshelf), can record copies for you. Those copies are
+Some integrations, such as [Plex library](/integrations/plex-library),
+[Jellyfin library](/integrations/jellyfin-library), [Emby library](/integrations/emby-library),
+[Komga](/integrations/komga) and [Audiobookshelf](/integrations/audiobookshelf), can record copies
+for you. Those copies are
 marked **Synced** and are managed by the integration, so you cannot edit them by hand.
 
 ## See what is coming up
 
 - The **Upcoming** section on the Media home page lists new episodes of shows and podcasts you are
   watching or have caught up on, upcoming anime episodes, and release dates of titles you
-  [monitor](/apps/media/monitoring).
+  [monitor](/media/monitoring).
 - The [Calendar](/concepts/calendar) shows **Show episodes**, **Podcast episodes**, **Anime
   airings** and **Releases** for titles in your library.
 
-Titles without a known date do not appear in either.
+Titles without a known date do not appear in either. To get a one-time reminder about a title, choose
+**Reminders** from its data menu; see [Reminders](/concepts/reminders).
 
 ## Remove a title or merge duplicates
 
-Open the title and use the **Your data** menu:
+Open the title and use its data menu:
 
-- **Remove from library** deletes everything you recorded for the title: history, reviews, owned
+- **Remove your data…** deletes everything you recorded for the title: history, reviews, owned
   copies, monitoring and collection memberships, including those of its seasons and episodes. The
   title's details stay in Ryot. This cannot be undone.
 - **Merge my data into…** moves your history, reviews, owned copies, monitoring and collection
-  memberships to another title of the same type, for example when you logged the same film twice
+  memberships to another title of the same type, for example when you logged the same movie twice
   under two providers. Episodes are matched by season and episode number. If some episodes cannot
   be matched, nothing is merged; refresh both titles and try again.
-- **Reminders** lets you set a one-time reminder about the title. See [Reminders](/concepts/reminders).
 
 An import or integration can add a removed title back the next time it runs.
 
@@ -105,7 +107,7 @@ Ryot also adds new places to these lists when you type them while logging.
 ## Languages
 
 Titles and descriptions appear in your language when the provider has a translation. If a
-translation fails, Ryot shows the original text with **Retry translation**. Change your language in
+translation fails, Ryot shows the original text. Change your language in
 [Preferences](/concepts/preferences).
 
 ## Troubleshooting
@@ -119,5 +121,5 @@ An import or integration added it again. Turn off that integration, or remove th
 other service, then remove it here.
 
 **"Some child data has no unique match."**
-A merge could not pair up every episode. Open both titles, select **Refresh provider data**, and try
+A merge could not pair up every episode. Open both titles, select **Refresh details**, and try
 again.

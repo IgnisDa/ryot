@@ -5,10 +5,7 @@ sidebar:
   order: 7
 ---
 
-Imports and integrations bring outside data into Ryot through plugin workflows. This page covers
-retry-safe submission inputs, how import sources declare their inputs and plans, how scripts read
-configuration and integrations, how setup screens decide whether a source is ready, and how runs
-report progress.
+Imports and integrations bring outside data into Ryot through plugin workflows.
 
 ## Submissions
 

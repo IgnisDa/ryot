@@ -1,18 +1,18 @@
 ---
-title: Plex Yank
-description: Have Ryot check your Plex server on a schedule to record watched items and mirror the movies and episodes you own.
+title: Plex library
+description: Have Ryot check your Plex server on a schedule to import watched titles and the movies and episodes you own.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Plex Yank has Ryot check your Plex server regularly. On each check it records the movies and
+Plex library has Ryot check your Plex server regularly. On each check it records the movies and
 episodes you have watched, dated to the last time you watched them. With **Sync owned copies**
 turned on, it also keeps a list of the movies and episodes on your server as owned copies in Ryot,
 with details such as resolution and audio format.
 
-For live progress while you watch, use [Plex Sink](/integrations/plex-sink) as well.
+For live progress while you watch, use [Plex playback](/integrations/plex-playback) as well.
 
 ## Before you start
 
@@ -31,7 +31,7 @@ For live progress while you watch, use [Plex Sink](/integrations/plex-sink) as w
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex yank**.
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex library**.
 2. Enter your Plex address under **Base URL** and your token under **Token**.
 3. Turn on **Sync owned copies** if you want Ryot to track what is on your server.
 4. Select **Continue**, then **Connect**.

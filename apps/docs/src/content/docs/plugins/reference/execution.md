@@ -5,10 +5,7 @@ sidebar:
   order: 5
 ---
 
-Every plugin script runs in the sandbox with an authority the kernel decides, never the script. This
-page explains plugin scope and execution subjects, user bootstrap and memberships, how capabilities
-are derived, how folds compute derived values, deployment-wide HTTP rate limits, and how long-running
-work is split into checkpointed workflow steps.
+Every plugin script runs in the sandbox with an authority the kernel decides, never the script.
 
 ## Execution authority
 

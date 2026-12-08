@@ -6,25 +6,15 @@ sidebar:
   order: 2
 ---
 
-import { Aside, Steps } from "@astrojs/starlight/components";
-
 Every time you finish something, make progress or set it aside, log it in Ryot. Each entry is kept
-as history, so Ryot knows you watched a film three times, which episode is next and how many hours
+as history, so Ryot knows you watched a movie three times, which episode is next and how many hours
 you spent reading this year.
 
 ## Add a title
 
-<Steps>
-
-1. On the Media home page, select **Add a title** and choose a type, such as **Movie** or **Book**.
-   You can also use **Add** at the top of a view such as **All Books**.
-2. Pick a provider and search for the title.
-3. Select **Add**, or **Add to backlog** to also mark it as something you want to get to later.
-
-</Steps>
-
-The title is now in your library. See [Add items](/concepts/adding-items) for the full search
-window, and [Custom media](/apps/media/custom-media) if no provider has it.
+On the Media home page, select **Add a title**, or use **Add** at the top of a view. Choose **Add to
+backlog** instead of **Add** to also save the title for later. See [Add items](/concepts/adding-items)
+for every step, and [Custom media](/media/custom-media) if no provider has it.
 
 ## Log activity
 
@@ -37,7 +27,8 @@ Open a title and select **Log activity**. Under **What happened**, choose one of
 | **Episode**  | You watched or listened to one or more episodes of a show or podcast.                |
 | **Status**   | You want to change its status without logging progress: backlog, on hold or dropped. |
 
-Then fill in the rest of the form and save.
+Then fill in the rest of the form and save. For a title you watch or read often, the button next to
+**Log activity** logs the next episode or chapter in one tap.
 
 ### When it happened
 
@@ -52,7 +43,7 @@ Then fill in the rest of the form and save.
 
 **Where did you watch it?** (or read, play, listen to) records the service, app or format, such as
 Netflix, Kindle or vinyl. Ryot suggests places from your list for that type, and ones you have used
-recently. You can edit the list in [Media settings](/apps/media/library#media-settings).
+recently. You can edit the list in [Media settings](/media/library#media-settings).
 
 For video games, **Where did you get it?** records the store or format, such as Steam or a physical
 copy, and **Platform** records the hardware you played on. Ryot suggests the platforms the game was
@@ -63,8 +54,8 @@ save between devices, keep logging it under one platform.
 
 For books, movies and audiobooks you can enter progress as a **Percent** or as an amount in pages or
 minutes. For comics, games, music and visual novels, enter a percent. Anime and manga use episode or
-chapter numbers instead; see [Anime and manga](#anime-and-manga). If you have only just begun, select **Just started? Skip
-the amount** to mark the title as in progress without a number.
+chapter numbers instead; see [Anime and manga](#anime-and-manga). If you have only just begun,
+select **Just started? Skip the amount** to mark the title as in progress without a number.
 
 **Cumulative time spent** is optional. Enter the total time for this read or watch so far, not the
 time since your last update.
@@ -82,22 +73,15 @@ For video games, enter **Time played** instead, and under **How much you finishe
 to dropped. A game's "time to beat" from the provider is only a
 guide and is never counted as your time.
 
-<Aside type="tip">
-  For a title you watch or read often, the button next to **Log activity** offers a one-tap
-  shortcut, such as **Mark S2·E5 watched** for the next episode of a show or **Mark chapter 12
-  read** for a manga.
-</Aside>
-
 ## Shows and podcasts
 
 Shows and podcasts are tracked by episode.
 
-- **Next episode:** select the shortcut button on the title page, such as **Mark S1·E3 watched**.
-- **Any episode:** open the **Episodes** tab and select **Mark watched** (or **Mark listened**) on
-  an episode. Choose **Log with details…** to set the date or where you watched it.
+- **Next episode:** select the shortcut button on the title page, such as **Mark S1 · E3 watched**.
+- **Any episode:** open the **Episodes** tab and select **Mark as watched** (or **Mark as listened**)
+  on an episode. Choose **Log with details…** to set the date or where you watched it.
 - **Several at once:** select **Log activity**, choose **Episode**, pick the season and episode,
-  and turn on **Mark earlier episodes** to also mark every earlier unwatched episode. Specials are
-  never included.
+  and turn on the option to also mark the earlier unwatched episodes. Specials are never included.
 
 If you mark an episode you have already seen, Ryot logs it as a rewatch.
 
@@ -142,11 +126,11 @@ Open the title's **Activity** tab. Each entry has a menu with **Edit** and **Del
 everything, including entries too old for the tab, select **View complete history**.
 
 Editing a record can change the title's status: for example, lowering progress below 100% can undo
-an automatic finish. See [Correcting media history](/apps/media/history-correction) for the details.
+an automatic finish. See [Fix your media history](/media/history-correction) for the details.
 
 ## Troubleshooting
 
-**I watched every episode but the show is not Complete.**
+**I watched every episode but the show is not Completed.**
 The show is still airing, so it is **Caught up**. It completes when the provider marks it as ended.
 
 **My entry has no date and is missing from the activity chart.**

@@ -7,9 +7,7 @@ sidebar:
 
 User-facing text crosses every boundary as a message, never as a rendered string. A plugin owns one
 message catalog per locale, references keys through a generated typed builder, and lets the kernel
-and client render them in the viewer's language. This page covers catalog files and keys, the
-generated builder, which manifest fields take catalog keys, how backend and client code use messages,
-testing helpers, and the shared language catalog.
+and client render them in the viewer's language.
 
 ## Catalogs
 

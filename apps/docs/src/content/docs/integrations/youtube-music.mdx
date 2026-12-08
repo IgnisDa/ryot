@@ -4,7 +4,6 @@ description: Have Ryot record the songs in your YouTube Music listening history 
 sidebar:
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -18,7 +17,7 @@ browser cookies. If YouTube changes its pages, the integration can stop working 
 
 ## Before you start
 
-- Your Ryot server needs Ryot Pro and a TMDB access token. See
+- Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 - You need a browser extension that can export cookies, such as
   [Cookie-Editor](https://cookie-editor.com), allowed to run in private windows.
@@ -37,7 +36,7 @@ browser cookies. If YouTube changes its pages, the integration can stop working 
 3. Close the private window straight away, without signing out, so the cookies stay valid.
 4. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
    **YouTube Music**.
-5. Pick your **Timezone** and paste the cookies under **Authentication cookie**.
+5. Pick your **Time zone** and paste the cookies under **Authentication cookie**.
 6. Select **Continue**, then **Connect**.
 
 </Steps>
@@ -49,7 +48,7 @@ YouTube Music does not say when you played a song or how many times, so Ryot wor
 - The first time a song appears in today's history, Ryot records it as 35% played. On the next check
   it is recorded as finished. After that, it is ignored for the rest of the day.
 - A song that first appears in the last ten minutes of the day is recorded as finished straight away.
-- Each song is recorded at most once a day. "Today" follows the **Timezone** you picked.
+- Each song is recorded at most once a day. "Today" follows the **Time zone** you picked.
 
 ## Troubleshooting
 

@@ -14,10 +14,9 @@ show or "Test your one-rep max" on an exercise. Reminders arrive through your
 Reminders need somewhere to go. The top of every reminders screen tells you whether they can reach
 you:
 
-- **Notification channels** shows how many channels are enabled. If it says none are, choose
-  **Manage** and [add a channel](/concepts/notifications#add-a-channel).
-- **Reminder subscription** should say "Due reminders go to your enabled channels". If it is off,
-  choose **Enable reminder subscription**.
+- It shows how many notification channels reminders are sent to. If there are none, choose
+  **Manage** and [add a channel](/concepts/notifications#add-a-channel) or resume a paused one.
+- **Reminder notifications** must be on. If it is off, choose **Turn on reminder notifications**.
 
 If either is missing when a reminder is due, the reminder is marked **Not sent**. Turning things on
 afterwards does not resend it.
@@ -31,7 +30,7 @@ You can add reminders to Media titles and episodes, and to Fitness exercises, wo
 1. Open the item and choose **Reminders** from its menu.
 2. Choose **New reminder**.
 3. Write a **Message**, for example "Watch the finale with Sam".
-4. Pick a future **Date and time** and a **Timezone**.
+4. Pick a future **Date and time** and a **Time zone**.
 5. Choose **Save reminder**.
 
 </Steps>
@@ -40,11 +39,11 @@ The notification shows the item's name, your message and the scheduled time.
 
 ### How the time works
 
-- The reminder is saved as one fixed moment. Travelling or changing your device's timezone does not
+- The reminder is saved as one fixed moment. Traveling or changing your device's time zone does not
   move it.
 - Ryot checks for due reminders on a schedule (every five minutes by default; the reminders screen
-  shows your server's schedule), so a reminder can arrive a few minutes after its time. It is not a precise alarm. If the server was down, the reminder
-  is sent once it is back.
+  shows your server's schedule), so a reminder can arrive a few minutes after its time. It is not a
+  precise alarm. If the server was down, the reminder is sent once it is back.
 - Around daylight-saving changes, a skipped time (such as 2:30 when clocks jump forward) cannot be
   chosen. If a time happens twice, Ryot asks which **Time occurrence** you mean.
 
@@ -58,7 +57,7 @@ an item to see just its own. There are three tabs:
 - **Needs scheduling**: reminders that came from an import or a backup and need a new time before
   they can be sent. Choose **Schedule reminder** and pick a future time. The original message and
   date are shown for reference.
-- **History**: sent and cancelled reminders. Open **Channel outcomes** to see what each channel did,
+- **History**: sent and cancelled reminders. Open **Delivery details** to see what each channel did,
   choose **Schedule again** to repeat one, or **Remove history** to clear it.
 
 Each reminder is independent. Creating or cancelling one does not add the item to your library or
@@ -68,23 +67,23 @@ any collection.
 
 After a reminder is processed, it shows one of these outcomes:
 
-| Outcome                   | What it means                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| **Accepted by providers** | Every channel's service accepted the message. It does not prove you read it.             |
-| **Partially accepted**    | Some channels accepted it and others did not. Open **Channel outcomes** to see which.    |
-| **Failed**                | The services rejected the message.                                                       |
-| **Delivery unknown**      | The message may have reached a service, but Ryot could not confirm it. It is not resent. |
-| **Not sent**              | Delivery was off, or no channel or subscription was enabled.                             |
+| Outcome                   | What it means                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| **Sent**                  | Every channel's service accepted the message. It does not prove you read it.                 |
+| **Sent to some channels** | Some channels accepted it and others did not. Open **Delivery details** to see which.        |
+| **Failed**                | The services rejected the message.                                                           |
+| **May have been sent**    | The message may have reached a service, but Ryot could not confirm it. It is not resent.     |
+| **Not sent**              | Notifications were off, there was no channel to send to, or reminder notifications were off. |
 
 Detailed channel results are kept for 30 days. The overall outcome stays in **History**.
 
 ## Troubleshooting
 
 **My reminder says Not sent.**
-Check the top of the reminders screen: you need at least one enabled channel and the reminder subscription
-turned on. Then choose **Schedule again** to send it at a new time.
+Check the top of the reminders screen: you need at least one channel that is not paused, and reminder
+notifications turned on. Then choose **Schedule again** to send it at a new time.
 
-**The reminders screen says delivery or processing is disabled on this server.**
+**The reminders screen says notifications or reminders are turned off on this server.**
 The server administrator has turned off notifications (`SERVER_DISABLE_NOTIFICATIONS`) or scheduled
 processing (`SCHEDULER_DISABLE_DISPATCHERS`). Reminders wait until processing resumes. See
 [Configuration](/self-hosting/configuration).
@@ -97,7 +96,7 @@ be recalled.
 Restored and imported reminders that had not been sent are never fired automatically. Pick a new time
 for each one you still want. If a reminder was being processed when the backup was made, Ryot warns
 that it may already have been sent, so check before scheduling it again. Reminders carried over
-from Ryot v10 also need a new time and timezone.
+from Ryot v10 also need a new time and time zone.
 
 **What happens to reminders if I remove an item's data or merge two items?**
 Removing an item's library data clears its reminders. Merging two items keeps all their reminders,

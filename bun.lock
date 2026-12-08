@@ -45,7 +45,6 @@
         "@astrojs/markdown-remark": "7.3.10",
         "@astrojs/mdx": "8.1.6",
         "@astrojs/starlight": "0.43.2",
-        "@fontsource/courier-prime": "5.3.0",
         "@fontsource/sofia-sans": "5.3.0",
         "@fontsource/sofia-sans-condensed": "5.3.0",
         "@ryot-io/config": "workspace:*",
@@ -1333,8 +1332,6 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@fontsource-variable/geist": ["@fontsource-variable/geist@5.3.0", "", {}, "sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA=="],
-
-    "@fontsource/courier-prime": ["@fontsource/courier-prime@5.3.0", "", {}, "sha512-KIi1k4VG1Wv+/CGpb1AUpLkUuOAQA6zmvthqxOZGN0AV8BEgQgbK7qAtquv14zsBJAY1bb5BHIEbWVFLgENh0w=="],
 
     "@fontsource/sofia-sans": ["@fontsource/sofia-sans@5.3.0", "", {}, "sha512-3ozStPhvt1/8deVKJkzOzyl0uVUSaB2AEbiw3r7gxRTq8Ax3TxV2qBnPbPq8+0X00R5+qwO2yUWBLCh+on37rw=="],
 

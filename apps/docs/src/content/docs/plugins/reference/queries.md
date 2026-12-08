@@ -5,10 +5,8 @@ sidebar:
   order: 4
 ---
 
-Plugins read data with RyotQL documents built from shared recipes. This page covers the queries a
-plugin declares for assistants and other callers, the neutral recipe helpers available in shared
-code, typed operation recipes, and the field selections that feed entity cards and rows. For the
-query language itself, see the
+Plugins read data with RyotQL documents built from shared recipes. For the query language itself,
+see the
 [RyotQL API](https://github.com/IgnisDa/ryot/blob/main/packages/ryotql/README.md).
 
 ## Declared queries

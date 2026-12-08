@@ -1,18 +1,18 @@
 ---
-title: Jellyfin Sink
+title: Jellyfin playback
 description: Record the movies and episodes you watch on Jellyfin in Ryot as you watch them, using a Jellyfin webhook plugin.
 ---
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-Jellyfin Sink records what you watch on [Jellyfin](https://jellyfin.org) while you watch it. A
+Jellyfin playback records what you watch on [Jellyfin](https://jellyfin.org) while you watch it. A
 webhook plugin in Jellyfin tells Ryot when playback starts, moves on or stops, and Ryot updates your
 progress. When Jellyfin says you played something to the end, or you mark it as played, Ryot records
 it as finished.
 
 This only covers what you watch from now on. To bring over your past watches, use the
-[Jellyfin import](/importing/jellyfin). To mirror which titles you own, use
-[Jellyfin inventory](/integrations/jellyfin-inventory).
+[Jellyfin import](/importing/jellyfin). To import which titles you own, use
+[Jellyfin library](/integrations/jellyfin-library).
 
 ## Before you start
 
@@ -29,7 +29,7 @@ This only covers what you watch from now on. To bring over your past watches, us
 <Steps>
 
 1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
-   **Jellyfin sink**.
+   **Jellyfin playback**.
 2. Optional: under **Username**, enter your Jellyfin username to record only your own plays. Leave
    it empty to record everyone on the server.
 3. Under **Metadata provider**, keep `tmdb` unless your Jellyfin library is matched with TVDB, in

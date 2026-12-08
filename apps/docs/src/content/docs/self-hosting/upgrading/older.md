@@ -15,7 +15,7 @@ All steps are required unless they are marked optional.
 
 - If you had `SCHEDULER_FREQUENT_CRON_JOBS_EVERY_MINUTES=2` in your environment, then change
   it to `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE="every 2 minutes"`. Read more about
-  [yank integrations](/integrations/overview#yank-integrations).
+  [scheduled integrations](/integrations/overview#scheduled).
 - Localization-specific environment variables (eg: `MOVIES_AND_SHOWS_TMDB_LOCALE`,
   `ANIME_AND_MANGA_ANILIST_PREFERRED_LANGUAGE` etc.) have been removed and are now
   user level settings. Find them in language preference settings.
@@ -125,7 +125,7 @@ for the new webhook format.
 
 :::caution[Webhook URL changes]
 If you were using Plex, Jellyfin or Kodi, all webhooks urls will now have the `/backend`
-prefix. See the [integrations docs](/integrations/overview#sink-integrations) for the
+prefix. See the [integrations docs](/integrations/overview#webhook) for the
 new format.
 :::
 

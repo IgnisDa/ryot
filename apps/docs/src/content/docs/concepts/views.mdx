@@ -5,20 +5,19 @@ description: Browse, search, filter and sort lists of items, and create views of
 
 import { Badge, Steps } from "@astrojs/starlight/components";
 
-A **view** is a list of items you can open from the sidebar, such as **All Movies**, **All Books**
-or **All Workouts**. Every view has its own search, filters, sorting and layout, so you can find
-exactly what you are looking for.
+A **view** is a list of items you can open from the sidebar, such as **All movies**, **All books**
+or **All workouts**. Every view has its own search, filters, sorting and layout.
 
 ## Where views come from
 
-- **App views** appear under **Views** in the sidebar when you are in that app's workspace. Media
-  has a view for each kind of title, such as **All Shows** and **All Video Games**. Fitness has
-  **All Workouts**, **All Exercises**, **All Workout Templates** and **All Measurements**.
-- **Built-in views** appear under **Saved Views** for every account:
-  - **All Collections** lists your [collections](/concepts/collections).
-  - **Calendar** shows dates from all your apps. See [Calendar](/concepts/calendar).
+- **Plugin views** appear under **Views** in the sidebar when you are in that plugin's workspace. Media
+  has a view for each kind of title, such as **All shows** and **All video games**. Fitness has
+  **All workouts**, **All exercises**, **All workout templates** and **All measurements**.
+- **Built-in views** appear under **Saved views** for every account:
+  - **All collections** lists your [collections](/concepts/collections).
+  - **Calendar** shows dates from all your plugins. See [Calendar](/concepts/calendar).
   - **Analytics** shows charts of your activity. See [Analytics](/concepts/analytics).
-- **Your own views** also appear under **Saved Views**. See [Create your own views](#create-your-own-views).
+- **Your own views** also appear under **Saved views**. See [Create your own views](#create-your-own-views).
 
 ## Browse a view
 
@@ -27,7 +26,8 @@ Most item views have the same controls at the top:
 - **Search this view**: type to narrow the list down. Select **Exit search** to go back.
 - **Filters**: select **Add filter** to show only items that match rules you choose, based on
   the fields the view offers. Choose **Match all** or **Match any** when you have more than one rule.
-  Select **Clear filters** to start over.
+  Select **Clear filters** to start over. Filtering by date and using more than one rule need
+  [Ryot Pro](/self-hosting/pro-key).
 - **Sort by**: change the order, and switch between ascending and descending.
 - **View as**: switch between **Grid view**, **List view** and **Table view**, where the view
   offers them. Ryot remembers your choice for each view on this device.
@@ -57,7 +57,7 @@ look up the same text online. See [Add items](/concepts/adding-items).
 
 Select **Clear** to cancel the selection.
 
-## Share a view <Badge text="Pro" variant="caution" />
+## Share a view <Badge text="Pro" />
 
 Select **Share** in a view's menu to publish a read-only copy that anyone with the link can open.
 See [Sharing](/concepts/sharing).
@@ -65,11 +65,11 @@ See [Sharing](/concepts/sharing).
 ## Create your own views
 
 You cannot change the built-in views, but you can make your own. Your views appear under
-**Saved Views** in the sidebar.
+**Saved views** in the sidebar.
 
-- **From a page** <Badge text="Pro" variant="caution" />: publish a [page](/concepts/pages), then
+- **From a page** <Badge text="Pro" />: publish a [page](/concepts/pages), then
   select **Create view and open** to add it to your sidebar.
-- **With Ryo** <Badge text="Pro" variant="caution" />: describe the list you want and ask
+- **With Ryo** <Badge text="Pro" />: describe the list you want and ask
   [Ryo](/concepts/ryo) to create or change a view for you. Ryo asks before saving it.
 
 To reorder or hide views, including built-in ones, see
@@ -78,7 +78,7 @@ To reorder or hide views, including built-in ones, see
 ## Troubleshooting
 
 **"Saved view not found"**
-The view was deleted, or it belongs to an app that is no longer installed on your account.
+The view was deleted, or it belongs to a plugin that is no longer installed on your account.
 
 **"No items in this view match the current filters."**
 Select **Clear filters**, or remove the rule that hides the items you expect.

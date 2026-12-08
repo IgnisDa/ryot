@@ -4,8 +4,6 @@
 @import "@fontsource/sofia-sans/700.css";
 @import "@fontsource/sofia-sans-condensed/700.css";
 @import "@fontsource/sofia-sans-condensed/800.css";
-@import "@fontsource/courier-prime/400.css";
-@import "@fontsource/courier-prime/700.css";
 
 :root {
 	--ryot-green: #23493a;
@@ -13,16 +11,9 @@
 	--ryot-on-green: #f6f3ea;
 	--ryot-green-muted: #bdd0c3;
 	--ryot-green-rule: rgba(246, 243, 234, 0.16);
-	--ryot-card: #fffdf7;
-	--ryot-card-ink: #1f2333;
-	--ryot-card-muted: #6a6d79;
-	--ryot-red: #d8432f;
-	--ryot-blue: #b3cde9;
-	--ryot-manila: #e7d09a;
-	--ryot-manila-ink: #4a3d1e;
-	--ryot-flame: #ff8a2b;
+	--ryot-accent: #fd7e14;
+	--ryot-accent-ink: #2a1606;
 	--ryot-cond: "Sofia Sans Condensed", "Sofia Sans", system-ui, sans-serif;
-	--ryot-type: "Courier Prime", "Courier New", monospace;
 
 	--sl-font: "Sofia Sans";
 	--sl-text-body: 1.0625rem;
@@ -49,6 +40,10 @@
 	--sl-color-blue-low: #1c2a3d;
 	--sl-color-blue: #7fa7d4;
 	--sl-color-blue-high: #cfe0f2;
+
+	--sl-badge-default-border: var(--sl-color-gray-4);
+	--sl-badge-default-bg: var(--sl-color-gray-6);
+	--sl-badge-default-text: var(--sl-color-gray-1);
 }
 
 :root[data-theme="light"] {
@@ -73,6 +68,8 @@
 	--sl-color-blue-low: #e3edf8;
 	--sl-color-blue: #3a6ea5;
 	--sl-color-blue-high: #1f4670;
+
+	--sl-badge-default-bg: var(--sl-color-gray-6);
 }
 
 .page > .header {
@@ -136,16 +133,6 @@ h1#_top {
 	text-decoration-thickness: 2px;
 }
 
-.sidebar-content .top-level > li > details > summary .group-label > span,
-.sidebar-content .top-level > li > .large {
-	font-family: var(--ryot-type);
-	font-size: 0.8125rem;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--sl-color-gray-3);
-}
-
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:hover {
 	background: var(--sl-color-accent-low);
@@ -157,45 +144,6 @@ h1#_top {
 	color: var(--sl-color-accent);
 }
 
-.sl-badge.caution {
-	font-family: var(--ryot-type);
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-}
-
-.sl-link-card,
-.card.sl-flex {
-	border-radius: 6px;
-	border-color: var(--sl-color-gray-5);
-	background: var(--sl-color-black);
-	box-shadow: none;
-	transition:
-		border-color 120ms ease,
-		transform 120ms ease;
-}
-
-.sl-link-card:hover {
-	transform: translateY(-1px);
-	border-color: var(--sl-color-accent);
-}
-
-:root[data-theme="light"] .sl-link-card,
-:root[data-theme="light"] .card.sl-flex {
-	background: var(--ryot-card);
-}
-
-.sl-link-card .title {
-	font-family: var(--ryot-cond);
-	font-size: 1.25rem;
-	font-weight: 800;
-}
-
-.card.sl-flex .title {
-	font-family: var(--ryot-cond);
-	font-weight: 800;
-}
-
 .starlight-aside {
 	border-radius: 6px;
 }
@@ -203,13 +151,4 @@ h1#_top {
 /* Splash pages get a full-bleed hero, so drop the default content padding above it. */
 [data-has-hero] .main-pane .content-panel:first-of-type {
 	padding-top: 0;
-}
-
-.ryot-kicker {
-	font-family: var(--ryot-type);
-	font-size: 0.875rem;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--sl-color-gray-3);
 }

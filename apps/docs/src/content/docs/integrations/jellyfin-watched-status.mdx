@@ -1,17 +1,16 @@
 ---
-title: Jellyfin Push
+title: Jellyfin watched status
 description: Mark movies and shows as played in Jellyfin when you finish them in Ryot.
 sidebar:
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Jellyfin Push keeps Jellyfin's "played" marks in step with Ryot. When you mark a movie or a whole
+Jellyfin watched status keeps Jellyfin's "played" marks in step with Ryot. When you mark a movie or a whole
 show as finished in Ryot, Ryot marks the same movie or series as played for your Jellyfin user. This
 integration needs [Ryot Pro](/self-hosting/pro-key).
 
@@ -19,7 +18,6 @@ integration needs [Ryot Pro](/self-hosting/pro-key).
 
 - You need your Jellyfin server's address, reachable from your Ryot server.
 - You need the username and password of your Jellyfin user.
-- Your Ryot server needs Ryot Pro.
 
 <PrivateServerAccess server="Jellyfin" />
 
@@ -28,7 +26,7 @@ integration needs [Ryot Pro](/self-hosting/pro-key).
 <Steps>
 
 1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
-   **Jellyfin push**.
+   **Jellyfin watched status**.
 2. Enter the Jellyfin address under **Base URL**, then your **Username** and **Password**. Leave
    **Password** empty if your user has none.
 3. Select **Continue**, then **Connect**.
@@ -43,7 +41,7 @@ integration needs [Ryot Pro](/self-hosting/pro-key).
 - Ryot searches Jellyfin for the title and picks the result with the same TMDB ID. If none matches,
   it picks the result with exactly the same name.
 - Nothing is sent back the other way. To record what you watch in Jellyfin, use
-  [Jellyfin Sink](/integrations/jellyfin-sink).
+  [Jellyfin playback](/integrations/jellyfin-playback).
 
 ## Troubleshooting
 

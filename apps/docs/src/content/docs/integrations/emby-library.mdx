@@ -1,5 +1,5 @@
 ---
-title: Emby inventory
+title: Emby library
 description: Have Ryot keep a list of the movies and episodes on your Emby server as owned copies.
 ---
 
@@ -7,9 +7,9 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Emby inventory has Ryot check your Emby server regularly and record every movie and episode on it as
+Emby library has Ryot check your Emby server regularly and record every movie and episode on it as
 an owned copy in Ryot, with details such as resolution, HDR and audio format. It does not record what
-you watch; use the [Emby](/integrations/emby) webhook integration for that.
+you watch; use [Emby playback](/integrations/emby-playback) for that.
 
 ## Before you start
 
@@ -27,7 +27,7 @@ you watch; use the [Emby](/integrations/emby) webhook integration for that.
 <Steps>
 
 1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
-   **Emby inventory**.
+   **Emby library**.
 2. Enter the Emby address under **Base URL**, the user ID under **Server user ID** and the key under
    **API key**.
 3. Select **Continue**, then **Connect**.

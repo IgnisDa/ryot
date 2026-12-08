@@ -5,7 +5,6 @@ sidebar:
   label: Ryo
   badge:
     text: Pro
-    variant: caution
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -19,10 +18,10 @@ existing conversations.
 
 ## Open Ryo
 
-- Choose **Ask Ryo** in the sidebar, or press <kbd>Cmd</kbd>+<kbd>J</kbd> (<kbd>Ctrl</kbd>+<kbd>J</kbd>
-  on Windows and Linux).
-- Or open the command center with <kbd>Cmd</kbd>+<kbd>K</kbd> (<kbd>Ctrl</kbd>+<kbd>K</kbd>), type your
-  question and choose **Ask Ryo**.
+- Choose **Ask Ryo** in the sidebar, or press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd>
+  on a Mac).
+- Or open the command center with <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac),
+  type your question and choose **Ask Ryo**.
 
 Ryo opens beside the page you are on (as a sheet on phones), so you never lose your place. Its face
 shows what it is doing: ready, thinking, working, done, or something went wrong.
@@ -45,7 +44,9 @@ provider, you can start chatting straight away. Otherwise, or to use your own:
 Your own provider replaces the server default. Your provider may charge you for usage.
 
 - To keep your saved key while changing other settings, leave **API key** empty.
-- To go back to the server default, choose **Remove my provider**.
+- To go back to the server default, choose **Remove my provider**. This deletes your provider and
+  its key.
+- To use your own provider without a key, remove it and add it again without one.
 - API keys are never shown again after you save them.
 
 Administrators can set up the server default with the `SERVER_ASSISTANT_*` settings in
@@ -56,7 +57,7 @@ Administrators can set up the server default with the `SERVER_ASSISTANT_*` setti
 <Steps>
 
 1. Choose **New chat**, then type what you want or pick one of the suggestions from your installed
-   apps.
+   plugins.
 2. Press <kbd>Enter</kbd> to send. Use <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line.
 3. Watch Ryo work. Each reply shows the steps it took; select the list to see every step again.
 4. Choose **Stop** to end a reply early.
@@ -75,7 +76,7 @@ need your approval or failed. Deleting a conversation does not delete pages it m
 ## Approve changes
 
 Before Ryo changes your data or publishes a page, it stops and asks. The request says what it wants to
-do, which app will do it, and the values it will use. It also warns you when a change may remove
+do, which plugin will do it, and the values it will use. It also warns you when a change may remove
 data. Choose **Show raw input** to see the exact request.
 
 Choose **Approve** to go ahead or **Decline** to refuse. While Ryo is waiting, the message box is
@@ -84,8 +85,7 @@ you have not answered after 24 hours is declined for you.
 
 ## Build a page with Ryo
 
-Ryo can build you a custom page, such as a dashboard of your recent activity. This is the easiest way
-to get a [page](/concepts/pages).
+Ryo can build you a custom [page](/concepts/pages), such as a dashboard of your recent activity.
 
 <Steps>
 

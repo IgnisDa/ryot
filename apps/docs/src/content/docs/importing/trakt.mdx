@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-import { Aside, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
 Bring over your movies and shows from Trakt. You can import in three ways, all from the same
 **Trakt** service in Ryot:
@@ -84,11 +84,6 @@ Items that have neither a TMDB nor an IMDb ID do not come across.
 | Your Trakt collection | Owned copies                        | Owned copies                     |
 
 Ratings out of 10 become out of 100.
-
-<Aside type="note">
-  The two methods treat your watchlist differently: an export file puts it in a **Watchlist**
-  collection, while **Username** marks those titles as Backlog.
-</Aside>
 
 ## Troubleshooting
 

@@ -6,8 +6,7 @@ sidebar:
 ---
 
 Data contracts are the shapes a plugin promises to the kernel: what configuration it accepts, what
-each property looks like, what its operations take and return, and how it writes data. This page
-covers the schemas you declare in the manifest and the change sets your scripts return.
+each property looks like, what its operations take and return, and how it writes data.
 
 ## Configuration schema
 

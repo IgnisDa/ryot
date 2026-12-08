@@ -1,16 +1,16 @@
 ---
-title: Plex Sink
+title: Plex playback
 description: Record the movies and episodes you watch on Plex in Ryot as you watch them, using a Plex webhook.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Plex Sink records what you watch on your Plex server while you watch it. Plex sends Ryot a message
+Plex playback records what you watch on your Plex server while you watch it. Plex sends Ryot a message
 when you start, pause, resume or stop a movie or episode, and Ryot updates your progress. When Plex
 marks something as watched, Ryot records it as finished.
 
 This only covers what you watch from now on. To bring over your past watches, use the
-[Plex import](/importing/plex). To mirror which titles you own, use [Plex Yank](/integrations/plex-yank).
+[Plex import](/importing/plex). To import which titles you own, use [Plex library](/integrations/plex-library).
 
 ## Before you start
 
@@ -24,7 +24,7 @@ This only covers what you watch from now on. To bring over your past watches, us
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex sink**.
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex playback**.
 2. Optional: under **Username**, enter your Plex username to record only your own plays. Leave it
    empty to record everyone who watches on this server.
 3. Select **Continue**, then **Connect**.

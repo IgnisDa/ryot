@@ -1,15 +1,15 @@
 ---
-title: Emby
+title: Emby playback
 description: Record the movies and episodes you watch on Emby in Ryot as you watch them, using an Emby webhook.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Emby integration records what you watch on [Emby](https://emby.media) while you watch it. Emby
+Emby playback records what you watch on [Emby](https://emby.media) while you watch it. Emby
 sends Ryot a message when you play, pause, resume or stop a movie or episode, and Ryot updates your
 progress.
 
-To mirror which titles you own on Emby, use [Emby inventory](/integrations/emby-inventory).
+To import which titles you own on Emby, use [Emby library](/integrations/emby-library).
 
 ## Before you start
 
@@ -21,7 +21,7 @@ To mirror which titles you own on Emby, use [Emby inventory](/integrations/emby-
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Emby**.
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Emby playback**.
 2. Select **Continue**, then **Connect**.
 3. Open the new integration from the list and copy its **Webhook URL**.
 4. In Emby's server settings, add a webhook named `ryot` with the copied URL and the

@@ -6,34 +6,20 @@ sidebar:
   label: Overview
 ---
 
-import { Aside, Badge, Card, CardGrid, LinkCard, Steps } from "@astrojs/starlight/components";
+import { Aside, Badge, Steps } from "@astrojs/starlight/components";
 
-An integration connects Ryot to another app so your library stays up to date without you lifting a
-finger: what you watch in Plex, read in Komga or play on Spotify shows up in Ryot on its own.
-Integrations run on your Ryot server, either when the other app sends something or on a schedule.
+An integration keeps Ryot up to date from another app: what you watch in Plex, read in Komga or play
+on Spotify is recorded automatically. Integrations run on your Ryot server, either when the other
+app sends something or on a schedule.
 
 To bring over your past history in one go, use an [import](/importing/overview) instead. Many people
 do both: import their history once, then add an integration for everything after that.
 
-## The three kinds
+Every integration works in one of three ways, shown next to it in Ryot:
 
-Every integration works in one of three ways. Ryot shows the kind as a badge next to each
-integration.
-
-<CardGrid>
-  <Card title="Webhook (sink)" icon="download">
-    The other app sends each play to Ryot as it happens. Ryot gives you a private address (a webhook
-    URL) to paste into the other app.
-  </Card>
-  <Card title="Scheduled (yank)" icon="clock">
-    Ryot checks the other app regularly, every five minutes by default, and brings across what is
-    new.
-  </Card>
-  <Card title="Push" icon="external">
-    Ryot sends changes out to the other app, such as adding a movie to Radarr when you add it to a
-    collection.
-  </Card>
-</CardGrid>
+- [Webhook](#webhook): the other app sends each play to Ryot as it happens.
+- [Scheduled](#scheduled): Ryot checks the other app regularly and brings across what is new.
+- [Push](#push): Ryot sends changes out to the other app.
 
 ## Connect a service
 
@@ -56,13 +42,13 @@ Each service's page below has the exact steps and what it needs.
 
 Every integration has these settings under **How Ryot syncs it**:
 
-| Setting                          | What it does                                                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Disabled**                     | Pauses this integration. It keeps its settings but stops processing.                                           |
-| **Name**                         | An optional name, handy when you have two of the same kind.                                                    |
-| **Disable on continuous errors** | Turns the integration off by itself after it keeps failing. See [When things go wrong](#when-things-go-wrong). |
-| **Minimum progress**             | Progress below this percentage is ignored. Default 2.                                                          |
-| **Maximum progress**             | Progress above this percentage counts as finished. Default 95.                                                 |
+| Setting                         | What it does                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Paused**                      | Pauses this integration. It keeps its settings but stops processing.                                        |
+| **Name**                        | An optional name, handy when you have two of the same kind.                                                 |
+| **Pause after repeated errors** | Pauses the integration by itself after it keeps failing. See [When things go wrong](#when-things-go-wrong). |
+| **Minimum progress**            | Progress below this percentage is ignored. Default 2.                                                       |
+| **Maximum progress**            | Progress above this percentage counts as finished. Default 95.                                              |
 
 The progress settings let you ignore an accidental few seconds of playback, and treat a movie as
 watched when you skip the end credits. Push integrations and the Data webhook do not have them.
@@ -71,7 +57,7 @@ watched when you skip the end credits. Push integrations and the Data webhook do
 
 - **Sync now:** select **Sync all** above your integrations to run every active scheduled
   integration right away. Webhook and push integrations already react as things happen.
-- **Pause one integration:** open it, turn on **Disabled** and select **Save changes**.
+- **Pause one integration:** open it, turn on **Paused** and select **Save changes**.
 - **Pause everything:** turn on **Pause integrations** at the top of the page. This stops all
   integration processing for your account until you turn it off again.
 - **See what it did:** open an integration to see its **Recent runs**. Each run opens a report like an
@@ -86,18 +72,17 @@ A run fails when Ryot cannot finish it, for example because the other app is unr
 has expired. Single records that could not be matched do not fail the run; they show up as issues
 in its report.
 
-With **Disable on continuous errors** turned on (it is off by default), Ryot turns the integration
-off by itself after its last five runs have all failed, and sends you a notification that it was
-disabled. Set up a [notification channel](/concepts/notifications) to receive it. Fix the cause,
-then turn off **Disabled** to start again. Cancelled runs do not count as failures.
+With **Pause after repeated errors** turned on (it is off by default), Ryot pauses the integration
+by itself after its last five runs have all failed, and sends you a notification. Set up a
+[notification channel](/concepts/notifications) to receive it. Fix the cause, then turn off
+**Paused** to start again. Cancelled runs do not count as failures.
 
 While an integration, or all integrations, are paused, webhooks that arrive are recorded as failed
 runs ("Integration paused") and their data is not added.
 
-## Sink integrations
+## Webhook
 
-Sink integrations are shown with a **Webhook** badge. The other app sends data to Ryot at a private
-address that looks like this:
+The other app sends data to Ryot at a private address (a webhook URL) that looks like this:
 
 ```txt
 https://<your-ryot-address>/_i/<secret-token>
@@ -115,122 +100,43 @@ https://<your-ryot-address>/_i/<secret-token>
   setup** and what is missing. After seven days the delivery expires; fix the setup and send it
   again. Held deliveries do not count as failures.
 
-<CardGrid>
-  <LinkCard
-    title="Plex Sink"
-    description="Record what you watch on Plex as you watch it."
-    href="/integrations/plex-sink"
-  />
-  <LinkCard
-    title="Jellyfin Sink"
-    description="Record what you watch on Jellyfin as you watch it."
-    href="/integrations/jellyfin-sink"
-  />
-  <LinkCard
-    title="Emby"
-    description="Record what you watch on Emby as you watch it."
-    href="/integrations/emby"
-  />
-  <LinkCard
-    title="Kodi"
-    description="Record movies and episodes you play in Kodi."
-    href="/integrations/kodi"
-  />
-  <LinkCard
-    title="Ryot Browser Extension"
-    description="Record what you watch on streaming sites. Pro."
-    href="/integrations/ryot-browser-extension"
-  />
-  <LinkCard
-    title="Data webhook"
-    description="Send Ryot's general JSON format from your own scripts."
-    href="/importing/data-json#send-a-webhook"
-  />
-</CardGrid>
+| Service                                                                             | What it does                                        |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Plex playback](/integrations/plex-playback)                                        | Records what you play in Plex as you watch it.      |
+| [Jellyfin playback](/integrations/jellyfin-playback)                                | Records what you play in Jellyfin as you watch it.  |
+| [Emby playback](/integrations/emby-playback)                                        | Records what you play in Emby as you watch it.      |
+| [Kodi](/integrations/kodi)                                                          | Records movies and episodes you play in Kodi.       |
+| [Ryot browser extension](/integrations/ryot-browser-extension) <Badge text="Pro" /> | Records what you watch on streaming sites.          |
+| [Data webhook](/importing/data-json#send-a-webhook)                                 | Sends Ryot's general JSON format from your scripts. |
 
-## Yank integrations
+## Scheduled
 
-Yank integrations are shown with a **Scheduled** badge. Ryot checks each active one every five
-minutes by default. Your administrator can change this with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE`
-(see [Configuration](/self-hosting/configuration)). A scheduled check skips an integration until its
+Ryot checks each active scheduled integration every five minutes by default. Your administrator can
+change this with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE` (see
+[Configuration](/self-hosting/configuration)). A scheduled check skips an integration until its
 setup is complete.
 
-<CardGrid>
-  <LinkCard
-    title="Plex Yank"
-    description="Record watched items and mirror owned copies from Plex."
-    href="/integrations/plex-yank"
-  />
-  <LinkCard
-    title="Jellyfin inventory"
-    description="Mirror the movies and episodes you own on Jellyfin."
-    href="/integrations/jellyfin-inventory"
-  />
-  <LinkCard
-    title="Emby inventory"
-    description="Mirror the movies and episodes you own on Emby."
-    href="/integrations/emby-inventory"
-  />
-  <LinkCard
-    title="Audiobookshelf"
-    description="Keep in-progress audiobooks, ebooks and podcasts in step."
-    href="/integrations/audiobookshelf"
-  />
-  <LinkCard
-    title="Komga"
-    description="Keep in-progress comics, manga and books in step."
-    href="/integrations/komga"
-  />
-  <LinkCard
-    title="AniList"
-    description="Follow your AniList anime and manga list. Pro."
-    href="/integrations/anilist"
-  />
-  <LinkCard
-    title="Spotify"
-    description="Record songs you finish on Spotify. Pro."
-    href="/integrations/spotify"
-  />
-  <LinkCard
-    title="YouTube Music"
-    description="Record songs from your YouTube Music history. Pro."
-    href="/integrations/youtube-music"
-  />
-</CardGrid>
+| Service                                                           | What it does                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Plex library](/integrations/plex-library)                        | Imports watched titles and owned copies from Plex.         |
+| [Jellyfin library](/integrations/jellyfin-library)                | Imports the movies and episodes you own on Jellyfin.       |
+| [Emby library](/integrations/emby-library)                        | Imports the movies and episodes you own on Emby.           |
+| [Audiobookshelf](/integrations/audiobookshelf)                    | Keeps in-progress audiobooks, ebooks and podcasts in step. |
+| [Komga](/integrations/komga)                                      | Keeps in-progress comics, manga and books in step.         |
+| [AniList](/integrations/anilist) <Badge text="Pro" />             | Follows your AniList anime and manga list.                 |
+| [Spotify](/integrations/spotify) <Badge text="Pro" />             | Records songs you finish on Spotify.                       |
+| [YouTube Music](/integrations/youtube-music) <Badge text="Pro" /> | Records songs from your YouTube Music history.             |
 
-## Push integrations
+## Push
 
-Push integrations are shown with a **Push** badge. They act when something changes in your Ryot
-library. Push integrations have no run history; if the other app cannot be reached, the change is
-not sent again.
+Push integrations act when something changes in your Ryot library. They have no run history; if the
+other app cannot be reached, the change is not sent again.
 
-<CardGrid>
-  <LinkCard
-    title="Radarr"
-    description="Send movies you add to chosen collections to Radarr."
-    href="/integrations/radarr"
-  />
-  <LinkCard
-    title="Sonarr"
-    description="Send shows you add to chosen collections to Sonarr."
-    href="/integrations/sonarr"
-  />
-  <LinkCard
-    title="Jellyfin Push"
-    description="Mark movies and shows as played in Jellyfin when you finish them in Ryot. Pro."
-    href="/integrations/jellyfin-push"
-  />
-</CardGrid>
-
-## Pro integrations
-
-These integrations need [Ryot Pro](/self-hosting/pro-key):
-
-- [Ryot Browser Extension](/integrations/ryot-browser-extension) <Badge text="Pro" variant="caution" />
-- [AniList](/integrations/anilist) <Badge text="Pro" variant="caution" />
-- [Spotify](/integrations/spotify) <Badge text="Pro" variant="caution" />
-- [YouTube Music](/integrations/youtube-music) <Badge text="Pro" variant="caution" />
-- [Jellyfin Push](/integrations/jellyfin-push) <Badge text="Pro" variant="caution" />
+| Service                                                                               | What it does                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Radarr](/integrations/radarr)                                                        | Sends movies you add to chosen collections to Radarr.          |
+| [Sonarr](/integrations/sonarr)                                                        | Sends shows you add to chosen collections to Sonarr.           |
+| [Jellyfin watched status](/integrations/jellyfin-watched-status) <Badge text="Pro" /> | Marks titles watched in Jellyfin when you finish them in Ryot. |
 
 ## Troubleshooting
 

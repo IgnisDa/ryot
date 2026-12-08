@@ -6,9 +6,7 @@ sidebar:
 ---
 
 A plugin is an npm-style package with a permanent package ID and four source roots: `manifest/`,
-`backend/`, `client/` and `shared/`. This page covers the package identity, what may live in each
-root and import what, how providers are defined, how `ryot plugin build` discovers sandbox scripts
-and derives manifest entries from them, and the rules for environment-neutral shared code.
+`backend/`, `client/` and `shared/`.
 
 ## Identity
 

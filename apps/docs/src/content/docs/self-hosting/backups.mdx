@@ -1,5 +1,5 @@
 ---
-title: Back Up and Restore
+title: Back up and restore
 sidebar:
   label: Backups
 description: Protect your Ryot data with account backups and whole-server backups, and restore them when you need to.
@@ -45,10 +45,16 @@ docker compose start ryot
 
 Then copy the `ryot_storage` volume using your usual volume backup tool.
 
+### The encryption key
+
+Ryot creates an encryption key the first time it starts and stores it in PostgreSQL. It protects
+saved plugin settings and personal Ryo provider keys. There is nothing to configure, and the key
+moves with the database when you replace the server. Account backups do not include this key or
+the encrypted settings.
+
 <Aside type="caution" title="Restore the whole database">
-  Restore a whole-server backup as a complete database, not table by table. Ryot needs its stored
-  encryption key to read saved plugin settings, and refuses to start if the key is missing while
-  encrypted settings exist.
+  Restore a whole-server backup as a complete database, not table by table. If the key is missing
+  while encrypted settings exist, Ryot refuses to start rather than quietly creating a new key.
 </Aside>
 
 ## Account backups
@@ -73,7 +79,7 @@ from their own account; no admin access is needed.
 - Notification channels.
 - Passwords, tokens and API keys saved in integrations, plugin settings and your personal Ryo
   provider.
-- Share links to publications. Restored publications have no links until you create new ones.
+- Share links. Restored shared pages have no links until you create new ones.
 - Server settings and background task history.
 - Files linked from other websites.
 
@@ -149,12 +155,12 @@ account's data.
 
 ## Troubleshooting restores
 
-| Message                  | What to do                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| **Account not empty**    | Restore into a new account, or have an admin reset this one.                   |
-| **Account has pages**    | The account has pages, including unpublished drafts. Use a new, empty account. |
-| **Archive damaged**      | Download the backup again and retry.                                           |
-| **Archive unsupported**  | Upload the original file exactly as Ryot exported it, not a re-zipped copy.    |
-| **Plugin missing**       | Install the plugin the backup needs on this server, then restore again.        |
-| **Backup limit reached** | The backup is bigger than Ryot supports. Nothing was changed.                  |
-| **Upload expired**       | The uploaded file was cleaned up before the restore ran. Upload it again.      |
+| Message                 | What to do                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| **Account not empty**   | Restore into a new account, or have an admin reset this one.                   |
+| **Account has pages**   | The account has pages, including unpublished drafts. Use a new, empty account. |
+| **Archive damaged**     | Download the backup again and retry.                                           |
+| **Archive unsupported** | Upload the original file exactly as Ryot exported it, not a re-zipped copy.    |
+| **Plugin missing**      | Install the plugin the backup needs on this server, then restore again.        |
+| **Backup too large**    | The backup is bigger than Ryot supports. Nothing was changed.                  |
+| **Upload expired**      | The uploaded file was cleaned up before the restore ran. Upload it again.      |

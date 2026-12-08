@@ -5,10 +5,9 @@ sidebar:
   label: AI apps (MCP)
   badge:
     text: Pro
-    variant: caution
 ---
 
-import { Aside, Steps } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 MCP (Model Context Protocol) is a standard way for AI apps to use other services. Connect an AI app
 to Ryot and you can ask it about your library, or have it log things for you, from inside the app you
@@ -38,8 +37,11 @@ Every connection has one of three access levels. Pick the lowest one that does t
 | **Ask before each change**       | Read your data. Each change is shown to you in the AI app and happens only after you approve it. |
 | **Allow changes without asking** | Read and change your data, including through your plugins, without asking first.                 |
 
+The same levels apply to [API keys](/concepts/account-and-security#api-keys).
+
 **Ask before each change** only works in AI apps that can show Ryot's confirmation prompt (an MCP
-feature called _elicitation_). If your app cannot, Ryot refuses the change and tells you so. In that
+feature called _elicitation_). If your app cannot, or you send requests directly with an API key,
+Ryot refuses the change and tells you so. In that
 case, connect again with **Allow changes without asking**, but only if you trust the app. An
 approved change still does not happen if you revoke the app's access before approving it, or if
 the plugin behind it changes while Ryot waits for your answer. A change you have not answered after
@@ -84,11 +86,6 @@ Use an API key for apps that cannot sign in but can send custom request headers.
 
 Apps that cannot show a confirmation prompt cannot make changes with **Ask before each change**. For
 those, pick **Read only** or **Allow changes without asking**.
-
-<Aside type="caution">
-  Anyone with the key can use it with the access you chose. If it leaks, revoke it and create a new
-  one.
-</Aside>
 
 ## Review and revoke access
 
