@@ -21,15 +21,23 @@ product eligibility, or implements product capabilities; the backend provides th
 
 The Rust sidecar runs each invocation in a fresh isolate. The sidecar and backend use a duplex inherited socket with framed messages. An execution-scoped host-call gate validates each operation, and sealed SDK bindings expose only the approved host surface.
 
+Processes are keyed by trust and snapshot tier, and user-trust processes also by owner.
+System-trust processes are shared by every user. A user-trust run (a private plugin or model-written
+`execute` code) goes to a process dedicated to its owner, the user its isolation identity names, so
+code a user installed never shares an address space with another user's runs. Each connection addresses only the runs admitted to its own generation: frames
+naming any other handle are dropped before they reach a host-call gate, so a compromised process
+cannot issue host calls for runs placed elsewhere.
+
 Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, at startup, from
 `SANDBOX_MEMORY_BUDGET_MIB`:
 
 - The budget cannot exceed half of effective memory. Without it, the budget is the smaller of 1536 MiB
   and that half; unknown effective memory fails startup.
-- The two resident core sidecars take 256 MiB. Each slot then holds one run (298 MiB: isolate
-  headroom, stacks and staging, protocol frames, and Rust delivery and disposal overhead), the 128 MiB
-  of a lazy process for it, and the run's own 173 MiB of host-call memory: 599 MiB. A budget that
-  cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB of memory give one slot
+- The resident system core sidecar and one lazy process beyond the slots take 256 MiB; the extra
+  process lets an idle owner's process stay warm while every slot runs. Each slot then holds one run
+  (298 MiB: isolate headroom, stacks and staging, protocol frames, and Rust delivery and disposal
+  overhead), the 128 MiB of a lazy process for it, and the run's own 173 MiB of host-call memory:
+  599 MiB. A budget that cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB of memory give one slot
   and 3 GiB or more give two.
 - Everything else follows the slot count: job kinds whose handlers run sandbox scripts take one job
   per slot, each sidecar lane has one worker thread per slot, and the backend's database pools are
@@ -57,9 +65,11 @@ priority of its own, and the sidecar only orders CPU.
   capabilities are dispatched by the workflow body.
 - At most 64 runs wait for admission, holding nothing; past that bound a reservation fails at once
   with `resource-unavailable`, which callers report rather than retry.
-- Two core sidecars remain resident; data/full tiers are lazy and shared by every user. Each lazy
-  process reserves 128 MiB until confirmed exit. Startup is bounded to ten seconds, idle lifetime to
-  60 seconds; recycling occurs at 10,000 executions or the assigned RSS limit.
+- Only the system core sidecar is resident. System data/full tiers are lazy and shared by every
+  user; every user-trust tier is lazy and per owner, so an owner's first run after a minute idle
+  starts its process. Each lazy process reserves 128 MiB until confirmed exit. Startup is bounded to
+  ten seconds, idle lifetime to 60 seconds; recycling occurs at 10,000 executions or the assigned RSS
+  limit.
 
 Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
 
@@ -86,7 +96,8 @@ Artifact reads use 1 MiB slices; scratch writes are limited to 256 KiB. Before d
 
 ## Recovery
 
-`SandboxStateStore` holds sidecar recovery state with a failure count capped at three. State exists only once a collateral failure is recorded: reads of a run without it store nothing, and the run returns no recovery identity, so its caller has nothing to clear. Reaching the cap suspends the queue until a healthy epoch. Recovery uses stable, exclusive probes. An owner/content pair is quarantined for one hour after three failures in ten minutes; probation probes run exclusively. System recovery state has a separate namespace. User-store failures fail closed.
+Recovery state, restart backoff and the healthy epoch belong to one process key, so a user-trust
+process failing affects only its owner's runs. `SandboxStateStore` holds sidecar recovery state with a failure count capped at three. State exists only once a collateral failure is recorded: reads of a run without it store nothing, and the run returns no recovery identity, so its caller has nothing to clear. Reaching the cap suspends the queue until a healthy epoch. Recovery uses stable, exclusive probes. An owner/content pair is quarantined for one hour after three failures in ten minutes; probation probes run exclusively. System recovery state has a separate namespace. User-store failures fail closed.
 User-tier isolation identifies pinned plugin code by owner and executable-set digest, and user-owned
 agent code by its execution user and compiled-content hash. Agent code requires no plugin revision;
 crash quarantine uses this isolation identity.
@@ -118,7 +129,7 @@ Compiler memory is sampled proportional set size in the Linux production image, 
 
 ## Daemon
 
-The backend uses `Bun.spawn` for one sidecar per trust tier × snapshot tier with an empty environment
+The backend uses `Bun.spawn` for one sidecar per process key (see Isolation And Capacity) with an empty environment
 and the protocol socket on descriptor 3. `Bun.connect` owns the parent descriptor; the frame writer
 handles partial writes and resumes on drain. Disposal shuts down the write half, waits for process
 exit, and closes the socket. The command is:
@@ -186,8 +197,9 @@ CLONE_SYSVSEM | CLONE_SETTLS | CLONE_PARENT_SETTID | CLONE_CHILD_CLEARTID` acros
 Trace presence alone does not grant access: optional VMA naming and executable-path lookups remain denied.
 
 This tightens OS confinement. Source-built V8, its memory-corruption sandbox, pointer compression, and
-allocator replacement are not used; the syscall policy does not prevent every V8 exploit or
-guarantee isolation between users sharing one sidecar address space.
+allocator replacement are not used; the syscall policy does not prevent every V8 exploit. An isolate
+escape reaches only the runs sharing its sidecar: one owner's runs for user trust, and trusted
+system code serving every user for system trust.
 
 ## Launcher
 

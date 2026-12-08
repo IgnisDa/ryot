@@ -27,10 +27,10 @@ import {
 	SIDECAR_PROTOCOL_LIMITS,
 	type SidecarDoneFrame,
 	type SidecarRunFrame,
-	type SidecarTier,
+	SidecarTier,
 } from "../protocol/messages";
 import { type SandboxAdmissionLease, SandboxSidecarAdmission } from "./admission";
-import { SandboxExecutionAuthority, type SandboxTrust } from "./authority";
+import { SandboxExecutionAuthority, SandboxTrust } from "./authority";
 import { catchNonInterrupt } from "./catch-non-interrupt";
 import { SandboxSidecarClient } from "./client";
 import { SandboxHostCallScope, SandboxHostConfig } from "./config";
@@ -47,7 +47,7 @@ import {
 	recordSandboxSidecarHostCall,
 	sandboxMetricKind,
 } from "./metrics";
-import type { SandboxPrincipal } from "./principal";
+import { type SandboxPrincipal, sandboxUserIsolationIdentity } from "./principal";
 import { SandboxSidecarQuarantine } from "./quarantine";
 import { type SandboxRecoveryIdentity, SandboxRecoveryStore } from "./recovery-store";
 import { selectSnapshotTier } from "./snapshot-tier";
@@ -205,10 +205,17 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 						message: "Sandbox runtime imports do not match a snapshot",
 					});
 				}
+				const identity = trust === "user" ? sandboxUserIsolationIdentity(principal) : undefined;
+				if (identity === null) {
+					return yield* new SandboxRunError({
+						kind: "invalid-input",
+						message: "Sandbox user execution has no owner",
+					});
+				}
 				return {
 					trust,
 					tier: tier.success,
-					instance: sandboxInstanceKey(trust, tier.success),
+					instance: sandboxInstanceKey(tier.success, identity?.ownerId ?? null),
 				} satisfies ProcessKey;
 			});
 			const getInstance = Effect.fnUntraced(function* (key: ProcessKey) {
@@ -976,14 +983,9 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 					}),
 				);
 			});
-			for (const trust of ["system", "user"] as const) {
-				const entry = yield* getInstance({
-					trust,
-					tier: "core",
-					instance: residentInstance(trust),
-				});
-				yield* ensure(entry);
-			}
+			yield* ensure(
+				yield* getInstance({ tier: "core", trust: "system", instance: residentInstance }),
+			);
 			yield* Effect.addFinalizer(() =>
 				Effect.gen(function* () {
 					shuttingDown = true;
@@ -1007,18 +1009,20 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 				yield* recordSandboxActiveExecutions(executions.activeExecutions);
 				yield* recordSandboxAdmission(admission.snapshot());
 				const now = yield* Clock.currentTimeMillis;
-				for (const entry of instances.values()) {
-					const generation = entry.current;
-					yield* recordSandboxSidecarGauges({
-						tier: entry.key.tier,
-						trust: entry.key.trust,
-						runs: generation?.runs.size ?? 0,
-						backoffMs: Math.max(0, entry.nextStartAt - now),
-						hostCalls: [...(generation?.runs.values() ?? [])].reduce(
-							(sum, activeRun) => sum + activeRun.pending,
-							0,
-						),
-					});
+				for (const trust of SandboxTrust.literals) {
+					for (const tier of SidecarTier.literals) {
+						const entries = [...instances.values()].filter(
+							(entry) => entry.key.trust === trust && entry.key.tier === tier,
+						);
+						const runs = entries.flatMap((entry) => [...(entry.current?.runs.values() ?? [])]);
+						yield* recordSandboxSidecarGauges({
+							tier,
+							trust,
+							runs: runs.length,
+							hostCalls: runs.reduce((sum, activeRun) => sum + activeRun.pending, 0),
+							backoffMs: Math.max(0, ...entries.map((entry) => entry.nextStartAt - now)),
+						});
+					}
 				}
 			});
 			const reclaim = Effect.gen(function* () {

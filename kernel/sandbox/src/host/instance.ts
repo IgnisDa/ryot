@@ -1,9 +1,11 @@
-import type { SandboxTrust } from "./authority";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 
-export const sandboxInstanceKey = (trust: typeof SandboxTrust.Type, tier: string) =>
-	`${trust}/${tier}`;
+import type { SidecarTier } from "../protocol/messages";
 
-export const residentInstance = (trust: typeof SandboxTrust.Type) => `${trust}/core`;
+// System-trust processes are shared; a user-trust process serves only its owner's runs.
+export const sandboxInstanceKey = (tier: typeof SidecarTier.Type, owner: null | UserId) =>
+	owner === null ? `system/${tier}` : `user/${owner}/${tier}`;
 
-export const isResidentInstance = (instance: string) =>
-	instance === residentInstance("system") || instance === residentInstance("user");
+export const residentInstance = sandboxInstanceKey("core", null);
+
+export const isResidentInstance = (instance: string) => instance === residentInstance;

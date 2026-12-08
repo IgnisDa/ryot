@@ -39,6 +39,7 @@ import { SandboxExecutionAuthority } from "./authority";
 import { SandboxSidecarClient } from "./client";
 import { SandboxHostConfig } from "./config";
 import { CRASH_WINDOW_MS } from "./crash-store";
+import { makeUserPluginRevision } from "./executor.test-support";
 import { idleBytes } from "./gate.test-support";
 import { hostCallArgs, hostCallFrame } from "./host-call-args.test-support";
 import { SandboxHostCallGate, type SandboxHostCallGateRegistration } from "./host-call-gate";
@@ -63,16 +64,17 @@ type MutableRecoveryState = RecoveryState & {
 	readonly eventIds: Set<string>;
 	healthyEpoch: string | undefined;
 };
-type PreparedInput = {
-	readonly handle: string;
-	readonly generation: number;
-	readonly input: RunFrame["input"];
-};
 type HostDispatch = {
 	readonly seq: number;
 	readonly name: string;
 	readonly handle: string;
 	readonly generation: number;
+};
+type PreparedInput = {
+	readonly handle: string;
+	readonly instance: string;
+	readonly generation: number;
+	readonly input: RunFrame["input"];
 };
 type ProtectionEvent = {
 	readonly trust: "user" | "system";
@@ -142,6 +144,8 @@ class SupervisorTestHarness extends Context.Service<SupervisorTestHarness, Harne
 ) {}
 
 const userId = UserId.make("gate-user");
+const otherUserId = UserId.make("other-user");
+const userCoreInstance = `user/${userId}/core`;
 const moduleSource = "export default async () => null;";
 const dataRuntimeImports = ["@ryot-io/plugin-backend-sdk/fflate"];
 
@@ -506,12 +510,17 @@ const sentRunFrames = (connection: RecordedConnection) =>
 const makePrincipal = (
 	runtimeImports: ReadonlyArray<string>,
 	scriptSlug = "supervisor-script",
+	owner = userId,
 ): SandboxPrincipal =>
 	makeUserPrincipal({
-		subject: makeUserSubject(userId),
+		subject: makeUserSubject(owner),
 		contentHash: sha256Hex(moduleSource),
 		scriptId: SandboxScriptId.make(scriptSlug),
 		metadata: { runtimeImports, kind: "operation" },
+		pluginRevision: makeUserPluginRevision({
+			ownerId: owner,
+			compiledHashes: { [scriptSlug]: sha256Hex(moduleSource) },
+		}),
 	});
 
 const makePrepare =
@@ -521,6 +530,7 @@ const makePrepare =
 			harness.prepareInputs.push({
 				input,
 				handle: identity.handle,
+				instance: identity.instance,
 				generation: identity.generation,
 			});
 			const startedAt = yield* Clock.currentTimeMillis;
@@ -651,8 +661,12 @@ const withSupervisor = <A, E, R>(
 		}),
 	);
 
-const userCoreConnections = (harness: HarnessService) =>
-	harness.connections.filter((connection) => connection.instance === "user/core");
+const connectionsOf = (harness: HarnessService, instance: string) =>
+	harness.connections.filter((connection) => connection.instance === instance);
+
+const systemAuthority = Effect.provideService(SandboxExecutionAuthority, {
+	resolve: () => Effect.succeed("system" as const),
+});
 
 const supervisorTest = <A, E>(
 	name: string,
@@ -698,10 +712,7 @@ supervisorTest("resolves authority once to reserve and run an execution", () => 
 supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 	withSupervisor(({ harness, admission, supervisor }) =>
 		Effect.gen(function* () {
-			expect(harness.connections.map((connection) => connection.instance)).toEqual([
-				"system/core",
-				"user/core",
-			]);
+			expect(harness.connections.map((connection) => connection.instance)).toEqual(["system/core"]);
 			const firstFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
 				Effect.forkScoped({ startImmediately: true }),
 			);
@@ -772,7 +783,7 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 			yield* TestClock.adjust("1 second");
 			yield* Deferred.await(data.exitConfirmed);
 			expect(yield* clientConnection.exit).toBe(0);
-			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 2, bytes: idleBytes });
+			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 1, bytes: idleBytes });
 
 			const replacementFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
 				Effect.forkScoped({ startImmediately: true }),
@@ -812,7 +823,7 @@ supervisorTest(
 				const fiber = yield* startRun(supervisor, harness, [], { lane: "background" }).pipe(
 					Effect.forkScoped({ startImmediately: true }),
 				);
-				const [core] = userCoreConnections(harness);
+				const [core] = connectionsOf(harness, "user/core");
 				assert(core !== undefined);
 				const run = yield* Queue.take(core.nextRun);
 				expect(run.lane).toBe("background");
@@ -853,13 +864,13 @@ supervisorTest("respects generation and memory reservations when draining and re
 			expect(
 				harness.connections.filter((connection) => connection.instance === "user/data"),
 			).toHaveLength(1);
-			expect(admission.snapshot().processes).toBe(3);
+			expect(admission.snapshot().processes).toBe(2);
 
 			yield* harness.complete(old, firstRun);
 			yield* Fiber.join(firstFiber);
 			yield* Deferred.await(old.closeRequested);
 			expect(old.finalized).toBe(false);
-			expect(admission.snapshot().processes).toBe(3);
+			expect(admission.snapshot().processes).toBe(2);
 			expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes + 128 * MiB);
 			expect(yield* Deferred.isDone(secondPrepareStarted)).toBe(false);
 
@@ -868,7 +879,7 @@ supervisorTest("respects generation and memory reservations when draining and re
 			const replacementRun = yield* Queue.take(replacement.nextRun);
 			expect(old.finalized).toBe(true);
 			expect(yield* Deferred.isDone(secondPrepareStarted)).toBe(true);
-			expect(admission.snapshot().processes).toBe(3);
+			expect(admission.snapshot().processes).toBe(2);
 			const oldExit = harness.events.findIndex(
 				(event) => event.type === "exit-confirmed" && event.generation === old.generation,
 			);
@@ -895,7 +906,7 @@ supervisorTest("respects generation and memory reservations when draining and re
 supervisorTest("keeps restart backoff across short-lived generations", () =>
 	withSupervisor(({ harness }) =>
 		Effect.gen(function* () {
-			const first = getConnection(harness, "user/core");
+			const first = getConnection(harness, "system/core");
 			const failGeneration = (record: RecordedConnection) =>
 				harness.emit(record.generation, {
 					type: "fatal",
@@ -907,34 +918,34 @@ supervisorTest("keeps restart backoff across short-lived generations", () =>
 			yield* failGeneration(first);
 			yield* Deferred.await(first.exitConfirmed);
 			yield* TestClock.adjust("999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(1);
+			expect(connectionsOf(harness, "system/core")).toHaveLength(1);
 			yield* TestClock.adjust("1 millis");
-			const second = yield* awaitConnection(harness, "user/core", first.generation);
+			const second = yield* awaitConnection(harness, "system/core", first.generation);
 			expect(second.connectedAt - first.connectedAt).toBe(1000);
 
 			yield* failGeneration(second);
 			yield* Deferred.await(second.exitConfirmed);
 			yield* TestClock.adjust("1999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(2);
+			expect(connectionsOf(harness, "system/core")).toHaveLength(2);
 			yield* TestClock.adjust("1 millis");
-			const third = yield* awaitConnection(harness, "user/core", second.generation);
+			const third = yield* awaitConnection(harness, "system/core", second.generation);
 			expect(third.connectedAt - second.connectedAt).toBe(2000);
 
 			yield* failGeneration(third);
 			yield* Deferred.await(third.exitConfirmed);
 			yield* TestClock.adjust("3999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(3);
+			expect(connectionsOf(harness, "system/core")).toHaveLength(3);
 			yield* TestClock.adjust("1 millis");
-			const fourth = yield* awaitConnection(harness, "user/core", third.generation);
+			const fourth = yield* awaitConnection(harness, "system/core", third.generation);
 			expect(fourth.connectedAt - third.connectedAt).toBe(4000);
 
 			yield* TestClock.adjust("60 seconds");
 			yield* failGeneration(fourth);
 			yield* Deferred.await(fourth.exitConfirmed);
 			yield* TestClock.adjust("999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(4);
+			expect(connectionsOf(harness, "system/core")).toHaveLength(4);
 			yield* TestClock.adjust("1 millis");
-			const fifth = yield* awaitConnection(harness, "user/core", fourth.generation);
+			const fifth = yield* awaitConnection(harness, "system/core", fourth.generation);
 			expect(fifth.connectedAt - fourth.connectedAt).toBe(61_000);
 		}),
 	),
@@ -968,7 +979,7 @@ supervisorTest(
 			};
 			yield* withSupervisor(({ supervisor }) =>
 				Effect.gen(function* () {
-					const first = getConnection(harness, "user/core");
+					const first = getConnection(harness, "system/core");
 					refuseStart = true;
 					yield* harness.emit(first.generation, {
 						type: "fatal",
@@ -978,7 +989,7 @@ supervisorTest(
 					});
 					yield* Deferred.await(first.exitConfirmed);
 					yield* TestClock.adjust("1 second");
-					const refused = yield* awaitConnection(harness, "user/core", first.generation);
+					const refused = yield* awaitConnection(harness, "system/core", first.generation);
 					yield* Deferred.await(refused.exitConfirmed);
 					refuseStart = false;
 
@@ -986,21 +997,21 @@ supervisorTest(
 						Effect.forkScoped({ startImmediately: true }),
 					);
 					yield* TestClock.adjust("1999 millis");
-					expect(userCoreConnections(harness)).toHaveLength(2);
+					expect(connectionsOf(harness, "system/core")).toHaveLength(2);
 					yield* TestClock.adjust("1 millis");
-					const replacement = yield* awaitConnection(harness, "user/core", refused.generation);
+					const replacement = yield* awaitConnection(harness, "system/core", refused.generation);
 					expect(replacement.connectedAt - refused.connectedAt).toBe(2000);
 					yield* harness.complete(replacement, yield* Queue.take(replacement.nextRun));
 					yield* Fiber.join(fiber);
 				}),
-			).pipe(Effect.provideService(SandboxSidecarClient, client));
+			).pipe(Effect.provideService(SandboxSidecarClient, client), systemAuthority);
 		}),
 );
 
 supervisorTest("does not cancel or kill a generation when cancelled before prepare completes", () =>
 	withSupervisor(({ harness, admission, supervisor }) =>
 		Effect.gen(function* () {
-			const resident = getConnection(harness, "user/core");
+			const resident = getConnection(harness, "system/core");
 			const before = admission.snapshot();
 			const prepareStarted = yield* Deferred.make<void>();
 			const releasePrepare = yield* Deferred.make<void>();
@@ -1021,9 +1032,9 @@ supervisorTest("does not cancel or kill a generation when cancelled before prepa
 					(event) => event.type === "close-request" && event.generation === resident.generation,
 				),
 			).toBe(false);
-			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 2, bytes: before.bytes });
+			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 1, bytes: before.bytes });
 		}),
-	),
+	).pipe(systemAuthority),
 );
 
 supervisorTest(
@@ -1048,18 +1059,18 @@ supervisorTest(
 				});
 				yield* TestClock.adjust("1999 millis");
 				expect(data.finalized).toBe(false);
-				expect(admission.snapshot().processes).toBe(3);
+				expect(admission.snapshot().processes).toBe(2);
 				yield* TestClock.adjust("1 millis");
 				yield* Deferred.await(data.closeRequested);
 				expect(data.finalized).toBe(false);
 				expect(yield* Deferred.isDone(data.exitConfirmed)).toBe(false);
-				expect(admission.snapshot().processes).toBe(3);
+				expect(admission.snapshot().processes).toBe(2);
 				expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes);
 
 				yield* harness.confirmClose(data.generation);
 				yield* Fiber.join(interruption);
 				expect(data.finalized).toBe(true);
-				expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 2, bytes: idleBytes });
+				expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 1, bytes: idleBytes });
 			}),
 		),
 );
@@ -1104,7 +1115,7 @@ supervisorTest("probes unattributed crash candidates one at a time", () =>
 			});
 			yield* Deferred.await(initial.exitConfirmed);
 			yield* TestClock.adjust("999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(1);
+			expect(connectionsOf(harness, "user/core")).toHaveLength(1);
 			yield* TestClock.adjust("1 millis");
 			const probeConnection = yield* awaitConnection(harness, "user/core", initial.generation);
 			const firstProbe = yield* Queue.take(probeConnection.nextRun);
@@ -1218,7 +1229,7 @@ supervisorTest("attributes an exclusive probe only to its crashing candidate", (
 			yield* Fiber.join(unrelatedFiber);
 
 			yield* TestClock.adjust("1999 millis");
-			expect(userCoreConnections(harness)).toHaveLength(2);
+			expect(connectionsOf(harness, "user/core")).toHaveLength(2);
 			expect(sentRunFrames(probeConnection)).toHaveLength(1);
 			yield* TestClock.adjust("1 millis");
 			const secondProbeConnection = yield* awaitConnection(
@@ -1230,7 +1241,7 @@ supervisorTest("attributes an exclusive probe only to its crashing candidate", (
 			const secondProbe = yield* Queue.take(secondProbeConnection.nextRun);
 			expect(secondProbe.input).toEqual(candidateTwoInput);
 			expect(
-				userCoreConnections(harness)
+				connectionsOf(harness, "user/core")
 					.flatMap(sentRunFrames)
 					.filter((frame) => runMarker(frame) === runMarker(candidateOne)),
 			).toHaveLength(2);
@@ -1308,7 +1319,7 @@ supervisorTest("preserves retry budgets and committed work in collateral recover
 					harness,
 					(call) =>
 						call.executionId === victimExecutionId &&
-						call.instance === "user/core" &&
+						call.instance === userCoreInstance &&
 						call.pinHash === pinHash &&
 						call.operation === "collateral" &&
 						call.recoveries === Math.min(index + 1, 3) &&
@@ -1319,7 +1330,7 @@ supervisorTest("preserves retry budgets and committed work in collateral recover
 					finalFailureAt = failureAt;
 					const victimFailure = yield* Effect.flip(Fiber.join(victimFiber));
 					expect(victimFailure).toMatchObject({
-						instance: "user/core",
+						instance: userCoreInstance,
 						_tag: "SidecarRecoverySuspended",
 					});
 					break;
@@ -1405,6 +1416,7 @@ supervisorTest("preserves retry budgets and committed work in collateral recover
 			expect(sentRunFrames(healthyConnection)).toEqual([]);
 
 			yield* TestClock.adjust("60 seconds");
+			yield* Deferred.await(healthyConnection.exitConfirmed);
 			const resumedFiber = yield* startRun(supervisor, harness, [], {
 				pinHash,
 				principal: victimPrincipal,
@@ -1417,14 +1429,19 @@ supervisorTest("preserves retry budgets and committed work in collateral recover
 			);
 			expect(resumedState).toMatchObject({ recoveries: 3, suspended: false });
 			expect(resumedState.healthyEpoch).toBeTruthy();
-			const resumedRun = yield* Queue.take(healthyConnection.nextRun);
+			const resumedConnection = yield* awaitConnection(
+				harness,
+				"user/core",
+				healthyConnection.generation,
+			);
+			const resumedRun = yield* Queue.take(resumedConnection.nextRun);
 			expect(resumedRun.input).toEqual(victimInput);
 			expect(resumedRun.module).toEqual({ sha256: pinHash, source: moduleSource });
-			yield* harness.complete(healthyConnection, resumedRun);
+			yield* harness.complete(resumedConnection, resumedRun);
 			const completed = yield* Fiber.join(resumedFiber);
 			expect(completed.recovery).toEqual({
 				pinHash,
-				instance: "user/core",
+				instance: userCoreInstance,
 				executionId: victimExecutionId,
 			});
 			const victimInputs = harness.prepareInputs
@@ -1793,37 +1810,202 @@ const exitedBefore = (harness: HarnessService, exited: number, connected: number
 	) <
 	harness.events.findIndex((event) => event.type === "connect" && event.generation === connected);
 
-supervisorTest("reclaims an idle lazy process when a slot's bytes do not fit", () =>
-	Effect.gen(function* () {
-		const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
-		const admission = yield* SandboxSidecarAdmission.make.pipe(
-			Effect.provideService(SandboxHostConfig, config),
-		);
-		yield* withSupervisor(({ harness, supervisor }) =>
-			Effect.gen(function* () {
-				const dataFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
+supervisorTest("places each owner's user-trust runs in a process of its own", () =>
+	withSupervisor(({ harness, supervisor }) =>
+		Effect.gen(function* () {
+			const start = (principal: SandboxPrincipal) =>
+				startRun(supervisor, harness, [], { principal }).pipe(
 					Effect.forkScoped({ startImmediately: true }),
 				);
-				const data = yield* awaitConnection(harness, "user/data");
-				yield* harness.complete(data, yield* Queue.take(data.nextRun));
-				yield* Fiber.join(dataFiber);
-				expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 3 });
-				expect(data.finalized).toBe(false);
+			const ownerFiber = yield* start(makePrincipal([], "owner-first"));
+			const owner = yield* awaitConnection(harness, "user/core");
+			const ownerRun = yield* Queue.take(owner.nextRun);
+			const otherFiber = yield* start(makePrincipal([], "other-owner", otherUserId));
+			const other = yield* awaitConnection(harness, "user/core", owner.generation);
+			const otherRun = yield* Queue.take(other.nextRun);
+			yield* TestClock.adjust("1 second");
+			expect(
+				(yield* Metric.snapshot).find(
+					(metric) =>
+						metric.id === "ryot.sandbox.sidecar.outstanding_runs" &&
+						metric.attributes?.["trust"] === "user" &&
+						metric.attributes["snapshot"] === "core",
+				)?.state,
+			).toMatchObject({ value: 2 });
+			yield* harness.complete(owner, ownerRun);
+			yield* Fiber.join(ownerFiber);
 
-				const fullFiber = yield* startRun(supervisor, harness, [
-					"@ryot-io/plugin-backend-sdk/youtubei",
-				]).pipe(Effect.forkScoped({ startImmediately: true }));
-				const full = yield* awaitConnection(harness, "user/full");
-				expect(data.finalized).toBe(true);
-				expect(exitedBefore(harness, data.generation, full.generation)).toBe(true);
-				yield* harness.complete(full, yield* Queue.take(full.nextRun));
-				yield* Fiber.join(fullFiber);
-			}),
-		).pipe(
-			Effect.provideService(SandboxSidecarAdmission, admission),
-			Effect.provideService(SandboxHostConfig, config),
-		);
-	}),
+			const repeatFiber = yield* start(makePrincipal([], "owner-second"));
+			yield* harness.complete(owner, yield* Queue.take(owner.nextRun));
+			yield* Fiber.join(repeatFiber);
+			yield* harness.complete(other, otherRun);
+			yield* Fiber.join(otherFiber);
+
+			const system = getConnection(harness, "system/core");
+			for (const subject of [userId, otherUserId]) {
+				const fiber = yield* start(
+					makeUserPrincipal({
+						subject: makeUserSubject(subject),
+						contentHash: sha256Hex(moduleSource),
+						scriptId: SandboxScriptId.make(`system-${subject}`),
+						metadata: { kind: "operation", runtimeImports: [] },
+					}),
+				);
+				yield* harness.complete(system, yield* Queue.take(system.nextRun));
+				yield* Fiber.join(fiber);
+			}
+			expect(connectionsOf(harness, "user/core")).toEqual([owner, other]);
+			expect(harness.connections).toHaveLength(3);
+			expect(
+				harness.prepareInputs.map(({ instance, generation }) => [instance, generation]),
+			).toEqual([
+				[userCoreInstance, owner.generation],
+				[`user/${otherUserId}/core`, other.generation],
+				[userCoreInstance, owner.generation],
+				["system/core", system.generation],
+				["system/core", system.generation],
+			]);
+		}),
+	).pipe(
+		Effect.provideService(SandboxExecutionAuthority, {
+			resolve: (principal) => Effect.succeed(principal.pluginRevision === null ? "system" : "user"),
+		}),
+		Effect.provideService(Metric.MetricRegistry, new Map()),
+	),
+);
+
+supervisorTest("dispatches host calls only for runs admitted to the sending process", () =>
+	withSupervisor(({ harness, supervisor }) =>
+		Effect.gen(function* () {
+			const ownerFiber = yield* startRun(supervisor, harness, [], {
+				principal: makePrincipal([], "bound-owner"),
+			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const owner = yield* awaitConnection(harness, "user/core");
+			const ownerRun = yield* Queue.take(owner.nextRun);
+			const otherFiber = yield* startRun(supervisor, harness, [], {
+				principal: makePrincipal([], "bound-other", otherUserId),
+			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const other = yield* awaitConnection(harness, "user/core", owner.generation);
+			const otherRun = yield* Queue.take(other.nextRun);
+
+			yield* harness.emit(
+				other.generation,
+				yield* hostCallFrame({
+					seq: 1,
+					args: { args: [] },
+					name: "committedAction",
+					handle: ownerRun.handle,
+					generation: other.generation,
+				}),
+			);
+			yield* harness.emit(other.generation, yield* committedHostCall(otherRun, 1));
+			expect(yield* Queue.take(other.nextHostResult)).toMatchObject({ handle: otherRun.handle });
+			expect(harness.hostDispatches.map((dispatch) => dispatch.handle)).toEqual([otherRun.handle]);
+			expect(owner.sent.filter((frame) => frame.type === "hostResult")).toEqual([]);
+
+			yield* harness.complete(owner, ownerRun);
+			yield* harness.complete(other, otherRun);
+			yield* Fiber.join(ownerFiber);
+			yield* Fiber.join(otherFiber);
+		}),
+	),
+);
+
+supervisorTest("recovers and quarantines a crashed process for its owner alone", () =>
+	withSupervisor(({ harness, supervisor }) =>
+		Effect.gen(function* () {
+			const ownerPrincipal = makePrincipal([], "crashing-owner");
+			const ownerFiber = yield* startRun(supervisor, harness, [], {
+				principal: ownerPrincipal,
+			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const owner = yield* awaitConnection(harness, "user/core");
+			const ownerRun = yield* Queue.take(owner.nextRun);
+			const otherFiber = yield* startRun(supervisor, harness, [], {
+				principal: makePrincipal([], "surviving-other", otherUserId),
+			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const other = yield* awaitConnection(harness, "user/core", owner.generation);
+			const otherRun = yield* Queue.take(other.nextRun);
+
+			yield* harness.emit(owner.generation, {
+				type: "fatal",
+				handle: ownerRun.handle,
+				generation: owner.generation,
+				reason: "termination-ignored",
+			});
+			yield* Deferred.await(owner.exitConfirmed);
+			expect(yield* Effect.flip(Fiber.join(ownerFiber))).toMatchObject({ kind: "script-failure" });
+			expect(
+				harness.protectionEvents
+					.filter((event) => event.type === "strike")
+					.map((event) => event.principal),
+			).toEqual([ownerPrincipal]);
+			expect(other.finalized).toBe(false);
+			yield* harness.complete(other, otherRun);
+			expect((yield* Fiber.join(otherFiber)).recovery).toBeUndefined();
+
+			const retryFiber = yield* startRun(supervisor, harness, [], {
+				principal: makePrincipal([], "crashing-owner-retry"),
+			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			yield* TestClock.adjust("999 millis");
+			expect(connectionsOf(harness, "user/core")).toHaveLength(2);
+			yield* TestClock.adjust("1 millis");
+			const replacement = yield* awaitConnection(harness, "user/core", other.generation);
+			yield* harness.complete(replacement, yield* Queue.take(replacement.nextRun));
+			yield* Fiber.join(retryFiber);
+			expect(
+				harness.prepareInputs.map(({ instance, generation }) => [instance, generation]),
+			).toEqual([
+				[userCoreInstance, owner.generation],
+				[`user/${otherUserId}/core`, other.generation],
+				[userCoreInstance, replacement.generation],
+			]);
+		}),
+	),
+);
+
+supervisorTest(
+	"reclaims the least recently active idle process when a slot's bytes do not fit",
+	() =>
+		Effect.gen(function* () {
+			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
+			const admission = yield* SandboxSidecarAdmission.make.pipe(
+				Effect.provideService(SandboxHostConfig, config),
+			);
+			yield* withSupervisor(({ harness, supervisor }) =>
+				Effect.gen(function* () {
+					const idleRun = Effect.fnUntraced(function* (
+						runtimeImports: ReadonlyArray<string>,
+						instance: string,
+					) {
+						const fiber = yield* startRun(supervisor, harness, runtimeImports).pipe(
+							Effect.forkScoped({ startImmediately: true }),
+						);
+						const connection = yield* awaitConnection(harness, instance);
+						yield* harness.complete(connection, yield* Queue.take(connection.nextRun));
+						yield* Fiber.join(fiber);
+						yield* TestClock.adjust("1 second");
+						return connection;
+					});
+					const data = yield* idleRun(dataRuntimeImports, "user/data");
+					const full = yield* idleRun(["@ryot-io/plugin-backend-sdk/youtubei"], "user/full");
+					expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 3 });
+					expect(data.finalized).toBe(false);
+
+					const coreFiber = yield* startRun(supervisor, harness).pipe(
+						Effect.forkScoped({ startImmediately: true }),
+					);
+					const core = yield* awaitConnection(harness, "user/core");
+					expect(data.finalized).toBe(true);
+					expect(full.finalized).toBe(false);
+					expect(exitedBefore(harness, data.generation, core.generation)).toBe(true);
+					yield* harness.complete(core, yield* Queue.take(core.nextRun));
+					yield* Fiber.join(coreFiber);
+				}),
+			).pipe(
+				Effect.provideService(SandboxSidecarAdmission, admission),
+				Effect.provideService(SandboxHostConfig, config),
+			);
+		}),
 );
 
 supervisorTest("reuses the disposed isolate reservation on done decode", () =>
@@ -1851,7 +2033,7 @@ supervisorTest("reuses the disposed isolate reservation on done decode", () =>
 			const fiber = yield* startRun(supervisor, harness, [], { prepare }).pipe(
 				Effect.forkScoped({ startImmediately: true }),
 			);
-			const [core] = userCoreConnections(harness);
+			const [core] = connectionsOf(harness, "user/core");
 			assert(core !== undefined);
 			const run = yield* Queue.take(core.nextRun);
 			const running = admission.snapshot();
@@ -1881,7 +2063,6 @@ supervisorTest("includes near-heap-limit headroom in the isolate reservation", (
 		yield* withSupervisor(() => Effect.void);
 		const memoryBudget = (yield* SandboxHostConfig).plan.slots * (isolateBytes + 4 * MiB);
 		expect(harness.connections.map((connection) => connection.settings)).toMatchObject([
-			{ memoryBudget, maxRss: SANDBOX_LIMITS.sidecar.rssOverheadBytes + memoryBudget },
 			{ memoryBudget, maxRss: SANDBOX_LIMITS.sidecar.rssOverheadBytes + memoryBudget },
 		]);
 

@@ -56,7 +56,9 @@ A plugin is code, so it helps to know what Ryot does and does not protect you fr
 - **Server-side code runs in a sandbox.** Each run starts in a fresh, isolated JavaScript engine
   with no direct access to files, the database or the network. Everything it does goes through
   Ryot, which limits how long it runs, how much memory it uses and how many requests it makes. In
-  the official Docker image, the operating system locks the sandbox down as well.
+  the official Docker image, the operating system locks the sandbox down as well. Each person's
+  private plugins, and the code Ryo writes for them, run in processes of their own, apart from
+  everyone else's.
 - **Ryot checks every change.** A plugin does not write to the database. It hands Ryot the changes
   it wants to make, and Ryot checks them against the plugin's own data types and the permissions
   of the person it is running for, then saves all of them or none of them.

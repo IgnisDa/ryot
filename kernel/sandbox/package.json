@@ -18,6 +18,7 @@
 		"./host/host-functions": "./src/host/host-functions.ts",
 		"./host/host.test-support": "./src/host/host.test-support.ts",
 		"./host/inline-progress": "./src/host/inline-progress.ts",
+		"./host/instance": "./src/host/instance.ts",
 		"./host/invocation": "./src/host/invocation.ts",
 		"./host/memory-plan": "./src/host/memory-plan.ts",
 		"./host/metrics": "./src/host/metrics.ts",

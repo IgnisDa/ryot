@@ -582,7 +582,7 @@ describe("sandbox execution authority", () => {
 						const userPin = yield* scriptPin(`${userSlug}-provider.details`);
 						assert(userPin.pluginRevision);
 						const userRevision = { ...userPin, subject: ownerSubject };
-						yield* locatesTo(userRevision, "user/core");
+						yield* locatesTo(userRevision, `user/${owner}/core`);
 						yield* rejected({ ...userPin, subject: { type: "system" } });
 						yield* rejected({
 							...userRevision,
@@ -684,7 +684,9 @@ describe("sandbox execution authority", () => {
 						});
 						const { principal } = yield* pinning.establish(payload, executionId);
 						expect(principal.metadata).toHaveProperty("providerOperations", ["details"]);
-						expect(yield* supervisor.locate(principal)).toMatchObject({ instance: "user/core" });
+						expect(yield* supervisor.locate(principal)).toMatchObject({
+							instance: `user/${owner}/core`,
+						});
 					}),
 				),
 			testTimeout,

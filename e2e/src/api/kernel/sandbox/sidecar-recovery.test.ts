@@ -89,7 +89,7 @@ export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* e
 			const pid = requirePresent(target.serverPid, "server pid");
 			const before = requirePresent(
 				yield* userCoreProcess(pid),
-				"User/core sidecar must be resident",
+				"The user's core sidecar must be running",
 			);
 			const run = yield* client.call((c) =>
 				c.imports.createRun({

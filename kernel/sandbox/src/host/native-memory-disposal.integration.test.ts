@@ -179,7 +179,13 @@ const assertDisposed = Effect.fnUntraced(function* (executionId: string) {
 		const closedRead = yield* Effect.exit(files.artifactReadRange({ offset: 0, length: 1 }));
 		assert(Exit.isFailure(closedRead));
 	}
-	expect(admission.snapshot()).toMatchObject({ runs: 0, waiting: 0, bytes: idleBytes });
+	// Idle owner processes stay reserved beside the resident one until they exit.
+	const idle = admission.snapshot();
+	expect(idle).toMatchObject({
+		runs: 0,
+		waiting: 0,
+		bytes: idleBytes + (idle.processes - 1) * SANDBOX_LIMITS.sidecar.rssOverheadBytes,
+	});
 	expect(gate.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 	expect(supervisor.snapshot()).toMatchObject({ activeExecutions: 0 });
 	expect(

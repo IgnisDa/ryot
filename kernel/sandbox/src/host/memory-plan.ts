@@ -31,6 +31,7 @@ const hostCallBytes = sandboxTransientPermitBytes(
 export type SlotPlan = {
 	readonly slots: number;
 	readonly residentBytes: number;
+	readonly capacityBytes: number;
 	readonly backgroundLimit: number;
 	readonly slotBytes: {
 		readonly run: number;
@@ -46,8 +47,9 @@ class SlotPlanRefusal extends Schema.TaggedError<
 
 const refuse = (message: string) => Result.fail(new SlotPlanRefusal({ message }));
 
-// A slot holds one run, a lazy process for it and the run's own host-call memory, beside the two
-// resident core processes.
+// A slot holds one run, a lazy process for it and the run's own host-call memory, beside the
+// resident system core process and one more lazy process, which keeps an idle owner's process warm
+// while every slot runs.
 export const planSlots = (input: {
 	readonly visibleMemoryBytes: number;
 	readonly budgetBytes: Option.Option<number>;
@@ -64,17 +66,19 @@ export const planSlots = (input: {
 		return refuse("Sandbox memory budget exceeds half the effective host memory");
 	}
 	const slotBytes = { run: runBytes, process: processBytes, hostCalls: hostCallBytes };
-	const residentBytes = 2 * processBytes;
+	const residentBytes = processBytes;
+	const reservedBytes = residentBytes + processBytes;
 	const slots = Math.floor(
-		(budget - residentBytes) / (slotBytes.run + slotBytes.process + slotBytes.hostCalls),
+		(budget - reservedBytes) / (slotBytes.run + slotBytes.process + slotBytes.hostCalls),
 	);
 	if (slots < 1) {
-		return refuse("Sandbox memory budget cannot fit the resident processes and one slot");
+		return refuse("Sandbox memory budget cannot fit the reserved processes and one slot");
 	}
 	return Result.succeed({
 		slots,
 		slotBytes,
 		residentBytes,
 		backgroundLimit: Math.max(1, slots - 1),
+		capacityBytes: reservedBytes + slots * (slotBytes.run + slotBytes.process),
 	});
 };

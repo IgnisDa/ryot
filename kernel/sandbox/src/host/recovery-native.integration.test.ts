@@ -32,6 +32,7 @@ import {
 	nativeRecoveryLayer,
 	readProtection,
 	runSupervisedNative,
+	sandboxSidecarKind,
 	trackNativeKeys,
 } from "./recovery-native.test-support";
 import { sandboxRecoveryKey, SandboxRecoveryStore } from "./recovery-store";
@@ -92,12 +93,14 @@ const assertNativeCrash = Effect.fnUntraced(function* (
 	);
 	const attributed = evidence.received
 		.slice(before)
-		.find(({ frame, instance }) => instance === located.instance && frame.type === "fatal");
+		.find(
+			({ frame, sidecar }) => sidecar === sandboxSidecarKind(located) && frame.type === "fatal",
+		);
 	assert(attributed?.frame.type === "fatal", "A real native fatal frame must attribute this crash");
 	const fatal = attributed.frame;
 	const sent = evidence.sent.findLast(
-		({ frame, instance }) =>
-			instance === located.instance &&
+		({ frame, sidecar }) =>
+			sidecar === sandboxSidecarKind(located) &&
 			frame.type === "run" &&
 			frame.handle === fatal.handle &&
 			frame.generation === fatal.generation,
@@ -107,7 +110,8 @@ const assertNativeCrash = Effect.fnUntraced(function* (
 	expect(sent.frame.limits.heapBytes).toBe(SANDBOX_LIMITS.isolate.heapBytes);
 	const connection = evidence.connections.findLast(
 		(candidate) =>
-			candidate.instance === located.instance && candidate.generation === fatal.generation,
+			candidate.sidecar === sandboxSidecarKind(located) &&
+			candidate.generation === fatal.generation,
 	);
 	assert(connection !== undefined);
 	expect(yield* connection.connection.exit).toBe(70);
@@ -203,7 +207,10 @@ const probationRenewsOnFatalAndClearsOnSuccess = Effect.scoped(
 				yield* awaitSent(evidence, () =>
 					evidence.sent
 						.slice(before)
-						.some(({ frame, instance }) => instance === located.instance && frame.type === "run"),
+						.some(
+							({ frame, sidecar }) =>
+								sidecar === sandboxSidecarKind(located) && frame.type === "run",
+						),
 				);
 				assertExitFails(
 					yield* Effect.exit(runSupervisedNative(reconstructed, second)),
@@ -514,36 +521,53 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 							workflowExecutionId: victim.workflowExecutionId,
 						}),
 					);
+					// Only the owner's own code shares its process, and its fourth crash needs the owner's
+					// quarantine lifted.
+					const culprits = yield* Effect.forEach([0, 1, 2, 3], () =>
+						Effect.map(
+							compileTightenedNative(crashSource(testExecutionId("culprit"))),
+							(culpritCompiled) =>
+								asPlugin(
+									nativeInput(culpritCompiled, testExecutionId("culprit"), { mode: "crash" }),
+									owner,
+								),
+						),
+					);
+					const healthyCompiled = yield* compileTestScript(
+						definition(testExecutionId("healthy"), `() => Effect.succeed("healthy")`),
+					);
+					const healthy = asPlugin(
+						nativeInput(healthyCompiled, testExecutionId("health"), { mode: "healthy" }),
+						owner,
+					);
+					for (const input of [...culprits, healthy]) {
+						yield* track(input);
+					}
+					const ownerIdentity = `user:owner:${owner}`;
+					let instance = "";
 					yield* Effect.scoped(
 						Effect.gen(function* () {
 							const supervisor = yield* SandboxSidecarSupervisor.make;
+							instance = (yield* supervisor.locate(victim.principal)).instance;
 							const fiber = yield* runSupervisedNative(supervisor, victim).pipe(Effect.forkScoped);
-							for (let index = 0; index < 4; index++) {
+							for (const [index, culprit] of culprits.entries()) {
 								yield* Queue.take(parked);
-								const culpritCompiled = yield* compileTightenedNative(
-									crashSource(testExecutionId("culprit")),
-								);
-								const culprit = asPlugin(
-									nativeInput(culpritCompiled, testExecutionId("culprit"), { mode: "crash" }),
-									UserId.make(testExecutionId("culprit-owner")),
-								);
-								yield* track(culprit);
+								if (index === 3) {
+									yield* expireQuarantine(ownerIdentity);
+								}
 								yield* assertNativeCrash(supervisor, culprit);
 							}
 							assertExitFails(
 								yield* Effect.exit(Fiber.join(fiber)),
-								new SidecarRecoverySuspended({ instance: "user/core" }),
+								new SidecarRecoverySuspended({ instance }),
 							);
 							expect(
-								yield* store.read({
-									pinHash,
-									instance: "user/core",
-									executionId: victim.executionId,
-								}),
+								yield* store.read({ pinHash, instance, executionId: victim.executionId }),
 							).toEqual({ recoveries: 3, suspended: true });
 							expect(interrupted).toBe(4);
 						}),
 					);
+					yield* expireQuarantine(ownerIdentity);
 					yield* Effect.scoped(
 						Effect.gen(function* () {
 							const reconstructed = yield* SandboxSidecarSupervisor.make;
@@ -551,17 +575,9 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 							const before = evidence.sent.length;
 							assertExitFails(
 								yield* Effect.exit(runSupervisedNative(reconstructed, victim)),
-								new SidecarRecoverySuspended({ instance: "user/core" }),
+								new SidecarRecoverySuspended({ instance }),
 							);
 							expect(evidence.sent).toHaveLength(before);
-							const healthyCompiled = yield* compileTestScript(
-								definition(testExecutionId("healthy"), `() => Effect.succeed("healthy")`),
-							);
-							const healthy = asPlugin(
-								nativeInput(healthyCompiled, testExecutionId("health"), { mode: "healthy" }),
-								UserId.make(testExecutionId("healthy-owner")),
-							);
-							yield* track(healthy);
 							yield* runSupervisedNative(reconstructed, healthy);
 							yield* Deferred.succeed(release, undefined);
 							const result = yield* runSupervisedNative(reconstructed, victim);
@@ -574,11 +590,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 								},
 							});
 							expect(
-								yield* store.read({
-									pinHash,
-									instance: "user/core",
-									executionId: victim.executionId,
-								}),
+								yield* store.read({ pinHash, instance, executionId: victim.executionId }),
 							).toEqual({ recoveries: 3, suspended: false });
 							expect(committedDispatches).toBe(1);
 							assert(result.recovery);
@@ -608,15 +620,16 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 						`const until = Date.now() + 1500; while (Date.now() < until) { Reflect.set(globalThis, "nativeImportProgress", Date.now()); }\n${definition(testExecutionId("mid-import"), `() => Effect.succeed(Reflect.get(globalThis, "nativeImportProgress") === undefined ? "missing-import" : "healthy")`)}`,
 					);
 					expect(compiled.javascript).toContain("while");
+					const owner = UserId.make(testExecutionId("import-owner"));
 					const candidates = [0, 1].map(() =>
 						asPlugin(
 							nativeInput(compiled, testExecutionId("candidate"), { mode: "healthy" }),
-							UserId.make(testExecutionId("candidate-owner")),
+							owner,
 						),
 					);
 					const fresh = asPlugin(
 						nativeInput(compiled, testExecutionId("fresh"), { mode: "healthy" }),
-						UserId.make(testExecutionId("fresh-owner")),
+						owner,
 					);
 					const identities = new Set<string>();
 					for (const input of [...candidates, fresh]) {
@@ -634,8 +647,8 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 					const runs = (): Array<typeof SidecarRunFrame.Type> =>
 						evidence.sent
 							.slice(before)
-							.flatMap(({ frame, instance }) =>
-								instance === located.instance && frame.type === "run" ? [frame] : [],
+							.flatMap(({ frame, sidecar }) =>
+								sidecar === sandboxSidecarKind(located) && frame.type === "run" ? [frame] : [],
 							);
 					yield* awaitSent(evidence, () => runs().length >= 2);
 					const initial = runs();
@@ -643,12 +656,13 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 					assert(first !== undefined);
 					const connection = evidence.connections.findLast(
 						(candidate) =>
-							candidate.instance === located.instance && candidate.generation === first.generation,
+							candidate.sidecar === sandboxSidecarKind(located) &&
+							candidate.generation === first.generation,
 					);
 					assert(connection !== undefined);
 					const doneBeforeKill = evidence.received.filter(
-						({ frame, instance }) =>
-							instance === located.instance &&
+						({ frame, sidecar }) =>
+							sidecar === sandboxSidecarKind(located) &&
 							frame.type === "done" &&
 							initial.some((run) => run.handle === frame.handle),
 					);
@@ -679,14 +693,14 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 							assert(previous !== undefined);
 							const doneAt = evidence.timeline.findIndex(
 								(event) =>
-									event.instance === located.instance &&
+									event.sidecar === sandboxSidecarKind(located) &&
 									event.direction === "received" &&
 									event.frame.type === "done" &&
 									event.frame.handle === previous.handle,
 							);
 							const sentAt = evidence.timeline.findIndex(
 								(event) =>
-									event.instance === located.instance &&
+									event.sidecar === sandboxSidecarKind(located) &&
 									event.direction === "sent" &&
 									event.frame.type === "run" &&
 									event.frame.handle === frame.handle,
