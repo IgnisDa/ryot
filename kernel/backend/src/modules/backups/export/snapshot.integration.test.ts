@@ -26,11 +26,7 @@ import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import {
-	CLIENT_API_VERSION,
-	clientArtifactMetadata,
-	clientDeclarationHash,
-} from "@ryot-io/plugin-client-contract";
+import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
@@ -354,7 +350,6 @@ const privateManifest = {
 	calendarSources: [retainedCalendarSource],
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		exports: {
 			card: {
 				entry: "client/card.tsx",

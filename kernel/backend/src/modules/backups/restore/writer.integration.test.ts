@@ -2831,7 +2831,6 @@ const assetSystemPlugin: StoredPlugin = {
 	manifest: {
 		...assetPageManifest,
 		client: {
-			apiVersion: 1,
 			homeView: null,
 			exports: {
 				summary: {

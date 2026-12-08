@@ -1,6 +1,7 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import {
 	PluginConfigRevisionId,
@@ -229,6 +230,7 @@ export const testPluginManifest = (input: TestPluginManifestInput): TestPluginMa
 	queries: {},
 	crons: input.crons ?? [],
 	hooks: input.hooks ?? [],
+	ryotRelease: WORKSPACE_VERSION,
 	workflows: input.workflows ?? [],
 	savedViews: input.savedViews ?? [],
 	operations: input.operations ?? [],

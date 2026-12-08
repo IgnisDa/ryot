@@ -1,10 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import {
-	CLIENT_API_VERSION,
-	type PluginClientEntry,
-	type PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
@@ -971,7 +967,6 @@ describe("catalog reads across revision boundaries", () => {
 					};
 					const targetClient: PluginClientEntry = {
 						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							card: {
 								kind: "component",
@@ -989,7 +984,6 @@ describe("catalog reads across revision boundaries", () => {
 					const original = revisionPackage("whiskey");
 					const client: PluginClientEntry = {
 						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							home: {
 								kind: "component",
@@ -1032,7 +1026,6 @@ describe("catalog reads across revision boundaries", () => {
 					const runtime = yield* PluginRuntimeResolver;
 					const client: PluginClientEntry = {
 						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							home: {
 								kind: "component",

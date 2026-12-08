@@ -4,17 +4,21 @@ import {
 } from "@ryot-io/contract/modules/imports/schemas";
 import { integrationCommonPropertyNames } from "@ryot-io/contract/modules/integrations/schemas";
 import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
-import {
-	PluginManifest,
-	type PluginManifest as PluginManifestValue,
-	type PluginProjection,
-	type PluginScript,
+import type {
+	PluginManifest as PluginManifestValue,
+	PluginProjection,
+	PluginScript,
 } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	pluginManifestCompatibility,
+	upgradePluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { PluginConflictError } from "@ryot-io/contract/modules/plugins/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
-import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
 import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
@@ -23,6 +27,7 @@ import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
 
 import { parseLabeledPropertySchemaInput } from "#modules/definitions/properties/runtime";
+import { ServerRelease } from "#platform/build-info";
 
 export class PluginValidationError extends Schema.TaggedError<
 	PluginValidationError,
@@ -53,9 +58,64 @@ const assertAutomationScript = (
 		: Effect.fail(fail(`${kind} script ${scriptSlug} must be an automation script`));
 
 export const decodePluginManifest = (input: unknown) =>
-	Schema.decodeUnknownEffect(PluginManifest)(input).pipe(
-		Effect.mapError((error) => new PluginValidationError({ issues: [String(error)] })),
+	Effect.mapError(
+		Effect.fromResult(upgradePluginManifest(input)),
+		(issue) => new PluginValidationError({ issues: [issue] }),
 	);
+
+const PluginRevisionRequirement = Schema.Union([
+	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
+	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
+]);
+
+/** A retained plugin revision this server can't run: it needs a rebuild or a newer Ryot. */
+export class PluginRevisionIncompatibleError extends Schema.TaggedError<
+	PluginRevisionIncompatibleError,
+	{ readonly brand: unique symbol }
+>()("PluginRevisionIncompatibleError", {
+	pluginId: Schema.String,
+	requirement: PluginRevisionRequirement,
+}) {}
+
+/** An installation whose retained revision this server can't run is not ready for a change. */
+export const incompatibleRevisionConflict = (error: PluginRevisionIncompatibleError) =>
+	new PluginConflictError({
+		reason: {
+			health: "incompatible",
+			code: "installation-not-ready",
+			pluginId: PluginId.make(error.pluginId),
+		},
+	});
+
+/**
+ * Why Ryot `release` can't run a retained revision's manifest: the release it records, or a manifest
+ * that no longer decodes. `undefined` when it runs.
+ */
+export const retainedManifestIncompatibility = (manifest: unknown, release: string) => {
+	const compatibility = pluginManifestCompatibility(manifest, release);
+	if (compatibility.code !== "compatible") {
+		return compatibility;
+	}
+	return Result.isFailure(upgradePluginManifest(manifest))
+		? { code: "rebuild-required" as const }
+		: undefined;
+};
+
+/** Decodes a retained revision's manifest, which records the release whose `ryot plugin build` wrote it. */
+export const decodeRetainedManifest = Effect.fn("decodeRetainedManifest")(function* (
+	manifest: unknown,
+	pluginId: string,
+) {
+	const upgraded = upgradePluginManifest(manifest);
+	if (Result.isSuccess(upgraded)) {
+		return upgraded.success;
+	}
+	const compatibility = pluginManifestCompatibility(manifest, yield* ServerRelease);
+	return yield* new PluginRevisionIncompatibleError({
+		pluginId,
+		requirement: compatibility.code === "compatible" ? { code: "rebuild-required" } : compatibility,
+	});
+});
 
 export const validatePluginScriptEntries = (manifest: PluginManifestValue) =>
 	Effect.gen(function* () {

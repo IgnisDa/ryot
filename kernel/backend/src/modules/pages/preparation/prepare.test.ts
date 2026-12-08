@@ -59,7 +59,6 @@ it.effect(
 			id: "fixture",
 			isHidden: true,
 			client: {
-				apiVersion: 1,
 				homeView: null,
 				exports: { details: page },
 				routes: { "/details/$itemId": "details" },
@@ -92,7 +91,7 @@ it("records hidden ready installations as operation targets without making them 
 	const target = plugin({
 		isHidden: true,
 		id: "operations-only",
-		client: { exports: {}, apiVersion: 1, homeView: null },
+		client: { exports: {}, homeView: null },
 	});
 	expect(clientPageOperationTargets([target])).toEqual<unknown>([
 		{
@@ -105,7 +104,7 @@ it("records hidden ready installations as operation targets without making them 
 });
 
 it("keeps operation targets current when an unrelated plugin becomes available", () => {
-	const client = { exports: {}, homeView: null, apiVersion: 1 as const };
+	const client = { exports: {}, homeView: null };
 	const recorded = plugin({ client, id: "recorded" });
 	const unrelated = plugin({ client, id: "unrelated" });
 	expect(
@@ -114,7 +113,7 @@ it("keeps operation targets current when an unrelated plugin becomes available",
 });
 
 it("invalidates operation targets whose recorded plugin changed, left, or stopped being ready", () => {
-	const client = { exports: {}, homeView: null, apiVersion: 1 as const };
+	const client = { exports: {}, homeView: null };
 	const recorded = plugin({ client, id: "recorded" });
 	const targets = clientPageOperationTargets([recorded]);
 	expect(operationTargetsCurrent([{ ...recorded, contentHash: "changed" }], targets)).toBe(false);
@@ -131,7 +130,6 @@ it.effect(
 		const owner = plugin({
 			id: "fixture",
 			client: {
-				apiVersion: 1,
 				homeView: null,
 				exports: { details: page },
 				routes: { "/details/$itemId": "details" },
@@ -165,7 +163,6 @@ it.effect(
 		const owner = plugin({
 			id: "fixture",
 			client: {
-				apiVersion: 1,
 				homeView: null,
 				exports: { item: page, "new-item": page },
 				routes: { "/items/$itemId": "item", "/items/new": "new-item" },
@@ -200,7 +197,6 @@ it.effect(
 		const owner = plugin({
 			id: "owner",
 			client: {
-				apiVersion: 1,
 				homeView: null,
 				exports: { "pokemon-page": page },
 				entities: { pokemon: { detailPage: "pokemon-page" } },
@@ -296,7 +292,7 @@ it.effect(
 			entitySchemaPluginId: "owner",
 			entitySchemaSlug: EntitySchemaSlug.make("pokemon"),
 		};
-		const owner = plugin({ id: "owner", client: { exports: {}, apiVersion: 1, homeView: null } });
+		const owner = plugin({ id: "owner", client: { exports: {}, homeView: null } });
 		return Effect.gen(function* () {
 			const missing = yield* Effect.flip(
 				resolvePluginPageTarget({

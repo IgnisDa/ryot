@@ -48,7 +48,6 @@ const compileClient = (
 		catalog,
 		kind: "plugin",
 		files: clientSources(files),
-		apiVersion: client.apiVersion,
 		packageId: manifest.metadata.packageId,
 		pluginDependencies: manifest.dependencies ?? {},
 		clientDeclarationHash: clientDeclarationHash(client),

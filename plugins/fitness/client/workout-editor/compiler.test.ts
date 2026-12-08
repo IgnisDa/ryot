@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
-import { CLIENT_API_VERSION, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
@@ -28,7 +28,6 @@ layer(compilerPlatformLayer)((test) => {
 					name: "Fitness",
 					kind: "plugin" as const,
 					catalog: englishCatalog,
-					apiVersion: CLIENT_API_VERSION,
 					files: Object.fromEntries(sources),
 					publicExports: fitnessPlugin.client.exports,
 					packageId: PluginPackageId.make("ryot/fitness"),

@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
-import { CLIENT_API_VERSION, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { TypeScriptSession } from "@ryot-io/typescript-compiler";
@@ -64,16 +64,12 @@ layer(compilerLayer)((test) =>
 					name: "Fitness",
 					kind: "plugin" as const,
 					catalog: englishCatalog,
-					apiVersion: CLIENT_API_VERSION,
 					packageId: PluginPackageId.make("ryot/fitness"),
+					clientDeclarationHash: clientDeclarationHash({ homeView: null }),
 					files: Object.fromEntries([...sharedSources, ["client/contracts.ts", bytes(entry)]]),
 					publicExports: {
 						contracts: { kind: "component" as const, entry: "client/contracts.ts" },
 					},
-					clientDeclarationHash: clientDeclarationHash({
-						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
-					}),
 				};
 				const compiled = yield* compileClientPluginModule(input);
 				expect(compiled.artifact.files.map(({ name }) => name)).toContain("module.js");

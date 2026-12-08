@@ -1,5 +1,4 @@
 import {
-	CLIENT_API_VERSION,
 	definePlugin,
 	integerField,
 	managedAssetItemSchema,
@@ -33,7 +32,6 @@ export const fixturePlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		notFoundPage: "fixture-not-found",
 		routes: {
 			"/": "fixture-home",

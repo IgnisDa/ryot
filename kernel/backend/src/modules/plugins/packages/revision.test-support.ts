@@ -228,10 +228,7 @@ export const revisionScripts = (
 export const revisionCompiledScripts = (manifest: PluginManifest, version: string) =>
 	manifest.scripts.flatMap((declared) =>
 		storedPluginScripts(declared).map(({ operation }) =>
-			Object.assign(
-				{ format: 1, javascript: version, entry: declared.entry },
-				operation ? { operation } : {},
-			),
+			Object.assign({ javascript: version, entry: declared.entry }, operation ? { operation } : {}),
 		),
 	);
 

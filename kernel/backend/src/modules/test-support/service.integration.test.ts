@@ -137,7 +137,6 @@ const systemPluginManifest = {
 	...fixtureManifest(),
 	client: {
 		homeView: null,
-		apiVersion: 1 as const,
 		exports: {
 			"fixture-page": {
 				kind: "page" as const,
@@ -194,7 +193,7 @@ layer(systemPluginIngestion.layer)((test) => {
 				systemPluginClient,
 			);
 			const compiledScripts = [
-				{ format: 1, javascript: "compiled", entry: "backend/automations/fixture.sandbox.ts" },
+				{ javascript: "compiled", entry: "backend/automations/fixture.sandbox.ts" },
 			];
 			return Effect.gen(function* () {
 				const result = yield* (yield* TestSupportService).installSystemPlugin(
@@ -237,11 +236,7 @@ layer(systemPluginIngestion.layer)((test) => {
 				systemPluginClient,
 			);
 			const compiledScripts = [
-				{
-					format: 1,
-					javascript: "compiled update",
-					entry: "backend/automations/fixture.sandbox.ts",
-				},
+				{ javascript: "compiled update", entry: "backend/automations/fixture.sandbox.ts" },
 			];
 			const pluginId = PluginId.make("plugin-id");
 			const contentHash = "current-source-hash";

@@ -165,6 +165,32 @@ uninstalled installations. Uninstalled installations use the automation retry wi
 24-hour days, independent of the database session timezone. Live workflow references and retained
 automation artifacts still prevent removal.
 
+## Release compatibility
+
+Every archive manifest records `ryotRelease`, the Ryot release that built it, and that is the only
+compatibility marker: Ryot runs an archive built with its own major and the same or an earlier
+release (`versionCompatibility` in `@ryot-io/contract/modules/system/version`). `ServerRelease`
+(`platform/build-info`) is the release compared against: `RYOT_VERSION`, the version the system
+configuration reports. Tests provide another value with `Effect.provideService`.
+
+- Inspection, private install and update read uploads with that release, so an incompatible archive
+  answers HTTP 400 `PluginRequestError` with `ryot-upgrade-required` (naming the release it needs) or
+  `rebuild-required` instead of an invalid archive. System plugin discovery reads
+  `SERVER_PLUGINS_SYSTEM_DIR` the same way, so an incompatible system archive fails startup, as an
+  invalid one does.
+- Retained revisions decode their stored manifest with `upgradePluginManifest`. One that no longer
+  decodes fails with `PluginRevisionIncompatibleError`, never `DbError`: routes answer the same
+  `PluginRequestError` reasons, or `installation-not-ready` where an endpoint declares no request
+  error, such as uninstall. Within a major this happens only after a downgrade below the release that
+  wrote the revision, so changes that need its manifest, including an update, wait until Ryot runs
+  that release again.
+- A retained revision's compatibility changes only with the server's release, so boot
+  (`reconcileSystemInstallations`) checks the active revision of every private plugin once and marks
+  the installations it can't run `incompatible` with the reason `rebuild-required` or
+  `ryot-upgrade-required`. It does not retire their ingestion; their scripts stop running because the
+  installation is no longer executable. Turning the plugin back on runs retained recovery, which
+  checks the release again, and updating it with a compatible archive also clears the reason.
+
 ## Private installation
 
 Private installs, package updates, retained recovery, and `POST /plugins/inspect` share one candidate

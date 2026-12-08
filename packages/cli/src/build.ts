@@ -102,6 +102,25 @@ const findInstalledPackage = Effect.fn("findInstalledPackage")(function* (
 
 const dependencyKey = ({ scope, packageId }: PluginPackageReference) => `${scope}:${packageId}`;
 
+const CliPackageJson = Schema.Struct({ version: Schema.String });
+
+/** The Ryot release an archive records is the version of the installed CLI that built it. */
+const readCliRelease = Effect.fn("readCliRelease")(function* () {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const source = yield* fs.readFileString(
+		yield* path.fromFileUrl(new URL("../package.json", import.meta.url)),
+	);
+	const { version } = yield* Schema.decodeEffect(Schema.fromJsonString(CliPackageJson))(
+		source,
+	).pipe(
+		Effect.mapError(
+			(error) => new BuildError({ message: `Invalid CLI package.json: ${String(error)}` }),
+		),
+	);
+	return version;
+});
+
 const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 	cwd: string,
 	manifest: AuthoredPluginManifest,
@@ -198,7 +217,7 @@ const validateDefinitions = Effect.fn("validateDefinitions")(function* (
 	const members: ReadonlyArray<Omit<DefinitionSetPlugin, "id">> = [
 		...dependencies.map((dependency) => ({
 			scope: dependency.scope,
-			manifest: { ...dependency.manifest, scripts: [] },
+			manifest: { ...dependency.manifest, scripts: [], ryotRelease: manifest.ryotRelease },
 		})),
 		{ scope, manifest },
 	];
@@ -310,7 +329,6 @@ const compileClientArtifact = Effect.fn("compileClientArtifact")(function* (
 		kind: "plugin",
 		catalog: messages.source,
 		packageId: manifest.metadata.packageId,
-		apiVersion: manifest.client.apiVersion,
 		pluginDependencies: manifest.dependencies ?? {},
 		clientDeclarationHash: clientDeclarationHash(manifest.client),
 		publicExports: Object.fromEntries(
@@ -394,7 +412,11 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 		});
 	}
 	const compiledClient = yield* compileClientArtifact(authored, sources, messages);
-	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({ ...declared, scripts }).pipe(
+	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({
+		...declared,
+		scripts,
+		ryotRelease: yield* readCliRelease(),
+	}).pipe(
 		Effect.mapError(
 			(error) => new BuildError({ message: `Invalid plugin manifest: ${String(error)}` }),
 		),

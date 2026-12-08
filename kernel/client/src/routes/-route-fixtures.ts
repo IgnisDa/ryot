@@ -100,7 +100,6 @@ export const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
-		clientApiVersion: 1,
 		homeSavedView: null,
 		clientEntities: null,
 		assistantStarters: null,

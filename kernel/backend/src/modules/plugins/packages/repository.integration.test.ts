@@ -10,11 +10,12 @@ import {
 	clientDeclarationHash,
 } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
-import { DateTime, Effect, Result } from "effect";
+import { DateTime, Effect, Result, Struct } from "effect";
 
 import {
 	clientArtifactMatches,
@@ -22,6 +23,7 @@ import {
 } from "#modules/pages/bundles/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
+import { seedPluginRevision } from "#testing/plugin-revision";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginInstallationRepository } from "../installations/repository";
@@ -33,6 +35,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "./revision.test-support";
+import { PluginRevisionIncompatibleError } from "./validation";
 
 const owner = UserId.make("owner");
 const expired = new Date(0);
@@ -49,10 +52,7 @@ it("matches immutable client artifacts by exact bytes", () => {
 		compilerVersion: CLIENT_COMPILER_VERSION,
 		bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
 		packageId: fixtureManifest().metadata.packageId,
-		clientDeclarationHash: clientDeclarationHash({
-			homeView: null,
-			apiVersion: CLIENT_API_VERSION,
-		}),
+		clientDeclarationHash: clientDeclarationHash({ homeView: null }),
 	};
 	const artifact = {
 		...metadata,
@@ -242,7 +242,6 @@ describe("plugin repository revisions", () => {
 						...base,
 						client: {
 							homeView: null,
-							apiVersion: CLIENT_API_VERSION,
 							exports: {
 								card: {
 									entry: "client/index.ts",
@@ -310,7 +309,7 @@ describe("plugin repository revisions", () => {
 					expect(yield* repository.listCompiledPackageArtifacts(pluginId)).toEqual({
 						compiledClient,
 						catalogs: manifestCatalogs(manifest),
-						compiledScripts: [{ entry, format: 1, javascript }],
+						compiledScripts: [{ entry, javascript }],
 					});
 					const [revision] = yield* session.run((db) =>
 						db
@@ -1198,6 +1197,29 @@ describe("plugin repository revisions", () => {
 						assert(target);
 						expect(target.encryptedPayload === null).toBe(pruned);
 					}
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"reports a retained revision this release cannot read as needing a rebuild",
+			() =>
+				Effect.gen(function* () {
+					const repository = yield* PluginRepository;
+					const packageId = testPluginPackageId();
+					yield* seedPluginRevision({
+						packageId,
+						userIds: [],
+						pluginId: "unreadable-plugin",
+						revisionId: "unreadable-revision",
+						storedManifest: (manifest) => Struct.omit(manifest, ["ryotRelease"]),
+					});
+					assertExitFails(
+						yield* Effect.exit(repository.findActiveSystemPluginById("unreadable-plugin")),
+						new PluginRevisionIncompatibleError({
+							pluginId: "unreadable-plugin",
+							requirement: { code: "rebuild-required" },
+						}),
+					);
 				}),
 			testTimeout,
 		);

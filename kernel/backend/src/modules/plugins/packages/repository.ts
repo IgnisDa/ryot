@@ -1,5 +1,5 @@
 import { DbError } from "@ryot-io/contract/errors";
-import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
 import {
@@ -52,6 +52,7 @@ import type {
 	StoredPlugin,
 	StoredPluginIdentity,
 } from "./types";
+import { decodeRetainedManifest } from "./validation";
 
 type PluginPointerRow = typeof schema.plugin.$inferSelect;
 
@@ -93,25 +94,18 @@ type RevisionRow = { readonly packageId: PluginPackageId } & Pick<
 	"id" | "manifest" | "pluginId" | "contentHash"
 >;
 
-const decodeStoredManifest = (manifest: unknown, packageId: string) =>
-	Schema.decodeUnknownEffect(PluginManifest)(manifest).pipe(
-		Effect.mapError(
-			() => new DbError({ message: `Plugin ${packageId} has an invalid retained manifest` }),
-		),
-	);
-
 const decodedManifestLimit = 256;
 
 // A revision's manifest never changes, and decoding a large one dominates plugin reads, so decoded manifests are
 // kept by revision ID.
 const makeManifestDecoder = () => {
 	const decoded = new Map<string, PluginManifest>();
-	return (revisionId: string, manifest: unknown, packageId: string) => {
+	return (revisionId: string, manifest: unknown, pluginId: string) => {
 		const cached = decoded.get(revisionId);
 		if (cached) {
 			return Effect.succeed(cached);
 		}
-		return Effect.tap(decodeStoredManifest(manifest, packageId), (value) =>
+		return Effect.tap(decodeRetainedManifest(manifest, pluginId), (value) =>
 			Effect.sync(() => {
 				const oldest = decoded.keys().next();
 				if (decoded.size >= decodedManifestLimit && !oldest.done) {
@@ -129,7 +123,7 @@ const toLoadedRevision = Effect.fn(function* (
 	scripts: ReadonlyArray<{ readonly slug: string; readonly contentHash: string }>,
 	decode: ManifestDecoder,
 ) {
-	const manifest = yield* decode(row.id, row.manifest, row.packageId);
+	const manifest = yield* decode(row.id, row.manifest, row.pluginId);
 	const storedHashes = new Map(scripts.map((script) => [script.slug, script.contentHash]));
 	const compiledHashes: Record<string, string> = {};
 	const descriptors: Array<PluginScriptDescriptor> = [];
@@ -444,6 +438,34 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						return null;
 					}
 					return toStoredPlugin(row, yield* lookupRevision(row.activeRevisionId));
+				},
+			);
+
+			const listPrivatePluginIds = Effect.fn("PluginRepository.listPrivatePluginIds")(function* () {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.status, "active"), isNotNull(schema.plugin.ownerId)))
+						.orderBy(asc(schema.plugin.id)),
+				);
+				return rows.map(({ id }) => id);
+			});
+			const findActiveRetainedManifest = Effect.fn("PluginRepository.findActiveRetainedManifest")(
+				function* (pluginId: string) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ manifest: schema.pluginRevision.manifest })
+							.from(schema.plugin)
+							.innerJoin(
+								schema.pluginRevision,
+								eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+							)
+							.where(eq(schema.plugin.id, pluginId))
+							.limit(1),
+					);
+					const manifest: unknown = row?.manifest;
+					return manifest;
 				},
 			);
 
@@ -838,7 +860,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					db
 						.select({
 							slug: schema.sandboxScript.slug,
-							format: schema.sandboxScript.compiledFormat,
 							javascript: schema.sandboxScript.compiledCode,
 						})
 						.from(schema.sandboxScript)
@@ -871,7 +892,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						}
 						return Effect.succeed({
 							entry,
-							format: retained.format,
 							javascript: retained.javascript,
 							...(operation ? { operation } : {}),
 						});
@@ -1581,6 +1601,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				persistKernelScript,
 				hasEntityReferences,
 				lockIngestionForUser,
+				listPrivatePluginIds,
 				resolveProviderBySlugs,
 				findPrivateByIdForUser,
 				rotatePrivateActivation,
@@ -1594,6 +1615,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				hasLiveWorkflowReferences,
 				findActiveSystemPluginById,
 				listPortablePluginMetadata,
+				findActiveRetainedManifest,
 				findRevisionClientArtifact,
 				findClientArtifactForSource,
 				listCompiledPackageArtifacts,

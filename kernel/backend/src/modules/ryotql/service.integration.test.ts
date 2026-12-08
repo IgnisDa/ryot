@@ -1,9 +1,8 @@
 import { expect } from "bun:test";
 
-import {
-	CLIENT_API_VERSION,
-	type PluginConfigSchema,
-	type PluginManifest,
+import type {
+	PluginConfigSchema,
+	PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { builtinSavedViewId, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
@@ -129,7 +128,6 @@ const manifest = (
 	},
 	client: {
 		homeView,
-		apiVersion: CLIENT_API_VERSION,
 		exports: {
 			widget: {
 				kind: "component",
@@ -2373,7 +2371,6 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const subject = table("entity", "entity");
 					const client = {
 						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							card: {
 								kind: "presentation",

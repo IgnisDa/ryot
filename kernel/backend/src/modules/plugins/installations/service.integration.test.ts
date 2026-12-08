@@ -39,6 +39,7 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { withCatalogs } from "#modules/plugins/source.test-support";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { missingObject } from "#platform/storage/errors";
@@ -70,7 +71,6 @@ const compiledScriptsFor = (
 ) =>
 	manifest.scripts.map(({ entry }) => ({
 		entry,
-		format: 1,
 		javascript: `export const fixture = ${JSON.stringify(files[entry] ? new TextDecoder("utf-8", { fatal: true }).decode(files[entry]) : "")};`,
 	}));
 type HomeSavedView = Effect.Success<
@@ -212,6 +212,7 @@ type FakeInstallationOptions = {
 	readonly systemPackageIdAddedOnLock?: PluginPackageId;
 	readonly privatePlugins?: ReadonlyArray<StoredPlugin>;
 	readonly reservedPackageIds?: ReadonlySet<PluginPackageId>;
+	readonly retainedManifests?: Readonly<Record<string, unknown>>;
 	readonly currentInstallationOnLock?: PluginInstallationHydratedState;
 	readonly homeTargets?: ReadonlyMap<string, NonNullable<HomeSavedView>>;
 	readonly installations?: ReadonlyArray<PluginInstallationHydratedState>;
@@ -373,6 +374,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 					findReferencedRemovedDeclarations: () => Effect.succeed([]),
 					listPrivateForUser: () => Effect.succeed([...privatePlugins]),
 					deactivate: (pluginId) => record(recordings, "deactivated", pluginId),
+					listPrivatePluginIds: () => Effect.succeed(privatePlugins.map(({ id }) => id)),
 					hasEntityReferences: () => Effect.succeed(options.hasEntityReferences ?? false),
 					hasDefinitionReferences: () => Effect.succeed(options.hasDefinitionReferences ?? false),
 					listActiveSystemPlugins: () =>
@@ -391,6 +393,11 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 						Effect.map(
 							Ref.get(systemPlugins),
 							(plugins) => plugins.find((plugin) => plugin.id === id) ?? null,
+						),
+					findActiveRetainedManifest: (pluginId) =>
+						Effect.succeed(
+							options.retainedManifests?.[pluginId] ??
+								privatePlugins.find(({ id }) => id === pluginId)?.manifest,
 						),
 					findActiveSystemPluginByPackageId: (packageId) =>
 						Effect.map(
@@ -477,6 +484,14 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 						Effect.flatMap(transactionScope, (scope) =>
 							record(recordings, "retirementEvents", `remove:${id}:${scope}`),
 						).pipe(Effect.andThen(record(recordings, "removed", id))),
+					quarantineIncompatibleRevision: (pluginId, incompatibilityReason) =>
+						record(recordings, "healthUpdates", { pluginId, incompatibilityReason }).pipe(
+							Effect.as(
+								installations
+									.filter((row) => row.pluginId === pluginId)
+									.map((row) => ({ id: row.id, userId: row.userId })),
+							),
+						),
 					findByUserAndPlugin: (_user, pluginId) =>
 						Effect.gen(function* () {
 							if (
@@ -1223,7 +1238,6 @@ const pageHomeViewSlug = "plugin-view";
 const pagePlugin = storedPrivatePlugin(
 	privateManifest({
 		client: {
-			apiVersion: 1,
 			homeView: null,
 			exports: {
 				summary: {
@@ -2347,6 +2361,47 @@ layer(
 	);
 });
 
+const releasedPlugin = (ryotRelease: string) =>
+	storedPrivatePlugin(
+		privateManifest({
+			ryotRelease,
+			metadata: { ...privateManifest().metadata, packageId: testPluginPackageId() },
+		}),
+	);
+const newerPlugin = releasedPlugin("11.3.0");
+const unreadablePlugin = releasedPlugin("11.1.0");
+const currentPlugin = releasedPlugin("11.2.0");
+
+layer(
+	makeLayer({
+		privatePlugins: [newerPlugin, unreadablePlugin, currentPlugin],
+		retainedManifests: {
+			[unreadablePlugin.id]: { ...unreadablePlugin.manifest, metadata: { slug: 42 } },
+		},
+		installations: [newerPlugin, unreadablePlugin, currentPlugin].map(({ id }) =>
+			installationRow({ pluginId: id, isInitialized: true }),
+		),
+	}),
+)("plugin installation harness", (test) => {
+	test.effect(
+		"turns off private plugins whose retained revision this release cannot run",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeInstallationDependencies;
+				const service = yield* PluginInstallationService;
+				yield* service
+					.reconcileSystemInstallations()
+					.pipe(Effect.provideService(ServerRelease, "11.2.0"));
+				expect(yield* fake.healthUpdates).toEqual([
+					{ pluginId: newerPlugin.id, incompatibilityReason: "ryot-upgrade-required" },
+					{ pluginId: unreadablePlugin.id, incompatibilityReason: "rebuild-required" },
+				]);
+				expect(yield* fake.invalidatedUsers).toEqual([userId, userId]);
+			}),
+		testTimeout,
+	);
+});
+
 const surfaceConflictRow = privateInstallationRow({
 	pluginName: "notes",
 	manifest: privateManifest({
@@ -2747,6 +2802,43 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [hiddenQuarant
 	},
 );
 
+const upgradeQuarantine = {
+	...hiddenQuarantine,
+	pluginId: newerPlugin.id,
+	incompatibilityReason: "ryot-upgrade-required" as const,
+};
+
+layer(makeLayer({ privatePlugins: [newerPlugin], installations: [upgradeQuarantine] }))(
+	"plugin installation harness",
+	(test) => {
+		test.effect(
+			"keeps a plugin off until the running release can run its retained revision",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* PluginInstallationService;
+					const fake = yield* FakeInstallationDependencies;
+					const enable = service.updateInstallation(userId, upgradeQuarantine.id, {
+						isHidden: false,
+					});
+					assertExitFails(
+						yield* Effect.exit(enable.pipe(Effect.provideService(ServerRelease, "11.2.0"))),
+						new PluginRequestError({
+							reason: { release: "11.3.0", code: "ryot-upgrade-required" },
+						}),
+					);
+					expect(yield* fake.updated).toEqual([]);
+					expect(
+						yield* enable.pipe(Effect.provideService(ServerRelease, "11.3.0")),
+					).toEqual<unknown>({ id: upgradeQuarantine.id, pluginId: newerPlugin.id });
+					expect(yield* fake.healthUpdates).toEqual([
+						{ health: "ready", healthReason: null, id: upgradeQuarantine.id },
+					]);
+				}),
+			testTimeout,
+		);
+	},
+);
+
 layer(
 	makeLayer({
 		privatePlugins: [privatePlugin],
@@ -2899,7 +2991,7 @@ layer(
 		installations: [hiddenQuarantine],
 		retainedArtifacts: {
 			catalogs: manifestCatalogs(privateManifest()),
-			compiledScripts: [{ format: 1, javascript: "export {};", entry: "unexpected.sandbox.js" }],
+			compiledScripts: [{ javascript: "export {};", entry: "unexpected.sandbox.js" }],
 		},
 	}),
 )("plugin installation harness", (test) => {

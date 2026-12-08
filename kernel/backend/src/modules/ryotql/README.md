@@ -175,7 +175,7 @@ Population availability is `complete` when the root population stamp exists, `pa
 
 Canonical `contentGeneration` advances only when entity `name` or canonical `properties` change. Translation work pins that generation; an overlay records `sourceContentGeneration`, and commit rejects an overlay if the entity has since changed. Thus a stale translation cannot replace one for newer canonical content.
 
-`plugin` revision fields (`name`, `icon`, `description`, `version`, `contentHash`, `ingestedAt`, `clientApiVersion`, `configSchema`) come from the active revision and are null without one. `savedView.packageId` and `integration.packageId` derive from the exact installation.
+`plugin` revision fields (`name`, `icon`, `description`, `version`, `contentHash`, `ingestedAt`, `hasClient`, `configSchema`) come from the active revision and are null without one. `savedView.packageId` and `integration.packageId` derive from the exact installation.
 
 `event.projectionStatus` and `eventStream.projectionStatus` use the same freshness gate; the stream field reports one status per stream, so a reader can detect pending or failed processing without visiting every event.
 

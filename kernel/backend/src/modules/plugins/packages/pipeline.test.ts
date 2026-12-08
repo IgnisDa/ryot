@@ -41,7 +41,7 @@ it.effect(
 			assert(entry);
 			for (const javascript of ['export default "\ud800";', 'export default "\udfff";']) {
 				const error = yield* normalizePluginSource(
-					withCatalogs({ manifest, compiledScripts: [{ entry, format: 1, javascript }] }),
+					withCatalogs({ manifest, compiledScripts: [{ entry, javascript }] }),
 				).pipe(Effect.flip);
 				expect(error.issues).toEqual([
 					`Plugin compiled script JavaScript is not valid UTF-8: ${entry}`,
@@ -185,7 +185,7 @@ it.effect(
 			if (!entry) {
 				return;
 			}
-			const compiled = { entry, format: 1, javascript: "export {};" };
+			const compiled = { entry, javascript: "export {};" };
 			for (const compiledScripts of [
 				[],
 				[compiled, compiled],
@@ -203,7 +203,7 @@ it.effect(
 );
 
 it.effect(
-	"accepts format 1 output when audited imports match canonical facts",
+	"accepts archive output when audited imports match canonical facts",
 	() =>
 		Effect.gen(function* () {
 			const fixture = fixtureManifest();
@@ -214,7 +214,7 @@ it.effect(
 			const normalized = yield* normalizePluginSource(
 				withCatalogs({
 					manifest,
-					compiledScripts: [{ entry, format: 1, javascript: 'import "effect"; export {};' }],
+					compiledScripts: [{ entry, javascript: 'import "effect"; export {};' }],
 				}),
 			);
 			expect(normalized.manifest.scripts[0]?.runtimeImports).toEqual(["effect"]);
@@ -223,26 +223,19 @@ it.effect(
 );
 
 it.effect(
-	"rejects non-format-1, unknown, and nonliteral archive output",
+	"rejects unknown and nonliteral archive imports",
 	() =>
 		Effect.gen(function* () {
 			const manifest = fixtureManifest();
 			const script = manifest.scripts[0];
 			assert(script);
-			for (const archive of [
-				{ format: 2, javascript: "export {};" },
-				{ format: 1, javascript: 'import "unknown"; export {};' },
-				{ format: 1, javascript: "await import(specifier); export {};" },
-			]) {
+			for (const [javascript, expectedIssue] of [
+				['import "unknown"; export {};', "unapproved external import"],
+				["await import(specifier); export {};", "non-literal dynamic import"],
+			] as const) {
 				const error = yield* normalizePluginSource(
-					withCatalogs({ manifest, compiledScripts: [{ entry: script.entry, ...archive }] }),
+					withCatalogs({ manifest, compiledScripts: [{ javascript, entry: script.entry }] }),
 				).pipe(Effect.flip);
-				let expectedIssue = "non-literal dynamic import";
-				if (archive.format !== 1) {
-					expectedIssue = "Plugin compiled script is invalid";
-				} else if (archive.javascript.includes("unknown")) {
-					expectedIssue = "unapproved external import";
-				}
 				expect(error.issues[0]).toContain(expectedIssue);
 			}
 		}),
@@ -259,9 +252,7 @@ it.effect(
 			const forged = yield* normalizePluginSource(
 				withCatalogs({
 					manifest,
-					compiledScripts: [
-						{ format: 1, entry: script.entry, javascript: 'import "effect"; export {};' },
-					],
+					compiledScripts: [{ entry: script.entry, javascript: 'import "effect"; export {};' }],
 				}),
 			).pipe(Effect.flip);
 			expect(forged.issues).toEqual([
@@ -273,7 +264,7 @@ it.effect(
 			const missing = yield* normalizePluginSource({
 				catalogs: manifestCatalogs(manifest),
 				manifest: { ...manifest, scripts: [scriptWithoutRuntimeImports] },
-				compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
+				compiledScripts: [{ entry: script.entry, javascript: "export {};" }],
 			}).pipe(Effect.flip);
 			expect(missing.issues.join("\n")).toContain("runtimeImports");
 		}),
@@ -310,7 +301,7 @@ it.effect(
 				normalizePluginSource(
 					withCatalogs({
 						manifest,
-						compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
+						compiledScripts: [{ entry: script.entry, javascript: "export {};" }],
 					}),
 				);
 			const integrationProvider = {
@@ -400,7 +391,6 @@ it.effect(
 			assert(en);
 			const compiledScripts = manifest.scripts.map(({ entry }) => ({
 				entry,
-				format: 1,
 				javascript: "export {};",
 			}));
 			const issues = (catalogs: PluginSource["catalogs"]) =>

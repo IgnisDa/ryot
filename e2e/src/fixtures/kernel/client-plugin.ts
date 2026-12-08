@@ -1,3 +1,4 @@
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
@@ -48,7 +49,7 @@ export const fixtureClientPluginPackage = (
 			);
 		}
 		const archive = yield* Effect.promise(() => file.bytes());
-		const pluginPackage = yield* readPluginArchive(archive);
+		const pluginPackage = yield* readPluginArchive(archive, WORKSPACE_VERSION);
 		let packageId = fixturePackageIds.get(pluginSlug);
 		if (!packageId) {
 			packageId = testPluginPackageId();

@@ -1121,7 +1121,7 @@ CREATE TABLE "plugin_installation" (
 	"health" text DEFAULT 'ready' NOT NULL,
 	CONSTRAINT "plugin_installation_user_plugin_unique" UNIQUE("user_id","plugin_id"),
 	CONSTRAINT "plugin_installation_id_user_id_unique" UNIQUE("id","user_id"),
-	CONSTRAINT "plugin_installation_incompatibility_reason_check" CHECK ("incompatibility_reason" is null or ("incompatibility_reason" = 'package-identity-conflict' and "health" = 'incompatible'))
+	CONSTRAINT "plugin_installation_incompatibility_reason_check" CHECK ("incompatibility_reason" is null or ("incompatibility_reason" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and "health" = 'incompatible'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision" (

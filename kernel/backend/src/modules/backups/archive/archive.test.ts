@@ -5,11 +5,7 @@ import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
-import {
-	CLIENT_API_VERSION,
-	clientArtifactMetadata,
-	clientDeclarationHash,
-} from "@ryot-io/plugin-client-contract";
+import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -405,7 +401,6 @@ layer(BunFileSystem.layer)((test) => {
 					...fixtureManifest(),
 					client: {
 						homeView: null,
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							card: {
 								entry: "client/card.tsx",
@@ -433,7 +428,6 @@ layer(BunFileSystem.layer)((test) => {
 				};
 				const compiledScripts = manifest.scripts.map(({ entry }) => ({
 					entry,
-					format: 1,
 					javascript: "export {};",
 				}));
 				const contentHash = yield* checkPluginSource(manifest, {
@@ -616,7 +610,6 @@ layer(BunFileSystem.layer)((test) => {
 				const manifest = fixtureManifest();
 				const compiledScripts = manifest.scripts.map(({ entry }) => ({
 					entry,
-					format: 1,
 					javascript: "export {};",
 				}));
 				const contentHash = yield* checkPluginSource(manifest, {

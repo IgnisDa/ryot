@@ -1,5 +1,6 @@
 import { buildConfigReference } from "@ryot-io/config/reference";
 import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
 import { formatDisplayText, formatForModel } from "@ryot-io/i18n/format";
@@ -18,7 +19,9 @@ await Effect.runPromise(
 		const archives = yield* Effect.forEach(
 			shipped,
 			({ archive }) =>
-				Effect.promise(() => Bun.file(archive).bytes()).pipe(Effect.flatMap(readPluginArchive)),
+				Effect.promise(() => Bun.file(archive).bytes()).pipe(
+					Effect.flatMap((bytes) => readPluginArchive(bytes, WORKSPACE_VERSION)),
+				),
 			{ concurrency: "unbounded" },
 		);
 		const plugins = archives.map(({ manifest, catalogs }) => {

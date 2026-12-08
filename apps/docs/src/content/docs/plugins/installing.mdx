@@ -92,12 +92,12 @@ no way to force an uninstall. Remove what still uses the plugin first, then try 
 
 A plugin that is working shows no status. Otherwise you see one of these:
 
-| Status                  | What it means                                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Installing**          | Ryot is still setting the plugin up. Choose **Refresh** in a minute.                                       |
-| **Needs configuration** | A required setting is missing. Fill it in under **Configuration**.                                         |
-| **Failed**              | Setting up the plugin failed. Select the plugin to see the reason.                                         |
-| **Incompatible**        | The server now has a system plugin with the same package ID, so your copy is turned off. Its data is kept. |
+| Status                  | What it means                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Installing**          | Ryot is still setting the plugin up. Choose **Refresh** in a minute.                                     |
+| **Needs configuration** | A required setting is missing. Fill it in under **Configuration**.                                       |
+| **Failed**              | Setting up the plugin failed. Select the plugin to see the reason.                                       |
+| **Incompatible**        | The plugin can't run on this server, so it's turned off. Its data is kept. Select the plugin to see why. |
 
 **Hidden** next to a plugin means you hid it. Choose **Show** to bring it back.
 
@@ -107,8 +107,12 @@ A plugin that is working shows no status. Otherwise you see one of these:
 Installing and updating private plugins needs [Ryot Pro](/self-hosting/pro-key).
 
 **"This archive was not built for this version of Ryot."**
-The archive was built for a different version of Ryot. Ask the author for a build that matches your
-server, or rebuild it yourself with `ryot plugin build`.
+The archive was built for an earlier major version of Ryot. Ask the author for a new build, or
+rebuild it yourself with `ryot plugin build`.
+
+**"This archive needs Ryot … or later."**
+The archive was built with a newer version of Ryot than your server runs. Update Ryot, or ask the
+author for a build made with your version.
 
 **"This package ID is reserved for Ryot's own plugins."**
 Package IDs that start with `ryot/`, and the IDs of the server's system plugins, are reserved. The

@@ -39,7 +39,6 @@ const writeArchive = Effect.fn("writeArchive")(function* (
 		metadata: { ...base.metadata, name: { key: `test.${name}` } },
 		client: {
 			homeView: null,
-			apiVersion: 1 as const,
 			exports: {
 				card: {
 					entry: "client/index.ts",

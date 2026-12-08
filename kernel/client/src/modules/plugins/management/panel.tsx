@@ -35,6 +35,15 @@ const healthPresentation: Record<
 	},
 };
 
+const incompatibilityDetails: Record<
+	NonNullable<ManagedPluginInstallation["incompatibilityReason"]>,
+	Message
+> = {
+	"rebuild-required": kernelMessage("client.plugins.panel.rebuild-required"),
+	"package-identity-conflict": kernelMessage("client.plugins.panel.quarantined"),
+	"ryot-upgrade-required": kernelMessage("client.plugins.panel.ryot-upgrade-required"),
+};
+
 const compactButtonClassName = "min-h-9 px-3 py-1.5 text-body";
 
 export type PluginManagementFeedback = {
@@ -220,16 +229,15 @@ function InstallationDetails(props: InstallationProps) {
 	return (
 		<div className="flex flex-col gap-5 border-t border-border px-4 py-4">
 			<Feedback feedback={props.feedback} />
-			{installation.healthReason === null &&
-			installation.incompatibilityReason !== "package-identity-conflict" ? null : (
+			{installation.healthReason === null && installation.incompatibilityReason === null ? null : (
 				<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
 					<div className="flex flex-col gap-1">
 						{installation.healthReason === null ? null : <p>{installation.healthReason}</p>}
-						{installation.incompatibilityReason === "package-identity-conflict" ? (
+						{installation.incompatibilityReason === null ? null : (
 							<p className="text-text-muted">
-								{t(kernelMessage("client.plugins.panel.quarantined"))}
+								{t(incompatibilityDetails[installation.incompatibilityReason])}
 							</p>
-						) : null}
+						)}
 					</div>
 				</Notice>
 			)}

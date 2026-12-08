@@ -332,6 +332,58 @@ describe("installation revision persistence", () => {
 	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
+			"turns off the installations of a private plugin built by a newer release",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const plugins = yield* PluginRepository;
+					const installations = yield* PluginInstallationRepository;
+					const plugin = revisionPackage("newer-release");
+					const installation = yield* session.transaction(
+						Effect.gen(function* () {
+							yield* plugins.lockIngestion();
+							const pluginId = yield* plugins.persist(
+								{ ...plugin, manifest: { ...plugin.manifest, ryotRelease: "11.3.0" } },
+								{ scope: "user", ownerId: owner },
+							);
+							return yield* installations.create({
+								pluginId,
+								config: {},
+								sortOrder: 0,
+								userId: owner,
+								health: "ready",
+								isHidden: false,
+							});
+						}),
+					);
+					assert(installation);
+					expect(yield* plugins.listPrivatePluginIds()).toContain(installation.pluginId);
+					expect(yield* plugins.findActiveRetainedManifest(installation.pluginId)).toMatchObject({
+						ryotRelease: "11.3.0",
+					});
+					const quarantine = installations.quarantineIncompatibleRevision(
+						installation.pluginId,
+						"ryot-upgrade-required",
+					);
+					expect(yield* session.transaction(quarantine)).toEqual([
+						{ userId: owner, id: installation.id },
+					]);
+					expect(yield* session.transaction(quarantine)).toEqual([]);
+					expect(
+						yield* installations.findByUserAndPlugin(owner, installation.pluginId),
+					).toMatchObject({
+						healthReason: null,
+						uninstalledAt: null,
+						id: installation.id,
+						health: "incompatible",
+						incompatibilityReason: "ryot-upgrade-required",
+					});
+				}),
+			testTimeout,
+		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
 			"resolves kernel and plugin saved-view renderers without custom renderer state",
 			() =>
 				Effect.gen(function* () {

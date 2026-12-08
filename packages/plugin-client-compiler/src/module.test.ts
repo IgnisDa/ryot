@@ -29,7 +29,7 @@ const pluginIdentity = {
 	packageId,
 	catalog: {},
 	kind: "plugin" as const,
-	clientDeclarationHash: clientDeclarationHash({ homeView: null, apiVersion: CLIENT_API_VERSION }),
+	clientDeclarationHash: clientDeclarationHash({ homeView: null }),
 };
 const text = (contents: undefined | Uint8Array) => new TextDecoder().decode(contents);
 const assertDefined: <Value>(value: Value | undefined) => asserts value is Value = (value) => {
@@ -62,7 +62,6 @@ const emittedLayer = (javascript: string, css = "") =>
 
 const emittedInput = {
 	...pluginIdentity,
-	apiVersion: CLIENT_API_VERSION,
 	publicExports: { home: { entry: "client/home.tsx", kind: "component" as const } },
 	files: { "client/home.tsx": bytes("export default function Home() { return null; }") },
 };
@@ -291,7 +290,6 @@ it.layer(
 			Effect.gen(function* () {
 				const { artifact } = yield* compileClientPluginModule({
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { kind: "component", entry: "client/home.tsx" } },
 					files: {
 						"shared/compression.ts": bytes(`
@@ -403,7 +401,6 @@ it.layer(compilerPlatformLayer)("compiled audio assets", (test) => {
 					.join(", ");
 				const { artifact } = yield* compileClientPluginModule({
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { kind: "component", entry: "client/home.tsx" } },
 					files: {
 						...Object.fromEntries(
@@ -768,7 +765,6 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 			Effect.gen(function* () {
 				const input = {
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					pluginDependencies: {
 						sample: { scope: "system" as const, packageId: dependencyPackageId },
 					},
@@ -853,7 +849,6 @@ export default function Alpha() {
 			Effect.gen(function* () {
 				const failure = yield* compileClientPluginModule({
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { invalid: { kind: "component", entry: "client/invalid.tsx" } },
 					files: {
 						"client/invalid.tsx": bytes(
@@ -874,7 +869,6 @@ export default function Alpha() {
 			Effect.gen(function* () {
 				const input = {
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { kind: "page" as const, entry: "client/home.tsx" } },
 					files: {
 						"client/home.tsx": bytes(
@@ -911,7 +905,6 @@ export default function Alpha() {
 			Effect.gen(function* () {
 				const input = {
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { kind: "page" as const, entry: "client/home.tsx" } },
 					files: { "client/home.tsx": bytes("export default function Home() { return null; }") },
 				};
@@ -939,7 +932,6 @@ export default function Alpha() {
 				const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x01]);
 				const { artifact } = yield* compileClientPluginModule({
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { kind: "page", entry: "client/home.tsx" } },
 					files: {
 						"client/image.png": image,
@@ -966,7 +958,6 @@ export default function Alpha() {
 			Effect.gen(function* () {
 				const input = {
 					...pluginIdentity,
-					apiVersion: CLIENT_API_VERSION,
 					publicExports: { home: { entry: "client/home.tsx", kind: "component" as const } },
 					files: {
 						"client/styles.css": bytes(".client-test { color: red; }"),
@@ -1028,10 +1019,9 @@ export default function Alpha() {
 		"builds kernel modules without an authored package identity",
 		() =>
 			Effect.gen(function* () {
-				const { files, apiVersion, publicExports } = emittedInput;
+				const { files, publicExports } = emittedInput;
 				const kernel = yield* compileClientPluginModule({
 					files,
-					apiVersion,
 					publicExports,
 					kind: "kernel",
 					name: "Reference kernel",

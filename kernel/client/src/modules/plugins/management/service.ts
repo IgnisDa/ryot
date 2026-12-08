@@ -65,12 +65,16 @@ const DeclaredPluginFailure = Schema.Union([
 	PluginRequestError,
 ]);
 
-const failureDetails: Record<(typeof DeclaredPluginFailure.Type)["reason"]["code"], Message> = {
+const failureDetails: Record<
+	Exclude<(typeof DeclaredPluginFailure.Type)["reason"]["code"], "ryot-upgrade-required">,
+	Message
+> = {
 	"system-plugin": kernelMessage("client.plugins.error.system-plugin"),
 	"asset-forbidden": kernelMessage("client.plugins.error.asset-forbidden"),
 	"plugin-not-found": kernelMessage("client.plugins.error.plugin-not-found"),
 	"home-view-hidden": kernelMessage("client.plugins.error.home-view-hidden"),
 	"changes-conflict": kernelMessage("client.plugins.error.changes-conflict"),
+	"rebuild-required": kernelMessage("client.plugins.error.rebuild-required"),
 	"validation-failed": kernelMessage("client.plugins.error.validation-failed"),
 	"already-installed": kernelMessage("client.plugins.error.already-installed"),
 	"entity-referenced": kernelMessage("client.plugins.error.entity-referenced"),
@@ -104,22 +108,13 @@ const failureDetails: Record<(typeof DeclaredPluginFailure.Type)["reason"]["code
 	),
 };
 
-const rebuildRequiredIssues = new Set([
-	"unexpected-entry",
-	"manifest-invalid",
-	"missing-manifest",
-	"duplicate-manifest",
-	"compiled-client-invalid",
-	"compiled-script-invalid",
-]);
-
 const failureDetail = (failure: typeof DeclaredPluginFailure.Type) => {
 	const { reason } = failure;
+	if (reason.code === "ryot-upgrade-required") {
+		return kernelMessage("client.plugins.error.ryot-upgrade-required", { release: reason.release });
+	}
 	if (reason.code !== "package-archive-invalid") {
 		return failureDetails[reason.code];
-	}
-	if (rebuildRequiredIssues.has(reason.issue)) {
-		return kernelMessage("client.plugins.error.rebuild-required");
 	}
 	return reason.issue.endsWith("-exceeded")
 		? kernelMessage("client.plugins.error.archive-too-large")

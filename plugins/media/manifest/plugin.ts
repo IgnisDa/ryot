@@ -1,6 +1,5 @@
 import {
 	type AuthoredEntitySchemaBrowse,
-	CLIENT_API_VERSION,
 	definePlugin,
 	type ManifestText,
 	type PluginEntityEditor,
@@ -402,7 +401,6 @@ export const mediaPlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {
 			media: {

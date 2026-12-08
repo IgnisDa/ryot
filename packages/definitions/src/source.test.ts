@@ -30,7 +30,6 @@ const browserSettings = {
 
 const client = {
 	homeView: "summary",
-	apiVersion: 1 as const,
 	exports: {
 		summary: {
 			kind: "page" as const,

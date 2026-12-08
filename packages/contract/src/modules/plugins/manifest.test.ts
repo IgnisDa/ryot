@@ -10,7 +10,6 @@ import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
 import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
-	CLIENT_API_VERSION,
 	collectionPagePath,
 	definePlugin,
 	manifestTexts,
@@ -114,6 +113,7 @@ const authoredManifest = definePlugin({
 });
 
 const derived = {
+	ryotRelease: "11.0.0",
 	workflows: [{ slug: "refresh.workflow", scriptSlug: "workflow.test" }],
 	providers: [
 		{
@@ -530,7 +530,6 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const client = {
 					homeView: null,
-					apiVersion: CLIENT_API_VERSION,
 					exports: {
 						page: {
 							kind: "page" as const,
@@ -554,7 +553,6 @@ describe("definePlugin", () => {
 				const client = {
 					homeView: null,
 					notFoundPage: "dashboard",
-					apiVersion: CLIENT_API_VERSION,
 					routes: {
 						"/": "dashboard",
 						"/things/$thingId": "dashboard",
@@ -726,7 +724,6 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const client = {
 					homeView: "plugin-page",
-					apiVersion: CLIENT_API_VERSION,
 					exports: {
 						page: {
 							kind: "page" as const,
@@ -787,7 +784,6 @@ describe("definePlugin", () => {
 							...manifest,
 							client: {
 								homeView: null,
-								apiVersion: CLIENT_API_VERSION,
 								exports: {
 									page: {
 										entry,
@@ -813,7 +809,6 @@ describe("definePlugin", () => {
 					client: {
 						homeView: null,
 						capabilities: [],
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							card: {
 								kind: "component",

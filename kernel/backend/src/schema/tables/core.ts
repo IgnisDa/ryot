@@ -4,6 +4,7 @@ import type {
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
@@ -186,7 +187,7 @@ export const pluginInstallation = snakeCase.table(
 		homeSavedView: jsonb().$type<SavedViewReference>(),
 		ingestionRetiring: boolean().notNull().default(false),
 		configuredSecretPaths: text().array().notNull().default([]),
-		incompatibilityReason: text().$type<"package-identity-conflict">(),
+		incompatibilityReason: text().$type<PluginInstallationIncompatibilityReason>(),
 		clientConfig: jsonb().$type<Record<string, JsonValue>>().notNull().default({}),
 		userSettings: jsonb().$type<Record<string, JsonValue>>().notNull().default({}),
 		userId: text()
@@ -208,7 +209,7 @@ export const pluginInstallation = snakeCase.table(
 	(table) => [
 		check(
 			"plugin_installation_incompatibility_reason_check",
-			sql`${table.incompatibilityReason} is null or (${table.incompatibilityReason} = 'package-identity-conflict' and ${table.health} = 'incompatible')`,
+			sql`${table.incompatibilityReason} is null or (${table.incompatibilityReason} in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and ${table.health} = 'incompatible')`,
 		),
 		index("plugin_installation_user_id_idx").on(table.userId),
 		index("plugin_installation_plugin_id_idx").on(table.pluginId),

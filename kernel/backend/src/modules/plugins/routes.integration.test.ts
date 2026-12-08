@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginNotFoundError,
 	PluginRevisionClient,
@@ -30,7 +29,6 @@ const clientPackage = (slug: string) => {
 		...base.manifest,
 		client: {
 			homeView: null,
-			apiVersion: CLIENT_API_VERSION,
 			entities: { [`${slug}-entity`]: {} },
 			assistantStarters: [{ key: "test.fixture" }],
 			exports: {

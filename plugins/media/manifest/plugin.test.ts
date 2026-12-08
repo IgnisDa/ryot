@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import {
-	AuthoredPluginManifest,
-	CLIENT_API_VERSION,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-io/contract/modules/saved-views/schemas";
 import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { assert } from "@ryot-io/testing/assert";
@@ -90,7 +87,6 @@ it.effect(
 			expect(mediaPlugin.client).toEqual<unknown>({
 				homeView: null,
 				entities: anyOf(Object),
-				apiVersion: CLIENT_API_VERSION,
 				analyticsSections: {
 					media: {
 						icon: "film",

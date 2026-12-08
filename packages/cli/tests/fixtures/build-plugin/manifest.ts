@@ -17,7 +17,6 @@ export default {
 		description: { key: "plugin.description" },
 	},
 	client: {
-		apiVersion: 1,
 		homeView: null,
 		exports: {
 			"home-summary": {

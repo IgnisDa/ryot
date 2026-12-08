@@ -1,5 +1,5 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
+import { CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -592,7 +592,6 @@ it.live("opens an external link from a sandbox click through host authority", ()
 						homeView: null,
 						notFoundPage: "home",
 						routes: { "/": "home" },
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							home: {
 								kind: "page",

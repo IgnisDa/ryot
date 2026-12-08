@@ -43,7 +43,11 @@ runtime metadata and do not participate, so backup restore can remap them withou
 to the `ClientArtifact` union.
 
 The client artifact format, client API, compiler, and bridge protocol remain version 1.
-There are no compatibility adapters for earlier development builds.
+There are no compatibility adapters for earlier development builds. `clientArtifactVersions` holds
+them. Plugin archives leave them out of their client metadata, because the Ryot release a plugin
+manifest records decides whether a server runs the archive; the archive reader restores them, so
+stored plugin artifacts carry the same versions as the server-compiled kernel and page artifacts,
+compositions and bridge identity.
 
 `ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. Its page context
 carries renderer identity, settings, optional named data sources, and route parameters. Authenticated

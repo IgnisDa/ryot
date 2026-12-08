@@ -647,7 +647,6 @@ describe("backup export and restore round trip", () => {
 					clientDefinition: {
 						routes: {},
 						entities: {},
-						apiVersion: 1,
 						homeView: pluginViewSlug,
 						exports: {
 							"backup-page": {

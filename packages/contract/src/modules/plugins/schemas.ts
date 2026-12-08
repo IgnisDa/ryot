@@ -98,6 +98,8 @@ const PluginRequestFailureReason = Schema.Union([
 		issue: PluginPackageArchiveIssue,
 		code: Schema.Literal("package-archive-invalid"),
 	}),
+	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
+	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 	Schema.Struct({
 		code: Schema.Literal("validation-failed"),
 		diagnostics: Schema.Array(PluginValidationDiagnostic),
@@ -285,7 +287,11 @@ export const PluginInstallationHealth = Schema.Literals([
 	"needs-configuration",
 ]);
 
-export const PluginInstallationIncompatibilityReason = Schema.Literal("package-identity-conflict");
+export const PluginInstallationIncompatibilityReason = Schema.Literals([
+	"rebuild-required",
+	"ryot-upgrade-required",
+	"package-identity-conflict",
+]);
 export type PluginInstallationIncompatibilityReason =
 	typeof PluginInstallationIncompatibilityReason.Type;
 

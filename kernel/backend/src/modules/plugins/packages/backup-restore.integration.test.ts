@@ -4,11 +4,7 @@ import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
-import {
-	CLIENT_API_VERSION,
-	clientArtifactMetadata,
-	clientDeclarationHash,
-} from "@ryot-io/plugin-client-contract";
+import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
 import { partialFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -95,7 +91,6 @@ layer(makeLayer())((test) => {
 				...base,
 				client: {
 					homeView: null,
-					apiVersion: CLIENT_API_VERSION,
 					exports: {
 						card: {
 							entry: "client/card.tsx",
@@ -277,7 +272,7 @@ layer(makeLayer())((test) => {
 					},
 				],
 			};
-			const compiledScripts = [{ entry, format: 1, javascript: "export {};" }];
+			const compiledScripts = [{ entry, javascript: "export {};" }];
 			return Effect.gen(function* () {
 				const contentHash = yield* checkPluginSource(manifest, {
 					compiledScripts,
@@ -299,12 +294,7 @@ layer(makeLayer())((test) => {
 				const archived = prepared[0];
 				assert(archived);
 				const tampered = yield* service
-					.prepare([
-						{
-							...archived,
-							compiledScripts: [{ entry, format: 1, javascript: "export default 1;" }],
-						},
-					])
+					.prepare([{ ...archived, compiledScripts: [{ entry, javascript: "export default 1;" }] }])
 					.pipe(Effect.flip);
 				expect(tampered.message).toContain("source hash");
 				const missing = yield* service

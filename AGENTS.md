@@ -46,7 +46,7 @@
 
 - Make the smallest correct change; add no unrequested functionality or abstractions.
 - Ryot is greenfield. Add no compatibility paths or retained obsolete APIs, including SDK exports. Explicit legacy exceptions in child `AGENTS.md` files are exempt.
-- Keep artifact, backup, manifest, protocol, compiler, and API version constants unchanged. Outside legacy exceptions, do not name code after versions.
+- A plugin manifest's recorded Ryot release is the only compatibility marker in plugin archives; add no other. Keep the remaining artifact, backup, protocol, compiler, and API version constants unchanged. Outside legacy exceptions, do not name code after versions.
 - Import from defining modules. Re-exports and aliases are allowed only at aggregation points declared in child instructions.
 - Default to no comments. Explain only non-obvious constraints the code cannot express; remove redundant or stale comments when editing.
 - Ask before adding type-checker bypass casts or lint suppressions. The documented `effecttsgo/async-function` exemption is the only standing exception.

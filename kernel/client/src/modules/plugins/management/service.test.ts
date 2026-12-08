@@ -19,7 +19,12 @@ class Commands extends Context.Service<
 	{ readonly calls: Effect.Effect<readonly unknown[]> }
 >()("@ryot-io/kernel-client/modules/plugins/management/service.test/Commands") {}
 
-const invalidArchiveIssues = ["manifest-invalid", "entry-count-exceeded", "malformed-zip"] as const;
+const inspectionFailures = {
+	"rebuild-required": { code: "rebuild-required" },
+	"ryot-upgrade-required": { release: "11.3.0", code: "ryot-upgrade-required" },
+	"manifest-invalid": { issue: "manifest-invalid", code: "package-archive-invalid" },
+	"entry-count-exceeded": { issue: "entry-count-exceeded", code: "package-archive-invalid" },
+} as const;
 
 const dependencies = Layer.effectContext(
 	Effect.gen(function* () {
@@ -46,14 +51,12 @@ const dependencies = Layer.effectContext(
 						}),
 					),
 				inspect: (_scope, request) => {
-					const issue = invalidArchiveIssues.find((item) => item === request.payload.uploadToken);
-					if (issue !== undefined) {
+					const reason = Object.entries(inspectionFailures).find(
+						([uploadToken]) => uploadToken === request.payload.uploadToken,
+					)?.[1];
+					if (reason !== undefined) {
 						return Effect.fail(
-							new AuthenticatedApiError({
-								cause: new PluginRequestError({
-									reason: { issue, code: "package-archive-invalid" },
-								}),
-							}),
+							new AuthenticatedApiError({ cause: new PluginRequestError({ reason }) }),
 						);
 					}
 					return Ref.update(calls, (all) => [...all, { request, method: "inspect" }]).pipe(
@@ -193,18 +196,19 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 	);
 
 	test.effect(
-		"explains invalid archives by whether a rebuild, a smaller archive, or another file is needed",
+		"explains refused archives by whether a rebuild, a newer Ryot, or another file is needed",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PluginManagementService;
 				const details = [];
-				for (const uploadToken of invalidArchiveIssues) {
+				for (const uploadToken of Object.keys(inspectionFailures)) {
 					details.push((yield* Effect.flip(service.inspect(scope, { uploadToken }))).detail);
 				}
 				expect(details).toEqual([
 					kernelMessage("client.plugins.error.rebuild-required"),
-					kernelMessage("client.plugins.error.archive-too-large"),
+					kernelMessage("client.plugins.error.ryot-upgrade-required", { release: "11.3.0" }),
 					kernelMessage("client.plugins.error.package-archive-invalid"),
+					kernelMessage("client.plugins.error.archive-too-large"),
 				]);
 			}),
 		testTimeout,

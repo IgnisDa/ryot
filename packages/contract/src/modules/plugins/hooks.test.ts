@@ -106,6 +106,7 @@ const manifest = {
 	operations: [],
 	importSources: [],
 	scripts: [script],
+	ryotRelease: "11.0.0",
 	integrationProviders: [],
 };
 

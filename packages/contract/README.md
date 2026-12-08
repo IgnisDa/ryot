@@ -8,9 +8,28 @@ verification schemas shared with the website.
 
 ## Client Pages And Manifests
 
-The plugin manifest client API is version 1. Its declarative client surface names public exports,
-routes, entity detail/presentation exports, and the plugin-owned home view. Public source exports
-components or presentation definitions; generated compiler code owns application bootstrap.
+A plugin's declarative client surface names public exports, routes, entity detail/presentation
+exports, and the plugin-owned home view. Public source exports components or presentation
+definitions; generated compiler code owns application bootstrap.
+
+### Releases and manifest compatibility
+
+`modules/system/version` reads Ryot versions: npm package versions (`11.0.0`, `11.1.0-beta.1`,
+`11.0.1-develop.5.gabc`) and the `git describe` value a server reports (`v11.0.0`,
+`v11.0.0-5-gabc`), which it reads as the develop version published from that commit.
+`compareVersions` orders them by semantic version precedence, ignoring a develop version's commit, and
+`versionCompatibility(built, running)` is the one compatibility rule: the same major and not newer.
+A newer build answers `ryot-upgrade-required` with the release it needs, an earlier major
+`rebuild-required`. `WORKSPACE_VERSION` (`0.0.0`, every workspace's version in a checkout) on either
+side, and a running value that is not a version (`unknown`), match everything, so plugins built in a
+checkout run on a server built from it.
+
+The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
+authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a
+manifest kept outside the database (archives, retained plugin revisions, backups):
+`pluginManifestCompatibility` applies the rule to the release a manifest records (none means a
+rebuild), and `upgradePluginManifest` brings the manifest from that release to the current shape (the
+identity while every release writes the current shape) before validating it.
 
 Saved views store a renderer reference, settings, and optional named RyotQL data sources. Client-page
 HTTP routes author renderers, prepare pages by saved-view slug or plugin route, issue reusable

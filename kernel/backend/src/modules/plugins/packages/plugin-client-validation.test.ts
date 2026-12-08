@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { readPluginArchive, writePluginArchive } from "@ryot-io/plugin-archive";
 import {
@@ -22,7 +23,6 @@ const manifest = () => ({
 	...fixtureManifest(),
 	client: {
 		homeView: null,
-		apiVersion: 1 as const,
 		exports: {
 			card: {
 				entry: "client/card.tsx",
@@ -41,7 +41,6 @@ layer(compilerPlatformLayer)((test) => {
 				const pluginManifest = {
 					...fixtureManifest(),
 					client: {
-						apiVersion: 1,
 						homeView: null,
 						exports: {
 							activity: {
@@ -145,7 +144,7 @@ layer(compilerPlatformLayer)((test) => {
 					compiledClient: artifact,
 					manifest: compiledManifest,
 				});
-				const decoded = yield* readPluginArchive(archive);
+				const decoded = yield* readPluginArchive(archive, WORKSPACE_VERSION);
 				const normalized = yield* normalizePluginSource(decoded);
 				expect(normalized.compiledClient).toEqual(artifact);
 				expect(normalized.compiledScripts).toEqual(compiledScripts);

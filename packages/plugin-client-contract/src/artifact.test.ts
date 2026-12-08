@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 
-import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 
 import {
+	CLIENT_API_VERSION,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	clientArtifactFile,
@@ -17,10 +17,7 @@ import {
 
 const encoder = new TextEncoder();
 const packageId = PluginPackageId.make("test/primary");
-const identity = {
-	imports: [],
-	clientDeclarationHash: clientDeclarationHash({ homeView: null, apiVersion: CLIENT_API_VERSION }),
-};
+const identity = { imports: [], clientDeclarationHash: clientDeclarationHash({ homeView: null }) };
 
 it("preserves exact Vite output bytes and content type", () => {
 	const contents = new Uint8Array([0x41, 0x00, 0xc3, 0xa9]);
@@ -100,10 +97,7 @@ it("hashes canonical imported targets and the full client declaration", () => {
 	expect(first.hash).not.toBe(
 		clientArtifactMetadata(packageId, [], {
 			imports,
-			clientDeclarationHash: clientDeclarationHash({
-				homeView: "all-items",
-				apiVersion: CLIENT_API_VERSION,
-			}),
+			clientDeclarationHash: clientDeclarationHash({ homeView: "all-items" }),
 		}).hash,
 	);
 	expect(clientRuntimeArtifactMetadata("Fixture", [], imports)).toEqual(

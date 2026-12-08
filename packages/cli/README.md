@@ -6,7 +6,11 @@ Run commands from the plugin package root.
 backend and client sources. It then validates the plugin's definitions, declared queries, saved views, and controls with the ingestion validator
 against the kernel baseline and the declared dependency closure. Each dependency resolves to an
 installed npm dependency of the importing package whose `exports["."].default` is a plugin manifest.
-The build fails when a declared dependency is not installed. The build writes a deterministic source-free archive to `dist/<publisher>/<name>.zip`. Use `--output <path>` for an explicit filename or `--watch` to rebuild after source changes.
+The build fails when a declared dependency is not installed. The build records the CLI's own installed package version as the manifest's `ryotRelease`, which
+servers compare with their own release (see
+[Match the Ryot version](../../apps/docs/src/content/docs/plugins/authoring/building-and-distributing.md#match-the-ryot-version));
+in a checkout every workspace, and so every archive built there, has `0.0.0`. The build writes a
+deterministic source-free archive to `dist/<publisher>/<name>.zip`. Use `--output <path>` for an explicit filename or `--watch` to rebuild after source changes.
 
 Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use `@ryot-io/plugins/<alias>/<export>`. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
 

@@ -29523,7 +29523,7 @@
 			"schema": "public",
 			"table": "plugin_installation",
 			"name": "plugin_installation_incompatibility_reason_check",
-			"value": "\"incompatibility_reason\" is null or (\"incompatibility_reason\" = 'package-identity-conflict' and \"health\" = 'incompatible')",
+			"value": "\"incompatibility_reason\" is null or (\"incompatibility_reason\" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and \"health\" = 'incompatible')",
 			"entityType": "checks"
 		},
 		{

@@ -16,7 +16,7 @@ manifest in `definePlugin`, which preserves literal types while validating the s
 manifest, and default-export it from the module named by `package.json` `exports["."].default`.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 export default definePlugin({
   metadata: {
@@ -36,6 +36,9 @@ export default definePlugin({
 - Derived sections are not authored: `ryot plugin build` derives them, and entity schemas' `fold`,
   from the plugin's definitions and fails when the authored manifest declares one (see
   [Script discovery](/plugins/reference/package-layout#script-discovery)).
+- `ryotRelease` is not authored either: `ryot plugin build` records the version of the
+  `@ryot-io/cli` that built the archive, and servers use it to decide whether they can run it (see
+  [Match the Ryot version](/plugins/authoring/building-and-distributing#match-the-ryot-version)).
 - Manifest slugs use lowercase letters and numbers separated by `.`, `_` or `-`. `/` is reserved for
   path mapping.
 
@@ -134,7 +137,6 @@ to each user-owned link, such as a library item's status.
 
 | Field                    | Rule                                                                                                                                                                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apiVersion`             | `CLIENT_API_VERSION`                                                                                                                                                                                                                                        |
 | `routes`                 | Map URL patterns to `page` exports                                                                                                                                                                                                                          |
 | `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                                                           |
 | `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline.                                         |

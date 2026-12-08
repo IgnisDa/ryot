@@ -16,6 +16,7 @@ import {
 	type PluginArchiveCompiledScript,
 	type PluginArchiveError,
 } from "@ryot-io/plugin-archive";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import { declaredScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
 import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-io/plugin-backend-sdk/imports";
 import {
@@ -44,6 +45,7 @@ import type {
 import {
 	decodePluginManifest,
 	type PluginPackageReservedError,
+	type PluginRevisionIncompatibleError,
 	type PluginSurfaceError,
 	PluginValidationError,
 	validateImportSourceInputSchemas,
@@ -205,11 +207,6 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 	}
 	const moduleImports = new Map<string, ReadonlyArray<string>>();
 	for (const { declared, compiled: script } of scripts) {
-		if (script.format !== 1) {
-			return yield* new PluginValidationError({
-				issues: [`Plugin compiled script is invalid: ${script.entry}`],
-			});
-		}
 		yield* Effect.try({
 			try: () => encodeExecutableText(script.javascript),
 			catch: () =>
@@ -369,8 +366,8 @@ const normalizedPluginScripts = (
 						metadata,
 						name: declared.name,
 						entry: declared.entry,
-						compiledFormat: compiled.format,
 						compiledCode: compiled.javascript,
+						compiledFormat: SANDBOX_COMPILED_FORMAT,
 						contentHash: digest(compiled.javascript),
 					},
 				]
@@ -421,25 +418,39 @@ export type StructurablePluginFailure =
 	| SchemaEvolutionError
 	| PluginValidationError
 	| PluginPackageReservedError
-	| ManagedAssetReferenceRejected;
+	| ManagedAssetReferenceRejected
+	| PluginRevisionIncompatibleError;
+
+const archiveFailure = (error: PluginArchiveError) => {
+	if (error.reason === "rebuild-required") {
+		return Effect.fail(new PluginRequestError({ reason: { code: error.reason } }));
+	}
+	if (error.reason !== "ryot-upgrade-required") {
+		return Effect.fail(
+			new PluginRequestError({ reason: { issue: error.reason, code: "package-archive-invalid" } }),
+		);
+	}
+	return error.release === undefined
+		? Effect.die(error)
+		: Effect.fail(
+				new PluginRequestError({ reason: { code: error.reason, release: error.release } }),
+			);
+};
 
 export const structurePluginFailure = <A, R>(
 	effect: Effect.Effect<A, StructurablePluginFailure, R>,
 ) =>
 	effect.pipe(
 		Effect.catchTags({
+			PluginArchiveError: archiveFailure,
 			BadRequest: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "upload-unavailable" } })),
 			UploadBadRequest: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "upload-unavailable" } })),
 			ManagedAssetReferenceRejected: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "asset-forbidden" } })),
-			PluginArchiveError: (error: PluginArchiveError) =>
-				Effect.fail(
-					new PluginRequestError({
-						reason: { issue: error.reason, code: "package-archive-invalid" },
-					}),
-				),
+			PluginRevisionIncompatibleError: (error: PluginRevisionIncompatibleError) =>
+				Effect.fail(new PluginRequestError({ reason: error.requirement })),
 			PluginSurfaceError: (error: PluginSurfaceError) =>
 				Effect.fail(
 					new PluginRequestError({

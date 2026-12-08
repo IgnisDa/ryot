@@ -673,7 +673,6 @@ const namespacePackage = (input: {
 			? { dependencies: { whiskey: { scope: "user" as const, packageId: input.dependency } } }
 			: {}),
 		clientDefinition: {
-			apiVersion: 1,
 			homeView: "all-bottles",
 			routes: { "/": "home" },
 			exports: {

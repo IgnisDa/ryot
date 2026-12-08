@@ -1,10 +1,13 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { eq, sql } from "drizzle-orm";
+import { Effect, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
+
+const ManifestJson = Schema.fromJsonString(Schema.Unknown);
 
 const emptyManifest = (packageId: PluginPackageId): PluginManifest => ({
 	crons: [],
@@ -22,6 +25,7 @@ const emptyManifest = (packageId: PluginPackageId): PluginManifest => ({
 	calendarSources: [],
 	relationshipSchemas: [],
 	integrationProviders: [],
+	ryotRelease: WORKSPACE_VERSION,
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {
 		packageId,
@@ -35,17 +39,23 @@ const emptyManifest = (packageId: PluginPackageId): PluginManifest => ({
 /**
  * Seeds an active system plugin whose revision `revisionId` has an empty manifest, installed and
  * initialized for each of `userIds` as `<pluginId>:<userId>`. A test inserts the definitions it reads
- * against `revisionId` itself.
+ * against `revisionId` itself. `storedManifest` replaces the stored manifest document only, for
+ * revisions an older or newer release wrote.
  */
 export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (input: {
 	readonly pluginId: string;
 	readonly revisionId: string;
 	readonly packageId: PluginPackageId;
 	readonly userIds: ReadonlyArray<string>;
+	readonly storedManifest?: (manifest: PluginManifest) => unknown;
 }) {
 	const session = yield* DatabaseSession;
 	const manifest = emptyManifest(input.packageId);
 	const { metadata, ...sections } = manifest;
+	const stored =
+		input.storedManifest === undefined
+			? manifest
+			: sql`${yield* Schema.encodeEffect(ManifestJson)(input.storedManifest(manifest))}::jsonb`;
 	yield* session.run((db) =>
 		Effect.gen(function* () {
 			yield* db
@@ -56,7 +66,7 @@ export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (inp
 				.values({
 					...sections,
 					...metadata,
-					manifest,
+					manifest: stored,
 					id: input.revisionId,
 					pluginId: input.pluginId,
 					contentHash: input.revisionId,

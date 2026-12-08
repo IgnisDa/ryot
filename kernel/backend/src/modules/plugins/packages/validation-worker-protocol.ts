@@ -72,7 +72,6 @@ const CheckPluginSourceRequest = Schema.TaggedStruct("CheckPluginSource", {
 		Schema.Array(
 			Schema.Struct({
 				entry: Schema.String,
-				format: Schema.Finite,
 				javascript: Schema.String,
 				operation: Schema.optionalKey(PluginProviderOperation),
 			}),

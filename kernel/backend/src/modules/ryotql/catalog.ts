@@ -210,8 +210,6 @@ const pluginMessageField = (key: "name" | "description"): FieldBinding => ({
 		),
 });
 
-const pluginClientApiVersion = pluginActiveRevisionField(`(revision.client ->> 'apiVersion')::int`);
-
 const localizedEntityName: FieldBinding = {
 	resolve: ({ language, sqlAlias }) =>
 		language === null
@@ -627,13 +625,13 @@ const plugin: TableBinding<"plugin"> = {
 		packageId: column("package_id"),
 		name: pluginMessageField("name"),
 		activationId: column("activation_id"),
-		clientApiVersion: pluginClientApiVersion,
 		activeRevisionId: column("active_revision_id"),
 		description: pluginMessageField("description"),
 		icon: pluginActiveRevisionField("revision.icon"),
 		version: pluginActiveRevisionField("revision.version"),
 		ingestedAt: pluginActiveRevisionField("revision.created_at"),
 		contentHash: pluginActiveRevisionField("revision.content_hash"),
+		hasClient: pluginActiveRevisionField("revision.client IS NOT NULL"),
 		environmentConfigRevisionId: column("environment_config_revision_id"),
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),

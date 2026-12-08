@@ -1,4 +1,4 @@
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 import {
 	fitnessEntityPresentationSource,
@@ -63,7 +63,6 @@ export const fitnessPlugin = definePlugin({
 	client: {
 		homeView: null,
 		routes: fitnessClientRoutes,
-		apiVersion: CLIENT_API_VERSION,
 		analyticsSections: {
 			fitness: {
 				sortOrder: 20,

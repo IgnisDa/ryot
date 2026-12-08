@@ -44,6 +44,7 @@ import {
 	withAuthoredSavedViewConfig,
 } from "../saved-views/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "../scripts/wire";
+import { parseVersion } from "../system/version";
 import { PluginEventGroup } from "./event-groups";
 import {
 	hasReachableExternalEffects,
@@ -66,8 +67,6 @@ import {
 	type PluginIdentityReference,
 	PluginPackageReference,
 } from "./references";
-
-export const CLIENT_API_VERSION = 1 as const;
 
 export const comparePluginRoutePaths = (left: string, right: string) => {
 	const leftSegments = left.split("/");
@@ -311,7 +310,6 @@ const PLUGIN_ASSISTANT_INSTRUCTIONS_MAX_LENGTH = 2_000;
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
-	apiVersion: Schema.Literal(CLIENT_API_VERSION),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
 	assistantStarters: Schema.optional(PluginAssistantStarters),
@@ -1194,9 +1192,20 @@ const PluginManifestAuthoredFields = {
 
 const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);
 
-/** The manifest entries `ryot plugin build` derives from definitions; an authored manifest declares none. */
+/** The Ryot release whose `ryot plugin build` wrote the manifest. */
+const PluginManifestRelease = Schema.String.check(
+	Schema.makeFilter((release) =>
+		parseVersion(release) === undefined ? "Expected a Ryot release version" : true,
+	),
+);
+
+/**
+ * The manifest entries `ryot plugin build` derives from definitions and its own release; an authored
+ * manifest declares none.
+ */
 const PluginManifestDerivedFields = {
 	hooks: Schema.Array(PluginHook),
+	ryotRelease: PluginManifestRelease,
 	scripts: Schema.Array(PluginScript),
 	workflows: Schema.Array(PluginWorkflow),
 	providers: Schema.Array(PluginProvider),
@@ -1740,12 +1749,14 @@ export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 ) => manifest;
 
 /** A built manifest, whose derived entries and provider search options carry display text too. */
-export type ManifestTextSource = Omit<PluginManifest, "operations" | "entitySchemas"> & {
+export type ManifestTextSource = ManifestTextFields & {
 	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
 };
 
 /** A kernel message embedded by a kernel-provided AppSchema building block. */
 type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
+
+type ManifestTextFields = Omit<PluginManifest, "operations" | "ryotRelease" | "entitySchemas">;
 
 /** A manifest text and the argument names its message must declare exactly, none when absent. */
 type ManifestTextUse = {

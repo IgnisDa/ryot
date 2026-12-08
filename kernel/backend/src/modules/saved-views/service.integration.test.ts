@@ -111,7 +111,6 @@ const pluginManifest = {
 	...fixtureManifest(),
 	client: {
 		homeView: null,
-		apiVersion: 1 as const,
 		exports: {
 			summary: {
 				kind: "page" as const,

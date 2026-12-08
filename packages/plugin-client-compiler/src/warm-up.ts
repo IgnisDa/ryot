@@ -1,5 +1,3 @@
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
-
 import type { PluginClientCompilerPackageInput } from "./input";
 
 const encoder = new TextEncoder();
@@ -7,7 +5,6 @@ const encoder = new TextEncoder();
 export const CLIENT_COMPILER_WARM_UP_INPUT = {
 	kind: "page",
 	name: "Compiler warm-up",
-	apiVersion: CLIENT_API_VERSION,
 	pageDeclarationHash: "compiler-warm-up",
 	publicExports: { page: { kind: "page", entry: "client/index.tsx" } },
 	files: {

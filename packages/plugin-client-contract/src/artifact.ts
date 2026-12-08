@@ -1,5 +1,4 @@
 import {
-	CLIENT_API_VERSION,
 	type PluginClientEntry,
 	PluginDependencies,
 	pluginManifestSlug,
@@ -15,6 +14,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Schema } from "effect";
 
 export const CLIENT_ARTIFACT_FORMAT = 1 as const;
+export const CLIENT_API_VERSION = 1 as const;
 export const CLIENT_COMPILER_VERSION = 1 as const;
 export const CLIENT_BRIDGE_PROTOCOL_VERSION = 1 as const;
 
@@ -31,6 +31,14 @@ const pluginClientArtifactFile = <Encoded, DecodingServices, EncodingServices>(
 export const PluginClientArtifactFile = pluginClientArtifactFile(Schema.Uint8Array);
 
 export type PluginClientArtifactFile = Schema.Schema.Type<typeof PluginClientArtifactFile>;
+
+/** The versions of this release's client artifacts, which the server records for every artifact it stores. */
+export const clientArtifactVersions = {
+	format: CLIENT_ARTIFACT_FORMAT,
+	apiVersion: CLIENT_API_VERSION,
+	compilerVersion: CLIENT_COMPILER_VERSION,
+	bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
+};
 
 export const clientVersionFields = {
 	format: Schema.Literal(CLIENT_ARTIFACT_FORMAT),
@@ -165,16 +173,10 @@ const artifactMetadata = (
 	imports: readonly PluginClientImport[],
 	artifactName?: string,
 ): ClientRuntimeArtifactMetadata => {
-	const versions = {
-		format: CLIENT_ARTIFACT_FORMAT,
-		apiVersion: CLIENT_API_VERSION,
-		compilerVersion: CLIENT_COMPILER_VERSION,
-		bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
-	};
 	const sortedImports = sortBy(imports, ({ reference, exportName }) =>
 		pluginExportSpecifier(reference, exportName),
 	);
-	const identity = { ...versions, ...owner, imports: sortedImports };
+	const identity = { ...clientArtifactVersions, ...owner, imports: sortedImports };
 	const fileIdentity = files
 		.map(({ name, contents, contentType, staticImports }) => ({
 			name,
@@ -184,7 +186,7 @@ const artifactMetadata = (
 		}))
 		.sort((left, right) => compareCodeUnits(left.name, right.name));
 	return {
-		...versions,
+		...clientArtifactVersions,
 		imports: sortedImports,
 		hash: sha256Hex(
 			stableStringify({ name: artifactName, metadata: identity, files: fileIdentity }),

@@ -12,7 +12,6 @@ const row = {
 	scope: "system",
 	health: "ready",
 	isHidden: false,
-	clientApiVersion: 1,
 	homeSavedView: null,
 	pluginId: "plugin-1",
 	packageId: "ryot/other",
@@ -43,8 +42,9 @@ describe("plugin client catalog recipe", () => {
 				predicates: [
 					{ type: "comparison", right: { type: "literal", value: "active" } },
 					{
-						type: "isNotNull",
-						expr: { type: "column", tableAlias: "plugin", field: "clientApiVersion" },
+						type: "comparison",
+						right: { value: true, type: "literal" },
+						left: { type: "column", field: "hasClient", tableAlias: "plugin" },
 					},
 				],
 			},

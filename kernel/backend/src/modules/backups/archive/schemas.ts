@@ -15,6 +15,7 @@ import {
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	CreatePublicationBody,
 	PublicationDefinition,
@@ -230,7 +231,6 @@ export type ArchiveProfile = typeof ArchiveProfile.Type;
 
 const ArchivePluginCompiledScript = strictStruct({
 	entry: Schema.String,
-	format: positiveInteger,
 	javascript: Schema.String,
 	operation: Schema.optionalKey(PluginProviderOperation),
 });
@@ -267,7 +267,7 @@ const ArchiveInstallation = strictStruct({
 	healthReason: Schema.NullOr(Schema.String),
 	configuredSecretPaths: Schema.Array(Schema.String),
 	homeSavedView: Schema.NullOr(ArchiveSavedViewReference),
-	incompatibilityReason: Schema.NullOr(Schema.Literal("package-identity-conflict")),
+	incompatibilityReason: Schema.NullOr(PluginInstallationIncompatibilityReason),
 	lifecycleIntent: Schema.Literals(["ready", "needs-configuration", "hidden", "incompatible"]),
 });
 export type ArchiveInstallation = typeof ArchiveInstallation.Type;

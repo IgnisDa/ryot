@@ -5,6 +5,7 @@ import {
 	providerOperationScriptSlug,
 } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import {
 	EntitySchemaSlug,
 	type PluginPackageId,
@@ -257,6 +258,7 @@ export const shippedPluginTestProviders = (
 		);
 		const shipped = yield* readPluginArchive(
 			yield* Effect.promise(() => Bun.file(archiveUrl).bytes()),
+			WORKSPACE_VERSION,
 		);
 		const pluginId = requirePresent(
 			(yield* listAdminSystemPlugins(target)).find((plugin) => plugin.packageId === packageId),

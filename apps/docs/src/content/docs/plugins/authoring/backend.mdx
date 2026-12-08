@@ -89,7 +89,7 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    package's manifest from its definition:
 
    ```ts title="manifest/plugin.ts" ins={9-15}
-   import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+   import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
    import { catalogMessage } from "../shared/messages.generated";
    import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

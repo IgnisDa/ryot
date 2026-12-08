@@ -73,7 +73,6 @@ it.live(
 					},
 				],
 				clientDefinition: {
-					apiVersion: 1,
 					homeView: null,
 					exports: {
 						"fixture-page": {
@@ -96,7 +95,7 @@ it.live(
 			const pluginPackage = yield* compilePluginPackage({ files, manifest });
 
 			expect(pluginPackage.compiledScripts).toHaveLength(1);
-			expect(pluginPackage.compiledScripts[0]).toMatchObject({ entry, format: 1 });
+			expect(pluginPackage.compiledScripts[0]).toMatchObject({ entry });
 			expect(pluginPackage.compiledScripts[0]?.javascript).toContain("ready");
 			expect(pluginPackage.compiledClient?.files.map(({ name }) => name)).toContain("module.js");
 			expect(pluginPackage.compiledClient?.files.map(({ name }) => name)).toContain("module.css");
