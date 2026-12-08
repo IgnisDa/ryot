@@ -254,36 +254,39 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					});
 				}
 				const createdAt = yield* now;
-				if (
-					(yield* repository.countOpenForUser(user.id, createdAt)) >=
-					MAX_OPEN_OAUTH_CONNECTIONS_PER_USER
-				) {
-					return yield* new OAuthConnectionRequestError({
-						reason: { code: "too-many-pending-oauth-connections" },
-					});
-				}
 				const id = OAuthConnectionId.make(generateOpaqueTicket());
 				const state = generateOpaqueTicket();
 				const verifier = provider.pkce === "S256" ? generateOpaqueTicket() : null;
-				yield* repository.insertPending({
-					id,
-					userId: user.id,
-					field: body.field,
-					client: body.client,
-					stateHash: sha256Hex(state),
-					oauthProviderSlug: provider.slug,
-					integrationProviderSlug: registered.slug,
-					pluginInstallationId: registered.installationId,
-					tokenUrlOrigin: new URL(provider.tokenUrl).origin,
-					expiresAt: plus(createdAt, PENDING_CONNECTION_TTL),
-					...(verifier === null
-						? {}
-						: {
-								codeVerifier: yield* seal({ id, userId: user.id }, "codeVerifier", verifier).pipe(
-									Effect.orDie,
-								),
-							}),
-				});
+				const codeVerifier =
+					verifier === null
+						? null
+						: yield* seal({ id, userId: user.id }, "codeVerifier", verifier).pipe(Effect.orDie);
+				yield* database.transaction(
+					Effect.gen(function* () {
+						yield* database.acquireUserWriteLock(user.id);
+						if (
+							(yield* repository.countOpenForUser(user.id, createdAt)) >=
+							MAX_OPEN_OAUTH_CONNECTIONS_PER_USER
+						) {
+							return yield* new OAuthConnectionRequestError({
+								reason: { code: "too-many-pending-oauth-connections" },
+							});
+						}
+						return yield* repository.insertPending({
+							id,
+							userId: user.id,
+							field: body.field,
+							client: body.client,
+							stateHash: sha256Hex(state),
+							oauthProviderSlug: provider.slug,
+							integrationProviderSlug: registered.slug,
+							pluginInstallationId: registered.installationId,
+							tokenUrlOrigin: new URL(provider.tokenUrl).origin,
+							expiresAt: plus(createdAt, PENDING_CONNECTION_TTL),
+							...(codeVerifier === null ? {} : { codeVerifier }),
+						});
+					}),
+				);
 				const authorizeUrl = new URL(provider.authorizeUrl);
 				const parameters: Record<string, string> = {
 					state,
