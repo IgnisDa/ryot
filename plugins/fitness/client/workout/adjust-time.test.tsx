@@ -126,16 +126,12 @@ it.live(
 				requestId: first.requestId,
 			});
 			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(screen.getByRole("button", { name: "Retry correction" })).toBeTruthy(),
-				),
+				waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()),
 			);
 			expect(screen.getByLabelText("Start time").closest("fieldset")?.disabled).toBe(true);
-			expect(
-				screen.getByText("The result could not be confirmed. Retry the same correction."),
-			).toBeTruthy();
+			expect(screen.getByText("Couldn't save the new times. Try again.")).toBeTruthy();
 			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Retry correction" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 			});
 			const retry = yield* Effect.promise(() =>
 				waitFor(() => {
@@ -200,7 +196,7 @@ it.live(
 			);
 			const save = screen.getByRole("button", { name: "Save time correction" });
 			expect(save).toHaveProperty("disabled", true);
-			expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			expect(screen.getByLabelText("Start time").closest("fieldset")?.disabled).toBe(true);
 		}),
 	testTimeout,
@@ -238,16 +234,14 @@ it.live(
 			});
 			yield* Effect.promise(() =>
 				waitFor(() =>
-					expect(
-						screen.getByText("This operation is unavailable while using the shared demo account."),
-					).toBeTruthy(),
+					expect(screen.getByText("This action isn't available in the demo.")).toBeTruthy(),
 				),
 			);
 			expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
 				"disabled",
 				false,
 			);
-			expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			expect(screen.queryByText(/could not be confirmed/)).toBeNull();
 		}),
 	testTimeout,
@@ -285,7 +279,7 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.getByText("This correction was not saved.")).toBeTruthy()),
 			);
-			expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 		}),
 	testTimeout,
 );

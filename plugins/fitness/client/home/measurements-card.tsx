@@ -53,7 +53,7 @@ export function MeasurementsCard(props: { readonly now: Date; readonly timeZone:
 				{(data) => {
 					const pinned = selectPinnedMetrics(data);
 					return pinned.length === 0 ? (
-						<p className="text-[13px] text-text-muted">
+						<p className="text-label text-text-muted">
 							{data.length === 0
 								? text("client.home.pinned-empty")
 								: text("client.home.pinned-none-pinned")}
@@ -90,18 +90,15 @@ function PinnedTiles(props: {
 		).map(({ trend, summary }) => [summary.id, trend]),
 	);
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex flex-col divide-y divide-border">
 			{pinned.map((summary) => (
-				<div
-					key={summary.id}
-					className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2.5"
-				>
+				<div key={summary.id} className="flex items-center justify-between gap-3 py-2.5">
 					<div className="flex min-w-0 flex-col">
-						<span className="truncate text-[13px] text-text-muted">{summary.name}</span>
-						<span className="text-[20px] leading-tight font-semibold text-text tabular-nums">
+						<span className="truncate text-label text-text-muted">{summary.name}</span>
+						<span className="text-heading font-semibold text-text tabular-nums">
 							{measurementValue(formatters, text, summary.latestValue, summary.unit)}
 						</span>
-						<span className="text-[12px] text-text-muted">
+						<span className="text-label text-text-muted">
 							{loggedPhrase(formatters, text, summary.latestAt, now, timeZone)}
 						</span>
 					</div>

@@ -307,14 +307,14 @@ it.live(
 			const readingRowsBeforeSmooth = yield* readingsTable.innerText();
 			const smoothing = trend.getByRole("checkbox", {
 				exact: true,
-				name: "Smooth bucket averages (3/7-point)",
+				name: "Smooth line",
 			});
 			expect(yield* smoothing.isChecked()).toBe(false);
 			yield* smoothing.check();
 			expect(yield* smoothing.isChecked()).toBe(true);
 			yield* trend
 				.getByText(
-					"Smoothing uses rolling averages of the grouped bucket averages. It uses 3 or 7 points, does not cross missing buckets or unit changes, and leaves exact readings unchanged.",
+					"Smooths short-term swings. Exact readings are unchanged.",
 				)
 				.waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
@@ -466,7 +466,7 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		);
 		yield* frame.getByRole("button", { exact: true, name: "Refresh" }).click();
 		yield* frame
-			.getByText("The targets rankings couldn't be refreshed.", { exact: true })
+			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "visible" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,
@@ -480,7 +480,7 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		yield* page.use((native) => native.unroute("**/api/ryotql/plugin/execute"));
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* frame
-			.getByText("The targets rankings couldn't be refreshed.", { exact: true })
+			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "hidden" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,

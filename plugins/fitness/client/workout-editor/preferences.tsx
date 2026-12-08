@@ -34,7 +34,7 @@ import type { EditorExercise } from "./queries";
 const restLabel = (text: FitnessText, field: WorkoutRestField) =>
 	text("client.prefs.rest-label", { field });
 
-const sectionHeading = "text-[11px] font-semibold tracking-wider text-text-subtle uppercase";
+const sectionHeading = "text-label font-semibold text-text-muted";
 
 const validRest = (value: string | undefined) =>
 	value === undefined || value.trim() === "" || /^\d+$/.test(value.trim());
@@ -127,8 +127,8 @@ export function UnitsAndDefaultsSheet(props: {
 							options={[
 								{
 									value: "km",
-									label: text("client.prefs.kilometres"),
-									content: text("client.prefs.kilometres"),
+									label: text("client.prefs.kilometers"),
+									content: text("client.prefs.kilometers"),
 								},
 								{
 									value: "mi",
@@ -212,7 +212,7 @@ function ExerciseDefaultsForm(props: {
 				))}
 				{requiredWorkoutMeasurementsByKind[props.exerciseKind].includes("duration") ? (
 					<div className="grid gap-1.5">
-						<span className="text-[13px] font-medium">{text("client.prefs.default-duration")}</span>
+						<span className="text-label font-medium">{text("client.prefs.default-duration")}</span>
 						<SegmentedControl
 							fill
 							value={duration}

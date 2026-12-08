@@ -88,7 +88,7 @@ export function SetSheet(props: {
 		>
 			<fieldset disabled={props.disabled} className="grid min-w-0 gap-5 border-0 p-0">
 				<div className="grid gap-1.5">
-					<span className="text-[13px] font-medium">{text("client.sheet.set-type")}</span>
+					<span className="text-label font-medium">{text("client.sheet.set-type")}</span>
 					<SegmentedControl
 						fill
 						value={set.setLot}
@@ -156,7 +156,7 @@ export function SetSheet(props: {
 				)}
 				<div className="grid gap-1.5">
 					<div className="flex items-center gap-2">
-						<span className="text-[13px] font-medium">
+						<span className="text-label font-medium">
 							{text("client.template.rpe-label")}{" "}
 							<span className="font-normal text-text-subtle">{text("client.sheet.optional")}</span>
 						</span>

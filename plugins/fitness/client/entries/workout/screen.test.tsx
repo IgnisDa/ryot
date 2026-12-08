@@ -159,7 +159,7 @@ describe("workout details view", () => {
 				expect(text).toContain("A1");
 				expect(text).toContain("A2");
 				expect(text).toContain("+310 kg × reps vs Mar 28, 2023");
-				expect(text).toContain("Updating records…");
+				expect(text).toContain("Updating personal bests…");
 				expect(text).toContain("“Had a spotter.”");
 				const rowCard = page.container?.querySelector('[data-exercise-id="row"]');
 				const setLabels = Array.from(

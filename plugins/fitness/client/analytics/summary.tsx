@@ -122,14 +122,10 @@ function SummaryContent({
 		metric("distance"),
 		metric("personalBests", { hint: processing }),
 		metric("personalBestSets", { hint: processing }),
-		metric("setDuration"),
-		metric("plannedRest"),
 		metric(
 			"calories",
 			coverage(text, current.calorieWorkouts, current.missingCalorieWorkouts, "energy"),
 		),
-		metric("measurementEntries"),
-		metric("measurementReadings"),
 	].filter((item) => !item.unknown);
 
 	return (

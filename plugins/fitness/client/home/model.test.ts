@@ -198,7 +198,7 @@ describe("buildTemplateCards", () => {
 		expect(cards[1]).toMatchObject({
 			moreChips: 0,
 			last: "Last done 6 days ago",
-			meta: "2 exercises · last took 1h 21m",
+			meta: "2 exercises, last took 1h 21m",
 			chips: ["Quadriceps", "Shoulders", "Glutes"],
 		});
 	});
@@ -217,7 +217,7 @@ describe("draftBanner", () => {
 		).toEqual<unknown>({
 			title: "Workout in progress",
 			resumeLabel: "Resume workout",
-			detail: "Started 11:26 AM · 34 min elapsed · 12 of 28 sets confirmed",
+			detail: "Started 11:26 AM, 34 min elapsed, 12 of 28 sets confirmed",
 		});
 	});
 

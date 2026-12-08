@@ -153,7 +153,7 @@ describe("Fitness analytics workout charts", () => {
 					yield* Effect.promise(() => waitFor(() => expect(tableToggles()).toHaveLength(3)));
 					fireEvent.click(tableToggles()[1] ?? document.body);
 					const hourTable = yield* Effect.promise(() =>
-						screen.findByRole("table", { name: "Workout starts by reporting hour exact values" }),
+						screen.findByRole("table", { name: "Workout starts by hour exact values" }),
 					);
 					expect(within(hourTable).queryByRole("button")).toBeNull();
 					expect(drillRequests).toHaveLength(0);
@@ -167,7 +167,7 @@ describe("Fitness analytics workout charts", () => {
 					expect(drillRequests).toEqual([
 						{
 							periodCaption: "Mar 1, 2026",
-							title: "Workouts starting in this bucket",
+							title: "Workouts in this period",
 							selection: {
 								grouping: "day",
 								comparison: "none",
@@ -242,7 +242,7 @@ describe("Fitness analytics workout charts", () => {
 					);
 					fireEvent.click(tableToggles()[0] ?? document.body);
 					const trendTable = yield* Effect.promise(() =>
-						screen.findByRole("table", { name: "Workouts by workout-start period exact values" }),
+						screen.findByRole("table", { name: "Workouts over time exact values" }),
 					);
 					expect(within(trendTable).getAllByRole("row")).toHaveLength(3);
 					expect(within(trendTable).getByText("4 workouts")).toBeDefined();
@@ -254,8 +254,8 @@ describe("Fitness analytics workout charts", () => {
 					}
 					fireEvent.click(priorBucket);
 					expect(drillRequests.at(-1)).toEqual({
+						title: "Workouts in this period",
 						periodCaption: "Jan 29 – 31, 2026",
-						title: "Workouts starting in this bucket",
 						selection: {
 							grouping: "month",
 							comparison: "none",
@@ -346,15 +346,11 @@ describe("Fitness analytics workout charts", () => {
 						}
 					}
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText(/Could not refresh/)).toBeDefined()),
+						waitFor(() => expect(screen.getByText(/Couldn't refresh/)).toBeDefined()),
 					);
-					expect(
-						screen.getByRole("img", { name: "Workout starts by reporting hour" }),
-					).toBeDefined();
-					expect(
-						screen.getByRole("img", { name: "Workouts by workout-start period" }),
-					).toBeDefined();
-					fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+					expect(screen.getByRole("img", { name: "Workout starts by hour" })).toBeDefined();
+					expect(screen.getByRole("img", { name: "Workouts over time" })).toBeDefined();
+					fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("hours")).toHaveLength(3)),
 					);
@@ -366,9 +362,7 @@ describe("Fitness analytics workout charts", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("workoutTrend")).toHaveLength(4)),
 					);
-					expect(
-						screen.getByRole("img", { name: "Workouts by workout-start period" }),
-					).toBeDefined();
+					expect(screen.getByRole("img", { name: "Workouts over time" })).toBeDefined();
 					expect(page.queryRequests("hours")).toHaveLength(3);
 				} finally {
 					page.dispose();

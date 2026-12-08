@@ -271,7 +271,7 @@ describe("ExercisePicker", () => {
 				);
 
 				click(screen.getByRole("checkbox", { name: "Bench press" }));
-				click(screen.getByRole("button", { name: "Add from provider" }));
+				click(screen.getByRole("button", { name: "Search online" }));
 				const request = yield* Effect.promise(() =>
 					waitFor(() => {
 						const current = requireProviderRequest(page);
@@ -281,9 +281,7 @@ describe("ExercisePicker", () => {
 				);
 				replyProviderSearch(page, request.requestId, { kind: "cancelled" });
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("button", { name: "Add from provider" })).toBeTruthy(),
-					),
+					waitFor(() => expect(screen.getByRole("button", { name: "Search online" })).toBeTruthy()),
 				);
 
 				expect(screen.getByRole("button", { name: "Remove Bench press" })).toBeTruthy();
@@ -311,7 +309,7 @@ describe("ExercisePicker", () => {
 				);
 
 				click(screen.getByRole("checkbox", { name: "Bench press" }));
-				click(screen.getByRole("button", { name: "Add from provider" }));
+				click(screen.getByRole("button", { name: "Search online" }));
 				const request = yield* Effect.promise(() =>
 					waitFor(() => {
 						const current = requireProviderRequest(page);
@@ -353,7 +351,7 @@ describe("ExercisePicker", () => {
 						expect(screen.getByText("No exercises match “hidden by search”")).toBeTruthy();
 					}),
 				);
-				click(screen.getByRole("button", { name: "Add from provider" }));
+				click(screen.getByRole("button", { name: "Search online" }));
 				const request = yield* Effect.promise(() =>
 					waitFor(() => {
 						const current = requireProviderRequest(page);
@@ -377,7 +375,7 @@ describe("ExercisePicker", () => {
 						expect(
 							screen.getByRole("button", { name: "Remove Newly added exercise" }),
 						).toBeTruthy();
-						expect(screen.getByRole("button", { name: "Add from provider" })).toBeTruthy();
+						expect(screen.getByRole("button", { name: "Search online" })).toBeTruthy();
 					}),
 				);
 
@@ -412,7 +410,7 @@ describe("ExercisePicker", () => {
 				);
 
 				click(screen.getByRole("radio", { name: "Timed exercise" }));
-				click(screen.getByRole("button", { name: "Add from provider" }));
+				click(screen.getByRole("button", { name: "Search online" }));
 				const request = yield* Effect.promise(() =>
 					waitFor(() => {
 						const current = requireProviderRequest(page);
@@ -431,10 +429,10 @@ describe("ExercisePicker", () => {
 						});
 						expect(
 							screen.getByText(
-								"The exercise was added to your library, but its kind is not eligible for this selection.",
+								"Added to your library, but it's tracked differently and can't be used here.",
 							),
 						).toBeTruthy();
-						expect(screen.getByRole("button", { name: "Add from provider" })).toBeTruthy();
+						expect(screen.getByRole("button", { name: "Search online" })).toBeTruthy();
 					}),
 				);
 
@@ -494,11 +492,7 @@ describe("ExercisePicker", () => {
 							exercisePage: () => rows([]),
 							storedPresets: { malformed: true },
 						});
-						expect(
-							screen.getByText(
-								"Saved presets could not be read or decoded. They were not changed.",
-							),
-						).toBeTruthy();
+						expect(screen.getByText("Couldn't load saved presets.")).toBeTruthy();
 					}),
 				);
 

@@ -30,7 +30,7 @@ export function ExerciseNotesSheet(props: {
 		>
 			<div className="grid gap-5">
 				<section className="grid gap-2">
-					<h3 className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
+					<h3 className="text-label font-semibold text-text-muted">
 						{text("client.exercise.instructions.title")}
 					</h3>
 					<ExerciseInstructions exercise={props.exercise} />

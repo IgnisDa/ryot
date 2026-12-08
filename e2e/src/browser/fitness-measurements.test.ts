@@ -28,7 +28,7 @@ it.live(
 			yield* signInThroughHostedOAuth(page, email, password);
 			yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(view)}`);
 			const frame = page.locator("iframe").contentFrame();
-			yield* frame.getByRole("heading", { level: 1, name: "All Measurements" }).waitFor();
+			yield* frame.getByRole("heading", { level: 1, name: "All measurements" }).waitFor();
 			yield* frame.getByRole("button", { exact: true, name: "Log measurement" }).click();
 			const dialog = frame.getByRole("dialog", { name: "Log measurement" });
 			const fillReading = Effect.gen(function* () {
@@ -50,12 +50,12 @@ it.live(
 				.getByText(/show grouped averages/)
 				.waitFor();
 			yield* frame
-				.getByRole("region", { name: "Log", exact: true })
+				.getByRole("region", { name: "Readings", exact: true })
 				.getByText("Morning browser entry", { exact: true })
 				.waitFor();
 			yield* page.reload;
 			yield* frame
-				.getByRole("region", { name: "Log", exact: true })
+				.getByRole("region", { name: "Readings", exact: true })
 				.getByText("Morning browser entry", { exact: true })
 				.waitFor();
 			expect(yield* frame.getByRole("button", { name: /^Edit measurement from/ }).count).toBe(1);

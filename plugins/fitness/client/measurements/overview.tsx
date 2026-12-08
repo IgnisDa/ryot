@@ -1,6 +1,6 @@
 import { useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Card, Select } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Card, Select } from "@ryot-io/plugin-ui-sdk";
 import { Sparkline, TimeSeriesChart } from "@ryot-io/plugin-ui-sdk/charts";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
@@ -32,11 +32,11 @@ function LastLogged(props: {
 	}
 	if (isStale(latestAt, now)) {
 		return (
-			<span className="rounded-pill bg-surface-2 px-1.75 text-[11px] whitespace-nowrap text-text-subtle">
+			<Badge size="sm" variant="neutral">
 				{text("client.measurements.last-date", {
 					date: formatDay(formatters, latestAt, timeZone, true),
 				})}
-			</span>
+			</Badge>
 		);
 	}
 	return <span className="whitespace-nowrap">{formatDay(formatters, latestAt, timeZone)}</span>;
@@ -85,15 +85,15 @@ export function MetricTiles(props: {
 						onClick={() => onSelect(id)}
 						aria-pressed={id === selectedId}
 						className={clsx(
-							"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-0.5 rounded-xl border bg-raised px-4 py-3.5 text-left",
-							id === selectedId ? "border-accent" : "border-border",
+							"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-0.5 rounded-lg border bg-surface px-4 py-3.5 text-left",
+							id === selectedId ? "border-accent" : "border-border-card",
 						)}
 					>
-						<span className="col-span-2 flex justify-between gap-2 text-[13px] text-text-muted">
+						<span className="col-span-2 flex justify-between gap-2 text-label text-text-muted">
 							<span className="truncate">{name}</span>
 							<LastLogged now={now} latestAt={latestAt} timeZone={timeZone} />
 						</span>
-						<span className="text-[28px] leading-tight font-semibold text-text tabular-nums">
+						<span className="text-metric font-semibold text-text tabular-nums">
 							{latestValue === null ? "—" : formatValue(formatters, text, latestValue, unit)}
 						</span>
 						<span className="row-span-2 col-start-2 row-start-2">
@@ -103,12 +103,12 @@ export function MetricTiles(props: {
 								ariaLabel={text("client.measurements.trend-label", { name })}
 							/>
 						</span>
-						<span className="text-[12.5px] text-text-muted tabular-nums">{delta}</span>
+						<span className="text-label text-text-muted tabular-nums">{delta}</span>
 					</button>
 				);
 			})}
 			{rows.length >= MEASUREMENT_PIN_LIMIT ? null : (
-				<p className="flex min-h-27 items-center justify-center rounded-xl border border-dashed border-border px-4 py-3.5 text-center text-[13px] text-text-muted">
+				<p className="flex min-h-27 items-center justify-center rounded-xl border border-dashed border-border px-4 py-3.5 text-center text-label text-text-muted">
 					{pinHint(text, rows.length)}
 				</p>
 			)}
@@ -161,7 +161,7 @@ export function ChartCard(props: {
 					<h2 className={sectionHeadingClass}>
 						{nameWithUnit(text, name, unit)}
 						{compare === null ? null : (
-							<span className="font-ui text-[15px] font-medium text-text-muted">
+							<span className="font-ui text-body font-medium text-text-muted">
 								{" "}
 								{text("client.measurements.versus", {
 									name: nameWithUnit(text, compare.summary.name, compare.summary.unit),
@@ -169,7 +169,7 @@ export function ChartCard(props: {
 							</span>
 						)}
 					</h2>
-					<div className="flex items-center gap-2 text-[13px] text-text-muted">
+					<div className="flex items-center gap-2 text-label text-text-muted">
 						<span>{text("client.measurements.compare-with")}</span>
 						<Select
 							onChange={onCompareChange}
@@ -188,7 +188,7 @@ export function ChartCard(props: {
 					</div>
 				</header>
 				{selected.averages.length === 0 ? (
-					<p className="py-16 text-center text-[14px] text-text-muted">
+					<p className="py-16 text-center text-body text-text-muted">
 						{text("client.measurements.chart-empty", { name, range })}
 						{latestAt === null ? null : (
 							<>
@@ -201,7 +201,7 @@ export function ChartCard(props: {
 					</p>
 				) : (
 					<>
-						<p className="text-[12.5px] text-text-muted">
+						<p className="text-label text-text-muted">
 							{text("client.measurements.chart-note")}
 							{compare === null ? null : (
 								<> {text("client.measurements.chart-right-axis", { name: compare.summary.name })}</>

@@ -145,7 +145,7 @@ describe("exercise notes", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("alert").textContent).toBe(
-							"This change couldn't be started. Try again.",
+							"Couldn't save the note. Try again.",
 						),
 					),
 				);

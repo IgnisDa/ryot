@@ -150,7 +150,7 @@ const openPage = (answers: Answers = {}, search = "") => {
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
 				dataSources: { queries: {} },
-				view: { icon: "dumbbell", name: "All Workouts" },
+				view: { icon: "dumbbell", name: "All workouts" },
 			}),
 			contributors: [
 				pluginContributor({
@@ -242,7 +242,7 @@ describe("all workouts page", () => {
 		() =>
 			Effect.gen(function* () {
 				answerCurrent = openPage({ processingPending: true }).answerPending;
-				const note = "Updating calculated results. Values shown may change.";
+				const note = "Totals are updating and may change.";
 				yield* settle(() => {
 					const card = body.getByRole("article", { name: "Legs" });
 					expect(card.textContent).not.toContain(note);
@@ -331,7 +331,7 @@ describe("all workouts page", () => {
 				answerCurrent = answerPending;
 				yield* settle(() => expect(body.getByRole("link", { name: "Legs" })).toBeTruthy());
 				fireEvent.click(body.getByRole("radio", { name: "Table view" }));
-				fireEvent.change(body.getByRole("searchbox", { name: "Search All Workouts" }), {
+				fireEvent.change(body.getByRole("searchbox", { name: "Search All workouts" }), {
 					target: { value: "  leg   day " },
 				});
 				yield* settle(() =>
@@ -383,9 +383,9 @@ describe("all workouts page", () => {
 			Effect.gen(function* () {
 				const { page, answerPending } = openPage({ list: () => rows([]) });
 				answerCurrent = answerPending;
-				yield* settle(() => expect(body.getByText("All Workouts is empty")).toBeTruthy());
+				yield* settle(() => expect(body.getByText("All workouts is empty")).toBeTruthy());
 				const emptyState = body
-					.getByRole("heading", { name: "All Workouts is empty" })
+					.getByRole("heading", { name: "All workouts is empty" })
 					.closest("section");
 				assert(emptyState instanceof HTMLElement);
 				fireEvent.click(within(emptyState).getByRole("button", { name: "Start workout" }));
@@ -434,8 +434,8 @@ describe("all workouts page", () => {
 			Effect.gen(function* () {
 				const { page, answerPending } = openPage({ list: () => rows([]) }, exerciseFilter);
 				answerCurrent = answerPending;
-				yield* settle(() => expect(body.getByText("No matches in All Workouts")).toBeTruthy());
-				expect(body.queryByText("All Workouts is empty")).toBeNull();
+				yield* settle(() => expect(body.getByText("No matches in All workouts")).toBeTruthy());
+				expect(body.queryByText("All workouts is empty")).toBeNull();
 				fireEvent.click(body.getByRole("button", { name: "Clear filters" }));
 				yield* settle(() =>
 					expect(

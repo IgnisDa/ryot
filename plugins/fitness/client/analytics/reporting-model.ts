@@ -144,14 +144,14 @@ const trendBucketDetail = (text: FitnessText, point: AnalyticsTrendPoint) => {
 	const partial = known < point.observations;
 	if (point.processing === "ready") {
 		return partial
-			? text("client.analytics.trend.detail-partial", { known, observations: point.observations })
+			? text("client.analytics.trend.detail-partial", { known, total: point.observations })
 			: undefined;
 	}
 	return partial
 		? text("client.analytics.trend.detail-partial-processing", {
 				known,
+				total: point.observations,
 				processing: point.processing,
-				observations: point.observations,
 			})
 		: text("client.analytics.trend.detail-processing", { processing: point.processing });
 };

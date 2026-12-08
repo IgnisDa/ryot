@@ -9,7 +9,13 @@ import {
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import type { PersonalBest } from "../../shared/workout-records";
 import type { ExerciseLabels, FitnessText } from "../messages";
-import { formatNumber, formatUnitValue, formatWeightedVolume, parseDate } from "../workout/format";
+import {
+	formatNumber,
+	formatUnitValue,
+	formatWeightedVolume,
+	joinMeta,
+	parseDate,
+} from "../workout/format";
 
 export type ExerciseRecord = NonNullable<ExerciseDetails["exercise"]>;
 export type PersonalBestRow = ExerciseDetails["personalBests"][number];
@@ -288,16 +294,14 @@ export const buildStatTiles = (
 			label: label("sets"),
 			value: formatNumber(formatters, sets),
 			detail:
-				[
+				joinMeta(formatters, [
 					totals.warmUpSets === null || totals.warmUpSets === 0
 						? null
 						: text("client.exercise.tile.warm-up", { count: totals.warmUpSets }),
 					totals.failureSets === null || totals.failureSets === 0
 						? null
 						: text("client.exercise.tile.failure", { count: totals.failureSets }),
-				]
-					.filter((part) => part !== null)
-					.join(" · ") || null,
+				]) || null,
 		},
 	};
 	const keys = {

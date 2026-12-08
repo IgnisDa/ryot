@@ -35,7 +35,7 @@ export function PickerSelectionTray(props: {
 									type="button"
 									onClick={() => props.onRemove(exercise)}
 									aria-label={text("client.picker.remove", { name: exercise.name })}
-									className="inline-flex h-8 max-w-44 items-center gap-1.5 rounded-pill border border-accent-border bg-accent-soft px-3 text-[13px] font-medium text-accent-text pointer-coarse:h-10"
+									className="inline-flex h-8 max-w-44 items-center gap-1.5 rounded-pill border border-accent-border bg-accent-soft px-3 text-label font-medium text-accent-text pointer-coarse:h-10"
 								>
 									<span className="truncate">{exercise.name}</span>
 									<AppIcon name="x" size="xs" />

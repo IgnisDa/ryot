@@ -101,7 +101,7 @@ export function AdjustWorkoutTime(props: {
 					tone="danger"
 					action={
 						<Button size="sm" variant="secondary" onClick={source.refetch}>
-							{text("client.adjust.retry")}
+							{text("common.action.try-again")}
 						</Button>
 					}
 				>
@@ -175,7 +175,7 @@ function TimeForm(props: {
 	const conflicted = conflict !== undefined;
 	let submitLabel = text("client.adjust.save");
 	if (save.status === "retained") {
-		submitLabel = text("client.adjust.retry-correction");
+		submitLabel = text("common.action.try-again");
 	}
 	if (save.isPending) {
 		submitLabel = text("common.status.saving");
@@ -216,9 +216,7 @@ function TimeForm(props: {
 						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					/>
 					<div className="grid gap-1.5">
-						<span className="text-[13px] font-medium">
-							{text("client.workout.active-duration")}
-						</span>
+						<span className="text-label font-medium">{text("client.workout.active-duration")}</span>
 						<SegmentedControl
 							fill
 							value={intent}

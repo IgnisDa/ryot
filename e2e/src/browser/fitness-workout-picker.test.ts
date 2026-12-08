@@ -44,13 +44,13 @@ it.live(
 			yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
 			const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
 			yield* picker.getByRole("checkbox", { exact: true, name: libraryName }).check();
-			yield* picker.getByRole("button", { exact: true, name: "Add from provider" }).click();
+			yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
 			const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
 			yield* provider.getByRole("button", { exact: true, name: "Close" }).click();
 			expect(
 				yield* picker.getByRole("checkbox", { exact: true, name: libraryName }).isChecked(),
 			).toBe(true);
-			yield* picker.getByRole("button", { exact: true, name: "Add from provider" }).click();
+			yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
 			yield* provider.getByRole("radio", { exact: true, name: providerName }).click();
 			yield* provider.getByLabel("Search providers").fill(addedName);
 			yield* provider.getByRole("button", { exact: false, name: `Add ${addedName}` }).click();
@@ -82,7 +82,7 @@ it.live("opens the exercise editor named after the provider query from Create cu
 		const frame = page.locator("iframe:visible").contentFrame();
 		yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
 		const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
-		yield* picker.getByRole("button", { exact: true, name: "Add from provider" }).click();
+		yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
 		yield* provider.getByLabel("Search providers").fill(customName);
 		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();

@@ -316,9 +316,7 @@ describe("Fitness analytics measurements", () => {
 						response: pageResponse("readings", []),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Metric 100 bucket averages")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByLabelText("Metric 100 averages")).toBeDefined()),
 					);
 					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
 					yield* Effect.promise(() => screen.findByText("0 stone"));
@@ -360,24 +358,18 @@ describe("Fitness analytics measurements", () => {
 						]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("1 loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("1 reading")).toBeDefined()),
 					);
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Body measure bucket averages")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByLabelText("Body measure averages")).toBeDefined()),
 					);
-					fireEvent.click(
-						screen.getByRole("checkbox", { name: "Smooth bucket averages (3/7-point)" }),
-					);
-					expect(
-						screen.getByText(/Smoothing uses rolling averages of the grouped bucket averages/),
-					).toBeDefined();
+					fireEvent.click(screen.getByRole("checkbox", { name: "Smooth line" }));
+					expect(screen.getByText(/Smooths short-term swings/)).toBeDefined();
 					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
 					yield* Effect.promise(() => screen.findByText(/raw average 2 custom-u/));
-					const readingsTable = screen.getByRole("table", { name: /Loaded measurement readings/ });
+					const readingsTable = screen.getByRole("table", { name: /Measurement readings in/ });
 					expect(within(readingsTable).getByText("12.75 custom-u")).toBeDefined();
-					expect(within(readingsTable).getByText("entry-plain-text").closest("a")).toBeNull();
+					expect(within(readingsTable).queryByText("entry-plain-text")).toBeNull();
 					expect(within(readingsTable).getByText("Reading comment")).toBeDefined();
 					expect(
 						within(readingsTable).getByText(/^Mar 2, 2026(?:,| at)\s10:30\sAM$/u),
@@ -420,7 +412,7 @@ describe("Fitness analytics measurements", () => {
 					);
 					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
 					const table = yield* Effect.promise(() =>
-						screen.findByRole("table", { name: "Weight bucket averages exact values" }),
+						screen.findByRole("table", { name: "Weight averages exact values" }),
 					);
 					expect(within(table).getAllByRole("row")).toHaveLength(3);
 					expect(within(table).getByText(/January 2026/)).toBeDefined();
@@ -454,7 +446,7 @@ describe("Fitness analytics measurements", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByText("Mixed units")).toBeDefined()),
 					);
-					expect(screen.queryByLabelText("Weight bucket averages")).toBeNull();
+					expect(screen.queryByLabelText("Weight averages")).toBeNull();
 				} finally {
 					yield* dispose(page, clock);
 				}
@@ -488,7 +480,7 @@ describe("Fitness analytics measurements", () => {
 						),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("1 loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("1 reading")).toBeDefined()),
 					);
 					fireEvent.click(screen.getByRole("button", { name: "Load more readings" }));
 					yield* Effect.promise(() =>
@@ -496,12 +488,11 @@ describe("Fitness analytics measurements", () => {
 					);
 					replyRequest(page, "readings", 1, { outcome: "failure", reason: "query-failed" });
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText(/Could not refresh/)).toBeDefined()),
+						waitFor(() => expect(screen.getByText(/Couldn't refresh/)).toBeDefined()),
 					);
-					expect(screen.getByText("Loaded readings")).toBeDefined();
-					expect(screen.getByText("1 loaded")).toBeDefined();
-					expect(screen.getByText("entry-one")).toBeDefined();
-					fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+					expect(screen.getByText("Readings")).toBeDefined();
+					expect(screen.getByText("1 reading")).toBeDefined();
+					fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("readings")).toHaveLength(3)),
 					);
@@ -521,7 +512,7 @@ describe("Fitness analytics measurements", () => {
 						]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("2 loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("2 readings")).toBeDefined()),
 					);
 					expect(screen.queryByText(/of \d+ readings/)).toBeNull();
 				} finally {

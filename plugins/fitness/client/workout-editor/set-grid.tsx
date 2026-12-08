@@ -11,7 +11,7 @@ import type {
 import { requiredWorkoutMeasurementsByKind } from "../../shared/workout-set";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { setLabels, setLotLabel, setLots } from "../set-lots";
-import { formatEnteredUnitValue, type MeasureUnit } from "../workout/format";
+import { formatEnteredUnitValue, joinMeta, type MeasureUnit } from "../workout/format";
 import { CompletionToggle } from "./completion-toggle";
 import { occurrenceDisplay } from "./draft-ops";
 import { remainingSeconds } from "./timers";
@@ -86,7 +86,7 @@ export const previousSummary = (
 		}
 		return [formatEnteredUnitValue(formatters, value ?? "", enteredMeasureUnit(unit))];
 	});
-	return parts.length === 0 ? undefined : parts.join(" · ");
+	return parts.length === 0 ? undefined : joinMeta(formatters, parts);
 };
 
 export function SetGrid(props: {
@@ -137,7 +137,7 @@ export function SetGrid(props: {
 			<div
 				aria-hidden="true"
 				style={{ gridTemplateColumns: columns }}
-				className="grid items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wider text-text-subtle uppercase"
+				className="grid items-center gap-1.5 px-1 text-label font-semibold text-text-muted"
 			>
 				<span>{text("client.workout.column-set")}</span>
 				<span>{showPrevious ? text("client.grid.previous") : ""}</span>
@@ -210,7 +210,7 @@ export function SetGrid(props: {
 										lot: setLotLabel(text, set.setLot),
 									})}
 									className={clsx(
-										"h-8 min-w-8 rounded-sm px-1.5 text-left text-[13px] font-semibold tabular-nums hover:bg-hover pointer-coarse:h-10",
+										"h-8 min-w-8 rounded-sm px-1.5 text-left text-label font-semibold tabular-nums hover:bg-hover pointer-coarse:h-10",
 										lot.tone ?? "text-text",
 									)}
 								>
@@ -221,7 +221,7 @@ export function SetGrid(props: {
 										type="button"
 										onClick={() => props.onCopyPrevious(set)}
 										disabled={props.disabled || summary === undefined}
-										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-[13px] text-text-subtle tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
+										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-label text-text-subtle tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
 										aria-label={
 											summary === undefined
 												? text("client.grid.copy-previous-values", { index: number })

@@ -72,7 +72,7 @@ export function MetricsTable(props: {
 				<StatusMessage tone="error">{props.pinError}</StatusMessage>
 			)}
 			<Card padding="none" className="overflow-x-auto">
-				<table className="w-full min-w-155 border-collapse text-[14px]">
+				<table className="w-full min-w-155 border-collapse text-body">
 					<thead>
 						<tr>
 							<th scope="col" className={clsx(tableHeaderClass, "w-9")}>
@@ -134,7 +134,7 @@ export function MetricsTable(props: {
 										>
 											{name}
 										</button>
-										<span className="block text-[12px] text-text-subtle tabular-nums">
+										<span className="block text-label text-text-subtle tabular-nums">
 											{text("client.measurements.range-readings", { range, count: rangeCount })}
 										</span>
 									</td>

@@ -14,7 +14,7 @@ import type { ActiveEditorDraft } from "../exercise/active-draft";
 import { daysSince, personalBestTitle } from "../exercise/details-model";
 import { formatDay, formatValue } from "../measurements/model";
 import type { FitnessText } from "../messages";
-import { formatSetMain, parseDate } from "../workout/format";
+import { formatSetMain, joinMeta, parseDate } from "../workout/format";
 import {
 	buildHeatmap,
 	countLabel,
@@ -150,14 +150,12 @@ export const buildTemplateCards = (
 				days === null
 					? text("client.home.never-done")
 					: text("client.home.last-done", { ago: formatDaysAgo(formatters, days) }),
-			meta: [
+			meta: joinMeta(formatters, [
 				countLabel(text, "exercise", template.exerciseCount),
 				took === null
 					? null
 					: text("client.home.last-took", { took: describeDuration(formatters, text, took).value }),
-			]
-				.filter((part) => part !== null)
-				.join(" · "),
+			]),
 		};
 	});
 };
@@ -218,7 +216,7 @@ export const draftBanner = (
 		return {
 			title: text("client.home.draft-live-title"),
 			resumeLabel: text("client.home.draft-live-resume"),
-			detail: [
+			detail: joinMeta(formatters, [
 				started === null
 					? null
 					: text("client.home.draft-started", {
@@ -228,9 +226,7 @@ export const draftBanner = (
 						}),
 				minutes === null ? null : text("client.home.draft-elapsed", { minutes }),
 				sets,
-			]
-				.filter((part) => part !== null)
-				.join(" · "),
+			]),
 		};
 	}
 	return {

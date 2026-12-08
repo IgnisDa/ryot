@@ -69,7 +69,7 @@ export function EditorNotices(props: {
 					action={
 						snapshot.status === "empty" && props.retryableRequest ? (
 							<Button size="sm" variant="secondary" onClick={props.onRetryRequest}>
-								{text("client.notices.retry-requested")}
+								{text("common.action.try-again")}
 							</Button>
 						) : undefined
 					}
@@ -84,12 +84,10 @@ export function EditorNotices(props: {
 					title={text("client.notices.settings-title")}
 					action={
 						<Button size="sm" variant="secondary" onClick={props.onRetrySettings}>
-							{text("client.notices.retry-settings")}
+							{text("common.action.try-again")}
 						</Button>
 					}
-				>
-					{text("client.notices.settings-body")}
-				</Notice>
+				/>
 			)}
 			{snapshot.status === "recovery-error" ? (
 				<Notice
@@ -99,7 +97,7 @@ export function EditorNotices(props: {
 					action={
 						<div className="flex flex-wrap gap-1.5">
 							<Button size="sm" onClick={props.onRetryLoad}>
-								{text("client.notices.retry-recovery")}
+								{text("common.action.try-again")}
 							</Button>
 							<Button size="sm" variant="dangerGhost" onClick={props.onDiscard}>
 								{text("client.notices.discard-unreadable")}
@@ -112,7 +110,7 @@ export function EditorNotices(props: {
 			) : null}
 			{snapshot.status === "empty" && saved !== undefined ? (
 				<Notice tone="success" icon={<AppIcon name="circle-check" />}>
-					{text("client.notices.saved")}
+					{text("client.notices.workout-saved")}
 				</Notice>
 			) : null}
 			{ready && props.template ? (
@@ -214,9 +212,7 @@ export function EditorNotices(props: {
 					}
 					action={
 						<Button size="sm" onClick={props.onSave} disabled={isWorkoutEditorSaving(snapshot)}>
-							{saved === undefined
-								? text("client.notices.retry-save")
-								: text("client.notices.finish-cleanup")}
+							{text("common.action.try-again")}
 						</Button>
 					}
 				>
@@ -232,7 +228,7 @@ export function EditorNotices(props: {
 					title={text("client.notices.exercises-title")}
 					action={
 						<Button size="sm" variant="secondary" onClick={exercises.refetch}>
-							{text("client.notices.retry-exercises")}
+							{text("common.action.try-again")}
 						</Button>
 					}
 				>

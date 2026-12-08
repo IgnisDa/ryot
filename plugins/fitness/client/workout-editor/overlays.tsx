@@ -22,6 +22,7 @@ import {
 	Notice,
 	RadioGroup,
 	ReorderableList,
+	RowGroup,
 	Skeleton,
 	usePrefersReducedMotion,
 } from "@ryot-io/plugin-ui-sdk";
@@ -37,7 +38,7 @@ import type {
 } from "../../shared/workout-history-recipes";
 import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
-import { formatMeasure } from "../workout/format";
+import { formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
 import { type DraftChange, pruneSupersets, supersetOf } from "./draft-ops";
 import { EditorSheet } from "./editor-sheet";
@@ -55,7 +56,7 @@ const historySetText = (
 	set: WorkoutHistorySetResult["items"][number],
 	imperial: boolean,
 ) =>
-	[
+	joinMeta(formatters, [
 		set.weight === null ? null : formatMeasure(formatters, text, set.weight, "weight", imperial),
 		set.reps === null ? null : formatMeasure(formatters, text, set.reps, "reps"),
 		set.duration === null ? null : formatMeasure(formatters, text, set.duration, "duration"),
@@ -64,9 +65,7 @@ const historySetText = (
 			: formatMeasure(formatters, text, set.distance, "distance", imperial),
 		set.rpe === null ? null : text("client.template.rpe", { rpe: set.rpe }),
 		set.note ? text("client.exercise.notes.quote", { note: set.note }) : null,
-	]
-		.filter(Boolean)
-		.join(" · ");
+	]);
 
 const useRevealInitial = (
 	ref: RefObject<null | HTMLElement>,
@@ -195,7 +194,7 @@ export function HistoryOverlay(props: {
 						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={history.retry}>
-								{text("client.history.retry")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -272,7 +271,7 @@ function HistorySession(props: {
 					icon={<AppIcon name="circle-alert" />}
 					action={
 						<Button size="sm" variant="secondary" onClick={result.refetch}>
-							{text("client.history.retry-sets")}
+							{text("common.action.try-again")}
 						</Button>
 					}
 				>
@@ -299,7 +298,7 @@ function HistorySession(props: {
 	);
 }
 
-const sectionHeading = "text-[11px] font-semibold tracking-wider text-text-subtle uppercase";
+const sectionHeading = "text-label font-semibold text-text-muted";
 
 export function ReorderOverlay(
 	props: DraftOverlayProps & {
@@ -331,7 +330,7 @@ export function ReorderOverlay(
 					onPickUp={props.onPickUp}
 					items={props.draft.occurrences}
 					itemKey={(item) => item.clientId}
-					label={text("property.exercise-order-2")}
+					label={text("property.exercise-order")}
 					handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 					itemLabel={(item) =>
 						props.names.get(item.exerciseId) ?? text("client.overlays.exercise-unavailable")
@@ -379,13 +378,12 @@ export function ReorderOverlay(
 									<p className="text-xs text-text-muted">{progress}</p>
 								</div>
 								{group === undefined ? null : (
-									<span
-										className="rounded-pill px-2 py-0.5 text-xs font-semibold"
-										style={{
-											color: supersetColorVariable(group.color),
-											backgroundColor: supersetColorVariable(group.color, { soft: true }),
-										}}
-									>
+									<span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-text-muted">
+										<span
+											aria-hidden="true"
+											className="size-2.5 rounded-[3px]"
+											style={{ backgroundColor: supersetColorVariable(group.color) }}
+										/>
 										{groups.get(group.clientId)}
 									</span>
 								)}
@@ -438,7 +436,7 @@ export function BulkDeleteOverlay(
 				</>
 			}
 		>
-			<div className="grid gap-3">
+			<RowGroup>
 				{props.draft.occurrences.map((occurrence) => {
 					const name =
 						props.names.get(occurrence.exerciseId) ?? text("client.overlays.exercise-unavailable");
@@ -446,7 +444,7 @@ export function BulkDeleteOverlay(
 					return (
 						<fieldset
 							key={occurrence.clientId}
-							className="grid min-w-0 gap-1 rounded-lg border border-border-card bg-surface px-3 py-2"
+							className="grid min-w-0 gap-1 px-3 py-2"
 							ref={
 								occurrence.clientId === props.initialOccurrenceId ? initialOccurrenceRef : undefined
 							}
@@ -458,7 +456,9 @@ export function BulkDeleteOverlay(
 								label={
 									<span className="min-w-0">
 										<span className="font-semibold [overflow-wrap:anywhere]">{name}</span>
-										<span className="text-text-muted"> · {text("client.bulk.whole-exercise")}</span>
+										<span className="ml-2 text-text-muted">
+											{text("client.bulk.whole-exercise")}
+										</span>
 									</span>
 								}
 							/>
@@ -478,7 +478,7 @@ export function BulkDeleteOverlay(
 						</fieldset>
 					);
 				})}
-			</div>
+			</RowGroup>
 			{confirming ? (
 				<DestructiveConfirmation
 					actionDisabled={count === 0}
@@ -564,15 +564,11 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 				<Collapse open={props.draft.supersets.length > 0}>
 					<section className="grid gap-2">
 						<h3 className={sectionHeading}>{text("client.supersets.current")}</h3>
-						<MotionList className="grid gap-2">
+						<MotionList className="grid divide-y divide-border overflow-hidden rounded-lg border border-border-card bg-surface">
 							{props.draft.supersets.map((group) => {
 								const name = groups.get(group.clientId) ?? text("client.superset.fallback");
 								return (
-									<Card
-										padding="none"
-										key={group.clientId}
-										className="flex items-center gap-2.5 px-3 py-2.5"
-									>
+									<div key={group.clientId} className="flex items-center gap-2.5 px-3 py-2.5">
 										<span
 											aria-hidden="true"
 											className="size-2.5 shrink-0 rounded-[3px]"
@@ -604,7 +600,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 										>
 											<AppIcon name="trash-2" />
 										</IconButton>
-									</Card>
+									</div>
 								);
 							})}
 						</MotionList>
@@ -618,7 +614,10 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 									name: groups.get(editing) ?? text("client.superset.fallback"),
 								})}
 					</h3>
-					<div className="grid divide-y divide-border rounded-lg border border-border-card bg-surface px-3">
+					{editing === undefined ? (
+						<p className="text-xs text-text-muted">{text("client.supersets.pick-hint")}</p>
+					) : null}
+					<RowGroup className="grid px-3">
 						{props.draft.occurrences.map((occurrence) => {
 							const other = props.draft.supersets.find(
 								({ clientId, occurrenceIds }) =>
@@ -635,9 +634,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 											{props.names.get(occurrence.exerciseId) ??
 												text("client.overlays.exercise-unavailable")}
 											{other === undefined ? null : (
-												<span className="text-text-subtle">
-													{" "}
-													·{" "}
+												<span className="ml-2 text-text-subtle">
 													{text("client.supersets.in", { name: groups.get(other.clientId) ?? "" })}
 												</span>
 											)}
@@ -646,9 +643,9 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 								/>
 							);
 						})}
-					</div>
+					</RowGroup>
 					<div className="grid gap-1.5">
-						<span className="text-[13px] font-medium">{text("property.color")}</span>
+						<span className="text-label font-medium">{text("property.color")}</span>
 						<RadioGroup
 							value={color}
 							onChange={setColor}

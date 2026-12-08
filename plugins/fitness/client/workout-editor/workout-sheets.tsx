@@ -93,7 +93,7 @@ export function WorkoutPreferencesSheet(props: {
 					) : (
 						<>
 							{text("client.wsheets.ask-rest")}{" "}
-							<span className="rounded-sm bg-accent-soft px-1 text-[10px] font-bold text-accent-text">
+							<span className="rounded-sm bg-accent-soft px-1 text-micro font-bold text-accent-text">
 								{text("client.wsheets.pro")}
 							</span>
 						</>

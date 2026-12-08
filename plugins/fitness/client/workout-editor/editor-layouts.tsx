@@ -147,7 +147,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 	return (
 		<div ref={editorRoot} className="grid gap-4 pb-44 font-ui">
 			<header className="grid gap-3">
-				<h1 className="text-xl leading-[26px] font-semibold text-balance">
+				<h1 className="text-heading font-semibold text-balance">
 					<button
 						type="button"
 						className="text-left [overflow-wrap:anywhere]"
@@ -245,9 +245,7 @@ export function WideEditor({
 				<header className="grid gap-3.5">
 					<div className="flex items-start gap-3">
 						<div className="min-w-0 flex-1">
-							<p className="text-[11px] font-semibold tracking-wider text-accent-text uppercase">
-								{eyebrow}
-							</p>
+							<p className="text-label font-semibold text-accent-text">{eyebrow}</p>
 							<h1 className="mt-1 font-display text-title font-semibold text-balance [overflow-wrap:anywhere]">
 								{props.title}
 							</h1>
@@ -326,7 +324,7 @@ export function WideEditor({
 				</RowGroup>
 				{props.live && measurement.error ? (
 					<Button size="sm" variant="secondary" onClick={measurement.retry}>
-						{text("client.editor.retry-measurements")}
+						{text("common.action.try-again")}
 					</Button>
 				) : null}
 				<Button

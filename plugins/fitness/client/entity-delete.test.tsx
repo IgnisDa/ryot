@@ -120,15 +120,11 @@ for (const { kind, operationSlug, savedViewSlug } of [
 					requestId: first.requestId,
 				});
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("button", { name: "Retry deletion" })).toBeTruthy(),
-					),
+					waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()),
 				);
-				expect(
-					screen.getByText("Deletion could not be confirmed. Retry to confirm the result safely."),
-				).toBeTruthy();
+				expect(screen.getByText("Couldn't confirm the deletion. Try again.")).toBeTruthy();
 				act(() => {
-					fireEvent.click(screen.getByRole("button", { name: "Retry deletion" }));
+					fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				});
 				const retry = yield* Effect.promise(() =>
 					waitFor(() => {
@@ -197,13 +193,11 @@ it.live(
 			});
 			yield* Effect.promise(() =>
 				waitFor(() =>
-					expect(
-						screen.getByText("This operation is unavailable while using the shared demo account."),
-					).toBeTruthy(),
+					expect(screen.getByText("This action isn't available in the demo.")).toBeTruthy(),
 				),
 			);
 			expect(screen.getByRole("button", { name: "Delete workout" })).toBeTruthy();
-			expect(screen.queryByRole("button", { name: "Retry deletion" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			act(() => {
 				fireEvent.click(screen.getByRole("button", { name: "Delete workout" }));
 			});
@@ -229,7 +223,7 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.getByText("Nothing was deleted.")).toBeTruthy()),
 			);
-			expect(screen.queryByRole("button", { name: "Retry deletion" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 		}),
 	testTimeout,
 );

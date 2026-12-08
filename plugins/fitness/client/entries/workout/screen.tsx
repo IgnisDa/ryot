@@ -95,10 +95,8 @@ export function WorkoutDetailsView(props: {
 				/>
 				<section className="flex flex-col gap-4" aria-label={text("property.exercises")}>
 					<div className="flex items-baseline justify-between font-ui">
-						<h2 className="font-display font-semibold text-[22px] text-text">
-							{text("property.exercises")}
-						</h2>
-						<span className="text-[14px] text-text-muted">
+						<h2 className="font-display text-heading text-text">{text("property.exercises")}</h2>
+						<span className="text-body text-text-muted">
 							{text("client.template.totals", {
 								sets: view.summary.sets,
 								exercises: view.summary.exercises,

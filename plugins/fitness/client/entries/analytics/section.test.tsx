@@ -254,19 +254,23 @@ describe("fitness analytics section", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(screen.getByRole("alert").textContent).toContain(
-								"Could not load this content.",
+								"Couldn't load this content.",
 							),
 						),
 					);
 					expect(page.queryRequests()).toHaveLength(0);
 
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					});
 					const retry = yield* Effect.promise(() => waitForSettingsRequest(page, 1));
 					replySettings(page, retry.requestId, { ...preferences, unitSystem: "unknown" });
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByRole("alert").textContent).toContain("are invalid")),
+						waitFor(() =>
+							expect(screen.getByRole("alert").textContent).toContain(
+								"Couldn't load your Fitness settings.",
+							),
+						),
 					);
 					expect(page.queryRequests()).toHaveLength(0);
 				} finally {

@@ -24,7 +24,7 @@ const levelClasses = [
 	"bg-chart-seq-5",
 ] as const;
 
-const headingClass = "text-[13px] font-medium tracking-wider text-text-subtle uppercase";
+const headingClass = "text-label font-semibold text-text-muted";
 
 export function WorkoutSummarySection(props: {
 	readonly now: Date;
@@ -63,11 +63,9 @@ export function WorkoutSummarySection(props: {
 						metricDeltaDisplay(t, format, delta),
 					).map((tile) => (
 						<Card key={tile.label} className="flex min-w-0 flex-col gap-1.5">
-							<span className="text-[13px] text-text-muted">{tile.label}</span>
-							<span className="text-[28px] leading-tight font-semibold text-text tabular-nums">
-								{tile.value}
-							</span>
-							<span className={clsx("text-[12.5px] tabular-nums", toneClasses[tile.tone])}>
+							<span className="text-label text-text-muted">{tile.label}</span>
+							<span className="text-metric font-semibold text-text tabular-nums">{tile.value}</span>
+							<span className={clsx("text-label tabular-nums", toneClasses[tile.tone])}>
 								{tile.detail}
 							</span>
 						</Card>
@@ -116,7 +114,7 @@ function Heatmap(props: {
 	const { weeks, streak } = buildHeatmap(formatters, props.summary, props.now, props.calendar);
 	return (
 		<Card className="flex min-w-0 flex-[1_1_400px] flex-col gap-3">
-			<div className="flex items-baseline justify-between gap-2 text-[13px]">
+			<div className="flex items-baseline justify-between gap-2 text-label">
 				<span className="text-text-muted">
 					{text("client.workouts.summary.consistency", { weeks: weeks.length })}
 				</span>
@@ -128,29 +126,33 @@ function Heatmap(props: {
 			</div>
 			<div
 				role="img"
-				className="flex gap-0.75 overflow-x-auto"
+				className="flex flex-col gap-1 overflow-x-auto"
 				aria-label={text("client.workouts.summary.heatmap-label", { weeks: weeks.length })}
 			>
-				{weeks.map((week) => (
-					<div key={week.key} className="flex flex-col gap-0.75">
-						{week.cells.map((cell) => (
-							<span
-								key={cell.key}
-								className={clsx(
-									"size-2.75 rounded-[2px]",
-									cell.level === null ? "bg-transparent" : levelClasses[cell.level],
-								)}
-							/>
-						))}
-					</div>
-				))}
+				<div className="flex gap-0.75">
+					{weeks.map((week) => (
+						<div key={week.key} className="flex flex-col gap-0.75">
+							{week.cells.map((cell) => (
+								<span
+									key={cell.key}
+									className={clsx(
+										"size-2.75 rounded-[2px]",
+										cell.level === null ? "bg-transparent" : levelClasses[cell.level],
+									)}
+								/>
+							))}
+						</div>
+					))}
+				</div>
+				<div aria-hidden="true" className="flex gap-0.75 text-micro text-text-subtle">
+					{weeks.map(({ key, month }) => (
+						<span key={key} className="w-2.75 shrink-0 whitespace-nowrap">
+							{month}
+						</span>
+					))}
+				</div>
 			</div>
-			<div className="flex items-center justify-between gap-2 text-[11.5px] text-text-subtle">
-				<span className="flex gap-3">
-					{weeks.flatMap(({ key, month }) =>
-						month === null ? [] : [<span key={key}>{month}</span>],
-					)}
-				</span>
+			<div className="flex items-center justify-end gap-2 text-micro text-text-subtle">
 				<span className="flex items-center gap-0.75">
 					{text("client.workouts.summary.less")}
 					{levelClasses.map((level) => (

@@ -44,19 +44,19 @@ export const exercisePropertiesSchema: AuthoredAppSchema = {
 	fields: {
 		videos: videosField("Demonstration videos for this exercise"),
 		images: imagesField("Cover and demonstration images for this exercise"),
-		kind: {
-			type: "enum",
-			immutable: true,
-			validation: { required: true },
-			choices: staticChoices(exerciseKinds),
-			label: catalogMessage("property.kind"),
-			description: "Which measurements are used to track sets of this exercise",
-		},
 		instructions: {
 			type: "array",
 			label: catalogMessage("property.instructions"),
 			description: "Step-by-step instructions for performing this exercise",
 			items: { type: "string", description: "Item", label: catalogMessage("property.item") },
+		},
+		kind: {
+			type: "enum",
+			immutable: true,
+			validation: { required: true },
+			choices: staticChoices(exerciseKinds),
+			label: catalogMessage("property.exercise-kind"),
+			description: "Which measurements are used to track sets of this exercise",
 		},
 
 		force: {

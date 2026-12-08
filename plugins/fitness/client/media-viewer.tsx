@@ -22,9 +22,7 @@ export function WorkoutMediaViewer(props: {
 			className="flex flex-col gap-4"
 			aria-label={text("client.media.attachments-label", { label: props.label })}
 		>
-			<h2 className="font-display font-semibold text-[22px] text-text">
-				{text("client.media.attachments")}
-			</h2>
+			<h2 className="font-display text-heading text-text">{text("client.media.attachments")}</h2>
 			<ManagedAssetProvider
 				assets={collectManagedAssetLocators([...props.images, ...props.videos])}
 			>

@@ -8,7 +8,7 @@ import { formatClock } from "@ryot-io/plugin-ui-sdk";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { kilogramsToPounds, poundsToKilograms } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
-import { formatEnteredUnitValue, formatUnitValue } from "../workout/format";
+import { formatEnteredUnitValue, formatUnitValue, joinMeta } from "../workout/format";
 import { workoutProgressTarget } from "./actions";
 import { isoAt } from "./clock";
 
@@ -43,7 +43,7 @@ const targetDescription = (
 			: text("client.live.all-completed");
 	}
 	const { set, occurrence } = target;
-	const measurements = [
+	const measurements = joinMeta(formatters, [
 		set.weight?.trim()
 			? formatEnteredUnitValue(formatters, set.weight, occurrence.display?.weightUnit ?? "kg")
 			: undefined,
@@ -58,9 +58,7 @@ const targetDescription = (
 		set.distance?.trim()
 			? formatEnteredUnitValue(formatters, set.distance, occurrence.display?.distanceUnit ?? "km")
 			: undefined,
-	]
-		.filter((value) => value !== undefined)
-		.join(" · ");
+	]);
 	const exercise = names.get(occurrence.exerciseId) ?? text("client.editor.exercise");
 	const setNumber = occurrence.sets.indexOf(set) + 1;
 	return bounded(

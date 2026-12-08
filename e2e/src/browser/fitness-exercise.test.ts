@@ -120,7 +120,7 @@ it.live("offers the same menu actions for global and custom exercises", () =>
 			).toBe(0);
 			yield* visible(detail.getByRole("button", { exact: true, name: "Add to collection" }));
 			yield* openActionsMenu(detail);
-			const items = ["Reminders", "Preferences", "Post a review", "Duplicate", "Merge into…"];
+			const items = ["Reminders", "Preferences", "Rate or review", "Duplicate", "Merge into…"];
 			for (const item of items) {
 				yield* visible(detail.getByRole("menuitem", { name: item, exact: true }));
 			}
@@ -180,7 +180,7 @@ it.live("saves exercise preferences and focuses the note composer for a review",
 		yield* sheet.waitFor({ state: "hidden" });
 
 		yield* openActionsMenu(detail);
-		yield* detail.getByRole("menuitem", { exact: true, name: "Post a review" }).click();
+		yield* detail.getByRole("menuitem", { exact: true, name: "Rate or review" }).click();
 		const composer = detail.getByLabel("New note");
 		yield* visible(composer);
 		expect(
@@ -255,8 +255,8 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		).toBe(true);
 		yield* frame.getByLabel("Name", { exact: true }).fill(`Edited ${id}`);
 
-		yield* frame.getByRole("button", { exact: true, name: "Add Exercise Targets" }).click();
-		const picker = page.getByRole("dialog", { exact: true, name: "Choose Exercise Target" });
+		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
+		const picker = page.getByRole("dialog", { exact: true, name: "Choose Muscle" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(`Edit target ${id}`);
 		yield* picker.getByRole("button", { exact: true, name: `Edit target ${id}` }).click();
 		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }));

@@ -49,7 +49,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 			],
 		});
 		const content = workoutIosActivityContent(testFormatters, testFitnessText, draft, names);
-		expect(content.detail).toBe("Next: Bench Press · Set 1 · 80 kg · 8 reps");
+		expect(content.detail).toBe("Next: Bench Press · Set 1 · 80 kg, 8 reps");
 		expect(content.primary).toEqual({ kind: "elapsed", label: "Active", startedAt: startTime });
 		expect(content.metrics).toEqual([{ value: "0/1", label: "Sets" }]);
 		expect(JSON.stringify(content)).not.toContain("private");
@@ -65,7 +65,7 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 			],
 		};
 		expect(workoutIosActivityContent(testFormatters, testFitnessText, imperial, names).detail).toBe(
-			"Next: Bench Press · Set 1 · 175 lb · 8 reps",
+			"Next: Bench Press · Set 1 · 175 lb, 8 reps",
 		);
 	});
 

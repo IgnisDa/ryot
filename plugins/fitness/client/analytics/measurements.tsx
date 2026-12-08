@@ -74,13 +74,7 @@ export function AnalyticsMeasurements(props: {
 						{metric?.name ?? text("client.analytics.measurements.choose-metric")}
 					</span>
 				</Button>
-				{metric === null ? (
-					<ReportText>
-						<p className="text-sm text-text-muted">
-							{text("client.analytics.measurements.choose-metric-hint")}
-						</p>
-					</ReportText>
-				) : (
+				{metric === null ? null : (
 					<>
 						<ReportText>{metric.name}</ReportText>
 						<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
@@ -305,11 +299,6 @@ function ReadingsTable(props: {
 								cell: (reading) => formatValue(formatters, text, reading.value, reading.unit),
 							},
 							{
-								id: "entry",
-								cell: (reading) => reading.entryId ?? "—",
-								header: text("client.analytics.measurements.column-entry"),
-							},
-							{
 								id: "comment",
 								header: text("property.comment"),
 								cell: (reading) =>
@@ -360,7 +349,6 @@ function MetricPicker(props: {
 			placement={props.compact ? "sheet" : "center"}
 			title={text("client.analytics.measurements.picker-title")}
 			closeLabel={text("client.analytics.measurements.picker-close")}
-			description={text("client.analytics.measurements.picker-description")}
 			footer={
 				<Button variant="secondary" onClick={props.onClose}>
 					{text("common.action.cancel")}
@@ -379,12 +367,10 @@ function MetricPicker(props: {
 								onClick={metricsQuery.retry}
 								disabled={metricsQuery.isFetching}
 							>
-								{text("common.action.retry")}
+								{text("common.action.try-again")}
 							</Button>
 						}
-					>
-						{text("client.analytics.measurements.metrics-load-failed-detail")}
-					</Notice>
+					/>
 				) : null}
 				{metricsQuery.isError && metrics.length > 0 ? (
 					<Notice
@@ -396,12 +382,10 @@ function MetricPicker(props: {
 								onClick={metricsQuery.retry}
 								disabled={metricsQuery.isFetching}
 							>
-								{text("common.action.retry")}
+								{text("common.action.try-again")}
 							</Button>
 						}
-					>
-						{text("client.analytics.measurements.metrics-more-failed-detail")}
-					</Notice>
+					/>
 				) : null}
 				{metricsQuery.pages.length > 0 && metrics.length === 0 ? (
 					<EmptyState

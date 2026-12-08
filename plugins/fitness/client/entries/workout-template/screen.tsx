@@ -10,23 +10,23 @@ import {
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, Card, formatClock, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, DetailHeader, formatClock, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
-import { supersetColor } from "../../../shared/superset-colors";
 import type { TemplateOccurrenceProperties } from "../../../shared/workout-editor-properties";
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { durationDisplayUnit } from "../../../shared/workout-units";
 import { DeleteFitnessEntity } from "../../entity-delete";
-import { supersetColorVariable, supersetName } from "../../group-colors";
+import { supersetName } from "../../group-colors";
 import { HeaderActionsMenu } from "../../header-actions-menu";
 import { WorkoutMediaViewer } from "../../media-viewer";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
 import { setLabels, setLots } from "../../set-lots";
+import { SupersetRail } from "../../superset-rail";
 import { workoutEditorContextQuery } from "../../workout-editor/context-query";
 import { type TemplateExercise, templateQuery } from "../../workout-template/queries";
-import { formatExerciseMeta, formatSetMain } from "../../workout/format";
+import { formatExerciseMeta, formatSetMain, joinMeta } from "../../workout/format";
 
 export default function WorkoutTemplatePage() {
 	const location = usePluginLocation();
@@ -38,7 +38,6 @@ function PlannedExercise(props: {
 	readonly imperial: boolean;
 	readonly exercise: undefined | TemplateExercise;
 	readonly occurrence: TemplateOccurrenceProperties;
-	readonly group: undefined | { readonly name: string; readonly color: string };
 }) {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
@@ -46,14 +45,10 @@ function PlannedExercise(props: {
 	const { exercise, occurrence } = props;
 	const name = exercise?.name ?? text("client.template.exercise-unavailable");
 	const notes = occurrence.notes.join("\n").trim();
-	const meta = exercise === undefined ? "" : formatExerciseMeta(exercise);
+	const meta = exercise === undefined ? "" : formatExerciseMeta(formatters, exercise);
 	const labels = setLabels(occurrence.sets.map(({ setLot }) => setLot));
 	return (
-		<Card
-			padding="none"
-			className="min-w-0 overflow-hidden"
-			groupColor={props.group === undefined ? undefined : supersetColor(props.group.color)}
-		>
+		<Card padding="none" className="min-w-0 overflow-hidden">
 			<div className="flex items-start gap-3 px-4 pt-4 pb-3">
 				<AssetArtWell
 					monogram={name}
@@ -61,40 +56,35 @@ function PlannedExercise(props: {
 					className={clsx("shrink-0", props.compact ? "size-11" : "size-14")}
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<h3 className="text-[16px] font-semibold text-text wrap-anywhere">{name}</h3>
-					<p className="text-[13px] text-text-muted">
-						{meta}
-						{props.group === undefined ? null : (
-							<span
-								className="font-semibold"
-								style={{ color: supersetColorVariable(props.group.color) }}
-							>
-								{meta === "" ? "" : " · "}
-								{props.group.name}
-							</span>
-						)}
-					</p>
+					<h3 className="text-body font-semibold text-text wrap-anywhere">{name}</h3>
+					{meta === "" ? null : <p className="text-label text-text-muted">{meta}</p>}
 				</div>
 			</div>
 			{notes === "" ? null : (
-				<p className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 text-[14px] whitespace-pre-wrap text-text-muted">
+				<p className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 text-body whitespace-pre-wrap text-text-muted">
 					{notes}
 				</p>
 			)}
 			{occurrence.sets.length === 0 ? (
-				<p className="border-t border-border px-4 py-2.5 text-[14px] text-text-muted">
+				<p className="border-t border-border px-4 py-2.5 text-body text-text-muted">
 					{text("client.template.no-sets")}
 				</p>
 			) : (
 				<ol aria-label={text("client.template.planned-sets", { name })}>
 					{occurrence.sets.map((set, index) => {
 						const lot = setLots[set.setLot];
+						const secondary = joinMeta(formatters, [
+							set.restTime == null
+								? null
+								: text("client.template.planned-rest", { time: formatClock(set.restTime) }),
+							set.rpe == null ? null : text("client.template.rpe", { rpe: set.rpe }),
+						]);
 						return (
 							<li
 								key={set.setOrder}
-								className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-2 border-t border-border px-4 py-2.5 text-[15px]"
+								className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-2 border-t border-border px-4 py-2.5 text-body"
 							>
-								<span className={clsx("text-[13px] font-semibold", lot.tone ?? "text-text-muted")}>
+								<span className={clsx("text-label font-semibold", lot.tone ?? "text-text-muted")}>
 									{labels[index]}
 								</span>
 								<span className="text-text">
@@ -111,15 +101,12 @@ function PlannedExercise(props: {
 										props.imperial,
 										durationDisplayUnit(exercise?.overrides.defaultDurationUnit),
 									) || text("client.template.no-measurements")}
-									<span className="text-[13px] text-text-muted">
-										{set.restTime == null
-											? ""
-											: ` · ${text("client.template.planned-rest", { time: formatClock(set.restTime) })}`}
-										{set.rpe == null ? "" : ` · ${text("client.template.rpe", { rpe: set.rpe })}`}
-									</span>
+									{secondary === "" ? null : (
+										<span className="ml-2 text-label text-text-muted">{secondary}</span>
+									)}
 								</span>
 								{set.note ? (
-									<p className="col-start-2 text-[13px] text-text-muted italic">
+									<p className="col-start-2 text-label text-text-muted italic">
 										{text("client.exercise.notes.quote", { note: set.note })}
 									</p>
 								) : null}
@@ -163,7 +150,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 						context.refetch();
 					}}
 				>
-					{text("client.template.retry")}
+					{text("common.action.try-again")}
 				</Button>
 			</PluginScreenFrame>
 		);
@@ -172,7 +159,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 		return (
 			<PluginScreenFrame title={message("client.template.title")}>
 				<StatusMessage tone="error">{text("client.template.blocked")}</StatusMessage>
-				<Button onClick={source.refetch}>{text("client.template.retry")}</Button>
+				<Button onClick={source.refetch}>{text("common.action.try-again")}</Button>
 			</PluginScreenFrame>
 		);
 	}
@@ -193,6 +180,19 @@ function TemplateDetails(props: { readonly entityId: string }) {
 			names.set(index, supersetName(text, names.size));
 		}
 	}
+	const segments: { group: number | undefined; occurrences: TemplateOccurrenceProperties[] }[] = [];
+	for (const occurrence of plan.exercises) {
+		const index = plan.supersets?.findIndex(({ exercises: orders }) =>
+			orders.includes(occurrence.exerciseOrder),
+		);
+		const group = index === undefined || index === -1 ? undefined : index;
+		const last = segments.at(-1);
+		if (group !== undefined && last?.group === group) {
+			last.occurrences.push(occurrence);
+		} else {
+			segments.push({ group, occurrences: [occurrence] });
+		}
+	}
 	const plannedSets = plan.exercises.reduce((total, { sets }) => total + sets.length, 0);
 	return (
 		<PluginScreenFrame hideTitle title={entity.name}>
@@ -200,60 +200,46 @@ function TemplateDetails(props: { readonly entityId: string }) {
 				assets={collectManagedAssetLocators(exercises.map((exercise) => exercise.images?.[0]))}
 			>
 				<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 font-ui">
-					<header
-						className={clsx(
-							"flex gap-4",
-							compact ? "flex-col" : "flex-row flex-wrap items-end justify-between",
-						)}
-					>
-						<div className="flex min-w-0 flex-col gap-2">
-							<span className="text-[13px] font-semibold tracking-wide text-accent-text uppercase">
-								{text("client.template.title")}
-							</span>
-							<h1
-								className={clsx(
-									"font-display font-semibold text-text wrap-anywhere",
-									compact ? "text-[34px] leading-tight" : "text-5xl leading-none",
-								)}
-							>
-								{entity.name}
-							</h1>
-						</div>
-						<div className={clsx("flex gap-2", compact && "w-full")}>
-							<Button onClick={() => action("start")} className={clsx(compact && "flex-1")}>
-								{text("client.workouts.start")}
-							</Button>
-							<Button variant="secondary" onClick={() => action("edit")}>
-								{text("client.template.edit", { pro: context.data.pro ? "yes" : "no" })}
-							</Button>
-							<HeaderActionsMenu
-								entityId={props.entityId}
-								label={text("client.template.more-actions")}
-								items={[
-									{
-										key: "collections",
-										label: text("client.exercise.add-to-collection"),
-										onSelect: () =>
-											openScreen(client.screens.addToCollection({ entityId: props.entityId })),
-									},
-									{
-										key: "delete",
-										destructive: true,
-										onSelect: () => setDialog("delete"),
-										label: text("client.template.delete"),
-									},
-								]}
-							/>
-							{dialog === "delete" ? (
-								<DeleteFitnessEntity
-									kind="template"
-									name={entity.name}
+					<DetailHeader
+						compact={compact}
+						title={entity.name}
+						actions={
+							<>
+								<Button onClick={() => action("start")} className={clsx(compact && "flex-1")}>
+									{text("client.workouts.start")}
+								</Button>
+								<Button variant="secondary" onClick={() => action("edit")}>
+									{text("client.template.edit", { pro: context.data.pro ? "yes" : "no" })}
+								</Button>
+								<HeaderActionsMenu
 									entityId={props.entityId}
-									onClose={() => setDialog(undefined)}
+									label={text("client.template.more-actions")}
+									items={[
+										{
+											key: "collections",
+											label: text("client.exercise.add-to-collection"),
+											onSelect: () =>
+												openScreen(client.screens.addToCollection({ entityId: props.entityId })),
+										},
+										{
+											key: "delete",
+											destructive: true,
+											onSelect: () => setDialog("delete"),
+											label: text("client.template.delete"),
+										},
+									]}
 								/>
-							) : null}
-						</div>
-					</header>
+								{dialog === "delete" ? (
+									<DeleteFitnessEntity
+										kind="template"
+										name={entity.name}
+										entityId={props.entityId}
+										onClose={() => setDialog(undefined)}
+									/>
+								) : null}
+							</>
+						}
+					/>
 					<section
 						aria-label={text("client.workouts.summary.label")}
 						className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border-card bg-border"
@@ -263,11 +249,11 @@ function TemplateDetails(props: { readonly entityId: string }) {
 							{ value: plannedSets, label: text("client.editor.stat.planned-sets") },
 						].map((stat) => (
 							<div key={stat.label} className="flex flex-col gap-1 bg-surface p-4">
-								<span className="text-[13px] text-text-muted">{stat.label}</span>
+								<span className="text-label text-text-muted">{stat.label}</span>
 								<span
 									className={clsx(
-										"leading-tight font-semibold text-text tabular-nums",
-										compact ? "text-xl" : "text-[28px]",
+										"font-semibold text-text tabular-nums",
+										compact ? "text-heading" : "text-metric",
 									)}
 								>
 									{stat.value}
@@ -276,7 +262,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 						))}
 					</section>
 					{plan.comment ? (
-						<Card className="text-[15px] whitespace-pre-wrap text-text">{plan.comment}</Card>
+						<Card className="text-body whitespace-pre-wrap text-text">{plan.comment}</Card>
 					) : null}
 					<WorkoutMediaViewer
 						images={plan.images ?? []}
@@ -288,10 +274,8 @@ function TemplateDetails(props: { readonly entityId: string }) {
 						aria-label={text("client.template.planned-exercises")}
 					>
 						<div className="flex items-baseline justify-between">
-							<h2 className="font-display text-[22px] font-semibold text-text">
-								{text("property.exercises")}
-							</h2>
-							<span className="text-[14px] text-text-muted">
+							<h2 className="font-display text-heading text-text">{text("property.exercises")}</h2>
+							<span className="text-body text-text-muted">
 								{text("client.template.totals", {
 									sets: plannedSets,
 									exercises: plan.exercises.length,
@@ -299,28 +283,33 @@ function TemplateDetails(props: { readonly entityId: string }) {
 							</span>
 						</div>
 						<div className={clsx("grid items-start gap-4", !compact && "grid-cols-2")}>
-							{plan.exercises.map((occurrence) => {
-								const exercise = exercises.find(({ id }) => id === occurrence.exerciseId);
-								const groupIndex = plan.supersets?.findIndex(({ exercises: orders }) =>
-									orders.includes(occurrence.exerciseOrder),
-								);
-								const group = groupIndex === undefined ? undefined : plan.supersets?.[groupIndex];
-								return (
+							{segments.map((segment) => {
+								const cards = segment.occurrences.map((occurrence) => (
 									<PlannedExercise
 										compact={compact}
 										imperial={imperial}
-										exercise={exercise}
 										occurrence={occurrence}
 										key={occurrence.exerciseOrder}
-										group={
-											group === undefined
-												? undefined
-												: {
-														color: group.color,
-														name: names.get(groupIndex ?? -1) ?? text("client.superset.fallback"),
-													}
-										}
+										exercise={exercises.find(({ id }) => id === occurrence.exerciseId)}
 									/>
+								));
+								const key = segment.occurrences.map(({ exerciseOrder }) => exerciseOrder).join("+");
+								const group =
+									segment.group === undefined ? undefined : plan.supersets?.[segment.group];
+								return group === undefined ? (
+									<Fragment key={key}>{cards}</Fragment>
+								) : (
+									<SupersetRail
+										key={key}
+										color={group.color}
+										className="col-span-full"
+										note={text("client.superset.group-note", { count: cards.length })}
+										name={names.get(segment.group ?? -1) ?? text("client.superset.fallback")}
+									>
+										<div className={clsx("grid items-start gap-4", !compact && "grid-cols-2")}>
+											{cards}
+										</div>
+									</SupersetRail>
 								);
 							})}
 						</div>

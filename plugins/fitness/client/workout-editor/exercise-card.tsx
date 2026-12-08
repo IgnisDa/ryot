@@ -21,6 +21,7 @@ import type {
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
 import type { WorkoutSetLot } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
+import { joinMeta } from "../workout/format";
 import { editSet, newWorkoutSet } from "./actions";
 import {
 	type DraftChange,
@@ -61,7 +62,8 @@ export function ExerciseCard(props: {
 	readonly onManage: (kind: "reorder" | "supersets" | "bulk-delete") => void;
 }) {
 	const text = useFitnessMessages();
-	const list = useFormatters().list();
+	const formatters = useFormatters();
+	const list = formatters.list();
 	const { exercise, settings, onChange, occurrence, draft: editorDraft } = props;
 	const { compact } = useRyotViewport();
 	const disabled = props.disabled || exercise === undefined;
@@ -109,7 +111,7 @@ export function ExerciseCard(props: {
 				<div className="flex items-center gap-2.5">
 					<AssetArtWell monogram="?" asset={undefined} className="size-10 shrink-0" />
 					<div className="min-w-0 flex-1">
-						<h2 className="text-[15px] font-semibold">{name}</h2>
+						<h2 className="text-body font-semibold">{name}</h2>
 						<p className="text-xs text-text-muted">{text("client.card.removed")}</p>
 					</div>
 				</div>
@@ -148,7 +150,7 @@ export function ExerciseCard(props: {
 					className={compact ? "size-10 shrink-0" : "size-11 shrink-0"}
 				/>
 				<div className="min-w-0 flex-1">
-					<h2 className="text-[15px] leading-5 font-semibold">
+					<h2 className="text-body leading-5 font-semibold">
 						<button
 							type="button"
 							onClick={toggleCollapsed}
@@ -159,7 +161,7 @@ export function ExerciseCard(props: {
 						</button>
 					</h2>
 					{meta.length === 0 ? null : (
-						<p className="mt-0.5 text-xs text-text-muted">{meta.join(" · ")}</p>
+						<p className="mt-0.5 text-xs text-text-muted">{joinMeta(formatters, meta)}</p>
 					)}
 				</div>
 				{!compact && !template ? (
@@ -270,7 +272,7 @@ export function ExerciseCard(props: {
 							<button
 								type="button"
 								onClick={() => props.onSheet("notes")}
-								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-[13px] text-text-muted"
+								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-label text-text-muted"
 							>
 								<AppIcon size="sm" name="sticky-note" className="mt-0.5 shrink-0" />
 								<span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{note}</span>

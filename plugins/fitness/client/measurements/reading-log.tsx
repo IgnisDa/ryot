@@ -53,7 +53,7 @@ function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
 		<td className="px-3 py-2 text-right tabular-nums">
 			{formatNumber(formatters, reading.value)}
 			{difference === null ? null : (
-				<span className="block text-[11.5px] text-text-subtle">
+				<span className="block text-micro text-text-subtle">
 					{formatNumber(formatters, Math.abs(difference)) === "0"
 						? text("client.measurements.no-change")
 						: `${difference > 0 ? "▲" : "▼"} ${formatNumber(formatters, Math.abs(difference))}`}
@@ -63,7 +63,7 @@ function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
 	);
 }
 
-const actionButtonClass = "rounded-md border border-border px-2 py-0.5 text-[12px] text-text-muted";
+const actionButtonClass = "rounded-md border border-border px-2 py-0.5 text-label text-text-muted";
 
 export function ReadingLog(props: {
 	readonly range: RangeKey;
@@ -105,7 +105,7 @@ export function ReadingLog(props: {
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 				<h2 className={sectionHeadingClass}>{text("client.measurements.log-heading")}</h2>
 				{result.pages.length === 0 ? null : (
-					<span className="text-[13px] text-text-muted tabular-nums">
+					<span className="text-label text-text-muted tabular-nums">
 						{text(
 							result.hasNextPage
 								? "client.measurements.log-count-more"
@@ -304,7 +304,7 @@ function ReadingLogTable(props: {
 		});
 	return (
 		<Card padding="none" className="overflow-x-auto">
-			<table className="w-full min-w-150 border-collapse text-[14px]">
+			<table className="w-full min-w-150 border-collapse text-body">
 				<thead>
 					<tr>
 						<th scope="col" className={tableHeaderClass}>
@@ -312,13 +312,9 @@ function ReadingLogTable(props: {
 						</th>
 						{columns.map(({ id, name, unit }) => (
 							<th key={id} scope="col" className={clsx(tableHeaderClass, "text-right")}>
-								{name}
-								{unit === null || unit === "" ? null : (
-									<span className="tracking-normal normal-case">
-										{" "}
-										{text("client.measurements.unit-parenthesized", { unit })}
-									</span>
-								)}
+								{unit === null || unit === ""
+									? name
+									: text("client.measurements.name-with-unit", { name, unit })}
 							</th>
 						))}
 						<th scope="col" className={tableHeaderClass}>
@@ -339,10 +335,10 @@ function ReadingLogTable(props: {
 								<th
 									colSpan={span}
 									scope="colgroup"
-									className="bg-bg px-3 py-1.75 text-left font-display text-[14px] font-semibold text-text"
+									className="bg-bg px-3 py-1.75 text-left font-display text-body font-semibold text-text"
 								>
 									{section.label}
-									<span className="ml-2 font-ui text-[12.5px] font-normal text-text-muted">
+									<span className="ml-2 font-ui text-label font-normal text-text-muted">
 										{text("client.measurements.reading-count", { count: section.groups.length })}
 									</span>
 								</th>
@@ -357,7 +353,7 @@ function ReadingLogTable(props: {
 										<tr className="border-t border-border">
 											<td className="px-3 py-2 whitespace-nowrap">
 												{formatDay(formatters, group.occurredAt, timeZone)}{" "}
-												<span className="text-[12.5px] text-text-muted tabular-nums">
+												<span className="text-label text-text-muted tabular-nums">
 													{formatTime(formatters, group.occurredAt, timeZone)}
 												</span>
 											</td>
@@ -372,11 +368,11 @@ function ReadingLogTable(props: {
 														type="button"
 														aria-expanded={open}
 														onClick={() => toggle(group.id)}
-														className="rounded-md border border-border px-2 py-0.5 text-[12px] whitespace-nowrap text-text-muted"
+														className="rounded-md border border-border px-2 py-0.5 text-label whitespace-nowrap text-text-muted"
 													>
 														{open
 															? text("client.measurements.hide")
-															: text("client.measurements.more-count", { count: others.length })}
+															: text("client.format.more-count", { count: others.length })}
 													</button>
 												)}
 											</td>
@@ -391,7 +387,7 @@ function ReadingLogTable(props: {
 														{others.map(({ id, name, unit }) => (
 															<li
 																key={id}
-																className="rounded-md bg-surface-2 px-2.25 py-0.75 text-[12.5px] tabular-nums"
+																className="rounded-md bg-surface-2 px-2.25 py-0.75 text-label tabular-nums"
 															>
 																<span className="mr-1.25 text-text-muted">{name}</span>
 																{formatValue(

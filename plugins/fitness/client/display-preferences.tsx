@@ -18,7 +18,7 @@ export function DisplayPreferences(props: {
 		return (
 			<>
 				<StatusMessage tone="error">{text("client.preferences.load-failed")}</StatusMessage>
-				<Button onClick={context.refetch}>{text("client.preferences.retry")}</Button>
+				<Button onClick={context.refetch}>{text("common.action.try-again")}</Button>
 			</>
 		);
 	}

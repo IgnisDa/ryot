@@ -35,10 +35,7 @@ export default function FitnessAnalyticsSection(props: AnalyticsSectionProps) {
 					return (
 						<StatusMessage
 							tone="error"
-							action={{
-								onClick: settings.refetch,
-								label: text("client.analytics.section.preferences-retry"),
-							}}
+							action={{ onClick: settings.refetch, label: text("common.action.try-again") }}
 						>
 							{text("client.analytics.section.preferences-invalid")}
 						</StatusMessage>

@@ -9,6 +9,7 @@ import {
 	PaginationError,
 	paginationItems,
 	type Text,
+	useFormatters,
 	type useRyot,
 	useRyotInfiniteQuery,
 	useRyotQuery,
@@ -27,6 +28,7 @@ import {
 	workoutExercisePickerRecipe,
 } from "../../shared/workout-exercise-recipes";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
+import { joinMeta } from "../workout/format";
 import { EditorSheet } from "./editor-sheet";
 import {
 	emptyFilters,
@@ -111,12 +113,6 @@ const pickerExercisesQuery = createRyotQuery(
 			{ pages: { exercises: { after: input.after } } },
 		),
 );
-
-const metaForExercise = (exercise: PickerExercise) =>
-	[
-		...exercise.targets.items.map(({ name }) => name),
-		...exercise.equipment.items.map(({ name }) => name),
-	].join(" · ");
 
 export function ExercisePicker(props: ExercisePickerProps) {
 	const text = useFitnessMessages();
@@ -303,7 +299,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.reload}>
-								{text("client.presets.retry-load")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -316,7 +312,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={presets.retryWrite}>
-								{text("client.presets.retry-save")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -329,7 +325,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						icon={<AppIcon name="circle-alert" />}
 						action={
 							<Button size="sm" variant="secondary" onClick={options.refetch}>
-								{text("client.picker.retry-filters")}
+								{text("common.action.try-again")}
 							</Button>
 						}
 					>
@@ -376,7 +372,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 								icon={<AppIcon name="circle-alert" />}
 								action={
 									<Button size="sm" variant="secondary" onClick={exercises.retry}>
-										{text("common.action.retry")}
+										{text("common.action.try-again")}
 									</Button>
 								}
 							>
@@ -449,7 +445,12 @@ function ExerciseOption(props: {
 	readonly exercise: PickerExercise;
 }) {
 	const labels = useExerciseLabels();
-	const meta = metaForExercise(props.exercise);
+	const formatters = useFormatters();
+	const meta = joinMeta(formatters, [
+		labels.kind(props.exercise.kind),
+		...props.exercise.targets.items.map(({ name }) => name),
+		...props.exercise.equipment.items.map(({ name }) => name),
+	]);
 	return (
 		<button
 			type="button"
@@ -472,10 +473,7 @@ function ExerciseOption(props: {
 				<span className="block font-semibold text-text [overflow-wrap:anywhere]">
 					{props.exercise.name}
 				</span>
-				<span className="block text-xs text-text-muted">
-					{labels.kind(props.exercise.kind)}
-					{meta === "" ? "" : ` · ${meta}`}
-				</span>
+				<span className="block text-xs text-text-muted">{meta}</span>
 			</span>
 			<span
 				aria-hidden="true"

@@ -51,7 +51,7 @@ export const useEditorNow = (running: boolean) => {
 };
 
 const timeClass = (dock: boolean) =>
-	clsx("font-semibold tabular-nums", dock ? "text-[26px] leading-[30px]" : "text-timer");
+	clsx("font-semibold tabular-nums", dock ? "text-metric" : "text-timer");
 
 type TimerProps = {
 	readonly now: number;
@@ -80,7 +80,7 @@ function PendingRestPrompt(props: {
 		>
 			<div className="min-w-0 flex-1">
 				<p className="text-xs font-semibold text-success">{text("client.timers.set-completed")}</p>
-				<p className="text-base font-semibold">
+				<p className="text-body font-semibold">
 					{text("client.timers.rest-for", { time: formatClock(props.seconds) })}
 				</p>
 			</div>
@@ -107,13 +107,13 @@ function StopwatchControls(props: {
 	return (
 		<div className="flex items-center gap-2">
 			<div className="min-w-0 flex-1">
-				<p className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
+				<p className="text-label font-semibold text-text-muted">
 					{text("client.timers.stopwatch")}
 				</p>
 				<p
 					role="timer"
 					aria-label={text("client.timers.stopwatch")}
-					className="text-xl font-semibold tabular-nums"
+					className="text-heading font-semibold tabular-nums"
 				>
 					{formatClock(seconds)}
 				</p>
@@ -344,9 +344,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 		<>
 			<Card className="grid gap-2.5 p-3.5">
 				<div className="flex items-center gap-2">
-					<Badge variant={paused ? "warning" : "success"}>
-						{paused ? text("client.timers.paused") : text("client.timers.active")}
-					</Badge>
+					{paused ? <Badge variant="warning">{text("client.timers.paused")}</Badge> : null}
 					<span className="flex-1" />
 					{props.startedAt === undefined ? null : (
 						<span className="text-xs text-text-muted">
@@ -425,7 +423,7 @@ export function DockTimers(
 							time: formatClock(stopwatch),
 							action: running ? "pause" : "resume",
 						})}
-						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-[13px] font-medium tabular-nums pointer-coarse:h-10"
+						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-label font-medium tabular-nums pointer-coarse:h-10"
 					>
 						<AppIcon size="sm" name={running ? "pause" : "timer"} />
 						{formatClock(stopwatch)}

@@ -210,7 +210,7 @@ describe("groupByWeek", () => {
 				{
 					title: "This week",
 					range: stringMatching(/^Oct 12\s–\s18$/u),
-					totals: "3 workouts · 4h 43m active · 34.7K kg × reps · 1 personal-best award",
+					totals: "3 workouts, 4h 43m active, 34.7K kg × reps, 1 personal best",
 				},
 				{ totals: null, title: "Last week", range: stringMatching(/^Oct 5\s–\s11$/u) },
 				{ range: null, totals: null, title: stringMatching(/^Sep 28\s–\sOct 4$/u) },

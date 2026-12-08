@@ -103,11 +103,11 @@ describe("workout editor overlays", () => {
 				click(squatSet);
 				click(screen.getByRole("checkbox", { name: /Squat.*whole exercise/ }));
 				click(pressSet);
-				click(screen.getByRole("button", { name: "Delete 2 selected" }));
+				click(screen.getByRole("button", { name: "Remove 2 selected" }));
 
-				const confirmation = screen.getByRole("alertdialog", { name: "Delete selected items?" });
+				const confirmation = screen.getByRole("alertdialog", { name: "Remove selected items?" });
 				expect(
-					within(confirmation).getByText("Delete 1 exercise and 1 individual set?"),
+					within(confirmation).getByText("Remove 1 exercise and 1 individual set?"),
 				).toBeTruthy();
 				click(within(confirmation).getByRole("button", { name: "Cancel" }));
 				yield* Effect.promise(() =>
@@ -126,8 +126,8 @@ describe("workout editor overlays", () => {
 					}),
 				).toBe(pressSet);
 
-				click(screen.getByRole("button", { name: "Delete 2 selected" }));
-				click(screen.getByRole("button", { name: "Delete selected" }));
+				click(screen.getByRole("button", { name: "Remove 2 selected" }));
+				click(screen.getByRole("button", { name: "Remove selected" }));
 
 				expect(changes).toEqual(["change"]);
 				expect(closes).toEqual(["close"]);

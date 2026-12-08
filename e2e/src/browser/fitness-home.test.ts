@@ -40,7 +40,7 @@ it.live("guides a new user, then shows the launchpad once a workout exists", () 
 		const frame = yield* openFitnessPage(page, "/p/ryot/fitness");
 
 		yield* frame
-			.getByRole("heading", { level: 2, exact: true, name: "Your training starts here" })
+			.getByRole("heading", { level: 2, exact: true, name: "Log your first workout" })
 			.waitFor();
 		yield* frame.getByRole("link", { exact: true, name: "Start your first workout" }).waitFor();
 		yield* frame.getByText("0 of 4 done", { exact: true }).waitFor();
@@ -92,7 +92,7 @@ it.live("guides a new user, then shows the launchpad once a workout exists", () 
 			.getByRole("region", { exact: true, name: "Recent personal bests" })
 			.getByText(`Home bench ${id}`, { exact: true })
 			.waitFor();
-		expect(yield* frame.getByRole("heading", { name: "Your training starts here" }).count).toBe(0);
+		expect(yield* frame.getByRole("heading", { name: "Log your first workout" }).count).toBe(0);
 
 		yield* frame.getByRole("link", { exact: true, name: "Choose a goal" }).click();
 		yield* page.waitForURL((url) => /^\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));

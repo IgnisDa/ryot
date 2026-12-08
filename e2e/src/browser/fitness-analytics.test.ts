@@ -114,7 +114,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 		});
 		const hourChart = frame.getByRole("img", {
 			exact: true,
-			name: "Workout starts by reporting hour",
+			name: "Workout starts by hour",
 		});
 		yield* trendHeading.waitFor({ state: "visible" });
 		yield* trendChart.waitFor({ state: "visible" });

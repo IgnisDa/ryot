@@ -8,6 +8,11 @@ import type { WorkoutSet } from "./details-model";
 
 export type Measure = "reps" | "weight" | "volume" | "distance" | "duration";
 
+export const joinMeta = (formatters: Formatters, parts: readonly (null | string | undefined)[]) =>
+	formatters
+		.list({ type: "unit", style: "short" })
+		.format(parts.filter((part): part is string => typeof part === "string" && part !== ""));
+
 export const formatNumber = (formatters: Formatters, value: number) =>
 	formatters.number({ maximumFractionDigits: 2 }).format(value);
 
@@ -68,16 +73,19 @@ export const displayUnit = (
 	display: { readonly unit: string; readonly weightedVolume: boolean },
 ) => (display.weightedVolume ? text("common.unit.volume", { unit: display.unit }) : display.unit);
 
-export const formatExerciseMeta = (exercise: {
-	readonly equipment: readonly { readonly name: string }[];
-	readonly targets: readonly { readonly name: string; readonly role: null | string }[];
-}) =>
-	[
+export const formatExerciseMeta = (
+	formatters: Formatters,
+	exercise: {
+		readonly equipment: readonly { readonly name: string }[];
+		readonly targets: readonly { readonly name: string; readonly role: null | string }[];
+	},
+) =>
+	joinMeta(formatters, [
 		...exercise.targets
 			.filter((target) => target.role === null || target.role === "primary")
 			.map((target) => target.name),
 		...exercise.equipment.map((equipment) => equipment.name),
-	].join(" · ");
+	]);
 
 export const formatMeasure = (
 	formatters: Formatters,
@@ -169,7 +177,7 @@ export const formatSetMain = (
 			? text("client.format.distance-in-duration", { distance, duration })
 			: (distance ?? duration ?? "");
 	}
-	return [distance, reps, duration].filter((part) => part !== null).join(" · ");
+	return joinMeta(formatters, [distance, reps, duration]);
 };
 
 export const parseDate = (value: null | string) => {

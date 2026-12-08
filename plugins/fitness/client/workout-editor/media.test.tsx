@@ -93,9 +93,7 @@ it.live(
 				fireEvent.change(panel.getByLabelText("Upload image"), { target: { files: [image] } });
 			});
 			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(panel.getByText(/The attachment could not be uploaded or stored/)).toBeTruthy(),
-				),
+				waitFor(() => expect(panel.getByText(/Couldn't upload the attachment/)).toBeTruthy()),
 			);
 			expect(uploads[0]).toEqual({ file: image, kind: "images" });
 			expect(panel.getByRole("img", { name: "first exercise image 1" }).getAttribute("src")).toBe(
@@ -108,7 +106,7 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => {
 					expect(uploads).toHaveLength(2);
-					expect(panel.queryByText(/The attachment could not be uploaded or stored/)).toBeNull();
+					expect(panel.queryByText(/Couldn't upload the attachment/)).toBeNull();
 				}),
 			);
 			expect(uploads[1]).toEqual({ file: video, kind: "videos" });

@@ -150,7 +150,7 @@ const mountSummary = (
 
 describe("Fitness analytics summary UI", () => {
 	it.live(
-		"notes failed processing and preserves entered readings",
+		"notes failed processing and leaves measurement counts out of the summary",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -163,9 +163,9 @@ describe("Fitness analytics summary UI", () => {
 						reason: "query-failed",
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeDefined()),
+						waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeDefined()),
 					);
-					fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+					fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(2)));
 					page.replyQuery(page.queryRequests()[1]?.requestId ?? "", {
 						outcome: "success",
@@ -181,18 +181,13 @@ describe("Fitness analytics summary UI", () => {
 						}),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(metricText("Measurement readings")).toBe("Measurement readings5readings"),
-						),
+						waitFor(() => expect(metricText("Active days")).toBe("Active days0days")),
 					);
-					expect(metricText("Active days")).toBe("Active days0days");
-					expect(metricText("Measurement entries")).toBe("Measurement entries2entries");
+					expect(screen.queryByText("Measurement readings", { selector: "dt" })).toBeNull();
 					expect(metricText("Active time")).toBe("Active time—0 of 1 workout timed");
 					expect(metricText("Energy")).toBe("Energy—0 of 1 workout with energy");
 					expect(screen.queryByText("Distance", { selector: "dt" })).toBeNull();
-					expect(
-						screen.getAllByText("Processing failed; may be incomplete").length,
-					).toBeGreaterThan(0);
+					expect(screen.getAllByText("May be incomplete").length).toBeGreaterThan(0);
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

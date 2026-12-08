@@ -48,7 +48,7 @@ const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
 	}
 	return item;
 };
-const targetTable = () => screen.getByRole("table", { name: "targets rankings" });
+const targetTable = () => screen.getByRole("table", { name: "Muscle rankings" });
 
 const rankingRow = (
 	id: string,
@@ -114,9 +114,9 @@ describe("Fitness analytics rankings", () => {
 						]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("2 targets loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("2 muscles")).toBeDefined()),
 					);
-					const table = screen.getByRole("table", { name: "targets rankings" });
+					const table = screen.getByRole("table", { name: "Muscle rankings" });
 					expect(within(table).getByText("No activity root")).toBeDefined();
 					expect(within(table).getByText("Known zero")).toBeDefined();
 					expect(within(table).getByText("Unknown")).toBeDefined();
@@ -153,7 +153,7 @@ describe("Fitness analytics rankings", () => {
 					);
 					const preview = screen.getByRole("region", { name: "Top weighted sets" });
 					expect(within(preview).getByText("1.5 weighted sets")).toBeDefined();
-					const table = screen.getByRole("table", { name: "targets rankings" });
+					const table = screen.getByRole("table", { name: "Muscle rankings" });
 					expect(within(table).getByText("9 sets")).toBeDefined();
 					expect(within(table).getByText("2 occurrences")).toBeDefined();
 					expect(within(table).getByText("3 workouts")).toBeDefined();
@@ -186,10 +186,10 @@ describe("Fitness analytics rankings", () => {
 						),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("100+ targets loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("100+ muscles")).toBeDefined()),
 					);
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more targets" }));
+						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
 					});
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
@@ -203,7 +203,7 @@ describe("Fitness analytics rankings", () => {
 						response: rankingResponse(null, [rankingRow("target-101", "Target 101", 101)]),
 					});
 					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("101 targets loaded")).toBeDefined()),
+						waitFor(() => expect(screen.getByText("101 muscles")).toBeDefined()),
 					);
 					expect(screen.getByText("Target 101")).toBeDefined();
 					expect(page.queryRequests("targets")).toHaveLength(2);
@@ -279,7 +279,7 @@ describe("Fitness analytics rankings", () => {
 						waitFor(() => expect(within(targetTable()).getByText("Retained target")).toBeDefined()),
 					);
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more targets" }));
+						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
 					});
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
@@ -287,9 +287,7 @@ describe("Fitness analytics rankings", () => {
 					const append = itemAt(page.queryRequests("targets"), 1);
 					page.replyQuery(append.requestId, { outcome: "failure", reason: "query-failed" });
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("More targets couldn't be loaded.")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText("Couldn't load more muscles.")).toBeDefined()),
 					);
 					expect(within(targetTable()).getByText("Retained target")).toBeDefined();
 					act(() => {
@@ -336,7 +334,7 @@ describe("Fitness analytics rankings", () => {
 						waitFor(() => expect(within(targetTable()).getByText("Old first page")).toBeDefined()),
 					);
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more targets" }));
+						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
 					});
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
@@ -362,7 +360,7 @@ describe("Fitness analytics rankings", () => {
 					});
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(screen.getByText("The targets rankings couldn't be refreshed.")).toBeDefined(),
+							expect(screen.getByText("Couldn't refresh the muscle rankings.")).toBeDefined(),
 						),
 					);
 					expect(within(targetTable()).getByText("Old first page")).toBeDefined();
@@ -487,7 +485,7 @@ describe("Fitness analytics rankings", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(
-								within(screen.getByRole("table", { name: "exercises rankings" })).getByText(
+								within(screen.getByRole("table", { name: "Exercise rankings" })).getByText(
 									"Exercise result",
 								),
 							).toBeDefined(),
