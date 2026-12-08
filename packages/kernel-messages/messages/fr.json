@@ -1333,7 +1333,7 @@
 	"client.route.oauth-initializing.paused-title": "Configuration du compte en pause",
 	"client.route.oauth-initializing.preparing-detail": "Cela continuera automatiquement.",
 	"client.route.oauth-initializing.preparing-title": "Préparation de votre compte",
-	"client.route.oauth-login.auth-unavailable-detail": "Aucune méthode de connexion depuis un navigateur n’est activée sur ce serveur.",
+	"client.route.oauth-login.auth-unavailable-detail": "La connexion depuis un navigateur est désactivée sur ce serveur.",
 	"client.route.oauth-login.auth-unavailable-title": "Connexion indisponible",
 	"client.route.oauth-login.mismatch-detail": "Ce serveur est configuré pour {origin}. Ouvrez cette adresse pour vous connecter.",
 	"client.route.oauth-login.opening-provider": "Ouverture de la connexion…",

@@ -84,7 +84,7 @@ export function TimelineEntry(props: {
 						{props.title}
 					</p>
 					{props.meta === undefined ? null : (
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-text-muted">
 							{props.meta}
 						</div>
 					)}

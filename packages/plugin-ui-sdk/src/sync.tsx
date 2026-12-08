@@ -52,7 +52,7 @@ export function SyncPip(props: {
 export function TranslationChip(props: { readonly icon: ReactNode }) {
 	const t = useT();
 	return (
-		<span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-2 px-2.5 py-1 font-ui text-xs text-text-muted">
+		<span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-2 px-2.5 py-1 font-ui text-label text-text-muted">
 			<span className="text-translate">{props.icon}</span>
 			{t(kernelMessage("ui.sync.translating"))}
 		</span>
@@ -160,7 +160,7 @@ export function EntityArtWell(props: {
 			<span
 				aria-hidden="true"
 				className={clsx(
-					"font-display font-semibold text-lg",
+					"font-display font-semibold text-heading",
 					pending ? "text-text-subtle/40" : "text-text-subtle",
 				)}
 			>

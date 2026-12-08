@@ -281,7 +281,9 @@ const ruleValueText = (
 	labelOf: (value: string) => string,
 ) => {
 	if ("values" in rule) {
-		return formatters.list({ type: "unit", style: "short" }).format(rule.values.map(labelOf));
+		return formatters
+			.list({ type: rule.operator === "allOf" ? "conjunction" : "disjunction" })
+			.format(rule.values.map(labelOf));
 	}
 	if ("value" in rule) {
 		return String(rule.value);

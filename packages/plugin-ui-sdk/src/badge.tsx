@@ -14,7 +14,7 @@ const variantClasses = {
 	count: "rounded-pill bg-accent-soft px-1.5 py-px text-micro text-accent-text tabular-nums",
 } as const;
 
-const toneSizeClasses = { md: "h-5.5 text-xs", sm: "h-4.5 px-1.5 text-micro" } as const;
+const toneSizeClasses = { md: "h-5.5 text-label", sm: "h-4.5 px-1.5 text-micro" } as const;
 
 type BadgeProps = ComponentProps<"span"> & {
 	readonly size?: keyof typeof toneSizeClasses;

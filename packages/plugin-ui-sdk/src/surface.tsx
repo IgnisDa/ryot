@@ -43,9 +43,9 @@ export function Row(props: {
 		<div className={clsx("flex min-h-14 items-center gap-4 px-4 py-3", props.className)}>
 			{props.leading}
 			<div className="min-w-0 flex-1">
-				<div className="text-sm font-medium text-text">{props.title}</div>
+				<div className="text-body font-medium text-text">{props.title}</div>
 				{props.description !== undefined && (
-					<div className="text-xs text-text-muted">{props.description}</div>
+					<div className="text-label text-text-muted">{props.description}</div>
 				)}
 			</div>
 			{props.trailing}

@@ -80,7 +80,7 @@ export function DestructiveConfirmation(props: {
 						</label>
 					) : null}
 					{props.errorMessage === undefined ? null : (
-						<p role="alert" className="text-sm text-danger">
+						<p role="alert" className="text-body text-danger">
 							{props.errorMessage}
 						</p>
 					)}

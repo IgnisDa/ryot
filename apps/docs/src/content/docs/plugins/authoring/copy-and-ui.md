@@ -35,6 +35,9 @@ carries it out.
 - Ellipsis is the single character "…": "Loading…", "Sending…".
 - Sentence case covers every label, title, type name, saved view name and property label: "Started
   at", "All comic book series". Acronyms stay uppercase: "RPE", "1RM", "URL".
+- Type names and field labels stand alone in visible text, as a title, heading or label beside a
+  plain verb button, never inside a sentence such as "New Show season". Only an accessible name,
+  whose letter case isn't heard, may embed one.
 - Keep instructions and symbols out of labels. "New superset · pick two or more" becomes the heading
   "New superset" with the hint "Pick two or more exercises." Use a menu's checked state, not "✓" in
   the label.

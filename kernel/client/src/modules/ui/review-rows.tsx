@@ -116,7 +116,7 @@ const reviewPropertyRows = (
 			{
 				label,
 				value: formatters
-					.list({ type: "unit", style: "short" })
+					.list()
 					.format(value.map((item) => primitiveValue(formatters, t, property, item))),
 			},
 		];

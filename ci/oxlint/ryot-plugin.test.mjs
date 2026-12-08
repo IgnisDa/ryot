@@ -218,17 +218,27 @@ const jsxTester = new RuleTester({
 });
 const textSizeError = { message: /theme type scale size/ };
 
-jsxTester.run("no-arbitrary-text-size", plugin.rules["no-arbitrary-text-size"], {
+jsxTester.run("no-off-scale-text-size", plugin.rules["no-off-scale-text-size"], {
 	invalid: [
 		{ errors: [textSizeError], code: 'const a = <p className="font-medium text-[13px]" />;' },
 		{ errors: [textSizeError], code: 'const a = clsx("block", compact && "md:text-[1.75rem]");' },
 		{ errors: [textSizeError], code: "const a = `rounded ${tone} text-[0.9em]`;" },
 		{ errors: [textSizeError], code: 'const base = "pointer-coarse:!text-[16px] px-2";' },
+		{ errors: [textSizeError], code: 'const a = <p className="text-sm text-text-muted" />;' },
+		{ errors: [textSizeError], code: 'const a = clsx("font-medium", compact && "md:text-xs");' },
+		{ errors: [textSizeError], code: "const a = `${tone} text-lg/7`;" },
+		{ errors: [textSizeError], code: 'const a = "font-semibold text-2xl";' },
+		{ errors: [textSizeError], code: 'const a = "text-label pointer-fine:text-sm";' },
+		{ errors: [textSizeError], code: 'const a = "rounded-md text-base text-text";' },
+		{ errors: [textSizeError], code: 'const a = "text-base md:text-body";' },
+		{ errors: [textSizeError], code: 'const a = "text-body sm:text-base";' },
 	],
 	valid: [
-		'const a = <p className="text-label text-text-muted pointer-fine:text-sm" />;',
+		'const a = <p className="text-label text-text-muted pointer-fine:text-body" />;',
+		'const a = <input className="bg-surface text-base pointer-fine:text-body" />;',
+		'const a = "text-body pointer-coarse:text-base";',
 		'const a = "text-[var(--size)] text-[color:var(--tone)] min-w-[13px]";',
-		'const a = "context-[13px]";',
+		'const a = "context-[13px] rounded-sm shadow-lg max-w-xl text-smaller";',
 	],
 });
 

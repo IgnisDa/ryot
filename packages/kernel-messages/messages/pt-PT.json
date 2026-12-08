@@ -1371,7 +1371,7 @@
 	"client.route.oauth-initializing.paused-title": "Configuração da conta pausada",
 	"client.route.oauth-initializing.preparing-detail": "Isto continuará automaticamente.",
 	"client.route.oauth-initializing.preparing-title": "A preparar sua conta",
-	"client.route.oauth-login.auth-unavailable-detail": "Este servidor não tem nenhuma forma de início de sessão pelo navegador ativada.",
+	"client.route.oauth-login.auth-unavailable-detail": "O início de sessão pelo navegador está desativado neste servidor.",
 	"client.route.oauth-login.auth-unavailable-title": "Início de sessão indisponível",
 	"client.route.oauth-login.mismatch-detail": "Este servidor está configurado para {origin}. Abra esse endereço para entrar.",
 	"client.route.oauth-login.opening-provider": "A abrir o início de sessão…",

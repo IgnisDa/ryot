@@ -325,7 +325,7 @@ export function PickerSearchBar(props: {
 					aria-label={props.label}
 					placeholder={t(kernelMessage("common.action.search"))}
 					onChange={(event) => props.onChange(event.target.value)}
-					className="min-w-0 flex-1 bg-transparent text-base text-text outline-none md:text-body"
+					className="min-w-0 flex-1 bg-transparent text-base text-text outline-none pointer-fine:text-body"
 					onKeyDown={
 						onEnter === undefined
 							? undefined

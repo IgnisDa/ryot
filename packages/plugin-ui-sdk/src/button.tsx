@@ -23,7 +23,7 @@ const variantClasses = {
 const linkVariants: ReadonlySet<keyof typeof variantClasses> = new Set(["link", "linkPlain"]);
 
 const sizeClasses = {
-	md: "min-h-9 gap-2 rounded-md px-3.5 text-sm pointer-coarse:min-h-11 [&_svg]:size-4",
+	md: "min-h-9 gap-2 rounded-md px-3.5 text-body pointer-coarse:min-h-11 [&_svg]:size-4",
 	lg: "min-h-11 gap-2 rounded-md px-4.5 text-body pointer-coarse:min-h-12 [&_svg]:size-4",
 	sm: "min-h-8 gap-1.5 rounded-sm px-2.5 text-label pointer-coarse:min-h-10 [&_svg]:size-3.5",
 } as const;

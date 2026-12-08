@@ -77,7 +77,7 @@ export function DurationField(props: {
 			{invalid ? (
 				<FieldMessage>{props.error}</FieldMessage>
 			) : (
-				<p className="text-xs text-text-muted">{props.hint}</p>
+				<p className="text-label text-text-muted">{props.hint}</p>
 			)}
 		</div>
 	);

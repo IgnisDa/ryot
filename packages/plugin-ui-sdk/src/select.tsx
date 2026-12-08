@@ -47,7 +47,7 @@ const popupClassName =
 	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-card outline-none";
 const listClassName = "min-h-0 overflow-y-auto overscroll-contain p-1";
 const itemClassName =
-	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm text-text outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11";
+	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body text-text outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11";
 
 const choiceLabel = <Value extends string>(choice: Choice<Value>) => choice.label ?? choice.value;
 
@@ -86,7 +86,7 @@ export function Select<Value extends string>({
 				className={clsx(
 					"min-w-0 flex-1 truncate text-left",
 					selection === undefined ? "text-text-subtle" : "text-text",
-					compact ? "font-medium" : "text-sm",
+					compact ? "font-medium" : "text-body",
 				)}
 			>
 				{valueLabel}
@@ -140,7 +140,7 @@ export function MultiSelect<Value extends string>({
 		choiceLabel(props.choices.find((choice) => choice.value === value) ?? { value }),
 	);
 	const count = selectedLabels.length;
-	const names = formatters.list({ type: "unit", style: "short" });
+	const names = formatters.list();
 	const chip = props.variant === "chip";
 	let label: string = props.label;
 	if (chip && count > 0) {
@@ -185,7 +185,7 @@ export function MultiSelect<Value extends string>({
 					<button
 						type="button"
 						onClick={() => props.onChange([])}
-						className="mx-2 self-start rounded-sm px-2 py-1 text-xs font-medium text-text-muted hover:bg-hover"
+						className="mx-2 self-start rounded-sm px-2 py-1 text-label font-medium text-text-muted hover:bg-hover"
 						aria-label={t(
 							kernelMessage("ui.multi-select.clear-selections-in", { label: props.label }),
 						)}
@@ -212,7 +212,7 @@ export function MultiSelect<Value extends string>({
 					<span
 						id={summaryId}
 						className={clsx(
-							!chip && "min-w-0 flex-1 truncate text-left text-sm",
+							!chip && "min-w-0 flex-1 truncate text-left text-body",
 							!chip && count === 0 && "text-text-subtle",
 						)}
 					>
@@ -233,7 +233,7 @@ function ChoiceText(props: { readonly label: string; readonly hint?: Text | unde
 		<>
 			<span className="min-w-0 flex-1 truncate">{props.label}</span>
 			{props.hint !== undefined && (
-				<span aria-hidden="true" className="text-xs text-text-subtle">
+				<span aria-hidden="true" className="text-label text-text-subtle">
 					{props.hint}
 				</span>
 			)}
@@ -382,11 +382,11 @@ function ChoiceCombobox<Value extends string, Multiple extends boolean>({
 									aria-busy={props.search?.pending}
 									placeholder={t(kernelMessage("ui.select.search-options"))}
 									aria-label={t(kernelMessage("ui.select.search-field", { label: props.label }))}
-									className="min-w-0 flex-1 bg-transparent text-base text-text outline-none pointer-fine:text-sm"
+									className="min-w-0 flex-1 bg-transparent text-base text-text outline-none pointer-fine:text-body"
 								/>
 							</div>
 							{props.footer}
-							<Combobox.Empty className="text-center text-sm text-text-muted not-empty:p-3">
+							<Combobox.Empty className="text-center text-body text-text-muted not-empty:p-3">
 								{t(
 									kernelMessage(
 										props.search?.pending === true

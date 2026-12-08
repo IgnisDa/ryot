@@ -627,7 +627,7 @@ describe("CoverageBar", () => {
 			/>,
 		);
 		expect(
-			screen.getByRole("img", { name: "Minutes coverage: Recorded 3, Estimated 1, Missing 0" }),
+			screen.getByRole("img", { name: "Minutes coverage: Recorded 3, Estimated 1, and Missing 0" }),
 		).toBeDefined();
 		expect(
 			[...container.querySelectorAll<HTMLElement>("[role=img] > div")].map(

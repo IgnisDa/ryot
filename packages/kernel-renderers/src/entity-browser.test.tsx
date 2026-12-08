@@ -1467,7 +1467,7 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-							"Authors includes any of Ann, Bo",
+							"Authors includes any of Ann or Bo",
 						),
 					),
 				);

@@ -1,10 +1,10 @@
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
+import { joinMetadata } from "@ryot-io/plugin-client-sdk/react";
 import { Menu, type MenuItem, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
@@ -28,7 +28,6 @@ type WorkspaceSwitcherProps = {
 };
 
 export function workspacePickerSummary(
-	formatters: Formatters,
 	data: NavigationData,
 	installationId: string,
 	t: (message: Message) => Text,
@@ -42,7 +41,7 @@ export function workspacePickerSummary(
 
 	const names = views.slice(0, 3).map((item) => formatDisplayText(t, item.name));
 	const remaining = views.length - names.length;
-	const list = formatters.list({ type: "unit", style: "short" }).format(names);
+	const list = joinMetadata(t, names);
 	return remaining > 0
 		? t(kernelMessage("client.navigation.workspace-switcher.more", { remaining, names: list }))
 		: list;
@@ -50,7 +49,6 @@ export function workspacePickerSummary(
 
 export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 	const t = useT();
-	const formatters = useFormatters();
 	const workspaces = visibleWorkspaces(props.catalog);
 
 	const items: MenuItem[] = workspaces.map((workspace) => {
@@ -74,7 +72,7 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 					<span className="min-w-0 flex-1">
 						<span className="block truncate text-body text-text">{label}</span>
 						<span className="block truncate text-label text-text-muted">
-							{workspacePickerSummary(formatters, props.navigation, workspace.installationId, t)}
+							{workspacePickerSummary(props.navigation, workspace.installationId, t)}
 						</span>
 					</span>
 					{current && <AppIcon name="check" className="shrink-0 text-accent-text" />}

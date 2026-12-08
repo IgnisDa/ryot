@@ -589,7 +589,7 @@ it.live(
 				fireEvent.click(screen.getByLabelText("Entries"));
 				fireEvent.click(screen.getByLabelText("Tasks"));
 				fireEvent.change(screen.getByRole("textbox", { name: "Which charts?" }), {
-					target: { value: "and notes" },
+					target: { value: "Notes" },
 				});
 				expect(send.hasAttribute("disabled")).toBe(true);
 				fireEvent.change(screen.getByRole("textbox", { name: "What title?" }), {
@@ -603,7 +603,7 @@ it.live(
 								turnId,
 								conversationId,
 								toolCallId: asked.id,
-								answers: ["Entries, Tasks, and notes", "Activity"],
+								answers: ["Entries, Tasks, and Notes", "Activity"],
 							},
 						]),
 					),

@@ -39,7 +39,7 @@ describe("JsonSchemaValues", () => {
 		).toEqual(["Pinned", "Taken", "Tags", "Comment", "Values · 1 item", "Extra"]);
 		expect(screen.getByText("Metric ID")).toBeTruthy();
 		expect(screen.getByText("room-temperature")).toBeTruthy();
-		expect(screen.getByText("a, b")).toBeTruthy();
+		expect(screen.getByText("a and b")).toBeTruthy();
 		expect(screen.getByText("No")).toBeTruthy();
 		expect(screen.getByText("None")).toBeTruthy();
 	});

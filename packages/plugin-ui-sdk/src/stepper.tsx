@@ -111,7 +111,7 @@ export function Stepper({
 					}
 				}}
 				className={clsx(
-					"h-9 w-full min-w-0 rounded-md border bg-surface px-3 text-center text-base font-semibold text-text tabular-nums transition-[border-color,box-shadow] duration-100 hover:border-text-subtle focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus/25 focus-visible:outline-none disabled:bg-surface-2 disabled:text-text-subtle motion-reduce:transition-none pointer-coarse:h-11 pointer-fine:text-sm",
+					"h-9 w-full min-w-0 rounded-md border bg-surface px-3 text-center text-base font-semibold text-text tabular-nums transition-[border-color,box-shadow] duration-100 hover:border-text-subtle focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus/25 focus-visible:outline-none disabled:bg-surface-2 disabled:text-text-subtle motion-reduce:transition-none pointer-coarse:h-11 pointer-fine:text-body",
 					invalid === true ? "border-danger" : "border-border-strong",
 				)}
 			/>

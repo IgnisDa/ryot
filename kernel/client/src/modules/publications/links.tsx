@@ -5,9 +5,9 @@ import {
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
-import { Text } from "@ryot-io/i18n/text";
+import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { joinMetadata, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -34,11 +34,7 @@ import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 import { createPublicationLinkMutation, publicationCommandMutation } from "./service";
 
-export const publicationFailureText = (
-	t: (message: Message) => Text,
-	formatters: Formatters,
-	error: unknown,
-) => {
+export const publicationFailureText = (t: (message: Message) => Text, error: unknown) => {
 	if (isEntitlementRequiredError(error)) {
 		return t(entitlementRequiredMessage(error.cause.reason.entitlement));
 	}
@@ -64,10 +60,9 @@ export const publicationFailureText = (
 			return t(kernelMessage("client.publications.error.dependency-unavailable"));
 		}
 		if (reason.code === "bindings-invalid") {
-			return Text(
-				formatters
-					.list({ type: "unit", style: "long" })
-					.format(reason.issues.map((issue) => issue.message)),
+			return joinMetadata(
+				t,
+				reason.issues.map((issue) => issue.message),
 			);
 		}
 		return t(kernelMessage("client.publications.error.revoked"));
@@ -164,7 +159,7 @@ export function PublicationLinks(props: {
 				})
 				.pipe(
 					Effect.match({
-						onFailure: (failure) => setError(publicationFailureText(t, formatters, failure)),
+						onFailure: (failure) => setError(publicationFailureText(t, failure)),
 						onSuccess: ({ secret }) => {
 							setLabel("");
 							setExpiresOn("");
@@ -237,14 +232,12 @@ export function PublicationLinks(props: {
 						command.reset();
 						setRevoking(null);
 					}}
+					errorMessage={
+						command.error === null ? undefined : publicationFailureText(t, command.error)
+					}
 					detail={t(
 						kernelMessage("client.publications.link.revoke-detail", { label: revoking.label }),
 					)}
-					errorMessage={
-						command.error === null
-							? undefined
-							: publicationFailureText(t, formatters, command.error)
-					}
 					onConfirm={() =>
 						void Effect.runPromise(
 							command

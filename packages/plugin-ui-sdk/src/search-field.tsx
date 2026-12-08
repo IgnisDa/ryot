@@ -66,7 +66,7 @@ export function SearchField({
 				aria-keyshortcuts={shortcut}
 				placeholder={placeholder ?? label}
 				onChange={(event) => onChange(event.currentTarget.value)}
-				className="h-full w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-sm"
+				className="h-full w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-body"
 			/>
 			{value === "" && shortcut !== undefined && (
 				<ShortcutHint shortcut={shortcut} className="absolute top-1/2 right-2.5 -translate-y-1/2" />

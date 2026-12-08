@@ -33,7 +33,7 @@ export function ActionSearchInput({
 			aria-busy={props.busy}
 			aria-label={props.label}
 			placeholder={props.placeholder}
-			className="h-12 min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-subtle pointer-fine:text-sm"
+			className="h-12 min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-subtle pointer-fine:text-body"
 		/>
 	);
 }

@@ -453,18 +453,18 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			});
 
 		yield* openSettings;
-		yield* page.getByRole("radio", { name: "Use Light theme" }).click();
+		yield* page.getByRole("radio", { name: "Use light theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBe("light");
 		yield* returnToFixture("light");
 
 		yield* openSettings;
-		yield* page.getByRole("radio", { name: "Use Dark theme" }).click();
+		yield* page.getByRole("radio", { name: "Use dark theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBe("dark");
 		yield* returnToFixture("dark");
 
 		yield* openSettings;
 		yield* page.emulateMedia({ colorScheme: "dark" });
-		yield* page.getByRole("radio", { name: "Use System theme" }).click();
+		yield* page.getByRole("radio", { name: "Use system theme" }).click();
 		expect(yield* html.getAttribute("data-theme")).toBeNull();
 		yield* returnToFixture("dark");
 

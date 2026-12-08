@@ -8,7 +8,9 @@ excluding tests) enable three copy and UI rules over every string literal, templ
 JSX text, because class names reach components through constants and helpers as well as
 `className`. Their token patterns are narrow so ordinary text does not match:
 
-- `ryot/no-arbitrary-text-size`: no `text-[<n>px|rem|em]`; use the theme type scale.
+- `ryot/no-off-scale-text-size`: no `text-[<n>px|rem|em]` or default Tailwind sizes (`text-xs`
+  to `text-9xl`); use the theme type scale. Touch text inputs keep 16px with `text-base` beside a
+  `pointer-fine:` scale size, or with `pointer-coarse:text-base`.
 - `ryot/no-uppercase-tracking`: no `uppercase` or `tracking-wide|wider|widest` class tokens.
 - `ryot/no-dot-separator`: no `" · "` joins (or a lone `"·"` string); compose with an ICU message or
   a list formatter. A decorative `<span aria-hidden>·</span>` between elements is allowed.

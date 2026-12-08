@@ -171,10 +171,10 @@ export function SchemaFileField(props: {
 						<span aria-hidden="true" className="text-text-subtle">
 							{props.icons.upload}
 						</span>
-						<span className="text-sm font-medium text-text">
+						<span className="text-body font-medium text-text">
 							{t(kernelMessage("ui.file-field.choose"))}
 						</span>
-						<span className="text-xs text-text-subtle">
+						<span className="text-label text-text-subtle">
 							{t(kernelMessage("ui.file-field.accepts", { extensions: extensionsLabel }))}
 						</span>
 					</button>
@@ -228,8 +228,8 @@ function SchemaFileRow(props: {
 				{props.icon}
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-medium text-text">{props.name}</p>
-				<p className="text-xs text-text-subtle">{props.detail}</p>
+				<p className="truncate text-body font-medium text-text">{props.name}</p>
+				<p className="text-label text-text-subtle">{props.detail}</p>
 			</div>
 			{props.trailing}
 		</div>

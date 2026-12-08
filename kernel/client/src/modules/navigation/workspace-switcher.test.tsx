@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
 	PluginClientCatalog,
@@ -178,7 +178,7 @@ describe("workspace switcher", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
 
 		const menu = screen.getByRole("menu", { name: "Workspaces" });
-		expect(within(menu).getByText("First, Second, Third +1")).toBeTruthy();
+		expect(within(menu).getByText("First · Second · Third +1")).toBeTruthy();
 		expect(within(menu).getByText("No views")).toBeTruthy();
 	});
 
@@ -696,12 +696,12 @@ describe("workspace picker summary", () => {
 			],
 		};
 
-		expect<string>(
-			workspacePickerSummary(testFormatters, data, "installation-ryot/fixture", testKernelText),
-		).toBe("First, Second, Fourth");
-		expect<string>(
-			workspacePickerSummary(testFormatters, data, "installation-ryot/other", testKernelText),
-		).toBe("Other");
+		expect<string>(workspacePickerSummary(data, "installation-ryot/fixture", testKernelText)).toBe(
+			"First · Second · Fourth",
+		);
+		expect<string>(workspacePickerSummary(data, "installation-ryot/other", testKernelText)).toBe(
+			"Other",
+		);
 	});
 
 	it("adds the remaining count and handles empty workspaces", () => {
@@ -715,11 +715,11 @@ describe("workspace picker summary", () => {
 			],
 		};
 
-		expect<string>(
-			workspacePickerSummary(testFormatters, data, "installation-ryot/fixture", testKernelText),
-		).toBe("First, Second, Third +1");
-		expect<string>(
-			workspacePickerSummary(testFormatters, data, "installation-ryot/other", testKernelText),
-		).toBe("No views");
+		expect<string>(workspacePickerSummary(data, "installation-ryot/fixture", testKernelText)).toBe(
+			"First · Second · Third +1",
+		);
+		expect<string>(workspacePickerSummary(data, "installation-ryot/other", testKernelText)).toBe(
+			"No views",
+		);
 	});
 });

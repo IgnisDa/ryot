@@ -13,9 +13,9 @@ describe("Appearance", () => {
 		render(<Appearance theme={makeTestThemeStore("dark")} />, { wrapper: testI18nWrapper() });
 
 		expect(screen.getByRole("radiogroup", { name: "Appearance" })).toBeTruthy();
-		const light = screen.getByRole("radio", { name: "Use Light theme" });
-		const dark = screen.getByRole("radio", { name: "Use Dark theme" });
-		const system = screen.getByRole("radio", { name: "Use System theme" });
+		const light = screen.getByRole("radio", { name: "Use light theme" });
+		const dark = screen.getByRole("radio", { name: "Use dark theme" });
+		const system = screen.getByRole("radio", { name: "Use system theme" });
 
 		expect(light.getAttribute("aria-checked")).toBe("false");
 		expect(dark.getAttribute("aria-checked")).toBe("true");
@@ -26,14 +26,14 @@ describe("Appearance", () => {
 		const theme = makeTestThemeStore("system");
 		render(<Appearance theme={theme} />, { wrapper: testI18nWrapper() });
 
-		fireEvent.click(screen.getByRole("radio", { name: "Use Light theme" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Use light theme" }));
 
 		expect(theme.getPreference()).toBe("light");
 		expect(
-			screen.getByRole("radio", { name: "Use Light theme" }).getAttribute("aria-checked"),
+			screen.getByRole("radio", { name: "Use light theme" }).getAttribute("aria-checked"),
 		).toBe("true");
 		expect(
-			screen.getByRole("radio", { name: "Use System theme" }).getAttribute("aria-checked"),
+			screen.getByRole("radio", { name: "Use system theme" }).getAttribute("aria-checked"),
 		).toBe("false");
 	});
 
@@ -41,21 +41,21 @@ describe("Appearance", () => {
 		const theme = makeTestThemeStore("light");
 		render(<Appearance theme={theme} />, { wrapper: testI18nWrapper() });
 
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use Light theme" }), {
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Use light theme" }), {
 			key: "ArrowRight",
 		});
 		expect(theme.getPreference()).toBe("dark");
 
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use Dark theme" }), { key: "End" });
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Use dark theme" }), { key: "End" });
 		expect(theme.getPreference()).toBe("system");
 
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use System theme" }), {
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Use system theme" }), {
 			key: "ArrowRight",
 		});
 		expect(theme.getPreference()).toBe("light");
 
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use Light theme" }), { key: "End" });
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use System theme" }), { key: "Home" });
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Use light theme" }), { key: "End" });
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Use system theme" }), { key: "Home" });
 		expect(theme.getPreference()).toBe("light");
 	});
 
@@ -65,7 +65,7 @@ describe("Appearance", () => {
 
 		expect(themeRadios().map((radio) => radio.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
 
-		fireEvent.click(screen.getByRole("radio", { name: "Use Dark theme" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Use dark theme" }));
 
 		expect(themeRadios().map((radio) => radio.getAttribute("tabindex"))).toEqual(["-1", "0", "-1"]);
 	});

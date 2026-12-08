@@ -306,7 +306,7 @@ export function RankedBarList({ rows, formatValue }: RankedBarListProps) {
 			<ol className="flex flex-col gap-3">
 				{ranked.map((row) => (
 					<li key={row.key} className="flex flex-col gap-1">
-						<div className="flex items-baseline justify-between gap-3 text-sm">
+						<div className="flex items-baseline justify-between gap-3 text-body">
 							<span className="min-w-0 truncate text-text">{row.label}</span>
 							<span className="shrink-0 text-text-muted tabular-nums">{formatValue(row)}</span>
 						</div>
@@ -364,9 +364,7 @@ export function CoverageBar(props: {
 				aria-label={t(
 					kernelMessage("ui.field-value", {
 						label: props.ariaLabel,
-						value: formatters
-							.list({ type: "unit", style: "short" })
-							.format(props.segments.map(segmentText)),
+						value: formatters.list().format(props.segments.map(segmentText)),
 					}),
 				)}
 			>

@@ -1377,7 +1377,7 @@
 	"client.route.oauth-initializing.paused-title": "账户设置已暂停",
 	"client.route.oauth-initializing.preparing-detail": "此过程会自动继续。",
 	"client.route.oauth-initializing.preparing-title": "正在准备你的账户",
-	"client.route.oauth-login.auth-unavailable-detail": "此服务器未开启任何浏览器登录方式。",
+	"client.route.oauth-login.auth-unavailable-detail": "此服务器已关闭浏览器登录。",
 	"client.route.oauth-login.auth-unavailable-title": "无法登录",
 	"client.route.oauth-login.mismatch-detail": "此服务器配置的地址为 {origin}。请打开该地址登录。",
 	"client.route.oauth-login.opening-provider": "正在打开登录…",

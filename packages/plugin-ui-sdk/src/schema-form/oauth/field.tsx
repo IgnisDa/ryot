@@ -107,7 +107,7 @@ export function SchemaOAuthField(props: {
 						aria-label={t(kernelMessage("ui.oauth-field.connecting", { label: props.label }))}
 						className="h-4 w-4 shrink-0 rounded-pill border-2 border-border-strong border-t-accent"
 					/>
-					<span className="min-w-0 flex-1 text-sm text-text-muted">
+					<span className="min-w-0 flex-1 text-body text-text-muted">
 						{t(kernelMessage("ui.oauth-field.waiting"))}
 					</span>
 					<Button type="button" onClick={cancel} variant="secondary">
@@ -117,7 +117,7 @@ export function SchemaOAuthField(props: {
 			) : (
 				<div className="flex flex-row items-center gap-2">
 					{isConnected ? (
-						<span className="min-w-0 flex-1 text-sm font-medium text-text">
+						<span className="min-w-0 flex-1 text-body font-medium text-text">
 							{t(kernelMessage("ui.oauth-field.connected"))}
 						</span>
 					) : null}
@@ -139,7 +139,7 @@ export function SchemaOAuthField(props: {
 				</div>
 			)}
 			{props.disabledReason === undefined ? null : (
-				<span className="text-xs text-text-subtle">{props.disabledReason}</span>
+				<span className="text-label text-text-subtle">{props.disabledReason}</span>
 			)}
 			{state.status === "failed" ? <FieldMessage>{state.message}</FieldMessage> : null}
 		</div>

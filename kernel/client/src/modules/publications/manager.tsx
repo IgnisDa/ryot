@@ -12,9 +12,10 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	joinMetadata,
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
@@ -285,7 +286,6 @@ function PublicationCard(props: {
 	readonly publication: PublicationSummary;
 }) {
 	const t = useT();
-	const formatters = useFormatters();
 	const { publication } = props;
 	const command = useRyotMutation(publicationCommandMutation);
 	const preview = usePublicationPreview();
@@ -394,7 +394,7 @@ function PublicationCard(props: {
 				</Button>
 			</div>
 			{command.error === null || confirming !== null ? null : (
-				<Notice tone="danger">{publicationFailureText(t, formatters, command.error)}</Notice>
+				<Notice tone="danger">{publicationFailureText(t, command.error)}</Notice>
 			)}
 			{confirming === null ? null : (
 				<DestructiveConfirmation
@@ -403,9 +403,7 @@ function PublicationCard(props: {
 					triggerRef={confirmTrigger}
 					pending={command.isPending}
 					errorMessage={
-						command.error === null
-							? undefined
-							: publicationFailureText(t, formatters, command.error)
+						command.error === null ? undefined : publicationFailureText(t, command.error)
 					}
 					onConfirm={() =>
 						void Effect.runPromise(
@@ -440,7 +438,6 @@ function PublicationEditorForm(props: {
 	readonly page: PublicationSummary["definition"]["page"];
 }) {
 	const t = useT();
-	const formatters = useFormatters();
 	const create = useRyotMutation(createPublicationMutation);
 	const command = useRyotMutation(publicationCommandMutation);
 	const [title, setTitle] = useState(props.publication?.title ?? "");
@@ -487,7 +484,7 @@ function PublicationEditorForm(props: {
 		void Effect.runPromise(
 			effect.pipe(
 				Effect.match({
-					onFailure: (failure) => setError(publicationFailureText(t, formatters, failure)),
+					onFailure: (failure) => setError(publicationFailureText(t, failure)),
 					onSuccess: (result) => {
 						if (result !== null && props.onCreated !== undefined) {
 							props.onCreated(result);
@@ -514,9 +511,10 @@ function PublicationEditorForm(props: {
 			});
 			if (Result.isFailure(parsed)) {
 				setError(
-					formatters
-						.list({ type: "unit", style: "long" })
-						.format(parsed.failure.map((issue) => issue.message)),
+					joinMetadata(
+						t,
+						parsed.failure.map((issue) => issue.message),
+					),
 				);
 				return;
 			}

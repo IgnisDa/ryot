@@ -78,7 +78,7 @@ export function Toast(props: {
 			aria-label={t(
 				kernelMessage("ui.activity-tray.entry", { title: entry.title, source: entry.source }),
 			)}
-			className="pointer-events-auto flex w-full gap-3 rounded-lg border border-border-card bg-raised p-3 text-sm text-text shadow-card"
+			className="pointer-events-auto flex w-full gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-card"
 		>
 			<span
 				aria-hidden="true"

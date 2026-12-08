@@ -93,7 +93,7 @@ export function JsonSchemaValues(props: {
 	readonly schema: JsonSchema;
 }) {
 	return (
-		<div className="min-w-0 text-sm">
+		<div className="min-w-0 text-body">
 			<Value
 				depth={0}
 				root={props.schema}
@@ -127,7 +127,7 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 						)}
 					/>
 					<span className="min-w-0 break-words">{props.label}</span>{" "}
-					<span className="shrink-0 text-xs">
+					<span className="shrink-0 text-label">
 						{t(
 							kernelMessage("ui.json-values.group-count", { count: t(countMessage(props.value)) }),
 						)}
@@ -163,9 +163,7 @@ function Value(props: ValueProps): ReactNode {
 		}
 		const items = resolve(schema["items"], root, value[0] ?? null);
 		if (value.every((item) => item === null || typeof item !== "object")) {
-			return formatters
-				.list({ type: "unit", style: "short" })
-				.format(value.map((item) => (item === null ? none : String(item))));
+			return formatters.list().format(value.map((item) => (item === null ? none : String(item))));
 		}
 		const occurrences = new Map<string, number>();
 		const keyed = value.map((item) => {

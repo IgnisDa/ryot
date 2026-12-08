@@ -1333,7 +1333,7 @@
 	"client.route.oauth-initializing.paused-title": "Kontoeinrichtung pausiert",
 	"client.route.oauth-initializing.preparing-detail": "Das geht automatisch weiter.",
 	"client.route.oauth-initializing.preparing-title": "Dein Konto wird vorbereitet",
-	"client.route.oauth-login.auth-unavailable-detail": "Auf diesem Server ist keine Anmeldung über den Browser eingeschaltet.",
+	"client.route.oauth-login.auth-unavailable-detail": "Die Anmeldung im Browser ist auf diesem Server ausgeschaltet.",
 	"client.route.oauth-login.auth-unavailable-title": "Anmeldung nicht verfügbar",
 	"client.route.oauth-login.mismatch-detail": "Dieser Server ist für {origin} konfiguriert. Öffne diese Adresse, um dich anzumelden.",
 	"client.route.oauth-login.opening-provider": "Anmeldung wird geöffnet…",

@@ -323,7 +323,7 @@
 			"rules": {
 				"ryot/no-dot-separator": "error",
 				"ryot/no-uppercase-tracking": "error",
-				"ryot/no-arbitrary-text-size": "error"
+				"ryot/no-off-scale-text-size": "error"
 			},
 			"excludeFiles": [
 				"**/*.test.ts",

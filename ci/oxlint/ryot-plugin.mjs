@@ -231,6 +231,17 @@ const endsInRevision = (node) => {
 };
 
 const arbitraryTextSize = /(?:^|\s)(?:[\w-]+:)*!?text-\[\d*\.?\d+(?:px|rem|em)\]/;
+const defaultTextSize = /^(?:\S*:)?!?text-(?:xs|sm|base|lg|[2-9]?xl)!?(?:\/\S+)?$/;
+const pointerFineScaleSize =
+	/(?:^|\s)pointer-fine:!?text-(?:micro|label|body|heading|metric|title|display|timer)(?=\s|$)/;
+const touchInputTextSize = (token, value) =>
+	token === "pointer-coarse:text-base" ||
+	(token === "text-base" && pointerFineScaleSize.test(value));
+const offScaleTextSize = (value) =>
+	arbitraryTextSize.test(value) ||
+	value
+		.split(/\s+/)
+		.some((token) => defaultTextSize.test(token) && !touchInputTextSize(token, value));
 const uppercaseOrTracking =
 	/(?:^|\s)(?:[\w-]+:)*!?(?:uppercase|tracking-(?:wide|wider|widest))!?(?=\s|$)/;
 const dotSeparator = " \u00b7 ";
@@ -257,9 +268,9 @@ const stringRule = (message, matches, nodeTypes = ["Literal", "TemplateElement"]
 export default {
 	meta: { name: "ryot" },
 	rules: {
-		"no-arbitrary-text-size": stringRule(
-			"Use a theme type scale size (text-micro, text-label, text-body, text-heading, text-metric, text-title, text-display, text-timer), not an arbitrary text size.",
-			(value) => arbitraryTextSize.test(value),
+		"no-off-scale-text-size": stringRule(
+			"Use a theme type scale size (text-micro, text-label, text-body, text-heading, text-metric, text-title, text-display, text-timer), not an arbitrary or default Tailwind text size. Touch text inputs use text-base with a pointer-fine: scale size.",
+			offScaleTextSize,
 		),
 		"no-uppercase-tracking": stringRule(
 			"Do not uppercase or letter-space labels; section labels are sentence case text-label font-semibold text-text-muted.",

@@ -48,7 +48,7 @@ export function AssistantQuestion(props: {
 			</section>
 		);
 	}
-	const answerList = formatters.list({ type: "unit" });
+	const answerList = formatters.list();
 	const answers = entry.questions.map((_, index) =>
 		answerList.format(
 			[...(chosen[index] ?? []), (written[index] ?? "").trim()].filter((value) => value !== ""),

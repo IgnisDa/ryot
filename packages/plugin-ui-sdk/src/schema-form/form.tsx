@@ -165,7 +165,7 @@ function ObjectControl(props: NodeProps & { readonly excluded?: readonly string[
 		<div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-3.5">
 			{props.item === undefined ? null : (
 				<div className="-my-1 flex items-center justify-between gap-2">
-					<span className="text-xs font-medium text-text-subtle tabular-nums">
+					<span className="text-label font-medium text-text-subtle tabular-nums">
 						{props.item.index + 1}
 					</span>
 					{props.item.actions}
@@ -275,7 +275,7 @@ export function SchemaForm(props: SchemaFormProps) {
 						}}
 					>
 						{props.title === undefined ? null : (
-							<span className="text-xs font-medium text-text-subtle">{props.title}</span>
+							<span className="text-label font-medium text-text-subtle">{props.title}</span>
 						)}
 						<props.form.Field name="fields">
 							{(formField) =>
@@ -448,7 +448,7 @@ function ArrayControl(props: NodeProps) {
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
 			{props.mode === "edit" && hasPropertySecrets(props.property) ? (
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{t(kernelMessage("ui.schema-form.secret-list-hint"))}
 				</span>
 			) : null}
@@ -666,22 +666,22 @@ function SchemaNode(props: NodeProps) {
 	const notes = (
 		<>
 			{hasHelp ? (
-				<span id={`${id}-help`} className="text-xs text-text-subtle">
+				<span id={`${id}-help`} className="text-label text-text-subtle">
 					{field.hint}
 				</span>
 			) : null}
 			{readOnly ? (
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{t(kernelMessage("ui.schema-form.immutable"))}
 				</span>
 			) : null}
 			{props.mode === "edit" && property.secret ? (
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{t(kernelMessage("ui.schema-form.secret-keep"))}
 				</span>
 			) : null}
 			{property.type === "datetime" ? (
-				<span className="text-xs text-text-subtle">
+				<span className="text-label text-text-subtle">
 					{t(
 						kernelMessage("ui.schema-form.time-zone", {
 							zone: props.context.timeZone ?? deviceTimeZone(),

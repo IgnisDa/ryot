@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 const chipClassName = (checked: boolean) =>
 	clsx(
-		"flex h-7 items-center justify-center gap-1.5 rounded-pill border px-3 text-xs font-medium pointer-coarse:h-9",
+		"flex h-7 items-center justify-center gap-1.5 rounded-pill border px-3 text-label font-medium pointer-coarse:h-9",
 		checked
 			? "border-accent-border bg-accent-soft text-accent-text"
 			: "border-border-emphasis text-text-muted",

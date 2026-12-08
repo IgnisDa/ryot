@@ -6,7 +6,7 @@ import {
 } from "@ryot-io/contract/modules/ryotql/entity-source";
 import { type EntityId, PublicationId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	SharePublicationOutcome,
@@ -270,7 +270,6 @@ function SharedPublication(props: {
 
 function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDefaults }) {
 	const t = useT();
-	const formatters = useFormatters();
 	const publish = useRyotMutation(createPublicationMutation);
 	const createLink = useRyotMutation(createPublicationLinkMutation);
 	const [title, setTitle] = useState(props.defaults.name);
@@ -302,7 +301,7 @@ function PublishDetails(props: PublishFormProps & { readonly defaults: PublishDe
 			}).pipe(
 				Effect.match({
 					onSuccess: (url) => props.onCreated({ url, title }),
-					onFailure: (failure) => setError(publicationFailureText(t, formatters, failure)),
+					onFailure: (failure) => setError(publicationFailureText(t, failure)),
 				}),
 			),
 		);

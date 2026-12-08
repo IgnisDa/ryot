@@ -1945,7 +1945,7 @@
 	"client.route.oauth-initializing.paused-title": "Account setup paused",
 	"client.route.oauth-initializing.preparing-detail": "This continues automatically.",
 	"client.route.oauth-initializing.preparing-title": "Preparing your account",
-	"client.route.oauth-login.auth-unavailable-detail": "This server has no way to sign in from a browser turned on.",
+	"client.route.oauth-login.auth-unavailable-detail": "Browser sign-in is turned off on this server.",
 	"client.route.oauth-login.auth-unavailable-title": "Sign-in unavailable",
 	"client.route.oauth-login.mismatch-detail": {
 		"message": "This server is configured for {origin}. Open that address to sign in.",
@@ -2173,7 +2173,7 @@
 		"description": "{theme} is a theme preference."
 	},
 	"client.settings.appearance.use": {
-		"message": "{theme, select, light {Use Light theme} dark {Use Dark theme} system {Use System theme} other {Use System theme}}",
+		"message": "{theme, select, light {Use light theme} dark {Use dark theme} system {Use system theme} other {Use system theme}}",
 		"description": "{theme} is a theme preference."
 	},
 	"client.settings.group.connections": "Connections",
@@ -2738,7 +2738,7 @@
 		"description": "{zone} is an IANA time zone name."
 	},
 	"renderer.analytics.report-title": {
-		"message": "{section} Analytics",
+		"message": "{section} analytics",
 		"description": "Title of an exported analytics image. {section} is the section's name, such as Journal."
 	},
 	"renderer.analytics.sections": "Analytics sections",
