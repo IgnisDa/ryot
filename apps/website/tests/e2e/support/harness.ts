@@ -59,6 +59,12 @@ export const startWebsite = Effect.fn(function* (
 									data: { valid: true, code: "VALID", meta: { expiry: "2031-01-01" } },
 								});
 							}
+							if (payload.key === "impossible-expiry-key") {
+								return Response.json({
+									meta,
+									data: { valid: true, code: "VALID", meta: { expiry: "2031-02-30" } },
+								});
+							}
 						}
 						return Response.json({ meta, data: { valid: false, code: "NOT_FOUND" } });
 					}),

@@ -35,7 +35,21 @@ websiteTest((test) => {
 
 				const unavailable = yield* verify("Bearer upstream-failure");
 				expect(unavailable.status).toBe(503);
-				for (const response of [malformed, valid, invalid, unavailable]) {
+
+				const impossibleExpiry = yield* verify("Bearer impossible-expiry-key");
+				expect(impossibleExpiry.status).toBe(503);
+
+				const wrongMethod = yield* webRequest(new URL("/api/pro-key/verify", origin));
+				expect(wrongMethod.status).toBe(405);
+				expect(wrongMethod.headers.get("Allow")).toBe("POST");
+				for (const response of [
+					valid,
+					invalid,
+					malformed,
+					wrongMethod,
+					unavailable,
+					impossibleExpiry,
+				]) {
 					expect(response.headers.get("Cache-Control")).toBe("no-store");
 				}
 			}),

@@ -11,12 +11,24 @@ const decodeVerification = Schema.decodeUnknownEffect(ProKeyVerification);
 const encodeVerification = Schema.encodeEffect(ProKeyVerification);
 const responseHeaders = { "Cache-Control": "no-store" };
 const unavailable = () => new Response(null, { status: 503, headers: responseHeaders });
+const methodNotAllowed = () =>
+	new Response(null, { status: 405, headers: { ...responseHeaders, Allow: "POST" } });
+
+const isCalendarDate = (value: unknown) => {
+	if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		return false;
+	}
+	const date = new Date(`${value}T00:00:00.000Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
+export const loader = () => methodNotAllowed();
 
 export const action = ({ request }: Route.ActionArgs) =>
 	runPromise(
 		Effect.gen(function* () {
 			if (request.method !== "POST") {
-				return new Response(null, { status: 405, headers: { Allow: "POST" } });
+				return methodNotAllowed();
 			}
 			const key = request.headers.get("authorization")?.match(/^Bearer (\S{1,4096})$/i)?.[1];
 			if (key === undefined) {
@@ -31,6 +43,9 @@ export const action = ({ request }: Route.ActionArgs) =>
 			}
 			const { data } = yield* fromPromise(() => client.keys.verifyKey({ key }));
 			const expiry: unknown = data.meta?.["expiry"];
+			if (data.valid && expiry !== undefined && !isCalendarDate(expiry)) {
+				return unavailable();
+			}
 			const result = yield* decodeVerification(
 				data.valid ? { expiry, valid: true } : { valid: false },
 			);
