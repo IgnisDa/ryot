@@ -2,7 +2,7 @@ import { TTLCache } from "@isaacs/ttlcache";
 import LoginCodeEmail from "@ryot-io/email-templates/emails/login-code";
 import { Effect } from "effect";
 import * as openidClient from "openid-client";
-import { createCookie, redirect } from "react-router";
+import { createCookie, data, redirect } from "react-router";
 import { withQuery } from "ufo";
 import { z } from "zod";
 
@@ -76,7 +76,7 @@ export const sendLoginCode = Effect.fn(function* (request: Request, form: FormDa
 export const verifyLoginCode = Effect.fn(function* (form: FormData) {
 	const { email, otpCode, redirectTo } = yield* processSubmission(form, verifyCodeSchema);
 	if (getOtpCode(email) !== otpCode) {
-		return new Response(null, { status: 422 });
+		return data({ codeError: "Couldn't sign you in with that code. Try again." }, { status: 422 });
 	}
 	revokeOtpCode(email);
 	return yield* signInCustomer(email, { redirectTo: getSafeRedirectPath(redirectTo) });

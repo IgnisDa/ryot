@@ -1,4 +1,4 @@
-import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import ProKeyRegeneratedEmail from "@ryot-io/email-templates/emails/pro-key-regenerated";
 import { UserId } from "@ryot-io/instance-contract/user";
 import dayjs from "dayjs";
 import { eq } from "drizzle-orm";
@@ -69,18 +69,10 @@ export const updateAccount = (request: Request) =>
 							.set({ unkeyKeyId: created.keyId })
 							.where(eq(schema.customer.id, customer.id)),
 					);
-					const emailElement = PurchaseCompleteEmail({
-						planType: customer.planType,
-						renewOn: customer.renewOn ?? undefined,
-						details: { key: created.key, kind: "self_hosted" },
-					});
-					if (!emailElement) {
-						throw new Error("Failed to create email element");
-					}
 					yield* sendEmail({
-						element: emailElement,
 						recipient: customer.email,
-						subject: PurchaseCompleteEmail.subject,
+						subject: ProKeyRegeneratedEmail.subject,
+						element: ProKeyRegeneratedEmail({ proKey: created.key }),
 					});
 					return data({});
 				}),
@@ -107,16 +99,21 @@ export const updateAccount = (request: Request) =>
 			.with("generateResetLink", () =>
 				Effect.gen(function* () {
 					if (!customer?.ryotUserId) {
-						return data({ error: "No associated app user found" });
+						return data({
+							error:
+								"We couldn't find a Ryot Cloud sign-in for this account. Open a support ticket and we'll fix it.",
+						});
 					}
 					if (customer.oidcIssuerId) {
-						return data({ error: "Password reset is not available for OIDC accounts" });
+						return data({ error: "You sign in with Google, so there's no password to reset." });
 					}
 
 					return yield* resetUserPassword(UserId.make(customer.ryotUserId)).pipe(
 						Effect.map((reset) => data({ email: reset.email, resetUrl: reset.resetUrl })),
 						Effect.catchCause(() =>
-							Effect.succeed(data({ error: "Failed to reach the backend server" })),
+							Effect.succeed(
+								data({ error: "We couldn't create a reset link. Try again in a few minutes." }),
+							),
 						),
 					);
 				}),

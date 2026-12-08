@@ -13,6 +13,6 @@ export default defineConfig({
 		name: "Ryot Browser Extension",
 		host_permissions: ["<all_urls>"],
 		description:
-			"Automatically scrobble media that you are watching on various streaming services to your self-hosted Ryot tracker.",
+			"Tracks what you watch on streaming sites in Ryot, on Ryot Cloud or your own server.",
 	},
 });

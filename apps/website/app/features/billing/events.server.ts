@@ -17,6 +17,7 @@ import {
 	revokeCancellation,
 	revokePurchaseInProgress,
 } from "~/features/billing/checkout-status.server";
+import { formatLongDate } from "~/lib/general";
 import { getDb, getServerVariables, paymentEnvironment } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 import { sendEmail } from "~/server/mail.server";
@@ -193,7 +194,7 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 		const element = PurchaseCompleteEmail({
 			planType,
 			details: notice,
-			renewOn: renewOn ? formatDateToNaiveDate(renewOn) : undefined,
+			renewOn: renewOn ? formatLongDate(formatDateToNaiveDate(renewOn)) : undefined,
 		});
 		if (!element) {
 			return yield* new WebsiteFailure({ cause: "Purchase confirmation email is missing" });

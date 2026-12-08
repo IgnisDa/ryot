@@ -1,7 +1,12 @@
-import { CardStack, IndexCard } from "~/components/IndexCard";
 import { ProTag } from "~/components/ProTag";
 
-import { restaurantEntry } from "./CatalogueDrawer";
+const restaurantRows = [
+	["Visited", "Saturday 14 November 2026"],
+	["Ordered", "Pork and chive dumplings, dan dan noodles"],
+	["Order again", "The dumplings"],
+	["Skip", "Dan dan noodles, too sweet"],
+	["Rating", "4 out of 5"],
+] as const;
 
 const pluginSource = ` restaurants = definePlugin({
   metadata: {
@@ -27,26 +32,13 @@ export const MediaSection = () => (
 	<section id="media" className="sec">
 		<div className="wrap">
 			<div className="intro">
-				<h2>Films, shows, books, games and music</h2>
+				<h2>Movies, shows, books, games and music</h2>
 				<p className="lede">
 					Add a title from 18 sources, including TMDB, TVDB, IGDB, AniList, MyAnimeList, Open
 					Library, Hardcover and Audible. Ryot remembers where you are in every show and book, lists
 					what airs next and tells you on release day.
 				</p>
 			</div>
-			<figure className="shot">
-				<img
-					width={1888}
-					height={1180}
-					loading="lazy"
-					src="/screenshots/media-home.jpg"
-					alt="The Media home screen with titles in progress, an upcoming episode and the backlog"
-				/>
-				<figcaption>
-					The Media home screen: what you're partway through, what airs next and what's waiting in
-					your backlog.
-				</figcaption>
-			</figure>
 			<div className="row-84">
 				<figure className="shot">
 					<img
@@ -54,10 +46,10 @@ export const MediaSection = () => (
 						height={1250}
 						loading="lazy"
 						src="/screenshots/movies.jpg"
-						alt="All Movies, a grid of posters with year, runtime and status"
+						alt="All movies, a grid of posters with year, runtime and status"
 					/>
 					<figcaption>
-						All Movies, with each film's year, runtime and whether you've finished it.
+						All movies, with each one's year, runtime and whether you've finished it.
 					</figcaption>
 				</figure>
 				<figure className="phone">
@@ -149,15 +141,18 @@ export const PluginsSection = () => (
 					</pre>
 					<figcaption>An abridged plugin and an entry made with it.</figcaption>
 				</figure>
-				<CardStack variant="plugin-card">
-					<IndexCard
-						label="Restaurant entry"
-						call={restaurantEntry.call}
-						kind={restaurantEntry.kind}
-						rows={restaurantEntry.rows}
-						title={restaurantEntry.title}
-					/>
-				</CardStack>
+				<article className="entry" aria-label="Restaurant entry">
+					<p className="small">Restaurant, from your plugin</p>
+					<h3>Marigold Dumpling House</h3>
+					<dl>
+						{restaurantRows.map(([label, value]) => (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+				</article>
 			</div>
 			<div className="more">
 				<figure className="shot">

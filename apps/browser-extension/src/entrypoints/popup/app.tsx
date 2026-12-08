@@ -12,15 +12,22 @@ import { logger } from "../../lib/logger";
 import { sendExtensionMessage } from "../../lib/messages";
 import { fromPlatform, run } from "../../lib/platform";
 
-const getStatusMessage = (status: ExtensionStatus): string => {
-	return match(status)
-		.with(ExtensionStatus.Idle, () => "Idle, please watch a video to start")
-		.with(ExtensionStatus.VideoDetected, () => "Video found, starting tracking...")
-		.with(ExtensionStatus.LookupInProgress, () => "Metadata lookup under way...")
-		.with(ExtensionStatus.TrackingActive, () => "Tracking active")
-		.with(ExtensionStatus.LookupFailed, () => "Metadata lookup failed - extension inactive")
+const getStatusMessage = (status: ExtensionStatus, title: null | string): string =>
+	match(status)
+		.with(ExtensionStatus.Idle, () => "Play a video on a streaming site to track it.")
+		.with(
+			ExtensionStatus.VideoDetected,
+			ExtensionStatus.LookupInProgress,
+			() => "Finding this video in Ryot…",
+		)
+		.with(ExtensionStatus.TrackingActive, () =>
+			title ? `Tracking “${title}”` : "Tracking this video",
+		)
+		.with(
+			ExtensionStatus.LookupFailed,
+			() => "Couldn't find this video in Ryot, so it isn't being tracked.",
+		)
 		.exhaustive();
-};
 
 const getStatusBackgroundClass = (status: ExtensionStatus): string =>
 	match(status)
@@ -57,7 +64,7 @@ const App = () => {
 			setFormState((prev) => ({ ...prev, error: undefined }));
 			return true;
 		} catch {
-			setFormState((prev) => ({ ...prev, error: "Please enter a valid URL" }));
+			setFormState((prev) => ({ ...prev, error: "Enter a valid URL." }));
 			return false;
 		}
 	};
@@ -175,7 +182,6 @@ const App = () => {
 				</div>
 				<div className="space-y-4">
 					<div className="p-4 bg-gray-50 rounded-md">
-						<h3 className="font-medium text-gray-800 mb-3">Debug Mode</h3>
 						<div className="flex items-center gap-3">
 							<input
 								type="checkbox"
@@ -185,25 +191,19 @@ const App = () => {
 								className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
 							/>
 							<label htmlFor="debug-mode" className="text-sm text-gray-700">
-								Enable debug logging
+								Log details to the browser console
 							</label>
 						</div>
-						<p className="text-xs text-gray-500 mt-2">
-							Show detailed debug logs in browser console for troubleshooting.
-						</p>
 					</div>
 					<div className="p-4 bg-gray-50 rounded-md">
-						<h3 className="font-medium text-gray-800 mb-2">Reset Extension</h3>
-						<p className="text-sm text-gray-600 mb-3">
-							Clear all extension data including integration URL, cached metadata, and status
-							information.
-						</p>
+						<h3 className="font-medium text-gray-800 mb-2">Reset extension</h3>
+						<p className="text-sm text-gray-600 mb-3">Removes your Ryot URL from this browser.</p>
 						<button
 							type="button"
 							onClick={() => handleClear()}
 							className="w-full py-2.5 px-4 bg-red-500 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-red-600"
 						>
-							Clear All Data
+							Clear all data
 						</button>
 					</div>
 				</div>
@@ -215,7 +215,7 @@ const App = () => {
 		<div className="w-75 p-5 font-sans">
 			<div className="flex items-center justify-between mb-5">
 				<div className="flex items-center gap-2">
-					<img src={logo} alt="Ryot Logo" className="w-8 h-8" />
+					<img alt="" src={logo} className="w-8 h-8" />
 					<h1 className="text-2xl font-semibold text-gray-800">Ryot</h1>
 				</div>
 				<button
@@ -237,7 +237,7 @@ const App = () => {
 							type="text"
 							value={url}
 							id="url-input"
-							placeholder="Enter your integration URL"
+							aria-describedby="url-help"
 							onChange={(e) => {
 								const newUrl = e.target.value;
 								setUrl(newUrl);
@@ -245,7 +245,14 @@ const App = () => {
 							}}
 							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border focus:outline-none ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-blue-600"}`}
 						/>
-						{formState.error && <div className="text-red-500 text-xs mt-1">{formState.error}</div>}
+						{formState.error ? (
+							<div className="text-red-500 text-xs mt-1">{formState.error}</div>
+						) : (
+							<p id="url-help" className="text-xs text-gray-500">
+								Copy it from the browser extension integration under Settings → Integrations in
+								Ryot.
+							</p>
+						)}
 					</>
 				)}
 				<div className="flex gap-2 mt-2">
@@ -255,25 +262,20 @@ const App = () => {
 							disabled={formState.status === "submitting" || !url.trim() || !!formState.error}
 							className="flex-2 py-2.5 px-4 bg-blue-600 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
 						>
-							{formState.status === "submitting" ? "Saving..." : "Submit"}
+							{formState.status === "submitting" ? "Saving…" : "Save"}
 						</button>
 					)}
 					{formState.status === "submitted" && (
 						<div className="w-full">
 							{extensionStatus ? (
-								<div className={`p-3 rounded-md ${getStatusBackgroundClass(extensionStatus)}`}>
-									<div
-										className={`text-sm font-medium mb-1 ${getStatusTextClass(extensionStatus)}`}
-									>
-										Status: {getStatusMessage(extensionStatus)}
-									</div>
-									{currentVideoTitle && extensionStatus !== ExtensionStatus.Idle && (
-										<div className="text-xs text-gray-600 mb-1">{currentVideoTitle}</div>
-									)}
+								<div
+									className={`p-3 rounded-md text-sm font-medium ${getStatusBackgroundClass(extensionStatus)} ${getStatusTextClass(extensionStatus)}`}
+								>
+									{getStatusMessage(extensionStatus, currentVideoTitle)}
 								</div>
 							) : (
 								<div className="p-3 bg-gray-100 rounded-md text-sm text-gray-600">
-									{getStatusMessage(ExtensionStatus.Idle)}
+									{getStatusMessage(ExtensionStatus.Idle, null)}
 								</div>
 							)}
 						</div>

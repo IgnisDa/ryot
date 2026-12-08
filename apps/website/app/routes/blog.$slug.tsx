@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { $path } from "safe-routes";
 
 import { getBlogPost } from "~/content/blog-registry";
+import { formatLongDate } from "~/lib/general";
 
 import type { Route } from "./+types/blog.$slug";
 
@@ -38,13 +39,6 @@ export default function Page(props: Route.ComponentProps) {
 
 	const Article = post.content;
 	const tableOfContents = post.tableOfContents ?? [];
-	const publishedDate = new Intl.DateTimeFormat("en-GB", {
-		timeZone: "UTC",
-		dateStyle: "long",
-	}).format(new Date(`${post.frontmatter.publishedAt}T00:00:00Z`));
-	const labels = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
-		post.frontmatter.properties.labels,
-	);
 
 	return (
 		<section className="page">
@@ -58,8 +52,11 @@ export default function Page(props: Route.ComponentProps) {
 					<h1 className="page-title">{post.frontmatter.title}</h1>
 					<p className="lede">{post.frontmatter.description}</p>
 					<p className="byline">
-						Published on <time dateTime={post.frontmatter.publishedAt}>{publishedDate}</time>. Filed
-						under {labels}.
+						Published on{" "}
+						<time dateTime={post.frontmatter.publishedAt}>
+							{formatLongDate(post.frontmatter.publishedAt)}
+						</time>
+						.
 					</p>
 				</div>
 				<div className={tableOfContents.length ? "doc" : undefined}>

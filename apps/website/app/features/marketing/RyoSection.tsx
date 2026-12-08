@@ -1,8 +1,4 @@
-import { useState } from "react";
-
 import { ProTag } from "~/components/ProTag";
-
-type PageDecision = "pending" | "created" | "declined";
 
 const flamePath =
 	"M62 8C70 28 100 46 100 76C100 99 82 114 60 114C38 114 20 99 20 76C20 50 50 36 62 8Z";
@@ -59,41 +55,6 @@ const RyoAvatar = () => (
 	</svg>
 );
 
-const PageApproval = () => {
-	const [decision, setDecision] = useState<PageDecision>("pending");
-
-	if (decision === "created") {
-		return (
-			<div role="status" className="ask">
-				<b>Created “Horror this year”.</b>
-				<p>It's in your sidebar under Pages.</p>
-			</div>
-		);
-	}
-	if (decision === "declined") {
-		return (
-			<div role="status" className="ask">
-				<b>Nothing changed.</b>
-				<p>Ask again whenever you want the page.</p>
-			</div>
-		);
-	}
-	return (
-		<div className="ask">
-			<b>Create the page “Horror this year” and add it to your sidebar?</b>
-			<p>Nothing changes until you choose Create page.</p>
-			<div className="ctas">
-				<button type="button" className="btn btn-ink" onClick={() => setDecision("created")}>
-					Create page
-				</button>
-				<button type="button" className="btn btn-line" onClick={() => setDecision("declined")}>
-					Not now
-				</button>
-			</div>
-		</div>
-	);
-};
-
 export const RyoSection = () => (
 	<section id="ryo" className="sec">
 		<div className="wrap ryo">
@@ -105,19 +66,19 @@ export const RyoSection = () => (
 					up, or ask it to build a page. It shows each step and asks before it changes anything.
 				</p>
 				<p className="small">
-					Ryo works with any OpenAI-compatible model, including local ones through Ollama. To use
-					your own AI app instead, connect it over MCP with read-only, ask-first or full access.{" "}
-					<ProTag />
+					Ryo uses the AI model you choose, including one running on your own computer. You can also
+					connect another AI app and choose whether it can only read, must ask first, or can make
+					changes. <ProTag />
 				</p>
 			</div>
 			<figure>
 				<div className="convo">
-					<p className="me">Which horror films did I finish this year?</p>
+					<p className="me">Which horror movies did I finish this year?</p>
 					<div className="reply">
 						<RyoAvatar />
 						<div>
 							<ul className="steps">
-								<li>Searched your library for horror films</li>
+								<li>Searched your library for horror movies</li>
 								<li>Read your completions since 1 January</li>
 							</ul>
 							<p>
@@ -127,7 +88,12 @@ export const RyoSection = () => (
 						</div>
 					</div>
 					<p className="me">Yes, and put it in my sidebar.</p>
-					<PageApproval />
+					<div className="reply">
+						<RyoAvatar />
+						<p className="ask">
+							<b>Create the page “Horror this year” and add it to your sidebar?</b>
+						</p>
+					</div>
 				</div>
 			</figure>
 		</div>

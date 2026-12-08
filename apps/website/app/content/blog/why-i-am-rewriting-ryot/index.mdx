@@ -2,12 +2,6 @@
 title: Why I am rewriting Ryot
 description: After nearly three years and 66,000 lines of code, I started over. Here is why.
 publishedAt: 2026-05-06
-properties:
-  labels:
-    - ryot
-    - source available
-    - rewrite
-    - self hosting
 ---
 
 export const tableOfContents = [
@@ -103,9 +97,8 @@ generate enough yet to justify that. I believe it can, and I want to build towar
 intentionally. Doing that with an architecture that cannot support the product I want
 to build felt like wasting the runway.
 
-The rewrite is not just a technical refactor. It is a deliberate reset to build
-something I am genuinely proud of, that I use every day for things that matter to me,
-and that has a real path to becoming sustainable.
+The rewrite is a reset: I want to build something I am proud of, that I use every day
+for things that matter to me, and that has a real path to becoming sustainable.
 
 ---
 
@@ -116,10 +109,9 @@ shaped how.
 
 The standard argument against full rewrites - that you discard years of accumulated bug
 fixes along with the code you disliked - is usually correct. What makes this one
-justified is that the current architecture is not merely messy: it is structurally
-incompatible with what the rewrite needs. You cannot retrofit a schema-driven entity
-system onto a codebase where every entity type is its own hardcoded table and API
-surface. The data model has to change fundamentally, and that change cannot be made
+justified is that the current architecture can't support what the rewrite needs. You
+cannot retrofit a schema-driven entity system onto a codebase where every entity type is
+its own hardcoded table and API surface. The data model has to change fundamentally, and that change cannot be made
 incrementally.
 
 ### Everything is an entity

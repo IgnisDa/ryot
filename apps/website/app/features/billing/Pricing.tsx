@@ -147,7 +147,9 @@ const proFeatures = [
 	{ feature: "Installing your own plugins" },
 	{ feature: "Recommendations and reordering collections" },
 	{ feature: "Workout templates, set notes, photos and videos" },
-	{ feature: "Browser extension; AniList, Spotify and YouTube Music sync; Jellyfin push" },
+	{
+		feature: "Browser extension; AniList, Spotify and YouTube Music sync; Jellyfin watched status",
+	},
 ];
 
 export const PricingSection = (props: { configData?: ConfigData }) => (
