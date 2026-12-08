@@ -11,7 +11,8 @@ applies to emails and these docs. Every word, badge, icon and animation must do 
 jobs: show people where they are, tell them the state of something, or make a task quicker. If it does
 none of them, remove it.
 
-The catalog check and lint catch some of these patterns automatically. Review catches the rest.
+`ryot plugin messages` rejects some of these patterns in English catalog messages, and lint rules
+catch more in Ryot's own screens and docs. Review catches the rest.
 
 ## Voice
 

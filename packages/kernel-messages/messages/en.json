@@ -2751,6 +2751,10 @@
 	"renderer.calendar.agenda": "Agenda",
 	"renderer.calendar.day-items": "{count, plural, one {{day}, # item} other {{day}, # items}}",
 	"renderer.calendar.empty-month": "Nothing in {month} from the sources you show.",
+	"renderer.calendar.entry-caption": {
+		"message": "{name} · {caption}",
+		"description": "A calendar entry's item name followed by its source caption."
+	},
 	"renderer.calendar.layout": "Calendar layout",
 	"renderer.calendar.loading": "Loading calendar…",
 	"renderer.calendar.month": "Month",

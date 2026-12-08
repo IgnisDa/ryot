@@ -230,9 +230,47 @@ const endsInRevision = (node) => {
 	return node.type === "MemberExpression" && revisionNames.has(propertyName(node) ?? "");
 };
 
+const arbitraryTextSize = /(?:^|\s)(?:[\w-]+:)*!?text-\[\d*\.?\d+(?:px|rem|em)\]/;
+const uppercaseOrTracking =
+	/(?:^|\s)(?:[\w-]+:)*!?(?:uppercase|tracking-(?:wide|wider|widest))!?(?=\s|$)/;
+const dotSeparator = " \u00b7 ";
+
+const stringValue = (node) => {
+	if (node.type === "TemplateElement") {
+		return node.value.cooked ?? node.value.raw;
+	}
+	return typeof node.value === "string" ? node.value : undefined;
+};
+
+const stringRule = (message, matches, nodeTypes = ["Literal", "TemplateElement"]) => ({
+	create(context) {
+		const check = (node) => {
+			const value = stringValue(node);
+			if (value !== undefined && matches(value, node)) {
+				context.report({ node, message });
+			}
+		};
+		return Object.fromEntries(nodeTypes.map((type) => [type, check]));
+	},
+});
+
 export default {
 	meta: { name: "ryot" },
 	rules: {
+		"no-arbitrary-text-size": stringRule(
+			"Use a theme type scale size (text-micro, text-label, text-body, text-heading, text-metric, text-title, text-display, text-timer), not an arbitrary text size.",
+			(value) => arbitraryTextSize.test(value),
+		),
+		"no-uppercase-tracking": stringRule(
+			"Do not uppercase or letter-space labels; section labels are sentence case text-label font-semibold text-text-muted.",
+			(value) => uppercaseOrTracking.test(value),
+		),
+		"no-dot-separator": stringRule(
+			'Compose separated text in an ICU message or with a list formatter, not by joining with " \u00b7 " in code.',
+			(value, node) =>
+				value.includes(dotSeparator) || (node.type !== "JSXText" && value.trim() === "\u00b7"),
+			["Literal", "TemplateElement", "JSXText"],
+		),
 		"no-test-doubles": {
 			create(context) {
 				const report = (node) =>

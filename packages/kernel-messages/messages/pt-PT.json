@@ -1881,6 +1881,7 @@
 	"renderer.calendar.agenda": "Agenda",
 	"renderer.calendar.day-items": "{count, plural, one {{day}, # item} other {{day}, # itens}}",
 	"renderer.calendar.empty-month": "Nada em {month} nas fontes exibidas.",
+	"renderer.calendar.entry-caption": "{name} · {caption}",
 	"renderer.calendar.layout": "Layout do calendário",
 	"renderer.calendar.loading": "A carregar calendário…",
 	"renderer.calendar.month": "Mês",

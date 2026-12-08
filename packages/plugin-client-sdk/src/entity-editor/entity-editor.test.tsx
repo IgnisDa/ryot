@@ -424,7 +424,7 @@ describe("EntityEditor", () => {
 
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				const alert = yield* Effect.promise(() => view.findByRole("alert"));
-				expect(alert.textContent).toBe("Could not save. Try again.");
+				expect(alert.textContent).toBe("Couldn't save. Try again.");
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(2)));
 				fireEvent.change(name, { target: { value: "Renamed sample" } });

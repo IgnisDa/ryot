@@ -261,6 +261,55 @@ describe("catalog validation", () => {
 		).toEqual(["error", "file-too-large", null]);
 	});
 
+	it("holds English literal text to the copy rules", () => {
+		const result = validateCatalogSources([
+			file("en", {
+				"item.emoji": "Done 🎉",
+				"item.dots": "Loading...",
+				"item.pro": "Upgrade to PRO",
+				"item.please": "Please retry",
+				"item.zone": "Choose a timezone",
+				"item.entity": "Entity not found",
+				"item.login": "Log in to continue",
+				"item.unable": "Unable to save. Could not reach it.",
+				"item.bang": "{count, plural, one {Saved!} other {Saved}}",
+				"item.clean": "{timezone} for {entity}, {pleased} and {PRO} … Pro",
+			}),
+			file("de", { "item.clean": "Bitte {timezone} {entity} {pleased} {PRO}!" }),
+		]);
+		expect(codes(result.diagnostics.filter(({ severity }) => severity === "error"))).toEqual([
+			["error", "copy-rule", "item.bang"],
+			["error", "copy-rule", "item.dots"],
+			["error", "copy-rule", "item.emoji"],
+			["error", "copy-rule", "item.entity"],
+			["error", "copy-rule", "item.login"],
+			["error", "copy-rule", "item.please"],
+			["error", "copy-rule", "item.pro"],
+			["error", "copy-rule", "item.unable"],
+			["error", "copy-rule", "item.unable"],
+			["error", "copy-rule", "item.zone"],
+		]);
+		expect(result.diagnostics.find(({ key }) => key === "item.zone")?.detail).toBe(
+			'timezone: Write "time zone"',
+		);
+	});
+
+	it("waives only the copy rules a key's exceptions name and rejects unused exceptions", () => {
+		const result = validateCatalogSources([
+			file("en", {
+				"item.unknown": { message: "Saved", copyExceptions: ["shouting"] },
+				"item.stale": { message: "Saved", copyExceptions: ["exclamation"] },
+				"item.partial": { message: "Wow! Please wait", copyExceptions: ["exclamation"] },
+				"item.face": { message: "Loved it! 😍", copyExceptions: ["exclamation", "emoji"] },
+			}),
+		]);
+		expect(codes(result.diagnostics)).toEqual([
+			["error", "copy-rule", "item.partial"],
+			["error", "invalid-entry", "item.unknown"],
+			["error", "unused-copy-exception", "item.stale"],
+		]);
+	});
+
 	it("prints diagnostics with file, key and code", () => {
 		expect(
 			formatCatalogDiagnostic({

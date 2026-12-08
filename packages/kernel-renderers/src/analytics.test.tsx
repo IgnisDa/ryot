@@ -176,7 +176,7 @@ it.effect(
 				waitFor(() => {
 					expect(attempts).toBe(2);
 					const alert = screen.getByRole("alert");
-					expect(alert.textContent).toContain("Could not refresh. Showing the last loaded values.");
+					expect(alert.textContent).toContain("Couldn't refresh. Showing the last loaded values.");
 					expect(screen.getByText("· times in UTC")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
@@ -285,7 +285,7 @@ it.effect(
 				}),
 			);
 			yield* Effect.promise(() =>
-				waitFor(() => expect(screen.getByText("Could not load this section.")).toBeDefined()),
+				waitFor(() => expect(screen.getByText("Couldn't load this section.")).toBeDefined()),
 			);
 			expect(loaded).toEqual(["second"]);
 			fireEvent.click(screen.getByRole("button", { name: "Try again" }));

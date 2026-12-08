@@ -7,9 +7,8 @@ sidebar:
 ---
 
 A plugin's screens are React components in `client/`. Ryot compiles them, loads them into an
-isolated frame inside the app and gives them a small SDK to read data, run actions and navigate. This
-page walks through the pieces, using the Houseplants plugin from the
-[quick start](/plugins/authoring/quick-start).
+isolated frame inside the app and gives them a small SDK to read data, run actions and navigate. The
+examples use the Houseplants plugin from the [quick start](/plugins/authoring/quick-start).
 
 ## Register screens in the manifest
 

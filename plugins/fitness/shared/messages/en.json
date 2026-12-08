@@ -1687,7 +1687,7 @@
 		"description": "Label of a query parameter that selects collections."
 	},
 	"query-parameter.entity": {
-		"message": "Entity",
+		"message": "Item",
 		"description": "Label of a query parameter that selects one entry."
 	},
 	"query-parameter.entries": {

@@ -94,7 +94,7 @@ function MovePresentation(props: {
 				props.layout === "grid"
 					? "grid content-start gap-1.5"
 					: "flex items-center justify-between gap-3 border-b border-border py-3",
-				props.compact ? "text-[15px]" : "text-sm",
+				props.compact ? "text-body" : "text-sm",
 			)}
 		>
 			<div className="grid min-w-0 gap-1">

@@ -13,6 +13,7 @@ import {
 import { canonicalLocale, PSEUDO_LOCALE, SOURCE_LOCALE } from "../locale";
 import { MESSAGE_KEY_PATTERN, MessageKey } from "../message";
 import { argumentMismatch, type MessageArgumentKinds, messageArgumentKinds } from "./arguments";
+import { COPY_RULE_IDS, copyDiagnostics, type CopyRule } from "./copy";
 import { compileMessage } from "./parse";
 
 type CatalogSourceFile = {
@@ -31,7 +32,11 @@ type ValidatedCatalogSet = {
 
 const SourceEntry = Schema.Union([
 	Schema.String,
-	Schema.Struct({ message: Schema.String, description: Schema.optionalKey(Schema.String) }),
+	Schema.Struct({
+		message: Schema.String,
+		description: Schema.optionalKey(Schema.String),
+		copyExceptions: Schema.optionalKey(Schema.Array(Schema.Literals(COPY_RULE_IDS))),
+	}),
 ]);
 const decodeEntry = Schema.decodeUnknownResult(SourceEntry);
 const decodeSource = Schema.decodeUnknownResult(
@@ -44,6 +49,7 @@ type LocaleCatalog = {
 	readonly catalog: CompiledCatalog;
 	readonly descriptions: Map<string, string>;
 	readonly arguments: Map<string, MessageArgumentKinds>;
+	readonly copyExceptions: Map<string, ReadonlyArray<CopyRule>>;
 };
 
 const compileSource = (
@@ -73,6 +79,7 @@ const compileSource = (
 	const catalog: Record<string, CompiledMessage> = {};
 	const descriptions = new Map<string, string>();
 	const kinds = new Map<string, MessageArgumentKinds>();
+	const copyExceptions = new Map<string, ReadonlyArray<CopyRule>>();
 	for (const [key, value] of entries) {
 		if (!isMessageKey(key)) {
 			report({ key, code: "invalid-key", detail: `Keys must match ${MESSAGE_KEY_PATTERN.source}` });
@@ -83,7 +90,8 @@ const compileSource = (
 			report({
 				key,
 				code: "invalid-entry",
-				detail: 'Entries are ICU strings or { "message", "description"? } objects',
+				detail:
+					'Entries are ICU strings or { "message", "description"?, "copyExceptions"? } objects',
 			});
 			continue;
 		}
@@ -97,6 +105,9 @@ const compileSource = (
 				});
 			}
 			descriptions.set(key, entry.success.description);
+		}
+		if (typeof entry.success === "object" && entry.success.copyExceptions !== undefined) {
+			copyExceptions.set(key, entry.success.copyExceptions);
 		}
 		if (message.length > CATALOG_LIMITS.maxMessageLength) {
 			report({
@@ -123,12 +134,13 @@ const compileSource = (
 		catalog[key] = compiled.success;
 		kinds.set(key, argumentKinds.success);
 	}
-	return { catalog, descriptions, path: file.path, arguments: kinds };
+	return { catalog, descriptions, copyExceptions, path: file.path, arguments: kinds };
 };
 
 /**
  * The one validator shared by kernel catalogs and `ryot plugin build`. English (`en`) is the
- * source locale; other locales must match its keys and argument types.
+ * source locale; other locales must match its keys and argument types, and only English text is
+ * held to the copy rules.
  */
 export const validateCatalogSources = (
 	files: ReadonlyArray<CatalogSourceFile>,
@@ -162,6 +174,8 @@ export const validateCatalogSources = (
 			code: "missing-source-locale",
 			detail: `The source locale "${SOURCE_LOCALE}" catalog is required`,
 		});
+	} else {
+		diagnostics.push(...copyDiagnostics(source.path, source.catalog, source.copyExceptions));
 	}
 	const sourceArguments = source?.arguments ?? new Map<string, MessageArgumentKinds>();
 	for (const [locale, translation] of compiled) {

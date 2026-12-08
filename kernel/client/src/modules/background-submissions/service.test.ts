@@ -330,7 +330,7 @@ describe("background submission tray", () => {
 					tone: "error",
 					source: "Journal",
 					title: "Logged k1",
-					action: { label: "Retry" },
+					action: { label: "Try again" },
 					status: "Couldn't confirm it was saved",
 					detail: "It may have been saved. Retrying won't save it twice.",
 				});
@@ -723,7 +723,7 @@ it.effect(
 			expect(settled.at(-1)).toEqual({ status: "failed", reason: "page-write-access-required" });
 			expect(tray.retry(reservation?.submissionId ?? "", catalog)).toBe(false);
 			const presentation = present(tray, tray.getSnapshot().entries[0]);
-			expect(presentation.status).toBe("Page write access is required");
+			expect(presentation.status).toBe("This page needs permission to make changes");
 			expect(presentation.action).toBeUndefined();
 			expect(presentation.detail).toBeUndefined();
 			tray.dispose();

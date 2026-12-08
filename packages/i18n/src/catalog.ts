@@ -233,6 +233,8 @@ export const CatalogDiagnosticCode = Schema.Literals([
 	"missing-translation",
 	"unused-key",
 	"unknown-key",
+	"copy-rule",
+	"unused-copy-exception",
 ]);
 export type CatalogDiagnosticCode = typeof CatalogDiagnosticCode.Type;
 

@@ -614,7 +614,7 @@ describe("calendar renderer", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("alert").textContent).toContain(
-							"reminders source could not be loaded.",
+							"reminders source couldn't be loaded.",
 						),
 					),
 				);

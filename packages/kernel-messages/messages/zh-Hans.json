@@ -1884,6 +1884,7 @@
 	"renderer.calendar.agenda": "日程",
 	"renderer.calendar.day-items": "{count, plural, other {{day}，# 项}}",
 	"renderer.calendar.empty-month": "在所显示的来源中，{month} 没有内容。",
+	"renderer.calendar.entry-caption": "{name} · {caption}",
 	"renderer.calendar.layout": "日历布局",
 	"renderer.calendar.loading": "正在加载日历…",
 	"renderer.calendar.month": "月",

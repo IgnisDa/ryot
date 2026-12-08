@@ -247,9 +247,9 @@ for (const mode of ["live", "snapshot"] as const) {
 			for (const name of names) {
 				yield* shared.getByText(name, { exact: true }).first().waitFor({ state: "visible" });
 			}
-			expect(
-				yield* shared.getByText("This item couldn't be loaded.", { exact: true }).count,
-			).toBe(0);
+			expect(yield* shared.getByText("This item couldn't be loaded.", { exact: true }).count).toBe(
+				0,
+			);
 			expect(yield* shared.locator("article[data-entity-id]").count).toBe(4);
 		}).pipe(PlaywrightSpawner.withBrowser),
 	);

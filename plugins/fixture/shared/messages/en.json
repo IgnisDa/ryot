@@ -89,7 +89,7 @@
 	"home.greeting.refused": "The server refused this greeting.",
 	"home.greeting.title": "Server greeting",
 	"home.greeting.unavailable": "Greetings are unavailable right now.",
-	"home.link.entity": "Open fixture entity",
+	"home.link.entity": "Open fixture item",
 	"home.link.item-1": "Item 1 details",
 	"home.link.item-2": "Open item 2",
 	"home.permanent-upload.choose": "Choose a permanent file to upload",
@@ -128,9 +128,9 @@
 	"not-found.title": "Page not found",
 	"plugin.description": "A client plugin fixture used by the web client tracer.",
 	"plugin.name": "Fixture",
-	"pokemon-detail.entity-missing": "This entity no longer exists.",
-	"pokemon-detail.entity-not-pokemon": "This entity is not a Pokemon.",
-	"pokemon-detail.load-failed": "Unable to load this Pokemon.",
+	"pokemon-detail.entity-missing": "This item no longer exists.",
+	"pokemon-detail.entity-not-pokemon": "This item is not a Pokemon.",
+	"pokemon-detail.load-failed": "Couldn't load this Pokemon. Try again.",
 	"pokemon-detail.pokedex-number": "Pokedex number",
 	"pokemon-details.height-value": {
 		"message": "{value, number} dm",
@@ -162,7 +162,7 @@
 		"description": "Line naming the selected Pokemon. {name} is the Pokemon's name, or a loading indicator."
 	},
 	"pokemon-picker.title": "Pokemon picker",
-	"pokemon-picker.update-failed": "The collection could not be updated. Your selection is preserved.",
+	"pokemon-picker.update-failed": "Couldn't update the collection. Your selection is preserved.",
 	"pokemon-presentation.hide-details": "Hide details",
 	"pokemon-presentation.show-details": "Show details",
 	"pokemon-types.title": {
@@ -229,8 +229,8 @@
 	"property.tags-hint": "Add a list of text tags.",
 	"property.target": "Target",
 	"property.text": "Text",
-	"property.timezone": "Timezone",
-	"property.timezone-hint": "Choose a timezone.",
+	"property.timezone": "Time zone",
+	"property.timezone-hint": "Choose a time zone.",
 	"property.type": "Type",
 	"property.types": "Types",
 	"property.website": "Website",
@@ -241,7 +241,7 @@
 		"description": "Name of the PokeAPI data source; usually not translated."
 	},
 	"query-parameter.entity": {
-		"message": "Entity",
+		"message": "Item",
 		"description": "Label of a query parameter that selects one entry."
 	},
 	"query-parameter.search": {

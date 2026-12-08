@@ -305,17 +305,12 @@ it.live(
 
 			const exactRowsBeforeSmooth = yield* trendTable.getByRole("row").count;
 			const readingRowsBeforeSmooth = yield* readingsTable.innerText();
-			const smoothing = trend.getByRole("checkbox", {
-				exact: true,
-				name: "Smooth line",
-			});
+			const smoothing = trend.getByRole("checkbox", { exact: true, name: "Smooth line" });
 			expect(yield* smoothing.isChecked()).toBe(false);
 			yield* smoothing.check();
 			expect(yield* smoothing.isChecked()).toBe(true);
 			yield* trend
-				.getByText(
-					"Smooths short-term swings. Exact readings are unchanged.",
-				)
+				.getByText("Smooths short-term swings. Exact readings are unchanged.")
 				.waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
 			for (const [date, value] of expectedMeasurementRows) {

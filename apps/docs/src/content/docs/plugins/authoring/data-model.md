@@ -8,7 +8,7 @@ sidebar:
 
 Ryot stores every plugin's data in one shared model of **entities**, **events** and
 **relationships**. Your manifest declares the shapes; Ryot stores, validates, backs up and queries
-the data for you. This page extends the Houseplants plugin from the
+the data for you. The examples extend the Houseplants plugin from the
 [quick start](/plugins/authoring/quick-start).
 
 ## Entities: the things you track

@@ -311,6 +311,27 @@
 				]
 			},
 			"excludeFiles": ["**/*.test.tsx", "**/*.test-support.tsx"]
+		},
+		{
+			"files": [
+				"kernel/client/src/**",
+				"packages/kernel-renderers/src/**",
+				"packages/plugin-ui-sdk/src/**",
+				"packages/plugin-client-sdk/src/**",
+				"plugins/*/client/**"
+			],
+			"rules": {
+				"ryot/no-dot-separator": "error",
+				"ryot/no-uppercase-tracking": "error",
+				"ryot/no-arbitrary-text-size": "error"
+			},
+			"excludeFiles": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*.test-support.ts",
+				"**/*.test-support.tsx",
+				"**/*.generated.ts"
+			]
 		}
 	]
 }

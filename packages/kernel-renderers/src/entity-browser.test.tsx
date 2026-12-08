@@ -1053,7 +1053,7 @@ describe("entity browser sorting", () => {
 				expect(sorted.request).toEqual({ ...first.request, sort: "name-asc" });
 				page.replyQuery(sorted.requestId, { outcome: "failure", reason: "query-failed" });
 				yield* Effect.promise(() =>
-					screen.findByText("The saved view results could not be loaded."),
+					screen.findByText("The saved view results couldn't be loaded."),
 				);
 				expect(pageSearchUpdates(page)).toEqual([]);
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));

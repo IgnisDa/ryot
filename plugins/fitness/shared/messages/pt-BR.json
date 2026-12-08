@@ -30,7 +30,7 @@
 	"client.wsheets.not-completed": "Não concluído",
 	"common.action.edit": "Editar",
 	"property.timezone": "Fuso horário",
-	"query-parameter.entity": "Entidade",
+	"query-parameter.entity": "Item",
 	"browse.sort.newest-first": "Mais recentes primeiro",
 	"browse.sort.oldest-first": "Mais antigos primeiro",
 	"client.editor.details": "Detalhes",

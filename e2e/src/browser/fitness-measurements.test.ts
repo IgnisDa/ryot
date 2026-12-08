@@ -50,12 +50,12 @@ it.live(
 				.getByText(/show grouped averages/)
 				.waitFor();
 			yield* frame
-				.getByRole("region", { name: "Readings", exact: true })
+				.getByRole("region", { exact: true, name: "Readings" })
 				.getByText("Morning browser entry", { exact: true })
 				.waitFor();
 			yield* page.reload;
 			yield* frame
-				.getByRole("region", { name: "Readings", exact: true })
+				.getByRole("region", { exact: true, name: "Readings" })
 				.getByText("Morning browser entry", { exact: true })
 				.waitFor();
 			expect(yield* frame.getByRole("button", { name: /^Edit measurement from/ }).count).toBe(1);

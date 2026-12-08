@@ -139,8 +139,8 @@ The compiler modules under `/compiler/*` run at build time only and are shared b
 build.
 
 - **Source format:** one JSON object per locale, `messages/<locale>.json`. Each entry is an ICU
-  MessageFormat string or `{ "message": string, "description"?: string }`. English is the source
-  locale; descriptions are read from English only.
+  MessageFormat string or `{ "message": string, "description"?: string, "copyExceptions"?: rule[] }`.
+  English is the source locale; descriptions and copy exceptions are read from English only.
 - `validateCatalogSources(files)` (`/compiler/validate`) parses every file and returns the compiled
   catalogs, descriptions, argument kinds from English, and diagnostics. Errors: invalid JSON,
   locale tags that are not canonical or are the pseudo-locale, invalid keys or entries, ICU syntax
@@ -148,6 +148,11 @@ build.
   `other` branch, select arguments with no code besides `other`, argument kinds that conflict within a
   message, a missing English file, keys absent from English, and argument names or kinds (including
   select codes) that differ from English. A key missing from a translation is a warning.
+- **Copy rules** (`/compiler/copy`) check the literal text of English messages, never ICU syntax or
+  argument names: "Could not", "Unable to", "Please", `...`, "timezone", "login" or "log in",
+  "entity", all-caps "PRO", emoji and "!" are `copy-rule` errors. A key's `copyExceptions` lists the
+  rules it may break, for a real exception such as quoted third-party text, and naming a rule the
+  message does not break is an `unused-copy-exception` error.
 - **Limits** (`CATALOG_LIMITS`): 512 KiB per file, 5,000 keys, 2,000 characters per message, 500 per
   description, ICU nesting depth 3, 16 plural or select branches, and 16 arguments per message.
   `compiledCatalogIssues(catalog)` (`/catalog`) repeats the structural limits on compiled catalogs

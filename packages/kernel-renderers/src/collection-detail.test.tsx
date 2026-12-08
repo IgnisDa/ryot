@@ -534,7 +534,7 @@ describe("collection detail", () => {
 				const next = yield* request(page, "members", 2);
 				replyMembers(page, next.requestId, { revision: 3, stale: true, members: [] });
 				yield* Effect.promise(() =>
-					screen.findByText("The collection changed or could not be loaded."),
+					screen.findByText("The collection changed or couldn't be loaded."),
 				);
 				expect(screen.queryByText("Changed")).toBeNull();
 				expect(screen.getByText("Sample")).toBeTruthy();
@@ -1182,7 +1182,7 @@ describe("collection detail", () => {
 				const header = yield* request(page, "collection");
 				page.replyQuery(header.requestId, { outcome: "failure", reason: "query-failed" });
 				yield* Effect.promise(() => screen.findByText("Collection unavailable"));
-				expect(page.container?.textContent).toContain("The collection could not be loaded.");
+				expect(page.container?.textContent).toContain("The collection couldn't be loaded.");
 
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				const retry = yield* request(page, "collection", 1);

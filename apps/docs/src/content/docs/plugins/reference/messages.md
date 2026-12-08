@@ -50,8 +50,10 @@ unit.
 `shared/messages.generated.ts` for editors, type checks and local tests (see
 [CLI](/plugins/reference/cli#ryot-plugin-messages)).
 
-- Validation uses the kernel's rules: limits, no markup, no currency or unit styles, and
-  translations matching English arguments.
+- Validation uses the kernel's rules: limits, no markup, no currency or unit styles,
+  translations matching English arguments, and the
+  [copy rules](https://github.com/IgnisDa/ryot/blob/main/packages/i18n/README.md#catalog-compiler)
+  for English text (see [Copy and UI](/plugins/authoring/copy-and-ui)).
 - It fails on keys that no plugin source references and on `catalogMessage("…")` calls naming
   unknown keys.
 - The module is git-ignored. Monorepo plugins run it through their `messages` Turbo task, which

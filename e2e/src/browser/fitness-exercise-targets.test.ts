@@ -60,10 +60,7 @@ it.live("imports a not-yet-materialized catalog target and then lists it as exis
 		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
 		const picker = targetPicker(page);
 		yield* picker.getByLabel("Search", { exact: true }).fill("Neck");
-		const catalog = picker.getByRole("region", {
-			exact: true,
-			name: "Built-in muscles",
-		});
+		const catalog = picker.getByRole("region", { exact: true, name: "Built-in muscles" });
 		yield* catalog.getByRole("button", { exact: true, name: "Add Neck" }).click();
 		yield* picker.waitFor({ state: "hidden" });
 

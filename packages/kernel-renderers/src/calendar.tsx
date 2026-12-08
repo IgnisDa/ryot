@@ -697,7 +697,12 @@ function MonthGrid({
 											<span className="truncate">
 												{entry.caption === null
 													? entry.occurrence.subject.name
-													: `${entry.occurrence.subject.name} · ${entry.caption}`}
+													: t(
+															kernelMessage("renderer.calendar.entry-caption", {
+																caption: entry.caption,
+																name: entry.occurrence.subject.name,
+															}),
+														)}
 											</span>
 										</PluginLink>
 									))}

@@ -1011,7 +1011,7 @@
 	"provider.exercise-free-exercise-db.name": "Free Exercise DB",
 	"provider.exercise-target-fitness-catalog.name": "Músculos integrados",
 	"query-parameter.collections": "Colecciones",
-	"query-parameter.entity": "Entidad",
+	"query-parameter.entity": "Elemento",
 	"query-parameter.entries": "Entradas",
 	"query-parameter.entry": "Entrada",
 	"query-parameter.equipment": "Equipamiento",
