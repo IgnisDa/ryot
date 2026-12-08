@@ -2,11 +2,12 @@
 
 Release notes are assembled from the fragments pull requests add to `.changes/` (see its
 [README](../../.changes/README.md)). Every release, patch releases included, gets its own GitHub
-release with its own notes.
+release with its own notes. Agents cut releases with the
+[`release` skill](../../.agents/skills/release/SKILL.md).
 
 ## Cutting a release
 
-1. On `main`, or on a `release/v<major>[.<minor>]` maintenance branch, run
+1. On a branch from `main`, or from a `release/v<major>[.<minor>]` maintenance branch, run
    `bun ci/release/prepare.ts`. It suggests the next version from the previous release tag and the
    fragments (`breaking` needs a major release, `feature` a minor one, anything else a patch), or
    takes the version as its argument, which a release with only an introduction, such as a
@@ -15,15 +16,30 @@ release with its own notes.
 2. Write an introduction under the front matter of `_release.md` if the release needs one, such as a
    pointer to the upgrade guide for a major release, a known issue, or a summary. Edit the fragments
    in place to polish their wording. Preview the notes with `bun ci/release/notes.ts v<version>`.
-3. Commit, merge, and push the tag `v<version>` on the release commit.
-4. For each security advisory the script lists, set the patched version and publish the advisory
-   once the release is out.
-5. For a release from a maintenance branch, add its `releases/<version>/` directory to `main` in a
+3. Commit and open a pull request. The `Release Tag` workflow checks the notes on the pull request;
+   merging it is the approval. On the merged commit, the workflow tags `v<version>`, which starts
+   the release run.
+4. For a release from a maintenance branch, add its `releases/<version>/` directory to `main` in a
    pull request. The docs changelog page is generated from `releases/` on the newest release, so it
    lists only what `main` has.
 
-Pre-release tags such as `v11.1.0-beta.1` need no preparation. Their notes list the fragments still
-in `.changes/`, which stay there for the stable release.
+Pre-release tags such as `v11.1.0-beta.1` need no preparation, and an administrator pushes them by
+hand. Their notes list the fragments still in `.changes/`, which stay there for the stable release.
+
+## Tagging and advisories
+
+`release-tag.yml` runs `untagged.ts`, which finds the one directory in `releases/` without a tag;
+more than one fails the run. It checks that release with `notes.ts` and, on a push to `main` or a
+maintenance branch, creates the tag with the `RELEASE_TOKEN` secret. The **Release Tags** ruleset
+lets only administrators create `v*` tags, and tags the workflow's own token creates start no
+workflows, so the secret is a fine-grained personal access token of an administrator for this
+repository with **Contents** and **Repository security advisories** read and write access.
+
+After the GitHub release exists, `publish-advisories` runs `advisories.ts`. For every `advisory`
+in the release's fragments that is not yet published, it fills in an empty affected range as
+`< <version>` and empty patched versions as `<version>`, then publishes the advisory. Write the
+affected range on the advisory beforehand when it is narrower. An advisory fixed on several release
+lines is published with the first, and the others need its versions edited by hand.
 
 ## What the release run checks and publishes
 

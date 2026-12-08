@@ -81,7 +81,8 @@
 ## Workflow
 
 - Stay within the agreed scope. Ask before widening it; do not start another review round after findings are addressed.
-- A change people running or building on Ryot would notice adds a `.changes/` fragment; otherwise its pull request carries the `no-release-note` label.
+- A change people running or building on Ryot would notice adds a fragment following [`.changes/README.md`](.changes/README.md); otherwise its pull request carries the `no-release-note` label. Run `node ci/release/release-note.cjs <base-branch>` before opening a pull request.
+- Cut releases with `.agents/skills/release`.
 - `check` only verifies; run `fix` to format and apply lint fixes.
 - During implementation, make affected package/app checks pass before running their tests. Both must pass before review; include results in the handoff.
 - Use root-level Turbo `--filter` runs without passthrough arguments for non-e2e package validation so final runs reuse caches. Do not force reruns, disable caching, or clear caches unless explicitly requested or needed to investigate a confirmed cache problem.

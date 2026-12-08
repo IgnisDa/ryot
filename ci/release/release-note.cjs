@@ -30,11 +30,24 @@ function parseNameStatus(output) {
 		});
 }
 
+function changedFiles(base) {
+	const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+	if (base === undefined) {
+		return parseNameStatus(git("diff", "--name-status", "--no-renames", "HEAD^1", "HEAD"));
+	}
+	const untracked = git("ls-files", "--others", "--exclude-standard")
+		.split("\n")
+		.filter((path) => path.length > 0)
+		.map((path) => ({ path, status: "A" }));
+	const mergeBase = git("merge-base", base, "HEAD").trim();
+	return [
+		...parseNameStatus(git("diff", "--name-status", "--no-renames", mergeBase)),
+		...untracked,
+	];
+}
+
 if (require.main === module) {
-	const output = execFileSync("git", ["diff", "--name-status", "--no-renames", "HEAD^1", "HEAD"], {
-		encoding: "utf8",
-	});
-	const problem = releaseNoteProblem(parseNameStatus(output));
+	const problem = releaseNoteProblem(changedFiles(process.argv[2]));
 	if (problem !== undefined) {
 		console.error(problem);
 		process.exit(1);

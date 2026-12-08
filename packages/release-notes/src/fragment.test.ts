@@ -58,6 +58,33 @@ describe("parseFragment", () => {
 		expect(Result.isSuccess(parseFragment(linked))).toBe(true);
 	});
 
+	it("rejects references the release adds itself", () => {
+		expect(failure(fragment("kind: fix", "Imports finish again (#1832)."))).toContain(
+			"pull request and issue numbers",
+		);
+		expect(
+			failure(fragment("kind: fix", "See [the fix](https://github.com/IgnisDa/ryot/pull/1832).")),
+		).toContain("links to pull requests");
+		expect(failure(fragment("kind: fix", "Thanks to @dquangpt for the report."))).toContain(
+			"`credits` field",
+		);
+		expect(failure(fragment("kind: fix", "Reverts 42f0fb5048."))).toContain("commit hashes");
+		const references = fragment(
+			"kind: feature\naudience: developers",
+			"`@ryot-io/plugin-kit` reads `#123` from [ids](https://docs.ryot.io/ids#4a5f9c2e1b). Write to admin@example.com.",
+		);
+		expect(Result.isSuccess(parseFragment(references))).toBe(true);
+	});
+
+	it("keeps fragments to a sentence or two", () => {
+		const sentence = "Collections can be shared with other people on the same instance. ";
+		expect(failure(fragment("kind: feature", sentence.repeat(8)))).toContain(
+			"one or two sentences",
+		);
+		const withCode = `${sentence}\n\n\`\`\`yaml\n${"key: value\n".repeat(80)}\`\`\``;
+		expect(Result.isSuccess(parseFragment(fragment("kind: feature", withCode)))).toBe(true);
+	});
+
 	it("rejects an advisory on a note that is not about security", () => {
 		expect(failure(fragment("kind: fix\nadvisory: GHSA-h7f3-wvfx-9r6g"))).toContain(
 			"Only security notes name an advisory",

@@ -62,13 +62,9 @@ git("add", "--", directory);
 
 console.log(
 	[
-		`Prepared ${directory}. Write an introduction in ${releaseIntroName} if the release needs one, preview the notes with \`bun ci/release/notes.ts v${version}\`, then commit and push the tag v${version}.`,
+		`Prepared ${directory}. Write an introduction in ${releaseIntroName} if the release needs one, preview the notes with \`bun ci/release/notes.ts v${version}\`, then commit and open a pull request; merging it tags v${version} and starts the release.`,
 		...fragments.success.flatMap(({ advisory }) =>
-			advisory === undefined
-				? []
-				: [
-						`Set the patched version of ${advisory} to ${version} and publish it after the release.`,
-					],
+			advisory === undefined ? [] : [`The release publishes ${advisory} as fixed in ${version}.`],
 		),
 	].join("\n"),
 );
