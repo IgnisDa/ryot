@@ -20,7 +20,7 @@ New entities use the schema's `content_generation = 1` default. Canonical name o
 
 Original-language conversion joins retained metadata IDs only, restricted to TMDB/TVDB movies and
 shows with nonblank V1 values. It writes canonical ISO codes, including known provider labels for
-Cantonese, Oriya (Odia, `or`), and No Language. Unknown or ambiguous names leave the language unset
+Cantonese, Oriya (Odia, `or`), Dutch; Flemish (`nl`), and No Language. Unknown or ambiguous names leave the language unset
 and are reported as `original-language-unmapped`. This known source value can be retained on a
 skeleton without marking its other details populated. The value update, generation advance,
 warning, and completion report commit atomically; a completed phase preserves subsequent edits.

@@ -29,6 +29,7 @@ const tmdbNames: Readonly<Record<string, string>> = {
 	Mandarin: "zh",
 	Cantonese: "yue",
 	"No Language": "zxx",
+	"Dutch; Flemish": "nl",
 };
 
 const migrate = Effect.fn("migrateOriginalLanguages")(function* (
