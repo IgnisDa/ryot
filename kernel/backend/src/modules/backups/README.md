@@ -12,7 +12,31 @@ A backup is a non-Zip64 ZIP with entries in this order:
 2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `pages.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
-The manifest contains `format: "ryot-backup"`, version 1, archive/application identity, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
+The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
+
+## Releases And Upgrades
+
+Restore reads `appVersion` before it validates the manifest, so a backup from a newer release fails
+as `ryot-upgrade-required` naming that release even when this server does not know its format.
+"Newer" is the plugin compatibility rule (`versionCompatibility` in
+`@ryot-io/contract/modules/system/version`): develop builds order by commit count, prereleases before
+their release, and a checkout's `0.0.0` or a server release that is not a version on either side
+matches everything. A backup never needs a rebuild, so one from an earlier major restores.
+
+Each entry is parsed, passed through `upgradeArchiveValue(appVersion, path, value)` in
+`archive/upgrade.ts`, then validated against the current schemas. Every release writes the current
+shape, so the step is the identity; an archive change adds its conversion there, keyed on the
+writing release, instead of a new format version. Private plugin manifests are not part of that
+step: they decode through `upgradePluginManifest`, keyed on the release that built the plugin, and
+private plugin restore uses that decoded manifest without upgrading it again.
+
+`fixtures/11.0.0.zip` is a golden backup that `golden.integration.test.ts` restores on its own
+release and a later one, checking the profile, private plugin, entities, event, relationships, saved
+view and reminder, and refuses on an earlier one. The same file's export test writes it when run
+with `RYOT_WRITE_GOLDEN_BACKUP=1 bun --cwd kernel/backend run test:integration src/modules/backups/golden.integration.test.ts`.
+Regenerate it only on purpose, never to make a failing restore pass: until `v11.0.0` ships, when the
+archive format deliberately changes; afterwards it is frozen, a change that breaks it adds an upgrade
+step, and a release that changes the format adds its own fixture beside it.
 
 `profile.json` contains complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
 
