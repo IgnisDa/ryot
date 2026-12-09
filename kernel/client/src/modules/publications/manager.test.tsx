@@ -20,6 +20,7 @@ const page = {
 	name: "Overview",
 	draftRevision: 1,
 	writeAccess: true,
+	needsUpdate: false,
 	authorityRevision: 1,
 	publishedRevision: 1,
 	draftCompiledRevision: 1,

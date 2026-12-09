@@ -139,7 +139,8 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 								code === "dependency-unavailable" ||
 									code === "source-unavailable" ||
 									code === "bindings-invalid" ||
-									code === "snapshot-too-large"
+									code === "snapshot-too-large" ||
+									code === "snapshot-needs-refresh"
 									? code
 									: "page-unavailable",
 							);

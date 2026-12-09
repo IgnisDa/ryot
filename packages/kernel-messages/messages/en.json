@@ -1367,6 +1367,7 @@
 	"client.page-authoring.navigation.search-icons": "Search icons",
 	"client.page-authoring.navigation.title": "Navigation",
 	"client.page-authoring.navigation.view-icon": "View icon",
+	"client.page-authoring.needs-update": "This page needs updating to work with this version of Ryot. Compile the draft to see what to fix, then publish it again.",
 	"client.page-authoring.new": "New page",
 	"client.page-authoring.new-detail": "Name the page and choose its address.",
 	"client.page-authoring.page.load-failed": "This page couldn't be loaded.",
@@ -1381,6 +1382,7 @@
 		"message": "Draft {revision, number}",
 		"description": "{revision} is the draft's revision number."
 	},
+	"client.page-authoring.status.needs-update": "Needs updating",
 	"client.page-authoring.status.origin": {
 		"message": "{slug} · {origin, select, assistant {Made by the assistant} user {Made by you} other {Made by you}}",
 		"description": "Detail line of a page. {slug} is the page's address and {origin} is who made it: assistant or user."
@@ -1653,12 +1655,14 @@
 	"client.publications.error.disabled": "Sharing is turned off on this server.",
 	"client.publications.error.expiry-in-past": "Choose an expiry in the future.",
 	"client.publications.error.generic": "The change couldn't be saved. Try again.",
+	"client.publications.error.page-needs-update": "This page needs updating to work with this version of Ryot.",
 	"client.publications.error.page-unavailable": "This page isn't published or isn't available.",
 	"client.publications.error.required-field": {
 		"message": "{field, select, title {Enter a title.} icon {Enter an icon.} label {Enter a label.} other {Enter a value.}}",
 		"description": "{field} is the name of the missing field."
 	},
 	"client.publications.error.revoked": "This page is no longer shared.",
+	"client.publications.error.snapshot-needs-refresh": "Refresh this copy so visitors can open it again.",
 	"client.publications.error.snapshot-too-large": "This page is too large to save as a copy. Use Live instead.",
 	"client.publications.error.source-unavailable": "This collection or view can no longer be shared.",
 	"client.publications.link.audience": "Who is it for?",
@@ -1743,7 +1747,9 @@
 	"client.publications.share.publish": "Publish and create link",
 	"client.publications.status.attention.bindings-invalid": "Needs attention: check the page settings",
 	"client.publications.status.attention.dependency-unavailable": "Needs attention: a plugin this page uses is unavailable",
+	"client.publications.status.attention.page-needs-update": "Needs attention: the page needs updating",
 	"client.publications.status.attention.page-unavailable": "Needs attention: page is unavailable",
+	"client.publications.status.attention.snapshot-needs-refresh": "Needs attention: refresh it so visitors can open it",
 	"client.publications.status.attention.snapshot-too-large": "Needs attention: the page is too large to save as a copy",
 	"client.publications.status.attention.source-unavailable": "Needs attention: the shared collection or view is unavailable",
 	"client.publications.status.checking": "Checking…",
@@ -1761,12 +1767,14 @@
 	"client.publications.visit.title.link-revoked": "Link revoked",
 	"client.publications.visit.title.page-unavailable": "Page unavailable",
 	"client.publications.visit.title.sharing-disabled": "Sharing is off",
+	"client.publications.visit.title.snapshot-needs-refresh": "Page needs refreshing",
 	"client.publications.visit.unavailable.disabled.detail": "This server does not allow shared pages.",
 	"client.publications.visit.unavailable.expired.detail": "This link has expired. Ask the owner for a new one.",
 	"client.publications.visit.unavailable.not-found.detail": "This link is incomplete or does not exist.",
 	"client.publications.visit.unavailable.page-unavailable.detail": "This page isn't available right now. Ask the person who shared it.",
 	"client.publications.visit.unavailable.revoked.detail": "The owner stopped sharing this page.",
 	"client.publications.visit.unavailable.session-expired.detail": "Open the full link you were given to view this page again.",
+	"client.publications.visit.unavailable.snapshot-needs-refresh.detail": "This shared page needs to be refreshed by its owner.",
 	"client.release-notes.title": "What's new",
 	"client.release-notes.version": {
 		"message": "Version {version}",

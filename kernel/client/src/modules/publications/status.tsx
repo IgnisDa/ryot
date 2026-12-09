@@ -11,10 +11,14 @@ import { publicationStatusQuery } from "./service";
 const attentionMessages = {
 	"page-unavailable": kernelMessage("client.publications.status.attention.page-unavailable"),
 	"bindings-invalid": kernelMessage("client.publications.status.attention.bindings-invalid"),
+	"page-needs-update": kernelMessage("client.publications.status.attention.page-needs-update"),
 	"source-unavailable": kernelMessage("client.publications.status.attention.source-unavailable"),
 	"snapshot-too-large": kernelMessage("client.publications.status.attention.snapshot-too-large"),
 	"dependency-unavailable": kernelMessage(
 		"client.publications.status.attention.dependency-unavailable",
+	),
+	"snapshot-needs-refresh": kernelMessage(
+		"client.publications.status.attention.snapshot-needs-refresh",
 	),
 } as const;
 

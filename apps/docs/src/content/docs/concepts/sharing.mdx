@@ -48,6 +48,10 @@ Pick **Snapshot** when you want a page to stay exactly as it is, for example a "
 A snapshot must fit within the server's size limit (about 2 MB); a large collection may only work as
 **Live**.
 
+A snapshot keeps its data and its look through every update within a major version of Ryot, such as
+from 11.0 to 11.4. After an upgrade to a new major version, such as 12, it needs refreshing: until you
+choose **Refresh**, visitors see "This shared page needs to be refreshed by its owner."
+
 ## Manage links
 
 Each shared page can have several links, so you can give different people their own link and revoke
@@ -106,6 +110,10 @@ A shared page that needs your attention says why:
 - **a plugin this page uses is unavailable**: a plugin the page needs is missing.
 - **check the page settings**: a value you chose no longer fits the page.
 - **the page is too large to save as a copy**: switch to **Live** or share fewer items.
+- **refresh it so visitors can open it**: the snapshot was saved with an earlier major version of
+  Ryot. Choose **Refresh**.
+- **the page needs updating**: the custom page no longer works with this version of Ryot. Fix it in
+  **Settings → Pages**, publish it, then try again.
 
 ## Troubleshooting
 

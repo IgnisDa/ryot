@@ -67,6 +67,8 @@ const PublicationReadinessIssue = Schema.Union([
 		issues: Schema.Array(PropertyValidationIssue),
 	}),
 	strictStruct({ limitBytes: Schema.Int, code: Schema.Literal("snapshot-too-large") }),
+	strictStruct({ code: Schema.Literal("page-needs-update") }),
+	strictStruct({ code: Schema.Literal("snapshot-needs-refresh") }),
 ]);
 type PublicationReadinessIssue = typeof PublicationReadinessIssue.Type;
 
@@ -185,6 +187,7 @@ export const PublicationUnavailableCode = Schema.Literals([
 	"source-unavailable",
 	"bindings-invalid",
 	"snapshot-too-large",
+	"snapshot-needs-refresh",
 	"session-expired",
 ]);
 export type PublicationUnavailableCode = typeof PublicationUnavailableCode.Type;

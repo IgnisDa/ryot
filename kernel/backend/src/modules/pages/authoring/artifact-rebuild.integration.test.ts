@@ -46,7 +46,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { preparePageDefinition } from "./definition";
 import { PageArtifactRebuildDispatcherLive, PageArtifactRebuildJobLive } from "./rebuild-job";
-import { PageArtifactRebuildJob } from "./rebuild-queue";
+import { PageArtifactRebuildJob, pageNeedsUpdate, queuePageArtifactRebuild } from "./rebuild-queue";
 import { PageAuthoringRepository } from "./repository";
 import { PageAuthoringService } from "./service";
 
@@ -448,6 +448,42 @@ layer(database("page_artifact_rebuild"))((test) => {
 					yield* isCurrent((yield* findPage(owner, "unavailable-b")).publishedArtifactHash),
 				).toBe(true);
 			}).pipe(Effect.ensuring(Ref.set(unavailable, new Set()))),
+	);
+
+	test.effect("tells the owner a page needs updating only once no rebuild is pending for it", () =>
+		Effect.gen(function* () {
+			const owner = yield* seedUser("notice-owner");
+			const session = yield* DatabaseSession;
+			const clearRebuilds = session.run((db) =>
+				db.delete(tables.job).where(eq(tables.job.kind, PageArtifactRebuildJob.name)),
+			);
+			const needsUpdate = (id: string) =>
+				Effect.map(
+					session.run((db) =>
+						db
+							.select({
+								value: pageNeedsUpdate({
+									draft: tables.page.draftArtifactHash,
+									published: tables.page.publishedArtifactHash,
+								}),
+							})
+							.from(tables.page)
+							.where(eq(tables.page.id, id)),
+					),
+					([row]) => row?.value,
+				);
+			yield* seedStalePage(owner, "notice-broken");
+			yield* seedStalePage(owner, "notice-fixable");
+			yield* clearRebuilds;
+			yield* queuePageArtifactRebuild(yield* JobQueue.make);
+			expect(yield* needsUpdate("notice-broken")).toBe(false);
+
+			yield* rebuild;
+			yield* clearRebuilds;
+
+			expect(yield* needsUpdate("notice-broken")).toBe(true);
+			expect(yield* needsUpdate("notice-fixable")).toBe(false);
+		}),
 	);
 
 	test.effect("skips pages of an account that is being retired", () =>

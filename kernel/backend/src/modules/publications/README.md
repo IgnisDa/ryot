@@ -33,10 +33,14 @@ Refresh is a republish. Display metadata and the published page definition, revi
 hash and compiled artifact hash are frozen with the results. The captured composition also freezes
 all dependency exports and artifact identities, kernel renderer code, and runtime entries until refresh.
 Capture persists image-owned artifacts alongside the already durable page and plugin artifacts.
-Capture of a page whose artifact still awaits its rebuild fails as `page-unavailable`. Captured code
-is never rebuilt. A snapshot therefore runs only while the current host accepts its
-captured SDK runtime: the bridge handshake requires the captured client versions to equal the running
-ones, and the captured SDK rejects host messages, page context and descriptor fields it does not know.
+Capture of a page whose artifact was built for other client versions (awaiting its rebuild, or
+source that no longer compiles) fails as `page-needs-update`. Captured code is never rebuilt. Within a
+major the captured SDK runtime keeps working with the current host, because it ignores host fields
+and message types it does not know. Across a major the bridge handshake would fail, so
+`PublicationRuntime.resolve` refuses a snapshot whose captured composition records other client
+versions than the running ones with `snapshot-needs-refresh`: visitors get that unavailable code
+instead of a frame, and the owner's status shows it next to the refresh action. Refresh captures it
+again with current code.
 
 `publication.definition` stores `PublicationDefinition`. The nullable `pageId` is its owned user-page
 reference. `publication.snapshot` stores `PublicationSnapshot` from `model.ts`: `{page, document,

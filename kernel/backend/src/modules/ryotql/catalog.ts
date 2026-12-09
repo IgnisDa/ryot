@@ -16,6 +16,7 @@ import { sql } from "drizzle-orm";
 
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
+import { pageNeedsUpdate } from "#modules/pages/authoring/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
 import type {
@@ -1059,6 +1060,13 @@ const page: TableBinding<"page"> = {
 		publishedArtifactHash: column("published_artifact_hash"),
 		draftCompiledRevision: column("draft_compiled_revision"),
 		publishedDefinitionHash: column("published_definition_hash"),
+		needsUpdate: {
+			resolve: ({ sqlAlias }) =>
+				pageNeedsUpdate({
+					draft: sql.raw(`${sqlAlias}.draft_artifact_hash`),
+					published: sql.raw(`${sqlAlias}.published_artifact_hash`),
+				}),
+		},
 	},
 };
 

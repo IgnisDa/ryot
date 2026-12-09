@@ -19,7 +19,7 @@ import {
 import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
 import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Duration, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -28,6 +28,7 @@ import { referencedAssetLocators } from "#modules/assets/storage/references.test
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
+import { ClientArtifactOutdated } from "#modules/pages/bundles/store";
 import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PagesService } from "#modules/pages/preparation/service";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -47,6 +48,7 @@ import { PublicationSessions } from "./sessions";
 import { PublicationVisitsService } from "./visits";
 
 const owner = { id: UserId.make("owner"), preferences: defaultUserPreferences };
+const outdatedArtifact = "outdated-page-artifact";
 const subject = table("entity", "subject");
 const browser = kernelPublicationPage({
 	schemas: [{ slug: "root", browse: null, pluginId: null }],
@@ -186,7 +188,13 @@ const testPages = Layer.effect(
 			document: () => Effect.die("unused"),
 			isIdentityCurrent: () => Effect.die("unused"),
 			publicationDocument: () => Effect.die("unused"),
-			retainPublicationComposition: () => Effect.void,
+			retainPublicationComposition: (composition) =>
+				composition.identity.contributors.some(
+					(contributor) =>
+						contributor.kind === "page" && contributor.artifactHash === outdatedArtifact,
+				)
+					? Effect.fail(new ClientArtifactOutdated({ hash: outdatedArtifact }))
+					: Effect.void,
 			preparePublication: Effect.fn(function* (userId, reference, frozen) {
 				let page = frozen?.page ?? null;
 				if (!page && reference.kind === "page") {
@@ -541,6 +549,89 @@ layer(publicationsLayer())("publication page execution", (test) => {
 			expect(yield* visits.query(principal, { query: "items" })).toMatchObject({
 				data: { items: { items: [{ name: "Changed" }] } },
 			});
+		}),
+	);
+	test.effect(
+		"asks the owner to refresh a snapshot whose captured runtime this server no longer runs",
+		() =>
+			Effect.gen(function* () {
+				const publications = yield* PublicationsService;
+				const visits = yield* PublicationVisitsService;
+				const session = yield* DatabaseSession;
+				const input = {
+					...details,
+					arguments: {},
+					visitorParameters: [],
+					mode: "snapshot" as const,
+					page: { pageId: "page", kind: "page" as const },
+				};
+				const { publicationId } = yield* publications.create(owner, input);
+				const principal = yield* publications
+					.preview(owner, publicationId)
+					.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
+				yield* session.run((db) =>
+					db
+						.update(tables.publication)
+						.set({
+							snapshot: sql`jsonb_set(${tables.publication.snapshot}, '{composition,identity,bridgeVersion}', '0')`,
+						})
+						.where(eq(tables.publication.id, publicationId)),
+				);
+				expect(yield* publications.status(owner, publicationId)).toEqual({
+					status: "needs-attention",
+					reason: { code: "snapshot-needs-refresh" },
+				});
+				expect(yield* visits.page(principal).pipe(Effect.flip)).toMatchObject({
+					_tag: "PublicationUnavailable",
+					reason: { code: "snapshot-needs-refresh" },
+				});
+				yield* publications.republish(owner, { ...input, publicationId });
+				expect(yield* publications.status(owner, publicationId)).toMatchObject({ status: "ready" });
+			}),
+	);
+	test.effect("refuses to capture a page that needs updating", () =>
+		Effect.gen(function* () {
+			const publications = yield* PublicationsService;
+			const session = yield* DatabaseSession;
+			yield* session.run((db) =>
+				db
+					.insert(tables.clientArtifact)
+					.values({
+						format: 1,
+						apiVersion: 1,
+						bridgeVersion: 0,
+						compilerVersion: 0,
+						hash: outdatedArtifact,
+					}),
+			);
+			yield* session.run((db) =>
+				db
+					.update(tables.page)
+					.set({ publishedArtifactHash: outdatedArtifact })
+					.where(eq(tables.page.id, "page")),
+			);
+			const failure = yield* publications
+				.create(owner, {
+					...details,
+					arguments: {},
+					mode: "snapshot",
+					visitorParameters: [],
+					page: { kind: "page", pageId: "page" },
+				})
+				.pipe(
+					Effect.flip,
+					Effect.ensuring(
+						session
+							.run((db) =>
+								db
+									.update(tables.page)
+									.set({ publishedArtifactHash: "page-artifact" })
+									.where(eq(tables.page.id, "page")),
+							)
+							.pipe(Effect.orDie),
+					),
+				);
+			expect(failure).toMatchObject({ reason: { code: "page-needs-update" } });
 		}),
 	);
 	test.effect(

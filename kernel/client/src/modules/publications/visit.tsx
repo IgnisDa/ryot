@@ -94,6 +94,10 @@ const unavailableCopy: Record<PublicationUnavailableCode, { title: Message; deta
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
 		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
+	"snapshot-needs-refresh": {
+		title: kernelMessage("client.publications.visit.title.snapshot-needs-refresh"),
+		detail: kernelMessage("client.publications.visit.unavailable.snapshot-needs-refresh.detail"),
+	},
 };
 
 const refused = <A,>(value: A) => Effect.succeed(value);

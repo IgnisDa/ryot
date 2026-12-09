@@ -52,6 +52,9 @@ job reaches a page it keeps serving its previous artifact; afterwards the change
 prepared identities stale. Every failure stays with its page: it is logged, the page keeps its
 previous artifact, and the pass continues. When any page met an unavailable compiler, the job fails
 once after the pass so the queue retries it.
+The page catalog's computed `needsUpdate` field (`pageNeedsUpdate`) is true when the published or
+compiled draft artifact is outdated and no rebuild job is queued or running, so owners see "needs
+updating" only for source the rebuild could not compile, never while it is still pending.
 
 Preparation can call `PageAuthoringRepository.findCompiledDraft(userId, PageDraftBuildIdentity)` to reuse the same owner-scoped compiled-draft fence as RyotQL preview sources; it returns `null` for any mismatch. `find` reads the complete owned row and `lock` locks it in the caller’s transaction.
 

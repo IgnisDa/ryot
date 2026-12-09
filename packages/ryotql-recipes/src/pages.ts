@@ -26,6 +26,7 @@ const metadata = {
 	updatedAt: selectedField(column(page, "updatedAt"), IsoDateString),
 	writeAccess: selectedField(column(page, "writeAccess"), Schema.Boolean),
 	draftRevision: selectedField(column(page, "draftRevision"), Schema.Int),
+	needsUpdate: selectedField(column(page, "needsUpdate"), Schema.Boolean),
 	authorityRevision: selectedField(column(page, "authorityRevision"), Schema.Int),
 	draftDefinitionHash: selectedField(column(page, "draftDefinitionHash"), Schema.String),
 	publishedRevision: selectedField(column(page, "publishedRevision"), Schema.NullOr(Schema.Int)),
