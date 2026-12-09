@@ -1,5 +1,4 @@
 import {
-	CLIENT_API_VERSION,
 	definePlugin,
 	integerField,
 	managedAssetItemSchema,
@@ -22,6 +21,7 @@ export const fixturePlugin = definePlugin({
 	httpRateLimits: [],
 	relationshipSchemas: [],
 	savedViews: fixtureSavedViews,
+	httpOrigins: ["https://pokeapi.co"],
 	calendarSources: fixtureCalendarSources,
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {
@@ -33,7 +33,6 @@ export const fixturePlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		notFoundPage: "fixture-not-found",
 		routes: {
 			"/": "fixture-home",

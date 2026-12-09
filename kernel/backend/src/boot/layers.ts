@@ -100,6 +100,10 @@ import {
 } from "#modules/notifications/layer";
 import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
 import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
+import {
+	PageArtifactRebuildDispatcherLive,
+	PageArtifactRebuildJobLive,
+} from "#modules/pages/authoring/rebuild-job";
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
@@ -359,6 +363,7 @@ const RuntimeWorkflowDefinitionsLive = Layer.mergeAll(
 const RuntimeSchedulersLive = Layer.mergeAll(
 	FrequentCronSchedulerLive,
 	PluginInstallationSweepDispatcherLive,
+	PageArtifactRebuildDispatcherLive,
 	PluginCronSchedulerProvidedLive,
 );
 
@@ -378,6 +383,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			IntegrationEventFlushJobProvidedLive,
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
+			PageArtifactRebuildJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,

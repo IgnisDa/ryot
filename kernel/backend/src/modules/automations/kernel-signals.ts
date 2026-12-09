@@ -7,6 +7,7 @@ import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/re
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Schema } from "effect";
 
+import { kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
@@ -60,7 +61,7 @@ export class KernelSignals extends Context.Service<KernelSignals>()(
 					},
 					{ ...input.command, writeContext: null },
 					{
-						writer: { userId, kind: "kernel", owner: input.reference.owner },
+						writer: kernelWriter(userId, input.reference.owner),
 						...(ledger === undefined
 							? {}
 							: {

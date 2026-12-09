@@ -126,6 +126,8 @@ jobs:
         run: bun ci/release/channel.ts "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - name: Build documentation and browser extensions
         run: bun run turbo build --filter=@ryot-io/docs --filter=@ryot-io/browser-extension
+        env:
+          RYOT_VERSION: ${{ github.ref_name }}
       - name: Build Kodi plugin
         run: apps/kodi/ci/build-plugin.sh
       - name: Upload release assets

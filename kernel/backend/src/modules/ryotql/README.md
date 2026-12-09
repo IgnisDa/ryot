@@ -99,9 +99,14 @@ A document cannot provide a user ID, plugin identity, execution scope, or grant.
 | Admin          | `/instance-admin/ryotql/execute`                                                                  | Tables with an admin policy and all their fields; entity text is canonical                           |
 | System plugin  | Pinned system-scope scripts with `executeRyotql`                                                  | Global entities whose schema the plugin owns, plus events and relationships whose definition it owns |
 
+User and plugin audiences read their own rows and global rows by default, and that stays the
+default: data another user shares with the reader will only ever arrive through explicit new
+sources, which mark its rows with a new `ownership` value, so existing documents and sources never
+start returning it.
+
 Publication visitors execute only server-selected declared page queries as their owner in the
-plugin audience. The publications module owns bindings, snapshot capture and visitor limits; there
-is no publication execution scope or subject relation.
+plugin audience, so the owner's rows read `ownership: "own"`. The publications module owns bindings,
+snapshot capture and visitor limits; there is no publication execution scope or subject relation.
 
 System-plugin ownership checks use the exact local plugin ID and pinned declarations, including the containing entity schema for events. Definition queries use the caller's pinned own revision. Trusted user-subject definition contexts also replace only the caller's own definitions with that pin; foreign definitions use their current effective revision.
 
@@ -167,6 +172,18 @@ with `invalid-cursor`.
 
 ## Derived Fields
 
+`entity`, `relationship` and `event` expose `ownership`, the row's owner as its reader sees it, instead
+of a raw owner ID: `global` for rows without an owner, `own` for the reading user's rows, and `user`
+for other users' rows, which only readers acting for no user (system plugin runs and admins) can
+read. Owner IDs are not catalog fields in any audience; the kernel derives the scope it needs from
+`ownership` and the user it executed for.
+
+`eq`, `neq` and `in` comparisons of `ownership` with text literals compile to conditions on the
+owner column (`global` is `user_id IS NULL`, `own` is `user_id = <reader>`, `user` is `user_id <>
+<reader>`, or `IS NOT NULL` without a reader; `neq` is the exact complement), so they keep index
+conditions and row estimates; an unknown value matches nothing. A left-joined alias compares the
+computed value instead, which is null for an unmatched row.
+
 For users with a non-canonical language, entity `name` falls back to canonical text and translated `properties` overlay canonical keys. Selection, filtering, ordering, and JSON paths see the same resolved values.
 
 `populationStatus`, `relatedPopulationStatus`, and `translationStatus` are objects with `{ availability, state }`. `availability` is `missing`, `partial`, `complete`, or `none` and describes entity data; related availability is `none` for a schema its provider does not populate related data for. `state` is `idle`, `queued`, `running`, `retrying`, `succeeded`, `failed`, or `cancelled` and describes the latest applicable request. Availability is shared entity state; request activity is scoped to the requester. Translation activity also matches the requested language and canonical content generation. Missing data alone does not imply a running request.
@@ -175,7 +192,7 @@ Population availability is `complete` when the root population stamp exists, `pa
 
 Canonical `contentGeneration` advances only when entity `name` or canonical `properties` change. Translation work pins that generation; an overlay records `sourceContentGeneration`, and commit rejects an overlay if the entity has since changed. Thus a stale translation cannot replace one for newer canonical content.
 
-`plugin` revision fields (`name`, `icon`, `description`, `version`, `contentHash`, `ingestedAt`, `clientApiVersion`, `configSchema`) come from the active revision and are null without one. `savedView.packageId` and `integration.packageId` derive from the exact installation.
+`plugin` revision fields (`name`, `icon`, `description`, `version`, `contentHash`, `ingestedAt`, `hasClient`, `configSchema`) come from the active revision and are null without one. `savedView.packageId` and `integration.packageId` derive from the exact installation.
 
 `event.projectionStatus` and `eventStream.projectionStatus` use the same freshness gate; the stream field reports one status per stream, so a reader can detect pending or failed processing without visiting every event.
 

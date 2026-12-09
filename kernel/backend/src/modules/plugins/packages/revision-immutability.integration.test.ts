@@ -2,7 +2,6 @@ import { describe, expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -77,7 +76,7 @@ describe("immutable plugin revisions", () => {
 						manifest: {
 							...oauth.manifest,
 							userSettingsSchema: { fields: {} },
-							client: { exports: {}, homeView: null, apiVersion: CLIENT_API_VERSION },
+							client: { exports: {}, homeView: null },
 						},
 					};
 					const completeRevision = yield* installRevisionPackage(complete, owner);
@@ -115,7 +114,7 @@ describe("immutable plugin revisions", () => {
 									...revision,
 									id: "drift-revision",
 									contentHash: "drift-source",
-									client: { exports: {}, homeView: null, apiVersion: CLIENT_API_VERSION },
+									client: { exports: {}, homeView: null },
 								}),
 						),
 					);

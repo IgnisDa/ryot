@@ -15,7 +15,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { populationLifecycleCommand } from "#modules/automations/lifecycle/command";
-import type { Changes, ChangesWriter } from "#modules/changes/changes";
+import { type Changes, type ChangesWriter, kernelWriter } from "#modules/changes/changes";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -113,13 +113,6 @@ export const commitRelatedPopulation = Effect.fn("commitRelatedPopulation")(func
 	);
 });
 
-/** The writer of a provider plugin's population in the user's scope, or the global scope without one. */
-export const populationWriter = (pluginId: PluginId, userId: null | UserId): ChangesWriter => ({
-	userId,
-	kind: "kernel",
-	owner: definitionOwner(pluginId),
-});
-
 export const upsertedEntity = (result: CommitResult, itemIdentity: string) => {
 	const upserted = result.entities.find((entry) => entry.itemIdentity === itemIdentity);
 	return upserted
@@ -200,7 +193,7 @@ export const writeChildEntitySet = Effect.fn("writeChildEntitySet")(function* (i
 	const children = new Map(input.childEntities.map((child) => [child.externalId, child]));
 	const result = yield* commitPopulation({
 		owner: input.owner,
-		writer: populationWriter(input.pluginId, input.userId),
+		writer: kernelWriter(input.userId, definitionOwner(input.pluginId)),
 		command: populationCommand(
 			input.command,
 			["children", String(input.parentEntityId), relationshipDefinition.slug],

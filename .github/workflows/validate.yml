@@ -73,7 +73,12 @@ jobs:
               core.setOutput(name, value);
             }
             if (plan.outputs.relevant) {
-              core.setOutput("build-version", run("git", ["describe", "--tags", "--always"]).trim());
+              core.setOutput(
+                "build-version",
+                context.ref.startsWith("refs/tags/")
+                  ? run("git", ["describe", "--tags", "--exact-match", "--match", "v[0-9]*"]).trim()
+                  : /^version=(.+)$/m.exec(run("bun", ["ci/packages/version.ts", "develop"]))[1],
+              );
             }
 
   check-workspaces:

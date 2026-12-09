@@ -26,11 +26,7 @@ import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import {
-	CLIENT_API_VERSION,
-	clientArtifactMetadata,
-	clientDeclarationHash,
-} from "@ryot-io/plugin-client-contract";
+import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
@@ -52,8 +48,12 @@ import { IntegrationsRepository } from "#modules/integrations/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { pluginContentHash } from "#modules/plugins/packages/pipeline";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import {
+	PluginRepository,
+	type UnreadablePrivatePlugin,
+} from "#modules/plugins/packages/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { PluginRevisionIncompatibleError } from "#modules/plugins/packages/validation";
 import { fixtureClientArtifact } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -61,7 +61,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 import * as tables from "#schema/tables/combined";
 
-import { collectExportFixtureRecords } from "../archive/archive.test-support";
+import { collectExportFixtureRecords, currentArchiveShape } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
 import { ARCHIVE_CODECS } from "../archive/schemas";
 import { decodeNdjson, IncrementalSha256 } from "../archive/streaming";
@@ -69,6 +69,7 @@ import { publicationDefinition } from "../publications.test-support";
 import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from "./repository";
 import {
 	BackupExportSnapshot,
+	BackupPluginUnreadable,
 	definitionForPlugin,
 	eventEntityReferencePaths,
 	requireNotificationMetadataSchema,
@@ -354,7 +355,6 @@ const privateManifest = {
 	calendarSources: [retainedCalendarSource],
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		exports: {
 			card: {
 				entry: "client/card.tsx",
@@ -573,7 +573,10 @@ const pluginViewPublication = (id: string, pluginId: string) => ({
 	}),
 });
 
-const privateRecordsExportLayer = (savedViews: ListedSavedView[] = []) =>
+const privateRecordsExportLayer = (
+	savedViews: ListedSavedView[] = [],
+	unreadable: ReadonlyArray<UnreadablePrivatePlugin> = [],
+) =>
 	withExportReads((reads) =>
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 			Layer.provideMerge(
@@ -802,17 +805,19 @@ const privateRecordsExportLayer = (savedViews: ListedSavedView[] = []) =>
 						verifyManagedAssetOwnership: () => Effect.succeed([]),
 					}),
 					Layer.mock(PluginRepository, {
-						listCompiledPackageArtifacts: () =>
-							Effect.succeed({
-								compiledScripts: [],
-								compiledClient: privateCompiledClient,
-								catalogs: manifestCatalogs(privateManifest),
-							}),
+						listUnreadablePrivateForUser: () => Effect.succeed([...unreadable]),
 						listActiveSystemPlugins: () =>
 							Effect.succeed([
 								storedSystemPlugin("default-plugin-id", defaultPackageId, "b".repeat(64)),
 								storedSystemPlugin("system-plugin-id", systemPackageId, "a".repeat(64)),
 							]),
+						listCompiledPackageArtifacts: () =>
+							Effect.succeed({
+								compiledScripts: [],
+								recordedManifest: privateManifest,
+								compiledClient: privateCompiledClient,
+								catalogs: manifestCatalogs(privateManifest),
+							}),
 						listPrivateForUser: () =>
 							Effect.succeed([
 								{
@@ -998,6 +1003,43 @@ layer(
 						"invalid_entry",
 						"Backup saved view references unavailable plugin installation",
 					),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+const unreadablePackageId = PluginPackageId.make("test/unreadable");
+layer(
+	privateRecordsExportLayer(
+		[],
+		[
+			{
+				scope: "user",
+				ownerId: userId,
+				status: "active",
+				contentHash: "unreadable",
+				id: "unreadable-plugin-id",
+				packageId: unreadablePackageId,
+				activationId: "unreadable-activation",
+				unreadable: new PluginRevisionIncompatibleError({
+					pluginId: "unreadable-plugin-id",
+					requirement: { code: "rebuild-required" },
+				}),
+			},
+		],
+	),
+)((test) => {
+	test.effect(
+		"refuses to export while a private plugin can't be read instead of leaving it out",
+		() =>
+			Effect.gen(function* () {
+				const snapshot = yield* BackupExportSnapshot;
+				assertExitFails(
+					yield* Effect.exit(
+						snapshot.prepareExportSnapshot(userId, privateRecordsEventsPath, privateRecordsRunId),
+					),
+					new BackupPluginUnreadable({ packageId: unreadablePackageId }),
 				);
 			}),
 		testTimeout,
@@ -1203,9 +1245,15 @@ const eventPagesExportLayer = withExportReads((reads) =>
 						),
 				}),
 				Layer.mock(PluginRepository, {
-					listCompiledPackageArtifacts: () => Effect.succeed({ catalogs: {}, compiledScripts: [] }),
+					listUnreadablePrivateForUser: () => Effect.succeed([]),
 					listActiveSystemPlugins: () =>
 						Ref.update(reads.portableReads, (count) => count + 1).pipe(Effect.as([])),
+					listCompiledPackageArtifacts: () =>
+						Effect.succeed({
+							catalogs: {},
+							compiledScripts: [],
+							recordedManifest: eventPagesManifest,
+						}),
 					listPrivateForUser: () =>
 						Ref.update(reads.privateReads, (count) => count + 1).pipe(
 							Effect.as([
@@ -1262,7 +1310,12 @@ layer(eventPagesExportLayer)((test) => {
 				expect(eventSection.bytes).toBe(eventBytes.byteLength);
 				expect(eventSection.sha256).toBe(eventHash.digest().sha256);
 				const written = Array.from(
-					decodeNdjson([eventBytes], ARCHIVE_CODECS["events.ndjson"], eventSection.path),
+					decodeNdjson(
+						[eventBytes],
+						ARCHIVE_CODECS["events.ndjson"],
+						eventSection.path,
+						currentArchiveShape,
+					),
 				);
 				expect(written.map(({ id }) => id)).toEqual(["event-1", "event-2"]);
 				expect(written.map(({ properties }) => properties)).toEqual([

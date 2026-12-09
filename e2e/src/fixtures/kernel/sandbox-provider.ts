@@ -5,6 +5,7 @@ import {
 	providerOperationScriptSlug,
 } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import {
 	EntitySchemaSlug,
 	type PluginPackageId,
@@ -64,12 +65,6 @@ type TestPluginManifestInput = Parameters<typeof testPluginManifest>[0];
 
 type PluginProviderInformation = PluginManifest["providers"][number]["information"];
 
-type TestProviderDeclaration = {
-	readonly files: Readonly<Record<string, string>>;
-	readonly scripts: NonNullable<TestPluginManifestInput["scripts"]>;
-	readonly provider: NonNullable<TestPluginManifestInput["providers"]>[number];
-};
-
 type TestProviderPlugin = {
 	client: Client;
 	scope?: "system";
@@ -77,6 +72,13 @@ type TestProviderPlugin = {
 	savedViews?: PluginManifest["savedViews"];
 	entitySchemas?: PluginManifest["entitySchemas"];
 	relationshipSchemas?: PluginManifest["relationshipSchemas"];
+};
+
+type TestProviderDeclaration = {
+	readonly httpOrigins?: ReadonlyArray<string>;
+	readonly files: Readonly<Record<string, string>>;
+	readonly scripts: NonNullable<TestPluginManifestInput["scripts"]>;
+	readonly provider: NonNullable<TestPluginManifestInput["providers"]>[number];
 };
 
 type ProviderOperationResult =
@@ -185,8 +187,17 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 		rootEntitySchemaSlug: input.rootEntitySchemaSlug,
 		information: input.information ?? { source: "e2e" },
 	};
-	return { files, provider, scripts: [script] };
+	const httpOrigins = [
+		input.detailsHttpCalls,
+		...Object.values(input.relatedPageHttpCalls ?? {}),
+	].flatMap((calls) => (calls === undefined ? [] : [new URL(calls.url).origin]));
+	return { files, provider, httpOrigins, scripts: [script] };
 };
+
+const declaredHttpOrigins = (
+	declarations: ReadonlyArray<TestProviderDeclaration>,
+	declared: ReadonlyArray<string> = [],
+) => [...new Set([...declared, ...declarations.flatMap(({ httpOrigins }) => httpOrigins ?? [])])];
 
 const resolveTestProviders = <Key extends string>(
 	declarations: Readonly<Record<Key, ReturnType<typeof testProviderDeclaration>>>,
@@ -221,6 +232,7 @@ export const installTestProviders = <Key extends string>(
 			pluginSlug: input.pluginSlug,
 			savedViews: input.savedViews,
 			relationshipSchemas: input.relationshipSchemas,
+			httpOrigins: declaredHttpOrigins(Record.values(declarations)),
 			scripts: Record.values(declarations).flatMap(({ scripts }) => scripts),
 			providers: Record.values(declarations).map(({ provider }) => provider),
 			files: Object.fromEntries(
@@ -257,6 +269,7 @@ export const shippedPluginTestProviders = (
 		);
 		const shipped = yield* readPluginArchive(
 			yield* Effect.promise(() => Bun.file(archiveUrl).bytes()),
+			WORKSPACE_VERSION,
 		);
 		const pluginId = requirePresent(
 			(yield* listAdminSystemPlugins(target)).find((plugin) => plugin.packageId === packageId),
@@ -298,6 +311,10 @@ export const shippedPluginTestProviders = (
 					...shipped.manifest,
 					scripts: [...shipped.manifest.scripts, ...compiled.manifest.scripts],
 					providers: [...shipped.manifest.providers, ...compiled.manifest.providers],
+					httpOrigins: declaredHttpOrigins(
+						Record.values(declarations),
+						shipped.manifest.httpOrigins,
+					),
 				},
 			});
 			return yield* resolveTestProviders(declarations, {

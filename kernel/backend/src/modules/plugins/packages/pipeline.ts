@@ -15,7 +15,10 @@ import {
 	PLUGIN_ARCHIVE_LIMITS,
 	type PluginArchiveCompiledScript,
 	type PluginArchiveError,
+	type PluginArchivePackage,
+	type PluginArchiveRyotUpgradeRequired,
 } from "@ryot-io/plugin-archive";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import { declaredScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
 import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-io/plugin-backend-sdk/imports";
 import {
@@ -42,8 +45,8 @@ import type {
 	PluginSource,
 } from "./types";
 import {
-	decodePluginManifest,
 	type PluginPackageReservedError,
+	type PluginRevisionIncompatibleError,
 	type PluginSurfaceError,
 	PluginValidationError,
 	validateImportSourceInputSchemas,
@@ -64,11 +67,12 @@ export const toPluginScriptDescriptor = (
 	contentHash: script.contentHash,
 });
 
+/** Package identity covers the manifest as it was recorded, before the upgrade step. */
 export const pluginContentHash = (
-	manifest: PluginManifest,
+	manifest: unknown,
 	catalogs: Readonly<Record<string, unknown>>,
 	scripts: ReadonlyArray<
-		Pick<NormalizedPluginScript, "slug" | "entry" | "metadata" | "compiledCode" | "compiledFormat">
+		Pick<NormalizedPluginScript, "slug" | "entry" | "metadata" | "compiledCode">
 	> = [],
 	compiledClient?: PluginClientArtifact,
 ) =>
@@ -84,20 +88,15 @@ export const pluginContentHash = (
 			scripts: scripts
 				.slice()
 				.sort((left, right) => compareCodeUnits(left.slug, right.slug))
-				.map(({ slug, entry, metadata, compiledCode, compiledFormat }) => ({
+				.map(({ slug, entry, metadata, compiledCode }) => ({
 					slug,
 					entry,
 					metadata,
-					format: compiledFormat,
 					javascriptHash: digest(compiledCode),
 				})),
 			compiledClient: compiledClient
 				? {
 						hash: compiledClient.hash,
-						format: compiledClient.format,
-						apiVersion: compiledClient.apiVersion,
-						bridgeVersion: compiledClient.bridgeVersion,
-						compilerVersion: compiledClient.compilerVersion,
 						files: compiledClient.files
 							.slice()
 							.sort((left, right) => compareCodeUnits(left.name, right.name))
@@ -148,6 +147,7 @@ const catalogIssues = (manifest: PluginManifest, catalogs: Readonly<Record<strin
 };
 
 type CheckedPluginSource = {
+	readonly manifest: unknown;
 	readonly catalogs: Readonly<Record<string, unknown>>;
 	readonly compiledClient?: undefined | PluginClientArtifact;
 	readonly compiledScripts?: undefined | ReadonlyArray<PluginArchiveCompiledScript>;
@@ -205,11 +205,6 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 	}
 	const moduleImports = new Map<string, ReadonlyArray<string>>();
 	for (const { declared, compiled: script } of scripts) {
-		if (script.format !== 1) {
-			return yield* new PluginValidationError({
-				issues: [`Plugin compiled script is invalid: ${script.entry}`],
-			});
-		}
 		yield* Effect.try({
 			try: () => encodeExecutableText(script.javascript),
 			catch: () =>
@@ -313,7 +308,7 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 		}
 	}
 	return pluginContentHash(
-		manifest,
+		source.manifest,
 		source.catalogs,
 		scripts.flatMap(({ declared, compiled }) => normalizedPluginScripts(declared, compiled)),
 		compiledClient,
@@ -328,16 +323,25 @@ export const checkedPluginSource = (
 	manifest,
 	contentHash,
 	catalogs: source.catalogs,
+	recordedManifest: source.manifest,
 	compiledScripts: source.compiledScripts,
 	scripts: pairCompiledScripts(manifest, source.compiledScripts ?? []).scripts,
 	...(source.compiledClient ? { compiledClient: source.compiledClient } : {}),
 });
 
+/**
+ * Checks a source whose recorded manifest the caller already decoded at its boundary as `manifest`.
+ */
 export const normalizePluginSource = Effect.fn("PluginPipeline.normalizePluginSource")(function* (
+	manifest: PluginManifest,
 	source: PluginSource,
 ) {
-	const manifest = yield* decodePluginManifest(source.manifest);
 	return checkedPluginSource(manifest, source, yield* checkPluginSource(manifest, source));
+});
+
+export const archiveSource = (pluginPackage: PluginArchivePackage): PluginSource => ({
+	...pluginPackage,
+	manifest: pluginPackage.recordedManifest,
 });
 
 export const storedPluginScripts = (declared: PluginManifest["scripts"][number]) => {
@@ -369,8 +373,8 @@ const normalizedPluginScripts = (
 						metadata,
 						name: declared.name,
 						entry: declared.entry,
-						compiledFormat: compiled.format,
 						compiledCode: compiled.javascript,
+						compiledFormat: SANDBOX_COMPILED_FORMAT,
 						contentHash: digest(compiled.javascript),
 					},
 				]
@@ -384,6 +388,7 @@ export const normalizePluginPackage = (
 		manifest: input.manifest,
 		catalogs: input.catalogs,
 		contentHash: input.contentHash,
+		recordedManifest: input.recordedManifest,
 		...(input.compiledClient ? { compiledClient: input.compiledClient } : {}),
 		scripts: input.scripts.flatMap(({ declared, compiled }) =>
 			normalizedPluginScripts(declared, compiled),
@@ -421,25 +426,36 @@ export type StructurablePluginFailure =
 	| SchemaEvolutionError
 	| PluginValidationError
 	| PluginPackageReservedError
-	| ManagedAssetReferenceRejected;
+	| ManagedAssetReferenceRejected
+	| PluginRevisionIncompatibleError
+	| PluginArchiveRyotUpgradeRequired;
+
+const archiveFailure = (error: PluginArchiveError) =>
+	Effect.fail(
+		new PluginRequestError({
+			reason:
+				error.reason === "rebuild-required"
+					? { code: error.reason }
+					: { issue: error.reason, code: "package-archive-invalid" },
+		}),
+	);
 
 export const structurePluginFailure = <A, R>(
 	effect: Effect.Effect<A, StructurablePluginFailure, R>,
 ) =>
 	effect.pipe(
 		Effect.catchTags({
+			PluginArchiveError: archiveFailure,
 			BadRequest: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "upload-unavailable" } })),
 			UploadBadRequest: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "upload-unavailable" } })),
 			ManagedAssetReferenceRejected: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "asset-forbidden" } })),
-			PluginArchiveError: (error: PluginArchiveError) =>
-				Effect.fail(
-					new PluginRequestError({
-						reason: { issue: error.reason, code: "package-archive-invalid" },
-					}),
-				),
+			PluginArchiveRyotUpgradeRequired: ({ release }) =>
+				Effect.fail(new PluginRequestError({ reason: { release, code: "ryot-upgrade-required" } })),
+			PluginRevisionIncompatibleError: (error: PluginRevisionIncompatibleError) =>
+				Effect.fail(new PluginRequestError({ reason: error.requirement })),
 			PluginSurfaceError: (error: PluginSurfaceError) =>
 				Effect.fail(
 					new PluginRequestError({

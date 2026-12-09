@@ -13,6 +13,12 @@ export const stringSetting = (
 	...(required ? { validation: { required: true as const } } : {}),
 });
 
+/** A required setting holding the address of the person's own server, which the plugin may call. */
+export const serverUrlSetting = (label: { readonly key: string }, description: string) => ({
+	...stringSetting(label, description),
+	format: { kind: "server-url" as const },
+});
+
 const kindSetting = (kind: string) => ({
 	defaultValue: kind,
 	type: "enum" as const,

@@ -2,6 +2,8 @@ import { unknownToMessage } from "@ryot-io/contract/errors";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
 import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
 	builtinSavedViewReference,
 	definitionKey,
@@ -9,6 +11,7 @@ import {
 	identityTupleKey,
 	pluginPackageKey,
 } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { bindPublicationArguments } from "@ryot-io/contract/modules/publications/bindings";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
@@ -48,7 +51,7 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { type ClientArtifact, isCurrentServerArtifact } from "@ryot-io/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
@@ -86,6 +89,7 @@ import {
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { queuePageArtifactRebuild } from "#modules/pages/authoring/rebuild-queue";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
@@ -102,7 +106,9 @@ import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
+import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
+import { JobQueue } from "#platform/jobs/queue";
 import type { reminder } from "#schema/tables/reminders";
 import type { entityTranslation } from "#schema/tables/translations";
 
@@ -287,19 +293,28 @@ export const resolveRestoredInstallationLifecycle = (
 	>,
 	schema: AppSchema<unknown>,
 	redactedConfigNeedsConfiguration: boolean,
-	systemIdentityConflict: boolean,
+	incompatibility: null | PluginInstallationIncompatibilityReason,
 ) => {
-	if (systemIdentityConflict || state.lifecycleIntent === "incompatible") {
-		return {
-			isHidden: state.hiddenIntent,
-			health: "incompatible" as const,
-			incompatibilityReason: systemIdentityConflict
-				? ("package-identity-conflict" as const)
-				: state.incompatibilityReason,
-			healthReason: systemIdentityConflict
-				? "The package identity is reserved by an active system plugin"
-				: state.healthReason,
-		};
+	const incompatible = (
+		incompatibilityReason: ArchiveInstallation["incompatibilityReason"],
+		healthReason: null | string,
+	) => ({
+		healthReason,
+		incompatibilityReason,
+		isHidden: state.hiddenIntent,
+		health: "incompatible" as const,
+	});
+	if (incompatibility === "package-identity-conflict") {
+		return incompatible(
+			incompatibility,
+			"The package identity is reserved by an active system plugin",
+		);
+	}
+	if (incompatibility !== null) {
+		return incompatible(incompatibility, null);
+	}
+	if (state.lifecycleIntent === "incompatible") {
+		return incompatible(state.incompatibilityReason, state.healthReason);
 	}
 	const missingRequiredSecret =
 		state.lifecycleIntent === "needs-configuration" ||
@@ -311,6 +326,20 @@ export const resolveRestoredInstallationLifecycle = (
 		isHidden: missingRequiredSecret ? true : state.hiddenIntent,
 		health: missingRequiredSecret ? ("needs-configuration" as const) : ("ready" as const),
 	};
+};
+
+// A restored private plugin follows the rule the boot sweep applies to retained revisions. Its
+// manifest has already decoded, so only the release it records remains to check.
+const restoredPrivateIncompatibility = (
+	systemIdentityConflict: boolean,
+	manifest: PluginManifest,
+	release: string,
+) => {
+	if (systemIdentityConflict) {
+		return "package-identity-conflict" as const;
+	}
+	const compatibility = pluginManifestCompatibility(manifest, release);
+	return compatibility.code === "compatible" ? null : compatibility.code;
 };
 
 export const resolveRestoredIntegrationDisabled = (
@@ -1148,6 +1177,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const auth = yield* AuthRepository;
 			const folds = yield* FoldMarks;
 			const pages = yield* PageAuthoringRepository;
+			const jobs = yield* JobQueue.make;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
 			const assistant = yield* AssistantRepository;
@@ -3691,6 +3721,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				pluginIdByKey: ReadonlyMap<string, string>,
 				definitions: DefinitionSnapshot,
 			) {
+				const release = yield* ServerRelease;
 				const privatePlugins = yield* plugins.listPrivateForUser(userId);
 				const systemPlugins = yield* plugins.listActiveSystemPlugins();
 				const installedPlugins = new Map(
@@ -3775,11 +3806,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						state,
 						installedPlugin.manifest.configSchema,
 						redactedConfigNeedsConfiguration,
-						!isSystemPackage &&
-							metadata.privatePlugins.some(
-								(plugin) =>
-									plugin.key === state.packageKey && systemPackageIds.has(plugin.packageId),
-							),
+						isSystemPackage
+							? null
+							: restoredPrivateIncompatibility(
+									metadata.privatePlugins.some(
+										(plugin) =>
+											plugin.key === state.packageKey && systemPackageIds.has(plugin.packageId),
+									),
+									installedPlugin.manifest,
+									release,
+								),
 					);
 					const restored = yield* installations.restoreState({
 						userId,
@@ -3978,6 +4014,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								: null;
 							if (artifact) {
 								yield* artifacts.persistClientArtifact(artifact);
+								if (!isCurrentServerArtifact(artifact)) {
+									yield* queuePageArtifactRebuild(jobs);
+								}
 							}
 							yield* pages.insertMany([
 								{

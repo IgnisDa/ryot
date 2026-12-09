@@ -19,6 +19,7 @@ import {
 	type AnalyticsSectionRegistration,
 	AnalyticsSectionsProvider,
 } from "../analytics/sections";
+import { decodeFromHost } from "../bridge/receive";
 import { createPluginRuntime } from "../bridge/session";
 import type { RyotClient } from "../client/client";
 import { PluginI18nProvider } from "../i18n/provider";
@@ -41,11 +42,9 @@ import { PageStoreProvider } from "./page-context";
 
 type ClientPluginDefinition = PluginRouterDefinition;
 
-const decodeCompositionMetadata = Schema.decodeUnknownResult(
-	Schema.fromJsonString(ClientCompositionMetadata),
-);
+const decodeCompositionMetadata = decodeFromHost(Schema.fromJsonString(ClientCompositionMetadata));
 const decodeNonce = Schema.decodeUnknownResult(Schema.fromJsonString(Schema.String));
-const decodeInit = Schema.decodeUnknownResult(PluginBridgeInit);
+const decodeInit = decodeFromHost(PluginBridgeInit);
 
 const offerParentPort = (port: MessagePort) => {
 	window.parent.postMessage(CLIENT_BRIDGE_BOOTSTRAP, "*", [port]);

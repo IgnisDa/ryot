@@ -1,9 +1,30 @@
+import {
+	pluginManifestCompatibility,
+	upgradePluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import { parseVersion } from "@ryot-io/contract/modules/system/version";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { Cause, Effect, FileSystem, type PlatformError, type Schema, Stream } from "effect";
+import {
+	Cause,
+	Effect,
+	FileSystem,
+	Option,
+	type PlatformError,
+	Result,
+	Schema,
+	Stream,
+} from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 
-import { archiveEntryTooLarge, archiveError, BackupArchiveError } from "./error";
+import { ServerRelease } from "#platform/build-info";
+
+import {
+	archiveEntryTooLarge,
+	archiveError,
+	BackupArchiveError,
+	BackupRyotUpgradeRequired,
+} from "./error";
 import { collectReferencedPluginKeys } from "./references";
 import {
 	ARCHIVE_CODECS,
@@ -11,10 +32,13 @@ import {
 	type ArchiveAssetManifest,
 	type ArchiveBlobManifest,
 	ArchiveManifest,
+	type ArchivePrivatePlugin,
+	type ArchivePrivatePluginRecord,
 	ArchiveProfile,
 	type ArchiveRequiredPlugin,
 	type ArchiveSectionManifest,
 	type ArchiveSectionPath,
+	recordedPrivatePlugin,
 } from "./schemas";
 import {
 	type ArchiveMetadata,
@@ -25,6 +49,7 @@ import {
 	type StreamedSectionPath,
 } from "./sections";
 import {
+	type ArchiveUpgrade,
 	decodeArchiveJson,
 	decodeNdjson,
 	encodeArchiveJsonLine,
@@ -32,6 +57,7 @@ import {
 	IncrementalSha256,
 	NdjsonDecoder,
 } from "./streaming";
+import { requiredArchiveRelease, upgradeArchiveValue } from "./upgrade";
 
 const ZIP_EOCD_BYTES = 22;
 const MAX_ZIP_PATH_BYTES = 71;
@@ -138,7 +164,11 @@ const boundedSection = (
 	bufferSection(
 		path,
 		path === "private-plugins.ndjson"
-			? encodeNdjson(records.privatePlugins, ARCHIVE_CODECS["private-plugins.ndjson"], path)
+			? encodeNdjson(
+					records.privatePlugins.map(recordedPrivatePlugin),
+					ARCHIVE_CODECS["private-plugins.ndjson"],
+					path,
+				)
 			: encodeNdjson(records.installations, ARCHIVE_CODECS["installations.ndjson"], path),
 		count,
 		limits.maxMetadataEntryBytes,
@@ -726,20 +756,23 @@ const takeChunks = (entry: ExtractedEntry) => {
 	return chunks;
 };
 
-const decodeJson = <A, I>(codec: Schema.Codec<A, I>, entry: ExtractedEntry) => {
+const parseJson = (entry: ExtractedEntry): unknown => {
 	const chunks = takeChunks(entry);
-	let value: unknown;
 	try {
-		value = JSON.parse(decoder.decode(concatChunks(chunks)));
+		return JSON.parse(decoder.decode(concatChunks(chunks)));
 	} catch {
 		throw archiveError("invalid_entry", `Invalid ${entry.path}`, entry.path);
 	}
-	return decodeArchiveJson(codec, value, entry.path);
 };
 
-const decodeRecords = <A, I>(codec: Schema.Codec<A, I>, entry: ExtractedEntry, limit: number) => {
+const decodeRecords = <A, I>(
+	codec: Schema.Codec<A, I>,
+	entry: ExtractedEntry,
+	limit: number,
+	upgrade: ArchiveUpgrade,
+) => {
 	const records: A[] = [];
-	for (const record of decodeNdjson(takeChunks(entry), codec, entry.path)) {
+	for (const record of decodeNdjson(takeChunks(entry), codec, entry.path, upgrade)) {
 		records.push(record);
 		if (records.length > limit) {
 			throw archiveError("count_mismatch", "Section record limit exceeded", entry.path, {
@@ -811,11 +844,12 @@ class SpooledRecords<A, I> implements AsyncIterableIterator<A> {
 		codec: Schema.Codec<A, I>,
 		path: string,
 		declared: number,
+		upgrade: ArchiveUpgrade,
 	) {
 		this.#path = path;
 		this.#declared = declared;
 		this.#chunks = asyncIterator(chunks);
-		this.#decoder = new NdjsonDecoder(codec, path);
+		this.#decoder = new NdjsonDecoder(codec, path, { upgrade });
 	}
 
 	[Symbol.asyncIterator]() {
@@ -881,12 +915,13 @@ const spooledSectionReader = <A, I>(
 	count: number,
 	sha256: string,
 	codec: Schema.Codec<A, I>,
+	upgrade: ArchiveUpgrade,
 ): ArchiveSectionReader<A> => ({
 	count,
 	sha256,
 	read: () =>
 		Stream.fromAsyncIterable(
-			new SpooledRecords(Stream.toAsyncIterable(fs.stream(filePath)), codec, path, count),
+			new SpooledRecords(Stream.toAsyncIterable(fs.stream(filePath)), codec, path, count, upgrade),
 			(error) =>
 				error instanceof BackupArchiveError
 					? error
@@ -894,21 +929,93 @@ const spooledSectionReader = <A, I>(
 		),
 });
 
+const ArchiveRelease = Schema.Struct({ appVersion: Schema.String });
+
+const unsupportedFormat = () =>
+	archiveError("unsupported_format", "Unsupported backup format or version", "manifest.json");
+
+const upgradeRequired = (appVersion: string, running: string) => {
+	const release = requiredArchiveRelease(parseVersion(appVersion), parseVersion(running));
+	return release === undefined ? undefined : new BackupRyotUpgradeRequired({ release });
+};
+
+// ZIP entries and structure are only known to the release that wrote them, so a reading failure
+// first asks whether the manifest, once complete, names a newer release.
+const newerArchiveRelease = (entries: ReadonlyMap<string, ExtractedEntry>, running: string) => {
+	const entry = entries.get("manifest.json");
+	if (entry?.chunks === undefined || entry.sha256 === "") {
+		return undefined;
+	}
+	let value: unknown;
+	try {
+		value = JSON.parse(decoder.decode(concatChunks(entry.chunks)));
+	} catch {
+		return undefined;
+	}
+	return Option.match(Schema.decodeUnknownOption(ArchiveRelease)(value), {
+		onNone: () => undefined,
+		onSome: ({ appVersion }) => upgradeRequired(appVersion, running),
+	});
+};
+
+// A private plugin's manifest decodes once, through the plugin's own upgrade step keyed on the
+// release that built it. One a newer Ryot built can be restored as incompatible only while its
+// manifest still decodes here; otherwise the backup needs that release.
+const decodePrivatePlugin =
+	(running: string) =>
+	(plugin: ArchivePrivatePluginRecord): ArchivePrivatePlugin => {
+		const upgraded = upgradePluginManifest(plugin.manifest);
+		if (Result.isSuccess(upgraded)) {
+			return { ...plugin, manifest: upgraded.success, recordedManifest: plugin.manifest };
+		}
+		const compatibility = pluginManifestCompatibility(plugin.manifest, running);
+		if (compatibility.code === "ryot-upgrade-required") {
+			throw new BackupRyotUpgradeRequired({ release: compatibility.release });
+		}
+		throw archiveError("invalid_entry", "Invalid private-plugins.ndjson", "private-plugins.ndjson");
+	};
+
+// The writing release is read before the manifest is validated, so a backup from a newer Ryot whose
+// format this server does not know still asks for that release rather than looking unsupported.
 const validateExtracted = (
 	entries: ReadonlyMap<string, ExtractedEntry>,
 	fs: FileSystem.FileSystem,
 	limits: ArchiveLimits,
+	running: string,
 ): ValidatedArchive => {
 	const manifestEntry = entries.get("manifest.json");
 	if (manifestEntry === undefined) {
 		throw archiveError("missing_entry", "Archive is missing manifest.json", "manifest.json");
 	}
+	let manifestValue: unknown;
+	try {
+		manifestValue = parseJson(manifestEntry);
+	} catch {
+		throw unsupportedFormat();
+	}
+	const { appVersion } = Option.getOrThrowWith(
+		Schema.decodeUnknownOption(ArchiveRelease)(manifestValue),
+		unsupportedFormat,
+	);
+	const required = upgradeRequired(appVersion, running);
+	if (required !== undefined) {
+		throw required;
+	}
+	const written = parseVersion(appVersion);
+	const upgrade =
+		(path: "manifest.json" | ArchiveSectionPath): ArchiveUpgrade =>
+		(value) =>
+			upgradeArchiveValue(written, path, value);
 	let manifest: ArchiveManifest;
 	try {
-		manifest = decodeJson(ArchiveManifest, manifestEntry);
+		manifest = decodeArchiveJson(
+			ArchiveManifest,
+			upgrade("manifest.json")(manifestValue),
+			"manifest.json",
+		);
 	} catch (error) {
 		throw error instanceof BackupArchiveError && error.reason === "invalid_entry"
-			? archiveError("unsupported_format", "Unsupported backup format or version", "manifest.json")
+			? unsupportedFormat()
 			: error;
 	}
 	validateRequiredPlugins(manifest.requiredPlugins, limits.maxPluginRecords);
@@ -926,7 +1033,11 @@ const validateExtracted = (
 	if (profileSection === undefined) {
 		throw archiveError("missing_entry", "Manifest section is missing", "profile.json");
 	}
-	const profile = decodeJson(ArchiveProfile, profileEntry);
+	const profile = decodeArchiveJson(
+		ArchiveProfile,
+		upgrade("profile.json")(parseJson(profileEntry)),
+		"profile.json",
+	);
 	validateSectionCount("profile.json", profileSection, 1);
 
 	const readMetadataSection = <A, I>(path: BoundedSectionPath, codec: Schema.Codec<A, I>) => {
@@ -939,6 +1050,7 @@ const validateExtracted = (
 			codec,
 			entry,
 			Math.min(limits.maxRecordsPerSection, limits.maxPluginRecords),
+			upgrade(path),
 		);
 		validateSectionCount(path, section, records.length);
 		return records;
@@ -946,7 +1058,7 @@ const validateExtracted = (
 	const privatePlugins = readMetadataSection(
 		"private-plugins.ndjson",
 		ARCHIVE_CODECS["private-plugins.ndjson"],
-	);
+	).map(decodePrivatePlugin(running));
 	const installations = readMetadataSection(
 		"installations.ndjson",
 		ARCHIVE_CODECS["installations.ndjson"],
@@ -967,7 +1079,15 @@ const validateExtracted = (
 		if (filePath === undefined) {
 			throw archiveError("invalid_entry", "Streamed section was not spooled", path);
 		}
-		return spooledSectionReader(fs, filePath, path, section.count, section.sha256, codec);
+		return spooledSectionReader(
+			fs,
+			filePath,
+			path,
+			section.count,
+			section.sha256,
+			codec,
+			upgrade(path),
+		);
 	};
 	const streamedSections: ArchiveSections = {
 		"pages.ndjson": createSectionReader("pages.ndjson", ARCHIVE_CODECS["pages.ndjson"]),
@@ -1242,6 +1362,7 @@ const extractArchive = Effect.fn(function* <E>(
 	directory: string,
 	fs: FileSystem.FileSystem,
 	limits: ArchiveLimits,
+	running: string,
 ) {
 	const entries = new Map<string, ExtractedEntry>();
 	const pendingWrites: Promise<unknown>[] = [];
@@ -1370,44 +1491,52 @@ const extractArchive = Effect.fn(function* <E>(
 				}).pipe(Effect.asVoid);
 	};
 	const checkFailure = () => (failure === null ? Effect.void : Effect.fail(failure));
-	yield* Stream.runForEach(chunks, (chunk) =>
-		Effect.try({
-			catch: () => archiveError("invalid_archive", "Invalid ZIP archive"),
-			try: () => {
-				archiveBytes += chunk.byteLength;
-				tail.update(chunk);
-				for (let offset = 0; offset < chunk.byteLength; offset += UNZIP_PUSH_BYTES) {
-					unzip.push(chunk.subarray(offset, offset + UNZIP_PUSH_BYTES));
-				}
-			},
-		}).pipe(
-			Effect.andThen(Effect.suspend(flushWrites)),
-			Effect.andThen(Effect.suspend(checkFailure)),
-		),
-	).pipe(
+	yield* Effect.gen(function* () {
+		yield* Stream.runForEach(chunks, (chunk) =>
+			Effect.try({
+				catch: () => archiveError("invalid_archive", "Invalid ZIP archive"),
+				try: () => {
+					archiveBytes += chunk.byteLength;
+					tail.update(chunk);
+					for (let offset = 0; offset < chunk.byteLength; offset += UNZIP_PUSH_BYTES) {
+						unzip.push(chunk.subarray(offset, offset + UNZIP_PUSH_BYTES));
+					}
+				},
+			}).pipe(
+				Effect.andThen(Effect.suspend(flushWrites)),
+				Effect.andThen(Effect.suspend(checkFailure)),
+			),
+		).pipe(
+			Effect.mapError((error) =>
+				error instanceof BackupArchiveError
+					? error
+					: archiveError("invalid_archive", "Could not read ZIP archive"),
+			),
+		);
+		yield* Effect.try({
+			try: () => unzip.push(new Uint8Array(0), true),
+			catch: () => archiveError("invalid_archive", "Invalid or truncated ZIP archive"),
+		});
+		yield* flushWrites();
+		yield* checkFailure();
+		yield* Effect.try({
+			try: () => validateZipStructure(tail.bytes(), archiveBytes, entries, limits),
+			catch: (error) =>
+				error instanceof BackupArchiveError
+					? error
+					: archiveError("invalid_archive", "ZIP structure validation failed"),
+		});
+	}).pipe(
 		Effect.mapError((error) =>
 			error instanceof BackupArchiveError
-				? error
-				: archiveError("invalid_archive", "Could not read ZIP archive"),
+				? (newerArchiveRelease(entries, running) ?? error)
+				: error,
 		),
 	);
-	yield* Effect.try({
-		try: () => unzip.push(new Uint8Array(0), true),
-		catch: () => archiveError("invalid_archive", "Invalid or truncated ZIP archive"),
-	});
-	yield* flushWrites();
-	yield* checkFailure();
-	yield* Effect.try({
-		try: () => validateZipStructure(tail.bytes(), archiveBytes, entries, limits),
-		catch: (error) =>
-			error instanceof BackupArchiveError
-				? error
-				: archiveError("invalid_archive", "ZIP structure validation failed"),
-	});
 	const validated = yield* Effect.try({
-		try: () => validateExtracted(entries, fs, limits),
+		try: () => validateExtracted(entries, fs, limits, running),
 		catch: (error) =>
-			error instanceof BackupArchiveError
+			error instanceof BackupArchiveError || error instanceof BackupRyotUpgradeRequired
 				? error
 				: archiveError("invalid_archive", "Backup archive validation failed"),
 	});
@@ -1453,7 +1582,7 @@ export const validateArchiveStream = Effect.fn(function* <E>(
 			),
 	);
 	const limits = { ...ARCHIVE_LIMITS, ...options.limits };
-	return yield* extractArchive(stream, directory, fs, limits);
+	return yield* extractArchive(stream, directory, fs, limits, yield* ServerRelease);
 });
 
 export const validateArchive = Effect.fn(function* (

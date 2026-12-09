@@ -4,32 +4,46 @@ import {
 } from "@ryot-io/contract/modules/imports/schemas";
 import { integrationCommonPropertyNames } from "@ryot-io/contract/modules/integrations/schemas";
 import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
-import {
-	PluginManifest,
-	type PluginManifest as PluginManifestValue,
-	type PluginProjection,
-	type PluginScript,
+import type {
+	PluginManifest as PluginManifestValue,
+	PluginProjection,
+	PluginScript,
 } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	pluginManifestCompatibility,
+	upgradePluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import { PluginConflictError } from "@ryot-io/contract/modules/plugins/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
-import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
 import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
+import { getDomain } from "tldts";
 
 import { parseLabeledPropertySchemaInput } from "#modules/definitions/properties/runtime";
+import { ServerRelease } from "#platform/build-info";
 
 export class PluginValidationError extends Schema.TaggedError<
 	PluginValidationError,
 	{ readonly brand: unique symbol }
 >()("PluginValidationError", { issues: Schema.Array(Schema.String) }) {}
 
-const reservedPluginPublisher = "ryot";
+const reservedPluginPublishers: ReadonlySet<string> = new Set([
+	"ryot",
+	"core",
+	"admin",
+	"kernel",
+	"system",
+	"ryot-io",
+	"official",
+]);
 
 // Filter keys are stored in a btree index, whose entries must stay well under PostgreSQL's limit.
 const PROJECTION_FILTER_KEY_MAX_LENGTH = 256;
@@ -52,10 +66,67 @@ const assertAutomationScript = (
 		? Effect.void
 		: Effect.fail(fail(`${kind} script ${scriptSlug} must be an automation script`));
 
+/**
+ * Decodes a recorded manifest (as an archive, a retained revision or a backup stores it) for use, so
+ * it is the one call of the upgrade step for that manifest; never pass it a decoded manifest.
+ */
 export const decodePluginManifest = (input: unknown) =>
-	Schema.decodeUnknownEffect(PluginManifest)(input).pipe(
-		Effect.mapError((error) => new PluginValidationError({ issues: [String(error)] })),
+	Effect.mapError(
+		Effect.fromResult(upgradePluginManifest(input)),
+		(issue) => new PluginValidationError({ issues: [issue] }),
 	);
+
+const PluginRevisionRequirement = Schema.Union([
+	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
+	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
+]);
+
+export class PluginRevisionIncompatibleError extends Schema.TaggedError<
+	PluginRevisionIncompatibleError,
+	{ readonly brand: unique symbol }
+>()("PluginRevisionIncompatibleError", {
+	pluginId: Schema.String,
+	requirement: PluginRevisionRequirement,
+}) {}
+
+export const incompatibleRevisionConflict = (error: PluginRevisionIncompatibleError) =>
+	new PluginConflictError({
+		reason: {
+			health: "incompatible",
+			code: "installation-not-ready",
+			pluginId: PluginId.make(error.pluginId),
+		},
+	});
+
+/**
+ * Why Ryot `release` can't run a retained revision's manifest: the release it records, or a manifest
+ * that no longer decodes. `undefined` when it runs.
+ */
+export const retainedManifestIncompatibility = (manifest: unknown, release: string) => {
+	const compatibility = pluginManifestCompatibility(manifest, release);
+	if (compatibility.code !== "compatible") {
+		return compatibility;
+	}
+	return Result.isFailure(upgradePluginManifest(manifest))
+		? { code: "rebuild-required" as const }
+		: undefined;
+};
+
+/** Decodes a retained revision's manifest, which records the release whose `ryot plugin build` wrote it. */
+export const decodeRetainedManifest = Effect.fn("decodeRetainedManifest")(function* (
+	manifest: unknown,
+	pluginId: string,
+) {
+	const upgraded = upgradePluginManifest(manifest);
+	if (Result.isSuccess(upgraded)) {
+		return upgraded.success;
+	}
+	const compatibility = pluginManifestCompatibility(manifest, yield* ServerRelease);
+	return yield* new PluginRevisionIncompatibleError({
+		pluginId,
+		requirement: compatibility.code === "compatible" ? { code: "rebuild-required" } : compatibility,
+	});
+});
 
 export const validatePluginScriptEntries = (manifest: PluginManifestValue) =>
 	Effect.gen(function* () {
@@ -124,7 +195,7 @@ export const validatePluginManifestPolicy = (
 		}
 		if (
 			policy.systemPackageIds.has(manifest.metadata.packageId) ||
-			pluginPackageSegments(manifest.metadata.packageId).publisher === reservedPluginPublisher
+			reservedPluginPublishers.has(pluginPackageSegments(manifest.metadata.packageId).publisher)
 		) {
 			return yield* new PluginPackageReservedError({ packageId: manifest.metadata.packageId });
 		}
@@ -133,6 +204,15 @@ export const validatePluginManifestPolicy = (
 
 export const validatePluginManifestReferences = (manifest: PluginManifestValue) =>
 	Effect.gen(function* () {
+		for (const declared of manifest.httpOrigins ?? []) {
+			const hostname = new URL(declared).hostname;
+			if (
+				hostname.startsWith("*.") &&
+				getDomain(hostname.slice(2), { allowPrivateDomains: true }) === null
+			) {
+				return yield* fail(`httpOrigins entry ${declared} covers every site of a public suffix`);
+			}
+		}
 		for (const operation of manifest.operations) {
 			if (Object.hasOwn(manifest.queries ?? {}, operation.slug)) {
 				return yield* fail(`Query and operation share a tool name: ${operation.slug}`);

@@ -214,17 +214,6 @@ type ReceiptOptions<A> = {
 	readonly idempotency?: { readonly key: string; readonly kind: IdempotencyKind };
 };
 
-/** A writer resolved for one commit, with what its script principal may write. */
-type CommitWriter = {
-	readonly userId: null | UserId;
-	readonly owner: DefinitionOwner;
-	readonly providerId: null | SandboxProviderId;
-	readonly script: null | {
-		readonly authority: ChangeSetAuthority;
-		readonly principal: ScriptExecutionPrincipal;
-	};
-};
-
 /**
  * Durable state the commit consults: `check` runs before preparation and again in the commit
  * transaction after its catalog lock, each time given that transaction's `WriteTransaction`, where
@@ -236,6 +225,17 @@ type CommitPrecondition<E> = {
 	readonly written: (result: CommitResult) => Effect.Effect<void, E | DbError>;
 	readonly lock?: (transaction: WriteTransaction) => Effect.Effect<void, DbError>;
 	readonly check: (transaction: WriteTransaction) => Effect.Effect<boolean, E | DbError>;
+};
+
+type CommitWriter = {
+	readonly owner: DefinitionOwner;
+	readonly actorUserId: null | UserId;
+	readonly scopeUserId: null | UserId;
+	readonly providerId: null | SandboxProviderId;
+	readonly script: null | {
+		readonly authority: ChangeSetAuthority;
+		readonly principal: ScriptExecutionPrincipal;
+	};
 };
 
 class WrittenRefusal<E> {
@@ -613,7 +613,7 @@ const keyedIdentity = (
 	kind: "import-item" | IdempotencyKind,
 ) => {
 	const userId =
-		writer.kind === "kernel" ? writer.userId : sandboxSubjectUserId(writer.principal.subject);
+		writer.kind === "kernel" ? writer.actorUserId : sandboxSubjectUserId(writer.principal.subject);
 	return userId === null
 		? Effect.die("A keyed commit requires a user")
 		: Effect.succeed(idempotencyIdentity({ key, kind, userId, request: changes }));
@@ -725,7 +725,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				command: DomainLifecycleCommand,
 				options: CommitOptions<unknown>,
 			) {
-				const { userId } = writer;
+				const { scopeUserId: userId } = writer;
 				const verbatim = options.verbatimIdentities?.entities;
 				const prepareEntitySave = (
 					item: {
@@ -842,7 +842,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				entityOf: EntityResolver,
 				createdEntities: ReadonlyArray<PreparedEntityCreate>,
 			) {
-				const { userId } = writer;
+				const { scopeUserId: userId } = writer;
 				const verbatim = options.verbatimIdentities?.relationships;
 				const endpoints = Effect.fnUntraced(function* (relation: {
 					readonly key?: string;
@@ -959,7 +959,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							preparation,
 							ids,
 							itemCommand(command, `entity-deletes:${key}`),
-							{ entitySchema, preserveHistory, scopeUserId: writer.userId },
+							{ entitySchema, preserveHistory, scopeUserId: writer.scopeUserId },
 						),
 				);
 			/** The data clears and merges, leaving the relationships `written` names to the change set. */
@@ -975,7 +975,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const clears = yield* Effect.forEach(
 					(input.entities?.clears ?? []).entries(),
 					([index, item]) =>
-						Effect.flatMap(requireUser(writer.userId), (owner) =>
+						Effect.flatMap(requireUser(writer.scopeUserId), (owner) =>
 							userData.prepareClear(
 								preparation,
 								owner,
@@ -988,7 +988,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const merges = yield* Effect.forEach(
 					(input.entities?.merges ?? []).entries(),
 					([index, item]) =>
-						Effect.flatMap(requireUser(writer.userId), (owner) =>
+						Effect.flatMap(requireUser(writer.scopeUserId), (owner) =>
 							userData.prepareMerge(
 								preparation,
 								owner,
@@ -1041,7 +1041,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const ensures = input.entities?.ensures?.length
 					? yield* entities.prepareEnsures(
 							preparation,
-							yield* requireUser(writer.userId),
+							yield* requireUser(writer.scopeUserId),
 							input.entities.ensures.map(({ entitySchemaSlug, ...item }) => ({
 								...item,
 								entitySchema: entitySchemaOf(writer, { entitySchemaSlug }),
@@ -1063,7 +1063,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				);
 				const eventGroups = yield* groupEventChanges(
 					input,
-					writer.userId,
+					writer.scopeUserId,
 					command,
 					eventChanges,
 					deletes.flatMap(entityDeleteEvents),
@@ -1161,12 +1161,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									command,
 									transaction,
 									prepared: relationshipTokens,
-									userId: yield* requireUser(writer.userId),
+									userId: yield* requireUser(writer.scopeUserId),
 								}).pipe(Effect.provideContext(policyContext)),
 					entities: yield* matchEntityPolicies({
 						command,
 						transaction,
-						userId: writer.userId,
+						userId: writer.scopeUserId,
 						items: [
 							...prepared.saves.map(({ prepared: save }) => save),
 							...(prepared.ensures === undefined ? [] : [prepared.ensures]),
@@ -1319,7 +1319,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				acceptEntity: EntityPolicyAcceptance,
 			) {
 				const { input, rootId, writer, command, options } = prepared;
-				const { userId } = writer;
+				const { scopeUserId: userId } = writer;
 				const { kept, groups } = batches;
 				const independent = options.independentEvents === true;
 				const pluginId = writer.script?.authority.pluginRevision?.id ?? null;
@@ -1557,13 +1557,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const { input, writer, command, options } = prepared;
 				const accept = acceptRelationshipPolicies(validated.relationships);
 				const pluginRevision = writer.script?.authority.pluginRevision ?? null;
-				if (input.settings !== undefined && pluginRevision !== null && writer.userId !== null) {
+				if (
+					input.settings !== undefined &&
+					pluginRevision !== null &&
+					writer.actorUserId !== null
+				) {
 					yield* settingsWriter.patchWithin(
 						{
-							userId: writer.userId,
 							values: input.settings,
+							userId: writer.actorUserId,
 							pluginId: pluginRevision.id,
-							accountUserId: writer.userId,
+							accountUserId: writer.actorUserId,
 							pluginRevisionId: pluginRevision.revisionId,
 						},
 						transaction,
@@ -1682,9 +1686,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				// returns, so a failed check reaches the outcomes the write kept through this reference.
 				const writeKept = yield* Ref.make<ReadonlyArray<EventCreateItemOutcome>>([]);
 				const scope =
-					writer.userId === null
+					writer.scopeUserId === null
 						? ({ scope: "global" } as const)
-						: ({ scope: "user", userId: writer.userId } as const);
+						: ({ scope: "user", userId: writer.scopeUserId } as const);
 				const globalWrites = Effect.fnUntraced(function* (transaction: WriteTransaction) {
 					const saved: Array<CommitResult["entities"][number]> = [];
 					const upsertedIds = new Map<string, EntityId>();
@@ -1792,11 +1796,11 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								relatedPopulated: input.population.relatedPopulated ?? [],
 							},
 							command,
-							writer.userId,
+							writer.scopeUserId,
 						);
 					}
 					for (const [index, trigger] of (input.triggers ?? []).entries()) {
-						yield* writeChecks.check(command, writer.owner, writer.userId, transaction);
+						yield* writeChecks.check(command, writer.owner, writer.scopeUserId, transaction);
 						yield* planner.planChange(
 							{
 								trigger: yield* lifecycleTrigger(
@@ -1817,9 +1821,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								command: itemCommand(command, itemIdentity),
 								reference: { owner: writer.owner, slug: SignalSchemaSlug.make(signal.schemaSlug) },
 								principal:
-									writer.userId === null
+									writer.actorUserId === null
 										? { kind: "system" }
-										: { kind: "user", userId: writer.userId },
+										: { kind: "user", userId: writer.actorUserId },
 								...(signal.subjectEntityId === undefined
 									? {}
 									: { subjectEntityId: signal.subjectEntityId }),
@@ -1838,7 +1842,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							{
 								pluginId,
 								entityIds: input.folds.entityIds,
-								userId: input.folds.scope === "user" ? writer.userId : null,
+								userId: input.folds.scope === "user" ? writer.scopeUserId : null,
 							},
 							transaction,
 						);
@@ -1874,13 +1878,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				// Every catalog read and write check of a commit transaction follows its catalog lock, so they
 				// share one current reading of the user's plugins.
 				const lockCatalog = Effect.fnUntraced(function* (writes: WriteTransaction) {
-					if (input.settings !== undefined && pluginRevision !== null && writer.userId !== null) {
-						yield* settingsWriter.lockForPatch(writer.userId, writes);
+					if (
+						input.settings !== undefined &&
+						pluginRevision !== null &&
+						writer.actorUserId !== null
+					) {
+						yield* settingsWriter.lockForPatch(writer.actorUserId, writes);
 					}
 					if (lock) {
 						yield* lock(writes);
 					}
-					yield* planner.lockCatalog([writer.userId], writes);
+					yield* planner.lockCatalog([writer.scopeUserId], writes);
 				});
 				const commitInTransactions = Effect.gen(function* () {
 					const started = yield* transaction((writes) =>
@@ -1989,7 +1997,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					return {
 						script: null,
 						providerId: null,
-						userId: writer.userId,
+						actorUserId: writer.actorUserId,
+						scopeUserId: writer.scopeUserId,
 						owner: writer.owner ?? kernelOwner,
 					} satisfies CommitWriter;
 				}
@@ -1999,19 +2008,20 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					return yield* authorized.failure;
 				}
 				const authority = authorized.success;
-				const { userId, pluginRevision } = authority;
+				const { actorUserId, pluginRevision } = authority;
 				if (pluginRevision) {
 					const scope = yield* scripts.getSchemaScope(pluginRevision.revisionId);
 					const undeclared = undeclaredSchema(input, scope);
 					if (undeclared !== undefined) {
 						return yield* undeclaredRejected(undeclared);
 					}
-					if (userId !== null) {
-						yield* rejectForeignReferences(input, userId, pluginRevision.id, scope);
+					if (actorUserId !== null) {
+						yield* rejectForeignReferences(input, actorUserId, pluginRevision.id, scope);
 					}
 				}
 				return {
-					userId,
+					actorUserId,
+					scopeUserId: actorUserId,
 					providerId: principal.providerId,
 					script: { principal, authority },
 					owner: definitionOwner(pluginRevision?.id ?? null),
@@ -2039,6 +2049,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					});
 				}
 				if (options.writer.kind === "kernel") {
+					if (options.writer.actorUserId !== options.writer.scopeUserId) {
+						return yield* new ChangeSetRejected({
+							part: "writer",
+							message: "A writer writes only in its actor's scope",
+						});
+					}
 					const scriptPart = scriptOnlyPart(input);
 					if (scriptPart !== undefined) {
 						return yield* new ChangeSetRejected({
@@ -2046,7 +2062,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							message: `${scriptPart} requires a script writer`,
 						});
 					}
-					const userPart = options.writer.userId === null ? userOnlyPart(input) : undefined;
+					const userPart = options.writer.scopeUserId === null ? userOnlyPart(input) : undefined;
 					if (userPart !== undefined) {
 						return yield* new ChangeSetRejected({
 							part: userPart,
@@ -2091,9 +2107,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				);
 				return yield* settledOutcome(
 					yield* rematchOnce(
-						writer.script || writer.userId === null
+						writer.script || writer.scopeUserId === null
 							? written
-							: retryWhileExpectedHolds(input, writer.userId, written),
+							: retryWhileExpectedHolds(input, writer.scopeUserId, written),
 					).pipe(Effect.catchTags(commitConflicts)),
 				);
 			});

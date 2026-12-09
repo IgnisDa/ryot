@@ -1,6 +1,6 @@
 import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
 import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
-import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
+import type { PluginArchiveInput } from "@ryot-io/plugin-archive";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -35,6 +35,7 @@ type PrivatePluginPackageInput = {
 	readonly pluginSlug?: string;
 	readonly operationSlug?: string;
 	readonly savedViews?: PrivatePluginManifest["savedViews"];
+	readonly httpOrigins?: PrivatePluginManifest["httpOrigins"];
 	readonly dependencies?: PrivatePluginManifest["dependencies"];
 	readonly configSchema?: PrivatePluginManifest["configSchema"];
 	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
@@ -81,6 +82,7 @@ export const privatePluginPackage = (
 		pluginSlug,
 		packageId: input.packageId,
 		savedViews: input.savedViews,
+		httpOrigins: input.httpOrigins,
 		dependencies: input.dependencies,
 		configSchema: input.configSchema ?? privatePluginConfigSchema,
 		scripts: [
@@ -139,7 +141,7 @@ export const settledPrivateInstallation = (
 export const installPrivatePluginPackage = (input: {
 	readonly client: Client;
 	readonly config: InstallPluginPayload["config"];
-	readonly pluginPackage: PluginPackageInput | PluginArchivePackage;
+	readonly pluginPackage: PluginPackageInput | PluginArchiveInput;
 }) =>
 	Effect.gen(function* () {
 		const uploadToken = yield* uploadPrivatePluginPackage(input.client, input.pluginPackage);
@@ -266,7 +268,7 @@ export const updatePrivatePlugin = (input: {
 	readonly client: Client;
 	readonly expectedContentHash: string;
 	readonly installationId: ContractPathParams<"plugins", "update">["installationId"];
-	readonly payload: (PluginPackageInput | PluginArchivePackage) &
+	readonly payload: (PluginPackageInput | PluginArchiveInput) &
 		Omit<UpdatePluginPayload, "uploadToken" | "contentHash">;
 }) =>
 	Effect.gen(function* () {

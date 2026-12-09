@@ -32,6 +32,7 @@ import { validateSystemPluginDeployment } from "./system-set";
 import type { NormalizedPlugin, PluginSource, StoredPlugin } from "./types";
 import {
 	decodePluginManifest,
+	incompatibleRevisionConflict,
 	PluginValidationError,
 	validateImportSourceInputSchemas,
 	validateIntegrationProviderSettingsSchemas,
@@ -329,78 +330,72 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				return { pluginId: PluginId.make(installed.id) };
 			});
 
-			const uninstallPlugin = Effect.fn("PluginIngestionService.uninstallPlugin")(function* (
-				pluginId: string,
-				activationId: string,
-			) {
-				const localPluginId = PluginId.make(pluginId);
-				const removed = yield* withValidationWorker((worker) =>
-					inTransaction(
-						Effect.gen(function* () {
-							const receipt = yield* repository.findUninstalledActivation(activationId);
-							if (receipt?.ownerId === null && receipt.pluginId === pluginId) {
-								return receipt.pluginId;
-							}
-							const installed = yield* repository.listActiveSystemPlugins();
-							const plugin = installed.find((candidate) => candidate.id === pluginId);
-							if (!plugin || plugin.activationId !== activationId) {
-								return yield* new PluginNotFoundError({
-									reason: { pluginId: localPluginId, code: "plugin-not-found" },
-								});
-							}
-							if (systemPlugins.packageIds.has(plugin.packageId)) {
-								return yield* new PluginConflictError({
-									reason: { code: "system-plugin", pluginId: localPluginId },
-								});
-							}
-							if (yield* repository.hasIntegrationReferences({ pluginId: plugin.id })) {
-								return yield* new PluginConflictError({
-									reason: { pluginId: localPluginId, code: "integration-referenced" },
-								});
-							}
-							const schemaSlugs = plugin.manifest.entitySchemas.map(
-								({ slug: entitySchemaSlug }) => entitySchemaSlug,
-							);
-							if (
-								yield* repository.hasEntityReferences({
-									pluginId: plugin.id,
-									entitySchemaSlugs: schemaSlugs,
-								})
-							) {
-								return yield* new PluginConflictError({
-									reason: { pluginId: localPluginId, code: "entity-referenced" },
-								});
-							}
-							if (yield* repository.hasDefinitionReferences(plugin.id)) {
-								return yield* new PluginConflictError({
-									reason: { pluginId: localPluginId, code: "entity-referenced" },
-								});
-							}
-							const dangling = yield* validateSystemSet(
-								worker,
-								installed.filter((candidate) => candidate.id !== pluginId),
-								new Set(),
-							).pipe(
-								Effect.as(null),
-								Effect.catchTag("PluginValidationError", (error) => Effect.succeed(error)),
-							);
-							if (dangling) {
-								return yield* new PluginConflictError({
-									reason: {
-										pluginId: localPluginId,
-										code: "definition-referenced",
-										diagnostics: validationDiagnostics(dangling),
-									},
-								});
-							}
-							yield* repository.deactivate(plugin.id);
-							yield* invalidator.all;
-							return plugin.id;
-						}),
-					),
-				);
-				return { pluginId: PluginId.make(removed) };
-			});
+			const uninstallPlugin = Effect.fn("PluginIngestionService.uninstallPlugin")(
+				function* (pluginId: string, activationId: string) {
+					const localPluginId = PluginId.make(pluginId);
+					const removed = yield* withValidationWorker((worker) =>
+						inTransaction(
+							Effect.gen(function* () {
+								const receipt = yield* repository.findUninstalledActivation(activationId);
+								if (receipt?.ownerId === null && receipt.pluginId === pluginId) {
+									return receipt.pluginId;
+								}
+								const installed = yield* repository.listActiveSystemPlugins();
+								const plugin = installed.find((candidate) => candidate.id === pluginId);
+								if (!plugin || plugin.activationId !== activationId) {
+									return yield* new PluginNotFoundError({
+										reason: { pluginId: localPluginId, code: "plugin-not-found" },
+									});
+								}
+								if (systemPlugins.packageIds.has(plugin.packageId)) {
+									return yield* new PluginConflictError({
+										reason: { code: "system-plugin", pluginId: localPluginId },
+									});
+								}
+								if (yield* repository.hasIntegrationReferences({ pluginId: plugin.id })) {
+									return yield* new PluginConflictError({
+										reason: { pluginId: localPluginId, code: "integration-referenced" },
+									});
+								}
+								if (yield* repository.hasEntityReferences(plugin.id)) {
+									return yield* new PluginConflictError({
+										reason: { pluginId: localPluginId, code: "entity-referenced" },
+									});
+								}
+								if (yield* repository.hasDefinitionReferences(plugin.id)) {
+									return yield* new PluginConflictError({
+										reason: { pluginId: localPluginId, code: "entity-referenced" },
+									});
+								}
+								const dangling = yield* validateSystemSet(
+									worker,
+									installed.filter((candidate) => candidate.id !== pluginId),
+									new Set(),
+								).pipe(
+									Effect.as(null),
+									Effect.catchTag("PluginValidationError", (error) => Effect.succeed(error)),
+								);
+								if (dangling) {
+									return yield* new PluginConflictError({
+										reason: {
+											pluginId: localPluginId,
+											code: "definition-referenced",
+											diagnostics: validationDiagnostics(dangling),
+										},
+									});
+								}
+								yield* repository.deactivate(plugin.id);
+								yield* invalidator.all;
+								return plugin.id;
+							}),
+						),
+					);
+					return { pluginId: PluginId.make(removed) };
+				},
+				Effect.catchTag("PluginRevisionIncompatibleError", (error) =>
+					Effect.fail(incompatibleRevisionConflict(error)),
+				),
+			);
 
 			return {
 				listPlugins,

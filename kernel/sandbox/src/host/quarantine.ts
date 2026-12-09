@@ -31,7 +31,10 @@ const identitiesFor = Effect.fn("SandboxSidecarQuarantine.identities")(function*
 	if (identity === null || !hashPattern.test(identity.contentHash)) {
 		return yield* unavailable();
 	}
-	return [`user:owner:${identity.ownerId}`, `user:content:${identity.contentHash}`];
+	return [
+		`user:owner:${identity.ownerId}`,
+		`user:owner:${identity.ownerId}:content:${identity.contentHash}`,
+	];
 });
 
 export class SandboxSidecarQuarantine extends Context.Service<SandboxSidecarQuarantine>()(

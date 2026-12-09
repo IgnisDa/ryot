@@ -138,6 +138,7 @@ const packageWithMemoryDefinitions = () => {
 		manifest,
 		catalogs,
 		scripts: [],
+		recordedManifest: manifest,
 		contentHash: pluginContentHash(manifest, catalogs),
 	};
 };

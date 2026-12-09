@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import {
 	ClientImageManifestJson,
 	equalArtifacts,
@@ -17,11 +18,7 @@ import {
 } from "@ryot-io/kernel-renderers";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
 import { buildClientRuntime, compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
-import {
-	CLIENT_API_VERSION,
-	clientArtifactMetadata,
-	type PluginClientArtifact,
-} from "@ryot-io/plugin-client-contract";
+import { clientArtifactMetadata, type PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
@@ -52,7 +49,7 @@ export const assemble = Effect.gen(function* () {
 		const destination = path.join("plugins", `${plugin.packageId}.zip`);
 		yield* fs.makeDirectory(path.dirname(destination), { recursive: true });
 		yield* fs.copyFile(plugin.archive, destination);
-		const archive = yield* readPluginArchive(yield* fs.readFile(destination));
+		const archive = yield* readPluginArchive(yield* fs.readFile(destination), WORKSPACE_VERSION);
 		if (archive.compiledClient) {
 			if (
 				clientArtifactMetadata(archive.manifest.metadata.packageId, archive.compiledClient.files, {
@@ -84,7 +81,6 @@ export const assemble = Effect.gen(function* () {
 			kind: "kernel",
 			name: renderer.name,
 			files: renderer.files,
-			apiVersion: CLIENT_API_VERSION,
 			publicExports: { page: { kind: "page", entry: renderer.definition.entry } },
 		}).pipe(
 			Effect.map(({ artifact }) => ({

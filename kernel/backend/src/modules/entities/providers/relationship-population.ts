@@ -18,7 +18,7 @@ import type {
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
-import type { GlobalEntityReference } from "#modules/changes/changes";
+import { type GlobalEntityReference, kernelWriter } from "#modules/changes/changes";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -27,7 +27,6 @@ import {
 	commitRelatedPopulation,
 	populationCommand,
 	type PopulationOwner,
-	populationWriter,
 	upsertedEntity,
 } from "./population";
 
@@ -104,7 +103,7 @@ export const sweepRelatedEntityGroup = Effect.fn("sweepRelatedEntityGroup")(func
 	const primary = { kind: "existing" as const, entityId: input.primaryEntityId };
 	const swept = yield* commitRelatedPopulation({
 		owner: input.owner,
-		writer: populationWriter(input.pluginId, input.userId),
+		writer: kernelWriter(input.userId, definitionOwner(input.pluginId)),
 		generation: { generation: input.generation, entityId: input.primaryEntityId },
 		command: populationCommand(
 			input.command,
@@ -241,7 +240,7 @@ export const syncRelatedEntityGroup = Effect.fn("syncRelatedEntityGroup")(functi
 	const primary = { kind: "existing" as const, entityId: input.primaryEntityId };
 	const result = yield* commitRelatedPopulation({
 		owner: input.owner,
-		writer: populationWriter(input.pluginId, input.userId),
+		writer: kernelWriter(input.userId, definitionOwner(input.pluginId)),
 		command: populationCommand(input.command, itemIdentity, input.population),
 		generation: { entityId: input.primaryEntityId, generation: input.paging.generation },
 		changes: {

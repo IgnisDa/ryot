@@ -15,6 +15,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as InstanceAdminRouteRouteImport } from './routes/instance-admin/route'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as UpdateRequiredRouteImport } from './routes/update-required'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authenticated/assistant/route'
 import { Route as AuthenticatedCustomizeSidebarRouteImport } from './routes/_authenticated/customize-sidebar'
@@ -92,6 +93,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpdateRequiredRoute = UpdateRequiredRouteImport.update({
+  id: '/update-required',
+  path: '/update-required',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -381,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/update-required': typeof UpdateRequiredRoute
   '/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/update-required': typeof UpdateRequiredRoute
   '/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
@@ -490,6 +498,7 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/update-required': typeof UpdateRequiredRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/_authenticated/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
@@ -549,6 +558,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/onboarding'
     | '/reset-password'
+    | '/update-required'
     | '/assistant'
     | '/settings'
     | '/customize-sidebar'
@@ -603,6 +613,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/onboarding'
     | '/reset-password'
+    | '/update-required'
     | '/customize-sidebar'
     | '/auth/callback'
     | '/instance-admin/logs'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/onboarding'
     | '/reset-password'
+    | '/update-required'
     | '/_authenticated/assistant'
     | '/_authenticated/settings'
     | '/_authenticated/customize-sidebar'
@@ -715,6 +727,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   OnboardingRoute: typeof OnboardingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  UpdateRequiredRoute: typeof UpdateRequiredRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   OauthConsentRoute: typeof OauthConsentRoute
   OauthImpersonateRoute: typeof OauthImpersonateRoute
@@ -768,6 +781,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/update-required': {
+      id: '/update-required'
+      path: '/update-required'
+      fullPath: '/update-required'
+      preLoaderRoute: typeof UpdateRequiredRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -1273,6 +1293,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   OnboardingRoute: OnboardingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  UpdateRequiredRoute: UpdateRequiredRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   OauthConsentRoute: OauthConsentRoute,
   OauthImpersonateRoute: OauthImpersonateRoute,

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { CLIENT_API_VERSION, pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
@@ -67,7 +67,6 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 						const result = yield* compileClientPluginModule({
 							kind: "page",
 							name: "SDK reference example",
-							apiVersion: CLIENT_API_VERSION,
 							publicExports: { page: { entry, kind: "page" } },
 							files: { [entry]: new TextEncoder().encode(source) },
 							pageDeclarationHash: pageDeclarationHash({ entry, pluginDependencies: {} }),

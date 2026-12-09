@@ -1,11 +1,10 @@
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { createCookie, redirectDocument } from "react-router";
 import { $path } from "safe-routes";
 import { z } from "zod";
 
-import { customer, customerPurchase } from "~/drizzle/schema.server";
+import { customer } from "~/drizzle/schema.server";
 import { formatDateToNaiveDate } from "~/features/billing/renewal";
 import { startUrl } from "~/lib/general";
 import { assignPaymentProvider, getDb, getServerVariables } from "~/server/config.server";
@@ -36,11 +35,9 @@ export const signInCustomer = Effect.fn(function* (
 	)).at(0);
 	const account =
 		created ??
-		(yield* fromPromise(() => db.query.customer.findFirst({ where: eq(customer.email, email) }))) ??
+		(yield* fromPromise(() => db.query.customer.findFirst({ where: { email } }))) ??
 		(oidcIssuerId &&
-			(yield* fromPromise(() =>
-				db.query.customer.findFirst({ where: eq(customer.oidcIssuerId, oidcIssuerId) }),
-			)));
+			(yield* fromPromise(() => db.query.customer.findFirst({ where: { oidcIssuerId } }))));
 	if (!account) {
 		return yield* new WebsiteFailure({ cause: "Customer registration failed" });
 	}
@@ -66,7 +63,7 @@ export const getCustomerFromCookie = Effect.fn(function* (request: Request) {
 		return null;
 	}
 	return yield* fromPromise(() =>
-		getDb().query.customer.findFirst({ where: eq(customer.id, customerId.data) }),
+		getDb().query.customer.findFirst({ where: { id: customerId.data } }),
 	);
 });
 
@@ -77,8 +74,8 @@ export const getCustomerWithActivePurchase = Effect.fn(function* (request: Reque
 	}
 	const active = yield* fromPromise(() =>
 		getDb().query.customerPurchase.findFirst({
-			orderBy: [desc(customerPurchase.createdOn)],
-			where: and(eq(customerPurchase.customerId, account.id), isNull(customerPurchase.cancelledOn)),
+			orderBy: { createdOn: "desc" },
+			where: { customerId: account.id, cancelledOn: { isNull: true } },
 		}),
 	);
 	return {

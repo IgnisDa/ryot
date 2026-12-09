@@ -15,7 +15,6 @@ import {
 	groupAscending,
 	gte,
 	inArray,
-	isNotNull,
 	join,
 	latestEventField,
 	literal,
@@ -252,7 +251,7 @@ export const measurementEntryRecipe = (() => {
 				orderBy: [ascending(column(entry, "id"))],
 				where: and(
 					eq(column(entry, "id"), inputParameters.value("entryId")),
-					isNotNull(column(entry, "userId")),
+					eq(column(entry, "ownership"), literal("own")),
 					entitySchemaPredicate(entry, "measurement-entry", { kind: "self" }),
 				),
 				selection: {

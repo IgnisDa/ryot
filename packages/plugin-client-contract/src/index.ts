@@ -1,8 +1,5 @@
-import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
-
 export * from "./navigation";
 
-export { CLIENT_API_VERSION };
 export * from "./bridge/device";
 export * from "./source-policy";
 export * from "./bridge/messages";
@@ -19,6 +16,7 @@ export {
 	PageClientArtifact,
 	PluginClientImport,
 	clientArtifactFile,
+	CLIENT_API_VERSION,
 	pageDeclarationHash,
 	PluginClientArtifact,
 	PageClientDeclaration,
@@ -27,6 +25,7 @@ export {
 	pluginExportSpecifier,
 	CLIENT_ARTIFACT_FORMAT,
 	clientArtifactMetadata,
+	isCurrentServerArtifact,
 	CLIENT_COMPILER_VERSION,
 	clientArtifactFileFields,
 	PluginClientArtifactFile,

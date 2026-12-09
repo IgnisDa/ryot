@@ -134,6 +134,7 @@ const installRetryFixture = (
 		pluginSlug,
 		scripts: [script],
 		config: { marker: "alpha" },
+		httpOrigins: [new URL(UNREACHABLE_URL).origin],
 		entitySchemas: [testPluginEntitySchema({ slug: RETRY_TARGET_SLUG })],
 		files: { [entry]: input.source.replaceAll("__SCRIPT_SLUG__", scriptSlug) },
 		configSchema: {
@@ -305,6 +306,7 @@ describe("automation retries", () => {
 					client,
 					packageId,
 					pluginSlug,
+					httpOrigins: [new URL(UNREACHABLE_URL).origin],
 					files: { [entry]: alwaysRetryableFailureSource(scriptSlug) },
 					scripts: [automationScript(scriptSlug, entry, ["httpCall"])],
 					entitySchemas: [testPluginEntitySchema({ slug: RETRY_TARGET_SLUG })],

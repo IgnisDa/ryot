@@ -1,4 +1,5 @@
-import { formatVersion, parseVersion, releaseChannel } from "@ryot-io/release-notes/version";
+import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
+import { releaseChannel } from "@ryot-io/release-notes/version";
 
 import { git } from "../release/repository.js";
 
@@ -13,16 +14,11 @@ const release = (tag: string) => {
 
 const develop = () => {
 	const described = git("describe", "--tags", "--long", "--match", "v[0-9]*", "--abbrev=12");
-	const [, tag, commits, sha] = /^(.+)-(\d+)-g([0-9a-f]+)$/.exec(described) ?? [];
-	const version = parseVersion(tag ?? "");
+	const version = parseVersion(described);
 	if (version === undefined) {
 		throw new Error(`Cannot derive a develop version from ${described}.`);
 	}
-	const patch = version.patch + (version.prerelease === undefined ? 1 : 0);
-	return {
-		tag: "develop",
-		version: `${version.major}.${version.minor}.${patch}-develop.${commits}.g${sha}`,
-	};
+	return { tag: "develop", version: formatVersion(version) };
 };
 
 const [channel, tag] = Bun.argv.slice(2);

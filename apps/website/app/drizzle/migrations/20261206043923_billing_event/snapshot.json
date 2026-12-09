@@ -1,0 +1,230 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "074257cc-159f-4010-827b-193719ea2ff2",
+	"prevIds": ["094ba239-2840-42c3-a3f7-36b653d91dd5"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "billing_event"],
+			"writes": [
+				"s|tbl|public.billing_event",
+				"n|tbl|public.billing_event",
+				"e|tbl|public.billing_event",
+				"n|rel|public.billing_event",
+				"n|type|public.billing_event",
+				"n|rel|public.billing_event_provider_id_pk"
+			],
+			"reads": ["n|sch|public", "n|enum|public.payment_provider"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "billing_event", "billing_event_pending_customer_idx"],
+			"writes": [
+				"s|idx|public.billing_event_pending_customer_idx",
+				"n|idx|public.billing_event_pending_customer_idx",
+				"e|idx|public.billing_event_pending_customer_idx",
+				"n|rel|public.billing_event_pending_customer_idx"
+			],
+			"reads": [
+				"n|tbl|public.billing_event",
+				"n|sch|public",
+				"n|col|public.billing_event.customer_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "billing_event"],
+			"writes": [
+				"s|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
+				"n|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
+				"e|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
+				"n|con|public.billing_event.billing_event_customer_id_customer_id_fk"
+			],
+			"reads": [
+				"n|tbl|public.billing_event",
+				"n|sch|public",
+				"n|tbl|public.customer",
+				"n|sch|public",
+				"n|col|public.billing_event.customer_id",
+				"n|col|public.customer.id",
+				"e|uniqueness|public.customer.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "billing_event",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "provider",
+				"type": "payment_provider",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "customer_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "completed_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "notified_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "notice",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "billing_event_pending_customer_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "customer_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": "\"billing_event\".\"completed_on\" is null",
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "billing_event_customer_id_customer_id_fk",
+				"nameExplicit": false,
+				"columns": ["customer_id"],
+				"schemaTo": "public",
+				"tableTo": "customer",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "billing_event_provider_id_pk",
+				"columns": ["provider", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
+}

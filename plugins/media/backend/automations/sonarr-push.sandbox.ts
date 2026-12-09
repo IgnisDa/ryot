@@ -1,7 +1,11 @@
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { providerSettings, stringSetting } from "../integrations/provider-settings";
+import {
+	providerSettings,
+	serverUrlSetting,
+	stringSetting,
+} from "../integrations/provider-settings";
 import { pushCollectionEntityToArr } from "../lib/integration-push";
 import { kernelCollectionEventTarget, singleAttempt } from "./triggers";
 
@@ -32,7 +36,7 @@ export default defineAutomation({
 			name: catalogMessage("integration-provider.sonarr.name"),
 			description: catalogMessage("integration-provider.sonarr.description"),
 			settingsSchema: providerSettings("sonarr", {
-				baseUrl: stringSetting(catalogMessage("property.base-url"), "Sonarr instance URL"),
+				baseUrl: serverUrlSetting(catalogMessage("property.base-url"), "Sonarr instance URL"),
 				apiKey: stringSetting(catalogMessage("property.api-key"), "Sonarr API key", true, true),
 				profileId: stringSetting(
 					catalogMessage("property.profile-id"),

@@ -67,6 +67,7 @@ import {
 import type { Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
 
+import { decodeFromHost } from "../bridge/receive";
 import type {
 	BackgroundOperationInvocation,
 	BackgroundSettlement,
@@ -109,7 +110,7 @@ const decodeCapability = <A>(
 	schema: Schema.Codec<A, unknown>,
 	value: unknown,
 ): Effect.Effect<A, RyotClientError> => {
-	const decoded = Schema.decodeUnknownResult(schema)(value);
+	const decoded = decodeFromHost(schema)(value);
 	return Result.isFailure(decoded)
 		? Effect.fail(new RyotClientError({ reason: "malformed-result" }))
 		: Effect.succeed(decoded.success);
@@ -328,7 +329,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		if (themeSnapshot && Object.is(value, themeSnapshotInput)) {
 			return themeSnapshot;
 		}
-		const decoded = Schema.decodeUnknownResult(PluginThemeSnapshot)(value);
+		const decoded = decodeFromHost(PluginThemeSnapshot)(value);
 		if (Result.isFailure(decoded)) {
 			throw new RyotClientError({ reason: "malformed-result" });
 		}
@@ -670,9 +671,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 						return yield* new RyotClientError({ reason: "unsupported-capability" });
 					}
 					const value = yield* adapterEffect(() => resolve(decodedAssets.success));
-					const decoded = Schema.decodeUnknownResult(Schema.Array(PluginManagedAssetResolution))(
-						value,
-					);
+					const decoded = decodeFromHost(Schema.Array(PluginManagedAssetResolution))(value);
 					if (
 						Result.isFailure(decoded) ||
 						decoded.success.length !== decodedAssets.success.length ||
@@ -840,7 +839,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 					throw new RyotClientError({ reason: "unsupported-capability" });
 				}
 				return subscribe((value) => {
-					const decoded = Schema.decodeUnknownResult(BackgroundSettlementMessage)(value);
+					const decoded = decodeFromHost(BackgroundSettlementMessage)(value);
 					if (Result.isSuccess(decoded)) {
 						listener(decoded.success);
 					}

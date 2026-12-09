@@ -226,16 +226,6 @@ describe("plugin package conflicts", () => {
 		() =>
 			Effect.gen(function* () {
 				const { client, userId } = yield* createAuthenticatedClient();
-				const packages = pluginNamespacePackages();
-				const a = yield* installNamespacePackage(client, packages.a);
-				const bottle = requirePresent(
-					(yield* executeRyotQLRecipe(
-						client,
-						namespaceBottlesRecipe({ reference: { kind: "local", pluginId: a.pluginId } }),
-						{},
-					))[0],
-					"A bottle missing",
-				);
 				const entered = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
 				const upstream = yield* startFakeHttpServerScoped(() =>
@@ -246,6 +236,16 @@ describe("plugin package conflicts", () => {
 					}),
 				);
 				yield* Effect.addFinalizer(() => Deferred.succeed(release, undefined));
+				const packages = pluginNamespacePackages({ httpOrigins: [new URL(upstream.url).origin] });
+				const a = yield* installNamespacePackage(client, packages.a);
+				const bottle = requirePresent(
+					(yield* executeRyotQLRecipe(
+						client,
+						namespaceBottlesRecipe({ reference: { kind: "local", pluginId: a.pluginId } }),
+						{},
+					))[0],
+					"A bottle missing",
+				);
 				const script = requirePresent(
 					(yield* listAdminSandboxScripts(a.installation.activeRevisionId)).find(
 						({ slug }) => slug === "retained",

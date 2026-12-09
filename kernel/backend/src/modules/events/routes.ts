@@ -13,7 +13,12 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
-import { type EventChange, eventChanges, eventCreateChanges } from "#modules/changes/changes";
+import {
+	type EventChange,
+	eventChanges,
+	eventCreateChanges,
+	kernelWriter,
+} from "#modules/changes/changes";
 import { toCreateEventsResponse } from "#modules/changes/outcomes";
 import { ChangeSets } from "#modules/changes/service";
 
@@ -24,7 +29,7 @@ const commitEventChange = Effect.fnUntraced(
 		const result = yield* changes.commit(
 			eventChanges([change]),
 			yield* apiLifecycleCommand(user, "events"),
-			{ writer: { kind: "kernel", userId: user.id } },
+			{ writer: kernelWriter(user.id) },
 		);
 		return { eventId: result.committed.events[0]?.eventId ?? null };
 	},
@@ -80,7 +85,7 @@ export const EventsRoutesLive = HttpApiBuilder.group(AppContract, "events", (han
 				return yield* changes
 					.commit(eventCreateChanges(payload), yield* apiLifecycleCommand(user, "events"), {
 						independentEvents: true,
-						writer: { kind: "kernel", userId: user.id },
+						writer: kernelWriter(user.id),
 					})
 					.pipe(
 						Effect.map((result) => toCreateEventsResponse(result.outcomes)),

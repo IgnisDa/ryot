@@ -16,7 +16,7 @@ manifest in `definePlugin`, which preserves literal types while validating the s
 manifest, and default-export it from the module named by `package.json` `exports["."].default`.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 export default definePlugin({
   metadata: {
@@ -36,6 +36,9 @@ export default definePlugin({
 - Derived sections are not authored: `ryot plugin build` derives them, and entity schemas' `fold`,
   from the plugin's definitions and fails when the authored manifest declares one (see
   [Script discovery](/plugins/reference/package-layout#script-discovery)).
+- `ryotRelease` is not authored either: `ryot plugin build` records the version of the
+  `@ryot-io/cli` that built the archive, and servers use it to decide whether they can run it (see
+  [Match the Ryot version](/plugins/authoring/building-and-distributing#match-the-ryot-version)).
 - Manifest slugs use lowercase letters and numbers separated by `.`, `_` or `-`. `/` is reserved for
   path mapping.
 
@@ -56,6 +59,7 @@ export default definePlugin({
 | `memberships`          | No       | Relationships the kernel keeps from member entities to a bootstrap entity   | [Memberships](/plugins/reference/execution#memberships)                        |
 | `crons`                | Yes      | Scheduled system-subject dispatches                                         | [Crons](/plugins/reference/data-contracts#crons)                               |
 | `importSources`        | Derived  | Payload, single-file or named-file workflow inputs                          | [Import sources](/plugins/reference/imports-and-ingestion#import-sources)      |
+| `httpOrigins`          | No       | HTTP(S) origins the plugin's scripts call                                   | [Network access](#network-access)                                              |
 | `httpRateLimits`       | Yes      | Deployment-global limits by normalized HTTP(S) origin                       | [HTTP rate limits](/plugins/reference/execution#http-rate-limits)              |
 | `integrationProviders` | Derived  | Push, sink or yank integrations                                             | [Ingestion setup](/plugins/reference/imports-and-ingestion#ingestion-setup)    |
 | `oauthProviders`       | No       | Kernel-managed OAuth clients for integration settings (system plugins only) | [OAuth providers](#oauth-providers)                                            |
@@ -134,7 +138,6 @@ to each user-owned link, such as a library item's status.
 
 | Field                    | Rule                                                                                                                                                                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apiVersion`             | `CLIENT_API_VERSION`                                                                                                                                                                                                                                        |
 | `routes`                 | Map URL patterns to `page` exports                                                                                                                                                                                                                          |
 | `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                                                           |
 | `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline.                                         |
@@ -321,6 +324,62 @@ The kernel delivers each occurrence at most once per user on the user's reportin
 two catch-up days; older rows are skipped. See the
 [signal schedules module](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/signal-schedules/README.md).
 
+## Network access
+
+`httpOrigins` lists every HTTP(S) origin the plugin's scripts call with `host.httpCall`. Ryot refuses
+a call to any other origin, so a plugin that omits the section can only call the servers people
+enter (see below).
+
+```ts title="manifest/plugin.ts"
+httpOrigins: ["https://api.themoviedb.org", "https://archive.org", "https://*.us.archive.org"],
+```
+
+- An entry is a scheme, host and optional port, with no path, query, fragment or credentials.
+  Entries are normalized (lowercase host, default port and trailing dot removed) and must be unique.
+- A host may start with a `*.` label, which stands for exactly one label: `https://*.us.archive.org`
+  allows `https://ia800.us.archive.org` but not `https://us.archive.org` or
+  `https://a.b.us.archive.org`. The rest must be a domain under a registrable name, so
+  `https://*.com`, `https://*.co.uk` and `https://*.github.io` are refused.
+- Every origin in `httpRateLimits`, and the origin of every OAuth provider's `tokenUrl`, must be
+  allowed by an entry.
+- Ryot checks every request against the list, including each redirect a server sends, before sending
+  it. List the sites a listed server redirects to, such as a CDN. Every request also has to pass the
+  [private network rules](/self-hosting/configuration#private-network-access).
+- A refused call fails before the refused request is sent, with
+  `data: { code: "origin-not-declared", origin }` and a message naming the origin. A call whose
+  origin Ryot could not check, because a lookup failed, fails with `external-uncertain` like a
+  request that may not have completed.
+- People see the listed sites when they install or update a private plugin. An entry with a `*.`
+  label is shown as the subdomains of the rest of its host.
+- The list covers server-side code. A plugin's screens can't make network requests themselves: they
+  load code, styles, fonts and files only from the plugin's own build and reach data and other sites
+  through the bridge and the plugin's operations. Images and videos may still load from any address.
+
+### Servers people enter
+
+When a script calls a server whose address only the person knows, such as their Jellyfin, Plex or
+Radarr server, give the setting that holds the address the `server-url` string format instead of
+listing an origin:
+
+```ts title="backend/integrations/providers.ts"
+baseUrl: {
+  type: "string",
+  description: "Jellyfin server URL",
+  format: { kind: "server-url" },
+  validation: { required: true },
+  label: catalogMessage("property.base-url"),
+},
+```
+
+- `server-url` fields are top-level string fields of `configSchema`
+  (`stringField({ format: { kind: "server-url" }, ... })`), integration provider settings and import
+  source input schemas. They have no default value or suggestions, and their value must be an HTTP(S)
+  URL.
+- A script may call the origin of a server URL held by the configuration its run uses, by any of the
+  run user's enabled integrations with the plugin, or by the input or settings its import or
+  integration run was started with. Runs without a user, such as global crons, may call only the listed origins.
+- The install and update review tells people that the plugin may contact servers they enter.
+
 ## OAuth providers
 
 `oauthProviders` declares kernel-managed OAuth clients that integration settings can connect
@@ -331,3 +390,5 @@ through. Private plugins cannot declare them (see
   `configSchema`; the secret field must be marked `secret`.
 - An integration settings field with the `oauth-connection` format must be a top-level string field
   naming a declared OAuth provider slug.
+- The origin of `tokenUrl`, which Ryot calls to exchange and refresh tokens, must be listed in
+  [`httpOrigins`](#network-access).

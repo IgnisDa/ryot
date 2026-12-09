@@ -1,5 +1,5 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION, CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
+import { CLIENT_BRIDGE_BOOTSTRAP } from "@ryot-io/plugin-client-contract";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Deferred, Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -141,6 +141,19 @@ const expectIsolatedFrame = (frame: Playwright.Locator, selectedApiUrl: string) 
 			parentReadable: false,
 			base: `${new URL(selectedApiUrl).origin}/`,
 		});
+		const reachable = yield* frame
+			.contentFrame()
+			.locator("html")
+			// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
+			.evaluate(async () => {
+				const bootstrap = document.querySelector<HTMLScriptElement>('script[type="module"]');
+				const [artifact, api] = await Promise.allSettled([
+					fetch(bootstrap?.src ?? "", { mode: "no-cors" }),
+					fetch(new URL("/api/plugins", document.baseURI), { mode: "no-cors" }),
+				]);
+				return { api: api.status === "fulfilled", artifact: artifact.status === "fulfilled" };
+			});
+		expect(reachable).toEqual({ api: false, artifact: true });
 	});
 
 const waitForFreshBridgeSession = (observations: BridgeObservation[], previous?: string) =>
@@ -592,7 +605,6 @@ it.live("opens an external link from a sandbox click through host authority", ()
 						homeView: null,
 						notFoundPage: "home",
 						routes: { "/": "home" },
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							home: {
 								kind: "page",

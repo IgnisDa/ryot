@@ -5,8 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"postinstall": "wxt prepare",
-		"build-chrome": "wxt zip -b chrome",
-		"build-firefox": "wxt zip -b firefox",
+		"build-chrome": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b chrome",
+		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
 		"build": "bun run build-chrome && bun run build-firefox",
 		"check": "wxt prepare && bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"

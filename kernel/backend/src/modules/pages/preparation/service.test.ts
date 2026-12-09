@@ -109,7 +109,6 @@ const plugin = {
 		...manifest,
 		client: {
 			homeView: null,
-			apiVersion: 1 as const,
 			routes: { "/": "main" },
 			exports: {
 				main: {

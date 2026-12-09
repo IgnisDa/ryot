@@ -8,6 +8,7 @@ import { PluginRevisionActivationLive } from "./layer";
 import { PluginIngestionLock } from "./packages/ingestion-lock";
 import { PluginRepository } from "./packages/repository";
 import { SystemPlugins } from "./packages/system";
+import { recordedAsBuilt } from "./source.test-support";
 
 type Plugins = PluginRepository["Service"];
 type Installations = PluginInstallationRepository["Service"];
@@ -28,10 +29,15 @@ export const persistUserPlugin = (
 	...input: Parameters<PluginIngestionLock["Service"]["persistUserPlugin"]>
 ) => Effect.flatMap(PluginIngestionLock, (ingestion) => ingestion.persistUserPlugin(...input));
 
-export const persistPluginPackage = Effect.fn(function* (...input: Parameters<Plugins["persist"]>) {
+export const persistPluginPackage = Effect.fn(function* (
+	plugin: Parameters<Plugins["persist"]>[0],
+	identity: Parameters<Plugins["persist"]>[1],
+) {
 	const plugins = yield* PluginRepository;
 	return yield* (yield* DatabaseSession).transaction(
-		plugins.lockIngestion().pipe(Effect.andThen(plugins.persist(...input))),
+		plugins
+			.lockIngestion()
+			.pipe(Effect.andThen(plugins.persist(recordedAsBuilt(plugin), identity))),
 	);
 });
 

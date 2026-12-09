@@ -4,7 +4,6 @@ import {
 	EntitySchemaSlug,
 	PluginId,
 	SandboxProviderId,
-	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -21,7 +20,7 @@ import {
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 
-import { IsoDateString } from "./codecs";
+import { IsoDateString, RowOwnership } from "./codecs";
 
 export const entityWatchRecipe = (() => {
 	const recipeParameters = parameters({
@@ -54,7 +53,7 @@ export const entityWatchRecipe = (() => {
 				selection: {
 					id: selectedField(column(entity, "id"), EntityId),
 					properties: selectedField(column(entity, "properties"), JsonValue),
-					userId: selectedField(column(entity, "userId"), Schema.NullOr(UserId)),
+					ownership: selectedField(column(entity, "ownership"), RowOwnership),
 					populationStatus: selectedField(column(entity, "populationStatus"), EnrichmentState),
 					externalId: selectedField(column(entity, "externalId"), Schema.NullOr(Schema.String)),
 					entitySchemaSlug: selectedField(column(entity, "entitySchemaSlug"), EntitySchemaSlug),

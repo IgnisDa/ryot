@@ -19,7 +19,6 @@ rejects an entry anywhere else:
 ```ts
 client: {
 	homeView: null,
-	apiVersion: CLIENT_API_VERSION,
 	routes: { "/": "home", "/new": "new-plant" },
 	entities: { plant: { detailPage: "plant-page" } },
 	exports: {

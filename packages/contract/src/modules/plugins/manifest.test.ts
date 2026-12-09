@@ -10,12 +10,13 @@ import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
 import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
-	CLIENT_API_VERSION,
 	collectionPagePath,
+	contactsEnteredServers,
 	definePlugin,
 	manifestTexts,
 	PluginEntityFold,
 	PluginManifest,
+	pluginNetworkAccess,
 	PluginOperation,
 } from "./manifest";
 
@@ -114,6 +115,7 @@ const authoredManifest = definePlugin({
 });
 
 const derived = {
+	ryotRelease: "11.0.0",
 	workflows: [{ slug: "refresh.workflow", scriptSlug: "workflow.test" }],
 	providers: [
 		{
@@ -263,6 +265,9 @@ const operations = [
 const manifest = { ...authoredManifest, ...derived, scripts, operations };
 
 const providerScript = scripts[2];
+
+const decodeWith = (fields: Record<string, unknown>) =>
+	Schema.decodeEffect(PluginManifest)({ ...manifest, ...fields });
 
 const withProviderScript = (fields: Record<string, unknown>) => ({
 	...manifest,
@@ -530,7 +535,6 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const client = {
 					homeView: null,
-					apiVersion: CLIENT_API_VERSION,
 					exports: {
 						page: {
 							kind: "page" as const,
@@ -554,7 +558,6 @@ describe("definePlugin", () => {
 				const client = {
 					homeView: null,
 					notFoundPage: "dashboard",
-					apiVersion: CLIENT_API_VERSION,
 					routes: {
 						"/": "dashboard",
 						"/things/$thingId": "dashboard",
@@ -726,7 +729,6 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const client = {
 					homeView: "plugin-page",
-					apiVersion: CLIENT_API_VERSION,
 					exports: {
 						page: {
 							kind: "page" as const,
@@ -787,7 +789,6 @@ describe("definePlugin", () => {
 							...manifest,
 							client: {
 								homeView: null,
-								apiVersion: CLIENT_API_VERSION,
 								exports: {
 									page: {
 										entry,
@@ -813,7 +814,6 @@ describe("definePlugin", () => {
 					client: {
 						homeView: null,
 						capabilities: [],
-						apiVersion: CLIENT_API_VERSION,
 						exports: {
 							card: {
 								kind: "component",
@@ -974,6 +974,7 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const decoded = yield* Schema.decodeEffect(PluginManifest)({
 					...manifest,
+					httpOrigins: ["https://api.example.com"],
 					httpRateLimits: [
 						{
 							requests: 90,
@@ -1036,7 +1037,11 @@ describe("definePlugin", () => {
 					{ ...declaration, origins: ["https://*.example.com"] },
 				]) {
 					yield* Effect.flip(
-						Schema.decodeEffect(PluginManifest)({ ...manifest, httpRateLimits: [candidate] }),
+						Schema.decodeEffect(PluginManifest)({
+							...manifest,
+							httpRateLimits: [candidate],
+							httpOrigins: ["https://example.com"],
+						}),
 					);
 				}
 				const { httpRateLimits: _httpRateLimits, ...missing } = manifest;
@@ -1064,6 +1069,174 @@ describe("definePlugin", () => {
 					[{ ...declaration, origins: ["https://example.com", "HTTPS://EXAMPLE.COM:443/"] }],
 				]) {
 					yield* Effect.flip(Schema.decodeEffect(PluginManifest)({ ...manifest, httpRateLimits }));
+				}
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"normalizes declared HTTP origins and requires rate limits and OAuth token URLs to use them",
+		() =>
+			Effect.gen(function* () {
+				expect((yield* decodeWith({})).httpOrigins).toBeUndefined();
+				expect(
+					(yield* decodeWith({
+						httpOrigins: [
+							"HTTPS://API.EXAMPLE.COM:443/",
+							"http://example.com.:8080",
+							"https://*.CDN.example.com.",
+						],
+					})).httpOrigins,
+				).toEqual([
+					"https://api.example.com",
+					"http://example.com:8080",
+					"https://*.cdn.example.com",
+				]);
+				const limit = {
+					requests: 1,
+					intervalMs: 1_000,
+					key: "catalog.test",
+					origins: ["https://api.example.com"],
+				};
+				expect(
+					(yield* decodeWith({ httpRateLimits: [limit], httpOrigins: ["https://api.example.com"] }))
+						.httpRateLimits,
+				).toEqual([limit]);
+				expect(
+					(yield* decodeWith({
+						httpOrigins: ["https://*.example.com"],
+						httpRateLimits: [{ ...limit, origins: ["https://api.example.com"] }],
+					})).httpOrigins,
+				).toEqual(["https://*.example.com"]);
+				const unexpectedOrigin = "Expected an HTTP(S) URL origin, or one whose host starts";
+				for (const [invalid, message] of [
+					[
+						{ httpOrigins: ["https://example.com", "HTTPS://EXAMPLE.COM:443"] },
+						"Expected unique HTTP(S) URL origins",
+					],
+					[{ httpOrigins: ["https://example.com/api"] }, unexpectedOrigin],
+					[{ httpOrigins: ["ftp://example.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://api.*.example.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*.*.example.com"] }, unexpectedOrigin],
+					[
+						{ httpRateLimits: [limit] },
+						"HTTP rate limit catalog.test names https://api.example.com, which httpOrigins does not list",
+					],
+					[
+						{ httpRateLimits: [limit], httpOrigins: ["https://example.com"] },
+						"HTTP rate limit catalog.test names https://api.example.com, which httpOrigins does not list",
+					],
+				] as const) {
+					expect((yield* Effect.flip(decodeWith(invalid))).message).toContain(message);
+				}
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"accepts server URL fields only at the top level of configuration, integration and import schemas",
+		() =>
+			Effect.gen(function* () {
+				const serverField = {
+					type: "string",
+					label: { key: "test.server" },
+					format: { kind: "server-url" },
+					description: "Server the person runs",
+				} as const;
+				const [yank, push] = manifest.integrationProviders;
+				const [importSource] = manifest.importSources;
+				const withServerFields = (fields: {
+					readonly input?: Record<string, unknown>;
+					readonly config?: Record<string, unknown>;
+					readonly settings?: Record<string, unknown>;
+				}) => ({
+					...manifest,
+					configSchema: {
+						...manifest.configSchema,
+						fields: { ...manifest.configSchema.fields, ...fields.config },
+					},
+					integrationProviders: [
+						{
+							...yank,
+							settingsSchema: { fields: { ...yank.settingsSchema.fields, ...fields.settings } },
+						},
+						push,
+					],
+					importSources: [
+						{
+							...importSource,
+							inputSchema: {
+								...importSource.inputSchema,
+								fields: { ...importSource.inputSchema.fields, ...fields.input },
+							},
+						},
+					],
+				});
+				const decoded = yield* Schema.decodeEffect(PluginManifest)(
+					withServerFields({
+						input: { apiUrl: serverField },
+						config: { server: serverField },
+						settings: { baseUrl: serverField },
+					}),
+				);
+				expect(
+					pluginNetworkAccess({ ...decoded, httpOrigins: ["https://api.example.com"] }),
+				).toEqual({
+					origins: ["https://api.example.com"],
+					serverUrlFields: {
+						config: ["server"],
+						importSources: { "import.test": ["apiUrl"] },
+						integrationProviders: { "integration.yank": ["baseUrl"] },
+					},
+				});
+				expect(contactsEnteredServers(pluginNetworkAccess(decoded))).toBe(true);
+				expect(contactsEnteredServers(pluginNetworkAccess(manifest))).toBe(false);
+				const preset = "Server URL string properties cannot define a default value or suggestions";
+				const elsewhere =
+					"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas";
+				for (const [invalid, message] of [
+					[
+						withServerFields({
+							settings: { baseUrl: { ...serverField, defaultValue: "https://a.example" } },
+						}),
+						preset,
+					],
+					[
+						withServerFields({
+							settings: { baseUrl: { ...serverField, suggestions: ["https://a.example"] } },
+						}),
+						preset,
+					],
+					[
+						withServerFields({
+							settings: {
+								servers: {
+									type: "array",
+									items: serverField,
+									description: "Servers",
+									label: { key: "test.servers" },
+								},
+							},
+						}),
+						"Server URL fields must be top-level string fields",
+					],
+					[{ ...manifest, userSettingsSchema: { fields: { server: serverField } } }, elsewhere],
+					[
+						{
+							...manifest,
+							entitySchemas: manifest.entitySchemas.map((schema) => ({
+								...schema,
+								propertiesSchema: { fields: { server: serverField } },
+							})),
+						},
+						elsewhere,
+					],
+				] as const) {
+					expect(
+						(yield* Effect.flip(Schema.decodeEffect(PluginManifest)(invalid))).message,
+					).toContain(message);
 				}
 			}),
 		testTimeout,
@@ -1877,6 +2050,7 @@ describe("definePlugin", () => {
 					} = {},
 				) => ({
 					...manifest,
+					httpOrigins: ["https://accounts.example.com"],
 					oauthProviders: [{ ...oauthProvider, ...overrides.provider }],
 					integrationProviders: [
 						{
@@ -1972,6 +2146,16 @@ describe("definePlugin", () => {
 				]) {
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(invalid));
 				}
+				expect(
+					(yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...withOAuth(),
+							httpOrigins: ["https://example.com"],
+						}),
+					)).message,
+				).toContain(
+					`OAuth provider ${oauthProvider.slug} has a token URL whose origin httpOrigins does not list`,
+				);
 			}),
 		testTimeout,
 	);

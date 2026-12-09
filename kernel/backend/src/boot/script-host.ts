@@ -26,6 +26,7 @@ import { sandboxHttpRedirectClassifier } from "#modules/scripts/host/durable-dis
 import { SandboxDurableHostDispatcherLive } from "#modules/scripts/host/durable-dispatcher-live";
 import { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
 import { ProviderHttpAdmissionService } from "#modules/scripts/host/http-admission";
+import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import { makeRuntimeSandboxApiFunctions } from "#modules/scripts/host/runtime-host-functions";
 import {
 	SandboxHostCallScopeLive,
@@ -47,18 +48,32 @@ export const makeAdditionalScriptHostFunctions = Effect.gen(function* () {
 	} satisfies AdditionalScriptHostImplementationMap;
 });
 
+const ScriptHttpOriginsLive = ScriptHttpOrigins.layer.pipe(
+	Layer.provide(PluginRuntimeResolverLive),
+	Layer.provide(ImportSourceStateStore.layer),
+	Layer.provide(IntegrationsRepository.layer),
+	Layer.provide(SandboxRepository.layer),
+	Layer.provide(DefinitionCatalog.layer),
+);
+
 const ScriptHostImplementationsLive = Layer.effect(
 	ScriptHostImplementations,
 	Effect.all({
 		additional: makeAdditionalScriptHostFunctions,
-		runtime: Effect.flatMap(PluginHttpRateLimitAuthority, (authority) =>
-			makeRuntimeSandboxApiFunctions(sandboxHttpRedirectClassifier(authority.resolve)),
-		),
+		runtime: Effect.gen(function* () {
+			const authority = yield* PluginHttpRateLimitAuthority;
+			const origins = yield* ScriptHttpOrigins;
+			return yield* makeRuntimeSandboxApiFunctions(
+				sandboxHttpRedirectClassifier(authority.resolve),
+				origins.permit,
+			);
+		}),
 	}),
 ).pipe(
 	Layer.provide(
 		Layer.mergeAll(ManagedAssetsServiceLive, RyotQLService.layer, OAuthConnectionsServiceLive),
 	),
+	Layer.provide(ScriptHttpOriginsLive),
 	Layer.provide(DefinitionCatalog.layer),
 	Layer.provide(PluginRuntimeResolverLive),
 	Layer.provide(PluginHttpRateLimitAuthority.layer),
@@ -82,6 +97,7 @@ export const SandboxDurableHostDispatcherProvidedLive = SandboxDurableHostDispat
 	Layer.provide(
 		Layer.mergeAll(
 			ScriptHostImplementationsLive,
+			ScriptHttpOriginsLive,
 			PluginHttpRateLimitAuthority.layer.pipe(Layer.provide(PluginRepository.layer)),
 			ProviderHttpAdmissionService.layer,
 		),

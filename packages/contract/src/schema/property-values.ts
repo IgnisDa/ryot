@@ -285,7 +285,7 @@ const createStringValueSchema = (
 	if (property.format?.kind === "upload") {
 		return applyStringValidation(Schema.String, property.validation);
 	}
-	if (property.format?.kind === "url") {
+	if (property.format?.kind === "url" || property.format?.kind === "server-url") {
 		return applyStringValidation(HttpUrl, property.validation);
 	}
 	if (property.format?.kind === "email") {

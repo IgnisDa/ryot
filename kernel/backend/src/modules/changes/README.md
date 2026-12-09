@@ -3,13 +3,21 @@
 Every write commits through `ChangeSets.commit(changes, command, options)`. `Changes` (`changes.ts`)
 takes the part names and shapes of the wire `ChangeSet` (`@ryot-io/contract/modules/changes/change-set`)
 and adds kernel-only parts and fields, so a decoded change set already is one. Parts name schemas by
-slug; `options.writer` decides whose they are and in which scope they write:
+slug; `options.writer` decides who acts, whose they are and in which scope they write:
 
-- a kernel writer (`{ kind: "kernel", userId, owner? }`) writes in `userId`'s scope, or the global
-  scope for `null`, and names `owner`'s schemas, the kernel's without one;
+- a kernel writer (`{ kind: "kernel", actorUserId, scopeUserId, owner? }`, built by
+  `kernelWriter(userId, owner?)`) acts for `actorUserId`, writes in `scopeUserId`'s scope, or the
+  global scope for `null`, and names `owner`'s schemas, the kernel's without one;
 - a script writer (`{ kind: "script", principal }`) writes as its principal: its plugin revision's
-  schemas, its execution user and its provider. Its changes must decode as a `ChangeSet`; a kernel-only
-  part or field fails the commit with `ChangeSetRejected`.
+  schemas and its provider, acting for its execution user in that user's scope. Its changes must
+  decode as a `ChangeSet`; a kernel-only part or field fails the commit with `ChangeSetRejected`.
+
+The actor and the scope's user must be the same, so the actor of a global write is null: a kernel
+writer naming different users fails with `ChangeSetRejected` (`writer`), and `DomainWriteChecks`
+refuses a script write whose stored owner or scope is not the principal's execution user. The actor
+owns the commit's idempotency key, plugin settings and signal principal; everything else is written
+in the scope. Keeping the two apart lets co-editing (writing in a scope another user shared) relax
+those checks and change `kernelWriter` instead of reshaping the writer.
 
 ## Parts
 

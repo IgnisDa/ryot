@@ -19,7 +19,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { ConfigProvider, Context, Effect, Layer, Redacted, Ref, Result } from "effect";
 
-import { withCatalogs } from "#modules/plugins/source.test-support";
+import { recordedAsBuilt, withCatalogs } from "#modules/plugins/source.test-support";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -136,11 +136,13 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 									},
 								};
 								const packageAt = (version: string): NormalizedPlugin =>
-									withCatalogs({
-										contentHash: version,
-										scripts: revisionScripts(manifest, version, () => version),
-										manifest: { ...manifest, metadata: { ...manifest.metadata, version } },
-									});
+									recordedAsBuilt(
+										withCatalogs({
+											contentHash: version,
+											scripts: revisionScripts(manifest, version, () => version),
+											manifest: { ...manifest, metadata: { ...manifest.metadata, version } },
+										}),
+									);
 								const pluginId = yield* session.transaction(
 									plugins.persist(packageAt("v1"), { scope: "user", ownerId: "owner" }),
 								);
@@ -181,13 +183,13 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 								).toBe(installation.activeConfigRevisionId);
 								const conflict = yield* failedAttempt(
 									plugins.persist(
-										{
+										recordedAsBuilt({
 											...packageAt("v1"),
 											manifest: {
 												...manifest,
 												metadata: { ...manifest.metadata, version: "mutated" },
 											},
-										},
+										}),
 										{ scope: "user", ownerId: "owner" },
 									),
 								);
@@ -427,7 +429,10 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 								);
 								yield* environment.use({ [environmentKey]: "environment-secret" });
 								yield* session.transaction(
-									plugins.persist(environmentPackage, { ownerId: null, scope: "system" }),
+									plugins.persist(recordedAsBuilt(environmentPackage), {
+										ownerId: null,
+										scope: "system",
+									}),
 								);
 								expect(yield* transaction.select().from(tables.pluginConfigRevision)).toEqual([]);
 								const environmentPointer = transaction

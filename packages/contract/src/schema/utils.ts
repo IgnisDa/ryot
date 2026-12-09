@@ -7,8 +7,11 @@ export const strictStruct = <Fields extends Schema.Struct.Fields>(
 ): Schema.Struct<Fields> => {
 	const declared = new Set(Object.keys(fields));
 	const struct = Schema.Struct(fields);
+	// A decoder that explicitly asks to ignore excess properties gets them ignored here too.
 	const excessKey = Schema.String.check(
-		Schema.makeFilter((key: string) => (declared.has(key) ? "declared property" : undefined)),
+		Schema.makeFilter((key: string, _ast, options) =>
+			declared.has(key) || options.onExcessProperty === "ignore" ? "declared property" : undefined,
+		),
 	);
 	const strict = Schema.StructWithRest(struct, [Schema.Record(excessKey, excessProperty)]);
 	return struct.rebuild(strict.ast);

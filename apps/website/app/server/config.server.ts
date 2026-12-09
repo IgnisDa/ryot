@@ -2,6 +2,7 @@ import { createPolar } from "@polar-sh/sdk/2026-04";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { memoize } from "@ryot-io/ts-utils/lodash";
 import { Unkey } from "@unkey/api";
+import { defineRelations } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 
@@ -70,7 +71,10 @@ const getPolarAbPercent = memoize(() => {
 });
 
 export const getDb = memoize(() =>
-	drizzle(getServerVariables().DATABASE_URL, { schema, logger: IS_DEVELOPMENT_ENV }),
+	drizzle(getServerVariables().DATABASE_URL, {
+		logger: IS_DEVELOPMENT_ENV,
+		relations: defineRelations(schema),
+	}),
 );
 
 export const getUnkeyClient = memoize(() => {

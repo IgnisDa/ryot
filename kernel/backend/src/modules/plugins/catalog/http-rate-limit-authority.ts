@@ -1,13 +1,10 @@
 import type { DbError } from "@ryot-io/contract/errors";
+import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { PluginRepository } from "../packages/repository";
 import { PluginValidationError } from "../packages/validation";
-import {
-	buildHttpRateLimitLookups,
-	canonicalOrigin,
-	type HttpRateLimitPolicyDeclaration,
-} from "./http-rate-limits";
+import { buildHttpRateLimitLookups, type HttpRateLimitPolicyDeclaration } from "./http-rate-limits";
 
 export type HttpRateLimitAuthorityResolution =
 	| Readonly<{
@@ -34,10 +31,8 @@ const requestOrigin = (
 	if (parsed.success.protocol !== "http:" && parsed.success.protocol !== "https:") {
 		return { matched: false, reason: "non-http-url" };
 	}
-	if (/^\.+$/.test(parsed.success.hostname)) {
-		return { matched: false, reason: "invalid-url" };
-	}
-	return { origin: canonicalOrigin(parsed.success) };
+	const origin = httpRequestOrigin(requestUrl);
+	return origin === null ? { matched: false, reason: "invalid-url" } : { origin };
 };
 
 export class PluginHttpRateLimitAuthority extends Context.Service<PluginHttpRateLimitAuthority>()(

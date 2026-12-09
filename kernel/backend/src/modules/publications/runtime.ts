@@ -7,6 +7,7 @@ import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
+import { isCurrentServerArtifact } from "@ryot-io/plugin-client-contract";
 import { browseExpressionKind } from "@ryot-io/ryotql-recipes/browse-validation";
 import {
 	kernelPublicationPage,
@@ -55,6 +56,9 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 			) {
 				if (definition.mode === "snapshot" && snapshot === null) {
 					return yield* new PublicationBadRequest({ reason: { code: "page-unavailable" } });
+				}
+				if (snapshot && !isCurrentServerArtifact(snapshot.composition.identity)) {
+					return yield* new PublicationBadRequest({ reason: { code: "snapshot-needs-refresh" } });
 				}
 				if (snapshot) {
 					const encoded = yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(
@@ -226,7 +230,13 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 					count && Result.isSuccess(count)
 						? { ...resolved.settings, itemCount: count.success }
 						: resolved.settings;
-				yield* pages.retainPublicationComposition(resolved.prepared.capturedComposition);
+				yield* pages
+					.retainPublicationComposition(resolved.prepared.capturedComposition)
+					.pipe(
+						Effect.catchTag("ClientArtifactOutdated", () =>
+							Effect.fail(new PublicationBadRequest({ reason: { code: "page-needs-update" } })),
+						),
+					);
 				return {
 					result,
 					settings,

@@ -1,4 +1,5 @@
 import { InternalError } from "@ryot-io/contract/errors";
+import type { BackupRunFailure } from "@ryot-io/contract/modules/backups/schemas";
 import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { sql } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { Context, DateTime, Effect, FileSystem, Layer, Result, Schema, Stream } 
 
 import { unexpected } from "#lib/domain/logged-rejection";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
+import { ServerRelease } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { makeJobKind } from "#platform/jobs/queue";
@@ -15,13 +17,12 @@ import { ARCHIVE_LIMITS, createArchiveStream } from "../archive/archive";
 import { archiveFailure, BackupArchiveError } from "../archive/error";
 import { BackupsRepository } from "../runs/repository";
 import { BackupStaging } from "../staging";
-import { BackupExportSnapshot, spooledArchiveSections } from "./snapshot";
+import { BackupExportSnapshot, BackupPluginUnreadable, spooledArchiveSections } from "./snapshot";
 
-const BACKUP_APP_VERSION = "backend-v1";
 const EXPORT_EXPIRY_MILLIS = 24 * 60 * 60 * 1_000;
 const dateFromMillis = (milliseconds: number) => new Date(milliseconds);
 const MAX_ARCHIVE_BYTES = ARCHIVE_LIMITS.maxTotalUncompressedBytes + 64 * 1024 * 1024;
-const ExportBackupError = Schema.Union([InternalError, BackupArchiveError]);
+const ExportBackupError = Schema.Union([InternalError, BackupArchiveError, BackupPluginUnreadable]);
 type ExportBackupError = typeof ExportBackupError.Type;
 
 const ExportBackupPayload = Schema.Struct({ userId: UserId, runId: BackupRunId });
@@ -44,13 +45,27 @@ const asExportError = <A, E, R>(effect: Effect.Effect<A, E, R>, message: string)
 		Effect.tapError((error) =>
 			Effect.logError(`backup export operation failed: ${message}`, error),
 		),
-		Effect.mapError((error) => (error instanceof BackupArchiveError ? error : unexpected())),
+		Effect.mapError((error) =>
+			error instanceof BackupArchiveError || error instanceof BackupPluginUnreadable
+				? error
+				: unexpected(),
+		),
 		Effect.catchDefect((defect) =>
 			Effect.logError(`backup export operation defect: ${message}`, defect).pipe(
 				Effect.andThen(Effect.fail(defect instanceof BackupArchiveError ? defect : unexpected())),
 			),
 		),
 	);
+
+const exportFailure = (error: ExportBackupError): BackupRunFailure => {
+	if (error instanceof BackupArchiveError) {
+		return archiveFailure(error);
+	}
+	if (error instanceof BackupPluginUnreadable) {
+		return { code: "plugin-unreadable", packageId: error.packageId };
+	}
+	return { operation: "export", code: "unexpected-failure" };
+};
 
 type ExportBackupOperationsValue = {
 	begin: (payload: ExportBackupPayload) => Effect.Effect<boolean, ExportBackupError>;
@@ -183,8 +198,8 @@ export const ExportBackupOperationsLive = Layer.effect(
 						archiveId: payload.runId,
 						createdAt: run.createdAt,
 						records: snapshot.records,
-						appVersion: BACKUP_APP_VERSION,
 						redactions: snapshot.redactions,
+						appVersion: yield* ServerRelease,
 						requiredPlugins: snapshot.requiredPlugins,
 						sections: spooledArchiveSections(fs, snapshot.sections),
 						blobs: snapshot.blobs.map(({ filePath, ...metadata }) => ({
@@ -256,13 +271,7 @@ export const ExportBackupOperationsLive = Layer.effect(
 							.pipe(Effect.ignore);
 					}
 					if (!committed) {
-						yield* repository.failRun({
-							...payload,
-							failure:
-								error instanceof BackupArchiveError
-									? archiveFailure(error)
-									: { operation: "export", code: "unexpected-failure" },
-						});
+						yield* repository.failRun({ ...payload, failure: exportFailure(error) });
 					}
 				}),
 				"Backup export failure could not be recorded",

@@ -35,12 +35,24 @@ const UNCONFIGURABLE_STEPS = ["choose", "review"] as const;
 
 type Step = (typeof STEPS)[number];
 
-const RISKS = [
+const risks = (network: PluginInspection["network"]): readonly Message[] => [
 	kernelMessage("client.plugins.archive.risk.code"),
 	kernelMessage("client.plugins.archive.risk.change"),
-	kernelMessage("client.plugins.archive.risk.network"),
+	...(network.origins.length > 0 || network.enteredServers
+		? [kernelMessage("client.plugins.archive.risk.network")]
+		: []),
 	kernelMessage("client.plugins.archive.risk.unverified"),
-] satisfies readonly Message[];
+];
+
+/** The declared sites as people know them: host names, with the scheme only when it isn't HTTPS. */
+const siteNames = (origins: PluginInspection["network"]["origins"]) => [
+	...new Set(
+		origins.map((origin) => {
+			const url = new URL(origin);
+			return url.protocol === "https:" ? url.host : `${url.protocol}//${url.host}`;
+		}),
+	),
+];
 
 const operationHint = (hints: PluginInspection["operations"][number]["hints"]) => {
 	if (hints.destructive) {
@@ -165,7 +177,7 @@ export function PluginArchiveWizard(props: {
 						title={t(kernelMessage("client.plugins.archive.trust-title"))}
 					>
 						<ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-body text-text-muted">
-							{RISKS.map((risk) => (
+							{risks(inspection.network).map((risk) => (
 								<li key={risk.key}>{t(risk)}</li>
 							))}
 						</ul>
@@ -300,7 +312,8 @@ function InspectionDetails(props: {
 	readonly installation: undefined | ManagedPluginInstallation;
 }) {
 	const t = useT();
-	const { metadata, operations } = props.inspection;
+	const { network, metadata, operations } = props.inspection;
+	const sites = siteNames(network.origins);
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex items-start gap-3">
@@ -357,6 +370,35 @@ function InspectionDetails(props: {
 								</div>
 							);
 						})}
+					</RowGroup>
+				)}
+			</section>
+			<section className="flex flex-col gap-2">
+				<h3 className="text-label font-semibold text-text-muted">
+					{t(kernelMessage("client.plugins.archive.sites"))}
+				</h3>
+				{sites.length === 0 && !network.enteredServers ? (
+					<p className="text-body text-text-muted">
+						{t(kernelMessage("client.plugins.archive.no-sites"))}
+					</p>
+				) : (
+					<RowGroup role="list">
+						{sites.map((site) => (
+							<p key={site} role="listitem" className="px-3 py-2.5 text-body break-all text-text">
+								{site.includes("*.")
+									? t(
+											kernelMessage("client.plugins.archive.site-subdomains", {
+												site: site.replace("*.", ""),
+											}),
+										)
+									: site}
+							</p>
+						))}
+						{network.enteredServers ? (
+							<p role="listitem" className="px-3 py-2.5 text-body text-text-muted">
+								{t(kernelMessage("client.plugins.archive.entered-servers"))}
+							</p>
+						) : null}
 					</RowGroup>
 				)}
 			</section>

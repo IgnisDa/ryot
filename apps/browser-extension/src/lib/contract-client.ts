@@ -1,4 +1,8 @@
 import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import {
+	clientCompatibility,
+	readServerCompatibility,
+} from "@ryot-io/contract/modules/system/client-compatibility";
 import { IntegrationWebhookToken, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { metadataLookupRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
 import { invokeOperationRecipe } from "@ryot-io/plugin-kit/operations";
@@ -20,6 +24,11 @@ const resolveConnection = (integrationUrl: string) => {
 
 const runForIntegration = <A, E>(integrationUrl: string, program: ContractProgram<A, E>) =>
 	makeContractClient(resolveConnection(integrationUrl).baseUrl).pipe(Effect.flatMap(program));
+
+export const checkCompatibility = (integrationUrl: string) =>
+	readServerCompatibility(resolveConnection(integrationUrl).baseUrl).pipe(
+		Effect.map((server) => clientCompatibility(import.meta.env.RYOT_VERSION, server)),
+	);
 
 export const lookupMetadata = (integrationUrl: string, title: string) =>
 	Effect.gen(function* () {

@@ -102,14 +102,7 @@ describe("plugin client artifact contract", () => {
 	};
 	it("decodes canonical Base64 contents while retaining artifact validation", () => {
 		const decode = Schema.decodeUnknownResult(PluginClientArtifactFromBase64);
-		const artifact = {
-			...packageFields,
-			hash: "hash",
-			format: CLIENT_ARTIFACT_FORMAT,
-			apiVersion: CLIENT_API_VERSION,
-			compilerVersion: CLIENT_COMPILER_VERSION,
-			bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
-		};
+		const artifact = { ...packageFields, hash: "hash" };
 		const decoded = decode({ ...artifact, files: [{ ...fileMetadata, contents: "/wA=" }] });
 		expect(Result.isSuccess(decoded)).toBe(true);
 		if (Result.isSuccess(decoded)) {
@@ -132,31 +125,14 @@ describe("plugin client artifact contract", () => {
 		const decode = Schema.decodeUnknownResult(PluginClientArtifact);
 		const file = { ...fileMetadata, contents: new Uint8Array() };
 
-		expect(
-			Result.isFailure(
-				decode({
-					...packageFields,
-					hash: "hash",
-					files: [file, file],
-					format: CLIENT_ARTIFACT_FORMAT,
-					apiVersion: CLIENT_API_VERSION,
-					compilerVersion: CLIENT_COMPILER_VERSION,
-					bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
-				}),
-			),
-		).toBe(true);
+		expect(Result.isFailure(decode({ ...packageFields, hash: "hash", files: [file, file] }))).toBe(
+			true,
+		);
 	});
 
 	it("requires artifact file contents to be bytes", () => {
 		const decode = Schema.decodeUnknownResult(PluginClientArtifact);
-		const artifact = {
-			...packageFields,
-			hash: "hash",
-			format: CLIENT_ARTIFACT_FORMAT,
-			apiVersion: CLIENT_API_VERSION,
-			compilerVersion: CLIENT_COMPILER_VERSION,
-			bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
-		};
+		const artifact = { ...packageFields, hash: "hash" };
 
 		expect(
 			Result.isSuccess(

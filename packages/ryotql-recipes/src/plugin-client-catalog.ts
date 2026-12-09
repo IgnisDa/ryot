@@ -14,7 +14,6 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	isNotNull,
 	join,
 	literal,
 	type Recipe,
@@ -41,7 +40,7 @@ export const pluginClientCatalogRecipe = defineRecipe({
 			joins: [join("inner", plugin, eq(column(plugin, "id"), column(installation, "pluginId")))],
 			where: and(
 				eq(column(plugin, "status"), literal("active")),
-				isNotNull(column(plugin, "clientApiVersion")),
+				eq(column(plugin, "hasClient"), literal(true)),
 			),
 			orderBy: [
 				ascending(column(installation, "sortOrder")),
@@ -59,7 +58,6 @@ export const pluginClientCatalogRecipe = defineRecipe({
 				sortOrder: selectedField(column(installation, "sortOrder"), Schema.Finite),
 				health: selectedField(column(installation, "health"), PluginInstallationHealth),
 				scope: selectedField(column(plugin, "scope"), PluginPackageReference.fields.scope),
-				clientApiVersion: selectedField(column(plugin, "clientApiVersion"), Schema.Literal(1)),
 				homeSavedView: selectedField(
 					column(installation, "homeSavedView"),
 					Schema.NullOr(SavedViewReference),

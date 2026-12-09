@@ -8,7 +8,16 @@ export const resolveVersion = Effect.gen(function* () {
 	}
 	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const described = yield* spawner.string(
-		ChildProcess.make("git", ["describe", "--tags", "--always", "--dirty"]),
+		ChildProcess.make("git", [
+			"describe",
+			"--tags",
+			"--long",
+			"--always",
+			"--match",
+			"v[0-9]*",
+			"--abbrev=12",
+			"--dirty",
+		]),
 	);
 	return described.trim();
 });

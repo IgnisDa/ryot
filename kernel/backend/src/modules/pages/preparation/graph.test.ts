@@ -101,7 +101,6 @@ function pageSections(
 
 const analyticsPlugin = (name: string) =>
 	plugin(name, {
-		apiVersion: 1,
 		homeView: null,
 		exports: {
 			activity: {
@@ -125,7 +124,6 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const dependency = plugin("analytics-dependency", {
-				apiVersion: 1,
 				homeView: null,
 				exports: {
 					shared: {
@@ -237,7 +235,6 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const healthySection = plugin("healthy-section", {
-				apiVersion: 1,
 				homeView: null,
 				analyticsSections: {
 					activity: {
@@ -262,7 +259,6 @@ it.effect(
 				},
 			});
 			const unavailableSection = plugin("unavailable-section", {
-				apiVersion: 1,
 				homeView: null,
 				entities: { entity: { gridPresentation: "card" } },
 				dependencies: { missing: dependencyReference("unavailable-dependency") },
@@ -311,7 +307,6 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const page = plugin("rootless", {
-				apiVersion: 1,
 				homeView: null,
 				routes: { "/items/new": "create", "/items/$id/edit": "edit" },
 				exports: Object.fromEntries(
@@ -366,9 +361,8 @@ it.effect(
 it.effect(
 	"keeps eager dependencies separate from presentation-only transitive artifacts",
 	() => {
-		const dependency = plugin("dependency", { exports: {}, apiVersion: 1, homeView: null });
+		const dependency = plugin("dependency", { exports: {}, homeView: null });
 		const presentation = plugin("presentation", {
-			apiVersion: 1,
 			homeView: null,
 			entities: { entity: { gridPresentation: "card" } },
 			dependencies: { dependency: dependencyReference("dependency") },
@@ -381,7 +375,6 @@ it.effect(
 			},
 		});
 		const page = plugin("page", {
-			apiVersion: 1,
 			homeView: null,
 			exports: {
 				main: {
@@ -426,7 +419,6 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const page = plugin("routes", {
-				apiVersion: 1,
 				homeView: null,
 				notFoundPage: "not-found",
 				routes: { "/": "home", "/items/$id": "detail", "/items/new": "create" },
@@ -488,7 +480,6 @@ it.effect(
 	"eager wins over presentation-only dependencies",
 	() => {
 		const page = plugin("page", {
-			apiVersion: 1,
 			homeView: null,
 			dependencies: { dependency: dependencyReference("dependency") },
 			exports: {
@@ -501,7 +492,6 @@ it.effect(
 			},
 		});
 		const dependency = plugin("dependency", {
-			apiVersion: 1,
 			homeView: null,
 			entities: { entity: { listPresentation: "card" } },
 			exports: {
@@ -531,7 +521,6 @@ it.effect(
 	"binds exports by their declared names including punctuation",
 	() => {
 		const page = plugin("page", {
-			apiVersion: 1,
 			homeView: null,
 			exports: Object.fromEntries(
 				["a_b", "a-b"].map((name) => [
@@ -595,7 +584,6 @@ it.effect(
 				automaticEntityPresentations: false,
 			};
 			const leftDependency = plugin("left-dependency", {
-				apiVersion: 1,
 				homeView: null,
 				exports: {
 					common: {
@@ -606,7 +594,6 @@ it.effect(
 				},
 			});
 			const rightDependency = plugin("right-dependency", {
-				apiVersion: 1,
 				homeView: null,
 				exports: {
 					common: {
@@ -617,19 +604,16 @@ it.effect(
 				},
 			});
 			const left = plugin("left", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { whiskey: dependencyReference("left-dependency") },
 			});
 			const right = plugin("right", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { whiskey: dependencyReference("right-dependency") },
 			});
 			const root = plugin("root", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { left: dependencyReference("left"), right: dependencyReference("right") },
@@ -690,15 +674,10 @@ it.effect(
 			};
 			const { client: _, ...backendOnly } = plugin("backend-only", {
 				exports: {},
-				apiVersion: 1,
 				homeView: null,
 			}).manifest;
-			const dependency = {
-				...plugin("backend-only", { apiVersion: 1, homeView: null }),
-				manifest: backendOnly,
-			};
+			const dependency = { ...plugin("backend-only", { homeView: null }), manifest: backendOnly };
 			const root = plugin("query-consumer", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { library: dependencyReference("backend-only") },
@@ -744,7 +723,6 @@ it.effect(
 				automaticEntityPresentations: false,
 			};
 			const page = plugin("shared-source", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { first: declaration, second: declaration },
 			});
@@ -831,13 +809,11 @@ it.effect(
 				automaticEntityPresentations: false,
 			};
 			const left = plugin("cycle-left", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { next: dependencyReference("cycle-right") },
 			});
 			const right = plugin("cycle-right", {
-				apiVersion: 1,
 				homeView: null,
 				exports: { main: pageExport },
 				dependencies: { next: dependencyReference("cycle-left") },
@@ -870,10 +846,9 @@ it.effect(
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 			};
-			const target = plugin("import-target", { exports: {}, apiVersion: 1, homeView: null });
+			const target = plugin("import-target", { exports: {}, homeView: null });
 			const importer = {
 				...plugin("importer", {
-					apiVersion: 1,
 					homeView: null,
 					exports: { main: pageExport },
 					dependencies: { whiskey: dependencyReference("import-target") },
@@ -910,7 +885,6 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const dependency = plugin("page-dependency", {
-				apiVersion: 1,
 				homeView: null,
 				exports: {
 					widget: {

@@ -12,7 +12,9 @@ import {
 	decodePluginManifest,
 	PluginPackageReservedError,
 	PluginSurfaceError,
+	PluginValidationError,
 	validatePluginManifestPolicy,
+	validatePluginManifestReferences,
 } from "./validation";
 
 const requireFixtureScript = () => {
@@ -114,23 +116,38 @@ it.effect(
 );
 
 it.effect(
-	"reserves the ryot publisher for bundled plugins",
+	"reserves Ryot's publishers for bundled plugins",
 	() =>
 		Effect.gen(function* () {
-			const manifest = fixtureManifest(PluginPackageId.make("ryot/community"));
-			yield* validatePluginManifestPolicy(manifest, { scope: "system" });
+			yield* validatePluginManifestPolicy(fixtureManifest(PluginPackageId.make("ryot/community")), {
+				scope: "system",
+			});
 			yield* validatePluginManifestPolicy(
 				fixtureManifest(PluginPackageId.make("ryot-labs/community")),
 				{ scope: "user", systemPackageIds: new Set() },
 			);
 
-			const rejected = yield* Effect.exit(
-				validatePluginManifestPolicy(manifest, { scope: "user", systemPackageIds: new Set() }),
-			);
-			assert(Exit.isFailure(rejected));
-			const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
-			assert(failure instanceof PluginPackageReservedError);
-			expect(failure.packageId).toBe<unknown>("ryot/community");
+			for (const publisher of [
+				"ryot",
+				"official",
+				"system",
+				"kernel",
+				"core",
+				"admin",
+				"ryot-io",
+			]) {
+				const packageId = PluginPackageId.make(`${publisher}/community`);
+				const rejected = yield* Effect.exit(
+					validatePluginManifestPolicy(fixtureManifest(packageId), {
+						scope: "user",
+						systemPackageIds: new Set(),
+					}),
+				);
+				assert(Exit.isFailure(rejected));
+				const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
+				assert(failure instanceof PluginPackageReservedError);
+				expect(failure.packageId).toBe<unknown>(packageId);
+			}
 		}),
 	testTimeout,
 );
@@ -154,6 +171,27 @@ it.effect(
 			);
 			expect(Exit.isFailure(exit)).toBe(true);
 			expect(Exit.isSuccess(yield* Effect.exit(decodePluginManifest(manifest)))).toBe(true);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"refuses wildcard origins that cover every site of a public suffix",
+	() =>
+		Effect.gen(function* () {
+			yield* validatePluginManifestReferences({
+				...fixtureManifest(),
+				httpOrigins: ["https://*.us.archive.org", "https://*.example.com"],
+			});
+			for (const origin of ["https://*.co.uk", "https://*.github.io"]) {
+				const error = yield* Effect.flip(
+					validatePluginManifestReferences({ ...fixtureManifest(), httpOrigins: [origin] }),
+				);
+				assert(error instanceof PluginValidationError);
+				expect(error.issues).toEqual([
+					`httpOrigins entry ${origin} covers every site of a public suffix`,
+				]);
+			}
 		}),
 	testTimeout,
 );

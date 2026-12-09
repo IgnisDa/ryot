@@ -32,7 +32,6 @@ const workspace = (
 	icon: "puzzle",
 	health: "ready",
 	isHidden: false,
-	clientApiVersion: 1,
 	clientEntities: null,
 	assistantStarters: null,
 	name: testMessage("Fixture"),

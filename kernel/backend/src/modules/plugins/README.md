@@ -165,6 +165,59 @@ uninstalled installations. Uninstalled installations use the automation retry wi
 24-hour days, independent of the database session timezone. Live workflow references and retained
 automation artifacts still prevent removal.
 
+## Release compatibility
+
+Every archive manifest records `ryotRelease`, the Ryot release that built it, and that is the only
+compatibility marker: Ryot runs an archive built with its own major and the same or an earlier
+release (`versionCompatibility` in `@ryot-io/contract/modules/system/version`). `ServerRelease`
+(`platform/build-info`) is the release compared against: `RYOT_VERSION`, the version the system
+configuration reports. Servers started from a checkout (`apps/server/dev.ts`, the e2e harness) run
+as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide another value with
+`Effect.provideService`.
+
+- Inspection, private install and update read uploads with that release, so an incompatible archive
+  answers HTTP 400 `PluginRequestError` with `ryot-upgrade-required` (naming the release it needs) or
+  `rebuild-required` instead of an invalid archive.
+- System plugin discovery reads `SERVER_PLUGINS_SYSTEM_DIR` with `WORKSPACE_VERSION`: the archives
+  there ship with the server, built in the same checkout, so they always match it, whatever release
+  the server reports.
+- A revision stores, hashes and exports its manifest as the archive recorded it
+  (`NormalizedPlugin.recordedManifest`, `listCompiledPackageArtifacts().recordedManifest`); the
+  upgraded manifest is for use in memory only. `upgradePluginManifest` runs once per decode boundary,
+  always on a recorded manifest (the archive reader, retained reads, `decodePluginManifest`), and
+  `normalizePluginSource` takes the manifest its caller decoded together with the recorded source.
+- Retained revisions decode their stored manifest with `upgradePluginManifest`. Bulk reads never
+  fail because of one that no longer decodes: `listPrivateForUser` leaves it out (it can't run, and
+  the boot check turns it off) and `listUnreadablePrivateForUser` returns it. Backup export refuses
+  with the `plugin-unreadable` run failure instead of exporting the account without it. Update and
+  uninstall resolve their target with `findPrivateTargetForUser`, which returns the plugin's identity
+  without its manifest, so a rebuilt archive can replace an unreadable revision, without the
+  additive-evolution and removed-declaration checks that need the previous manifest, and the plugin
+  can be uninstalled. Reads that need the manifest fail with the typed
+  `PluginRevisionIncompatibleError`, never `DbError`, which routes answer as `PluginRequestError`
+  reasons, or `installation-not-ready` where an endpoint declares no request error.
+- Reads of a retained revision that decodes don't check its release: the server's release changes
+  only with a restart, so boot (`reconcileSystemInstallations`) checks the active revision of every
+  private plugin once and marks the installations it can't run `incompatible` with the reason
+  `rebuild-required` or `ryot-upgrade-required`. It does not retire their ingestion; their scripts
+  stop running because the installation is no longer executable. Turning the plugin back on runs
+  retained recovery, which checks the release again, and updating it with a compatible archive also
+  clears the reason.
+
+## Network access and reserved publishers
+
+`httpOrigins` lists the origins a plugin's scripts may call, and `server-url` fields of its
+configuration, integration provider settings and import inputs name the servers people enter
+(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest`). Manifest validation requires
+every rate-limited origin and OAuth token endpoint to be listed, so the list is the plugin's whole
+outbound surface. Reference validation refuses a `*.` entry whose remaining domain is a public
+suffix (by the public suffix list, private domains included); enforcement is described in the
+[scripts README](../scripts/README.md#http-origins). Inspection returns the listed origins and
+whether the plugin contacts servers people enter, which the install and update review shows.
+
+Private plugins may not use the publishers `ryot`, `ryot-io`, `official`, `system`, `kernel`, `core`
+or `admin`, nor the package ID of an active system plugin (`reserved-system-identity`).
+
 ## Private installation
 
 Private installs, package updates, retained recovery, and `POST /plugins/inspect` share one candidate

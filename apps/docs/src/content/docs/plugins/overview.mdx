@@ -56,22 +56,29 @@ A plugin is code, so it helps to know what Ryot does and does not protect you fr
 - **Server-side code runs in a sandbox.** Each run starts in a fresh, isolated JavaScript engine
   with no direct access to files, the database or the network. Everything it does goes through
   Ryot, which limits how long it runs, how much memory it uses and how many requests it makes. In
-  the official Docker image, the operating system locks the sandbox down as well.
+  the official Docker image, the operating system locks the sandbox down as well. Each person's
+  private plugins, and the code Ryo writes for them, run in processes of their own, apart from
+  everyone else's.
 - **Ryot checks every change.** A plugin does not write to the database. It hands Ryot the changes
   it wants to make, and Ryot checks them against the plugin's own data types and the permissions
   of the person it is running for, then saves all of them or none of them.
+- **A plugin contacts only the sites it lists.** Every plugin, system or private, lists the sites
+  its server-side code calls, and Ryot refuses requests to any other site, including redirects. The
+  exception is a server you enter in the plugin's settings, such as your own Jellyfin or Plex
+  server. A plugin's screens can't make network requests themselves; they can still show images and
+  videos from any address.
 - **Your local network is off limits by default.** Plugins cannot reach addresses on your home or
   office network unless the server administrator allows them, see
   [Private network access](/self-hosting/configuration#private-network-access).
 - **You review before you install.** Ryot checks an archive before installing it, then shows you the
-  plugin's name, version, package ID and every action it can perform, marked **Read-only**,
-  **Changes data** or **Can delete data**.
+  plugin's name, version, package ID, every action it can perform, marked **Read-only**,
+  **Changes data** or **Can delete data**, and the sites it contacts.
 
 **What Ryot does not do:**
 
 - **It does not limit a plugin to "its own" data.** A plugin you install works with your account's
-  access. It can read all of your data in Ryot, change and delete it, and contact any server on the
-  internet.
+  access. It can read all of your data in Ryot, change and delete it, and send it to the sites it
+  lists and the servers you enter.
 - **It does not verify who made a plugin.** A plugin's name and package ID are labels its author
   chose, not proof of who published it.
 

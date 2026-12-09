@@ -13,6 +13,7 @@ import {
 	type BackupRunId,
 	EntityId,
 	EventId,
+	PluginPackageId,
 	type PublicationId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -89,6 +90,7 @@ import {
 	ARCHIVE_SECTION_PATHS,
 	archivePluginDefinitionContract,
 	decodeArchiveJsonObject,
+	recordedPrivatePlugin,
 } from "../archive/schemas";
 import type {
 	ArchiveMetadata,
@@ -412,6 +414,11 @@ const transientEvidenceSchemas = (context: {
 	return [...schemas.values()];
 };
 
+export class BackupPluginUnreadable extends Schema.TaggedError<
+	BackupPluginUnreadable,
+	{ readonly brand: unique symbol }
+>()("BackupPluginUnreadable", { packageId: PluginPackageId }) {}
+
 export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>()(
 	"@ryot-io/kernel-backend/modules/backups/export/snapshot/BackupExportSnapshot",
 	{
@@ -437,6 +444,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				definitions: DefinitionSnapshot,
 			) {
 				const systemPlugins = yield* plugins.listActiveSystemPlugins(pluginRecordLimit + 1);
+				const [unreadable] = yield* plugins.listUnreadablePrivateForUser(userId);
+				if (unreadable) {
+					return yield* new BackupPluginUnreadable({ packageId: unreadable.packageId });
+				}
 				const privatePlugins = yield* plugins.listPrivateForUser(userId, pluginRecordLimit + 1);
 				if (systemPlugins.length + privatePlugins.length > pluginRecordLimit) {
 					return yield* archiveError(
@@ -1095,6 +1106,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								version: plugin.manifest.metadata.version,
 								packageId: plugin.manifest.metadata.packageId,
 								compiledScripts: compiledArtifacts.compiledScripts,
+								recordedManifest: compiledArtifacts.recordedManifest,
 								key: yield* requirePluginKey(pluginKeyById, plugin.id),
 								...(compiledClient ? { compiledClient } : {}),
 							};
@@ -1102,7 +1114,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								try: () =>
 									encodeArchiveJsonLine(
 										ARCHIVE_CODECS["private-plugins.ndjson"],
-										record,
+										recordedPrivatePlugin(record),
 										"private-plugins.ndjson",
 									),
 								catch: (error) =>

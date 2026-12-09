@@ -53,7 +53,6 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		scope: "system",
 		isHidden: false,
 		health: "ready",
-		clientApiVersion: 1,
 		homeSavedView: null,
 		clientEntities: null,
 		assistantStarters: null,

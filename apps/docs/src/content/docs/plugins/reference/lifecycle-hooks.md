@@ -161,6 +161,8 @@ projected request snapshots:
 ```
 
 A policy call has no run or trigger, so its metadata carries no `runId` or `triggerId`.
+`executionUserId` is the user the run acts for (the actor), or null for a global write; see
+[Automation input](#automation-input).
 
 ### Decisions
 
@@ -232,6 +234,11 @@ After hooks use `defineAutomation`.
 The `automation` input contains `triggerId`, `runId`, `hookSlug`, `causation`, `occurredAt`,
 `executionUserId`, optional `hookMetadata`, and the projected `payload`. Narrow on
 `payload.category`, `payload.resource` and `payload.operation` before reading its data.
+
+`executionUserId` is the actor: the user the run acts for, or null for a run on global data. A
+hook's changes are written as that user and in that user's own data. Don't read it as the owner of
+the rows the payload or your queries name; queries report that as
+[`ownership`](/plugins/reference/queries#ownership).
 
 ### Results
 

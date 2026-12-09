@@ -17,7 +17,8 @@ export function sanitizeRedirect(value: unknown): undefined | SafeRedirect {
 			normalizedPathname === "/auth" ||
 			normalizedPathname.startsWith("/auth/") ||
 			normalizedPathname === "/onboarding" ||
-			normalizedPathname.startsWith("/onboarding/")
+			normalizedPathname.startsWith("/onboarding/") ||
+			normalizedPathname === "/update-required"
 		) {
 			return undefined;
 		}

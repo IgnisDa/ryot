@@ -67,11 +67,7 @@ import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
-import {
-	normalizePluginPackage,
-	normalizePluginSource,
-	pluginContentHash,
-} from "#modules/plugins/packages/pipeline";
+import { normalizePluginPackage, pluginContentHash } from "#modules/plugins/packages/pipeline";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	revisionCompiledScripts,
@@ -80,7 +76,11 @@ import {
 } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin, StoredPlugin } from "#modules/plugins/packages/types";
 import { pluginUserSettingsTooLargeMessage } from "#modules/plugins/preferences/user-settings-size";
-import { withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	normalizeInMemorySource,
+	recordedAsBuilt,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
@@ -150,7 +150,7 @@ it("keeps restored installations inactive when required secrets were redacted", 
 				},
 			},
 			false,
-			false,
+			null,
 		),
 	).toEqual({
 		isHidden: true,
@@ -225,7 +225,7 @@ it("preserves needs-configuration health when the secret was already absent", ()
 			},
 			{ fields: {}, unknownKeys: "strict" },
 			false,
-			false,
+			null,
 		),
 	).toEqual({
 		isHidden: true,
@@ -320,6 +320,30 @@ it.effect(
 	testTimeout,
 );
 
+it("restores a private installation this release can't run as incompatible with the reason", () => {
+	for (const reason of ["rebuild-required", "ryot-upgrade-required"] as const) {
+		expect(
+			resolveRestoredInstallationLifecycle(
+				{
+					healthReason: null,
+					hiddenIntent: false,
+					lifecycleIntent: "ready",
+					configuredSecretPaths: [],
+					incompatibilityReason: null,
+				},
+				{ fields: {} },
+				false,
+				reason,
+			),
+		).toEqual({
+			isHidden: false,
+			healthReason: null,
+			health: "incompatible",
+			incompatibilityReason: reason,
+		});
+	}
+});
+
 it("preserves exported quarantine and hidden intent even when no system conflict remains", () => {
 	const state = {
 		hiddenIntent: false,
@@ -328,7 +352,7 @@ it("preserves exported quarantine and hidden intent even when no system conflict
 		lifecycleIntent: "incompatible" as const,
 		incompatibilityReason: "package-identity-conflict" as const,
 	};
-	expect(resolveRestoredInstallationLifecycle(state, { fields: {} }, false, false)).toEqual({
+	expect(resolveRestoredInstallationLifecycle(state, { fields: {} }, false, null)).toEqual({
 		isHidden: false,
 		health: "incompatible",
 		healthReason: "Identity conflict",
@@ -339,7 +363,7 @@ it("preserves exported quarantine and hidden intent even when no system conflict
 			{ ...state, hiddenIntent: true, lifecycleIntent: "ready", incompatibilityReason: null },
 			{ fields: {} },
 			false,
-			true,
+			"package-identity-conflict",
 		),
 	).toMatchObject({
 		isHidden: true,
@@ -399,7 +423,7 @@ it("detects nested required installation secrets in objects and arrays", () => {
 				},
 				schema,
 				false,
-				false,
+				null,
 			),
 		).toEqual({
 			isHidden: true,
@@ -956,14 +980,16 @@ it.effect(
 					{ ...dependency, entitySchemaSlug: "bottle", entitySchemaPluginKey: key },
 				],
 				privatePlugins: [
-					withCatalogs({
-						key,
-						packageId,
-						version: "v1",
-						compiledScripts: [],
-						contentHash: "a".repeat(64),
-						manifest: packageValue.manifest,
-					}),
+					recordedAsBuilt(
+						withCatalogs({
+							key,
+							packageId,
+							version: "v1",
+							compiledScripts: [],
+							contentHash: "a".repeat(64),
+							manifest: packageValue.manifest,
+						}),
+					),
 				],
 			};
 			const error = yield* preflightProvenance(
@@ -1648,6 +1674,7 @@ describe("account backup restore in PostgreSQL", () => {
 					const packageValue: NormalizedPlugin = {
 						...basePackage,
 						manifest,
+						recordedManifest: manifest,
 						contentHash: pluginContentHash(
 							manifest,
 							manifestCatalogs(manifest),
@@ -1848,7 +1875,7 @@ describe("account backup restore in PostgreSQL", () => {
 					const entities = yield* EntitiesRepository;
 					const base = revisionPackage("shared", "v1", "bottle");
 					const normalized = normalizePluginPackage(
-						yield* normalizePluginSource(
+						yield* normalizeInMemorySource(
 							withCatalogs({
 								manifest: base.manifest,
 								compiledScripts: revisionCompiledScripts(base.manifest, "v1"),
@@ -2061,7 +2088,7 @@ describe("account backup restore in PostgreSQL", () => {
 									},
 								],
 							};
-							const source = yield* normalizePluginSource(
+							const source = yield* normalizeInMemorySource(
 								withCatalogs({
 									manifest,
 									compiledScripts: revisionCompiledScripts(manifest, "v1"),
@@ -2831,7 +2858,6 @@ const assetSystemPlugin: StoredPlugin = {
 	manifest: {
 		...assetPageManifest,
 		client: {
-			apiVersion: 1,
 			homeView: null,
 			exports: {
 				summary: {

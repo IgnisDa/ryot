@@ -84,6 +84,11 @@ interface ConfigFields<Text = unknown> {
 
 type ConfigValues<F extends ConfigFields> = { readonly [K in keyof F]: ConfigValue<F[K]> };
 
+/** `format: { kind: "server-url" }` marks a plugin setting that holds the address of the person's own server. */
+type StringFieldOptions<Text> = FieldOptions<string, Text> & {
+	readonly format?: undefined | { readonly kind: "server-url" };
+};
+
 type ConfigGroupDefinition<F extends ConfigFields = ConfigFields, Text = string> = {
 	readonly fields: F;
 	readonly kind: "group";
@@ -111,13 +116,17 @@ type ConfigFieldDefinition<
 	readonly envKey?: string | undefined;
 };
 
-export const stringField = <Text, const O extends FieldOptions<string, Text>>(
+export const stringField = <Text, const O extends StringFieldOptions<Text>>(
 	options: O & { readonly label: Text },
 ): ConfigFieldDefinition<FieldValue<string, O>, AppStringProperty<Text>> => ({
 	kind: "field",
 	envKey: options.envKey,
 	hidden: options.hidden ?? false,
-	schema: { type: "string", ...fieldSchemaOptions<string, Text>(options) },
+	schema: {
+		type: "string",
+		...fieldSchemaOptions<string, Text>(options),
+		...(options.format === undefined ? {} : { format: options.format }),
+	},
 });
 
 export const integerField = <Text, const O extends FieldOptions<number, Text>>(

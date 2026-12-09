@@ -143,6 +143,7 @@ export const realSandboxLayer = (
 				isPluginScript: () => Effect.succeed(true),
 				resolveWorkflowCallScript: () => Effect.succeed(null),
 				getSchemaScope: () => Effect.succeed(emptySchemaScope),
+				getNetworkAccess: () => Effect.die("Real sandbox tests send no HTTP"),
 				pinnedPrincipal: (scriptId, subject) =>
 					Effect.map(pinOf(scriptId), (pin) => (pin === null ? null : { ...pin, subject })),
 				getScript: (scriptId) =>

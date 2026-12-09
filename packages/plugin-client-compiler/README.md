@@ -119,7 +119,11 @@ local reference, file count, per-asset size, and total size is validated. Each m
 static imports using emitted filenames for local chunks and bare specifiers for external modules.
 The hash covers output bytes, content types, static imports, package identity (the name of kernel
 and page inputs), and compiler and protocol identity. Final files are sorted by name.
-Compiler version 1 identifies minified module artifacts.
+Compiler version 1 identifies minified module artifacts. Kernel and page artifacts record the
+artifact format, API, compiler and bridge versions in their identity; change the matching constant in
+`@ryot-io/plugin-client-contract` when compiled output, the SDK runtime or the bridge stops accepting
+earlier builds. The server rebuilds stored user pages from their source at its next start (see
+`kernel/backend/src/modules/pages/authoring/README.md`).
 Hashes also cover the canonically sorted import targets and, for authored plugins, the client
 declaration hash. Archives require that declaration hash to match the manifest.
 The pure executable-text codec in `@ryot-io/ts-utils/executable-text` retains valid UTF-8 bytes,

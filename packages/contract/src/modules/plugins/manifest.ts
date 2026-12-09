@@ -44,6 +44,7 @@ import {
 	withAuthoredSavedViewConfig,
 } from "../saved-views/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "../scripts/wire";
+import { parseVersion } from "../system/version";
 import { PluginEventGroup } from "./event-groups";
 import {
 	hasReachableExternalEffects,
@@ -51,6 +52,13 @@ import {
 	SourcePlan,
 } from "./execution";
 import { SandboxExecutionMetadata } from "./execution-metadata";
+import {
+	httpOriginAllows,
+	httpOriginPattern,
+	httpRequestOrigin,
+	isServerUrlProperty,
+	serverUrlFieldKeys,
+} from "./http-origins";
 import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
@@ -66,8 +74,6 @@ import {
 	type PluginIdentityReference,
 	PluginPackageReference,
 } from "./references";
-
-export const CLIENT_API_VERSION = 1 as const;
 
 export const comparePluginRoutePaths = (left: string, right: string) => {
 	const leftSegments = left.split("/");
@@ -184,7 +190,29 @@ const AppSchemaWithoutUploads = Schema.toType(AuthoredAppSchema).pipe(
 	),
 );
 
-const PluginAppSchema = AppSchemaWithoutUploads.pipe(Schema.check(rejectsOAuthConnectionFormats));
+const hasServerUrlFormat = (property: AppPropertyDefinition<unknown>): boolean =>
+	isServerUrlProperty(property) ||
+	(property.type === "array" && hasServerUrlFormat(property.items)) ||
+	(property.type === "object" && Object.values(property.properties).some(hasServerUrlFormat));
+
+const rejectsServerUrlFormats = Schema.makeFilter(
+	(schema: AppSchema<unknown>) =>
+		Object.values(schema.fields).every((property) => !hasServerUrlFormat(property)) ||
+		"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas",
+);
+
+const serverUrlFieldsAreTopLevel = Schema.makeFilter(
+	(schema: AppSchema<unknown>) =>
+		Object.values(schema.fields).every(
+			(property) => isServerUrlProperty(property) || !hasServerUrlFormat(property),
+		) || "Server URL fields must be top-level string fields",
+);
+
+const AppSchemaWithoutConnections = AppSchemaWithoutUploads.pipe(
+	Schema.check(rejectsOAuthConnectionFormats),
+);
+
+const PluginAppSchema = AppSchemaWithoutConnections.pipe(Schema.check(rejectsServerUrlFormats));
 
 const hasSecretField = (property: AppPropertyDefinition<unknown>): boolean =>
 	property.secret === true ||
@@ -227,6 +255,7 @@ const IntegrationSettingsSchema = AppSchemaWithoutUploads.pipe(
 					(property) => property.type === "string" || !hasOAuthConnectionFormat(property),
 				) || "OAuth connection fields must be top-level string settings",
 		),
+		serverUrlFieldsAreTopLevel,
 	),
 );
 
@@ -311,7 +340,6 @@ const PLUGIN_ASSISTANT_INSTRUCTIONS_MAX_LENGTH = 2_000;
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
-	apiVersion: Schema.Literal(CLIENT_API_VERSION),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
 	assistantStarters: Schema.optional(PluginAssistantStarters),
@@ -640,14 +668,9 @@ const normalizeHttpOrigin = (value: string) => {
 		return null;
 	}
 	const url = parsed.success;
-	if (
-		(url.protocol !== "http:" && url.protocol !== "https:") ||
-		url.href !== `${url.origin}/` ||
-		url.hostname.includes("*")
-	) {
-		return null;
-	}
-	return url.origin;
+	return url.href === `${url.origin}/` && !url.hostname.includes("*")
+		? httpRequestOrigin(value)
+		: null;
 };
 
 const httpOrigin = Schema.String.pipe(
@@ -697,9 +720,35 @@ const PluginHttpRateLimits = Schema.Array(PluginHttpRateLimit).pipe(
 	),
 );
 
+const normalizeDeclaredHttpOrigin = (value: string) =>
+	normalizeHttpOrigin(value) ?? httpOriginPattern(value);
+
+const declaredHttpOrigin = Schema.String.pipe(
+	Schema.check(
+		Schema.makeFilter((value) =>
+			normalizeDeclaredHttpOrigin(value) === null
+				? "Expected an HTTP(S) URL origin, or one whose host starts with a single *. label followed by a domain"
+				: true,
+		),
+	),
+	Schema.decode({
+		decode: SchemaGetter.transform((value) => normalizeDeclaredHttpOrigin(value) ?? value),
+		encode: SchemaGetter.transform((value) => normalizeDeclaredHttpOrigin(value) ?? value),
+	}),
+);
+
+/** The HTTP(S) origins a plugin's scripts call, besides the servers people enter in server URL fields. */
+export const PluginHttpOrigins = Schema.Array(declaredHttpOrigin).pipe(
+	Schema.check(
+		Schema.makeFilter((origins) =>
+			new Set(origins).size === origins.length ? true : "Expected unique HTTP(S) URL origins",
+		),
+	),
+);
+
 const pluginConfigFieldTypes = new Set(["enum", "string", "number", "integer", "boolean"]);
 
-export const PluginConfigSchema = PluginAppSchema.pipe(
+export const PluginConfigSchema = AppSchemaWithoutConnections.pipe(
 	Schema.check(
 		Schema.makeFilter((schema) =>
 			schema.unknownKeys === "strict" &&
@@ -1011,7 +1060,7 @@ const ImportInputSchema = Schema.toType(AuthoredAppSchema).pipe(
 				: `Unsupported import upload file extension: ${extension}`;
 		}),
 	),
-	Schema.check(rejectsOAuthConnectionFormats),
+	Schema.check(rejectsOAuthConnectionFormats, serverUrlFieldsAreTopLevel),
 	Schema.check(
 		Schema.makeFilter((schema) =>
 			schema.unknownKeys === "strict" &&
@@ -1169,6 +1218,7 @@ const PluginManifestAuthoredFields = {
 	httpRateLimits: PluginHttpRateLimits,
 	savedViews: Schema.Array(PluginSavedView),
 	client: Schema.optional(PluginClientEntry),
+	httpOrigins: Schema.optional(PluginHttpOrigins),
 	signalSchemas: Schema.Array(PluginSignalSchema),
 	userBootstrap: Schema.Array(PluginUserBootstrap),
 	dependencies: Schema.optional(PluginDependencies),
@@ -1194,9 +1244,20 @@ const PluginManifestAuthoredFields = {
 
 const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);
 
-/** The manifest entries `ryot plugin build` derives from definitions; an authored manifest declares none. */
+/** The Ryot release whose `ryot plugin build` wrote the manifest. */
+const PluginManifestRelease = Schema.String.check(
+	Schema.makeFilter((release) =>
+		parseVersion(release) === undefined ? "Expected a Ryot release version" : true,
+	),
+);
+
+/**
+ * The manifest entries `ryot plugin build` derives from definitions and its own release; an authored
+ * manifest declares none.
+ */
 const PluginManifestDerivedFields = {
 	hooks: Schema.Array(PluginHook),
+	ryotRelease: PluginManifestRelease,
 	scripts: Schema.Array(PluginScript),
 	workflows: Schema.Array(PluginWorkflow),
 	providers: Schema.Array(PluginProvider),
@@ -1544,8 +1605,36 @@ const hasValidAuthoredPluginManifestReferences = (
 	);
 };
 
+/** Every rate-limited origin and OAuth token endpoint is one of the origins the plugin declares. */
+const declaresHttpOrigins = Schema.makeFilter(
+	(
+		manifest: Pick<
+			typeof AuthoredPluginManifestFields.Type,
+			"httpOrigins" | "httpRateLimits" | "oauthProviders"
+		>,
+	) => {
+		const declared = manifest.httpOrigins ?? [];
+		const isDeclared = (origin: string) =>
+			declared.some((entry) => httpOriginAllows(entry, origin));
+		for (const { key, origins } of manifest.httpRateLimits) {
+			const undeclared = origins.find((origin) => !isDeclared(origin));
+			if (undeclared !== undefined) {
+				return `HTTP rate limit ${key} names ${undeclared}, which httpOrigins does not list`;
+			}
+		}
+		for (const { slug, tokenUrl } of manifest.oauthProviders ?? []) {
+			const origin = httpRequestOrigin(tokenUrl);
+			if (origin === null || !isDeclared(origin)) {
+				return `OAuth provider ${slug} has a token URL whose origin httpOrigins does not list`;
+			}
+		}
+		return true;
+	},
+);
+
 export const AuthoredPluginManifest = AuthoredPluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(
 			(manifest) =>
@@ -1724,6 +1813,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 
 export const PluginManifest = PluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(
 			(manifest) =>
@@ -1735,17 +1825,74 @@ export const PluginManifest = PluginManifestFields.pipe(
 
 export type PluginManifest = Schema.Schema.Type<typeof PluginManifest>;
 
+const ServerUrlFieldKeys = Schema.Array(Schema.String);
+
+/**
+ * Where a plugin's scripts may send HTTP requests: the origins it declares, and the servers people
+ * enter in the server URL fields of its configuration, integration settings and import inputs, by
+ * integration provider and import source slug.
+ */
+export const PluginNetworkAccess = Schema.Struct({
+	origins: Schema.Array(Schema.String),
+	serverUrlFields: Schema.Struct({
+		config: ServerUrlFieldKeys,
+		importSources: Schema.Record(Schema.String, ServerUrlFieldKeys),
+		integrationProviders: Schema.Record(Schema.String, ServerUrlFieldKeys),
+	}),
+});
+
+export type PluginNetworkAccess = typeof PluginNetworkAccess.Type;
+
+const serverUrlFieldsBySlug = (
+	declarations: ReadonlyArray<{ readonly slug: string; readonly schema: AppSchema<unknown> }>,
+) =>
+	Object.fromEntries(
+		declarations.flatMap(({ slug, schema }) => {
+			const keys = serverUrlFieldKeys(schema);
+			return keys.length === 0 ? [] : [[slug, keys]];
+		}),
+	);
+
+export const pluginNetworkAccess = (
+	manifest: Pick<
+		PluginManifest,
+		"httpOrigins" | "configSchema" | "importSources" | "integrationProviders"
+	>,
+): PluginNetworkAccess => ({
+	origins: manifest.httpOrigins ?? [],
+	serverUrlFields: {
+		config: serverUrlFieldKeys(manifest.configSchema),
+		importSources: serverUrlFieldsBySlug(
+			manifest.importSources.map(({ slug, inputSchema }) => ({ slug, schema: inputSchema })),
+		),
+		integrationProviders: serverUrlFieldsBySlug(
+			manifest.integrationProviders.map(({ slug, settingsSchema }) => ({
+				slug,
+				schema: settingsSchema,
+			})),
+		),
+	},
+});
+
+/** Whether people enter servers the plugin's scripts may call. */
+export const contactsEnteredServers = ({ serverUrlFields }: PluginNetworkAccess) =>
+	serverUrlFields.config.length > 0 ||
+	Object.keys(serverUrlFields.importSources).length > 0 ||
+	Object.keys(serverUrlFields.integrationProviders).length > 0;
+
 export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 	manifest: Manifest & Record<Exclude<keyof Manifest, keyof AuthoredPluginManifest>, never>,
 ) => manifest;
 
 /** A built manifest, whose derived entries and provider search options carry display text too. */
-export type ManifestTextSource = Omit<PluginManifest, "operations" | "entitySchemas"> & {
+export type ManifestTextSource = ManifestTextFields & {
 	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
 };
 
 /** A kernel message embedded by a kernel-provided AppSchema building block. */
 type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
+
+type ManifestTextFields = Omit<PluginManifest, "operations" | "ryotRelease" | "entitySchemas">;
 
 /** A manifest text and the argument names its message must declare exactly, none when absent. */
 type ManifestTextUse = {

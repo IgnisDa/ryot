@@ -11,7 +11,9 @@ Build fields with `stringField`, `integerField`, `booleanField` and `enumField`,
   environment variable with `envKey`, and `secret` values resolve as `Redacted`.
 - `definePluginConfig(packageId, fields)` defines a plugin's flat configuration schema. Environment
   variables come from the package ID and field name, so fields do not set `envKey`. Plugins import
-  it from `@ryot-io/plugin-kit/config`.
+  it from `@ryot-io/plugin-kit/config`. A plugin `stringField` may set
+  `format: { kind: "server-url" }` for the address of the person's own server, which the plugin's
+  scripts may then call.
 - `configFromAppSchema(schema, resolveEnvKey)` reads configuration for a schema that is only
   available as data, such as an installed plugin's manifest.
 

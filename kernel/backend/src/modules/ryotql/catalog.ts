@@ -16,6 +16,7 @@ import { sql } from "drizzle-orm";
 
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
+import { pageNeedsUpdate } from "#modules/pages/authoring/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
 import type {
@@ -73,6 +74,15 @@ type FieldBinding = {
 	/** The column of the table source's `join` that supplies the field once that join follows it. */
 	readonly joined?: string;
 	readonly resolve: (context: CatalogFieldContext) => SqlFragment;
+	/**
+	 * Compiles `eq` or `neq` against a text literal from the row's columns instead of the resolved
+	 * value, for a row that is present. It may yield null where SQL comparisons would.
+	 */
+	readonly compareText?: (
+		context: CatalogFieldContext,
+		operator: "eq" | "neq",
+		value: string,
+	) => SqlFragment;
 };
 
 const noCtes: Readonly<Record<string, SqlFragment>> = {};
@@ -210,7 +220,33 @@ const pluginMessageField = (key: "name" | "description"): FieldBinding => ({
 		),
 });
 
-const pluginClientApiVersion = pluginActiveRevisionField(`(revision.client ->> 'apiVersion')::int`);
+const ownershipComparisons = (owner: SqlFragment, userId: null | string) => ({
+	global: { eq: sql`${owner} IS NULL`, neq: sql`${owner} IS NOT NULL` },
+	own:
+		userId === null
+			? { eq: sql`false`, neq: sql`true` }
+			: { eq: sql`${owner} = ${userId}`, neq: sql`(${owner} IS NULL OR ${owner} <> ${userId})` },
+	user:
+		userId === null
+			? { neq: sql`${owner} IS NULL`, eq: sql`${owner} IS NOT NULL` }
+			: { eq: sql`${owner} <> ${userId}`, neq: sql`(${owner} IS NULL OR ${owner} = ${userId})` },
+});
+
+const rowOwnership: FieldBinding = {
+	compareText: ({ userId, sqlAlias }, operator, value) => {
+		const comparisons = ownershipComparisons(sql.raw(`${sqlAlias}.user_id`), userId ?? null);
+		if (value === "global" || value === "own" || value === "user") {
+			return comparisons[value][operator];
+		}
+		return operator === "eq" ? sql`false` : sql`true`;
+	},
+	resolve: ({ userId, sqlAlias }) => {
+		const owner = sql.raw(`${sqlAlias}.user_id`);
+		const own = userId ? sql` WHEN ${owner} = ${userId} THEN 'own'` : sql``;
+		// A left join that matched no row leaves the owner null without the row being global.
+		return sql`(CASE WHEN ${sql.raw(`${sqlAlias}.id`)} IS NULL THEN NULL WHEN ${owner} IS NULL THEN 'global'${own} ELSE 'user' END)`;
+	},
+};
 
 const localizedEntityName: FieldBinding = {
 	resolve: ({ language, sqlAlias }) =>
@@ -332,8 +368,8 @@ const entity: TableBinding<"entity"> = {
 	},
 	fields: {
 		id: column("id"),
+		ownership: rowOwnership,
 		name: localizedEntityName,
-		userId: column("user_id"),
 		occursAt: column("occurs_at"),
 		createdAt: column("created_at"),
 		updatedAt: column("updated_at"),
@@ -417,7 +453,7 @@ const event: TableBinding<"event"> = {
 	},
 	fields: {
 		id: column("id"),
-		userId: column("user_id"),
+		ownership: rowOwnership,
 		revision: column("revision"),
 		entityId: column("entity_id"),
 		createdAt: column("created_at"),
@@ -581,7 +617,7 @@ const relationship: TableBinding<"relationship"> = {
 	fields: {
 		id: column("id"),
 		key: column("key"),
-		userId: column("user_id"),
+		ownership: rowOwnership,
 		createdAt: column("created_at"),
 		properties: column("properties"),
 		sourceEntityId: column("source_entity_id"),
@@ -627,13 +663,13 @@ const plugin: TableBinding<"plugin"> = {
 		packageId: column("package_id"),
 		name: pluginMessageField("name"),
 		activationId: column("activation_id"),
-		clientApiVersion: pluginClientApiVersion,
 		activeRevisionId: column("active_revision_id"),
 		description: pluginMessageField("description"),
 		icon: pluginActiveRevisionField("revision.icon"),
 		version: pluginActiveRevisionField("revision.version"),
 		ingestedAt: pluginActiveRevisionField("revision.created_at"),
 		contentHash: pluginActiveRevisionField("revision.content_hash"),
+		hasClient: pluginActiveRevisionField("revision.client IS NOT NULL"),
 		environmentConfigRevisionId: column("environment_config_revision_id"),
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),
@@ -1024,6 +1060,13 @@ const page: TableBinding<"page"> = {
 		publishedArtifactHash: column("published_artifact_hash"),
 		draftCompiledRevision: column("draft_compiled_revision"),
 		publishedDefinitionHash: column("published_definition_hash"),
+		needsUpdate: {
+			resolve: ({ sqlAlias }) =>
+				pageNeedsUpdate({
+					draft: sql.raw(`${sqlAlias}.draft_artifact_hash`),
+					published: sql.raw(`${sqlAlias}.published_artifact_hash`),
+				}),
+		},
 	},
 };
 

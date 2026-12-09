@@ -20,7 +20,9 @@ consistent:
   other published package is MIT.
 
 Packages ship their TypeScript source. The CLI runs on Bun, and its compilers read the SDK sources
-from their own installation, so the CLI's version decides which Ryot server an archive matches.
+from their own installation. The CLI records its own version in every archive it builds, and a server
+runs an archive built with its own major version and no newer than itself (see
+`packages/contract/README.md`).
 
 ## Versions and channels
 
@@ -34,8 +36,13 @@ Every package is published at the same version, which `version.ts` derives from 
 | Push to `main`                | `11.0.1-develop.<commits since tag>.g<commit>` | `develop`                         |
 | Pull request                  | The merge commit's develop version             | `develop` on a throwaway registry |
 
-A develop version uses the next patch after the last release tag and carries the same commit count
-and commit as the `develop` image's `git describe` version. Pushes to `main` publish only when a
+A develop version comes from `git describe --tags --long --match 'v[0-9]*'`, read by `parseVersion`
+from `@ryot-io/contract/modules/system/version`: after a stable tag it is the next patch
+(`11.0.1-develop.<commits>.g<commit>`, including the tagged commit itself at 0 commits), and after a
+prerelease tag it extends that prerelease (`11.1.0-beta.1.develop.<commits>.g<commit>`), so it orders
+after that prerelease and before the next. `validate.yml` gives images built from a branch or pull
+request this same version and images built from a tag the tag itself, so an archive built with develop
+packages runs on the `develop` image built from the same or a later commit. Pushes to `main` publish only when a
 published package, these scripts, the documented plugin or a shared build input such as `bun.lock`
 changed.
 

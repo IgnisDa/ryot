@@ -41,7 +41,6 @@ const row = {
 	health: "ready",
 	isHidden: false,
 	scope: "system",
-	clientApiVersion: 1,
 	homeSavedView: null,
 	pluginId: "plugin-1",
 	packageId: "test/fixture",

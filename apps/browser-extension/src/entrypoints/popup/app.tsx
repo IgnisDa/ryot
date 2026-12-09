@@ -1,3 +1,4 @@
+import type { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import { Effect } from "effect";
 import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -41,6 +42,36 @@ const getStatusTextClass = (status: ExtensionStatus): string =>
 		.with(ExtensionStatus.TrackingActive, () => "text-green-800")
 		.otherwise(() => "text-gray-800");
 
+const compatible: ClientCompatibility = { code: "compatible" };
+
+const loadCompatibility = (onResult: (compatibility: ClientCompatibility) => void) =>
+	sendExtensionMessage({ type: "GET_COMPATIBILITY" }).pipe(
+		Effect.map((response) => onResult(response.success ? response.data : compatible)),
+		Effect.catch((error) =>
+			Effect.sync(() => {
+				logger.error("Failed to check server compatibility", { error });
+				onResult(compatible);
+			}),
+		),
+	);
+
+const UpdateRequired = (props: {
+	compatibility: Exclude<ClientCompatibility, { code: "compatible" }>;
+}) => (
+	<div role="alert" className="p-3 rounded-md bg-red-50 text-red-800">
+		<h2 className="text-sm font-semibold mb-1">
+			{props.compatibility.code === "client-update-required"
+				? "Extension update needed"
+				: "Server update needed"}
+		</h2>
+		<p className="text-sm">
+			{props.compatibility.code === "client-update-required"
+				? "Your Ryot server needs a newer version of this extension. Install the latest one from Ryot's releases on GitHub."
+				: `This extension needs a server running Ryot ${props.compatibility.release} or later. Ask your server administrator to update it.`}
+		</p>
+	</div>
+);
+
 const App = () => {
 	const [currentPage, setCurrentPage] = useState<"main" | "settings">("main");
 	const [url, setUrl] = useState("");
@@ -48,6 +79,7 @@ const App = () => {
 	const [extensionStatus, setExtensionStatus] = useState<null | ExtensionStatus>(null);
 	const [currentVideoTitle, setCurrentVideoTitle] = useState<null | string>(null);
 	const [debugMode, setDebugMode] = useState(false);
+	const [compatibility, setCompatibility] = useState<null | ClientCompatibility>(null);
 
 	const validateUrl = (urlString: string) => {
 		if (!urlString.trim()) {
@@ -78,6 +110,7 @@ const App = () => {
 				if (savedUrl) {
 					setUrl(savedUrl);
 					setFormState({ status: "submitted" });
+					yield* loadCompatibility(setCompatibility);
 				}
 			});
 
@@ -137,9 +170,11 @@ const App = () => {
 		}
 
 		setFormState({ status: "submitting" });
+		setCompatibility(null);
 		void Effect.runPromise(
 			fromPlatform(() => storage.setItem(STORAGE_KEYS.INTEGRATION_URL, url)).pipe(
 				Effect.tap(() => Effect.sync(() => setFormState({ status: "submitted" }))),
+				Effect.andThen(loadCompatibility(setCompatibility)),
 			),
 		);
 	};
@@ -154,6 +189,7 @@ const App = () => {
 						setExtensionStatus(null);
 						setCurrentVideoTitle(null);
 						setDebugMode(false);
+						setCompatibility(null);
 						setCurrentPage("main");
 					}),
 				),
@@ -271,7 +307,14 @@ const App = () => {
 							{formState.status === "submitting" ? "Saving…" : "Save"}
 						</button>
 					)}
-					{formState.status === "submitted" && (
+					{formState.status === "submitted" &&
+						compatibility !== null &&
+						compatibility.code !== "compatible" && (
+							<div className="w-full">
+								<UpdateRequired compatibility={compatibility} />
+							</div>
+						)}
+					{formState.status === "submitted" && compatibility?.code === "compatible" && (
 						<div className="w-full">
 							{extensionStatus ? (
 								<div

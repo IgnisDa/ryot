@@ -14,7 +14,9 @@ import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { compilePluginCatalog } from "@ryot-io/plugin-kit/testing";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 
+import { normalizePluginSource } from "./packages/pipeline";
 import type { PluginSource } from "./packages/types";
+import { decodePluginManifest } from "./packages/validation";
 
 export class PluginSourceError extends Schema.TaggedError<
 	PluginSourceError,
@@ -24,6 +26,11 @@ export class PluginSourceError extends Schema.TaggedError<
 export const withCatalogs = <Source extends { readonly manifest: PluginManifest }>(
 	source: Source,
 ) => ({ ...source, catalogs: manifestCatalogs(source.manifest) });
+
+/** A package built in memory records its manifest as it is, including overrides a test spread in. */
+export const recordedAsBuilt = <Source extends { readonly manifest: PluginManifest }>(
+	source: Source,
+) => ({ ...source, recordedManifest: source.manifest });
 
 export const fixtureClientArtifact = (
 	packageId: PluginPackageId,
@@ -111,3 +118,9 @@ export const loadPluginSource = (packageRoot: string, manifest: PluginManifest) 
 				: {}),
 		} satisfies PluginSource;
 	});
+
+/** Decodes and normalizes a source built in memory, whose manifest is its own recorded form. */
+export const normalizeInMemorySource = (source: PluginSource) =>
+	decodePluginManifest(source.manifest).pipe(
+		Effect.flatMap((manifest) => normalizePluginSource(manifest, source)),
+	);

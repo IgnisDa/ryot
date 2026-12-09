@@ -60,10 +60,15 @@ for (const oidc of [false, true]) {
 							const storage = yield* S3Service;
 							const objectStorage = yield* ObjectStorageService;
 							const publicConfig = publicSystemConfig(
+								"v11.4.0",
 								config,
 								[],
 								yield* objectStorage.permanentStorageProvider,
 							);
+							expect(publicConfig).toMatchObject({
+								version: "v11.4.0",
+								minimumClientVersion: "11.0.0-0",
+							});
 							expect(publicConfig.auth).toMatchObject({
 								oidcEnabled: oidc,
 								signupAllowed: !oidc,

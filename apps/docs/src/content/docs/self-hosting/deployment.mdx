@@ -28,7 +28,9 @@ Plugins run in separate, locked-down processes, and Ryot sizes their memory from
 the container's memory limit if it has one, otherwise the machine's memory. By default, plugins
 share the smaller of 1,536 MiB and half of that memory. You can set a different amount with
 `SANDBOX_MEMORY_BUDGET_MIB`, up to half of the visible memory. A plugin that uses too much memory
-fails only its own task. This budget only covers plugins, not Ryot as a whole.
+fails only its own task. This budget only covers plugins, not Ryot as a whole. Each person's
+private plugins run in processes of their own, which start when first needed and stop after a
+minute without use.
 
 The budget decides how many plugin tasks run at once. With the default budget:
 

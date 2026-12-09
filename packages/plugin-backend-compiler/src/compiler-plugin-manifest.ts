@@ -142,7 +142,6 @@ export const compiledPluginModules = (
 	scripts.flatMap(({ script, modules }) =>
 		modules.map(({ compiled, operation }) => ({
 			entry: script.entry,
-			format: compiled.format,
 			javascript: compiled.javascript,
 			...(operation ? { operation } : {}),
 		})),

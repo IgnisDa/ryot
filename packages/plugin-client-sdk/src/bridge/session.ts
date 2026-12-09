@@ -97,6 +97,7 @@ import { ChangesConflict, OperationRejected, RyotClientError } from "../client/e
 import type { RyotNavigationTarget } from "../client/navigation-target";
 import { createPluginLocaleStore } from "../i18n/locale-store";
 import type { PluginNavigationController, PluginNavigationSnapshot } from "../navigation/store";
+import { decodeFromHost, isUnknownHostMessage } from "./receive";
 
 type PluginRuntimeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
@@ -131,7 +132,7 @@ type RequestType =
 	| "manage-collection-reviews-screen"
 	| "change-collection-members-screen";
 
-const decodeHostMessage = Schema.decodeUnknownResult(PluginBridgeHostMessage);
+const decodeHostMessage = decodeFromHost(PluginBridgeHostMessage);
 const noOverlayToDismiss = () => false;
 
 const normalizeHeaderTitle = (title: DisplayText) => {
@@ -919,6 +920,9 @@ export const createPluginRuntime = (
 		"message",
 		(event) => {
 			if (state === "failed" || state === "disposed" || state === "closing") {
+				return;
+			}
+			if (isUnknownHostMessage(event.data)) {
 				return;
 			}
 			const decoded = decodeHostMessage(event.data);

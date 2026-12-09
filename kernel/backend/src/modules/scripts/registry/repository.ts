@@ -68,7 +68,7 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 					timeToLive: (exit) => (Exit.isFailure(exit) ? Duration.zero : Duration.infinity),
 				},
 			);
-			const getSchemaScope = Effect.fn("SandboxRepository.getSchemaScope")(function* (
+			const getAuthority = Effect.fn("SandboxRepository.getAuthority")(function* (
 				revisionId: string,
 			) {
 				const authority = yield* Cache.get(authorities, revisionId);
@@ -77,8 +77,12 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 						message: `Plugin revision ${revisionId} has no sandbox authority`,
 					});
 				}
-				return authority.value.schemaScope;
+				return authority.value;
 			});
+			const getSchemaScope = (revisionId: string) =>
+				Effect.map(getAuthority(revisionId), ({ schemaScope }) => schemaScope);
+			const getNetworkAccess = (revisionId: string) =>
+				Effect.map(getAuthority(revisionId), ({ network }) => network);
 			const getScript = Effect.fn("SandboxRepository.getScript")(function* (
 				scriptId: SandboxScriptId,
 			) {
@@ -450,6 +454,7 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 				getSchemaScope,
 				isPluginScript,
 				pinnedPrincipal,
+				getNetworkAccess,
 				resolveWorkflowCallScript,
 			};
 		}),

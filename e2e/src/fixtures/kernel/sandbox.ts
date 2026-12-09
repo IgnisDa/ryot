@@ -1,4 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -26,6 +27,7 @@ type InstallSandboxScriptInput = Pick<GenericTestPluginScript, "name" | "slug"> 
 		source: string;
 		pluginSlug?: string;
 		scope?: "user" | "system";
+		httpOrigins?: PluginManifest["httpOrigins"];
 		configSchema?: PluginManifest["configSchema"];
 		entitySchemas?: PluginManifest["entitySchemas"];
 		config?: ContractPayload<"plugins", "install">["config"];
@@ -36,6 +38,7 @@ const installSandboxScript = (input: InstallSandboxScriptInput) => {
 		source: input.source,
 		config: input.config,
 		pluginSlug: input.pluginSlug,
+		httpOrigins: input.httpOrigins,
 		configSchema: input.configSchema,
 		entitySchemas: input.entitySchemas,
 		script: {
@@ -96,7 +99,12 @@ function formatSandboxExecutionError(error: SandboxExecutionError) {
 	return `[${error.phase}] ${error.message}${location}${error.stack ? `\n${error.stack}` : ""}`;
 }
 
-export const runSandboxHttpCall = (label: string, url: string) =>
+/** Runs a script that calls `url`, declaring it and `redirectedTo` so only the egress policy refuses. */
+export const runSandboxHttpCall = (
+	label: string,
+	url: string,
+	redirectedTo: ReadonlyArray<string> = [],
+) =>
 	Effect.gen(function* () {
 		const { client, userId } = yield* createAuthenticatedClient();
 		const slug = `${label}-${yield* randomUuid}`;
@@ -106,6 +114,14 @@ export const runSandboxHttpCall = (label: string, url: string) =>
 			name: label,
 			capabilities: ["httpCall"],
 			source: httpCallFailureSandboxSource({ url, slug, name: label }),
+			httpOrigins: [
+				...new Set(
+					[url, ...redirectedTo].flatMap((target) => {
+						const origin = httpRequestOrigin(target);
+						return origin === null ? [] : [origin];
+					}),
+				),
+			],
 		});
 		const { jobId } = yield* enqueueSandboxScript(userId, { scriptId, lane: "interactive" });
 		return requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId));

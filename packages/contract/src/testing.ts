@@ -6,6 +6,7 @@ import {
 	type ManifestTextSource,
 	type PluginManifest,
 } from "./modules/plugins/manifest";
+import { WORKSPACE_VERSION } from "./modules/system/version";
 import { PluginPackageId } from "./schema/brands";
 
 export const emptySandboxExecutionMetadata = {
@@ -47,6 +48,7 @@ export const fixtureManifest = (packageId = fixturePackageId) =>
 	({
 		savedViews: [],
 		httpRateLimits: [],
+		ryotRelease: WORKSPACE_VERSION,
 		crons: [] as PluginManifest["crons"],
 		workflows: [] as PluginManifest["workflows"],
 		providers: [] as PluginManifest["providers"],

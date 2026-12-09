@@ -29,6 +29,7 @@ import {
 	propertyText,
 	type Recipe,
 	reportingTimeZone,
+	RowOwnership,
 	schemaOwnerPredicate,
 	selectedAggregate,
 	selectedField,
@@ -392,7 +393,7 @@ const exerciseQuery = (
 		selection: {
 			id: selectedField(column(exercise, "id"), Schema.String),
 			name: selectedField(column(exercise, "name"), Schema.String),
-			userId: selectedField(column(exercise, "userId"), nullableString),
+			ownership: selectedField(column(exercise, "ownership"), RowOwnership),
 			kind: selectedField(propertyText(exercise, "kind"), Schema.NullOr(exerciseKindSchema)),
 			force: selectedField(propertyText(exercise, "force"), Schema.NullOr(exerciseForceSchema)),
 			level: selectedField(propertyText(exercise, "level"), Schema.NullOr(exerciseLevelSchema)),

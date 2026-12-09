@@ -1,4 +1,3 @@
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
@@ -149,7 +148,6 @@ export const reportingChartsPluginPackage = Effect.fn(function* () {
 			homeView: null,
 			notFoundPage: "home",
 			routes: { "/": "home" },
-			apiVersion: CLIENT_API_VERSION,
 			exports: {
 				home: {
 					kind: "page",

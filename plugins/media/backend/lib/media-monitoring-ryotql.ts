@@ -8,8 +8,8 @@ import {
 	exists,
 	inArray,
 	isNotNull,
-	isNull,
 	literal,
+	neq,
 	parameters,
 	schemaOwnerPredicate,
 	selectedField,
@@ -24,7 +24,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 
 const providerBackedFilter = (entity: ReturnType<typeof table>) =>
 	and(
-		isNull(column(entity, "userId")),
+		eq(column(entity, "ownership"), literal("global")),
 		isNotNull(column(entity, "externalId")),
 		isNotNull(column(entity, "providerId")),
 		inArray(
@@ -47,7 +47,7 @@ const monitoringRelationshipFilter = (
 	and(
 		eq(column(relationship, "sourceEntityId"), column(entity, "id")),
 		eq(column(relationship, "relationshipSchemaPluginId"), column(entity, "entitySchemaPluginId")),
-		isNotNull(column(relationship, "userId")),
+		neq(column(relationship, "ownership"), literal("global")),
 		eq(column(relationship, "relationshipSchemaSlug"), literal("media-monitoring")),
 	);
 

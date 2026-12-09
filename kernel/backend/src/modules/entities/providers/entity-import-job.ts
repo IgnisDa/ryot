@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { Cause, Clock, Duration, Effect, type Exit, Option, Schema } from "effect";
 
 import { childLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { eventCreateChanges } from "#modules/changes/changes";
+import { eventCreateChanges, kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
@@ -150,8 +150,8 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 			{ ...childLifecycleCommand(payload.command, "entry-event"), writeContext: null },
 			{
 				independentEvents: true,
+				writer: kernelWriter(payload.entityScope.userId),
 				idempotency: { key: context.id, kind: "event-creates" },
-				writer: { kind: "kernel", userId: payload.entityScope.userId },
 			},
 		)
 		.pipe(Effect.mapError((error) => entryEventFailure(unknownToMessage(error))));

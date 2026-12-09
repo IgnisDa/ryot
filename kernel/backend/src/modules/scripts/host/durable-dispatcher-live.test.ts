@@ -57,6 +57,8 @@ import {
 	ProviderHttpAdmissionService,
 	ProviderHttpAdmissionUnavailable,
 } from "#modules/scripts/host/http-admission";
+import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
+import type { SandboxHttpPermit } from "#modules/scripts/host/runtime-host-functions";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { type EgressPolicy, withEgressPolicy } from "#platform/egress/http-client";
 import { makeWorkflowActivityEngine } from "#testing/effect";
@@ -152,6 +154,7 @@ const unusedAdmission = {
 
 const dispatcherLayer = (options: {
 	readonly script: typeof script;
+	readonly permit?: SandboxHttpPermit;
 	readonly engine: WorkflowEngine["Service"];
 	readonly httpClient?: HttpClient.HttpClient;
 	readonly instance: WorkflowInstance["Service"];
@@ -184,6 +187,7 @@ const dispatcherLayer = (options: {
 					resolve: options.resolve ?? (() => Effect.die("unused")),
 				}),
 				Layer.mock(ProviderHttpAdmissionService)({ ...unusedAdmission, ...options.admission }),
+				Layer.mock(ScriptHttpOrigins)({ permit: options.permit ?? (() => Effect.void) }),
 			),
 		),
 	);
@@ -483,12 +487,15 @@ const unavailable = new ProviderHttpAdmissionUnavailable({ message: "database un
 
 const httpDispatchLayer = (options: {
 	readonly blockFailures?: number;
+	readonly uncertainPermits?: number;
 	readonly outcomes: ReadonlyArray<HttpOutcome>;
+	readonly undeclaredOrigins?: ReadonlyArray<string>;
 	readonly reserves?: ReadonlyArray<"fail" | number>;
 	readonly resolutions?: Readonly<Record<string, ReadonlyArray<ScriptedResolution>>>;
 }) =>
 	Layer.unwrap(
 		Effect.gen(function* () {
+			let uncertainPermits = options.uncertainPermits ?? 0;
 			const events = yield* Ref.make<ReadonlyArray<string>>([]);
 			const logs = yield* Ref.make<ReadonlyArray<CapturedLog>>([]);
 			const clockNames = yield* Ref.make<ReadonlyArray<string>>([]);
@@ -595,6 +602,18 @@ const httpDispatchLayer = (options: {
 					instance,
 					httpClient: withEgressPolicy(httpClient, publicEgressPolicy),
 					script: { ...script, metadata: { ...script.metadata, capabilities: ["httpCall"] } },
+					permit: (_input, url) => {
+						if (uncertainPermits > 0) {
+							uncertainPermits -= 1;
+							return Effect.fail({ message: "unchecked", data: { code: "external-uncertain" } });
+						}
+						return options.undeclaredOrigins?.includes(new URL(url).origin)
+							? Effect.fail({
+									message: "undeclared",
+									data: { origin: new URL(url).origin, code: "origin-not-declared" },
+								})
+							: Effect.void;
+					},
 					admission: {
 						sending: () => Effect.void,
 						reserve: () =>
@@ -1298,6 +1317,60 @@ httpCase(
 				},
 			});
 			expect(httpEvents(yield* harness.events)).toEqual([]);
+		}),
+);
+
+httpCase(
+	"refuses an undeclared origin as a certain failure without a request",
+	{ outcomes: [{ status: 200 }], undeclaredOrigins: [providerOrigin] },
+	() =>
+		Effect.gen(function* () {
+			const harness = yield* HttpDispatchHarness;
+			expect(yield* runHttpDispatch()).toEqual({
+				state: "failure",
+				error: {
+					message: "undeclared",
+					data: { origin: providerOrigin, code: "origin-not-declared" },
+				},
+			});
+			expect(httpEvents(yield* harness.events)).toEqual([]);
+		}),
+);
+
+httpCase(
+	"refuses a redirect from a declared origin to one it does not declare",
+	{
+		undeclaredOrigins: ["https://cdn.test"],
+		outcomes: [{ status: 302, headers: { location: "https://cdn.test/file" } }, { status: 200 }],
+	},
+	() =>
+		Effect.gen(function* () {
+			const harness = yield* HttpDispatchHarness;
+			expect(yield* runHttpDispatch()).toEqual({
+				state: "failure",
+				error: {
+					message: "undeclared",
+					data: { origin: "https://cdn.test", code: "origin-not-declared" },
+				},
+			});
+			expect(httpEvents(yield* harness.events)).toEqual([
+				`http:GET ${providerOrigin}/private?token=secret`,
+			]);
+		}),
+);
+
+httpCase(
+	"retries a request whose origin could not be checked",
+	{ uncertainPermits: 1, outcomes: [{ status: 200 }] },
+	() =>
+		Effect.gen(function* () {
+			const harness = yield* HttpDispatchHarness;
+			const fiber = yield* Effect.forkChild(runHttpDispatch());
+			yield* TestClock.adjust("1 second");
+			expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
+			expect(httpEvents(yield* harness.events)).toEqual([
+				`http:GET ${providerOrigin}/private?token=secret`,
+			]);
 		}),
 );
 

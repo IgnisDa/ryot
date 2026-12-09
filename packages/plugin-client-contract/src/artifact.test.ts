@@ -1,11 +1,9 @@
 import { expect, it } from "bun:test";
 
-import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { anyOf } from "@ryot-io/testing/matchers";
 
 import {
-	CLIENT_BRIDGE_PROTOCOL_VERSION,
-	CLIENT_COMPILER_VERSION,
 	clientArtifactFile,
 	clientArtifactMetadata,
 	clientDeclarationHash,
@@ -17,10 +15,7 @@ import {
 
 const encoder = new TextEncoder();
 const packageId = PluginPackageId.make("test/primary");
-const identity = {
-	imports: [],
-	clientDeclarationHash: clientDeclarationHash({ homeView: null, apiVersion: CLIENT_API_VERSION }),
-};
+const identity = { imports: [], clientDeclarationHash: clientDeclarationHash({ homeView: null }) };
 
 it("preserves exact Vite output bytes and content type", () => {
 	const contents = new Uint8Array([0x41, 0x00, 0xc3, 0xa9]);
@@ -41,12 +36,11 @@ it("builds stable metadata from the plugin name, sorted byte hashes, and metadat
 		contentType: "text/css; charset=utf-8",
 	});
 
-	expect(clientArtifactMetadata(packageId, [first, second], identity)).toMatchObject({
-		format: 1,
+	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual<unknown>({
 		packageId,
-		apiVersion: CLIENT_API_VERSION,
-		compilerVersion: CLIENT_COMPILER_VERSION,
-		bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
+		hash: anyOf(String),
+		imports: identity.imports,
+		clientDeclarationHash: identity.clientDeclarationHash,
 	});
 	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual(
 		clientArtifactMetadata(packageId, [second, first], identity),
@@ -100,10 +94,7 @@ it("hashes canonical imported targets and the full client declaration", () => {
 	expect(first.hash).not.toBe(
 		clientArtifactMetadata(packageId, [], {
 			imports,
-			clientDeclarationHash: clientDeclarationHash({
-				homeView: "all-items",
-				apiVersion: CLIENT_API_VERSION,
-			}),
+			clientDeclarationHash: clientDeclarationHash({ homeView: "all-items" }),
 		}).hash,
 	);
 	expect(clientRuntimeArtifactMetadata("Fixture", [], imports)).toEqual(

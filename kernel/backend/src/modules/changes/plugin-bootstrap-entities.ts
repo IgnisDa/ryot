@@ -9,6 +9,7 @@ import {
 	type PluginBootstrapEntitiesInput,
 } from "#modules/plugins/installations/bootstrap-entities";
 
+import { kernelWriter } from "./changes";
 import { ChangeSets } from "./service";
 
 export const PluginBootstrapEntitiesLive = Layer.effect(
@@ -32,13 +33,7 @@ export const PluginBootstrapEntitiesLive = Layer.effect(
 							occurredAt: DateTime.formatIso(DateTime.makeUnsafe(input.installedAt)),
 						}),
 					},
-					{
-						writer: {
-							kind: "kernel",
-							userId: input.userId,
-							owner: definitionOwner(input.pluginId),
-						},
-					},
+					{ writer: kernelWriter(input.userId, definitionOwner(input.pluginId)) },
 				);
 			},
 			Effect.tapError((error) => Effect.logError("Plugin user bootstrap entities failed", error)),

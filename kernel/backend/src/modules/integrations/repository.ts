@@ -437,6 +437,34 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				},
 			);
 
+			const listPluginProviderSettings = Effect.fn(
+				"IntegrationsRepository.listPluginProviderSettings",
+			)(function* (input: { userId: UserId; pluginId: string; providers: ReadonlyArray<string> }) {
+				if (input.providers.length === 0) {
+					return [];
+				}
+				return yield* database.run((db) =>
+					db
+						.select({
+							provider: schema.integration.provider,
+							providerSpecifics: schema.integration.providerSpecifics,
+						})
+						.from(schema.integration)
+						.innerJoin(
+							schema.pluginInstallation,
+							eq(schema.pluginInstallation.id, schema.integration.pluginInstallationId),
+						)
+						.where(
+							and(
+								eq(schema.integration.userId, input.userId),
+								eq(schema.integration.isDisabled, false),
+								eq(schema.pluginInstallation.pluginId, input.pluginId),
+								inArray(schema.integration.provider, [...input.providers]),
+							),
+						),
+				);
+			});
+
 			const listForBackup = Effect.fn("IntegrationsRepository.listForBackup")(function* (
 				userId: UserId,
 				page?: { limit: number; afterId?: string | undefined },
@@ -676,6 +704,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				disableForUserIfEnabled,
 				listRecentHealthStatuses,
 				getUserDisableIntegrations,
+				listPluginProviderSettings,
 				listEnabledYankIntegrations,
 				refreshClientProviderSpecificsForPlugin,
 			};

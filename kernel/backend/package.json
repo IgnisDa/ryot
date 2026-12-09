@@ -115,7 +115,8 @@
 		"nodemailer": "10.3.1",
 		"pg": "8.23.1",
 		"react": "19.3.1",
-		"rotating-file-stream": "3.2.10"
+		"rotating-file-stream": "3.2.10",
+		"tldts": "7.4.19"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",

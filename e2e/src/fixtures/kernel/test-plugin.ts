@@ -1,6 +1,7 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import {
 	PluginConfigRevisionId,
@@ -50,9 +51,11 @@ export type TestPluginScript = PluginScript extends infer Script
 				Omit<Script, "entry" | GeneratedDependencyFields>
 		: never
 	: never;
+
 type PluginScript = TestPluginManifest["scripts"][number];
 type PluginProvider = TestPluginManifest["providers"][number];
 type InstallPluginPayload = ContractPayload<"plugins", "install">;
+type CompiledPackage = Omit<PluginArchivePackage, "recordedManifest">;
 type PluginOperationResult = ContractSuccess<"testSupport", "installSystemPlugin">;
 type TestPluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 type TestPluginOwner =
@@ -85,6 +88,7 @@ type TestPluginManifestInput = {
 		| "workflows"
 		| "savedViews"
 		| "operations"
+		| "httpOrigins"
 		| "dependencies"
 		| "configSchema"
 		| "importSources"
@@ -154,7 +158,7 @@ const systemPluginClient = (target?: HarnessTarget) => {
 };
 
 export const installTestSupportSystemPlugin = (
-	input: { target?: HarnessTarget } & (PluginPackageInput | PluginArchivePackage),
+	input: { target?: HarnessTarget } & (CompiledPackage | PluginPackageInput),
 ) =>
 	Effect.gen(function* () {
 		const pluginPackage = "files" in input ? yield* compilePluginPackage(input) : input;
@@ -177,7 +181,7 @@ export const installTestSupportSystemPlugin = (
 	});
 
 export const updateTestSupportSystemPlugin = (
-	input: (PluginPackageInput | PluginArchivePackage) & {
+	input: (CompiledPackage | PluginPackageInput) & {
 		readonly pluginId: PluginId;
 		readonly contentHash: string;
 		readonly target?: HarnessTarget;
@@ -229,6 +233,7 @@ export const testPluginManifest = (input: TestPluginManifestInput): TestPluginMa
 	queries: {},
 	crons: input.crons ?? [],
 	hooks: input.hooks ?? [],
+	ryotRelease: WORKSPACE_VERSION,
 	workflows: input.workflows ?? [],
 	savedViews: input.savedViews ?? [],
 	operations: input.operations ?? [],
@@ -238,6 +243,7 @@ export const testPluginManifest = (input: TestPluginManifestInput): TestPluginMa
 	importSources: input.importSources ?? [],
 	entitySchemas: input.entitySchemas ?? [],
 	httpRateLimits: input.httpRateLimits ?? [],
+	...(input.httpOrigins ? { httpOrigins: input.httpOrigins } : {}),
 	relationshipSchemas: input.relationshipSchemas ?? [],
 	integrationProviders: input.integrationProviders ?? [],
 	scripts: (input.scripts ?? []).map((script) =>
@@ -411,6 +417,7 @@ export const installTestPlugin = (
 		providers?: ReadonlyArray<PluginProvider>;
 		savedViews?: TestPluginManifest["savedViews"];
 		operations?: TestPluginManifest["operations"];
+		httpOrigins?: TestPluginManifest["httpOrigins"];
 		configSchema?: TestPluginManifest["configSchema"];
 		entitySchemas?: TestPluginManifest["entitySchemas"];
 		httpRateLimits?: TestPluginManifest["httpRateLimits"];
@@ -425,6 +432,7 @@ export const installTestPlugin = (
 		const manifest = testPluginManifest({
 			pluginSlug,
 			packageId: input.packageId,
+			httpOrigins: input.httpOrigins,
 			providers: input.providers ?? [],
 			configSchema: input.configSchema,
 			httpRateLimits: input.httpRateLimits,
@@ -509,6 +517,7 @@ export const installTestPluginBundle = (
 		savedViews?: TestPluginManifest["savedViews"];
 		operations?: TestPluginManifest["operations"];
 		clientDefinition?: TestPluginManifest["client"];
+		httpOrigins?: TestPluginManifest["httpOrigins"];
 		configSchema?: TestPluginManifest["configSchema"];
 		importSources?: TestPluginManifest["importSources"];
 		entitySchemas?: TestPluginManifest["entitySchemas"];
@@ -531,6 +540,7 @@ export const installTestPluginBundle = (
 			packageId: input.packageId,
 			workflows: input.workflows,
 			savedViews: input.savedViews,
+			httpOrigins: input.httpOrigins,
 			providers: input.providers ?? [],
 			configSchema: input.configSchema,
 			operations: input.operations ?? [],

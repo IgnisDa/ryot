@@ -129,6 +129,7 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 							<div className="grid min-w-0 gap-1.5">
 								<h2 className="truncate font-semibold text-text">{page.name}</h2>
 								<PageStatus
+									needsUpdate={page.needsUpdate}
 									draftRevision={page.draftRevision}
 									publishedRevision={page.publishedRevision}
 								/>
@@ -217,6 +218,7 @@ function PageDetails(props: {
 
 function PageStatus(props: {
 	readonly slug?: string;
+	readonly needsUpdate: boolean;
 	readonly draftRevision: number;
 	readonly origin?: PageRecord["origin"];
 	readonly publishedRevision: null | number;
@@ -240,6 +242,11 @@ function PageStatus(props: {
 				{props.publishedRevision === null && (
 					<Badge size="sm" variant="neutral">
 						{t(kernelMessage("client.page-authoring.status.unpublished"))}
+					</Badge>
+				)}
+				{props.needsUpdate && (
+					<Badge size="sm" variant="warning">
+						{t(kernelMessage("client.page-authoring.status.needs-update"))}
 					</Badge>
 				)}
 			</div>
@@ -409,8 +416,12 @@ function PageEditor(props: {
 						slug={page.slug}
 						origin={page.origin}
 						draftRevision={revision}
+						needsUpdate={page.needsUpdate}
 						publishedRevision={page.publishedRevision}
 					/>
+					{page.needsUpdate && (
+						<Notice tone="warning">{t(kernelMessage("client.page-authoring.needs-update"))}</Notice>
+					)}
 				</header>
 			)}
 			<DefinitionForm

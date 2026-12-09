@@ -44,8 +44,10 @@ it("puts the server base and referrer policy before every resource", () => {
 	expect(html.indexOf("<head>")).toBeLessThan(base);
 	expect(html.slice(html.indexOf("<head>") + "<head>".length, base).trim()).toBe("");
 	expect(html.slice(base, referrer)).toBe('<base href="http://192.168.1.5:3000/" />\n\t\t');
+	const policy = html.indexOf('<meta http-equiv="Content-Security-Policy"');
 	for (const resource of ["<script", "<link", "<title>"]) {
 		expect(referrer).toBeLessThan(html.indexOf(resource));
+		expect(policy).toBeLessThan(html.indexOf(resource));
 	}
 	expect(html.match(/<base /g)).toHaveLength(1);
 });
@@ -93,4 +95,13 @@ it("escapes document text, attributes, and embedded JSON", () => {
 	expect(html).toContain('src="/boot.js&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"></script>');
 	expect(html).toContain("\\u003c/script>\\u003cscript>alert(1)\\u003c/script>");
 	expect(html.match(/<script/g)).toHaveLength(5);
+});
+
+it("lets the document load code and files only from the client artifacts", () => {
+	const html = renderClientDocument(document, server, nonce);
+	const artifacts = "http://192.168.1.5:3000/api/page-bundles/";
+	expect(html).toContain(
+		`<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src ${artifacts} &#39;unsafe-inline&#39;; style-src ${artifacts} &#39;unsafe-inline&#39;; font-src ${artifacts} data:; connect-src ${artifacts}; img-src * data: blob:; media-src * data: blob:; form-action &#39;none&#39;" />`,
+	);
+	expect(html).toContain('<meta http-equiv="x-dns-prefetch-control" content="off" />');
 });

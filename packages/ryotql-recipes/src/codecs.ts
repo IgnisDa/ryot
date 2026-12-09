@@ -6,3 +6,6 @@ export const IsoDateString = Schema.DateTimeUtcFromString.pipe(
 		encode: SchemaGetter.transform(DateTime.makeUnsafe),
 	}),
 );
+
+export const RowOwnership = Schema.Literals(["global", "own", "user"]);
+export type RowOwnership = typeof RowOwnership.Type;

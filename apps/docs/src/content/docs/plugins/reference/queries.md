@@ -54,6 +54,7 @@ builders and helpers, not application recipes.
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Query builders, `defineRecipe`                                                      | Everything `@ryot-io/ryotql` exports                                                                                                                                                                                                                                                   |
 | `IsoDateString`                                                                     | Date codec                                                                                                                                                                                                                                                                             |
+| `RowOwnership`                                                                      | Codec for the [`ownership`](#ownership) of an entity, relationship or event                                                                                                                                                                                                            |
 | Event expressions                                                                   | `eventIsAfter`, `latestEventField`, `eventOrderAscending`, `eventOrderDescending`                                                                                                                                                                                                      |
 | `withinPeriod`                                                                      | A half-open reporting-period predicate that is empty for all time                                                                                                                                                                                                                      |
 | `countAll`, `sumOf`, `countIf`, `NullableNumber`                                    | Common aggregate measures and their codec                                                                                                                                                                                                                                              |
@@ -85,6 +86,38 @@ builders and helpers, not application recipes.
   execution.
 - Colocate result schemas, decoders and types with their recipes. Consumers never parse generic row
   values.
+
+## Ownership
+
+Entities, relationships and events have an `ownership` field instead of the ID of the user who owns
+them. Its value is relative to the person the query runs for:
+
+| Value    | Meaning                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| `global` | Belongs to no one, such as data a provider supplies                                                         |
+| `own`    | Belongs to the person the query runs for                                                                    |
+| `user`   | Belongs to some user. Only system plugin scripts, which run for no one, see it, on events and relationships |
+
+A query reads the person's own rows and global rows, and that will not change: if Ryot later lets
+people share data, shared rows will only come from new sources that a query must name, and they will
+carry a new `ownership` value. Treat `own` as "this person's data". Don't treat "not global" as
+"mine", and decode `ownership` with `RowOwnership` rather than a narrower list of values.
+
+```ts title="shared/library-recipes.ts"
+const library = table("entity", "library");
+
+selectedRow(library, {
+  orderBy: [ascending(column(library, "id"))],
+  selection: {
+    entityId: selectedField(column(library, "id"), EntityId),
+    ownership: selectedField(column(library, "ownership"), RowOwnership),
+  },
+  where: and(
+    entitySchemaPredicate(library, "library", { kind: "self" }),
+    eq(column(library, "ownership"), literal("own")),
+  ),
+});
+```
 
 ## Operation recipes
 

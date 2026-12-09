@@ -151,7 +151,7 @@ The manifest is the plugin's description: its name, the kinds of items it adds a
 Sections the plugin does not use are still listed, as empty arrays.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -203,7 +203,6 @@ export default definePlugin({
   ],
   client: {
     homeView: null,
-    apiVersion: CLIENT_API_VERSION,
     routes: { "/": "home", "/new": "new-plant" },
     entities: { plant: { detailPage: "plant-page" } },
     exports: {

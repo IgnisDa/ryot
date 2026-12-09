@@ -13,7 +13,7 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { Message } from "@ryot-io/i18n/message";
-import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
+import type { PluginArchiveInput } from "@ryot-io/plugin-archive";
 import {
 	and,
 	ascending,
@@ -27,6 +27,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestEnglish, manifestText } from "~/fixtures/kernel/manifest-text";
@@ -122,13 +123,10 @@ export const namespaceRelationshipsRecipe = (reference: PluginIdentityReference)
 				selection: {
 					sourceId: selectedField(column(namespaceRelationship, "sourceEntityId"), EntityId),
 					targetId: selectedField(column(namespaceRelationship, "targetEntityId"), EntityId),
+					ownership: selectedField(column(namespaceRelationship, "ownership"), RowOwnership),
 					slug: selectedField(
 						column(namespaceRelationship, "relationshipSchemaSlug"),
 						Schema.String,
-					),
-					userId: selectedField(
-						column(namespaceRelationship, "userId"),
-						Schema.NullOr(Schema.String),
 					),
 				},
 			}),
@@ -145,7 +143,7 @@ export const namespaceEntityGraphRecipe = (reference: PluginIdentityReference) =
 				where: eq(column(entity, "entitySchemaPluginId"), pluginId(reference)),
 				selection: {
 					id: selectedField(column(entity, "id"), EntityId),
-					userId: selectedField(column(entity, "userId"), Schema.String),
+					ownership: selectedField(column(entity, "ownership"), RowOwnership),
 					slug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
 					externalId: selectedField(column(entity, "externalId"), Schema.NullOr(Schema.String)),
 					providerId: selectedField(column(entity, "providerId"), Schema.NullOr(SandboxProviderId)),
@@ -506,6 +504,7 @@ const namespacePackage = (input: {
 	readonly strength: string | number;
 	readonly packageId: PluginPackageId;
 	readonly dependency?: PluginPackageId;
+	readonly httpOrigins?: ReadonlyArray<string>;
 }): PluginPackageInput => {
 	const entry = "backend/scripts/inspect.sandbox.ts";
 	const bootstrapEntry = "backend/scripts/bootstrap.sandbox.ts";
@@ -562,6 +561,7 @@ const namespacePackage = (input: {
 	const manifest = testPluginManifest({
 		pluginSlug: "whiskey",
 		packageId: input.packageId,
+		...(input.httpOrigins ? { httpOrigins: input.httpOrigins } : {}),
 		workflows: [
 			{ slug: "import", scriptSlug: "import-workflow" },
 			{ slug: "kernel-write", scriptSlug: "kernel-write-workflow" },
@@ -659,11 +659,13 @@ const namespacePackage = (input: {
 				},
 				checkpointUrl: {
 					type: "string",
+					format: { kind: "server-url" },
 					label: manifestText("Checkpoint"),
 					description: "Hermetic kernel child admission checkpoint",
 				},
 				bootstrapGateUrl: {
 					type: "string",
+					format: { kind: "server-url" },
 					label: manifestText("Bootstrap gate"),
 					description: "Hermetic installation admission checkpoint",
 				},
@@ -673,7 +675,6 @@ const namespacePackage = (input: {
 			? { dependencies: { whiskey: { scope: "user" as const, packageId: input.dependency } } }
 			: {}),
 		clientDefinition: {
-			apiVersion: 1,
 			homeView: "all-bottles",
 			routes: { "/": "home" },
 			exports: {
@@ -1026,7 +1027,9 @@ const namespacePackage = (input: {
 	};
 };
 
-export const pluginNamespacePackages = (options: { readonly compose?: boolean } = {}) => {
+export const pluginNamespacePackages = (
+	options: { readonly compose?: boolean; readonly httpOrigins?: ReadonlyArray<string> } = {},
+) => {
 	const aId = testPluginPackageId();
 	const bId = testPluginPackageId();
 	const externalId = `namespace-${crypto.randomUUID()}`;
@@ -1035,6 +1038,7 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 		strength: "forty",
 		opaque: externalId,
 		uniqueSchema: "cask",
+		...(options.httpOrigins ? { httpOrigins: options.httpOrigins } : {}),
 		...(options.compose ? { dependency: bId } : {}),
 	};
 	return {
@@ -1048,14 +1052,6 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 			opaque: externalId,
 			uniqueSchema: "barrel",
 		}),
-		claim: namespacePackage({
-			packageId: aId,
-			label: "Claim",
-			bootstrap: false,
-			strength: "forty",
-			opaque: externalId,
-			uniqueSchema: "cask",
-		}),
 		contributor: namespacePackage({
 			dependency: aId,
 			strength: "forty",
@@ -1063,6 +1059,15 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 			label: "Contributor",
 			uniqueSchema: "warehouse",
 			packageId: testPluginPackageId(),
+		}),
+		claim: namespacePackage({
+			packageId: aId,
+			label: "Claim",
+			...(options.httpOrigins ? { httpOrigins: options.httpOrigins } : {}),
+			bootstrap: false,
+			strength: "forty",
+			opaque: externalId,
+			uniqueSchema: "cask",
 		}),
 	};
 };
@@ -1122,7 +1127,7 @@ export const updateNamespacePackage = (
 	installed: Pick<NamespaceInstallResult, "id"> & {
 		readonly installation: { readonly contentHash: string };
 	},
-	pluginPackage: PluginPackageInput | PluginArchivePackage,
+	pluginPackage: PluginPackageInput | PluginArchiveInput,
 	config?: ContractPayload<"plugins", "update">["config"],
 ) =>
 	Effect.gen(function* () {

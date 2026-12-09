@@ -6,7 +6,7 @@ import type { genericImportEventIntentSchema } from "@ryot-io/plugin-backend-sdk
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
-import { eventCreateChanges } from "#modules/changes/changes";
+import { eventCreateChanges, kernelWriter } from "#modules/changes/changes";
 import { toCreateEventsResponse } from "#modules/changes/outcomes";
 import { ChangeSets } from "#modules/changes/service";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
@@ -43,7 +43,7 @@ type Coalescing = Exclude<typeof genericImportEventIntentSchema.Type.coalescing,
 const sampleCommit = (userId: UserId) =>
 	({
 		independentEvents: true,
-		writer: { userId, kind: "kernel" },
+		writer: kernelWriter(userId),
 		verbatimIdentities: { events: true },
 	}) as const;
 

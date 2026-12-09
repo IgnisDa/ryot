@@ -1,0 +1,57 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "606551ca-2277-4f7c-a916-7be8a145bc9f",
+	"prevIds": ["706194d8-7177-4603-9a70-49955b7b2c2f"],
+	"footprints": [
+		{
+			"statementType": "alter_enum",
+			"statementTarget": ["enum", "public", "plan_type"],
+			"writes": ["s|enum|public.plan_type"],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_unique",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|uq|public.customer.customer_paddle_first_transaction_id_unique",
+				"n|uq|public.customer.customer_paddle_first_transaction_id_unique",
+				"e|uq|public.customer.customer_paddle_first_transaction_id_unique",
+				"n|con|public.customer.customer_paddle_first_transaction_id_unique",
+				"n|rel|public.customer_paddle_first_transaction_id_unique"
+			],
+			"reads": [
+				"n|tbl|public.customer",
+				"n|sch|public",
+				"e|col|public.customer.paddle_first_transaction_id"
+			],
+			"sharedWrites": ["e|uniqueness|public.customer.paddle_first_transaction_id"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "customer", "paddle_first_transaction_id"],
+			"writes": [
+				"s|col|public.customer.paddle_first_transaction_id",
+				"n|col|public.customer.paddle_first_transaction_id",
+				"e|col|public.customer.paddle_first_transaction_id"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"customer\",\"paddle_first_transaction_id\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"customer\",\"customer_paddle_first_transaction_id_unique\"]"
+		},
+		{
+			"op": "alter",
+			"key": "enums\u0000[\"public\",\"plan_type\"]",
+			"set": { "values": ["free", "monthly", "yearly", "lifetime"] }
+		}
+	]
+}

@@ -41,10 +41,17 @@ The [CLI reference](/plugins/reference/cli) has every detail.
 
 ## Match the Ryot version
 
-Build your plugin with the `@ryot-io/*` packages at the same version as the Ryot server that will
-run it. An archive built from a different version can be refused with "This archive was not built
-for this version of Ryot." When a new Ryot version comes out, install every `@ryot-io/*` package at
-that version, rebuild, and publish a new archive:
+The archive records the version of the `@ryot-io/cli` that built it. A Ryot server runs an archive
+built with the same major version and the same or an earlier release: an archive built with Ryot
+11.2 runs on 11.2 and every later 11.x server. Ryot 11.1 refuses it with "This archive needs Ryot
+11.2.0 or later.", and Ryot 12 asks for a rebuild.
+
+Within a major version, the plugin SDKs, the way your screens talk to Ryot and the manifest only
+gain features; anything that would break a plugin waits for the next major version. Screens ignore
+details a newer Ryot sends that they don't know, so a screen built with an earlier release keeps
+working. So build with
+the oldest Ryot version you want to support, and rebuild when a new major version comes out. Keep
+every `@ryot-io/*` package at that one version:
 
 ```sh
 RYOT_VERSION=11.0.1
@@ -53,8 +60,9 @@ bun add --exact --dev @ryot-io/cli@$RYOT_VERSION
 ```
 
 Include every other `@ryot-io/*` package your plugin uses, such as `@ryot-io/plugin-backend-sdk`.
-Servers that run the `develop` image use the version `develop`, which always matches the latest
-`develop` image.
+Packages under the `develop` tag are built from Ryot's latest code; an archive built with them runs
+on a `develop` image built from the same or a later commit, and on later releases with the same
+major version.
 
 ## Translate it
 
@@ -67,9 +75,10 @@ build also generates an `en-XA` pseudo-locale from your English catalog. See
 ## Share it
 
 Send people the `.zip` file, for example as a release download. Before they install it, Ryot shows
-them the plugin's name, version, package ID, description and every operation with its
-**Read-only**, **Changes data** or **Can delete data** label, and warns them that the plugin can read
-and change all of their data. Help them decide to trust you:
+them the plugin's name, version, package ID, description, every operation with its
+**Read-only**, **Changes data** or **Can delete data** label, and the sites it contacts, and warns
+them that the plugin can read and change all of their data and send it to those sites. Help them
+decide to trust you:
 
 - Publish the source code, so people can read it and build the archive themselves.
 - Write clear operation titles and descriptions, and keep the `hints` accurate.
@@ -84,7 +93,9 @@ Two kinds of settings are available:
 
 - **`configSchema`**: settings asked for when someone installs the plugin, such as an API key.
   People change them later under **Configuration** in **Settings → Plugins**. Backend scripts read
-  them with `host.getPluginConfig`. Mark keys and passwords with `secret: true`.
+  them with `host.getPluginConfig`. Mark keys and passwords with `secret: true`, and the address of
+  the person's own server with `format: { kind: "server-url" }` so your scripts may call it (see
+  [Network access](/plugins/reference/manifest#network-access)).
 - **`userSettingsSchema`**: everyday preferences, such as a default unit, shown under
   **Settings → Plugin preferences**. Screens read them with `usePluginUserSettings`, and backend
   scripts with `host.getUserSettings`.

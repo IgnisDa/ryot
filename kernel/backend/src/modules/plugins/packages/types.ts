@@ -32,17 +32,19 @@ export type PluginScriptDescriptor = {
 	readonly metadata: PluginScriptMetadata;
 };
 
-export type NormalizedPlugin = Omit<PluginRevision, "scripts"> & {
-	readonly catalogs: PluginArchiveCatalogs;
-	readonly compiledClient?: PluginClientArtifact;
-	readonly scripts: ReadonlyArray<NormalizedPluginScript>;
-};
-
 export type PluginSource = {
 	readonly manifest: unknown;
 	readonly catalogs: PluginArchiveCatalogs;
 	readonly compiledClient?: PluginClientArtifact;
 	readonly compiledScripts?: ReadonlyArray<PluginArchiveCompiledScript>;
+};
+
+export type NormalizedPlugin = Omit<PluginRevision, "scripts"> & {
+	/** The manifest as its archive, revision or backup records it: what is persisted and hashed. */
+	readonly recordedManifest: unknown;
+	readonly catalogs: PluginArchiveCatalogs;
+	readonly compiledClient?: PluginClientArtifact;
+	readonly scripts: ReadonlyArray<NormalizedPluginScript>;
 };
 
 type PluginOwnership =

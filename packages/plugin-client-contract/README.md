@@ -23,6 +23,18 @@ namespace the document receives catalogs for. Page context view names are `Displ
 a stamped `Message` for declared views or a user-authored string. Document replacement and retained-frame policy belong to the
 [kernel host](../../kernel/client/README.md#ownership-and-isolation).
 
+Within a major version the bridge changes only additively, and a runtime must keep working with a
+newer host, because a snapshot publication keeps the SDK runtime it was captured with. The runtime
+therefore decodes everything the host sends it (init, host messages and the results they carry, the
+embedded composition metadata and descriptor) with `onExcessProperty: "ignore"`, which `strictStruct`
+honours, and ignores host messages whose `type` it does not know; fields it knows are still
+validated, and a malformed one still fails the session. Adding a field to a host message, a field
+anywhere inside the page context or descriptor, or a new host message type is therefore always safe
+within a major. Adding a variant to an existing union, or tightening a field, is not. The host and
+the server stay strict: they decode runtime messages and requests with the plain schemas. The four
+client versions in init and ready change only across a major; the server refuses to serve a snapshot
+captured with other versions (see the publications README) instead of letting the handshake fail.
+
 Internal modules split the package: `src/source-policy.ts` (file extensions, content types, source
 predicates), `src/navigation.ts` (page targets and context, locations, navigation targets, shortcuts),
 `src/bridge/lifecycle.ts` (init, document, theme, locale, viewport, header, screen, entity picker,
@@ -33,8 +45,10 @@ storage, RyotQL, entity-watch, and external-link payloads), `src/bridge/backgrou
 
 `src/artifact.ts` defines artifact schemas, exact-byte file copies, and the single metadata hash
 calculation used by the compiler, ingestion, and server assembly. A plugin artifact's hash includes
-its package ID and client declaration hash, versions, sorted resolved imports, and sorted file names,
-MIME types, and byte hashes; kernel and page artifacts include their name instead of a package. The package entry point exports these
+its package ID and client declaration hash, sorted resolved imports, and sorted file names, MIME
+types, and byte hashes, but no version: the Ryot release its manifest records is the only thing that
+decides whether a server runs it. Kernel and page artifacts are compiled by the server, so they include
+their name and the client versions instead of a package. The package entry point exports these
 definitions for callers. `PageClientArtifact` adds `kind: "page"` and `pageDeclarationHash` to the
 generic artifact metadata. The page hash covers those fields, name, versions, sorted resolved imports
 and every output byte and MIME type. `PageClientDeclaration` and `pageDeclarationHash` define portable compiler identity from the entry
@@ -42,8 +56,9 @@ and scoped package dependencies. Queries, page IDs, installation IDs, ownership 
 runtime metadata and do not participate, so backup restore can remap them without recompiling. Page artifacts have their own strict byte and base64 codecs and belong
 to the `ClientArtifact` union.
 
-The client artifact format, client API, compiler, and bridge protocol remain version 1.
-There are no compatibility adapters for earlier development builds.
+The client artifact format, client API, compiler, and bridge protocol remain version 1. They
+identify server-compiled artifacts, compositions and the bridge; plugin artifacts carry none. There
+are no compatibility adapters for earlier development builds.
 
 `ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. Its page context
 carries renderer identity, settings, optional named data sources, and route parameters. Authenticated

@@ -106,8 +106,10 @@ describe("media monitoring operations", () => {
 				);
 				expect(nodes).toContainEqual(
 					objectContaining({
-						type: "isNotNull",
-						expr: { type: "column", field: "userId", tableAlias: "monitoringRelationship" },
+						operator: "neq",
+						type: "comparison",
+						right: { type: "literal", value: "global" },
+						left: { type: "column", field: "ownership", tableAlias: "monitoringRelationship" },
 					}),
 				);
 				for (const field of ["providerId", "externalId"]) {

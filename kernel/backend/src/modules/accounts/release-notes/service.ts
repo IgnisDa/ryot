@@ -1,5 +1,6 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
-import { compareStable, parseVersion } from "@ryot-io/release-notes/version";
+import { parseVersion } from "@ryot-io/contract/modules/system/version";
+import { compareStable } from "@ryot-io/release-notes/version";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";

@@ -13,6 +13,13 @@ Production bootstraps construct a live SDK runtime per page. Tests use `createTe
 when mounting a page against that harness's clock; each page owns and disposes its SDK runtime,
 including its schedule scope, while the harness owns the clock. Concurrent harnesses are independent.
 
+Everything the runtime receives from the host goes through `decodeFromHost` in `src/bridge/receive.ts`:
+init, host messages and the capability results they carry, and the embedded composition metadata and
+descriptor. It ignores fields the runtime does not know, and the session ignores host message types it
+does not know, so a runtime keeps working with a newer host of the same major (see the
+[bridge contract](../plugin-client-contract/README.md)). Requests the plugin itself passes in stay
+strictly decoded.
+
 The generated entry calls `bootstrapComposition` from `./bootstrap`, which is not importable by plugin
 source. It reads the embedded descriptor, parses it as JSON, and decodes it with the contract
 descriptor schema before dynamically importing the selected modules and calling the page or plugin

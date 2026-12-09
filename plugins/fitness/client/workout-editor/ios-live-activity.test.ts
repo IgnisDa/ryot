@@ -296,7 +296,6 @@ layer(SecureRandom.layerWebCrypto)("workout iOS Live Activity", (it) => {
 					},
 					{ status: "active" },
 					{ activities: [], status: "active" },
-					{ activities: [], status: "unsupported" },
 				]) {
 					let response: unknown = malformed;
 					const native = iosLiveActivityHarness({

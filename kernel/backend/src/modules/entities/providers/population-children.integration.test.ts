@@ -20,6 +20,7 @@ import { Context, Effect, Layer, Ref, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import type { RecordedCommit } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -187,7 +188,7 @@ layer(providerWritesLayer)((it) => {
 					"b",
 					"A",
 				]);
-				expect(commit?.options.writer).toEqual({ owner, userId: null, kind: "kernel" });
+				expect(commit?.options.writer).toEqual(kernelWriter(null, owner));
 				expect(commit?.changes.globalRelationships).toMatchObject([
 					{
 						relationshipSchemaSlug,

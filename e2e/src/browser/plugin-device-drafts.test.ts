@@ -1,5 +1,4 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -29,7 +28,6 @@ it.live("flushes large device drafts before navigation and restores scoped retur
 				homeView: null,
 				notFoundPage: "home",
 				routes: { "/": "home" },
-				apiVersion: CLIENT_API_VERSION,
 				exports: {
 					home: {
 						kind: "page",

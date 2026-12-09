@@ -45,6 +45,7 @@ const systemConfig = (
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",
+	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	auth: { ...auth, signupAllowed: true },
 	fileStorage: {
@@ -83,6 +84,7 @@ const mountLogin = (
 			ManagedAssetRouteStubs,
 			Layer.succeed(PublicApi, {
 				checkHealth: () => Effect.void,
+				getServerCompatibility: () => Effect.die("not used"),
 				getSystemConfig: (origin) =>
 					Effect.sync(() => {
 						requestedOrigins.push(origin);

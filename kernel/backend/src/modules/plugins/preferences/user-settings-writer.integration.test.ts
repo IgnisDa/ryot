@@ -13,6 +13,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 
+import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
@@ -296,7 +297,11 @@ describe("PluginUserSettingsWriter.patchWithin", () => {
 					yield* session.transaction(
 						plugins
 							.lockIngestion()
-							.pipe(Effect.andThen(plugins.persist(active, { ownerId: null, scope: "system" }))),
+							.pipe(
+								Effect.andThen(
+									plugins.persist(recordedAsBuilt(active), { ownerId: null, scope: "system" }),
+								),
+							),
 					);
 					const [activePlugin] = yield* session.run((db) =>
 						db

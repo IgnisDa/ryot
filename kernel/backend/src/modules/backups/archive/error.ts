@@ -23,6 +23,11 @@ const BackupArchiveErrorReason = Schema.Literals([
 
 type BackupArchiveErrorReason = typeof BackupArchiveErrorReason.Type;
 
+export class BackupRyotUpgradeRequired extends Schema.TaggedError<
+	BackupRyotUpgradeRequired,
+	{ readonly brand: unique symbol }
+>()("BackupRyotUpgradeRequired", { release: Schema.String }) {}
+
 export class BackupArchiveError extends Schema.TaggedError<
 	BackupArchiveError,
 	{ readonly brand: unique symbol }

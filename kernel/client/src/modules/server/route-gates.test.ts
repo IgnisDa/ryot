@@ -35,6 +35,7 @@ describe("redirect sanitization", () => {
 		"/onboarding",
 		"/ONBOARDING",
 		"/onboarding/connect",
+		"/update-required",
 		"/%E0%A4%A",
 	])("rejects unsafe destination %s", (value) => {
 		expect(sanitizeRedirect(value)).toBeUndefined();

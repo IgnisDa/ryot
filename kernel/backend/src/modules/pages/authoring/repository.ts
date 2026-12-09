@@ -5,16 +5,20 @@ import {
 	type PageOrigin,
 } from "@ryot-io/contract/modules/pages/schemas";
 import type { UserId } from "@ryot-io/contract/schema/brands";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
+import { isOutdatedArtifact } from "#modules/pages/bundles/outdated";
 import { isForeignKeyViolation } from "#platform/db/errors";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
+import { user } from "#schema/tables/auth";
 import { page } from "#schema/tables/pages";
 
 const owned = (userId: UserId, pageId: string) => and(eq(page.userId, userId), eq(page.id, pageId));
+const staleHash = (hash: typeof page.draftArtifactHash) =>
+	sql<null | string>`case when ${isOutdatedArtifact(hash)} then ${hash} end`;
 
 export class PageAuthoringRepository extends Context.Service<PageAuthoringRepository>()(
 	"@ryot-io/kernel-backend/modules/pages/authoring/repository/PageAuthoringRepository",
@@ -146,6 +150,51 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 						.where(owned(userId, pageId)),
 				);
 			});
+			const listWithStaleArtifacts = Effect.fn("PageAuthoringRepository.listWithStaleArtifacts")(
+				function* (after: null | string, limit: number) {
+					return yield* session.run((db) =>
+						db
+							.select({
+								id: page.id,
+								userId: page.userId,
+								draft: staleHash(page.draftArtifactHash),
+								published: staleHash(page.publishedArtifactHash),
+							})
+							.from(page)
+							.innerJoin(user, eq(user.id, page.userId))
+							.where(
+								and(
+									after === null ? undefined : gt(page.id, after),
+									isNull(user.retiringAt),
+									or(
+										isOutdatedArtifact(page.draftArtifactHash),
+										isOutdatedArtifact(page.publishedArtifactHash),
+									),
+								),
+							)
+							.orderBy(asc(page.id))
+							.limit(limit),
+					);
+				},
+			);
+			const replaceArtifact = Effect.fn("PageAuthoringRepository.replaceArtifact")(function* (
+				userId: UserId,
+				pageId: string,
+				stage: "draft" | "published",
+				artifactHash: string,
+			) {
+				yield* session.run((db) =>
+					db
+						.update(page)
+						.set({
+							updatedAt: sql`${page.updatedAt}`,
+							...(stage === "draft"
+								? { draftArtifactHash: artifactHash }
+								: { publishedArtifactHash: artifactHash }),
+						})
+						.where(owned(userId, pageId)),
+				);
+			});
 			const setWriteAccess = Effect.fn("PageAuthoringRepository.setWriteAccess")(function* (
 				userId: UserId,
 				pageId: string,
@@ -186,7 +235,9 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 				recordBuild,
 				replaceDraft,
 				setWriteAccess,
+				replaceArtifact,
 				findCompiledDraft,
+				listWithStaleArtifacts,
 			};
 		}),
 	},

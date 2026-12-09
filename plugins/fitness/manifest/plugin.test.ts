@@ -1,9 +1,6 @@
 import { expect } from "bun:test";
 
-import {
-	AuthoredPluginManifest,
-	CLIENT_API_VERSION,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
 import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { assert } from "@ryot-io/testing/assert";
@@ -125,7 +122,6 @@ it.effect(
 			expect(fitnessPlugin.client).toMatchObject({
 				homeView: null,
 				routes: fitnessClientRoutes,
-				apiVersion: CLIENT_API_VERSION,
 				analyticsSections: {
 					fitness: {
 						sortOrder: 20,

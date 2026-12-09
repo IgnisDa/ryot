@@ -1,4 +1,3 @@
-import { CLIENT_API_VERSION } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
@@ -50,7 +49,6 @@ export const analyticsContributionPackage = Effect.fn(function* (
 				: { dependencies: { required: { scope: "user", packageId: input.dependency } } }),
 			clientDefinition: {
 				homeView: null,
-				apiVersion: CLIENT_API_VERSION,
 				exports: {
 					failure: {
 						kind: "analytics-section",

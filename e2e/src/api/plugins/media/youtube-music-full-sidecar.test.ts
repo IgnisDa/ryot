@@ -142,6 +142,7 @@ describe("YouTube Music on the full sidecar", () => {
 			const plugin = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					scope: "system",
+					httpOrigins: [new URL(http.url).origin],
 					files: {
 						[entry]: providerSource({
 							baseUrl: http.url,

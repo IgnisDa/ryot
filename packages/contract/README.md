@@ -8,9 +8,57 @@ verification schemas shared with the website.
 
 ## Client Pages And Manifests
 
-The plugin manifest client API is version 1. Its declarative client surface names public exports,
-routes, entity detail/presentation exports, and the plugin-owned home view. Public source exports
-components or presentation definitions; generated compiler code owns application bootstrap.
+A plugin's declarative client surface names public exports, routes, entity detail/presentation
+exports, and the plugin-owned home view. Public source exports components or presentation
+definitions; generated compiler code owns application bootstrap.
+
+### Releases and manifest compatibility
+
+`modules/system/version` reads Ryot versions: npm package versions (`11.0.0`, `11.1.0-beta.1`,
+`11.0.1-develop.5.gabc`) and the `git describe --long` value a build reports (`v11.0.0-5-gabc`),
+which it reads as the develop version published from that commit: the next patch after a stable tag,
+or the prerelease extended with `develop.<commits>.g<commit>` after a prerelease tag, so develop
+builds order after their prerelease and before the next one. A trailing `-dirty` is ignored.
+`compareVersions` orders them by semantic version precedence, ignoring a develop version's commit, and
+`versionCompatibility(built, running)` is the one compatibility rule: the same major and not newer.
+A newer build answers `ryot-upgrade-required` with the release it needs, an earlier major
+`rebuild-required`. A running `WORKSPACE_VERSION` (`0.0.0`, every workspace's version in a checkout)
+or a running value that is not a version (`unknown`, a self-built image) runs everything; a build at
+`WORKSPACE_VERSION` runs nowhere else, so an archive built in a checkout never installs on a released
+server.
+
+`/system/config` reports the server's `version` and `minimumClientVersion`, the oldest client
+release it supports: `minimumClientVersion(release)` is `<major>.0.0-0`, every build of the server's
+major including prereleases, and `0.0.0-0` when the server runs as a checkout or doesn't know its
+release. Every release keeps reporting both, so clients decode only these fields before anything else:
+`modules/system/client-compatibility`'s `readServerCompatibility` decodes them as
+`ServerCompatibility`, where the minimum is optional so a server that reports only its version is
+still compared by it. `clientCompatibility(client, server)` is the client rule: a release below the
+minimum needs an app update (`client-update-required`); a client whose major and minor are newer than
+the server's needs a server update to the first release of the client's minor
+(`server-update-required`, such as `11.6.0` for an `11.6.2` app on `11.5.9`); any patch or prerelease
+of the same minor is compatible. Checkout (`isWorkspaceVersion`), develop (`isDevelopVersion`) and
+unversioned client builds are always compatible, and so is any client on a server that runs as a
+checkout or doesn't know its release.
+
+The client rule depends on one promise about this contract: patch releases never add an endpoint or a
+response field that clients rely on. New client-facing API ships in minor releases.
+
+The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
+authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a
+manifest kept outside the database (archives, retained plugin revisions, backups):
+`pluginManifestCompatibility` applies the rule to the release a manifest records (none means a
+rebuild), and `upgradePluginManifest` brings the manifest from that release to the current shape (the
+identity while every release writes the current shape) before validating it.
+
+### Network access
+
+`modules/plugins/http-origins` owns `httpRequestOrigin`, the one origin normalization shared by
+manifest origins (`httpOrigins`, `httpRateLimits`), request URLs and the servers people enter, the
+`*.` wildcard entries `httpOrigins` accepts (`httpOriginPattern`, matched by `httpOriginAllows`),
+and the `server-url` field helpers. The manifest's `pluginNetworkAccess` combines a plugin's declared
+origins with the keys of its `server-url` fields in configuration, integration provider settings and
+import inputs, the only schemas that accept the format.
 
 Saved views store a renderer reference, settings, and optional named RyotQL data sources. Client-page
 HTTP routes author renderers, prepare pages by saved-view slug or plugin route, issue reusable

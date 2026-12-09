@@ -8,6 +8,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Context, Effect, Layer, Schema } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
+import { kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { DomainWriteChecks } from "#modules/entities/write-context";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -319,21 +320,20 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 					externalId: payload.externalId,
 					providerId: payload.providerId,
 					operation: "complete" as const,
-					userId: payload.entityScope.userId,
 					entitySchemaSlug: payload.entitySchemaSlug,
 					resource: "provider-entity-import" as const,
 					entitySchemaPluginId: importedEntity.entitySchemaPluginId,
 				};
+				const scopeUserId = payload.entityScope.type === "user" ? payload.entityScope.userId : null;
 				return yield* changeSets
 					.commit(
 						{ triggers: [{ change: completion, scopeUserId: payload.entityScope.userId }] },
 						payload.command,
 						{
-							writer: {
-								kind: "kernel",
-								owner: definitionOwner(importedEntity.entitySchemaPluginId),
-								userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
-							},
+							writer: kernelWriter(
+								scopeUserId,
+								definitionOwner(importedEntity.entitySchemaPluginId),
+							),
 						},
 					)
 					.pipe(

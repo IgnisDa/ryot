@@ -10,9 +10,8 @@ import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer } from "effect";
 
-import { loadPluginSource } from "../source.test-support";
+import { loadPluginSource, normalizeInMemorySource } from "../source.test-support";
 import { fixturePackageRoot } from "../test-support";
-import { normalizePluginSource } from "./pipeline";
 import { makePluginValidationWorker, PLUGIN_VALIDATION_WORKER_LIMITS } from "./validation-worker";
 import { heavyDefinitionBaseline } from "./validation-worker.test-support";
 
@@ -64,10 +63,10 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer), { excludeTestServic
 					const missingCatalog = { ...source, catalogs: {} };
 
 					expect(yield* worker.checkSource(source)).toBe(
-						(yield* normalizePluginSource(source)).contentHash,
+						(yield* normalizeInMemorySource(source)).contentHash,
 					);
 					expect(yield* worker.checkSource(missingCatalog).pipe(Effect.flip)).toEqual(
-						yield* normalizePluginSource(missingCatalog).pipe(Effect.flip),
+						yield* normalizeInMemorySource(missingCatalog).pipe(Effect.flip),
 					);
 				}).pipe(Effect.scoped),
 			testTimeout,

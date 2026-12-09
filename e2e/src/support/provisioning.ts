@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { CreateBucketCommand, PutBucketCorsCommand, S3Client } from "@aws-sdk/client-s3";
 import { unknownToMessage } from "@ryot-io/contract/errors";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { startPostgresContainer, stopPostgresContainer } from "@ryot-io/testing/postgres-container";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
@@ -115,6 +116,8 @@ export function buildApiEnv(input: {
 		DATABASE_URL: input.dbUrl,
 		PORT: input.port.toString(),
 		FRONTEND_URL: input.frontendUrl,
+		// The server runs from this checkout, so it runs the plugin archives built in it.
+		RYOT_VERSION: WORKSPACE_VERSION,
 		// Five sandbox slots; the default budget plans two.
 		SANDBOX_MEMORY_BUDGET_MIB: "3264",
 		FILE_STORAGE_S3_REGION: "us-east-1",

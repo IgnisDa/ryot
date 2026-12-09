@@ -11,6 +11,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 
 import { PluginInstallationService } from "../installations/service";
 import { PluginIngestionService } from "./ingestion-service";
+import { archiveSource } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { ScriptGarbageCollector } from "./script-garbage-collector";
 import { SystemPlugins } from "./system";
@@ -85,7 +86,7 @@ export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap
 						yield* definitions.replaceKernelDefinitions(kernelDefinitionSource());
 					}),
 				);
-				yield* ingestion.synchronizeSystemPlugins(systemPlugins.sources);
+				yield* ingestion.synchronizeSystemPlugins(systemPlugins.sources.map(archiveSource));
 				yield* installations.reconcileSystemInstallations();
 				yield* scriptGarbageCollector.collect();
 			});

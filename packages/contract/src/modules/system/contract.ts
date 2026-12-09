@@ -34,12 +34,14 @@ const FileStorageConfig = Schema.Struct({
 
 export const SystemConfigResponse = Schema.Struct({
 	auth: AuthConfig,
+	// Every release reports these two, across majors; clients read them before anything else.
 	version: Schema.String,
 	entitlements: Entitlements,
 	analytics: AnalyticsConfig,
 	frontendOrigin: Schema.String,
 	fileStorage: FileStorageConfig,
 	notifications: NotificationConfig,
+	minimumClientVersion: Schema.String,
 });
 export type SystemConfigResponse = typeof SystemConfigResponse.Type;
 

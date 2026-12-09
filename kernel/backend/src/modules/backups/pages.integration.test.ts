@@ -17,6 +17,8 @@ import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
 import {
+	CLIENT_BRIDGE_PROTOCOL_VERSION,
+	CLIENT_COMPILER_VERSION,
 	clientArtifactFile,
 	clientRuntimeArtifactMetadata,
 	type PageClientArtifact,
@@ -613,6 +615,138 @@ layer(services)((test) => {
 			}),
 		testTimeout,
 	);
+	test.effect(
+		"exports and restores a page built by an older compiler with its recorded versions and queues its rebuild",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const fs = yield* FileSystem.FileSystem;
+				const definitions = yield* DefinitionRepository;
+				const artifacts = yield* ClientArtifactsRepository;
+				const source = UserId.make("stale-page-source");
+				const destination = UserId.make("stale-page-destination");
+				yield* session.run((db) =>
+					db.insert(tables.user).values([
+						{ id: source, name: "Source", email: "stale-page-source@example.test" },
+						{ id: destination, name: "Destination", email: "stale-page-destination@example.test" },
+					]),
+				);
+				yield* session.transaction(definitions.replaceKernelDefinitions(kernelDefinitionSource()));
+				const staticDefinition: PageDefinition = { ...definition, queries: { queries: {} } };
+				const prepared = yield* preparePageDefinition(staticDefinition);
+				const file = clientArtifactFile({
+					path: "module.js",
+					contentType: "text/javascript; charset=utf-8",
+					bytes: new TextEncoder().encode("export const page = () => 'older compiler';"),
+				});
+				const artifact = {
+					...pageClientArtifactMetadata(
+						"page",
+						[file],
+						{ imports: [], pageDeclarationHash: pageDeclarationHash(staticDefinition) },
+						{
+							format: 1,
+							apiVersion: 1,
+							compilerVersion: CLIENT_COMPILER_VERSION - 1,
+							bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION - 1,
+						},
+					),
+					files: [file],
+				};
+				yield* session.transaction(
+					insertPage(
+						{
+							slug: "older",
+							origin: "user",
+							userId: source,
+							name: "Older page",
+							publishedRevision: 1,
+							draftDefinition: staticDefinition,
+							publishedArtifactHash: artifact.hash,
+							publishedDefinition: staticDefinition,
+							draftDefinitionHash: prepared.definitionHash,
+							publishedDefinitionHash: prepared.definitionHash,
+						},
+						artifact,
+					),
+				);
+				const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-stale-page-backup-" });
+				const exportRun = yield* beginRun("export", source);
+				const exported = yield* session.transaction(
+					(yield* BackupExportSnapshot).prepareExportSnapshot(
+						source,
+						`${directory}/events.ndjson`,
+						exportRun,
+					),
+				);
+				const archive = yield* validateArchiveStream(
+					createArchiveStream({
+						assets: [],
+						appVersion: "test",
+						archiveId: exportRun,
+						records: exported.records,
+						redactions: exported.redactions,
+						createdAt: "2026-11-11T00:00:00.000Z",
+						requiredPlugins: exported.requiredPlugins,
+						blobs: exported.blobs.map(({ filePath, ...metadata }) => ({
+							metadata,
+							chunks: Stream.toAsyncIterable(fs.stream(filePath)),
+						})),
+						sections: exported.sections.map(({ filePath, ...section }) =>
+							Object.assign(section, { chunks: Stream.toAsyncIterable(fs.stream(filePath)) }),
+						),
+					}),
+					{ directory },
+				);
+				const blobs = new Map(archive.blobs.map((blob) => [blob.sha256, blob]));
+				const writer = yield* BackupRestoreWriter;
+				const destinationDefinitions = yield* definitions.getUserSnapshot(destination, {
+					listed: true,
+				});
+				const restoreRun = yield* beginRun("restore", destination);
+				yield* writer.stageArchive(
+					restoreRun,
+					archive.records,
+					archive.sections,
+					new Map(),
+					destinationDefinitions,
+				);
+				yield* writer.preflightArchive(
+					restoreRun,
+					archive.records,
+					new Map(),
+					destinationDefinitions,
+					[],
+					blobs,
+				);
+				yield* session.transaction(
+					writer.restoreArchive(
+						destination,
+						restoreRun,
+						archive.records,
+						new Map(),
+						destinationDefinitions,
+						new Map(),
+						blobs,
+					),
+				);
+				const [restored] = yield* session.run((db) =>
+					db.select().from(page).where(eq(page.userId, destination)),
+				);
+				expect(restored?.publishedArtifactHash).toBe(artifact.hash);
+				expect(yield* artifacts.loadClientArtifact(artifact.hash)).toEqual(artifact);
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({ status: tables.job.status })
+							.from(tables.job)
+							.where(eq(tables.job.kind, "page-artifact-rebuild")),
+					),
+				).toEqual([{ status: "queued" }]);
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"round-trips bounded assistant history, redacts providers and interrupts executable work",
 		() =>

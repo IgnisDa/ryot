@@ -1,6 +1,5 @@
 import {
 	type AuthoredEntitySchemaBrowse,
-	CLIENT_API_VERSION,
 	definePlugin,
 	type ManifestText,
 	type PluginEntityEditor,
@@ -367,6 +366,36 @@ export const mediaPlugin = definePlugin({
 			authorizeUrl: "https://accounts.spotify.com/authorize",
 		},
 	],
+	httpOrigins: [
+		"https://accounts.spotify.com",
+		"https://anilist.co",
+		"https://api.audible.com",
+		"https://api.audnex.us",
+		"https://api.hardcover.app",
+		"https://api.igdb.com",
+		"https://api.mangaupdates.com",
+		"https://api.myanimelist.net",
+		"https://api.spotify.com",
+		"https://api.themoviedb.org",
+		"https://api.trakt.tv",
+		"https://api.tvmaze.com",
+		"https://api.vndb.org",
+		"https://api4.thetvdb.com",
+		"https://archive.org",
+		"https://*.us.archive.org",
+		"https://coverartarchive.org",
+		"https://graphql.anilist.co",
+		"https://id.twitch.tv",
+		"https://itunes.apple.com",
+		"https://listen-api.listennotes.com",
+		"https://metron.cloud",
+		"https://music.youtube.com",
+		"https://musicbrainz.org",
+		"https://openlibrary.org",
+		"https://www.giantbomb.com",
+		"https://www.googleapis.com",
+		"https://www.youtube.com",
+	],
 	userSettingsSchema: {
 		unknownKeys: "strict",
 		fields: {
@@ -402,7 +431,6 @@ export const mediaPlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {
 			media: {

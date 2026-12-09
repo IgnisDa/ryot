@@ -47,7 +47,6 @@ const workspace = (
 	icon: "plugin",
 	scope: "system",
 	health: "ready",
-	clientApiVersion: 1,
 	homeSavedView: null,
 	clientEntities: null,
 	assistantStarters: null,

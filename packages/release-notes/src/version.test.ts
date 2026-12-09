@@ -1,37 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
+import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
 import { assert } from "@ryot-io/testing/assert";
 
-import {
-	bumpVersion,
-	formatVersion,
-	parseVersion,
-	releaseBumpProblem,
-	releaseChannel,
-	requiredBump,
-} from "./version";
+import { bumpVersion, releaseBumpProblem, releaseChannel, requiredBump } from "./version";
 
 const version = (value: string) => {
 	const parsed = parseVersion(value);
 	assert(parsed);
 	return parsed;
 };
-
-describe("parseVersion", () => {
-	it("reads release tags and rejects anything else", () => {
-		expect(parseVersion("v11.0.0-beta.1")).toEqual({
-			minor: 0,
-			patch: 0,
-			major: 11,
-			prerelease: "beta.1",
-		});
-		expect(formatVersion(version("v10.6.2"))).toBe("10.6.2");
-		expect(parseVersion("v1.0.0-beta-2")).toMatchObject({ prerelease: "beta-2" });
-		for (const value of ["v10.6", "v010.6.2", "release-10.6.2", "v10.6.2-"]) {
-			expect(parseVersion(value)).toBeUndefined();
-		}
-	});
-});
 
 describe("release bumps", () => {
 	it("requires the largest bump any fragment needs", () => {

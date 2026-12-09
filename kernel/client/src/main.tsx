@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 
+import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { createI18nStore } from "#/modules/i18n/store";
 import {
 	captureOAuthReturnFragment,
@@ -17,6 +18,7 @@ import {
 } from "#/modules/navigation/back-interceptors";
 import { DeepLinkClaims } from "#/modules/navigation/deep-link";
 import { startNativeNavigation } from "#/modules/navigation/native-navigation";
+import { ServerService } from "#/modules/server/service";
 import { createThemeStore, type ThemeStore } from "#/modules/theme/store";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
@@ -41,6 +43,13 @@ function ClientApplication(props: {
 		);
 		return () => navigation.destroy();
 	}, [backInterceptors, router, runtime]);
+	useEffect(
+		() =>
+			subscribeNativeResume(() =>
+				runtime.runFork(Effect.flatMap(ServerService, (service) => service.forgetCompatibility)),
+			),
+		[runtime],
+	);
 	useFocusedFieldVisibility();
 	useEffect(
 		() => () => {

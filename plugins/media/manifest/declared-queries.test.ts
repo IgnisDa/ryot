@@ -2,6 +2,7 @@ import { expect, it } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
 import { declarePluginManifest } from "@ryot-io/cli/declare";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { validateDefinitionSet } from "@ryot-io/definitions/definition-set";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { Effect } from "effect";
@@ -18,7 +19,7 @@ const plugins = await Effect.runPromise(
 				Effect.map((manifest) => ({
 					id,
 					scope: "system" as const,
-					manifest: { ...manifest, scripts: [] },
+					manifest: { ...manifest, scripts: [], ryotRelease: WORKSPACE_VERSION },
 				})),
 			),
 	).pipe(Effect.provide(BunServices.layer)),

@@ -89,10 +89,9 @@ import {
 	changeSetsLayerWithNotificationSources,
 	commitScriptChanges,
 	eventMove,
-	kernelWriter,
 	type ScriptCommand,
 } from "./change-sets.test-support";
-import { type Changes, eventChanges, eventCreateChanges } from "./changes";
+import { type Changes, eventChanges, eventCreateChanges, kernelWriter } from "./changes";
 import { CommitConflict } from "./conflict";
 import type { CommitResult } from "./receipts";
 import { ScriptChangesLayer } from "./script-changes";
@@ -2013,7 +2012,6 @@ layer(testLayer(false))((test) => {
 							{
 								scopeUserId: userId,
 								change: {
-									userId,
 									entityId,
 									category: "change",
 									externalId: "root",
@@ -3382,6 +3380,18 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 					),
 				).toEqual(
 					new ChangeSetRejected({ part: "settings", message: "settings requires a script writer" }),
+				);
+				expect(
+					yield* Effect.flip(
+						changeSets.commit({}, kernelCommand, {
+							writer: { kind: "kernel", scopeUserId: null, actorUserId: userId },
+						}),
+					),
+				).toEqual(
+					new ChangeSetRejected({
+						part: "writer",
+						message: "A writer writes only in its actor's scope",
+					}),
 				);
 				expect(
 					yield* Effect.flip(

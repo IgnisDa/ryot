@@ -159,6 +159,10 @@ const makeServiceLayer = (
 				workflowScripts: execution.principal.pluginRevision.workflowScripts,
 				scriptKinds: { [execution.principal.scriptSlug]: execution.principal.metadata.kind },
 				userBootstrapScriptSlugs: execution.principal.pluginRevision.userBootstrapScriptSlugs,
+				network: {
+					origins: [],
+					serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
+				},
 			};
 			const db = {
 				execute: () => Effect.void,

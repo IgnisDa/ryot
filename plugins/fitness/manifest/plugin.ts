@@ -1,4 +1,4 @@
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 import {
 	fitnessEntityPresentationSource,
@@ -28,6 +28,7 @@ export const fitnessPlugin = definePlugin({
 	calendarSources: fitnessCalendarSources(),
 	userSettingsSchema: fitnessUserSettingsSchema,
 	relationshipSchemas: fitnessRelationshipSchemas(),
+	httpOrigins: ["https://raw.githubusercontent.com"],
 	metadata: {
 		version: "1.0.0",
 		icon: "heart-pulse",
@@ -63,7 +64,6 @@ export const fitnessPlugin = definePlugin({
 	client: {
 		homeView: null,
 		routes: fitnessClientRoutes,
-		apiVersion: CLIENT_API_VERSION,
 		analyticsSections: {
 			fitness: {
 				sortOrder: 20,

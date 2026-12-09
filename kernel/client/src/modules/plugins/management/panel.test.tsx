@@ -81,3 +81,40 @@ it("requires confirmation for exact private removal and offers no system package
 	fireEvent.click(screen.getByRole("button", { name: "Uninstall plugin" }));
 	expect(actions).toEqual([{ installation, kind: "uninstall" }]);
 });
+
+it("says whether an incompatible plugin needs a rebuild or a newer Ryot", () => {
+	const installations = [
+		managedInstallation({ healthReason: null, incompatibilityReason: "rebuild-required" }),
+		managedInstallation({
+			healthReason: null,
+			installationId: "newer-installation",
+			incompatibilityReason: "ryot-upgrade-required",
+		}),
+	];
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			onAction={() => {}}
+			feedback={undefined}
+			onOpenArchive={() => {}}
+			installations={installations}
+		/>,
+		{ wrapper: wrapper },
+	);
+	for (const summary of view.container.querySelectorAll("summary")) {
+		fireEvent.click(summary);
+	}
+	const [rebuild, newer] = view.container.querySelectorAll("details");
+	assert(rebuild);
+	assert(newer);
+	expect(
+		within(rebuild).getByText(
+			"This plugin was turned off because it was built for another version of Ryot. Its data is kept. Rebuild it with `ryot plugin build` and update it here.",
+		),
+	).toBeDefined();
+	expect(
+		within(newer).getByText(
+			"This plugin was turned off because it needs a newer version of Ryot. Its data is kept. Turn it back on once Ryot is updated.",
+		),
+	).toBeDefined();
+});

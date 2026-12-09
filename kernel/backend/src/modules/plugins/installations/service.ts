@@ -1,5 +1,11 @@
 import { DbError } from "@ryot-io/contract/errors";
-import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	contactsEnteredServers,
+	manifestTexts,
+	type PluginManifest,
+	pluginNetworkAccess,
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
 	PluginConflictError,
 	type PluginHomeViewSelection,
@@ -29,6 +35,7 @@ import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 
@@ -43,16 +50,19 @@ import {
 	retireQuarantinedInstallations,
 } from "../packages/ingestion-retirement";
 import {
+	archiveSource,
 	normalizePluginPackage,
 	normalizePluginSource,
 	type StructurablePluginFailure,
 	structurePluginFailure,
 } from "../packages/pipeline";
-import { PluginRepository } from "../packages/repository";
+import { PluginRepository, type UnreadablePrivatePlugin } from "../packages/repository";
 import { validateAdditiveSchemaEvolution } from "../packages/schema-evolution";
-import type { NormalizedPlugin, StoredPlugin } from "../packages/types";
+import type { NormalizedPlugin, StoredPlugin, StoredPluginIdentity } from "../packages/types";
 import {
+	incompatibleRevisionConflict,
 	PluginValidationError,
+	retainedManifestIncompatibility,
 	validatePluginExecutableScripts,
 	validatePluginManifestPolicy,
 	validatePluginManifestReferences,
@@ -195,23 +205,33 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					return reserved;
 				},
 			);
+			const findOwnedTarget = Effect.fn("PluginInstallationService.findOwnedTarget")(function* (
+				userId: UserId,
+				installationId: string,
+			) {
+				const state = yield* installations.findById(installationId);
+				if (!state || state.userId !== userId) {
+					return yield* new PluginNotFoundError({
+						reason: { installationId, code: "installation-not-found" },
+					});
+				}
+				const plugin =
+					state.pluginScope === "system"
+						? yield* repository.findActiveSystemPluginById(state.pluginId)
+						: yield* repository.findPrivateTargetForUser(state.pluginId, userId);
+				const installation = yield* installations.findByUserAndPlugin(userId, state.pluginId);
+				if (!plugin || !installation || installation.id !== installationId) {
+					return yield* new PluginNotFoundError({
+						reason: { installationId, code: "installation-not-found" },
+					});
+				}
+				return { plugin, installation };
+			});
 			const findOwnedInstallation = Effect.fn("PluginInstallationService.findOwnedInstallation")(
 				function* (userId: UserId, installationId: string) {
-					const state = yield* installations.findById(installationId);
-					if (!state || state.userId !== userId) {
-						return yield* new PluginNotFoundError({
-							reason: { installationId, code: "installation-not-found" },
-						});
-					}
-					const plugin =
-						state.pluginScope === "system"
-							? yield* repository.findActiveSystemPluginById(state.pluginId)
-							: yield* repository.findPrivateByIdForUser(state.pluginId, userId);
-					const installation = yield* installations.findByUserAndPlugin(userId, state.pluginId);
-					if (!plugin || !installation || installation.id !== installationId) {
-						return yield* new PluginNotFoundError({
-							reason: { installationId, code: "installation-not-found" },
-						});
+					const { plugin, installation } = yield* findOwnedTarget(userId, installationId);
+					if ("unreadable" in plugin) {
+						return yield* plugin.unreadable;
 					}
 					return { plugin, installation };
 				},
@@ -257,7 +277,10 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			);
 
 			const openPluginArchive = (locator: Parameters<typeof objectStorage.openObject>[0]) =>
-				objectStorage.openObject(locator).pipe(Effect.flatMap(readPluginArchiveStream));
+				Effect.flatMap(
+					Effect.zip(objectStorage.openObject(locator), ServerRelease),
+					([stream, release]) => readPluginArchiveStream(stream, release),
+				);
 
 			const withPrivatePluginPackage = <A, E, R>(
 				input: PrivatePluginPackageInput,
@@ -314,7 +337,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				"PluginInstallationService.savePrivateInstallation",
 			)(function* (
 				userId: UserId,
-				plugin: StoredPlugin,
+				plugin: StoredPluginIdentity,
 				installation: PluginInstallationRow,
 				values: Pick<
 					Parameters<typeof installations.updateState>[0],
@@ -366,7 +389,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const validateCandidate = Effect.fn("PluginInstallationService.validateCandidate")(function* (
 				userId: UserId,
 				source: Effect.Success<ReturnType<typeof normalizePluginSource>>,
-				target?: StoredPlugin,
+				target?: StoredPlugin | UnreadablePrivatePlugin,
 			) {
 				const { manifest } = source;
 				const packageId = manifest.metadata.packageId;
@@ -403,7 +426,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					yield* repository.listActiveSystemPlugins(),
 				);
 				yield* validatePluginManifestReferences(manifest);
-				if (target !== undefined) {
+				if (target !== undefined && "manifest" in target) {
 					yield* validateAdditiveSchemaEvolution(target.manifest, manifest);
 				}
 				const normalized = normalizePluginPackage(source);
@@ -414,7 +437,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				userId: UserId,
 				installationId: string,
 			) {
-				const selected = yield* findOwnedInstallation(userId, installationId);
+				const selected = yield* findOwnedTarget(userId, installationId);
 				if (selected.plugin.scope === "system") {
 					return yield* new PluginConflictError({
 						reason: { code: "system-plugin", pluginId: PluginId.make(selected.plugin.id) },
@@ -429,8 +452,15 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				selected: Effect.Success<ReturnType<typeof findOwnedInstallation>>,
 			) {
 				const { plugin } = selected;
+				const compatibility = pluginManifestCompatibility(plugin.manifest, yield* ServerRelease);
+				if (compatibility.code !== "compatible") {
+					return yield* new PluginRequestError({ reason: compatibility });
+				}
 				const artifacts = yield* repository.listCompiledPackageArtifacts(plugin.id);
-				const source = yield* normalizePluginSource({ manifest: plugin.manifest, ...artifacts });
+				const source = yield* normalizePluginSource(plugin.manifest, {
+					...artifacts,
+					manifest: artifacts.recordedManifest,
+				});
 				if (source.contentHash !== plugin.contentHash) {
 					return yield* new PluginConflictError({
 						reason: { code: "source-revision-stale", pluginId: PluginId.make(plugin.id) },
@@ -471,6 +501,35 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				yield* retireQuarantinedInstallations(ingestionRetirement, quarantined);
 			});
 
+			// A retained revision's compatibility changes only with the server's release, so boot checks
+			// each one once and turns off the installations this release can't run.
+			const quarantineIncompatibleRevisions = Effect.fn(
+				"PluginInstallationService.quarantineIncompatibleRevisions",
+			)(function* () {
+				const release = yield* ServerRelease;
+				for (const pluginId of yield* repository.listPrivatePluginIds()) {
+					yield* database.transaction(
+						Effect.gen(function* () {
+							yield* repository.lockIngestion();
+							const incompatibility = retainedManifestIncompatibility(
+								yield* repository.findActiveRetainedManifest(pluginId),
+								release,
+							);
+							if (incompatibility === undefined) {
+								return;
+							}
+							const quarantined = yield* installations.quarantineIncompatibleRevision(
+								pluginId,
+								incompatibility.code,
+							);
+							for (const installation of quarantined) {
+								yield* invalidator.user(UserId.make(installation.userId));
+							}
+						}),
+					);
+				}
+			});
+
 			const reconcileSystemInstallations = Effect.fn(
 				"PluginInstallationService.reconcileSystemInstallations",
 			)(function* () {
@@ -480,6 +539,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						.pipe(Effect.andThen(invalidator.all)),
 				);
 				yield* reconcilePrivateConflicts();
+				yield* quarantineIncompatibleRevisions();
 			});
 
 			const dispatchPendingInstallationLifecycle = Effect.fn(
@@ -587,7 +647,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				function* (input: DecodedInstallPrivatePluginInput) {
 					const normalized = yield* validateCandidate(
 						input.userId,
-						yield* normalizePluginSource(input),
+						yield* normalizePluginSource(input.manifest, archiveSource(input)),
 					);
 					const { manifest } = normalized;
 					const packageId = manifest.metadata.packageId;
@@ -691,7 +751,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						const pluginPackage = yield* openPluginArchive(upload.locator);
 						const normalized = yield* validateCandidate(
 							input.userId,
-							yield* normalizePluginSource(pluginPackage),
+							yield* normalizePluginSource(pluginPackage.manifest, archiveSource(pluginPackage)),
 							target,
 						);
 						yield* validateDependencies(normalized, input.userId);
@@ -699,9 +759,14 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						const textKeys = new Set(
 							manifestTexts(normalized.manifest).map(({ text }) => text.key),
 						);
+						const network = pluginNetworkAccess(normalized.manifest);
 						return {
 							metadata,
 							configSchema,
+							network: {
+								origins: network.origins,
+								enteredServers: contactsEnteredServers(network),
+							},
 							operations: operations.map(({ auth, slug, hints, title, description }) => ({
 								auth,
 								slug,
@@ -730,7 +795,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						Effect.gen(function* () {
 							const normalized = yield* validateCandidate(
 								input.userId,
-								yield* normalizePluginSource(pluginPackage),
+								yield* normalizePluginSource(pluginPackage.manifest, archiveSource(pluginPackage)),
 								plugin,
 							);
 							const { manifest } = normalized;
@@ -742,7 +807,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 										yield* repository.lockIngestionForUser(input.userId);
 										yield* installations.assertIngestionActive(input.userId, installation.id);
 										yield* assertPackageAvailable(manifest, pluginId);
-										const current = yield* repository.findPrivateByIdForUser(
+										const current = yield* repository.findPrivateTargetForUser(
 											plugin.id,
 											input.userId,
 										);
@@ -755,11 +820,14 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												reason: { pluginId, code: "plugin-not-found" },
 											});
 										}
-										yield* validateAdditiveSchemaEvolution(current.manifest, manifest);
-										const declarations = yield* repository.findReferencedRemovedDeclarations(
-											current,
-											manifest,
-										);
+										// A retained revision this release can't read has no declarations to compare.
+										if ("manifest" in current) {
+											yield* validateAdditiveSchemaEvolution(current.manifest, manifest);
+										}
+										const declarations =
+											"manifest" in current
+												? yield* repository.findReferencedRemovedDeclarations(current, manifest)
+												: [];
 										if (declarations.length > 0) {
 											return yield* new PluginConflictError({
 												reason: {
@@ -903,7 +971,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					payload.isHidden !== false ||
 					plugin.scope !== "user" ||
 					installation.health !== "incompatible" ||
-					installation.incompatibilityReason !== "package-identity-conflict"
+					installation.incompatibilityReason === null
 				) {
 					return yield* transaction(
 						userId,
@@ -975,7 +1043,11 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			);
 
 			const assertUnreferenced = Effect.fn("PluginInstallationService.assertUnreferenced")(
-				function* (plugin: StoredPlugin, installation: PluginInstallationRow, pluginId: PluginId) {
+				function* (
+					plugin: StoredPluginIdentity,
+					installation: PluginInstallationRow,
+					pluginId: PluginId,
+				) {
 					if (
 						yield* repository.hasIntegrationReferences({
 							pluginId: plugin.id,
@@ -986,8 +1058,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							reason: { pluginId, code: "integration-referenced" },
 						});
 					}
-					const entitySchemaSlugs = plugin.manifest.entitySchemas.map(({ slug }) => slug);
-					if (yield* repository.hasEntityReferences({ entitySchemaSlugs, pluginId: plugin.id })) {
+					if (yield* repository.hasEntityReferences(plugin.id)) {
 						return yield* new PluginConflictError({
 							reason: { pluginId, code: "entity-referenced" },
 						});
@@ -1011,93 +1082,97 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				},
 			);
 
-			const uninstallPlugin = Effect.fn("PluginInstallationService.uninstallPlugin")(function* (
-				userId: UserId,
-				installationId: string,
-				activationId: string,
-			) {
-				const removed = yield* Effect.uninterruptible(
-					database.transaction(
-						Effect.gen(function* () {
-							yield* repository.lockIngestionForUser(userId);
-							const receipt = yield* repository.findUninstalledActivation(activationId);
-							yield* database.acquireUserWriteLock(userId);
-							if (receipt?.ownerId === userId && receipt.installationId === installationId) {
+			const uninstallPlugin = Effect.fn("PluginInstallationService.uninstallPlugin")(
+				function* (userId: UserId, installationId: string, activationId: string) {
+					const removed = yield* Effect.uninterruptible(
+						database.transaction(
+							Effect.gen(function* () {
+								yield* repository.lockIngestionForUser(userId);
+								const receipt = yield* repository.findUninstalledActivation(activationId);
+								yield* database.acquireUserWriteLock(userId);
+								if (receipt?.ownerId === userId && receipt.installationId === installationId) {
+									return {
+										replayed: true,
+										result: {
+											id: receipt.installationId,
+											pluginId: PluginId.make(receipt.pluginId),
+										},
+									};
+								}
+								const { plugin, installation } = yield* findOwnedTarget(userId, installationId);
+								if (plugin.scope === "system") {
+									return yield* new PluginConflictError({
+										reason: { code: "system-plugin", pluginId: PluginId.make(plugin.id) },
+									});
+								}
+								if (plugin.activationId !== activationId) {
+									return yield* new PluginNotFoundError({
+										reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
+									});
+								}
+								const current = yield* repository.findPrivateTargetForUser(plugin.id, userId);
+								const currentInstallation = yield* installations.findByUserAndPlugin(
+									userId,
+									plugin.id,
+								);
+								if (
+									!current ||
+									current.activationId !== activationId ||
+									currentInstallation?.id !== installation.id
+								) {
+									return yield* new PluginNotFoundError({
+										reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
+									});
+								}
+								yield* assertUnreferenced(current, currentInstallation, PluginId.make(current.id));
+								yield* installations.beginIngestionRetirement(userId, currentInstallation.id);
 								return {
-									replayed: true,
-									result: { id: receipt.installationId, pluginId: PluginId.make(receipt.pluginId) },
+									replayed: false,
+									result: { id: installation.id, pluginId: PluginId.make(plugin.id) },
 								};
-							}
-							const { plugin, installation } = yield* findOwnedInstallation(userId, installationId);
-							if (plugin.scope === "system") {
-								return yield* new PluginConflictError({
-									reason: { code: "system-plugin", pluginId: PluginId.make(plugin.id) },
-								});
-							}
-							if (plugin.activationId !== activationId) {
-								return yield* new PluginNotFoundError({
-									reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
-								});
-							}
-							const current = yield* repository.findPrivateByIdForUser(plugin.id, userId);
-							const currentInstallation = yield* installations.findByUserAndPlugin(
-								userId,
-								plugin.id,
-							);
-							if (
-								!current ||
-								current.activationId !== activationId ||
-								currentInstallation?.id !== installation.id
-							) {
-								return yield* new PluginNotFoundError({
-									reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
-								});
-							}
-							yield* assertUnreferenced(current, currentInstallation, PluginId.make(current.id));
-							yield* installations.beginIngestionRetirement(userId, currentInstallation.id);
-							return {
-								replayed: false,
-								result: { id: installation.id, pluginId: PluginId.make(plugin.id) },
-							};
-						}),
-					),
-				);
-				if (!removed.replayed) {
-					yield* ingestionRetirement.retire({
-						userId,
-						policy: { kind: "removal" },
-						pluginInstallationId: removed.result.id,
-					});
-					yield* database.transaction(
-						Effect.gen(function* () {
-							yield* repository.lockIngestionForUser(userId);
-							yield* database.acquireUserWriteLock(userId);
-							const current = yield* repository.findPrivateByIdForUser(
-								removed.result.pluginId,
-								userId,
-							);
-							const receipt = yield* repository.findUninstalledActivation(activationId);
-							if (
-								receipt?.ownerId === userId &&
-								receipt.installationId === removed.result.id &&
-								receipt.pluginId === removed.result.pluginId
-							) {
-								return yield* Effect.void;
-							}
-							if (!current || current.activationId !== activationId) {
-								return yield* new PluginNotFoundError({
-									reason: { code: "plugin-not-found", pluginId: removed.result.pluginId },
-								});
-							}
-							yield* installations.remove(removed.result.id);
-							yield* repository.deactivate(current.id);
-							yield* invalidator.user(userId);
-							return yield* Effect.void;
-						}),
+							}),
+						),
 					);
-				}
-				return removed.result;
-			});
+					if (!removed.replayed) {
+						yield* ingestionRetirement.retire({
+							userId,
+							policy: { kind: "removal" },
+							pluginInstallationId: removed.result.id,
+						});
+						yield* database.transaction(
+							Effect.gen(function* () {
+								yield* repository.lockIngestionForUser(userId);
+								yield* database.acquireUserWriteLock(userId);
+								const current = yield* repository.findPrivateTargetForUser(
+									removed.result.pluginId,
+									userId,
+								);
+								const receipt = yield* repository.findUninstalledActivation(activationId);
+								if (
+									receipt?.ownerId === userId &&
+									receipt.installationId === removed.result.id &&
+									receipt.pluginId === removed.result.pluginId
+								) {
+									return yield* Effect.void;
+								}
+								if (!current || current.activationId !== activationId) {
+									return yield* new PluginNotFoundError({
+										reason: { code: "plugin-not-found", pluginId: removed.result.pluginId },
+									});
+								}
+								yield* installations.remove(removed.result.id);
+								yield* repository.deactivate(current.id);
+								yield* invalidator.user(userId);
+								return yield* Effect.void;
+							}),
+						);
+					}
+					return removed.result;
+				},
+				Effect.catchTag("PluginRevisionIncompatibleError", (error) =>
+					Effect.fail(incompatibleRevisionConflict(error)),
+				),
+			);
 
 			const saveUserSettings = Effect.fn("PluginInstallationService.saveUserSettings")(
 				(
@@ -1109,7 +1184,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			);
 
 			return {
-				setHomeView,
 				uninstallPlugin,
 				saveUserSettings,
 				updateInstallation,
@@ -1119,6 +1193,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				provisionSystemInstallations,
 				reconcileSystemInstallations,
 				dispatchPendingInstallationLifecycle,
+				setHomeView: (...input: Parameters<typeof setHomeView>) =>
+					setHomeView(...input).pipe(
+						Effect.catchTag("PluginRevisionIncompatibleError", (error) =>
+							Effect.fail(new PluginRequestError({ reason: error.requirement })),
+						),
+					),
 			};
 		}),
 	},

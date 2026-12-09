@@ -230,6 +230,7 @@ describe("isolated import durability", () => {
 			const pluginManifest = testPluginManifest({
 				pluginSlug,
 				packageId: pluginPackageId,
+				httpOrigins: [gates.origin],
 				workflows: [{ slug: workflowSlug, scriptSlug: workflowScriptSlug }],
 				configSchema: {
 					unknownKeys: "strict",

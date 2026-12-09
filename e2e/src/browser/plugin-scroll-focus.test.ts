@@ -1,5 +1,4 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -34,7 +33,6 @@ it.live("opens new plugin content at the top with focus and restores the screen 
 				entities: {},
 				homeView: null,
 				notFoundPage: "app",
-				apiVersion: CLIENT_API_VERSION,
 				routes: { "/": "app", "/detail": "app", "/other": "other" },
 				exports: { app: pageExport("client/app.tsx"), other: pageExport("client/other.tsx") },
 			},

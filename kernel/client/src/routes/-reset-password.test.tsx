@@ -78,7 +78,9 @@ const makeView = (
 			makePluginCatalogEventsTestLayer().layer,
 			Layer.succeed(ServerService, {
 				connect: () => Effect.void,
+				forgetCompatibility: Effect.void,
 				selected: Effect.succeed(selected),
+				compatibility: () => Effect.die("not used"),
 			}),
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,

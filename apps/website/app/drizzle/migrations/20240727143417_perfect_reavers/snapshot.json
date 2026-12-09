@@ -1,0 +1,250 @@
+{
+	"type": "base",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "8eff47f3-d2ea-49ee-a85e-2e4689c410f1",
+	"prevIds": ["00000000-0000-0000-0000-000000000000"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "plan_type"],
+			"writes": [
+				"s|enum|public.plan_type",
+				"n|enum|public.plan_type",
+				"e|enum|public.plan_type",
+				"n|type|public.plan_type"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "product_type"],
+			"writes": [
+				"s|enum|public.product_type",
+				"n|enum|public.product_type",
+				"e|enum|public.product_type",
+				"n|type|public.product_type"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|tbl|public.customer",
+				"n|tbl|public.customer",
+				"e|tbl|public.customer",
+				"n|rel|public.customer",
+				"n|type|public.customer",
+				"n|rel|public.customer_pkey",
+				"n|rel|public.customer_email_unique",
+				"n|rel|public.customer_oidc_issuer_id_unique",
+				"n|rel|public.customer_paddle_customer_id_unique",
+				"n|rel|public.customer_paddle_first_transaction_id_unique"
+			],
+			"reads": ["n|sch|public", "n|enum|public.product_type", "n|enum|public.plan_type"]
+		}
+	],
+	"ddl": [
+		{ "schema": "public", "name": "customer", "isRlsEnabled": false, "entityType": "tables" },
+		{
+			"schema": "public",
+			"name": "plan_type",
+			"values": ["monthly", "yearly", "lifetime"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "product_type",
+			"values": ["cloud", "self_hosted"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "email",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "created_on",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "oidc_issuer_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "paddle_customer_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "paddle_first_transaction_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "product_type",
+			"type": "product_type",
+			"typeSchema": "public",
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "plan_type",
+			"type": "plan_type",
+			"typeSchema": "public",
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "renew_on",
+			"type": "date",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "unkey_key_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "ryot_user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "customer_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "customer_email_unique",
+			"nameExplicit": false,
+			"columns": ["email"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "customer_oidc_issuer_id_unique",
+			"nameExplicit": false,
+			"columns": ["oidc_issuer_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "customer_paddle_customer_id_unique",
+			"nameExplicit": false,
+			"columns": ["paddle_customer_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "customer",
+			"name": "customer_paddle_first_transaction_id_unique",
+			"nameExplicit": false,
+			"columns": ["paddle_first_transaction_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		}
+	]
+}

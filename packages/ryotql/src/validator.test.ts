@@ -194,8 +194,8 @@ it("exposes only approved entity fields", () => {
 		new Set([
 			"id",
 			"name",
-			"userId",
 			"occursAt",
+			"ownership",
 			"createdAt",
 			"updatedAt",
 			"properties",
@@ -218,10 +218,10 @@ it("exposes only approved event fields", () => {
 	expect(new Set(Object.keys(getCatalogTable("event")?.fields ?? {}))).toEqual(
 		new Set([
 			"id",
-			"userId",
 			"entityId",
 			"revision",
 			"orderKey",
+			"ownership",
 			"createdAt",
 			"updatedAt",
 			"properties",
@@ -241,7 +241,7 @@ it("exposes only approved relationship fields", () => {
 		new Set([
 			"id",
 			"key",
-			"userId",
+			"ownership",
 			"createdAt",
 			"properties",
 			"projection",
@@ -265,13 +265,13 @@ it("exposes only approved application-table fields", () => {
 			"status",
 			"version",
 			"packageId",
+			"hasClient",
 			"ingestedAt",
 			"contentHash",
 			"description",
 			"activationId",
 			"configSchema",
 			"activeRevisionId",
-			"clientApiVersion",
 			"userSettingsSchema",
 			"clientCollectionPages",
 			"environmentConfigRevisionId",
@@ -434,6 +434,9 @@ it("exposes only approved application-table fields", () => {
 
 it("rejects hidden application-table fields", () => {
 	for (const [tableName, fieldName] of [
+		["entity", "userId"],
+		["event", "userId"],
+		["relationship", "userId"],
 		["plugin", "ownerId"],
 		["plugin", "compiledHashes"],
 		["plugin", "clientArtifact"],

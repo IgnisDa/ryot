@@ -55,7 +55,6 @@ const TestSupportPluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	javascript: Schema.String,
 	operation: Schema.optionalKey(PluginProviderOperation),
-	format: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1))),
 });
 
 export const TestSupportInstallSystemPluginBodyBase64 = Schema.Struct({

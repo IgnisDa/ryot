@@ -140,6 +140,7 @@ describe("sandbox short waits and replay", () => {
 			const entry = `backend/scripts/${scriptSlug}.sandbox.ts`;
 			const plugin = yield* installSystemPluginScoped({
 				pluginSlug,
+				httpOrigins: [new URL(http.url).origin],
 				files: {
 					[entry]: httpScriptSource({
 						url: http.url,

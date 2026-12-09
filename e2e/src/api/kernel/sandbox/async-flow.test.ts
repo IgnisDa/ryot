@@ -122,6 +122,7 @@ describe("sandbox async flow", () => {
 				client,
 				name: "http-call",
 				capabilities: ["httpCall"],
+				httpOrigins: [new URL(httpServerUrl).origin],
 				source: httpCallSandboxSource({ slug, name: "http-call", url: httpServerUrl }),
 			});
 			const { jobId } = yield* enqueueSandboxScript(userId, { scriptId, lane: "interactive" });
@@ -144,6 +145,30 @@ describe("sandbox async flow", () => {
 		}),
 	);
 
+	it.live("refuses an httpCall to an origin the plugin does not declare", () =>
+		Effect.gen(function* () {
+			const { client, userId } = yield* createAuthenticatedClient();
+			const slug = `http-call-undeclared-${yield* randomUuid}`;
+			const { scriptId } = yield* installSandboxScriptScoped({
+				slug,
+				client,
+				capabilities: ["httpCall"],
+				name: "http-call-undeclared",
+				source: httpCallFailureSandboxSource({
+					slug,
+					url: httpServerUrl,
+					name: "http-call-undeclared",
+				}),
+			});
+			const { jobId } = yield* enqueueSandboxScript(userId, { scriptId, lane: "interactive" });
+
+			expect(requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId))).toMatchObject({
+				success: false,
+				data: { code: "origin-not-declared", origin: new URL(httpServerUrl).origin },
+			});
+		}),
+	);
+
 	it.live("preserves non-2xx httpCall response bodies", () =>
 		Effect.gen(function* () {
 			const { client, userId } = yield* createAuthenticatedClient();
@@ -153,6 +178,7 @@ describe("sandbox async flow", () => {
 				client,
 				name: "http-call-error",
 				capabilities: ["httpCall"],
+				httpOrigins: [new URL(httpErrorServerUrl).origin],
 				source: httpCallFailureSandboxSource({
 					slug,
 					url: httpErrorServerUrl,

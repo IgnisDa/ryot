@@ -192,7 +192,6 @@ const ranking = (
 	} = {},
 ) => {
 	const on = and(
-		eq(column(keyed, "userId"), column(source, "userId")),
 		eq(column(keyed, "entityId"), column(source, "entityId")),
 		eq(column(keyed, "sessionEntityId"), column(source, "sessionEntityId")),
 		eq(column(keyed, "eventSchemaSlug"), literal("key")),

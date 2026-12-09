@@ -46,6 +46,7 @@ const systemConfig = (
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",
+	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	auth: { ...auth, signupAllowed: true },
 	fileStorage: {
@@ -95,6 +96,7 @@ const mountConsent = (overrides: Partial<HostedAuthService["Service"]> = {}) => 
 			Layer.succeed(PublicApi, {
 				checkHealth: () => Effect.void,
 				getSystemConfig: () => Effect.succeed(config),
+				getServerCompatibility: () => Effect.die("not used"),
 			}),
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,

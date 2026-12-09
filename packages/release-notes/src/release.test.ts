@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { formatVersion } from "@ryot-io/contract/modules/system/version";
 import { Result } from "effect";
 
 import type { NamedFragment } from "./release";
 import { inAppRelease, parseRelease, parseReleases, renderReleaseNotes } from "./release";
-import { formatVersion } from "./version";
 
 const note = (name: string, fields: Partial<NamedFragment> = {}): NamedFragment => ({
 	name,

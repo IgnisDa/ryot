@@ -31,7 +31,8 @@ import {
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
-import { changeSetsTestLayer, kernelWriter } from "#modules/changes/change-sets.test-support";
+import { changeSetsTestLayer } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";

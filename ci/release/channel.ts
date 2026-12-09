@@ -1,4 +1,5 @@
-import { parseVersion, releaseChannel } from "@ryot-io/release-notes/version";
+import { parseVersion } from "@ryot-io/contract/modules/system/version";
+import { releaseChannel } from "@ryot-io/release-notes/version";
 
 import { git } from "./repository.js";
 

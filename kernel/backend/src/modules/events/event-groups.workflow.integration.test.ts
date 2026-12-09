@@ -17,8 +17,8 @@ import {
 	commitEventChanges,
 	createEvents,
 	eventDelete,
-	kernelWriter,
 } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import { Folds } from "#modules/derived-values/service";

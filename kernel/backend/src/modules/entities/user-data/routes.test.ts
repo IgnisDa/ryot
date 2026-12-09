@@ -17,7 +17,7 @@ import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
-import type { Changes, ChangesWriter } from "#modules/changes/changes";
+import { type Changes, type ChangesWriter, kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
@@ -190,13 +190,13 @@ layer(routesLayer)((test) => {
 				const commands = yield* caller.recordedCommands;
 				expect(commands.map(({ writer, changes }) => ({ writer, changes }))).toEqual([
 					{
-						writer: { userId: owner, kind: "kernel" },
+						writer: kernelWriter(owner),
 						changes: {
 							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
 						},
 					},
 					{
-						writer: { userId: owner, kind: "kernel" },
+						writer: kernelWriter(owner),
 						changes: {
 							entities: {
 								merges: [
@@ -210,7 +210,7 @@ layer(routesLayer)((test) => {
 						},
 					},
 					{
-						writer: { kind: "kernel", userId: recipient },
+						writer: kernelWriter(recipient),
 						changes: {
 							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
 						},

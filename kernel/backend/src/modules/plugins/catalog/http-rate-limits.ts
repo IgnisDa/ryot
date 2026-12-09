@@ -1,3 +1,4 @@
+import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
@@ -25,12 +26,6 @@ type HttpRateLimitLookups = Readonly<{
 	byOrigin: Readonly<Record<string, CanonicalHttpRateLimitPolicy>>;
 }>;
 
-// The URL parser lowercases hosts, drops default ports and canonicalizes IP literals, but keeps
-// a fully qualified name's trailing dot, which reaches the same host.
-export const canonicalOrigin = (url: URL) => {
-	url.hostname = url.hostname.replace(/\.+$/, "");
-	return url.origin;
-};
 const hashCanonicalDeclaration = (declaration: PluginHttpRateLimit) =>
 	sha256Hex(
 		stableStringify({ requests: declaration.requests, intervalMs: declaration.intervalMs }),
@@ -41,7 +36,7 @@ const canonicalizeHttpRateLimitDeclaration = (declaration: PluginHttpRateLimit) 
 		key: declaration.key,
 		requests: declaration.requests,
 		intervalMs: declaration.intervalMs,
-		origins: declaration.origins.map((origin) => canonicalOrigin(new URL(origin))).sort(),
+		origins: declaration.origins.map((origin) => httpRequestOrigin(origin) ?? origin).sort(),
 	}) satisfies PluginHttpRateLimit;
 
 export const buildHttpRateLimitLookups = (

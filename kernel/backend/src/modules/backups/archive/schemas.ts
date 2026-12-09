@@ -15,6 +15,7 @@ import {
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	CreatePublicationBody,
 	PublicationDefinition,
@@ -230,23 +231,45 @@ export type ArchiveProfile = typeof ArchiveProfile.Type;
 
 const ArchivePluginCompiledScript = strictStruct({
 	entry: Schema.String,
-	format: positiveInteger,
 	javascript: Schema.String,
 	operation: Schema.optionalKey(PluginProviderOperation),
 });
 type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 
-export const ArchivePrivatePlugin = strictStruct({
+export const ArchivePrivatePluginRecord = strictStruct({
 	key: Schema.String,
 	contentHash: sha256,
 	version: Schema.String,
-	manifest: PluginManifest,
+	manifest: Schema.Unknown,
 	packageId: PluginPackageId,
 	catalogs: Schema.Record(Schema.String, CompiledCatalog),
 	compiledScripts: Schema.Array(ArchivePluginCompiledScript),
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
 });
-export type ArchivePrivatePlugin = typeof ArchivePrivatePlugin.Type;
+export type ArchivePrivatePluginRecord = typeof ArchivePrivatePluginRecord.Type;
+
+/**
+ * A private plugin as a backup stores it, with its manifest as the plugin's revision recorded it
+ * (the form the content hash covers), and that manifest decoded once through the plugin's own
+ * upgrade step.
+ */
+export type ArchivePrivatePlugin = Omit<ArchivePrivatePluginRecord, "manifest"> & {
+	readonly manifest: PluginManifest;
+	readonly recordedManifest: unknown;
+};
+
+export const recordedPrivatePlugin = (
+	plugin: ArchivePrivatePlugin,
+): ArchivePrivatePluginRecord => ({
+	key: plugin.key,
+	version: plugin.version,
+	catalogs: plugin.catalogs,
+	packageId: plugin.packageId,
+	contentHash: plugin.contentHash,
+	manifest: plugin.recordedManifest,
+	compiledScripts: plugin.compiledScripts,
+	...(plugin.compiledClient ? { compiledClient: plugin.compiledClient } : {}),
+});
 
 const ArchiveSavedViewReference = Schema.Union([
 	strictStruct({ savedViewId: Schema.String, kind: Schema.Literal("custom") }),
@@ -267,7 +290,7 @@ const ArchiveInstallation = strictStruct({
 	healthReason: Schema.NullOr(Schema.String),
 	configuredSecretPaths: Schema.Array(Schema.String),
 	homeSavedView: Schema.NullOr(ArchiveSavedViewReference),
-	incompatibilityReason: Schema.NullOr(Schema.Literal("package-identity-conflict")),
+	incompatibilityReason: Schema.NullOr(PluginInstallationIncompatibilityReason),
 	lifecycleIntent: Schema.Literals(["ready", "needs-configuration", "hidden", "incompatible"]),
 });
 export type ArchiveInstallation = typeof ArchiveInstallation.Type;
@@ -788,7 +811,7 @@ export const ARCHIVE_CODECS = {
 	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,
-	"private-plugins.ndjson": ArchivePrivatePlugin,
+	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,
 	"notification-subscriptions.ndjson": ArchiveNotificationSubscription,

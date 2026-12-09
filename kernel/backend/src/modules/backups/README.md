@@ -12,7 +12,45 @@ A backup is a non-Zip64 ZIP with entries in this order:
 2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `pages.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
-The manifest contains `format: "ryot-backup"`, version 1, archive/application identity, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
+The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
+
+## Releases And Upgrades
+
+Restore reads `appVersion` before it validates the manifest, and a failure found while reading the
+ZIP (an unknown entry, an unexpected structure) first checks the completed manifest, so a backup from
+a newer release fails as `ryot-upgrade-required` naming that release even when this server does not
+know its entries or format. The backup rule is `requiredArchiveRelease` in `archive/upgrade.ts`: a
+backup is refused only when both its release and the server's parse as versions (with
+`parseVersion`) and the backup's is newer (`compareVersions`, so develop builds order by commit
+count and prereleases come before their release). A checkout's `0.0.0` or a value that is not a
+version, such as `unknown`, on either side never blocks. A backup never needs a rebuild, so one from
+an earlier major restores.
+
+Each entry is parsed, passed through `upgradeArchiveValue(release, path, value)` with the parsed
+writing release (`undefined` when it is not a version), then validated against the current schemas.
+Every NDJSON reader must pass the step. Every release writes the current shape, so it is the
+identity; an archive change adds its conversion there, keyed on the writing release, instead of a
+new format version.
+
+Private plugin manifests are not part of that step. A backup stores each one as the plugin's
+revision recorded it (`ArchivePrivatePluginRecord`), the form its content hash covers. The reader
+decodes it once through `upgradePluginManifest`, keyed on the release that built the plugin, and
+hands restore both forms (`ArchivePrivatePlugin`): checks use the decoded manifest, and the content
+hash and the restored revision use the recorded one. Restored private installations follow the
+plugin compatibility rule the boot sweep applies: one whose recorded release this release can't run
+is restored `incompatible` with `rebuild-required` or `ryot-upgrade-required` and keeps its data. A
+plugin whose recorded release is newer and whose manifest no longer decodes can't be restored at
+all, so the backup fails as `ryot-upgrade-required` naming the plugin's release.
+
+`fixtures/11.0.0.zip` is a golden backup that `golden.integration.test.ts` restores on its own
+release, a later minor and the next major, checking the profile, private plugin and its installation
+health, entities, event, relationships, saved view and reminder, and refuses on an earlier release.
+The same file's export test writes it when run with
+`RYOT_WRITE_GOLDEN_BACKUP=1 bun --cwd kernel/backend run test:integration src/modules/backups/golden.integration.test.ts`,
+and refuses to replace an existing file: delete it first. Regenerate it only on purpose, never to
+make a failing restore pass: until `v11.0.0` ships, when the archive format deliberately changes;
+afterwards it is frozen, a change that breaks it adds an upgrade step, and a release that changes the
+format adds its own fixture beside it.
 
 `profile.json` contains complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
 
@@ -168,8 +206,11 @@ Published artifact metadata carries its page kind, versions, hash, portable decl
 imports and file descriptors. File bytes use content-addressed `blobs/` entries, streamed and spooled
 through the same bounded binary machinery as assets; an 8 MiB client artifact never becomes a
 base64 NDJSON record or requires increasing the 4 MiB record limit. Archive validation verifies
-binary sizes and digests. Page preflight verifies artifact kind, supported versions, file names,
+binary sizes and digests. Page preflight verifies artifact kind, file names,
 MIME types, byte limits, imports, declaration identity and the owning package's content hash.
+Artifact versions are recorded data: the hash is checked with the versions the artifact records, so
+artifacts built before a client version change export and restore unchanged. Restoring a published
+page artifact that is not current queues page authoring's rebuild job.
 
 Restore allocates page IDs before rewriting saved-view renderers and inserts pages and immutable
 published artifacts through their repositories inside the restore transaction.

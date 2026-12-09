@@ -59,6 +59,12 @@ export const publicationFailureText = (t: (message: Message) => Text, error: unk
 		if (reason.code === "dependency-unavailable") {
 			return t(kernelMessage("client.publications.error.dependency-unavailable"));
 		}
+		if (reason.code === "page-needs-update") {
+			return t(kernelMessage("client.publications.error.page-needs-update"));
+		}
+		if (reason.code === "snapshot-needs-refresh") {
+			return t(kernelMessage("client.publications.error.snapshot-needs-refresh"));
+		}
 		if (reason.code === "bindings-invalid") {
 			return joinMetadata(
 				t,

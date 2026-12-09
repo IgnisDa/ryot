@@ -23,6 +23,7 @@ import { TestClock } from "effect/testing";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -240,7 +241,7 @@ layer(mutationAdmissionTestLayer)((it) => {
 				expect(harness.calls[2]?.options).toMatchObject({
 					options: {
 						independentEvents: true,
-						writer: { userId, kind: "kernel" },
+						writer: kernelWriter(userId),
 						idempotency: { kind: "event-creates", key: "entry-event-import" },
 					},
 					command: {

@@ -1,5 +1,5 @@
+import { formatVersion } from "@ryot-io/contract/modules/system/version";
 import { parseReleases, renderReleaseNotes, repositoryUrl } from "@ryot-io/release-notes/release";
-import { formatVersion } from "@ryot-io/release-notes/version";
 import { Result } from "effect";
 
 const root = new URL("../../../", import.meta.url).pathname;

@@ -1,5 +1,5 @@
+import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
 import { parseRelease, repositoryUrl } from "@ryot-io/release-notes/release";
-import { formatVersion, parseVersion } from "@ryot-io/release-notes/version";
 import { Effect, Result, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 

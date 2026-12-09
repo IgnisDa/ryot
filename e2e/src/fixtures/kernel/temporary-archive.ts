@@ -1,7 +1,7 @@
 import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import {
 	PluginArchiveError,
-	type PluginArchivePackage,
+	type PluginArchiveInput,
 	writePluginArchive,
 } from "@ryot-io/plugin-archive";
 import { Effect } from "effect";
@@ -23,7 +23,7 @@ export const uploadTemporaryArchive = (
 
 export const uploadPrivatePluginPackage = (
 	client: Client,
-	pluginPackage: PluginPackageInput | PluginArchivePackage,
+	pluginPackage: PluginPackageInput | PluginArchiveInput,
 ) =>
 	Effect.gen(function* () {
 		const compiledPackage =

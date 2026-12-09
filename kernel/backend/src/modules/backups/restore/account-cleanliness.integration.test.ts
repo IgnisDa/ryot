@@ -118,7 +118,6 @@ const authoredView = (limit = 20) => ({
 
 const viewClient = {
 	homeView: "catalog",
-	apiVersion: 1 as const,
 	exports: {
 		catalog: {
 			kind: "page" as const,

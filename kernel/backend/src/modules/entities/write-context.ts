@@ -365,8 +365,8 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 				reads: AuthorityReads,
 			) {
 				const principal = command.writeContext;
-				const userId = principal === null ? null : sandboxSubjectUserId(principal.subject);
-				yield* reads.fence([userId, scopeUserId].filter((id) => id !== null));
+				const actorUserId = principal === null ? null : sandboxSubjectUserId(principal.subject);
+				yield* reads.fence([actorUserId, scopeUserId].filter((id) => id !== null));
 				if (principal === null) {
 					return null;
 				}
@@ -383,7 +383,7 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 						message: "Private domain writers cannot write global data",
 					});
 				}
-				if (scopeUserId !== null && scopeUserId !== userId) {
+				if (scopeUserId !== null && scopeUserId !== actorUserId) {
 					return yield* new DbError({
 						message: "Domain write authority does not match the stored owner or scope",
 					});
@@ -408,8 +408,8 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 				if (current === null) {
 					return revision;
 				}
-				if (userId !== null) {
-					const installation = yield* current.installation(plugin.id, userId);
+				if (actorUserId !== null) {
+					const installation = yield* current.installation(plugin.id, actorUserId);
 					if (
 						installation?.uninstalledAt !== null ||
 						installation.ingestionRetiring ||
@@ -419,7 +419,7 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 							message: "Current domain write installation authority is unavailable",
 						});
 					}
-					const account = yield* current.account(userId);
+					const account = yield* current.account(actorUserId);
 					if (
 						!account ||
 						(account.disabledAt !== null && !isUserBootstrapPrincipal(principal)) ||

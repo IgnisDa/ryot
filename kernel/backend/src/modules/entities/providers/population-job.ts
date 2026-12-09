@@ -25,7 +25,7 @@ import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Duration, Effect, Result, Schema } from "effect";
 
-import type { Changes } from "#modules/changes/changes";
+import { type Changes, kernelWriter } from "#modules/changes/changes";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { TranslationsService } from "#modules/entities/localization/service";
@@ -43,7 +43,6 @@ import {
 	commitPopulation,
 	commitRelatedPopulation,
 	populationCommand,
-	populationWriter,
 	upsertedEntity,
 	writeChildEntitySet,
 } from "./population";
@@ -227,7 +226,7 @@ const rootUpsert = (
 });
 
 const writerOf = (payload: PopulationWritePayload) =>
-	populationWriter(payload.pluginId, writeUserId(payload));
+	kernelWriter(writeUserId(payload), definitionOwner(payload.pluginId));
 
 const providerEntityIdFor = (
 	command: DomainLifecycleCommand,

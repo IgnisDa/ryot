@@ -7,7 +7,6 @@ import {
 	entitySchemaPredicate,
 	eq,
 	inArray,
-	isNotNull,
 	literal,
 	parameters,
 	propertyJson,
@@ -240,7 +239,7 @@ export const workoutEditorMembershipRecipe = (input: {
 				orderBy: [ascending(column(link, "id"))],
 				where: and(
 					relationshipSchemaPredicate(link, "in-fitness-library", input.reference),
-					isNotNull(column(link, "userId")),
+					eq(column(link, "ownership"), literal("own")),
 					eq(column(link, "sourceEntityId"), inputParameters.value("exerciseId")),
 				),
 				selection: {

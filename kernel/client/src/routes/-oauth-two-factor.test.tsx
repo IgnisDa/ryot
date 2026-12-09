@@ -42,6 +42,7 @@ const systemConfig = (frontendOrigin: string, localAuthDisabled = false) => ({
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",
+	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	auth: { localAuthDisabled, oidcEnabled: true, signupAllowed: true },
 	fileStorage: {
@@ -87,6 +88,7 @@ const mountTwoFactor = (
 			Layer.succeed(PublicApi, {
 				checkHealth: () => Effect.void,
 				getSystemConfig: () => Effect.succeed(config),
+				getServerCompatibility: () => Effect.die("not used"),
 			}),
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,

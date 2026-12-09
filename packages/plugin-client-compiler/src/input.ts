@@ -1,7 +1,6 @@
 import { PluginDependencies } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
 
 export const ClientPluginExportKind = Schema.Literals([
@@ -25,7 +24,6 @@ export const clientPluginCompilerInputSchema = <Encoded, DecodingServices, Encod
 ) => {
 	const commonInputFields = {
 		files: Schema.Record(Schema.String, contents),
-		apiVersion: Schema.Literal(CLIENT_API_VERSION),
 		pluginDependencies: Schema.optional(PluginDependencies),
 		publicExports: Schema.Record(Schema.String, ClientPluginCompilerPackageExport),
 	};

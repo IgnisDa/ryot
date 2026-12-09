@@ -72,8 +72,8 @@ import { user } from "#schema/tables/auth";
 import { importRun } from "#schema/tables/imports";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { createEvents, eventChangeSets, kernelWriter } from "./change-sets.test-support";
-import { eventCreateChanges } from "./changes";
+import { createEvents, eventChangeSets } from "./change-sets.test-support";
+import { eventCreateChanges, kernelWriter } from "./changes";
 import { ChangeSets } from "./service";
 
 const now = IsoUtcString.make("2026-01-01T00:00:00.000Z");

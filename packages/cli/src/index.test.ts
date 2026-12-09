@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { PLUGIN_ARCHIVE_LIMITS, readPluginArchive } from "@ryot-io/plugin-archive";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -190,7 +191,7 @@ it.layer(BunServices.layer)("ryot plugin build", (test) => {
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archivePath = path.join(plugin, "dist", archiveName);
 				const bytes = yield* fs.readFile(archivePath);
-				const archive = yield* readPluginArchive(bytes);
+				const archive = yield* readPluginArchive(bytes, WORKSPACE_VERSION);
 				expect(archive.manifest.providers).toEqual([
 					{
 						slug: "catalog.remote",
@@ -302,6 +303,7 @@ export default defineFold({
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 				expect(archive.manifest.operations).toMatchObject([
 					{
@@ -344,9 +346,10 @@ export default defineFold({
 				const second = yield* run(plugin, ["plugin", "build"]);
 				expect(second.exitCode, second.stdout + second.stderr).toBe<unknown>(0);
 				expect(yield* fs.readFile(path.join(plugin, "dist", archiveName))).toEqual(firstBytes);
-				const firstArchive = yield* readPluginArchive(firstBytes);
+				const firstArchive = yield* readPluginArchive(firstBytes, WORKSPACE_VERSION);
 				const secondArchive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", `${nextPackageId}.zip`)),
+					WORKSPACE_VERSION,
 				);
 				expect(firstArchive.compiledClient?.packageId).toBe<unknown>(packageId);
 				expect(secondArchive.compiledClient?.packageId).toBe<unknown>(nextPackageId);
@@ -396,6 +399,7 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Unknow
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 				expect(archive.manifest.scripts.find(({ slug }) => slug === "main")).toMatchObject({
 					executableDependencies: [],
@@ -450,6 +454,7 @@ export default ${helper}({
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 				const target = {
 					resource: "entity",
@@ -493,14 +498,10 @@ export default ${helper}({
 				expect(
 					archive.compiledScripts
 						.filter(({ entry }) => entry !== "backend/main.sandbox.ts")
-						.map(({ entry, format, javascript }) => ({
-							entry,
-							format,
-							javascript: javascript.length > 0,
-						})),
+						.map(({ entry, javascript }) => ({ entry, javascript: javascript.length > 0 })),
 				).toEqual([
-					{ format: 1, javascript: true, entry: "backend/automation.sandbox.ts" },
-					{ format: 1, javascript: true, entry: "backend/policy.sandbox.ts" },
+					{ javascript: true, entry: "backend/automation.sandbox.ts" },
+					{ javascript: true, entry: "backend/policy.sandbox.ts" },
 				]);
 			}),
 		testTimeout,
@@ -543,7 +544,7 @@ export default ${helper}({
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const output = path.join(plugin, "dist", archiveName);
 				const first = yield* fs.readFile(output);
-				const pluginPackage = yield* readPluginArchive(first);
+				const pluginPackage = yield* readPluginArchive(first, WORKSPACE_VERSION);
 				const secondResult = yield* run(plugin, ["plugin", "build"]);
 				const compiledClient = pluginPackage.compiledClient;
 				if (pluginPackage.manifest.client !== undefined) {
@@ -569,8 +570,18 @@ export default ${helper}({
 					pluginPackage.catalogs["en"]?.["plugin.name"],
 				);
 				expect(pluginPackage.compiledScripts).toHaveLength(1);
+				const cli = yield* Schema.decodeEffect(
+					Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
+				)(
+					yield* fs.readFileString(
+						yield* path.fromFileUrl(new URL("../package.json", import.meta.url)),
+					),
+				);
+				expect(pluginPackage.manifest.ryotRelease).toBe(cli.version);
+				expect(yield* Effect.flip(readPluginArchive(first, "11.4.0"))).toMatchObject({
+					reason: "rebuild-required",
+				});
 				expect(pluginPackage.compiledScripts[0]).toMatchObject({
-					format: 1,
 					entry: "backend/main.sandbox.ts",
 				});
 				expect(pluginPackage.compiledScripts[0]?.javascript).toContain("initial");
@@ -625,6 +636,7 @@ export default ${helper}({
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const pluginPackage = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 
 				expect(pluginPackage.compiledClient).toBeUndefined();
@@ -652,6 +664,7 @@ export default ${helper}({
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const pluginPackage = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 
 				expect(pluginPackage.manifest.scripts).toEqual([]);
@@ -674,6 +687,7 @@ export default ${helper}({
 				expect(
 					(yield* readPluginArchive(
 						yield* fs.readFile(path.join(plugin, "artifacts", "plugin.zip")),
+						WORKSPACE_VERSION,
 					)).manifest.metadata.packageId,
 				).toBe<unknown>(packageId);
 				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
@@ -876,6 +890,7 @@ export default ${helper}({
 				expect(result.exitCode).toBe<unknown>(0);
 				const archive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
 				);
 				expect(archive.compiledClient?.imports).toEqual<unknown>([
 					{ exportName: "item-card", reference: { scope: "system", packageId: "test/other" } },
@@ -1304,9 +1319,10 @@ layer(BunServices.layer, { excludeTestServices: true })("ryot plugin build --wat
 				yield* writeMessages(plugin, { "plugin.name": "Renamed plugin" });
 				yield* waitFor(
 					Effect.gen(function* () {
-						const pluginPackage = yield* readPluginArchive(yield* fs.readFile(output)).pipe(
-							Effect.option,
-						);
+						const pluginPackage = yield* readPluginArchive(
+							yield* fs.readFile(output),
+							WORKSPACE_VERSION,
+						).pipe(Effect.option);
 						return (
 							pluginPackage._tag === "Some" &&
 							(pluginPackage.value.catalogs["en"]?.["plugin.name"] ?? []).some(
@@ -1323,7 +1339,10 @@ layer(BunServices.layer, { excludeTestServices: true })("ryot plugin build --wat
 						if (!(yield* fs.exists(output))) {
 							return false;
 						}
-						const pluginPackage = yield* readPluginArchive(yield* fs.readFile(output));
+						const pluginPackage = yield* readPluginArchive(
+							yield* fs.readFile(output),
+							WORKSPACE_VERSION,
+						);
 						return pluginPackage.compiledScripts.some(({ javascript }) =>
 							javascript.includes('"updated"'),
 						);

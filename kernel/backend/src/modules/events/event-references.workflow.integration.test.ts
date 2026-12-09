@@ -23,8 +23,8 @@ import {
 	createEvents,
 	eventDelete,
 	eventUpdate,
-	kernelWriter,
 } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { Folds } from "#modules/derived-values/service";
 import { unfoldedFolds } from "#modules/derived-values/test-support";

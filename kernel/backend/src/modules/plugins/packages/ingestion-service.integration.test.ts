@@ -10,7 +10,6 @@ import {
 	testPluginPackageId,
 } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
-import { CLIENT_API_VERSION } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
@@ -1232,6 +1231,7 @@ layer(makeLayer({ cached: true }))((test) => {
 
 const cachedManifest: PluginManifest = {
 	...fixtureManifest(),
+	httpOrigins: ["https://cached.example.com"],
 	httpRateLimits: [
 		{
 			requests: 1,
@@ -1243,6 +1243,7 @@ const cachedManifest: PluginManifest = {
 };
 const conflictingManifest: PluginManifest = {
 	...definitionOwnerManifest(),
+	httpOrigins: ["https://database.example.com"],
 	metadata: { ...definitionOwnerManifest().metadata, packageId: testPluginPackageId() },
 	httpRateLimits: [
 		{
@@ -1341,7 +1342,6 @@ const clientManifest = (): PluginManifest => ({
 	...fixtureManifest(),
 	client: {
 		homeView: null,
-		apiVersion: CLIENT_API_VERSION,
 		exports: {
 			summary: { kind: "component", entry: "client/index.ts", automaticEntityPresentations: false },
 		},

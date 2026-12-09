@@ -196,25 +196,7 @@ describe("composition bootstrap", () => {
 	const invalidShapes: readonly (readonly [string, unknown])[] = [
 		["unknown application", { application: "other", automaticRegistry: [] }],
 		["page without entry", { application: "page", automaticRegistry: [] }],
-		[
-			"page with routes",
-			{
-				application: "page",
-				automaticRegistry: [],
-				entry: reference("/a.js"),
-				routes: { routes: [], home: reference("/a.js") },
-			},
-		],
 		["plugin-route without routes", { automaticRegistry: [], application: "plugin-route" }],
-		[
-			"plugin-route with entry",
-			{
-				automaticRegistry: [],
-				entry: reference("/a.js"),
-				application: "plugin-route",
-				routes: { routes: [], home: reference("/a.js") },
-			},
-		],
 		["empty specifier", { application: "page", entry: reference(""), automaticRegistry: [] }],
 		[
 			"empty binding",
@@ -250,6 +232,26 @@ describe("composition bootstrap", () => {
 					{ component: Home, options: { analyticsSections: [], entityPresentations: [] } },
 				]);
 				expect(recorded.plugins).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"bootstraps a descriptor carrying fields a newer host adds",
+		() =>
+			Effect.gen(function* () {
+				mountDescriptor({
+					application: "page",
+					automaticRegistry: [],
+					preload: [reference("/later.js")],
+					entry: { ...reference("/page.js", "Home"), integrity: "sha384-later" },
+				});
+				const { recorded, dependencies } = harness({ "/page.js": { Home } });
+				yield* Effect.promise(() => bootstrapComposition(dependencies));
+				expect(recorded.loaded).toEqual(["/page.js"]);
+				expect(recorded.pages).toEqual([
+					{ component: Home, options: { analyticsSections: [], entityPresentations: [] } },
+				]);
 			}),
 		testTimeout,
 	);

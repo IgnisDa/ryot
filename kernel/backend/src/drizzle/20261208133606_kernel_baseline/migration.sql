@@ -218,16 +218,17 @@ CREATE TABLE "calendar_source_override" (
 --> statement-breakpoint
 CREATE TABLE "client_artifact" (
 	"page_declaration_hash" text,
-	"format" smallint NOT NULL,
+	"format" smallint,
 	"client_declaration_hash" text,
-	"api_version" smallint NOT NULL,
+	"api_version" smallint,
 	"hash" text PRIMARY KEY,
-	"bridge_version" smallint NOT NULL,
-	"compiler_version" smallint NOT NULL,
+	"bridge_version" smallint,
+	"compiler_version" smallint,
 	"package_id" text,
 	"imports" jsonb DEFAULT '[]' NOT NULL,
 	CONSTRAINT "client_artifact_hash_package_unique" UNIQUE("hash","package_id"),
-	CONSTRAINT "client_artifact_package_declaration_check" CHECK (("package_id" is null) = ("client_declaration_hash" is null))
+	CONSTRAINT "client_artifact_package_declaration_check" CHECK (("package_id" is null) = ("client_declaration_hash" is null)),
+	CONSTRAINT "client_artifact_server_versions_check" CHECK (num_nonnulls("format", "api_version", "bridge_version", "compiler_version") = case when "package_id" is null then 4 else 0 end)
 );
 --> statement-breakpoint
 CREATE TABLE "client_artifact_file" (
@@ -1121,7 +1122,7 @@ CREATE TABLE "plugin_installation" (
 	"health" text DEFAULT 'ready' NOT NULL,
 	CONSTRAINT "plugin_installation_user_plugin_unique" UNIQUE("user_id","plugin_id"),
 	CONSTRAINT "plugin_installation_id_user_id_unique" UNIQUE("id","user_id"),
-	CONSTRAINT "plugin_installation_incompatibility_reason_check" CHECK ("incompatibility_reason" is null or ("incompatibility_reason" = 'package-identity-conflict' and "health" = 'incompatible'))
+	CONSTRAINT "plugin_installation_incompatibility_reason_check" CHECK ("incompatibility_reason" is null or ("incompatibility_reason" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and "health" = 'incompatible'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision" (

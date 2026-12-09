@@ -37,6 +37,25 @@ The `(id, userId)` unique key supports owner-preserving saved-view foreign keys.
 foreign-key reference failures to `page-in-use`. Reference constraints are owned by the referencing
 feature; page authoring does not model publications.
 
+Page artifacts record the client artifact format, API, compiler and bridge versions they were
+built for (`isCurrentServerArtifact` in the client contract). Every start queues one keyed
+`page-artifact-rebuild` job (`rebuild-queue.ts`, handler and boot dispatcher in `rebuild-job.ts`);
+restoring a backup with an outdated published artifact and publishing an outdated compiled draft
+queue it too. Its handler runs `rebuildStaleArtifacts`: `listWithStaleArtifacts` pages through pages
+whose published or compiled draft artifact records other versions than the running constants,
+skipping accounts being retired, and each such stage is compiled from its own stored definition
+outside a transaction. The commit takes the ordinary page write fences and the row lock and replaces
+a stage's artifact hash only while that stage's artifact and definition hashes are unchanged;
+definitions, revisions, definition hashes, the compiled revision, authority and `updatedAt` stay as
+they were. A compiled draft with the same old artifact and code reuses the published build. Until the
+job reaches a page it keeps serving its previous artifact; afterwards the changed artifact hash makes
+prepared identities stale. Every failure stays with its page: it is logged, the page keeps its
+previous artifact, and the pass continues. When any page met an unavailable compiler, the job fails
+once after the pass so the queue retries it.
+The page catalog's computed `needsUpdate` field (`pageNeedsUpdate`) is true when the published or
+compiled draft artifact is outdated and no rebuild job is queued or running, so owners see "needs
+updating" only for source the rebuild could not compile, never while it is still pending.
+
 Preparation can call `PageAuthoringRepository.findCompiledDraft(userId, PageDraftBuildIdentity)` to reuse the same owner-scoped compiled-draft fence as RyotQL preview sources; it returns `null` for any mismatch. `find` reads the complete owned row and `lock` locks it in the caller’s transaction.
 
 `PageOperationAuthorization` owns the shared published-page write fence. Operation invocation locks

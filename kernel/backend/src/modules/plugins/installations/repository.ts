@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-io/contract/errors";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
@@ -734,7 +735,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 					readonly isHidden: boolean;
 					readonly healthReason: null | string;
 					readonly health: "ready" | "incompatible" | "needs-configuration";
-					readonly incompatibilityReason: null | "package-identity-conflict";
+					readonly incompatibilityReason: null | PluginInstallationIncompatibilityReason;
 				}) {
 					const [row] = yield* database.run((db) =>
 						db
@@ -898,6 +899,38 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				);
 				return rows satisfies ReadonlyArray<PluginPrivateInstallationRow>;
 			});
+			const quarantineIncompatibleRevision = Effect.fn(
+				"PluginInstallationRepository.quarantineIncompatibleRevision",
+			)(function* (
+				pluginId: string,
+				reason: Exclude<PluginInstallationIncompatibilityReason, "package-identity-conflict">,
+			) {
+				yield* database.requireTransaction;
+				yield* configs.lock(pluginId);
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.pluginInstallation.id, userId: schema.pluginInstallation.userId })
+						.from(schema.pluginInstallation)
+						.where(
+							and(
+								eq(schema.pluginInstallation.pluginId, pluginId),
+								isNull(schema.pluginInstallation.uninstalledAt),
+								isNull(schema.pluginInstallation.incompatibilityReason),
+							),
+						)
+						.orderBy(asc(schema.pluginInstallation.userId)),
+				);
+				for (const row of rows) {
+					yield* database.acquireUserWriteLock(UserId.make(row.userId));
+					yield* updateHealth({
+						id: row.id,
+						healthReason: null,
+						health: "incompatible",
+						incompatibilityReason: reason,
+					});
+				}
+				return rows;
+			});
 			const quarantinePackageIdentityConflicts = Effect.fn(
 				"PluginInstallationRepository.quarantinePackageIdentityConflicts",
 			)(function* (packageId: PluginRow["packageId"]) {
@@ -1040,6 +1073,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				clearHomeSavedViewReferences,
 				refreshClientConfigsForPlugin,
 				completeNoEntryInitializations,
+				quarantineIncompatibleRevision,
 				quarantinePackageIdentityConflicts,
 				provisionSystemInstallationsForUser,
 				provisionSystemInstallationsForAllUsers,

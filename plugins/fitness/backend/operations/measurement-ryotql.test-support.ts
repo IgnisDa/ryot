@@ -45,7 +45,7 @@ export const measurementTables: StoredTables = {
 	entity: [
 		{
 			id: "entry-1",
-			userId: "user-1",
+			ownership: "own",
 			name: "Measurement",
 			entitySchemaPluginId: "fitness-owner",
 			entitySchemaSlug: "measurement-entry",
@@ -54,7 +54,7 @@ export const measurementTables: StoredTables = {
 		},
 		{
 			id: "entry-2",
-			userId: "user-1",
+			ownership: "own",
 			name: "Measurement",
 			entitySchemaPluginId: "fitness-owner",
 			entitySchemaSlug: "measurement-entry",
@@ -66,7 +66,7 @@ export const measurementTables: StoredTables = {
 		{ id: "exercise-1", entitySchemaSlug: "exercise", entitySchemaPluginId: "fitness-owner" },
 		{
 			id: "library",
-			userId: "user-1",
+			ownership: "own",
 			entitySchemaSlug: "fitness-library",
 			entitySchemaPluginId: "fitness-owner",
 		},

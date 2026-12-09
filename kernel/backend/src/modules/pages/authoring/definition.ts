@@ -2,7 +2,6 @@ import { PageAuthoringError, PageDefinition } from "@ryot-io/contract/modules/pa
 import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
 import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
 import {
-	CLIENT_API_VERSION,
 	pageDeclarationHash,
 	pluginClientAssetMimeType,
 	pluginClientFileExtension,
@@ -68,7 +67,6 @@ export const preparePageDefinition = Effect.fn("preparePageDefinition")(function
 			files,
 			name: "page",
 			kind: "page" as const,
-			apiVersion: CLIENT_API_VERSION,
 			pluginDependencies: definition.pluginDependencies,
 			pageDeclarationHash: pageDeclarationHash(definition),
 			publicExports: { page: { kind: "page" as const, entry: definition.entry } },

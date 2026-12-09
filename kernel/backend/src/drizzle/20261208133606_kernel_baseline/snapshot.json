@@ -9611,7 +9611,7 @@
 			"name": "format",
 			"type": "smallint",
 			"typeSchema": null,
-			"notNull": true,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -9637,7 +9637,7 @@
 			"name": "api_version",
 			"type": "smallint",
 			"typeSchema": null,
-			"notNull": true,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -9663,7 +9663,7 @@
 			"name": "bridge_version",
 			"type": "smallint",
 			"typeSchema": null,
-			"notNull": true,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -9676,7 +9676,7 @@
 			"name": "compiler_version",
 			"type": "smallint",
 			"typeSchema": null,
-			"notNull": true,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -29234,6 +29234,13 @@
 		},
 		{
 			"schema": "public",
+			"table": "client_artifact",
+			"name": "client_artifact_server_versions_check",
+			"value": "num_nonnulls(\"format\", \"api_version\", \"bridge_version\", \"compiler_version\") = case when \"package_id\" is null then 4 else 0 end",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
 			"table": "definition_integration_provider",
 			"name": "definition_integration_provider_script_check",
 			"value": "(\"lot\" = 'push') = (\"script_slug\" is null)",
@@ -29523,7 +29530,7 @@
 			"schema": "public",
 			"table": "plugin_installation",
 			"name": "plugin_installation_incompatibility_reason_check",
-			"value": "\"incompatibility_reason\" is null or (\"incompatibility_reason\" = 'package-identity-conflict' and \"health\" = 'incompatible')",
+			"value": "\"incompatibility_reason\" is null or (\"incompatibility_reason\" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and \"health\" = 'incompatible')",
 			"entityType": "checks"
 		},
 		{

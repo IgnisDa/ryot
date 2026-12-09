@@ -4,7 +4,11 @@ import { asArray, asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { providerSettings, stringSetting } from "../integrations/provider-settings";
+import {
+	providerSettings,
+	serverUrlSetting,
+	stringSetting,
+} from "../integrations/provider-settings";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	type IntegrationPushHost,
@@ -151,7 +155,7 @@ export default defineAutomation({
 			description: catalogMessage("integration-provider.jellyfin-push.description"),
 			settingsSchema: providerSettings("jellyfin_push", {
 				username: stringSetting(catalogMessage("property.username"), "Jellyfin username"),
-				baseUrl: stringSetting(catalogMessage("property.base-url"), "Jellyfin instance URL"),
+				baseUrl: serverUrlSetting(catalogMessage("property.base-url"), "Jellyfin instance URL"),
 				password: stringSetting(
 					catalogMessage("property.password"),
 					"Jellyfin password",

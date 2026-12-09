@@ -29,6 +29,7 @@ import {
 	prepareSandboxHttpRequest,
 	type SandboxHttpClassify,
 	type SandboxHttpHop,
+	type SandboxHttpPermit,
 } from "#modules/scripts/host/runtime-host-functions";
 
 import { infrastructureRunError } from "../executions/run-error";
@@ -178,9 +179,10 @@ export const dispatchSandboxHttpHop = Effect.fn("dispatchSandboxHttpHop")(functi
 	scope: HostCallScope,
 	current: SandboxHttpHop,
 	classify: SandboxHttpClassify,
+	permit: SandboxHttpPermit,
 ) {
-	yield* loadDispatchInput(request, scope);
-	const outcome = yield* executeSandboxHttp(current, classify).pipe(
+	const { input } = yield* loadDispatchInput(request, scope);
+	const outcome = yield* executeSandboxHttp(current, classify, permit, input).pipe(
 		Effect.match({
 			onFailure: (error) => hostFailure(error.message, error.data),
 			onSuccess: (hop) => (hop._tag === "completed" ? hostSuccess(hop.result) : hop),

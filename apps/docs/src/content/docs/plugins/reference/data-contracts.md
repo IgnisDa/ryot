@@ -24,6 +24,9 @@ is the manifest's `configSchema`.
   fields.
 - Script configuration access is derived from `getPluginConfig` calls, not authored as a separate
   list. See [Configuration access](/plugins/reference/imports-and-ingestion#configuration-access).
+- A string field with `format: { kind: "server-url" }` holds the address of a server the person runs,
+  which the plugin's scripts may call. See
+  [Servers people enter](/plugins/reference/manifest#servers-people-enter).
 - A stored configuration may be at most 64 KiB; larger saves and restores are rejected.
 - Configuration is never copied into automation input or history.
 

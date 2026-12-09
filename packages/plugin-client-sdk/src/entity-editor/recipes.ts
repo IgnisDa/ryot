@@ -14,7 +14,6 @@ import {
 	entitySchemaPredicate,
 	eq,
 	inArray,
-	isNotNull,
 	isNull,
 	join,
 	literal,
@@ -25,6 +24,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
@@ -130,7 +130,10 @@ export const entityEditorEntityRecipe = (input: {
 					updatedAt: selectedField(column(entity, "updatedAt"), Schema.String),
 					canEdit: selectedField(
 						conditional(
-							and(isNotNull(column(entity, "userId")), isNull(column(entity, "providerId"))),
+							and(
+								eq(column(entity, "ownership"), literal("own")),
+								isNull(column(entity, "providerId")),
+							),
 							literal(true),
 							literal(false),
 						),
@@ -182,8 +185,8 @@ export const entityEditorRelationshipsRecipe = (input: {
 					name: selectedField(column(related, "name"), Schema.String),
 					entityId: selectedField(column(relationship, relatedEnd), EntityId),
 					properties: selectedField(column(relationship, "properties"), Properties),
+					ownership: selectedField(column(relationship, "ownership"), RowOwnership),
 					slug: selectedField(column(relationship, "relationshipSchemaSlug"), Schema.String),
-					userId: selectedField(column(relationship, "userId"), Schema.NullOr(Schema.String)),
 				},
 			}),
 		},
