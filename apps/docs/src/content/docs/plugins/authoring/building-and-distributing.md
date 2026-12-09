@@ -73,9 +73,10 @@ build also generates an `en-XA` pseudo-locale from your English catalog. See
 ## Share it
 
 Send people the `.zip` file, for example as a release download. Before they install it, Ryot shows
-them the plugin's name, version, package ID, description and every operation with its
-**Read-only**, **Changes data** or **Can delete data** label, and warns them that the plugin can read
-and change all of their data. Help them decide to trust you:
+them the plugin's name, version, package ID, description, every operation with its
+**Read-only**, **Changes data** or **Can delete data** label, and the sites it contacts, and warns
+them that the plugin can read and change all of their data and send it to those sites. Help them
+decide to trust you:
 
 - Publish the source code, so people can read it and build the archive themselves.
 - Write clear operation titles and descriptions, and keep the `hints` accurate.
@@ -90,7 +91,9 @@ Two kinds of settings are available:
 
 - **`configSchema`**: settings asked for when someone installs the plugin, such as an API key.
   People change them later under **Configuration** in **Settings → Plugins**. Backend scripts read
-  them with `host.getPluginConfig`. Mark keys and passwords with `secret: true`.
+  them with `host.getPluginConfig`. Mark keys and passwords with `secret: true`, and the address of
+  the person's own server with `format: { kind: "server-url" }` so your scripts may call it (see
+  [Network access](/plugins/reference/manifest#network-access)).
 - **`userSettingsSchema`**: everyday preferences, such as a default unit, shown under
   **Settings → Plugin preferences**. Screens read them with `usePluginUserSettings`, and backend
   scripts with `host.getUserSettings`.

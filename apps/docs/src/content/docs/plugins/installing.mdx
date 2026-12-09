@@ -18,8 +18,8 @@ New to plugins? Read [What are plugins?](/plugins/overview) first.
 ## Before you install
 
 A plugin is code that runs with your account's access: it can read, change and delete all of your
-data and contact any server on the internet, and Ryot does not verify who published it. Install one
-only when you trust the person who made it. See
+data and send it to the sites it lists and the servers you enter in its settings, and Ryot does not
+verify who published it. Install one only when you trust the person who made it. See
 [How Ryot keeps plugins in check](/plugins/overview#how-ryot-keeps-plugins-in-check).
 
 ## Install a plugin
@@ -33,7 +33,9 @@ only when you trust the person who made it. See
 
 3. Review the plugin. Ryot shows its name, version, package ID and description, and lists every
    action it can perform. Each action is marked **Read-only**, **Changes data** or
-   **Can delete data**.
+   **Can delete data**. Under **Sites it contacts**, Ryot lists the sites the plugin can send
+   requests to, and says so when it can also contact servers you enter in its settings. Ryot refuses
+   the plugin's requests to any other site.
 
 4. Read the warnings and tick **I understand these risks and trust this plugin's publisher.**
 
@@ -73,8 +75,9 @@ server administrator manages system plugins.
 
 2. Choose the new archive. Its package ID must match the installed one.
 
-3. Review the plugin again. The version shows what you are updating from and to. Tick the
-   acknowledgement and choose **Update plugin** (or **Continue** if it has settings to review).
+3. Review the plugin again. The version shows what you are updating from and to, and the sites
+   are those of the new version. Tick the acknowledgement and choose **Update plugin** (or
+   **Continue** if it has settings to review).
 
 </Steps>
 
@@ -115,8 +118,9 @@ The archive was built with a newer version of Ryot than your server runs. Update
 author for a build made with your version.
 
 **"This package ID is reserved for Ryot's own plugins."**
-Package IDs that start with `ryot/`, and the IDs of the server's system plugins, are reserved. The
-author needs to change the package ID and rebuild.
+Package IDs whose publisher is `ryot`, `ryot-io`, `official`, `system`, `kernel`, `core` or
+`admin`, and the IDs of the server's system plugins, are reserved. The author needs to change the
+package ID and rebuild.
 
 **"This plugin is already installed."**
 You already have a plugin with this package ID. Use **Update** on it instead.

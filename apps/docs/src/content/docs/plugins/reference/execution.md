@@ -312,6 +312,7 @@ httpRateLimits: [
 - A generic HTTP 429 retries durably after a valid `Retry-After`, otherwise after the declaration
   interval.
 - Unmatched origins are not constrained by this limiter.
+- Every origin must also be listed in [`httpOrigins`](/plugins/reference/manifest#network-access).
 - Private plugins cannot declare `httpRateLimits`.
 
 ## Checkpoint workflows

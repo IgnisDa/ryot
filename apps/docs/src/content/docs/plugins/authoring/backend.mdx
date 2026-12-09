@@ -137,7 +137,9 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
 - **Reading goes through the host.** `run` receives a second argument, `host`, for reading data
   (`host.executeRyotql`, usually through `executeRyotqlRecipe`), calling URLs (`host.httpCall`),
   reading the plugin's configuration (`host.getPluginConfig`) and more. The compiler sees which ones
-  you use; you never declare permissions.
+  you use; you never declare permissions. The one exception is the network: list every site your
+  scripts call in the manifest's `httpOrigins` (see
+  [Network access](/plugins/reference/manifest#network-access)).
 - **Refuse bad requests with a message.** Fail with `reject(catalogMessage("..."))` from
   `@ryot-io/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
   your message, translated.
