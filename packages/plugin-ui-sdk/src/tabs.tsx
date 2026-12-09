@@ -3,6 +3,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
+import { optionChange } from "./option-change";
 import { useReportBlock } from "./report";
 
 export type TabOption<T extends string> = {
@@ -50,12 +51,7 @@ export function Tabs<T extends string>(props: {
 		<BaseTabs.Root
 			value={props.value}
 			className={clsx("grid min-w-0", props.className)}
-			onValueChange={(value) => {
-				const option = props.options.find((candidate) => candidate.value === value);
-				if (option !== undefined) {
-					props.onChange(option.value);
-				}
-			}}
+			onValueChange={optionChange(props.options, props.onChange)}
 		>
 			{props.actions === undefined ? (
 				list

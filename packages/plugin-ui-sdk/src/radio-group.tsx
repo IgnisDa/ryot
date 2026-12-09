@@ -4,6 +4,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
+import { optionChange } from "./option-change";
 import { useReportBlock } from "./report";
 
 export type RadioGroupOption = {
@@ -71,12 +72,7 @@ export function RadioGroup<O extends RadioGroupOption>(props: {
 			aria-label={props.label}
 			value={props.value ?? null}
 			className={props.className}
-			onValueChange={(value) => {
-				const option = props.options.find((candidate) => candidate.value === value);
-				if (option !== undefined) {
-					props.onChange(option.value);
-				}
-			}}
+			onValueChange={optionChange(props.options, props.onChange)}
 		>
 			{props.options.map((option) => {
 				const view = props.renderOption(option, option.value === props.value);
