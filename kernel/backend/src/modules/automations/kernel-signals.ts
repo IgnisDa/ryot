@@ -60,7 +60,12 @@ export class KernelSignals extends Context.Service<KernelSignals>()(
 					},
 					{ ...input.command, writeContext: null },
 					{
-						writer: { userId, kind: "kernel", owner: input.reference.owner },
+						writer: {
+							kind: "kernel",
+							actorUserId: userId,
+							scopeUserId: userId,
+							owner: input.reference.owner,
+						},
 						...(ledger === undefined
 							? {}
 							: {

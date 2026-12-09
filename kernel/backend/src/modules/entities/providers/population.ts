@@ -115,8 +115,9 @@ export const commitRelatedPopulation = Effect.fn("commitRelatedPopulation")(func
 
 /** The writer of a provider plugin's population in the user's scope, or the global scope without one. */
 export const populationWriter = (pluginId: PluginId, userId: null | UserId): ChangesWriter => ({
-	userId,
 	kind: "kernel",
+	actorUserId: userId,
+	scopeUserId: userId,
 	owner: definitionOwner(pluginId),
 });
 

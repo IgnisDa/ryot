@@ -190,13 +190,13 @@ layer(routesLayer)((test) => {
 				const commands = yield* caller.recordedCommands;
 				expect(commands.map(({ writer, changes }) => ({ writer, changes }))).toEqual([
 					{
-						writer: { userId: owner, kind: "kernel" },
+						writer: { kind: "kernel", actorUserId: owner, scopeUserId: owner },
 						changes: {
 							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
 						},
 					},
 					{
-						writer: { userId: owner, kind: "kernel" },
+						writer: { kind: "kernel", actorUserId: owner, scopeUserId: owner },
 						changes: {
 							entities: {
 								merges: [
@@ -210,7 +210,7 @@ layer(routesLayer)((test) => {
 						},
 					},
 					{
-						writer: { kind: "kernel", userId: recipient },
+						writer: { kind: "kernel", actorUserId: recipient, scopeUserId: recipient },
 						changes: {
 							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
 						},

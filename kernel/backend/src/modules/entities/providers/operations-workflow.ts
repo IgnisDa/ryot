@@ -324,15 +324,17 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 					resource: "provider-entity-import" as const,
 					entitySchemaPluginId: importedEntity.entitySchemaPluginId,
 				};
+				const scopeUserId = payload.entityScope.type === "user" ? payload.entityScope.userId : null;
 				return yield* changeSets
 					.commit(
 						{ triggers: [{ change: completion, scopeUserId: payload.entityScope.userId }] },
 						payload.command,
 						{
 							writer: {
+								scopeUserId,
 								kind: "kernel",
+								actorUserId: scopeUserId,
 								owner: definitionOwner(importedEntity.entitySchemaPluginId),
-								userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
 							},
 						},
 					)

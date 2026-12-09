@@ -35,7 +35,8 @@ export const PluginBootstrapEntitiesLive = Layer.effect(
 					{
 						writer: {
 							kind: "kernel",
-							userId: input.userId,
+							actorUserId: input.userId,
+							scopeUserId: input.userId,
 							owner: definitionOwner(input.pluginId),
 						},
 					},

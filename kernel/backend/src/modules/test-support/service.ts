@@ -206,7 +206,14 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 							},
 						},
 						command,
-						{ writer: { userId: null, kind: "kernel", owner: input.entitySchema.owner } },
+						{
+							writer: {
+								kind: "kernel",
+								actorUserId: null,
+								scopeUserId: null,
+								owner: input.entitySchema.owner,
+							},
+						},
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				if (input.populatedAt !== undefined) {
@@ -253,8 +260,9 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 						),
 						{
 							writer: {
-								userId: null,
 								kind: "kernel",
+								actorUserId: null,
+								scopeUserId: null,
 								owner: definitionOwner(entity.entitySchemaPluginId),
 							},
 						},
@@ -307,7 +315,14 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 									input.targetEntityId,
 								]),
 							),
-							{ writer: { userId: null, kind: "kernel", owner: input.relationshipSchema.owner } },
+							{
+								writer: {
+									kind: "kernel",
+									actorUserId: null,
+									scopeUserId: null,
+									owner: input.relationshipSchema.owner,
+								},
+							},
 						)
 						.pipe(
 							Effect.mapError((error) =>
@@ -352,7 +367,14 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 						yield* systemApiCommand(
 							stableStringify(["test-support:delete-global-entities", pluginId]),
 						),
-						{ writer: { userId: null, kind: "kernel", owner: definitionOwner(pluginId) } },
+						{
+							writer: {
+								kind: "kernel",
+								actorUserId: null,
+								scopeUserId: null,
+								owner: definitionOwner(pluginId),
+							},
+						},
 					);
 					deleted += committed.deleted.length;
 				}

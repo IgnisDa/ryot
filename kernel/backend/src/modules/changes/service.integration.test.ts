@@ -3385,6 +3385,18 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 				);
 				expect(
 					yield* Effect.flip(
+						changeSets.commit({}, kernelCommand, {
+							writer: { kind: "kernel", scopeUserId: null, actorUserId: userId },
+						}),
+					),
+				).toEqual(
+					new ChangeSetRejected({
+						part: "writer",
+						message: "A writer writes only in its actor's scope",
+					}),
+				);
+				expect(
+					yield* Effect.flip(
 						changeSets.commit(
 							{
 								entities: {

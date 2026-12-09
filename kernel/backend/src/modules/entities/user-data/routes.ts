@@ -48,7 +48,7 @@ const commitUserData = <A>(
 		const user = yield* CurrentUser;
 		const command = yield* apiLifecycleCommand(user, `entity-user-data:${operation}`);
 		const result = yield* (yield* ChangeSets).commit({ entities }, command, {
-			writer: { kind: "kernel", userId: user.id },
+			writer: { kind: "kernel", actorUserId: user.id, scopeUserId: user.id },
 		});
 		const value = response(result);
 		if (value === undefined) {

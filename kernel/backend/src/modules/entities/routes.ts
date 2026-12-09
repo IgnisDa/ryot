@@ -63,7 +63,14 @@ export const EntitiesRoutesLive = HttpApiBuilder.group(AppContract, "entities", 
 						},
 					},
 					yield* apiLifecycleCommand(user, "entity"),
-					{ writer: { kind: "kernel", userId: user.id, owner: payload.entitySchema.owner } },
+					{
+						writer: {
+							kind: "kernel",
+							actorUserId: user.id,
+							scopeUserId: user.id,
+							owner: payload.entitySchema.owner,
+						},
+					},
 				);
 				return { entity: yield* savedEntity(result) };
 			}).pipe(

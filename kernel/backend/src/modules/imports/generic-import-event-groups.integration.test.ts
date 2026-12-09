@@ -1153,8 +1153,13 @@ layer(
 							},
 							{ ...fixture.command, itemIdentity: name },
 							{
-								writer: { owner: owned, kind: "kernel", userId: fixture.userId },
 								receipt: { load: Effect.succeed(null), record: () => Effect.succeed("recorded") },
+								writer: {
+									owner: owned,
+									kind: "kernel",
+									actorUserId: fixture.userId,
+									scopeUserId: fixture.userId,
+								},
 								precondition: {
 									written: () => Effect.void,
 									check: () => Effect.succeed(true),

@@ -469,7 +469,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					},
 					command,
 					{
-						writer: { owner, userId, kind: "kernel" },
+						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
 						receipt: editorReceipt(
 							keys,
 							identity,
@@ -574,7 +574,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					},
 					input.lifecycle,
 					{
-						writer: { owner, userId, kind: "kernel" },
+						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
 						receipt: editorReceipt(
 							keys,
 							identity,

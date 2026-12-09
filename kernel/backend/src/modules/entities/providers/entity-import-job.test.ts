@@ -238,15 +238,15 @@ layer(mutationAdmissionTestLayer)((it) => {
 					"entry-event",
 				]);
 				expect(harness.calls[2]?.options).toMatchObject({
-					options: {
-						independentEvents: true,
-						writer: { userId, kind: "kernel" },
-						idempotency: { kind: "event-creates", key: "entry-event-import" },
-					},
 					command: {
 						writeContext: null,
 						causation: { executionId: "entry-event-import" },
 						itemIdentity: stableStringify(["provider-import:entry-event-import", "entry-event"]),
+					},
+					options: {
+						independentEvents: true,
+						idempotency: { kind: "event-creates", key: "entry-event-import" },
+						writer: { kind: "kernel", actorUserId: userId, scopeUserId: userId },
 					},
 					changes: {
 						events: {

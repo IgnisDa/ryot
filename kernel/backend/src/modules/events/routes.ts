@@ -24,7 +24,7 @@ const commitEventChange = Effect.fnUntraced(
 		const result = yield* changes.commit(
 			eventChanges([change]),
 			yield* apiLifecycleCommand(user, "events"),
-			{ writer: { kind: "kernel", userId: user.id } },
+			{ writer: { kind: "kernel", actorUserId: user.id, scopeUserId: user.id } },
 		);
 		return { eventId: result.committed.events[0]?.eventId ?? null };
 	},
@@ -80,7 +80,7 @@ export const EventsRoutesLive = HttpApiBuilder.group(AppContract, "events", (han
 				return yield* changes
 					.commit(eventCreateChanges(payload), yield* apiLifecycleCommand(user, "events"), {
 						independentEvents: true,
-						writer: { kind: "kernel", userId: user.id },
+						writer: { kind: "kernel", actorUserId: user.id, scopeUserId: user.id },
 					})
 					.pipe(
 						Effect.map((result) => toCreateEventsResponse(result.outcomes)),

@@ -330,7 +330,7 @@ const makeServiceLayer = (
 				mockRelationshipSchemas({ findKernelBySlug: () => Effect.succeed(memberOfSchema) }),
 				Layer.mock(ChangeSets)({
 					commit: fakeCommit(({ changes, command: lifecycle, options: { writer } }) => {
-						const userId = writer.kind === "kernel" ? writer.userId : null;
+						const userId = writer.kind === "kernel" ? writer.scopeUserId : null;
 						return changes.relationships
 							? commitRelationships(userId, changes.relationships, lifecycle)
 							: commitEntity(changes, lifecycle, userId);

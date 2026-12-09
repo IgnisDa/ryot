@@ -151,7 +151,11 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 			{
 				independentEvents: true,
 				idempotency: { key: context.id, kind: "event-creates" },
-				writer: { kind: "kernel", userId: payload.entityScope.userId },
+				writer: {
+					kind: "kernel",
+					actorUserId: payload.entityScope.userId,
+					scopeUserId: payload.entityScope.userId,
+				},
 			},
 		)
 		.pipe(Effect.mapError((error) => entryEventFailure(unknownToMessage(error))));

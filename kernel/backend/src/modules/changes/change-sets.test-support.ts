@@ -262,9 +262,11 @@ export const commitScriptChanges = (changes: undefined | ChangeSet, command: Scr
 		}),
 	).pipe(Effect.map((result) => result.committed));
 
-/** A kernel writer in `userId`'s scope naming `owner`'s schemas, the kernel's without one. */
+/** A kernel writer acting for `userId` in its scope, naming `owner`'s schemas, the kernel's without one. */
 export const kernelWriter = (userId: null | UserId, owner?: DefinitionOwner): ChangesWriter =>
-	owner === undefined ? { userId, kind: "kernel" } : { owner, userId, kind: "kernel" };
+	owner === undefined
+		? { kind: "kernel", actorUserId: userId, scopeUserId: userId }
+		: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId };
 
 export const entityUpdate = (entity: ListedEntity, name: string, properties: unknown) => ({
 	name,

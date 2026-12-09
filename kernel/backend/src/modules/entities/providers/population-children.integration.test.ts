@@ -187,7 +187,12 @@ layer(providerWritesLayer)((it) => {
 					"b",
 					"A",
 				]);
-				expect(commit?.options.writer).toEqual({ owner, userId: null, kind: "kernel" });
+				expect(commit?.options.writer).toEqual({
+					owner,
+					kind: "kernel",
+					actorUserId: null,
+					scopeUserId: null,
+				});
 				expect(commit?.changes.globalRelationships).toMatchObject([
 					{
 						relationshipSchemaSlug,

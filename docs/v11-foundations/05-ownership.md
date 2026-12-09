@@ -47,4 +47,45 @@ breaking plugins.
 
 ## Decisions
 
-_Filled in by the implementer._
+- **Field `ownership`, a non-null text value, on `entity`, `relationship` and `event`.** Values are
+  relative to the reader: `global` (no owner), `own` (the user the query runs for) and `user` (some
+  other user's row). A later `shared` value is a new member, and the `user` value never reaches user
+  audiences today, so no existing query changes meaning. Text over a boolean because a boolean
+  cannot grow a third state; over JSON because predicates and decoders stay simple.
+- **`user` exists for readers acting for no user.** System plugin runs read every user's events and
+  relationships of their definitions, and admins read relationships; neither has an "own". Media's
+  monitoring sweep (system scope) needs "some user's" versus "global", so it uses
+  `neq(ownership, "global")`. Giving those readers `own` would mislabel rows and invite plugins to
+  treat them as editable.
+- **The kernel computes `ownership` by comparing the owner with the executing user** (`CASE WHEN
+  user_id IS NULL THEN 'global' WHEN user_id = $user THEN 'own' ELSE 'user' END`), not by assuming
+  every non-null owner is the reader. A future source that admits other users' rows then reads them
+  as `user` (until `shared` lands), never as `own`. Comparisons against the field are a `CASE`
+  filter rather than an `IS NOT NULL` index condition; every migrated filter also constrains an
+  indexed schema, ID or endpoint, so no plan relies on it.
+- **Raw `userId` is removed from those three tables for every audience**, including the kernel
+  and admin audiences. The only kernel reader (entity population watches) now derives the
+  population scope from `ownership` and the user it executed for; no admin, publication or
+  assistant/agent query read it. Assistant tools and publications use the plugin audience and see
+  `ownership` like plugins; publication fields stay limited to public subject columns, so
+  `ownership` is not a public presentation field.
+- **`RowOwnership` codec** lives with `IsoDateString` in `@ryot-io/ryotql-recipes/codecs` and reaches
+  plugins through `@ryot-io/plugin-kit/ryotql`. It lists all three values so a recipe shared between
+  scopes decodes everywhere.
+- **Fitness `occurrenceSets` drops its `userId` equality** between a set and its occurrence: both are
+  events of one session entity, which already belongs to one user.
+- **Writers.** The kernel writer is `{ kind: "kernel", actorUserId, scopeUserId, owner? }`; a mismatch
+  fails the commit with `ChangeSetRejected` (`writer`). Inside the commit, `CommitWriter` carries
+  both; the actor owns the idempotency key, the plugin settings patch and the signal principal; everything else uses the
+  scope. Script writers stay `{ kind: "script", principal }`: the principal is the actor
+  (`ChangeSetAuthority.actorUserId`) and writes in its own scope; `DomainWriteChecks` names the
+  principal's user `actorUserId` and keeps refusing a stored scope that differs. Co-editing would add
+  a script scope and relax those two checks; no field changes shape. `owner` stays the definition
+  owner of the schemas, so the user fields are named `actorUserId`/`scopeUserId` to avoid a clash.
+- **`executionUserId` is documented as the actor** in the lifecycle hooks reference.
+- **No kernel-sent scope enum needs changing.** `DataRelationshipRecord.restore.scope`
+  (`global | user`, sent to the data-json import script and exported through Plugin Kit) names the
+  scope a restored row is written to; sharing adds grants, not a third owner kind, so it never
+  grows. `genericImportEntityIntent.scope` and hook `executionScope` are sent by plugins. Hook entity,
+  event and relationship snapshots carry no owner. The provider-import completion payload's `userId`
+  is outside RyotQL and was left alone.

@@ -55,7 +55,7 @@ export const RelationshipsRoutesLive = HttpApiBuilder.group(
 						},
 					},
 					command,
-					{ writer: { owner, kind: "kernel", userId: user.id } },
+					{ writer: { owner, kind: "kernel", actorUserId: user.id, scopeUserId: user.id } },
 				);
 				return { relationship: result.relationships[0]?.relationship ?? null };
 			}).pipe(

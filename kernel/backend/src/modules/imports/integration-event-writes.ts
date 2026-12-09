@@ -43,8 +43,8 @@ type Coalescing = Exclude<typeof genericImportEventIntentSchema.Type.coalescing,
 const sampleCommit = (userId: UserId) =>
 	({
 		independentEvents: true,
-		writer: { userId, kind: "kernel" },
 		verbatimIdentities: { events: true },
+		writer: { kind: "kernel", actorUserId: userId, scopeUserId: userId },
 	}) as const;
 
 const after = (instant: Date, seconds: number) =>

@@ -472,13 +472,18 @@ it.effect(
 			expect(result.commits).toEqual([
 				{
 					inActivity: true,
-					options: {
-						writer: { kind: "kernel", owner: { kind: "kernel" }, userId: rootPayload.userId },
-					},
 					command: objectContaining({
 						writeContext: null,
 						itemIdentity: stableStringify(["integration-run", rootPayload.runId]),
 					}),
+					options: {
+						writer: {
+							kind: "kernel",
+							owner: { kind: "kernel" },
+							actorUserId: rootPayload.userId,
+							scopeUserId: rootPayload.userId,
+						},
+					},
 					changes: {
 						signals: [
 							{

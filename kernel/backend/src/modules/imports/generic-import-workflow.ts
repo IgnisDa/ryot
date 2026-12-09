@@ -962,8 +962,8 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 					genericImportRecordCommand(command, item),
 					{
 						...(yield* genericItemEvents(item, userId, definitions, owner, runKeys)),
-						writer: { owner, userId, kind: "kernel" },
 						verbatimIdentities: { events: true, entities: true, relationships: true },
+						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
 						importItem: yield* importItemCommit({
 							...outcomes,
 							runKeys: [
@@ -1083,7 +1083,7 @@ const writeGenericEvents = (
 				{
 					independentEvents: true,
 					verbatimIdentities: { events: true },
-					writer: { userId, kind: "kernel", owner: source.owner },
+					writer: { kind: "kernel", actorUserId: userId, scopeUserId: userId, owner: source.owner },
 					importItem: yield* importItemCommit(outcomesOf(accepted.flatMap(({ events }) => events))),
 				},
 			);

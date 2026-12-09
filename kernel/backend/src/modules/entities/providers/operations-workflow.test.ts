@@ -128,8 +128,9 @@ layer(operationsLayer)((test) => {
 						command: { ...command, writeContext: null },
 						options: {
 							writer: {
-								userId: null,
 								kind: "kernel",
+								actorUserId: null,
+								scopeUserId: null,
 								owner: { kind: "plugin", pluginId: entity.entitySchemaPluginId },
 							},
 						},

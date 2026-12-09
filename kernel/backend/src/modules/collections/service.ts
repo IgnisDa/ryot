@@ -204,8 +204,8 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 			) =>
 				changes
 					.commit({ entity }, command, {
-						writer: { userId, kind: "kernel" },
 						verbatimIdentities: { entities: true },
+						writer: { kind: "kernel", actorUserId: userId, scopeUserId: userId },
 					})
 					.pipe(
 						Effect.flatMap(savedEntity),
@@ -327,7 +327,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 							},
 						},
 						kernelCollectionLifecycleCommand(command),
-						{ writer: { kind: "kernel", userId: user.id } },
+						{ writer: { kind: "kernel", actorUserId: user.id, scopeUserId: user.id } },
 					)
 					.pipe(
 						Effect.catch(
@@ -497,8 +497,8 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 			) {
 				const committed = yield* changes
 					.commit({ relationships }, target.command, {
-						writer: { kind: "kernel", userId: target.userId },
 						verbatimIdentities: { events: true, relationships: true },
+						writer: { kind: "kernel", actorUserId: target.userId, scopeUserId: target.userId },
 					})
 					.pipe(
 						Effect.catch((error): Effect.Effect<never, DbError | CollectionBadRequest> => {

@@ -19,7 +19,7 @@ import {
 import { type Changes, type ChangeSetWriter, changesParts, nonEmpty } from "./changes";
 
 export type ChangeSetAuthority = {
-	readonly userId: null | UserId;
+	readonly actorUserId: null | UserId;
 	readonly pluginRevision: null | ScriptPluginRevision;
 	readonly notifications: ReadonlyArray<ChangeSetNotification>;
 };
@@ -38,7 +38,7 @@ export class ChangeSetRejected extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("ChangeSetRejected", { part: Schema.String, message: Schema.String }) {}
 
-const userWriter = (subject: Subject) => {
+const actorOf = (subject: Subject) => {
 	if (subject.type === "user") {
 		return subject.userId;
 	}
@@ -101,11 +101,11 @@ export const authorizeChangeSet = (
 	if (subject.type === "automation-run" && subject.stage === "before") {
 		return forbidden("changes", "Before-stage automation runs cannot write changes");
 	}
-	const userId = userWriter(subject);
+	const actorUserId = actorOf(subject);
 	const system = isSystemWriter(subject);
 	const entities = changes.entities;
 	const [userPart] = namedParts(changes, ["user", "direct-user"]);
-	if (userPart !== undefined && (userId === null || pluginRevision === null)) {
+	if (userPart !== undefined && (actorUserId === null || pluginRevision === null)) {
 		return forbidden(userPart, `${userPart} requires a pinned plugin user execution`);
 	}
 	const [directUserPart] = namedParts(changes, ["direct-user"]);
@@ -186,7 +186,7 @@ export const authorizeChangeSet = (
 			});
 		}
 	}
-	return Result.succeed({ userId, notifications, pluginRevision });
+	return Result.succeed({ actorUserId, notifications, pluginRevision });
 };
 
 const schemaKinds = ["entity", "relationship", "event", "signal"] as const;

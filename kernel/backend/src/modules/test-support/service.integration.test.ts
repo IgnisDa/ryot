@@ -366,7 +366,12 @@ layer(entityUpdates.layer)((test) => {
 				const service = yield* TestSupportService;
 				yield* service.setEntityPopulatedAt(entityId, populatedAt, "base");
 				expect((yield* entityUpdates.recorded).at(-1)).toMatchObject({
-					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
+					writer: {
+						kind: "kernel",
+						actorUserId: null,
+						scopeUserId: null,
+						owner: entitySchema.owner,
+					},
 					command: {
 						writeContext: null,
 						itemIdentity: '["test-support:set-entity-populated-at","entity-id"]',
@@ -454,7 +459,12 @@ layer(globalEntityCreates.layer)((test) => {
 					}),
 				).toEqual(providerEntity);
 				expect((yield* globalEntityCreates.recorded).at(-1)).toMatchObject({
-					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
+					writer: {
+						kind: "kernel",
+						actorUserId: null,
+						scopeUserId: null,
+						owner: entitySchema.owner,
+					},
 					command: {
 						writeContext: null,
 						itemIdentity: "test-support:create-global-entity",
@@ -625,7 +635,12 @@ layer(mutationCommands.layer)((test) => {
 					reference: relationshipSchema,
 				});
 				expect(commands.find((entry) => entry.kind === "relationship")).toMatchObject({
-					writer: { userId: null, kind: "kernel", owner: relationshipSchema.owner },
+					writer: {
+						kind: "kernel",
+						actorUserId: null,
+						scopeUserId: null,
+						owner: relationshipSchema.owner,
+					},
 					input: {
 						globalRelationships: [
 							{ paging: { kind: "page" }, relationshipSchemaSlug: relationshipSchema.slug },
@@ -649,7 +664,12 @@ layer(mutationCommands.layer)((test) => {
 				expect(commandFor("delete")?.writeContext).toBeNull();
 				expect(commands.find((entry) => entry.kind === "delete")).toMatchObject({
 					input: { entities: { deletes: [{ entityId, entitySchemaSlug }] } },
-					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
+					writer: {
+						kind: "kernel",
+						actorUserId: null,
+						scopeUserId: null,
+						owner: entitySchema.owner,
+					},
 				});
 			}),
 		testTimeout,
