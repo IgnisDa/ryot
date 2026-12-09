@@ -1,11 +1,11 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { type SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Duration, Effect } from "effect";
-import getPort from "get-port";
 
 import {
 	type ContractSession,
@@ -336,7 +336,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 					const infrastructure = yield* startCoreTestInfrastructure({
 						bucketName: ISOLATED_BUCKET_NAME,
 					});
-					const apiPortA = yield* Effect.promise(() => getPort());
+					const apiPortA = yield* reserveTestPort;
 					apiEnvA = buildApiEnv({
 						port: apiPortA,
 						dbUrl: infrastructure.dbUrl,
@@ -347,7 +347,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 						extraEnv: { SCHEDULER_DISABLE_DISPATCHERS: "true" },
 					});
 					apiProcessA = yield* startApiProcess(apiEnvA, "Global Rate Limit API A");
-					const apiPortB = yield* Effect.promise(() => getPort());
+					const apiPortB = yield* reserveTestPort;
 					apiEnvB = buildApiEnv({
 						port: apiPortB,
 						dbUrl: infrastructure.dbUrl,

@@ -1,7 +1,7 @@
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect } from "effect";
-import getPort from "get-port";
 
 import { makeSession } from "~/fixtures/kernel";
 import { requirePresent } from "~/support/assertions";
@@ -87,10 +87,10 @@ const withScenario = <A, E, R>(
 	Effect.gen(function* () {
 		const shared = requirePresent(infrastructure, "Pro key infrastructure is not initialised");
 		const config = scenarioConfigs[name];
-		const port = yield* Effect.promise(() => getPort());
+		const port = yield* reserveTestPort;
 		const fake = config.unreachable ? undefined : yield* startFakeHttpServerScoped(config.respond);
 		const verificationUrl = config.unreachable
-			? `http://127.0.0.1:${yield* Effect.promise(() => getPort())}`
+			? `http://127.0.0.1:${yield* reserveTestPort}`
 			: requirePresent(fake, `Fake Verifier server missing for scenario '${name}'`).url;
 		const apiOrigin = `http://127.0.0.1:${port}`;
 		const process = yield* startApiProcess(

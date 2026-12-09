@@ -15,12 +15,12 @@ import { SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { mediaPlugin } from "@ryot-io/media-plugin";
 import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { integrationRecipe } from "@ryot-io/ryotql-recipes/integrations";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Result, Schema } from "effect";
-import getPort from "get-port";
 
 import {
 	clearEntityUserData,
@@ -226,7 +226,7 @@ beforeAll(() =>
 	runPromise(
 		resources.run(
 			Effect.gen(function* () {
-				const port = yield* Effect.promise(() => getPort());
+				const port = yield* reserveTestPort;
 				apiOrigin = `http://127.0.0.1:${port}`;
 				apiUrl = `${apiOrigin}/api`;
 				infrastructure = yield* startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME });

@@ -77,6 +77,10 @@
 		"./web-request": {
 			"types": "./src/web-request.ts",
 			"default": "./src/web-request.ts"
+		},
+		"./ports": {
+			"types": "./src/ports.ts",
+			"default": "./src/ports.ts"
 		}
 	},
 	"scripts": {
@@ -89,6 +93,7 @@
 		"@testing-library/react": "16.3.3",
 		"@types/jsdom": "30.0.0",
 		"effect": "4.1.2",
+		"get-port": "7.2.0",
 		"jsdom": "30.1.3"
 	},
 	"devDependencies": {

@@ -1,9 +1,9 @@
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { EntitySchemaSlug, ImportRunId } from "@ryot-io/contract/schema/brands";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
-import getPort from "get-port";
 
 import {
 	type Client,
@@ -199,7 +199,7 @@ describe("isolated import durability", () => {
 	it.live("pins configuration and preserves cancellation across API restarts", () =>
 		Effect.gen(function* () {
 			const infrastructure = yield* startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME });
-			const port = yield* Effect.promise(() => getPort());
+			const port = yield* reserveTestPort;
 			const origin = `http://127.0.0.1:${port}`;
 			const suffix = yield* randomUuid;
 			const pluginSlug = `e2e-import-durability-${suffix}`;

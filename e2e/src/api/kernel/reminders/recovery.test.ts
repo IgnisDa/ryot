@@ -1,7 +1,7 @@
 import { reminderDeliveriesRecipe } from "@ryot-io/ryotql-recipes/notification-delivery";
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { DateTime, Deferred, Effect } from "effect";
-import getPort from "get-port";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { createCollection } from "~/fixtures/kernel/collections";
@@ -31,7 +31,7 @@ describe("reminder recovery after process loss", () => {
 			);
 			const bucketName = "ryot-reminder-recovery";
 			const infrastructure = yield* startCoreTestInfrastructure({ bucketName });
-			const port = yield* Effect.promise(() => getPort());
+			const port = yield* reserveTestPort;
 			const env = buildApiEnv({
 				port,
 				extraEnv: harnessApiEnv,

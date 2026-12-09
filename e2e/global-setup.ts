@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, FileSystem, Path } from "effect";
-import getPort from "get-port";
 
 import { provideE2eServices } from "./src/support/e2e-runtime";
 import { verifyNativeSandboxProvisioning } from "./src/support/native-sandbox-provisioning";
@@ -75,10 +75,7 @@ export default Effect.fn(function* (args: readonly string[]) {
 				}
 
 				const [apiPort, coreInfrastructure] = yield* Effect.all(
-					[
-						Effect.promise(() => getPort()),
-						startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME }),
-					],
+					[reserveTestPort, startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME })],
 					{ concurrency: "unbounded" },
 				);
 				const frontendUrl = `http://127.0.0.1:${apiPort}`;

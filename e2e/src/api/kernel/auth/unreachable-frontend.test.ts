@@ -6,9 +6,9 @@ import {
 	OAUTH_END_SESSION_PATH,
 	OAUTH_WEB_CLIENT_ID,
 } from "@ryot-io/contract/oauth";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
-import getPort from "get-port";
 
 import {
 	continueOAuthAuthorization,
@@ -27,7 +27,7 @@ describe("Server that cannot reach its own FRONTEND_URL", () => {
 		Effect.gen(function* () {
 			const { target } = yield* startIsolatedApiServer({
 				label: "Unreachable frontend",
-				frontendPort: yield* Effect.promise(() => getPort()),
+				frontendPort: yield* reserveTestPort,
 			});
 			const user = yield* createAuthenticatedClient(target);
 			expect((yield* getUserSettings(user.client)).id).toBe<unknown>(user.userId);

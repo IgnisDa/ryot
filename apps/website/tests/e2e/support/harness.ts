@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
@@ -8,7 +9,6 @@ import { webRequest } from "@ryot-io/testing/web-request";
 import { defineRelations, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { Effect } from "effect";
-import getPort from "get-port";
 
 import { customer, customerPurchase } from "../../../app/drizzle/schema.server";
 import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
@@ -24,7 +24,7 @@ export const startWebsite = Effect.fn(function* (
 ) {
 	const dbUrl = yield* postgresTestSetup({ label: "website" });
 	const inbox = yield* startInbox();
-	const port = yield* fromPromise(() => getPort());
+	const port = yield* reserveTestPort;
 	const origin = `http://127.0.0.1:${port}`;
 	const turnstile = yield* startFakeHttpServerScoped((_url, req) =>
 		Effect.promise(() => req.text()).pipe(

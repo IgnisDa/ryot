@@ -1,6 +1,6 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { Clock, Console, Effect, Schema } from "effect";
-import getPort from "get-port";
 
 import { createAuthenticatedClient, getImportRun, uploadImportFile } from "~/fixtures/kernel";
 import {
@@ -35,7 +35,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("Fitness import checkpoint recovery at s
 			Effect.gen(function* () {
 				const bucketName = "ryot-fitness-checkpoint-scale";
 				const infrastructure = yield* startCoreTestInfrastructure({ bucketName });
-				const port = yield* Effect.promise(() => getPort());
+				const port = yield* reserveTestPort;
 				const env = buildApiEnv({
 					port,
 					extraEnv: harnessApiEnv,

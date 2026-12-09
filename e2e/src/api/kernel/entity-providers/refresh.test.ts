@@ -216,7 +216,11 @@ it.live("refreshes the current-language overlay even when canonical content is u
 		const refreshed = yield* pollUntil(
 			"current-language refresh completed",
 			getEntity(auth.client, seeded.id).pipe(
-				Effect.map((entity) => (entity.name === "New translated name" ? entity : null)),
+				Effect.map((entity) =>
+					entity.name === "New translated name" && entity.translationStatus.state === "succeeded"
+						? entity
+						: null,
+				),
 			),
 		);
 		expect(refreshed.translationStatus).toEqual({ state: "succeeded", availability: "complete" });

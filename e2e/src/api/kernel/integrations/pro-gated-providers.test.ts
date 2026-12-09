@@ -6,9 +6,9 @@ import {
 } from "@ryot-io/contract/schema/entitlement";
 import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, Option } from "effect";
-import getPort from "get-port";
 
 import {
 	type Client,
@@ -115,7 +115,7 @@ beforeAll(() =>
 				);
 				validVerifierUrl = requirePresent(validVerifier, "Valid fake Verifier missing").url;
 				invalidVerifierUrl = requirePresent(invalidVerifier, "Invalid fake Verifier missing").url;
-				apiPort = yield* Effect.promise(() => getPort());
+				apiPort = yield* reserveTestPort;
 
 				// The plugin catalog is a per-process, boot-time snapshot, so the provider is installed and
 				// the shared fixtures are created before any suite boots its own API process.

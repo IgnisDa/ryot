@@ -1,6 +1,6 @@
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { acquireInChildScope, makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect } from "effect";
-import getPort from "get-port";
 
 import { afterAll, beforeAll, runPromise } from "./effect-test";
 import { setFileHarnessTarget } from "./harness-target";
@@ -19,7 +19,7 @@ export const startIsolatedApiServer = Effect.fn("startIsolatedApiServer")(functi
 }) {
 	const bucketName = `ryot-${input.label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
 	const [infrastructure, port] = yield* Effect.all(
-		[startCoreTestInfrastructure({ bucketName }), Effect.promise(() => getPort())],
+		[startCoreTestInfrastructure({ bucketName }), reserveTestPort],
 		{ concurrency: "unbounded" },
 	);
 	const env = buildApiEnv({

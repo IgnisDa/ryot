@@ -4,12 +4,12 @@ import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
 import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, Fiber, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
-import getPort from "get-port";
 
 import {
 	collectRyotQLRecipeItems,
@@ -119,7 +119,7 @@ beforeAll(() =>
 				coreInfrastructure = yield* startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME });
 				mockOidcServer = yield* startMockOidcServer;
 				[apiPortA, apiPortB, apiPortC] = yield* Effect.all(
-					[attempt(() => getPort()), attempt(() => getPort()), attempt(() => getPort())],
+					[reserveTestPort, reserveTestPort, reserveTestPort],
 					{ concurrency: "unbounded" },
 				);
 				apiProcessA = yield* startApi("A", apiPortA, {
