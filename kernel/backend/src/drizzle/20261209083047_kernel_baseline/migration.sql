@@ -217,13 +217,13 @@ CREATE TABLE "calendar_source_override" (
 );
 --> statement-breakpoint
 CREATE TABLE "client_artifact" (
-	"page_declaration_hash" text,
 	"format" smallint,
-	"client_declaration_hash" text,
 	"api_version" smallint,
-	"hash" text PRIMARY KEY,
 	"bridge_version" smallint,
+	"page_declaration_hash" text,
 	"compiler_version" smallint,
+	"client_declaration_hash" text,
+	"hash" text PRIMARY KEY,
 	"package_id" text,
 	"imports" jsonb DEFAULT '[]' NOT NULL,
 	CONSTRAINT "client_artifact_hash_package_unique" UNIQUE("hash","package_id"),
@@ -1422,9 +1422,9 @@ CREATE TABLE "user" (
 	"retiring_at" timestamp(3) with time zone,
 	"two_factor_enabled" boolean,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"release_notes_seen_version" text,
 	"email" text NOT NULL UNIQUE,
 	"bootstrap_completed_at" timestamp(3) with time zone,
-	"release_notes_seen_version" text,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"preferences" jsonb DEFAULT '{"weekStart":null,"interfaceLocale":null,"contentLanguage":null,"ratingScale":"hundred","reportingTimeZone":"UTC","disableIntegrations":false}' NOT NULL,
