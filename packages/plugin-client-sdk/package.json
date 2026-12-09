@@ -96,7 +96,7 @@
 		"@ryot-io/testing": "workspace:*",
 		"@testing-library/dom": "10.4.2",
 		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.4.4",
+		"bun-types": "1.4.5",
 		"jsdom": "30.1.3"
 	}
 }

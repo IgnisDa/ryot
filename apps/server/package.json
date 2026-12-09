@@ -40,6 +40,6 @@
 		"@ryot-io/sandbox": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.4.4"
+		"bun-types": "1.4.5"
 	}
 }

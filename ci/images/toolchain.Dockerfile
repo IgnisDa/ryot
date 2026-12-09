@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4-debian AS bun
+FROM oven/bun:1.4.5-debian AS bun
 
 FROM rust:1.93.1-bookworm AS rust
 RUN rustup component add rustfmt clippy
