@@ -1622,7 +1622,7 @@ describe("client page routes", () => {
 				});
 				const tray = screen.getByRole("region", { name: "Background activity" });
 				const entry = yield* Effect.promise(() =>
-					within(tray).findByRole("article", { name: "Fixture: Logged entry 1" }),
+					within(tray).findByRole("dialog", { name: "Fixture: Logged entry 1" }),
 				);
 				expect(entry.textContent).toContain("Saving…");
 
@@ -1637,7 +1637,7 @@ describe("client page routes", () => {
 					waitFor(() =>
 						expect(
 							within(screen.getByRole("region", { name: "Background activity" })).getByRole(
-								"article",
+								"dialog",
 								{ name: "Fixture: Logged entry 1" },
 							).textContent,
 						).toContain("Saved"),

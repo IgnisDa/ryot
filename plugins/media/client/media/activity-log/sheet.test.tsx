@@ -1087,7 +1087,7 @@ it.live(
 				const dialog = yield* openLog(mounted);
 				clickRyotElement(radio(dialog, "Status"));
 				const backlog = radio(dialog, "Backlog");
-				expect(backlog.getAttribute("aria-disabled")).toBe("true");
+				expect(backlog.hasAttribute("disabled")).toBe(true);
 				expect(getByText(dialog, "Current status")).toBeDefined();
 				expect(radio(dialog, "On hold").getAttribute("aria-checked")).toBe("true");
 				clickRyotElement(backlog);

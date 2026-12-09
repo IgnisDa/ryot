@@ -1,5 +1,8 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import type { Text } from "@ryot-io/i18n/text";
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import clsx from "clsx";
+import type { ReactNode } from "react";
 
 import { useReportBlock } from "./report";
 
@@ -11,84 +14,86 @@ export type RadioGroupOption = {
 
 type RadioGroupOptionView = { readonly content: ReactNode; readonly className?: string };
 
-type RadioGroupProps<O extends RadioGroupOption> = {
+export function RadioList<O extends RadioGroupOption>(props: {
+	readonly label: Text;
+	readonly className?: string;
+	readonly options: readonly O[];
+	readonly value: undefined | O["value"];
+	readonly onChange: (value: O["value"]) => void;
+}) {
+	return (
+		<RadioGroup
+			label={props.label}
+			value={props.value}
+			options={props.options}
+			onChange={props.onChange}
+			className={clsx("grid justify-items-start gap-2", props.className)}
+			renderOption={(option, selected) => ({
+				className:
+					"inline-flex items-center gap-2.5 text-left text-body text-text disabled:opacity-50 pointer-coarse:min-h-11",
+				content: (
+					<>
+						<span
+							aria-hidden="true"
+							className={clsx(
+								"size-4.5 shrink-0 rounded-full bg-surface transition-[border-width,border-color] duration-100 motion-reduce:transition-none",
+								selected
+									? "border-[5px] border-accent-deep"
+									: "border-[1.5px] border-border-strong",
+							)}
+						/>
+						{option.label}
+					</>
+				),
+			})}
+		/>
+	);
+}
+
+export function RadioGroup<O extends RadioGroupOption>(props: {
 	readonly label: Text;
 	readonly className?: string;
 	readonly options: readonly O[];
 	readonly value: undefined | O["value"];
 	readonly onChange: (value: O["value"]) => void;
 	readonly renderOption: (option: O, selected: boolean) => RadioGroupOptionView;
-};
-
-export function RadioGroup<O extends RadioGroupOption>({
-	label,
-	value,
-	options,
-	onChange,
-	className,
-	renderOption,
-}: RadioGroupProps<O>) {
+}) {
 	const report = useReportBlock(() => ({
 		kind: "text",
-		lines: [`${label}: ${options.find((option) => option.value === value)?.label ?? ""}`],
+		lines: [
+			`${props.label}: ${props.options.find((option) => option.value === props.value)?.label ?? ""}`,
+		],
 	}));
-	const radios = useRef<Array<null | HTMLButtonElement>>([]);
-	const enabled = options.flatMap((option, index) => (option.disabled === true ? [] : [index]));
-	const selectedIndex = options.findIndex((option) => option.value === value);
-	const tabStop = enabled.includes(selectedIndex) ? selectedIndex : enabled[0];
-
-	const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		const count = enabled.length;
-		const current = enabled.indexOf(index);
-		let target: number | undefined;
-		if (event.key === "Home") {
-			target = enabled[0];
-		} else if (event.key === "End") {
-			target = enabled[count - 1];
-		} else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-			target = enabled[(current - 1 + count) % count];
-		} else if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-			target = enabled[(current + 1) % count];
-		}
-		const option = target === undefined ? undefined : options[target];
-		if (target === undefined || option === undefined) {
-			return;
-		}
-		event.preventDefault();
-		radios.current[target]?.focus();
-		onChange(option.value);
-	};
 
 	return (
-		<div ref={report} role="radiogroup" aria-label={label} className={className}>
-			{options.map((option, index) => {
-				const selected = index === selectedIndex;
-				const disabled = option.disabled === true;
-				const view = renderOption(option, selected);
+		<BaseRadioGroup
+			ref={report}
+			aria-label={props.label}
+			value={props.value ?? null}
+			className={props.className}
+			onValueChange={(value) => {
+				const option = props.options.find((candidate) => candidate.value === value);
+				if (option !== undefined) {
+					props.onChange(option.value);
+				}
+			}}
+		>
+			{props.options.map((option) => {
+				const view = props.renderOption(option, option.value === props.value);
 				return (
-					<button
-						role="radio"
-						type="button"
+					<Radio.Root
+						nativeButton
 						key={option.value}
-						aria-checked={selected}
+						value={option.value}
 						aria-label={option.label}
 						className={view.className}
-						aria-disabled={disabled || undefined}
-						tabIndex={index === tabStop ? 0 : -1}
-						onKeyDown={(event) => onKeyDown(event, index)}
-						ref={(element) => {
-							radios.current[index] = element;
-						}}
-						onClick={() => {
-							if (!disabled) {
-								onChange(option.value);
-							}
-						}}
+						render={<button type="button" />}
+						disabled={option.disabled === true}
 					>
 						{view.content}
-					</button>
+					</Radio.Root>
 				);
 			})}
-		</div>
+		</BaseRadioGroup>
 	);
 }

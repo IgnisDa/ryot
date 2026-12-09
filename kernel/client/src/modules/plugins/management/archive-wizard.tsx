@@ -179,8 +179,8 @@ export function PluginArchiveWizard(props: {
 					</Notice>
 					<Checkbox
 						checked={acknowledged}
+						onChange={setAcknowledged}
 						label={t(kernelMessage("client.plugins.archive.acknowledge"))}
-						onChange={(event) => setAcknowledged(event.currentTarget.checked)}
 					/>
 					{configurable ? null : failure}
 					<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">

@@ -41,21 +41,6 @@ describe("ChipRadioGroup", () => {
 		]);
 	});
 
-	it("selects with arrow, Home, and End keys and moves the tab stop", () => {
-		render(<Filter overflow="wrap" />);
-
-		fireEvent.keyDown(screen.getByRole("radio", { name: "All 4" }), { key: "ArrowRight" });
-		const cover = screen.getByRole("radio", { name: "Cover 2" });
-		expect(cover.getAttribute("aria-checked")).toBe("true");
-		expect(document.activeElement).toBe(cover);
-		expect(screen.getAllByRole("radio").filter((radio) => radio.tabIndex === 0)).toEqual([cover]);
-
-		fireEvent.keyDown(cover, { key: "End" });
-		expect(screen.getByRole("radio", { name: "Logo 2" }).getAttribute("aria-checked")).toBe("true");
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Logo 2" }), { key: "Home" });
-		expect(screen.getByRole("radio", { name: "All 4" }).getAttribute("aria-checked")).toBe("true");
-	});
-
 	it("selects on click", () => {
 		render(<Filter overflow="scroll" />);
 

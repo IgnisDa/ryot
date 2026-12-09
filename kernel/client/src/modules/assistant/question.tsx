@@ -1,8 +1,9 @@
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Checkbox, Notice, Radio, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Checkbox, Notice, RadioList, TextField } from "@ryot-io/plugin-ui-sdk";
 import type { AssistantTranscriptEntry } from "@ryot-io/ryotql-recipes/assistant";
 import { Effect } from "effect";
 import { useState } from "react";
@@ -81,7 +82,6 @@ export function AssistantQuestion(props: {
 			>
 				{entry.questions.map((question, index) => {
 					const selected = chosen[index] ?? [];
-					const Choice = question.multiple === true ? Checkbox : Radio;
 					return (
 						<fieldset
 							className="grid gap-2"
@@ -89,23 +89,37 @@ export function AssistantQuestion(props: {
 							disabled={props.disabled || answer.isPending}
 						>
 							<legend className="mb-1 font-semibold text-text">{question.question}</legend>
-							{(question.options ?? []).map((option) => (
-								<Choice
-									key={option}
-									label={option}
-									name={`${entry.id}:${index}`}
-									checked={selected.includes(option)}
-									onChange={(event) => {
-										let next = [option];
-										if (question.multiple === true) {
-											next = event.target.checked
-												? [...selected, option]
-												: selected.filter((value) => value !== option);
-										}
-										setChosen(replaced(chosen, index, next));
-									}}
+							{question.multiple === true
+								? (question.options ?? []).map((option) => (
+										<Checkbox
+											key={option}
+											label={option}
+											checked={selected.includes(option)}
+											onChange={(checked) =>
+												setChosen(
+													replaced(
+														chosen,
+														index,
+														checked
+															? [...selected, option]
+															: selected.filter((value) => value !== option),
+													),
+												)
+											}
+										/>
+									))
+								: null}
+							{question.multiple !== true && (question.options ?? []).length > 0 ? (
+								<RadioList
+									value={selected[0]}
+									label={Text(question.question)}
+									onChange={(option) => setChosen(replaced(chosen, index, [option]))}
+									options={(question.options ?? []).map((option) => ({
+										value: option,
+										label: Text(option),
+									}))}
 								/>
-							))}
+							) : null}
 							<TextField
 								value={written[index] ?? ""}
 								aria-label={question.question}

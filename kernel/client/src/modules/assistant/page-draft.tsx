@@ -8,12 +8,12 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, Notice, StatusMessage, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { PageIdentityFields, usePageIdentity } from "#/modules/page-authoring/identity-fields";
 import { pageQuery } from "#/modules/page-authoring/service";
@@ -174,7 +174,6 @@ export function AssistantPageDraft(props: DraftProps) {
 	const page = useRyotQuery(pageQuery, { reload: 0, pageId: props.identity.pageId });
 	const [open, setOpen] = useState(false);
 	const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("preview");
-	const panelId = useId();
 	const name =
 		page.data?.name === undefined
 			? t(kernelMessage("client.assistant.draft.default-name"))
@@ -224,24 +223,21 @@ export function AssistantPageDraft(props: DraftProps) {
 						)
 					}
 				>
-					<div className="grid gap-4">
-						<Tabs
-							value={tab}
-							panelId={panelId}
-							onChange={setTab}
-							label={t(kernelMessage("client.assistant.draft.tabs-label"))}
-							options={tabs.map(({ value, label }) => ({ value, label: t(label) }))}
-						/>
-						<div id={panelId} role="tabpanel" aria-labelledby={tabId(panelId, tab)}>
-							{tab === "preview" ? (
-								<div className="h-[min(60vh,32rem)] overflow-hidden rounded-lg border border-border">
-									<EmbeddedPagePreview title={name} identity={props.identity} />
-								</div>
-							) : (
-								<DraftSource pageId={props.identity.pageId} />
-							)}
-						</div>
-					</div>
+					<Tabs
+						value={tab}
+						className="gap-4"
+						onChange={setTab}
+						label={t(kernelMessage("client.assistant.draft.tabs-label"))}
+						options={tabs.map(({ value, label }) => ({ value, label: t(label) }))}
+					>
+						{tab === "preview" ? (
+							<div className="h-[min(60vh,32rem)] overflow-hidden rounded-lg border border-border">
+								<EmbeddedPagePreview title={name} identity={props.identity} />
+							</div>
+						) : (
+							<DraftSource pageId={props.identity.pageId} />
+						)}
+					</Tabs>
 				</Dialog>
 			) : null}
 		</>

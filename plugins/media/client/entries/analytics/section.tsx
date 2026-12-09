@@ -5,8 +5,8 @@ import {
 	useRyotViewport,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
-import { useId, useState } from "react";
+import { Button, QueryStatus, StatusMessage, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { useState } from "react";
 
 import { MediaAnalyticsCharts } from "../../analytics/charts";
 import type {
@@ -64,7 +64,6 @@ function MediaAnalyticsContent(props: {
 	const periodCaption = usePeriodCaption();
 	const text = useMediaMessages();
 	const [request, setRequest] = useDrillRequest<RecordsDrillRequest>(props.input);
-	const panelId = useId();
 	const childProps: SummaryChartsProps = {
 		input: props.input,
 		onDrill: setRequest,
@@ -79,28 +78,27 @@ function MediaAnalyticsContent(props: {
 	return (
 		<div className={props.compact ? "grid min-w-0 gap-4" : "grid min-w-0 gap-6"}>
 			<MediaAnalyticsSummary {...childProps} />
-			<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-				<Tabs
-					value={props.tab}
-					panelId={panelId}
-					onChange={props.onTabChange}
-					label={text("analytics.section.tabs-label")}
-					options={[
-						{ value: "charts", label: text("analytics.section.tab-charts") },
-						{ value: "rankings", label: text("analytics.rankings.title") },
-					]}
-				/>
-				<Button variant="link" onClick={openAllRecords}>
-					{text("analytics.section.view-records")}
-				</Button>
-			</div>
-			<div id={panelId} role="tabpanel" aria-labelledby={tabId(panelId, props.tab)}>
+			<Tabs
+				value={props.tab}
+				onChange={props.onTabChange}
+				label={text("analytics.section.tabs-label")}
+				className={props.compact ? "gap-4" : "gap-6"}
+				actions={
+					<Button variant="link" onClick={openAllRecords}>
+						{text("analytics.section.view-records")}
+					</Button>
+				}
+				options={[
+					{ value: "charts", label: text("analytics.section.tab-charts") },
+					{ value: "rankings", label: text("analytics.rankings.title") },
+				]}
+			>
 				{props.tab === "charts" ? (
 					<MediaAnalyticsCharts {...childProps} />
 				) : (
 					<MediaAnalyticsRankings {...childProps} />
 				)}
-			</div>
+			</Tabs>
 			{request === null ? null : (
 				<MediaAnalyticsRecords
 					request={request}

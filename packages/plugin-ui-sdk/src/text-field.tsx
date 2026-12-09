@@ -1,3 +1,4 @@
+import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
@@ -25,8 +26,6 @@ const fieldClassName = (
 		sizing[density],
 		className,
 	);
-
-type ChoiceProps = { readonly label: ReactNode } & Omit<ComponentProps<"input">, "type">;
 
 type FieldControl = {
 	readonly id: string;
@@ -138,36 +137,28 @@ export function Field(props: {
 }
 
 const choiceLabel =
-	"inline-flex items-center gap-2.5 text-body text-text has-disabled:opacity-50 pointer-coarse:min-h-11";
+	"inline-flex items-center gap-2.5 text-body text-text has-data-disabled:opacity-50 pointer-coarse:min-h-11";
 
-export function Radio({ label, className, ...props }: ChoiceProps) {
+export function Checkbox(props: {
+	readonly label: ReactNode;
+	readonly checked: boolean;
+	readonly disabled?: boolean;
+	readonly className?: string;
+	readonly onChange: (checked: boolean) => void;
+}) {
 	return (
-		<label className={clsx(choiceLabel, className)}>
-			<input
-				{...props}
-				type="radio"
-				className="size-4.5 shrink-0 appearance-none rounded-full border-[1.5px] border-border-strong bg-surface transition-[border-width,border-color] duration-100 checked:border-[5px] checked:border-accent-deep motion-reduce:transition-none"
-			/>
-			{label}
-		</label>
-	);
-}
-
-export function Checkbox({ label, className, ...props }: ChoiceProps) {
-	return (
-		<label className={clsx(choiceLabel, className)}>
-			<span className="relative grid shrink-0 place-items-center">
-				<input
-					{...props}
-					type="checkbox"
-					className="peer size-4.5 appearance-none rounded-[5px] border-[1.5px] border-border-strong bg-surface transition-colors duration-100 checked:border-accent-deep checked:bg-accent-deep motion-reduce:transition-none"
-				/>
-				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute mb-0.5 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-surface opacity-0 peer-checked:opacity-100"
-				/>
-			</span>
-			{label}
+		<label className={clsx(choiceLabel, props.className)}>
+			<BaseCheckbox.Root
+				nativeButton
+				checked={props.checked}
+				disabled={props.disabled}
+				render={<button type="button" />}
+				onCheckedChange={(checked) => props.onChange(checked)}
+				className="grid size-4.5 shrink-0 place-items-center rounded-[5px] border-[1.5px] border-border-strong bg-surface transition-colors duration-100 data-checked:border-accent-deep data-checked:bg-accent-deep motion-reduce:transition-none"
+			>
+				<BaseCheckbox.Indicator className="mb-0.5 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-surface" />
+			</BaseCheckbox.Root>
+			{props.label}
 		</label>
 	);
 }

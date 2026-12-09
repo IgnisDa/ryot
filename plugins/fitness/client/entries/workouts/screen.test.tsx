@@ -308,19 +308,19 @@ describe("all workouts page", () => {
 		{
 			pro: false,
 			periods: [
-				{ name: "7D", disabled: null },
-				{ name: "1M", disabled: null },
-				{ name: "3M · Pro", disabled: "true" },
-				{ name: "1Y · Pro", disabled: "true" },
+				{ name: "7D", disabled: false },
+				{ name: "1M", disabled: false },
+				{ disabled: true, name: "3M · Pro" },
+				{ disabled: true, name: "1Y · Pro" },
 			],
 		},
 		{
 			pro: true,
 			periods: [
-				{ name: "7D", disabled: null },
-				{ name: "1M", disabled: null },
-				{ name: "3M", disabled: null },
-				{ name: "1Y", disabled: null },
+				{ name: "7D", disabled: false },
+				{ name: "1M", disabled: false },
+				{ name: "3M", disabled: false },
+				{ name: "1Y", disabled: false },
 			],
 		},
 	] as const)(
@@ -337,7 +337,7 @@ describe("all workouts page", () => {
 						.getAllByRole("radio")
 						.map((radio) => ({
 							name: radio.getAttribute("aria-label"),
-							disabled: radio.getAttribute("aria-disabled"),
+							disabled: radio.hasAttribute("disabled"),
 						})),
 				).toEqual<unknown>(periods);
 				fireEvent.click(within(period()).getByRole("radio", { name: pro ? "1Y" : "1Y · Pro" }));

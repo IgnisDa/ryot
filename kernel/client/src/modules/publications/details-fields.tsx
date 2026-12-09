@@ -25,8 +25,8 @@ export function PublicationDetailsFields(props: {
 			{props.children}
 			<Checkbox
 				checked={props.showOwnerName}
+				onChange={props.onShowOwnerNameChange}
 				label={t(kernelMessage("client.publications.details.show-owner"))}
-				onChange={(event) => props.onShowOwnerNameChange(event.target.checked)}
 			/>
 			<p className="text-label text-text-muted">
 				{t(kernelMessage("client.publications.details.visitors-note"))}

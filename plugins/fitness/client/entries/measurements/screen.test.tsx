@@ -519,10 +519,10 @@ describe("measurements page", () => {
 			range: "1M",
 			chart: "No Sugar level readings in the last 30 days.",
 			ranges: [
-				{ name: "1M", disabled: null },
-				{ name: "3M · Pro", disabled: "true" },
-				{ name: "1Y · Pro", disabled: "true" },
-				{ disabled: "true", name: "All · Pro" },
+				{ name: "1M", disabled: false },
+				{ disabled: true, name: "3M · Pro" },
+				{ disabled: true, name: "1Y · Pro" },
+				{ disabled: true, name: "All · Pro" },
 			],
 		},
 		{
@@ -530,10 +530,10 @@ describe("measurements page", () => {
 			range: "1Y",
 			chart: "No Sugar level readings in the last 12 months.",
 			ranges: [
-				{ name: "1M", disabled: null },
-				{ name: "3M", disabled: null },
-				{ name: "1Y", disabled: null },
-				{ name: "All", disabled: null },
+				{ name: "1M", disabled: false },
+				{ name: "3M", disabled: false },
+				{ name: "1Y", disabled: false },
+				{ name: "All", disabled: false },
 			],
 		},
 	] as const)(
@@ -557,7 +557,7 @@ describe("measurements page", () => {
 						.getAllByRole("radio")
 						.map((radio) => ({
 							name: radio.getAttribute("aria-label"),
-							disabled: radio.getAttribute("aria-disabled"),
+							disabled: radio.hasAttribute("disabled"),
 						})),
 				).toEqual<unknown>(ranges);
 				expect(
@@ -628,9 +628,7 @@ describe("measurements page", () => {
 					}),
 				);
 				expect(accountRequests().length).toBeGreaterThan(before);
-				expect(body.getByRole("radio", { name: "3M · Pro" }).getAttribute("aria-disabled")).toBe(
-					"true",
-				);
+				expect(body.getByRole("radio", { name: "3M · Pro" }).hasAttribute("disabled")).toBe(true);
 				expect(body.queryByText(/Couldn't load/)).toBeNull();
 			}),
 		testTimeout,

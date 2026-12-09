@@ -1,11 +1,12 @@
+import { Toast as BaseToast } from "@base-ui/react/toast";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
+import { useLayoutEffect, useRef } from "react";
 
 import { Button, IconButton } from "./button";
 import { AppIcon } from "./icon";
-import { MotionList } from "./motion";
 
 export type ActivityTone = "error" | "pending" | "success" | "warning";
 
@@ -36,15 +37,49 @@ const markerClasses = {
 	pending: "animate-pulse bg-text-subtle motion-reduce:animate-none",
 } as const satisfies Record<ActivityTone, string>;
 
-export function ActivityTray(props: {
+type ActivityTrayProps = {
 	readonly label: Text;
 	readonly compact: boolean;
 	readonly announcement: string;
 	readonly safeAreaBottom: number;
 	readonly entries: ReadonlyArray<ActivityTrayEntry>;
-}) {
+};
+
+export function ActivityTray(props: ActivityTrayProps) {
 	return (
-		<section
+		<BaseToast.Provider timeout={0} limit={Number.POSITIVE_INFINITY}>
+			<ActivityToasts {...props} />
+		</BaseToast.Provider>
+	);
+}
+
+function ActivityToasts(props: ActivityTrayProps) {
+	const { add, close, toasts } = BaseToast.useToastManager<ActivityTrayEntry>();
+	const entries = useRef(props.entries);
+	const shown = useRef(new Set<string>());
+	useLayoutEffect(() => {
+		entries.current = props.entries;
+		const current = new Set(props.entries.map((entry) => entry.id));
+		for (const id of shown.current) {
+			if (!current.has(id)) {
+				shown.current.delete(id);
+				close(id);
+			}
+		}
+		for (const entry of props.entries) {
+			shown.current.add(entry.id);
+			add({
+				data: entry,
+				id: entry.id,
+				onClose: () =>
+					entries.current.find((candidate) => candidate.id === entry.id)?.onDismiss?.(),
+			});
+		}
+	}, [add, close, props.entries]);
+	return (
+		<BaseToast.Viewport
+			aria-live="off"
+			render={<section />}
 			aria-label={props.label}
 			style={{ paddingBottom: props.safeAreaBottom + 12 }}
 			className={clsx(
@@ -57,24 +92,35 @@ export function ActivityTray(props: {
 			<p aria-live="polite" aria-atomic="true" className="sr-only">
 				{props.announcement}
 			</p>
-			<MotionList className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
-				{props.entries.map((entry) => (
-					<Toast entry={entry} key={entry.id} />
-				))}
-			</MotionList>
-		</section>
+			<div className="flex max-h-[60vh] flex-col-reverse gap-2 overflow-y-auto">
+				{toasts.map((toast) =>
+					toast.data === undefined ? null : (
+						<Toast toast={toast} key={toast.id} entry={toast.data} />
+					),
+				)}
+			</div>
+		</BaseToast.Viewport>
 	);
 }
 
-export function Toast(props: { readonly entry: ActivityTrayEntry }) {
+function Toast(props: {
+	readonly entry: ActivityTrayEntry;
+	readonly toast: BaseToast.Root.ToastObject<ActivityTrayEntry>;
+}) {
 	const t = useT();
 	const { entry } = props;
 	return (
-		<article
-			aria-label={t(
-				kernelMessage("ui.activity-tray.entry", { title: entry.title, source: entry.source }),
-			)}
-			className="pointer-events-auto flex w-full gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-card"
+		<BaseToast.Root
+			toast={props.toast}
+			swipeDirection={entry.onDismiss === undefined ? [] : ["down", "right"]}
+			render={
+				<article
+					aria-label={t(
+						kernelMessage("ui.activity-tray.entry", { title: entry.title, source: entry.source }),
+					)}
+				/>
+			}
+			className="pointer-events-auto flex w-full translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-card transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-swiping:transition-none motion-reduce:transition-none"
 		>
 			<span
 				aria-hidden="true"
@@ -105,6 +151,6 @@ export function Toast(props: { readonly entry: ActivityTrayEntry }) {
 					<AppIcon name="x" size="sm" />
 				</IconButton>
 			)}
-		</article>
+		</BaseToast.Root>
 	);
 }

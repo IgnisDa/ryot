@@ -15,7 +15,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { tabId, type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
@@ -47,8 +47,6 @@ export type MediaDetailBodyInput<Summary, Overview> = {
 	readonly overview: MediaOverviewState<Overview>;
 	readonly settled: undefined | EntitySettleReason;
 };
-
-const MEDIA_DETAIL_PANEL_ID = "media-detail-panel";
 
 const useMediaEntitySettle = (entityId: string) =>
 	useEntitySettle(useMemo(() => ({ visible: [], foreground: [entityId] }), [entityId]));
@@ -134,15 +132,10 @@ export function MediaDetailBody<
 				/>
 				<Tabs
 					value={activeTab}
+					className="gap-7"
 					options={props.tabs}
 					onChange={setActiveTab}
-					panelId={MEDIA_DETAIL_PANEL_ID}
 					label={copy.text("detail.sections-label")}
-				/>
-				<div
-					role="tabpanel"
-					id={MEDIA_DETAIL_PANEL_ID}
-					aria-labelledby={tabId(MEDIA_DETAIL_PANEL_ID, activeTab)}
 				>
 					{activeTab === props.overviewTab ? (
 						<MediaOverview
@@ -165,7 +158,7 @@ export function MediaDetailBody<
 					) : (
 						props.tabContent[activeTab]
 					)}
-				</div>
+				</Tabs>
 			</div>
 		</ManagedAssetProvider>
 	);

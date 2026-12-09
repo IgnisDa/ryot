@@ -1,6 +1,7 @@
+import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useReportBlock } from "./report";
 
@@ -10,13 +11,12 @@ export type TabOption<T extends string> = {
 	readonly trailing?: ReactNode;
 };
 
-export const tabId = (panelId: string, value: string) => `${panelId}-tab-${value}`;
-
 export function Tabs<T extends string>(props: {
 	readonly value: T;
 	readonly label: Text;
-	readonly panelId: string;
 	readonly className?: string;
+	readonly children: ReactNode;
+	readonly actions?: ReactNode;
 	readonly onChange: (value: T) => void;
 	readonly options: readonly TabOption<T>[];
 }) {
@@ -25,65 +25,49 @@ export function Tabs<T extends string>(props: {
 		title: props.label,
 		lines: [props.options.find((option) => option.value === props.value)?.label ?? props.value],
 	}));
-	const tabs = useRef<Array<null | HTMLButtonElement>>([]);
 
-	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		const current = props.options.findIndex((option) => option.value === props.value);
-		const count = props.options.length;
-		const targets: Partial<Record<string, number>> = {
-			Home: 0,
-			End: count - 1,
-			ArrowRight: (current + 1) % count,
-			ArrowLeft: (current - 1 + count) % count,
-		};
-		const next = targets[event.key];
-		const option = next === undefined ? undefined : props.options[next];
-		if (next === undefined || option === undefined) {
-			return;
-		}
-		event.preventDefault();
-		props.onChange(option.value);
-		tabs.current[next]?.focus();
-	};
+	const list = (
+		<BaseTabs.List
+			ref={report}
+			activateOnFocus
+			aria-label={props.label}
+			className="flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]"
+		>
+			{props.options.map((option) => (
+				<BaseTabs.Tab
+					key={option.value}
+					value={option.value}
+					className="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-body font-medium whitespace-nowrap text-text-muted transition-colors duration-100 hover:text-text data-active:border-text data-active:text-text motion-reduce:transition-none"
+				>
+					{option.label}
+					{option.trailing}
+				</BaseTabs.Tab>
+			))}
+		</BaseTabs.List>
+	);
 
 	return (
-		<div
-			ref={report}
-			role="tablist"
-			onKeyDown={onKeyDown}
-			aria-label={props.label}
-			className={clsx(
-				"flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]",
-				props.className,
-			)}
+		<BaseTabs.Root
+			value={props.value}
+			className={clsx("grid min-w-0", props.className)}
+			onValueChange={(value) => {
+				const option = props.options.find((candidate) => candidate.value === value);
+				if (option !== undefined) {
+					props.onChange(option.value);
+				}
+			}}
 		>
-			{props.options.map((option, index) => {
-				const selected = option.value === props.value;
-				return (
-					<button
-						role="tab"
-						type="button"
-						key={option.value}
-						aria-selected={selected}
-						tabIndex={selected ? 0 : -1}
-						id={tabId(props.panelId, option.value)}
-						onClick={() => props.onChange(option.value)}
-						aria-controls={selected ? props.panelId : undefined}
-						ref={(element) => {
-							tabs.current[index] = element;
-						}}
-						className={clsx(
-							"flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-body font-medium whitespace-nowrap transition-colors duration-100 motion-reduce:transition-none",
-							selected
-								? "border-text text-text"
-								: "border-transparent text-text-muted hover:text-text",
-						)}
-					>
-						{option.label}
-						{option.trailing}
-					</button>
-				);
-			})}
-		</div>
+			{props.actions === undefined ? (
+				list
+			) : (
+				<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+					{list}
+					{props.actions}
+				</div>
+			)}
+			<BaseTabs.Panel value={props.value} className="min-w-0">
+				{props.children}
+			</BaseTabs.Panel>
+		</BaseTabs.Root>
 	);
 }

@@ -152,8 +152,8 @@ function MeasurementTrendPanel(props: {
 			</h2>
 			<Checkbox
 				checked={props.smooth}
+				onChange={props.onSmoothChange}
 				label={text("client.analytics.measurements.smooth-label")}
-				onChange={(event) => props.onSmoothChange(event.currentTarget.checked)}
 			/>
 			{props.smooth ? (
 				<ReportText>

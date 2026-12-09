@@ -5,8 +5,8 @@ import {
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { usePluginUserSettings } from "@ryot-io/plugin-client-sdk/react";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { QueryStatus, StatusMessage, tabId, Tabs } from "@ryot-io/plugin-ui-sdk";
-import { type ReactNode, useId, useState } from "react";
+import { QueryStatus, StatusMessage, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { type ReactNode, useState } from "react";
 
 import { WorkoutPreferenceSettingsSchema } from "../../../shared/workout-editor-preferences";
 import { AnalyticsMeasurements } from "../../analytics/measurements";
@@ -59,7 +59,6 @@ function AnalyticsContent(props: {
 	const text = useFitnessMessages();
 	const [tab, setTab] = useState<"workouts" | "rankings" | "measurements">("workouts");
 	const [request, setRequest] = useDrillRequest<WorkoutDrillRequest>(props.scope);
-	const panelId = useId();
 	let panel: ReactNode;
 	if (tab === "workouts") {
 		panel = (
@@ -87,18 +86,17 @@ function AnalyticsContent(props: {
 			/>
 			<Tabs
 				value={tab}
-				panelId={panelId}
 				onChange={setTab}
+				className={props.compact ? "gap-4" : "gap-6"}
 				label={text("client.analytics.section.tabs-label")}
 				options={[
 					{ value: "workouts", label: text("client.workouts.title") },
 					{ value: "rankings", label: text("client.analytics.section.tab-rankings") },
 					{ value: "measurements", label: text("client.measurements.title") },
 				]}
-			/>
-			<div id={panelId} role="tabpanel" className="min-w-0" aria-labelledby={tabId(panelId, tab)}>
+			>
 				{panel}
-			</div>
+			</Tabs>
 			{request === null ? null : (
 				<AnalyticsWorkoutDrill
 					request={request}

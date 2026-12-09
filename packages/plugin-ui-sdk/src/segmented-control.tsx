@@ -49,7 +49,7 @@ export function SegmentedControl<T extends string>({
 					optionClassName ?? (fill === true ? undefined : "w-8 pointer-coarse:w-10"),
 					selected
 						? "bg-raised text-text shadow-sm ring-1 ring-border"
-						: "text-text-muted hover:text-text aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-text-muted",
+						: "text-text-muted hover:text-text disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-text-muted",
 				),
 			})}
 		/>

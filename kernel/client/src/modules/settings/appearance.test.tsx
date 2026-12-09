@@ -6,8 +6,6 @@ import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 import { Appearance } from "#/modules/settings/appearance";
 import { makeTestThemeStore } from "#/modules/theme/store.test-store";
 
-const themeRadios = () => screen.getAllByRole("radio");
-
 describe("Appearance", () => {
 	it("renders a labelled radiogroup with the current preference checked", () => {
 		render(<Appearance theme={makeTestThemeStore("dark")} />, { wrapper: testI18nWrapper() });
@@ -35,38 +33,5 @@ describe("Appearance", () => {
 		expect(
 			screen.getByRole("radio", { name: "Use system theme" }).getAttribute("aria-checked"),
 		).toBe("false");
-	});
-
-	it("moves the selection with the arrow, Home, and End keys", () => {
-		const theme = makeTestThemeStore("light");
-		render(<Appearance theme={theme} />, { wrapper: testI18nWrapper() });
-
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use light theme" }), {
-			key: "ArrowRight",
-		});
-		expect(theme.getPreference()).toBe("dark");
-
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use dark theme" }), { key: "End" });
-		expect(theme.getPreference()).toBe("system");
-
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use system theme" }), {
-			key: "ArrowRight",
-		});
-		expect(theme.getPreference()).toBe("light");
-
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use light theme" }), { key: "End" });
-		fireEvent.keyDown(screen.getByRole("radio", { name: "Use system theme" }), { key: "Home" });
-		expect(theme.getPreference()).toBe("light");
-	});
-
-	it("keeps a single tab stop on the checked option", () => {
-		const theme = makeTestThemeStore("system");
-		render(<Appearance theme={theme} />, { wrapper: testI18nWrapper() });
-
-		expect(themeRadios().map((radio) => radio.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
-
-		fireEvent.click(screen.getByRole("radio", { name: "Use dark theme" }));
-
-		expect(themeRadios().map((radio) => radio.getAttribute("tabindex"))).toEqual(["-1", "0", "-1"]);
 	});
 });

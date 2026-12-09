@@ -308,8 +308,8 @@ function FieldDraftEditor(props: {
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<Checkbox
 					checked={draft.required}
+					onChange={(required) => update({ required })}
 					label={t(kernelMessage("client.collections.editor.required"))}
-					onChange={(event) => update({ required: event.currentTarget.checked })}
 				/>
 				<Button variant="ghost" onClick={props.onRemove}>
 					{t(kernelMessage("client.collections.editor.remove-field", { position }))}
