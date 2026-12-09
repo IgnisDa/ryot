@@ -99,3 +99,11 @@ unknown`), the form its content hash covers, so export writes the repository's r
   the real restore job on 11.0.0, 11.4.2 (plugin ready) and 12.0.0 (plugin `incompatible`,
   `rebuild-required`) and checks representative rows; another test restores on 10.6.3 and expects the
   failure with nothing written. Regeneration rules are in the backups README.
+- **Page artifacts across a client version change (phase 03).** Archived page and captured
+  composition artifacts decode their recorded format, API, compiler and bridge versions as data, and
+  a page artifact's hash is checked with the versions it records, so a backup taken before a client
+  version change (including across a major) still restores. A restored published page artifact that
+  is not current is persisted unchanged and the restore transaction queues phase 03's
+  `page-artifact-rebuild` job, which rebuilds it from its restored source; restore itself never
+  compiles. Export loads stored artifacts the same way, so an outdated page or a snapshot no longer
+  fails an account's export.

@@ -81,14 +81,17 @@ changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION
   each read. Doing it at start rather than lazily on preparation keeps compiles (up to 90 s each on a
   two-worker pool) out of owner and anonymous visitor requests and out of freshness checks, needs no
   in-process deduplication or failure memo, keeps preparation free of compiler and write
-  responsibilities, and also covers pages nobody opens, so capture and backup export, which load
-  artifact bytes, meet current artifacts. The job queue supplies crash-safe retries and runs one
-  rebuild at a time, leaving a compiler worker for interactive compiles.
+  responsibilities, and also covers pages nobody opens. The job queue supplies crash-safe retries and
+  runs one rebuild at a time, leaving a compiler worker for interactive compiles. Capture and backup
+  export do not depend on the job having finished (see the next decisions): a page it has not reached
+  yet, or could not rebuild, still has an artifact recorded with other versions.
 - **What "built by an incompatible compiler" means:** any of the four recorded versions differs from
-  the running constants, the same exact rule the handshake applies. The rule lives in one place, the
-  `listWithStaleArtifacts` query in `PageAuthoringRepository`, which pages by ID and returns, per page,
-  the stored draft and published artifact hashes that fail it; an artifact row is immutable, so a
-  stale hash stays stale. The constants stay unchanged; the client compiler README now says to bump
+  the running constants, the same exact rule the handshake applies. `isCurrentServerArtifact` in
+  `@ryot-io/plugin-client-contract` states it next to the versions; the `listWithStaleArtifacts` query
+  in `PageAuthoringRepository` applies the same constants in SQL, pages by ID and returns, per page,
+  the stored draft and published artifact hashes that fail it. An artifact row is immutable, so a
+  stale hash stays stale. Pages of an account whose `retiringAt` is set are not listed: admission
+  refuses writes for them, and a retirement that failed leaves the stamp in place. The constants stay unchanged; the client compiler README now says to bump
   the matching one when output, the SDK runtime or the bridge stops accepting earlier builds.
 - **Rebuild from stored source, swap only the artifact.** Each stale stage (published, and the
   compiled draft) is compiled from its own stored definition outside a transaction. The commit uses
@@ -105,11 +108,38 @@ changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION
   checks and document requests report the old identity stale and open pages prepare again; live
   publication documents answer `publication-document-stale` the same way. An editor holding the old
   compiled draft identity sees the existing "Preview unavailable" path and compiles again.
-- **Failures.** Source that no longer compiles or no longer passes the definition limits keeps its
-  previous artifact; the job logs a warning with the page ID and reason and moves on, and the next
-  start tries again. An unavailable compiler, or a database error, fails the job attempt, which the
-  queue retries with backoff; already rebuilt pages are not listed again. No user-facing text was
-  added; whether to tell an owner that a page could not be rebuilt is left open below.
+- **Failures stay with their page (review blocker).** Any failure or defect while rebuilding one page
+  is logged with its page ID and the job moves on, so one page can never stop the pages after it:
+  source that no longer compiles keeps its previous artifact until the next start, and a compile that
+  times out or kills its worker (`CompilerWorkerUnavailable`, which a slow page can cause on purpose)
+  affects only that page. If any page met an unavailable compiler, the job fails once after the whole
+  pass, so the queue retries it with backoff; rebuilt pages are not listed again, so a retry only
+  revisits the pages still stale. No user-facing text was added; whether to tell an owner that a page
+  could not be rebuilt is an open product question.
+- **Stored versions are data, not a decoding requirement.** `ClientRuntimeArtifactMetadata` (and so
+  `PageClientArtifactMetadata`, `ClientArtifact` and the backup archive schemas built on them) now
+  decode `format`, `apiVersion`, `compilerVersion` and `bridgeVersion` as integers instead of literals
+  of the running constants; only the bridge handshake and composition metadata keep the literals.
+  `pageClientArtifactMetadata` takes the versions to hash with, defaulting to the running ones, so a
+  recorded artifact's hash is verified with the versions it records. `loadClientArtifact` therefore
+  loads any stored page, kernel or runtime artifact, and backup export of an account with an outdated
+  page or a snapshot no longer fails.
+- **Capture refuses outdated page code with a typed failure.** Snapshot capture must not freeze code
+  the job has not rebuilt yet (or could not rebuild). `ClientArtifactStore.retain`, used only by
+  capture, fails with `ClientArtifactOutdated { hash }` for a stored server artifact recorded with
+  other versions, and `PublicationRuntime.capture` currently maps it to the existing
+  `page-unavailable` publication reason and its copy. Whether capture should instead wait, rebuild or
+  say something more specific belongs to the snapshot decision.
+- **Restore keeps recorded versions and reuses the job.** Backup restore validates an archived page
+  artifact against the versions it records and persists it unchanged; if any restored published page
+  artifact is not current, the restore transaction queues the same keyed `page-artifact-rebuild` job
+  (`queuePageArtifactRebuild` in `pages/authoring/rebuild-queue.ts`), which rebuilds it from its
+  restored source like any other page. There is no second recompile path, and restore still never
+  invokes the compiler. Captured snapshot artifacts are restored unchanged, like any frozen snapshot.
+- **A compiled draft published from before a restart.** `publishCompiledDraft` can publish a draft
+  artifact the job has not reached, or could not rebuild. When the artifact it publishes is not
+  current it queues the rebuild job in the same transaction, so the published page does not wait for
+  the next start.
 - **Snapshots: not changed; needs a product decision.** Their code can be rebuilt technically: the
   captured page definition is the page's source and was captured together with its query document and
   results, so recompiling it and composing it with the current runtime keeps the frozen data
