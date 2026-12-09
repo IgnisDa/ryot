@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import * as S from "./schemas";
 
 export const AssistantGroup = HttpApiGroup.make("assistant")
@@ -19,63 +19,65 @@ export const AssistantGroup = HttpApiGroup.make("assistant")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.patch("demo-write")(
-			"renameConversation",
-			"/assistant/conversations",
-			{
-				success: S.AssistantConversationResult,
-				payload: S.RenameAssistantConversationBody,
-				error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-			},
-		).annotate(OpenApi.Description, "Rename an owned assistant conversation."),
+		HttpApiEndpoint.patch("renameConversation", "/assistant/conversations", {
+			success: S.AssistantConversationResult,
+			payload: S.RenameAssistantConversationBody,
+			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Rename an owned assistant conversation."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("demo-write")(
-			"deleteConversation",
-			"/assistant/conversations",
-			{
-				payload: S.AssistantConversationResult,
-				success: S.AssistantConversationResult,
-				error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-			},
-		).annotate(OpenApi.Description, "Delete an idle assistant conversation and its history."),
+		HttpApiEndpoint.delete("deleteConversation", "/assistant/conversations", {
+			payload: S.AssistantConversationResult,
+			success: S.AssistantConversationResult,
+			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Delete an idle assistant conversation and its history."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("submit", "/assistant/turns", {
+		HttpApiEndpoint.post("submit", "/assistant/turns", {
 			payload: S.SubmitAssistantTurnBody,
 			success: S.SubmitAssistantTurnResult,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-		}).annotate(
-			OpenApi.Description,
-			"Admit or replay a durable assistant turn by request ID, creating the conversation when none is given.",
-		),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(
+				OpenApi.Description,
+				"Admit or replay a durable assistant turn by request ID, creating the conversation when none is given.",
+			),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("interrupt", "/assistant/interrupts", {
+		HttpApiEndpoint.post("interrupt", "/assistant/interrupts", {
 			success: S.SubmitAssistantTurnResult,
 			payload: S.InterruptAssistantTurnBody,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-		}).annotate(
-			OpenApi.Description,
-			"Stop an active assistant turn and settle its unfinished calls as interrupted.",
-		),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(
+				OpenApi.Description,
+				"Stop an active assistant turn and settle its unfinished calls as interrupted.",
+			),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("decide", "/assistant/decisions", {
+		HttpApiEndpoint.post("decide", "/assistant/decisions", {
 			success: S.SubmitAssistantTurnResult,
 			payload: S.DecideAssistantToolCallBody,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
 		}).annotate(OpenApi.Description, "Persist an approval decision and wake the waiting turn."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("answer", "/assistant/answers", {
+		HttpApiEndpoint.post("answer", "/assistant/answers", {
 			success: S.SubmitAssistantTurnResult,
 			payload: S.AnswerAssistantQuestionBody,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-		}).annotate(OpenApi.Description, "Answer the assistant's pending question and wake the turn."),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Answer the assistant's pending question and wake the turn."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")("configureProvider", "/assistant/provider", {
+		HttpApiEndpoint.put("configureProvider", "/assistant/provider", {
 			success: Schema.Void,
 			payload: S.ConfigureAssistantProviderBody,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
@@ -85,7 +87,7 @@ export const AssistantGroup = HttpApiGroup.make("assistant")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("deleteProvider", "/assistant/provider", {
+		HttpApiEndpoint.delete("deleteProvider", "/assistant/provider", {
 			success: Schema.Void,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
 		}).annotate(
@@ -94,7 +96,7 @@ export const AssistantGroup = HttpApiGroup.make("assistant")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("savePage", "/assistant/pages/save", {
+		HttpApiEndpoint.post("savePage", "/assistant/pages/save", {
 			payload: S.SaveAssistantPageBody,
 			success: S.SaveAssistantPageResult,
 			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],

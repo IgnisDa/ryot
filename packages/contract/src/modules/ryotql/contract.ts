@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import { PluginIdentityReference } from "../plugins/references";
 import { RyotQLResponse } from "./language";
 import { DescribeRequest, DescribeResponse, ExecutionRequest } from "./request";
@@ -54,40 +54,41 @@ const execution = {
 export const RyotQLGroup = HttpApiGroup.make("ryotql")
 	.annotate(OpenApi.Description, "Execute focused relational reads against application data.")
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("execute", "/ryotql/execute", execution).annotate(
-			OpenApi.Description,
-			"Execute a RyotQL document and return its named results.",
-		),
+		HttpApiEndpoint.post("execute", "/ryotql/execute", execution)
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Execute a RyotQL document and return its named results."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")(
-			"executePlugin",
-			"/ryotql/plugin/execute",
-			execution,
-		).annotate(
-			OpenApi.Description,
-			"Execute a RyotQL document on behalf of a client plugin, limited to plugin-readable tables and fields.",
-		),
+		HttpApiEndpoint.post("executePlugin", "/ryotql/plugin/execute", execution)
+			.annotate(MutationPolicy, "read")
+			.annotate(
+				OpenApi.Description,
+				"Execute a RyotQL document on behalf of a client plugin, limited to plugin-readable tables and fields.",
+			),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("describe", "/ryotql/describe", {
+		HttpApiEndpoint.post("describe", "/ryotql/describe", {
 			...execution,
 			payload: DescribeRequest,
 			success: DescribeResponse,
-		}).annotate(
-			OpenApi.Description,
-			"Describe query parameters and controls under the caller’s read visibility.",
-		),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(
+				OpenApi.Description,
+				"Describe query parameters and controls under the caller’s read visibility.",
+			),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("describePlugin", "/ryotql/plugin/describe", {
+		HttpApiEndpoint.post("describePlugin", "/ryotql/plugin/describe", {
 			...execution,
 			payload: DescribeRequest,
 			success: DescribeResponse,
-		}).annotate(
-			OpenApi.Description,
-			"Describe query parameters and controls under the caller’s read visibility.",
-		),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(
+				OpenApi.Description,
+				"Describe query parameters and controls under the caller’s read visibility.",
+			),
 	)
 	.middleware(AuthMiddleware);
 

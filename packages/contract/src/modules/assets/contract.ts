@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import {
 	DownloadResolutionInput,
 	DownloadResolutionResponse,
@@ -21,18 +21,22 @@ const uploadErrors = [
 export const UploadsGroup = HttpApiGroup.make("uploads")
 	.annotate(OpenApi.Description, "Creates upload intents and resolves download URLs")
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("createIntent", "/uploads/intents", {
+		HttpApiEndpoint.post("createIntent", "/uploads/intents", {
 			error: uploadErrors,
 			payload: UploadIntentInput,
 			success: UploadIntentResponse,
-		}).annotate(OpenApi.Description, "Creates a provider-neutral upload intent"),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Creates a provider-neutral upload intent"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("resolveDownloads", "/uploads/downloads", {
+		HttpApiEndpoint.post("resolveDownloads", "/uploads/downloads", {
 			error: uploadErrors,
 			payload: DownloadResolutionInput,
 			success: DownloadResolutionResponse,
-		}).annotate(OpenApi.Description, "Resolves download URLs for stored files"),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Resolves download URLs for stored files"),
 	)
 	.middleware(AuthMiddleware);
 

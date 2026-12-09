@@ -1,7 +1,6 @@
-import { HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { strictStruct } from "../../schema/utils";
 import { SavedViewReference } from "../plugins/references";
 import { RyotQLBadRequest } from "../ryotql/contract";
@@ -18,7 +17,7 @@ import {
 export const SavedViewsGroup = HttpApiGroup.make("savedViews")
 	.annotate(OpenApi.Description, "Manages saved views")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/saved-views", {
+		HttpApiEndpoint.post("create", "/saved-views", {
 			payload: CreateSavedViewBody,
 			success: SavedViewCommandResponse.pipe(HttpApiSchema.status(201)),
 			error: [
@@ -28,7 +27,7 @@ export const SavedViewsGroup = HttpApiGroup.make("savedViews")
 		}).annotate(OpenApi.Description, "Creates a saved view"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")("update", "/saved-views", {
+		HttpApiEndpoint.put("update", "/saved-views", {
 			success: SavedViewCommandResponse,
 			payload: updateSavedViewBody({ reference: SavedViewReference }),
 			error: [
@@ -39,7 +38,7 @@ export const SavedViewsGroup = HttpApiGroup.make("savedViews")
 		}).annotate(OpenApi.Description, "Updates an exact saved view"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("delete", "/saved-views", {
+		HttpApiEndpoint.delete("delete", "/saved-views", {
 			success: SavedViewCommandResponse,
 			payload: strictStruct({ reference: SavedViewReference }),
 			error: [
@@ -49,7 +48,7 @@ export const SavedViewsGroup = HttpApiGroup.make("savedViews")
 		}).annotate(OpenApi.Description, "Deletes a custom saved view"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("clone", "/saved-views/clone", {
+		HttpApiEndpoint.post("clone", "/saved-views/clone", {
 			payload: strictStruct({ reference: SavedViewReference }),
 			success: SavedViewCommandResponse.pipe(HttpApiSchema.status(201)),
 			error: [
@@ -60,7 +59,7 @@ export const SavedViewsGroup = HttpApiGroup.make("savedViews")
 		}).annotate(OpenApi.Description, "Clones an exact saved view"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("reorder", "/saved-views/reorder", {
+		HttpApiEndpoint.post("reorder", "/saved-views/reorder", {
 			payload: ReorderSavedViewsBody,
 			success: ReorderSavedViewsResponse,
 			error: [SavedViewBadRequest.pipe(HttpApiSchema.status(400))],

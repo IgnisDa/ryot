@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import { BackupRunId } from "../../schema/brands";
 import { DownloadUrlResponse } from "../../schema/downloads";
 import {
@@ -17,7 +17,7 @@ import {
 export const BackupsGroup = HttpApiGroup.make("backups")
 	.annotate(OpenApi.Description, "Manages backup export and restore runs")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("createExport", "/backups/exports", {
+		HttpApiEndpoint.post("createExport", "/backups/exports", {
 			success: BackupRunIdResponse.pipe(HttpApiSchema.status(201)),
 			error: [
 				BackupConflict.pipe(HttpApiSchema.status(409)),
@@ -27,23 +27,21 @@ export const BackupsGroup = HttpApiGroup.make("backups")
 		}).annotate(OpenApi.Description, "Starts a backup export"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")(
-			"createDownloadTicket",
-			"/backups/runs/:id/download-url",
-			{
-				params: { id: BackupRunId },
-				success: DownloadUrlResponse,
-				error: [
-					BackupBadRequest.pipe(HttpApiSchema.status(400)),
-					BackupConflict.pipe(HttpApiSchema.status(409)),
-					BackupNotFound.pipe(HttpApiSchema.status(404)),
-					BackupInternalError.pipe(HttpApiSchema.status(500)),
-				],
-			},
-		).annotate(OpenApi.Description, "Creates a short-lived URL to download a backup run"),
+		HttpApiEndpoint.post("createDownloadTicket", "/backups/runs/:id/download-url", {
+			params: { id: BackupRunId },
+			success: DownloadUrlResponse,
+			error: [
+				BackupBadRequest.pipe(HttpApiSchema.status(400)),
+				BackupConflict.pipe(HttpApiSchema.status(409)),
+				BackupNotFound.pipe(HttpApiSchema.status(404)),
+				BackupInternalError.pipe(HttpApiSchema.status(500)),
+			],
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Creates a short-lived URL to download a backup run"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("deleteRun", "/backups/runs/:id", {
+		HttpApiEndpoint.delete("deleteRun", "/backups/runs/:id", {
 			params: { id: BackupRunId },
 			success: BackupRunIdResponse,
 			error: [
@@ -55,7 +53,7 @@ export const BackupsGroup = HttpApiGroup.make("backups")
 		}).annotate(OpenApi.Description, "Deletes a backup run by ID"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("createRestore", "/backups/restores", {
+		HttpApiEndpoint.post("createRestore", "/backups/restores", {
 			payload: CreateRestoreBody,
 			success: BackupRunIdResponse.pipe(HttpApiSchema.status(201)),
 			error: [

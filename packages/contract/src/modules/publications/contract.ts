@@ -9,7 +9,7 @@ import {
 } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import type { PublicationId } from "../../schema/brands";
 import { DownloadResolutionInput, DownloadResolutionResponse } from "../assets/schemas";
 import { ClientCompositionDocument } from "../pages/schemas";
@@ -68,14 +68,14 @@ const ownerErrors = [
 export const PublicationsGroup = HttpApiGroup.make("publications")
 	.annotate(OpenApi.Description, "Publishes read-only presentations of selected user content")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/publications", {
+		HttpApiEndpoint.post("create", "/publications", {
 			error: ownerErrors,
 			payload: CreatePublicationBody,
 			success: PublicationResponse.pipe(HttpApiSchema.status(201)),
 		}).annotate(OpenApi.Description, "Creates a publication of a page with owner-bound arguments"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")("republish", "/publications", {
+		HttpApiEndpoint.put("republish", "/publications", {
 			error: ownerErrors,
 			success: PublicationResponse,
 			payload: RepublishPublicationBody,
@@ -85,21 +85,21 @@ export const PublicationsGroup = HttpApiGroup.make("publications")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("revoke", "/publications/revoke", {
+		HttpApiEndpoint.post("revoke", "/publications/revoke", {
 			error: ownerErrors,
 			success: Schema.Void,
 			payload: PublicationIdBody,
 		}).annotate(OpenApi.Description, "Revokes a publication and all of its links"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("delete", "/publications", {
+		HttpApiEndpoint.delete("delete", "/publications", {
 			error: ownerErrors,
 			success: Schema.Void,
 			payload: PublicationIdBody,
 		}).annotate(OpenApi.Description, "Deletes a publication and its links"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("createLink", "/publications/links", {
+		HttpApiEndpoint.post("createLink", "/publications/links", {
 			error: ownerErrors,
 			payload: CreatePublicationLinkBody,
 			success: PublicationLinkResponse.pipe(HttpApiSchema.status(201)),
@@ -109,28 +109,32 @@ export const PublicationsGroup = HttpApiGroup.make("publications")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("revokeLink", "/publications/links/revoke", {
+		HttpApiEndpoint.post("revokeLink", "/publications/links/revoke", {
 			error: ownerErrors,
 			success: Schema.Void,
 			payload: PublicationLinkIdBody,
 		}).annotate(OpenApi.Description, "Revokes one publication link"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("status", "/publications/status", {
+		HttpApiEndpoint.post("status", "/publications/status", {
 			error: ownerErrors,
 			payload: PublicationIdBody,
 			success: PublicationStatusResponse,
-		}).annotate(OpenApi.Description, "Evaluates whether a publication is ready for visitors"),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Evaluates whether a publication is ready for visitors"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")("preview", "/publications/preview", {
+		HttpApiEndpoint.post("preview", "/publications/preview", {
 			error: ownerErrors,
 			payload: PublicationIdBody,
 			success: PublicationSessionResponse,
-		}).annotate(
-			OpenApi.Description,
-			"Starts a visitor session for the owner to preview exactly what visitors see",
-		),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(
+				OpenApi.Description,
+				"Starts a visitor session for the owner to preview exactly what visitors see",
+			),
 	)
 	.middleware(AuthMiddleware);
 

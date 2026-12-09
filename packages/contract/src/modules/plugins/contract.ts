@@ -10,7 +10,6 @@ import {
 	UserInitializing,
 	WriteAccessDenied,
 } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { BadRequest, SubmissionExpired, ValidationFailed } from "../../errors";
 import { PluginId, PluginPackageSegment, UserId } from "../../schema/brands";
 import { EntitlementRequired } from "../../schema/entitlement";
@@ -97,7 +96,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("inspect", "/plugins/inspect", {
+		HttpApiEndpoint.post("inspect", "/plugins/inspect", {
 			success: PluginInspection,
 			payload: InspectPluginBody,
 			error: [
@@ -111,7 +110,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("install", "/plugins", {
+		HttpApiEndpoint.post("install", "/plugins", {
 			payload: InstallPluginBody,
 			success: PluginInstallResult.pipe(HttpApiSchema.status(201)),
 			error: [
@@ -124,77 +123,61 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")(
-			"update",
-			"/plugins/installations/:installationId/package",
-			{
-				payload: UpdatePrivatePluginBody,
-				success: PluginInstallationWriteResult,
-				params: { installationId: Schema.String },
-				error: [
-					PluginRequestError.pipe(HttpApiSchema.status(400)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-					PluginConflictError.pipe(HttpApiSchema.status(409)),
-				],
-			},
-		).annotate(
+		HttpApiEndpoint.put("update", "/plugins/installations/:installationId/package", {
+			payload: UpdatePrivatePluginBody,
+			success: PluginInstallationWriteResult,
+			params: { installationId: Schema.String },
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
 			OpenApi.Description,
 			"Validates a precompiled archive and atomically updates the selected private plugin package. A supplied config replaces the stored one; omitted secrets keep their stored values.",
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")(
-			"uninstall",
-			"/plugins/installations/:installationId/:activationId",
-			{
-				success: PluginInstallationWriteResult,
-				params: { activationId: Schema.String, installationId: Schema.String },
-				error: [
-					PluginConflictError.pipe(HttpApiSchema.status(409)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-				],
-			},
-		).annotate(
+		HttpApiEndpoint.delete("uninstall", "/plugins/installations/:installationId/:activationId", {
+			success: PluginInstallationWriteResult,
+			params: { activationId: Schema.String, installationId: Schema.String },
+			error: [
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+			],
+		}).annotate(
 			OpenApi.Description,
 			"Uninstalls the caller's private plugin unless a workflow or persistent resource still references it.",
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.patch("write")(
-			"updatePluginState",
-			"/plugins/installations/:installationId/state",
-			{
-				payload: UpdatePluginInstallationBody,
-				success: PluginInstallationWriteResult,
-				params: { installationId: Schema.String },
-				error: [
-					PluginRequestError.pipe(HttpApiSchema.status(400)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-					PluginConflictError.pipe(HttpApiSchema.status(409)),
-				],
-			},
-		).annotate(
+		HttpApiEndpoint.patch("updatePluginState", "/plugins/installations/:installationId/state", {
+			payload: UpdatePluginInstallationBody,
+			success: PluginInstallationWriteResult,
+			params: { installationId: Schema.String },
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
 			OpenApi.Description,
 			"Update the caller's plugin installation. A supplied config replaces the stored one; omitted secrets keep their stored values.",
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")(
-			"setHomeView",
-			"/plugins/installations/:installationId/home-view",
-			{
-				payload: PluginHomeViewSelection,
-				success: PluginHomeViewSelection,
-				params: { installationId: Schema.String },
-				error: [
-					PluginRequestError.pipe(HttpApiSchema.status(400)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-				],
-			},
-		).annotate(OpenApi.Description, "Sets or clears the caller's plugin home saved view."),
+		HttpApiEndpoint.put("setHomeView", "/plugins/installations/:installationId/home-view", {
+			payload: PluginHomeViewSelection,
+			success: PluginHomeViewSelection,
+			params: { installationId: Schema.String },
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+			],
+		}).annotate(OpenApi.Description, "Sets or clears the caller's plugin home saved view."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.put("write")(
+		HttpApiEndpoint.put(
 			"saveUserSettings",
 			"/plugins/installations/:installationId/user-settings",
 			{
@@ -211,7 +194,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		).annotate(OpenApi.Description, "Saves the caller's settings for a plugin installation."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")(
+		HttpApiEndpoint.delete(
 			"resetUserSettings",
 			"/plugins/installations/:installationId/user-settings",
 			{
@@ -232,33 +215,29 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 	.middleware(AuthMiddleware)
 	.add(
 		// Operation manifests enforce their own demo access when invoked.
-		AuthenticatedMutationEndpoint.post("read")(
-			"invoke",
-			"/plugins/:publisher/:name/operations/:operationSlug",
-			{
-				payload: PluginInvokeBody,
-				success: PluginInvokeResult,
-				params: {
-					name: PluginPackageSegment,
-					operationSlug: Schema.String,
-					publisher: PluginPackageSegment,
-				},
-				error: [
-					AuthUnauthorized.pipe(HttpApiSchema.status(401)),
-					DemoOperationProtected.pipe(HttpApiSchema.status(403)),
-					EntitlementRequired.pipe(HttpApiSchema.status(402)),
-					WriteAccessDenied.pipe(HttpApiSchema.status(403)),
-					PluginConflictError.pipe(HttpApiSchema.status(409)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-					PluginRequestError.pipe(HttpApiSchema.status(400)),
-					SubmissionExpired.pipe(HttpApiSchema.status(410)),
-					AuthRateLimited.pipe(HttpApiSchema.status(429)),
-					UserInitializing.pipe(HttpApiSchema.status(503)),
-					PluginOperationRejected.pipe(HttpApiSchema.status(422)),
-					PluginInvocationError.pipe(HttpApiSchema.status(502)),
-				],
+		HttpApiEndpoint.post("invoke", "/plugins/:publisher/:name/operations/:operationSlug", {
+			payload: PluginInvokeBody,
+			success: PluginInvokeResult,
+			params: {
+				name: PluginPackageSegment,
+				operationSlug: Schema.String,
+				publisher: PluginPackageSegment,
 			},
-		).annotate(
+			error: [
+				AuthUnauthorized.pipe(HttpApiSchema.status(401)),
+				DemoOperationProtected.pipe(HttpApiSchema.status(403)),
+				EntitlementRequired.pipe(HttpApiSchema.status(402)),
+				WriteAccessDenied.pipe(HttpApiSchema.status(403)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				SubmissionExpired.pipe(HttpApiSchema.status(410)),
+				AuthRateLimited.pipe(HttpApiSchema.status(429)),
+				UserInitializing.pipe(HttpApiSchema.status(503)),
+				PluginOperationRejected.pipe(HttpApiSchema.status(422)),
+				PluginInvocationError.pipe(HttpApiSchema.status(502)),
+			],
+		}).annotate(
 			OpenApi.Description,
 			"Invokes a named plugin operation as a synchronous sandbox execution, enforcing the operation's declared authentication mode. An optional idempotency key reuses the same execution for retries with immutable input.",
 		),

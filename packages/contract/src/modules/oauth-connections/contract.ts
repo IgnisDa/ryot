@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { LogRouteTemplate } from "../../http-annotations";
 import { OAuthConnectionId } from "../../schema/brands";
 import {
@@ -17,7 +16,7 @@ import {
 export const OAuthConnectionsGroup = HttpApiGroup.make("oauthConnections")
 	.annotate(OpenApi.Description, "Link external accounts to integration settings through OAuth.")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/oauth-connections", {
+		HttpApiEndpoint.post("create", "/oauth-connections", {
 			payload: CreateOAuthConnectionBody,
 			error: [OAuthConnectionRequestError.pipe(HttpApiSchema.status(400))],
 			success: CreateOAuthConnectionResponse.pipe(HttpApiSchema.status(201)),
@@ -27,19 +26,15 @@ export const OAuthConnectionsGroup = HttpApiGroup.make("oauthConnections")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")(
-			"complete",
-			"/oauth-connections/:connectionId/complete",
-			{
-				payload: CompleteOAuthConnectionBody,
-				params: { connectionId: OAuthConnectionId },
-				success: Schema.Struct({ id: OAuthConnectionId }),
-				error: [
-					OAuthConnectionRequestError.pipe(HttpApiSchema.status(400)),
-					OAuthConnectionNotFoundError.pipe(HttpApiSchema.status(404)),
-				],
-			},
-		).annotate(
+		HttpApiEndpoint.post("complete", "/oauth-connections/:connectionId/complete", {
+			payload: CompleteOAuthConnectionBody,
+			params: { connectionId: OAuthConnectionId },
+			success: Schema.Struct({ id: OAuthConnectionId }),
+			error: [
+				OAuthConnectionRequestError.pipe(HttpApiSchema.status(400)),
+				OAuthConnectionNotFoundError.pipe(HttpApiSchema.status(404)),
+			],
+		}).annotate(
 			OpenApi.Description,
 			"Complete an authorized OAuth connection with its one-time completion secret.",
 		),

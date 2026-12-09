@@ -1,7 +1,6 @@
-import { HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { PolicyRejected, PolicyUnavailable } from "../changes/policies";
 import {
 	CreateRelationshipBody,
@@ -13,7 +12,7 @@ import {
 export const RelationshipsGroup = HttpApiGroup.make("relationships")
 	.annotate(OpenApi.Description, "Manage relationships between entities.")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/relationships", {
+		HttpApiEndpoint.post("create", "/relationships", {
 			payload: CreateRelationshipBody,
 			success: RelationshipMutationResult.pipe(HttpApiSchema.status(201)),
 			error: [

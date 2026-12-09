@@ -1,8 +1,7 @@
 import { Schema } from "effect";
-import { HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { SubmissionExpired } from "../../errors";
 import { NotificationChannelId } from "../../schema/brands";
 import {
@@ -16,36 +15,28 @@ import {
 export const NotificationsGroup = HttpApiGroup.make("notifications")
 	.annotate(OpenApi.Description, "Manage and test notification channels.")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("createChannel", "/notifications/channels", {
+		HttpApiEndpoint.post("createChannel", "/notifications/channels", {
 			payload: CreateNotificationChannelBody,
 			success: Schema.Struct({ id: NotificationChannelId }).pipe(HttpApiSchema.status(201)),
 		}).annotate(OpenApi.Description, "Create a notification channel."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.patch("write")(
-			"updateChannel",
-			"/notifications/channels/:channelId",
-			{
-				payload: UpdateNotificationChannelBody,
-				params: { channelId: NotificationChannelId },
-				success: Schema.Struct({ id: NotificationChannelId }),
-				error: [NotificationNotFoundError.pipe(HttpApiSchema.status(404))],
-			},
-		).annotate(OpenApi.Description, "Update a notification channel by ID."),
+		HttpApiEndpoint.patch("updateChannel", "/notifications/channels/:channelId", {
+			payload: UpdateNotificationChannelBody,
+			params: { channelId: NotificationChannelId },
+			success: Schema.Struct({ id: NotificationChannelId }),
+			error: [NotificationNotFoundError.pipe(HttpApiSchema.status(404))],
+		}).annotate(OpenApi.Description, "Update a notification channel by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")(
-			"deleteChannel",
-			"/notifications/channels/:channelId",
-			{
-				params: { channelId: NotificationChannelId },
-				success: Schema.Struct({ id: NotificationChannelId }),
-				error: [NotificationNotFoundError.pipe(HttpApiSchema.status(404))],
-			},
-		).annotate(OpenApi.Description, "Delete a notification channel by ID."),
+		HttpApiEndpoint.delete("deleteChannel", "/notifications/channels/:channelId", {
+			params: { channelId: NotificationChannelId },
+			success: Schema.Struct({ id: NotificationChannelId }),
+			error: [NotificationNotFoundError.pipe(HttpApiSchema.status(404))],
+		}).annotate(OpenApi.Description, "Delete a notification channel by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("testChannels", "/notifications/channels/test", {
+		HttpApiEndpoint.post("testChannels", "/notifications/channels/test", {
 			success: Schema.Struct({ id: Schema.String }).pipe(HttpApiSchema.status(202)),
 			error: [
 				SubmissionExpired,

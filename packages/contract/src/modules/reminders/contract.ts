@@ -1,7 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { SubmissionExpired } from "../../errors";
 import { ReminderId } from "../../schema/brands";
 import {
@@ -30,14 +29,14 @@ export const RemindersGroup = HttpApiGroup.make("reminders")
 		}).annotate(OpenApi.Description, "Read server notification delivery and scan configuration."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/reminders", {
+		HttpApiEndpoint.post("create", "/reminders", {
 			error: reminderErrors,
 			payload: CreateReminderBody,
 			success: ReminderCommandResult.pipe(HttpApiSchema.status(201)),
 		}).annotate(OpenApi.Description, "Create a reminder."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.patch("write")("edit", "/reminders/:reminderId", {
+		HttpApiEndpoint.patch("edit", "/reminders/:reminderId", {
 			error: reminderErrors,
 			payload: EditReminderBody,
 			success: ReminderCommandResult,
@@ -45,7 +44,7 @@ export const RemindersGroup = HttpApiGroup.make("reminders")
 		}).annotate(OpenApi.Description, "Edit a reminder by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("cancel", "/reminders/:reminderId/cancel", {
+		HttpApiEndpoint.post("cancel", "/reminders/:reminderId/cancel", {
 			error: reminderErrors,
 			payload: ChangeReminderBody,
 			success: ReminderCommandResult,
@@ -53,7 +52,7 @@ export const RemindersGroup = HttpApiGroup.make("reminders")
 		}).annotate(OpenApi.Description, "Cancel a reminder by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("remove", "/reminders/:reminderId", {
+		HttpApiEndpoint.delete("remove", "/reminders/:reminderId", {
 			error: reminderErrors,
 			payload: ChangeReminderBody,
 			success: ReminderCommandResult,

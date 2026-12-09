@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
+import { MutationPolicy } from "../../http-annotations";
 import { ImportRunId } from "../../schema/brands";
 import { DownloadUrlResponse } from "../../schema/downloads";
 import {
@@ -15,37 +15,43 @@ import {
 export const ImportsGroup = HttpApiGroup.make("imports")
 	.annotate(OpenApi.Description, "Creates and manages data import runs")
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("createRun", "/imports/runs", {
+		HttpApiEndpoint.post("createRun", "/imports/runs", {
 			payload: CreateImportRunBody,
 			success: Schema.Struct({ id: Schema.String }).pipe(HttpApiSchema.status(201)),
 			error: [
 				ImportRequestError.pipe(HttpApiSchema.status(400)),
 				ImportConflictError.pipe(HttpApiSchema.status(409)),
 			],
-		}).annotate(OpenApi.Description, "Creates an import run"),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Creates an import run"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("cancelRun", "/imports/runs/:runId/cancel", {
+		HttpApiEndpoint.post("cancelRun", "/imports/runs/:runId/cancel", {
 			params: { runId: ImportRunId },
 			success: Schema.Struct({ id: ImportRunId }).pipe(HttpApiSchema.status(202)),
 			error: [
 				ImportNotFoundError.pipe(HttpApiSchema.status(404)),
 				ImportConflictError.pipe(HttpApiSchema.status(409)),
 			],
-		}).annotate(OpenApi.Description, "Cancels an import run by ID"),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Cancels an import run by ID"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("demo-write")("deleteRun", "/imports/runs/:runId", {
+		HttpApiEndpoint.delete("deleteRun", "/imports/runs/:runId", {
 			params: { runId: ImportRunId },
 			success: Schema.Struct({ id: Schema.String }),
 			error: [
 				ImportConflictError.pipe(HttpApiSchema.status(409)),
 				ImportNotFoundError.pipe(HttpApiSchema.status(404)),
 			],
-		}).annotate(OpenApi.Description, "Deletes an import run by ID"),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Deletes an import run by ID"),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("read")(
+		HttpApiEndpoint.post(
 			"createFailuresDownloadTicket",
 			"/imports/runs/:runId/failures/download-url",
 			{
@@ -53,7 +59,9 @@ export const ImportsGroup = HttpApiGroup.make("imports")
 				params: { runId: ImportRunId },
 				error: [ImportNotFoundError.pipe(HttpApiSchema.status(404))],
 			},
-		).annotate(OpenApi.Description, "Creates a short-lived URL to download import failures"),
+		)
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Creates a short-lived URL to download import failures"),
 	)
 	.middleware(AuthMiddleware);
 

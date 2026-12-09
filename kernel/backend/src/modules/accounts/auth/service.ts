@@ -11,7 +11,7 @@ import {
 	WriteAccessDenied,
 } from "@ryot-io/contract/auth-middleware";
 import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
-import { MutationPolicy } from "@ryot-io/contract/http-annotations";
+import { mutationPolicy } from "@ryot-io/contract/http-annotations";
 import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
 import {
 	type AccessClass,
@@ -1093,7 +1093,7 @@ export const makeAuthMiddleware = (
 		Effect.gen(function* () {
 			const request = yield* HttpServerRequest.HttpServerRequest;
 			const { user, authorization } = yield* resolved;
-			const policy = Context.get(endpoint.annotations, MutationPolicy);
+			const policy = mutationPolicy(endpoint);
 			if (authorization.accessClass === "demo" && policy === "write") {
 				return yield* new DemoOperationProtected({ reason: { code: "demo-operation-protected" } });
 			}

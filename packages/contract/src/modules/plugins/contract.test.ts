@@ -3,10 +3,10 @@ import { describe, expect } from "bun:test";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Result } from "effect";
+import { Effect, Result } from "effect";
 
 import { DemoOperationProtected } from "../../auth-middleware";
-import { MutationPolicy } from "../../http-annotations";
+import { mutationPolicy } from "../../http-annotations";
 import { UserId } from "../../schema/brands";
 import {
 	decodePluginCatalogInvalidatedMessage,
@@ -72,7 +72,7 @@ describe("PluginsGroup", () => {
 			PluginsGroup.endpoints.uninstall,
 			PluginsGroup.endpoints.setHomeView,
 		]) {
-			expect(Context.get(endpoint.annotations, MutationPolicy)).toBe("write");
+			expect(mutationPolicy(endpoint)).toBe("write");
 		}
 	});
 

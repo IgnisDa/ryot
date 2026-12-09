@@ -1,8 +1,8 @@
-import { HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { SubmissionExpired } from "../../errors";
+import { MutationPolicy } from "../../http-annotations";
 import { EntityId } from "../../schema/brands";
 import { PolicyRejected, PolicyUnavailable } from "../changes/policies";
 import { PopulateEntitiesBody } from "../live-updates/messages";
@@ -21,16 +21,16 @@ import {
 
 export const EntitiesGroup = HttpApiGroup.make("entities")
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")("populate", "/entities/populate", {
-			payload: PopulateEntitiesBody,
-		}).annotate(
-			OpenApi.Description,
-			"Queue provider work for the entities a page shows that are missing data or stale.",
-		),
+		HttpApiEndpoint.post("populate", "/entities/populate", { payload: PopulateEntitiesBody })
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(
+				OpenApi.Description,
+				"Queue provider work for the entities a page shows that are missing data or stale.",
+			),
 	)
 	.annotate(OpenApi.Description, "Create entities.")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/entities", {
+		HttpApiEndpoint.post("create", "/entities", {
 			payload: CreateEntityBody,
 			success: EntityMutationResult.pipe(HttpApiSchema.status(201)),
 			error: [
@@ -43,7 +43,7 @@ export const EntitiesGroup = HttpApiGroup.make("entities")
 		}).annotate(OpenApi.Description, "Create an entity."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("saveEditor", "/entities/editor", {
+		HttpApiEndpoint.post("saveEditor", "/entities/editor", {
 			success: EntityEditorSaveResult,
 			payload: EntityEditorSaveRequest,
 			error: [
@@ -62,21 +62,19 @@ export const EntitiesGroup = HttpApiGroup.make("entities")
 		),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("demo-write")(
-			"requestEnrichment",
-			"/entities/:entityId/enrichment",
-			{
-				params: { entityId: EntityId },
-				payload: RequestEntityEnrichmentBody,
-				success: RequestEntityEnrichmentResult,
-				error: [
-					EntityNotFound.pipe(HttpApiSchema.status(404)),
-					EntityEnrichmentRefused.pipe(HttpApiSchema.status(409)),
-				],
-			},
-		).annotate(
-			OpenApi.Description,
-			"Refresh provider data or retry enrichment for a visible entity.",
-		),
+		HttpApiEndpoint.post("requestEnrichment", "/entities/:entityId/enrichment", {
+			params: { entityId: EntityId },
+			payload: RequestEntityEnrichmentBody,
+			success: RequestEntityEnrichmentResult,
+			error: [
+				EntityNotFound.pipe(HttpApiSchema.status(404)),
+				EntityEnrichmentRefused.pipe(HttpApiSchema.status(409)),
+			],
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(
+				OpenApi.Description,
+				"Refresh provider data or retry enrichment for a visible entity.",
+			),
 	)
 	.middleware(AuthMiddleware);

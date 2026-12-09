@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
-import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { ImportRunId, IntegrationId, IntegrationWebhookToken } from "../../schema/brands";
 import { ImportConflictError, ImportRequestError } from "../imports/schemas";
 import {
@@ -17,14 +16,14 @@ import {
 export const IntegrationsGroup = HttpApiGroup.make("integrations")
 	.annotate(OpenApi.Description, "Manage external service integrations and their import runs.")
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("create", "/integrations", {
+		HttpApiEndpoint.post("create", "/integrations", {
 			payload: CreateIntegrationBody,
 			error: [IntegrationRequestError.pipe(HttpApiSchema.status(400))],
 			success: Schema.Struct({ id: IntegrationId }).pipe(HttpApiSchema.status(201)),
 		}).annotate(OpenApi.Description, "Create an external service integration."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.patch("write")("update", "/integrations/:integrationId", {
+		HttpApiEndpoint.patch("update", "/integrations/:integrationId", {
 			payload: UpdateIntegrationBody,
 			params: { integrationId: IntegrationId },
 			success: Schema.Struct({ id: IntegrationId }),
@@ -35,14 +34,14 @@ export const IntegrationsGroup = HttpApiGroup.make("integrations")
 		}).annotate(OpenApi.Description, "Update an integration by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.delete("write")("delete", "/integrations/:integrationId", {
+		HttpApiEndpoint.delete("delete", "/integrations/:integrationId", {
 			params: { integrationId: IntegrationId },
 			success: Schema.Struct({ id: Schema.String }),
 			error: [IntegrationNotFoundError.pipe(HttpApiSchema.status(404))],
 		}).annotate(OpenApi.Description, "Delete an integration by ID."),
 	)
 	.add(
-		AuthenticatedMutationEndpoint.post("write")("sync", "/integrations/sync", {
+		HttpApiEndpoint.post("sync", "/integrations/sync", {
 			error: [IntegrationRequestError.pipe(HttpApiSchema.status(400))],
 			success: Schema.Struct({ executionId: Schema.String }).pipe(HttpApiSchema.status(202)),
 		}).annotate(OpenApi.Description, "Start synchronization for the current user's integrations."),
