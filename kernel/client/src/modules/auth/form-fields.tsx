@@ -1,11 +1,6 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { Field, TextField } from "@ryot-io/plugin-ui-sdk";
-import { createErrorVisibility } from "@tanstack/react-form";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
-
-export const authErrorVisibility = createErrorVisibility(
-	({ state, fieldState }) => fieldState.meta.isBlurred || state.submissionAttempts > 0,
-);
 
 export const useAuthSubmission = () => {
 	const [serverError, setServerError] = useState<Message>();

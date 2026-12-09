@@ -47,7 +47,6 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@simplewebauthn/browser": "13.3.0",
 		"@tailwindcss/vite": "4.3.5",
-		"@tanstack/react-form": "2.0.0-alpha.3",
 		"@tanstack/react-router": "1.171.0",
 		"better-auth": "1.7.30",
 		"clsx": "2.1.1",

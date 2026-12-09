@@ -86,6 +86,7 @@ it.live("keeps account locale and reporting zone across devices", () =>
 			.waitFor();
 
 		yield* secondZone.fill("Not/AZone");
+		yield* secondZone.blur();
 		yield* secondPage
 			.getByText("Enter a time zone such as America/New_York.", { exact: true })
 			.waitFor({ state: "visible" });

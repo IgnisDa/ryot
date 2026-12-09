@@ -237,7 +237,7 @@ function RenamePasskeyForm(props: {
 		<Form
 			form={form}
 			className="ui-stack w-full"
-			label={t(kernelMessage("client.auth.passkeys.name"))}
+			label={t(kernelMessage("client.auth.passkeys.rename-label", { name: props.initialName }))}
 		>
 			<form.Field name="name">
 				{(field) => (

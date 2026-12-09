@@ -1,18 +1,13 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
-import { useForm } from "@tanstack/react-form";
+import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
-import {
-	authErrorVisibility,
-	AuthForm,
-	AuthTextField,
-	useAuthSubmission,
-} from "#/modules/auth/form-fields";
+import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
 import { MINIMUM_PASSWORD_LENGTH, validatePassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus } from "#/modules/auth/status";
@@ -107,8 +102,7 @@ function ResetPasswordForm(props: {
 	const [done, setDone] = useState(false);
 	const { controller, serverError, setServerError } = useAuthSubmission();
 
-	const form = useForm({
-		errorVisibility: authErrorVisibility,
+	const form = useAppForm({
 		defaultValues: { password: "", confirmation: "" },
 		onSubmit: ({ value }) =>
 			props.runtime.runPromiseExit(

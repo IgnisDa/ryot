@@ -61,7 +61,7 @@ for (const { label, viewport } of viewports) {
 			yield* page.getByRole("button", { name: "Unlock Instance Admin" }).click();
 			yield* page.getByRole("heading", { level: 1, name: "Users" }).waitFor({ state: "visible" });
 			yield* page.getByLabel("Search users by email").fill(target.email);
-			yield* page.getByRole("button", { exact: true, name: "Search" }).click();
+			yield* page.getByLabel("Search users by email").press("Enter");
 			const actions = page.getByRole("button", { name: `Actions for ${target.email}` });
 			yield* actions.waitFor({ state: "visible" });
 			yield* actions.click();

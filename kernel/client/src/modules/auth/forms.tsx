@@ -2,17 +2,12 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
-import { useForm } from "@tanstack/react-form";
+import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Effect } from "effect";
 import { useRef } from "react";
 
 import type { AuthMode, TwoFactorMethod } from "#/modules/auth/flow";
-import {
-	authErrorVisibility,
-	AuthForm,
-	AuthTextField,
-	useAuthSubmission,
-} from "#/modules/auth/form-fields";
+import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
 import {
 	type CredentialsValues,
 	normalizeCredentials,
@@ -43,9 +38,8 @@ export function TwoFactorForm(props: {
 	const t = useT();
 	const { controller, serverError, setServerError } = useAuthSubmission();
 	const usingBackupCode = props.method === "backupCode";
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: { code: "" },
-		errorVisibility: authErrorVisibility,
 		onSubmit: ({ value }) => {
 			setServerError(undefined);
 			return Effect.runPromiseExit(
@@ -165,8 +159,7 @@ export function CredentialsForm(props: {
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const { controller, serverError, setServerError } = useAuthSubmission();
 	const content = modeContent[props.mode];
-	const form = useForm({
-		errorVisibility: authErrorVisibility,
+	const form = useAppForm({
 		defaultValues: { email: "", password: "" },
 		onSubmit: ({ value }) => {
 			setServerError(undefined);
