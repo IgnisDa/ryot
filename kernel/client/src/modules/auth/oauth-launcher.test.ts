@@ -63,6 +63,7 @@ const launcherLayer = (session: SettledAuthSession) =>
 				Layer.succeed(ServerService, {
 					connect: () => Effect.void,
 					selected: Effect.succeed(origin),
+					forgetCompatibility: Effect.void,
 					compatibility: () => Effect.die("not used"),
 				}),
 				Layer.succeed(PublicApi, {

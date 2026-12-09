@@ -42,16 +42,15 @@ const getStatusTextClass = (status: ExtensionStatus): string =>
 		.with(ExtensionStatus.TrackingActive, () => "text-green-800")
 		.otherwise(() => "text-gray-800");
 
+const compatible: ClientCompatibility = { code: "compatible" };
+
 const loadCompatibility = (onResult: (compatibility: ClientCompatibility) => void) =>
 	sendExtensionMessage({ type: "GET_COMPATIBILITY" }).pipe(
-		Effect.map((response) => {
-			if (response.success) {
-				onResult(response.data);
-			}
-		}),
+		Effect.map((response) => onResult(response.success ? response.data : compatible)),
 		Effect.catch((error) =>
 			Effect.sync(() => {
 				logger.error("Failed to check server compatibility", { error });
+				onResult(compatible);
 			}),
 		),
 	);
@@ -80,7 +79,7 @@ const App = () => {
 	const [extensionStatus, setExtensionStatus] = useState<null | ExtensionStatus>(null);
 	const [currentVideoTitle, setCurrentVideoTitle] = useState<null | string>(null);
 	const [debugMode, setDebugMode] = useState(false);
-	const [compatibility, setCompatibility] = useState<ClientCompatibility>({ code: "compatible" });
+	const [compatibility, setCompatibility] = useState<null | ClientCompatibility>(null);
 
 	const validateUrl = (urlString: string) => {
 		if (!urlString.trim()) {
@@ -171,6 +170,7 @@ const App = () => {
 		}
 
 		setFormState({ status: "submitting" });
+		setCompatibility(null);
 		void Effect.runPromise(
 			fromPlatform(() => storage.setItem(STORAGE_KEYS.INTEGRATION_URL, url)).pipe(
 				Effect.tap(() => Effect.sync(() => setFormState({ status: "submitted" }))),
@@ -189,7 +189,7 @@ const App = () => {
 						setExtensionStatus(null);
 						setCurrentVideoTitle(null);
 						setDebugMode(false);
-						setCompatibility({ code: "compatible" });
+						setCompatibility(null);
 						setCurrentPage("main");
 					}),
 				),
@@ -307,12 +307,14 @@ const App = () => {
 							{formState.status === "submitting" ? "Saving…" : "Save"}
 						</button>
 					)}
-					{formState.status === "submitted" && compatibility.code !== "compatible" && (
-						<div className="w-full">
-							<UpdateRequired compatibility={compatibility} />
-						</div>
-					)}
-					{formState.status === "submitted" && compatibility.code === "compatible" && (
+					{formState.status === "submitted" &&
+						compatibility !== null &&
+						compatibility.code !== "compatible" && (
+							<div className="w-full">
+								<UpdateRequired compatibility={compatibility} />
+							</div>
+						)}
+					{formState.status === "submitted" && compatibility?.code === "compatible" && (
 						<div className="w-full">
 							{extensionStatus ? (
 								<div

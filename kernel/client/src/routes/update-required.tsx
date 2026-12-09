@@ -21,7 +21,7 @@ export const Route = createFileRoute("/update-required")({
 				}
 				const compatibility = yield* Effect.flatMap(ServerService, (service) =>
 					service.compatibility(server),
-				).pipe(Effect.orElseSucceed(() => undefined));
+				);
 				if (compatibility === undefined || compatibility.code === "compatible") {
 					throw redirect({ replace: true, href: search.redirect ?? "/" });
 				}
@@ -36,6 +36,11 @@ function UpdateRequired() {
 	const search = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const { server, runtime, compatibility } = Route.useRouteContext();
+
+	function tryAgain() {
+		runtime.runSync(Effect.flatMap(ServerService, (service) => service.forgetCompatibility));
+		return router.invalidate();
+	}
 
 	function changeServer() {
 		return runtime.runPromise(
@@ -66,7 +71,7 @@ function UpdateRequired() {
 						type="button"
 						variant="primary"
 						className="w-full"
-						onClick={() => void router.invalidate()}
+						onClick={() => void tryAgain()}
 					>
 						{t(kernelMessage("common.action.try-again"))}
 					</Button>

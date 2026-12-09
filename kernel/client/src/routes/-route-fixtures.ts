@@ -208,6 +208,7 @@ export const makeAuthStub = (
 export const ServerStub = Layer.succeed(ServerService, {
 	connect: () => Effect.void,
 	selected: Effect.succeed(server),
+	forgetCompatibility: Effect.void,
 	compatibility: () => Effect.succeed({ code: "compatible" }),
 });
 

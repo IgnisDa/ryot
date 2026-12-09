@@ -36,9 +36,8 @@ for the other. Old servers will never report this, so v11 servers must report it
 
 ## Decisions
 
-- **The response field is `minimumClientVersion`, next to `version`.** `ServerCompatibility`
-  (`version`, `minimumClientVersion`) is a schema of its own that `SystemConfigResponse` spreads, so
-  the pair has one definition. The handler reads `ServerRelease` instead of `RYOT_VERSION` directly,
+- **The response field is `minimumClientVersion`, next to `version`.** Both are required in
+  `SystemConfigResponse`, which documents them as reported by every release. The handler reads `ServerRelease` instead of `RYOT_VERSION` directly,
   so it is the release plugin compatibility uses and tests can override it.
 - **Derivation: `<major>.0.0-0`.** `minimumClientVersion(release)` in
   `@ryot-io/contract/modules/system/version` takes the major of the server's release (`git describe`
@@ -49,8 +48,10 @@ for the other. Old servers will never report this, so v11 servers must report it
   phase 01's permissive rule for such servers.
 - **Client rule: `clientCompatibility(client, server)` in
   `@ryot-io/contract/modules/system/client-compatibility`,** shared by both clients and built only on
-  phase 01's `parseVersion`/`compareVersions`/`versionCompatibility`. In order: a client release that
-  is not a version, is `0.0.0`, or carries a `develop` identifier is compatible (development is never
+  phase 01's `parseVersion`/`compareVersions`/`versionCompatibility`, plus `isWorkspaceVersion` and a
+  new `isDevelopVersion` that `version.ts` now exports (the develop identifier is shared with its
+  precedence rule). In order: a client release that is not a version, is `0.0.0`, or carries a
+  `develop` identifier is compatible (development is never
   blocked, and no develop client builds are published); below the server's minimum is
   `client-update-required`; `versionCompatibility(client, server)` answering `ryot-upgrade-required` is
   `server-update-required` naming that release (the settled "X.y runs on X.z where z >= y" rule, so a
@@ -58,13 +59,18 @@ for the other. Old servers will never report this, so v11 servers must report it
   minimum, not the client, decides "app too old", so a later server can keep supporting older clients
   by reporting an older minimum.
 - **Clients decode only the compatibility pair.** `readServerCompatibility(apiBaseUrl)` GETs
-  `/system/config` and decodes `ServerCompatibility` alone, because a client newer than its server
-  would fail to decode the full response (fields added later are required in its schema) exactly when
-  it must say "update the server". `contract.ts` documents the pair as reported by every release.
+  `/system/config` and decodes `ServerCompatibility` (in `client-compatibility.ts`) alone, because a
+  client newer than its server would fail to decode the full response (fields added later are
+  required in its schema) exactly when it must say "update the server". Its `minimumClientVersion` is
+  optional, so a server that reports only `version` is still compared by its release; a 404 or a
+  non-Ryot response is a failed check.
 - **Build releases use the server's derivation.** Each client embeds `import.meta.env.RYOT_VERSION`:
-  `RYOT_VERSION` when set, otherwise `git describe --tags --long --match 'v[0-9]*' --abbrev=12
---dirty` (the kernel client's `dev`/`build` scripts used `--always` before; the extension's
-  `build-chrome`/`build-firefox` and a Vite `define` in `wxt.config.ts` are new). Docker builds of the
+  `RYOT_VERSION` when set, otherwise `git describe --tags --long --always --match 'v[0-9]*'
+--abbrev=12 --dirty` (the extension's `build-chrome`/`build-firefox` and a Vite `define` in
+  `wxt.config.ts` are new). `--always` is also added to `apps/server/tooling/version.ts`, so all three
+  share one derivation and a shallow or tagless checkout yields the bare commit (unversioned, so never
+  blocked, and still a non-empty `:clientBuild` segment) instead of an empty value or a failed server
+  build. The stale `apps/server/tooling/README.md` description is updated. Docker builds of the
   web client already pass the image's `RYOT_VERSION`; Main CI now builds the release extension ZIPs
   with the tag as `RYOT_VERSION`, and the extension's Turbo `build` declares the variable. Native
   release builds have no CI yet; the client README says they must set `RYOT_VERSION` to the tag.
@@ -72,10 +78,16 @@ for the other. Old servers will never report this, so v11 servers must report it
   through `ServerService.compatibility` (no server selected: skipped) and redirects incompatible
   servers to `/update-required` with the destination, before any child guard or loader talks to that
   server. The check lives on `ServerService` rather than a new service because every route test
-  runtime must match `ClientRuntime` exactly and they share `ServerStub`. Compatible answers are cached
-  per server for the runtime's life, so only the first navigation fetches; incompatible answers are not
-  cached, so **Try again** re-checks; a failed request lets navigation continue rather than block
-  offline starts. `/update-required` is excluded from `sanitizeRedirect` like `/auth` and
+  runtime must match `ClientRuntime` exactly and they share `ServerStub`. Answers, compatible or not,
+  are kept per server until forgotten, so only the first navigation fetches and `/update-required`
+  reuses the root's answer instead of fetching again. They are forgotten on **Try again**, on
+  `connect`, and when the native app resumes (`subscribeNativeResume` in `main.tsx`), so a server
+  upgraded while the app was in the background is re-checked on the next navigation. A request that
+  fails or takes over five seconds counts as unchecked and lets navigation continue, so a server
+  behind a switched-off VPN can't hold a cold start; that failure is remembered for 30 seconds so
+  later navigations don't wait again. While the check is slow, the root's `pendingComponent` shows
+  "Checking server…" (the existing onboarding message) in the restoring screen's layout; it brings its
+  own i18n and title providers because a root pending screen replaces the root component. `/update-required` is excluded from `sanitizeRedirect` like `/auth` and
   `/onboarding`, so it can't redirect to itself.
 - **The screen reuses `AuthStatus`**, the existing pre-sign-in status screen of the same flow, with
   **Try again** and **Change server** (the existing `client.route.auth.change-server` message and
@@ -85,7 +97,8 @@ for the other. Old servers will never report this, so v11 servers must report it
   contract's `ClientCompatibility` schema); the popup asks when it opens with a saved integration URL
   and after saving one, and shows the notice in place of the tracking status. Its popup copy stays
   English-only and hard-coded, like all existing extension text, because the extension has no message
-  catalog. The extension still tracks when incompatible; only the popup reports it.
+  catalog. The extension still tracks when incompatible; only the popup reports it. Until the check
+  settles the popup shows neither the status nor the notice; a failed check shows the status.
 - **Docs:** `kernel/client/README.md` (Server Compatibility), a new `apps/browser-extension/README.md`,
   `packages/contract/README.md`, and troubleshooting entries in `concepts/mobile-apps.mdx` and
   `integrations/ryot-browser-extension.mdx`.

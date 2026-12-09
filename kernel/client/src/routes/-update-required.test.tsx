@@ -4,18 +4,20 @@ import { Capacitor } from "@capacitor/core";
 import { minimumClientVersion } from "@ryot-io/contract/modules/system/version";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
+import type { ServerOrigin } from "#/api/origin";
 import { KernelApiTestLayer } from "#/api/ports.test-layer";
-import { PublicApi } from "#/api/public";
+import { PublicApi, PublicApiError } from "#/api/public";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { ClientRelease, ServerService } from "#/modules/server/service";
+import { makeClientStorage } from "#/persistence/storage.test-layer";
 import { getRouter } from "#/router";
 import {
 	catalog,
@@ -35,24 +37,41 @@ import {
 	OAuthRouteStubs,
 	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	server,
 	theme,
 } from "#/routes/-route-fixtures";
 
-const makeView = (serverVersion: { current: string }, path = "/reset-password") => {
-	const checks: string[] = [];
+type ServerAnswer = "unreachable" | { readonly version: string };
+
+const makeView = (options: {
+	readonly path?: string;
+	readonly pending?: Promise<void>;
+	readonly selected?: null | ServerOrigin;
+	readonly answer: { current: ServerAnswer };
+}) => {
+	const checks: ServerAnswer[] = [];
+	const changedServers: (null | ServerOrigin)[] = [];
+	const selection = { current: options.selected === undefined ? server : options.selected };
 	const serverService = ServerService.layer.pipe(
-		Layer.provide(makeStorageStubLayer()),
+		Layer.provide(makeClientStorage({ getServerSelection: Effect.sync(() => selection.current) })),
 		Layer.provide(Layer.succeed(ClientRelease, "11.4.0")),
 		Layer.provide(
 			Layer.succeed(PublicApi, {
 				checkHealth: () => Effect.void,
 				getSystemConfig: () => Effect.die("not used"),
 				getServerCompatibility: () =>
-					Effect.sync(() => {
-						checks.push(serverVersion.current);
+					Effect.gen(function* () {
+						const answer = options.answer.current;
+						checks.push(answer);
+						if (options.pending !== undefined) {
+							yield* Effect.promise(() => options.pending ?? Promise.resolve());
+						}
+						if (answer === "unreachable") {
+							return yield* new PublicApiError({ cause: "offline" });
+						}
 						return {
-							version: serverVersion.current,
-							minimumClientVersion: minimumClientVersion(serverVersion.current),
+							version: answer.version,
+							minimumClientVersion: minimumClientVersion(answer.version),
 						};
 					}),
 			}),
@@ -64,7 +83,14 @@ const makeView = (serverVersion: { current: string }, path = "/reset-password") 
 			ImportsRouteStubs,
 			IntegrationRouteStubs,
 			NotificationChannelRouteStubs,
-			makeAuthStub({ settledSession: () => Effect.die("OAuth guard must not run") }),
+			makeAuthStub({
+				settledSession: () => Effect.die("OAuth guard must not run"),
+				changeServer: (origin) =>
+					Effect.sync(() => {
+						changedServers.push(origin);
+						selection.current = null;
+					}),
+			}),
 			InstanceAdminRouteStubs,
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
@@ -82,11 +108,13 @@ const makeView = (serverVersion: { current: string }, path = "/reset-password") 
 	);
 	const router = getRouter(
 		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [path] }),
+		createMemoryHistory({ initialEntries: [options.path ?? "/reset-password"] }),
 	);
 	render(<RouterProvider router={router} />);
-	return { checks, router };
+	return { checks, router, changedServers };
 };
+
+const findResetPage = () => screen.findByRole("heading", { name: "Invalid reset link" });
 
 const asNative = <A, E>(effect: Effect.Effect<A, E>) => {
 	const native = Capacitor.isNativePlatform;
@@ -100,15 +128,78 @@ describe("update required route", () => {
 		() =>
 			asNative(
 				Effect.gen(function* () {
-					const view = makeView({ current: "v11.5.0" });
+					const view = makeView({ answer: { current: { version: "v11.5.0" } } });
 
-					yield* Effect.promise(() => screen.findByRole("heading", { name: "Invalid reset link" }));
+					yield* Effect.promise(findResetPage);
 					yield* Effect.promise(() =>
 						view.router.navigate({ to: "/reset-password", search: { token: undefined } }),
 					);
 
 					expect(view.router.state.location.pathname).toBe("/reset-password");
-					expect(view.checks).toEqual(["v11.5.0"]);
+					expect(view.checks).toEqual([{ version: "v11.5.0" }]);
+				}),
+			),
+		testTimeout,
+	);
+
+	it.live(
+		"never checks from the web client",
+		() =>
+			Effect.gen(function* () {
+				const view = makeView({ answer: { current: { version: "v12.0.0" } } });
+
+				yield* Effect.promise(findResetPage);
+				expect(view.checks).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"skips the check while no server is selected",
+		() =>
+			asNative(
+				Effect.gen(function* () {
+					const view = makeView({ selected: null, answer: { current: { version: "v12.0.0" } } });
+
+					yield* Effect.promise(findResetPage);
+					expect(view.checks).toEqual([]);
+				}),
+			),
+		testTimeout,
+	);
+
+	it.live(
+		"lets navigation continue when the server can't be checked, without asking again at once",
+		() =>
+			asNative(
+				Effect.gen(function* () {
+					const view = makeView({ answer: { current: "unreachable" } });
+
+					yield* Effect.promise(findResetPage);
+					yield* Effect.promise(() =>
+						view.router.navigate({ to: "/reset-password", search: { token: undefined } }),
+					);
+
+					expect(view.router.state.location.pathname).toBe("/reset-password");
+					expect(view.checks).toEqual(["unreachable"]);
+				}),
+			),
+		testTimeout,
+	);
+
+	it.live(
+		"shows that it is checking the server while the answer is slow",
+		() =>
+			asNative(
+				Effect.gen(function* () {
+					const answered = Promise.withResolvers<void>();
+					makeView({ pending: answered.promise, answer: { current: { version: "v11.5.0" } } });
+
+					yield* Effect.promise(() =>
+						screen.findByRole("heading", { name: "Checking server…" }, { timeout: 3000 }),
+					);
+					answered.resolve();
+					yield* Effect.promise(findResetPage);
 				}),
 			),
 		testTimeout,
@@ -119,7 +210,7 @@ describe("update required route", () => {
 		() =>
 			asNative(
 				Effect.gen(function* () {
-					const view = makeView({ current: "v12.0.0" });
+					const view = makeView({ answer: { current: { version: "v12.0.0" } } });
 
 					yield* Effect.promise(() => screen.findByRole("heading", { name: "App update needed" }));
 					expect(
@@ -129,6 +220,7 @@ describe("update required route", () => {
 					).toBeTruthy();
 					expect(view.router.state.location.pathname).toBe("/update-required");
 					expect(view.router.state.location.search).toEqual({ redirect: "/reset-password" });
+					expect(view.checks).toEqual([{ version: "v12.0.0" }]);
 				}),
 			),
 		testTimeout,
@@ -139,8 +231,8 @@ describe("update required route", () => {
 		() =>
 			asNative(
 				Effect.gen(function* () {
-					const serverVersion = { current: "v11.3.0" };
-					const view = makeView(serverVersion);
+					const answer: { current: ServerAnswer } = { current: { version: "v11.3.0" } };
+					const view = makeView({ answer });
 
 					yield* Effect.promise(() =>
 						screen.findByRole("heading", { name: "Server update needed" }),
@@ -151,14 +243,33 @@ describe("update required route", () => {
 						),
 					).toBeTruthy();
 
-					serverVersion.current = "v11.4.0";
+					answer.current = { version: "v11.4.0" };
 					yield* Effect.promise(() =>
 						userEvent.setup().click(screen.getByRole("button", { name: "Try again" })),
 					);
+					yield* Effect.promise(findResetPage);
+					expect(view.router.state.location.pathname).toBe("/reset-password");
+					expect(view.checks).toEqual([{ version: "v11.3.0" }, { version: "v11.4.0" }]);
+				}),
+			),
+		testTimeout,
+	);
+
+	it.live(
+		"changes server from the update screen",
+		() =>
+			asNative(
+				Effect.gen(function* () {
+					const view = makeView({ answer: { current: { version: "v12.0.0" } } });
+
+					yield* Effect.promise(() => screen.findByRole("heading", { name: "App update needed" }));
 					yield* Effect.promise(() =>
-						waitFor(() => expect(view.router.state.location.pathname).toBe("/reset-password")),
+						userEvent.setup().click(screen.getByRole("button", { name: "Change server" })),
 					);
-					expect(view.checks).toEqual(["v11.3.0", "v11.3.0", "v11.4.0"]);
+					yield* Effect.promise(() => screen.findByRole("heading", { name: "Choose a server" }));
+
+					expect(view.router.state.location.pathname).toBe("/onboarding");
+					expect(view.changedServers).toEqual([server]);
 				}),
 			),
 		testTimeout,

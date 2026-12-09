@@ -12,6 +12,7 @@ export const resolveVersion = Effect.gen(function* () {
 			"describe",
 			"--tags",
 			"--long",
+			"--always",
 			"--match",
 			"v[0-9]*",
 			"--abbrev=12",

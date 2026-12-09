@@ -1,15 +1,23 @@
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { ServerCompatibility } from "./contract";
 import {
 	compareVersions,
-	formatVersion,
+	isDevelopVersion,
+	isWorkspaceVersion,
 	parseVersion,
-	type Version,
 	versionCompatibility,
-	WORKSPACE_VERSION,
 } from "./version";
+
+/**
+ * The compatibility fields of `/system/config`, the only ones a client decodes before it knows the
+ * server suits it. A server that doesn't report a minimum is still compared by its release.
+ */
+export const ServerCompatibility = Schema.Struct({
+	version: Schema.String,
+	minimumClientVersion: Schema.optionalKey(Schema.String),
+});
+export type ServerCompatibility = typeof ServerCompatibility.Type;
 
 export const ClientCompatibility = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("compatible") }),
@@ -19,10 +27,6 @@ export const ClientCompatibility = Schema.Union([
 export type ClientCompatibility = typeof ClientCompatibility.Type;
 
 const compatible: ClientCompatibility = { code: "compatible" };
-
-const isDevelopmentBuild = (version: Version) =>
-	formatVersion(version) === WORKSPACE_VERSION ||
-	(version.prerelease?.split(".").includes("develop") ?? false);
 
 /**
  * Whether a client built as Ryot `client` can use a server: older than the server's minimum client
@@ -34,10 +38,17 @@ export const clientCompatibility = (
 	server: ServerCompatibility,
 ): ClientCompatibility => {
 	const clientVersion = parseVersion(client);
-	if (clientVersion === undefined || isDevelopmentBuild(clientVersion)) {
+	if (
+		clientVersion === undefined ||
+		isWorkspaceVersion(clientVersion) ||
+		isDevelopVersion(clientVersion)
+	) {
 		return compatible;
 	}
-	const minimum = parseVersion(server.minimumClientVersion);
+	const minimum =
+		server.minimumClientVersion === undefined
+			? undefined
+			: parseVersion(server.minimumClientVersion);
 	if (minimum !== undefined && compareVersions(clientVersion, minimum) < 0) {
 		return { code: "client-update-required" };
 	}
@@ -47,7 +58,6 @@ export const clientCompatibility = (
 		: compatible;
 };
 
-/** Reads only the compatibility fields of `/system/config`, so any release's response decodes. */
 export const readServerCompatibility = (apiBaseUrl: string) =>
 	HttpClient.get(`${apiBaseUrl}/system/config`).pipe(
 		Effect.flatMap(HttpClientResponse.filterStatusOk),

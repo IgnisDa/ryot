@@ -1,5 +1,7 @@
 // oxlint-disable-next-line import/no-unassigned-import
 import "#/styles/index.css";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -11,8 +13,8 @@ import type { I18nStore } from "#/modules/i18n/store";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import { MainViewProvider } from "#/modules/navigation/main-view";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
-import { PageTitleProvider } from "#/modules/navigation/page-title";
-import { SkipToContentLink } from "#/modules/navigation/skip-link";
+import { PageTitleProvider, usePageTitle } from "#/modules/navigation/page-title";
+import { mainContentProps, SkipToContentLink } from "#/modules/navigation/skip-link";
 import { ServerService } from "#/modules/server/service";
 import { ThemeController } from "#/modules/theme/controller";
 import type { ThemeStore } from "#/modules/theme/store";
@@ -29,6 +31,7 @@ export type RouterContext = {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootComponent,
+	pendingComponent: CheckingServer,
 	beforeLoad: ({ context, location }) =>
 		isNativePlatform() && location.pathname !== "/update-required"
 			? context.runtime.runPromise(
@@ -39,7 +42,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 						}
 						const compatibility = yield* Effect.flatMap(ServerService, (service) =>
 							service.compatibility(server),
-						).pipe(Effect.orElseSucceed(() => undefined));
+						);
 						if (compatibility !== undefined && compatibility.code !== "compatible") {
 							throw redirect({
 								replace: true,
@@ -51,6 +54,34 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 				)
 			: undefined,
 });
+
+// The root's pending screen replaces the root component, so it brings its own providers.
+function CheckingServer() {
+	const { i18n } = Route.useRouteContext();
+	return (
+		<KernelI18nProvider store={i18n}>
+			<PageTitleProvider>
+				<CheckingServerStatus />
+			</PageTitleProvider>
+		</KernelI18nProvider>
+	);
+}
+
+function CheckingServerStatus() {
+	const t = useT();
+	const title = t(kernelMessage("client.route.onboarding.status-checking"));
+	usePageTitle(title);
+	return (
+		<main
+			{...mainContentProps}
+			className="grid min-h-dvh place-content-center gap-2 px-6 text-center"
+		>
+			<div role="status">
+				<h1 className="text-heading font-semibold text-text">{title}</h1>
+			</div>
+		</main>
+	);
+}
 
 function RootComponent() {
 	const { i18n, theme, runtime, backInterceptors } = Route.useRouteContext();

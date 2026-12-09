@@ -56,6 +56,14 @@ describe("clientCompatibility", () => {
 		});
 	});
 
+	it("compares a server that reports no minimum by its release alone", () => {
+		expect(clientCompatibility("11.5.0", { version: "11.4.0" })).toEqual({
+			release: "11.5.0",
+			code: "server-update-required",
+		});
+		expect(clientCompatibility("10.0.0", { version: "11.4.0" })).toEqual(compatible);
+	});
+
 	it("never blocks checkout, develop or unversioned client builds", () => {
 		for (const client of [
 			"0.0.0",

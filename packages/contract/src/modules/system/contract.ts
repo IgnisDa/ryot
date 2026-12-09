@@ -32,24 +32,16 @@ const FileStorageConfig = Schema.Struct({
 	preferredPermanentUploadProvider: Schema.Literals(["local", "s3"]),
 });
 
-/**
- * The part of the system configuration every release reports, across majors, so a client can tell
- * which side needs updating before it decodes anything else.
- */
-export const ServerCompatibility = Schema.Struct({
-	version: Schema.String,
-	minimumClientVersion: Schema.String,
-});
-export type ServerCompatibility = typeof ServerCompatibility.Type;
-
 export const SystemConfigResponse = Schema.Struct({
-	...ServerCompatibility.fields,
 	auth: AuthConfig,
+	// Every release reports these two, across majors; clients read them before anything else.
+	version: Schema.String,
 	entitlements: Entitlements,
 	analytics: AnalyticsConfig,
 	frontendOrigin: Schema.String,
 	fileStorage: FileStorageConfig,
 	notifications: NotificationConfig,
+	minimumClientVersion: Schema.String,
 });
 export type SystemConfigResponse = typeof SystemConfigResponse.Type;
 

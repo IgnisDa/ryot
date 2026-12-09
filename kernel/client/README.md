@@ -470,14 +470,17 @@ reads only `version` and `minimumClientVersion` from `/system/config` and applie
 from `@ryot-io/contract` to the client's own release (`ClientRelease`, the build's
 `import.meta.env.RYOT_VERSION`). An incompatible answer redirects to `/update-required`, which says
 whether the app or the server needs updating, re-checks on **Try again** and returns to the original
-destination once compatible, and offers **Change server**. Only compatible answers are cached, per
-server for the life of the runtime; a failed check lets navigation continue, so offline starts and
-unreachable servers fall through to the existing connection errors. The web client is served by its
-own server and never checks.
+destination once compatible, and offers **Change server**. While the check is slow, the root's
+pending screen shows "Checking server…". A check that fails or takes longer than five seconds lets
+navigation continue, so offline starts and unreachable servers fall through to the existing connection
+errors, and that server isn't asked again for 30 seconds. Answers are kept per server until **Try
+again**, connecting to a server, or the app resuming forgets them, so `/update-required` reuses the
+root's answer. The web client is served by its own server and never checks.
 
 The build release comes from `RYOT_VERSION`, or else the same
-`git describe --tags --long --match 'v[0-9]*' --abbrev=12 --dirty` the server build uses, so local
-builds are develop builds. Checkout, develop and unversioned builds are never blocked; native release
+`git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty` the server build uses, so
+local builds are develop builds, and a checkout without release tags gets the bare commit, which
+counts as unversioned. Checkout, develop and unversioned builds are never blocked; native release
 builds must set `RYOT_VERSION` to the release tag.
 
 ### Native Text

@@ -1,9 +1,9 @@
 import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
-import { readServerCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
-import type {
-	ServerCompatibility,
-	SystemConfigResponse,
-} from "@ryot-io/contract/modules/system/contract";
+import {
+	readServerCompatibility,
+	type ServerCompatibility,
+} from "@ryot-io/contract/modules/system/client-compatibility";
+import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
