@@ -16,9 +16,9 @@ lasting architecture and rationale belong in the owning package's README.
 | [07](07-per-user-sandbox.md)     | Code a user installed runs in that user's own sandbox process                                  | worktree | 1    | merged  |
 | [04](04-plugin-permissions.md)   | Plugins declare the sites they call; reserved publisher names                                  | main     | 2    | merged  |
 | [02](02-backups.md)              | Backups record their release and restore through one upgrade step; a golden v11 backup fixture | worktree | 2    | merged  |
-| [05](05-ownership.md)            | Plugins see an ownership field instead of raw `userId`; writes separate actor from owner       | main     | 3    | pending |
+| [05](05-ownership.md)            | Plugins see an ownership field instead of raw `userId`; writes separate actor from owner       | main     | 3    | merged  |
 | [06](06-client-version.md)       | The server tells mobile and extension clients whether they are compatible                      | worktree | 3    | merged  |
-| [03](03-user-page-artifacts.md)  | User pages and shared pages keep working after the page compiler or bridge changes             | main     | 4    | pending |
+| [03](03-user-page-artifacts.md)  | User pages and shared pages keep working after the page compiler or bridge changes             | main     | 4    | merged  |
 
 Phases 01 and 04 both change the plugin manifest and the CLI, so 04 starts after 01 merges. Phase 02
 upgrades embedded manifests through phase 01's upgrade step, and phase 03 builds on phase 01's
