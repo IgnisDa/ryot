@@ -113,11 +113,17 @@ export type EntityPresentationRegistration = {
 type PresentationRuntime = { readonly definition: EntityPresentationDefinition };
 type PreparedPresentation =
 	{ readonly success: false } | { readonly success: true; readonly data: unknown };
-type PresentationEntry = {
-	readonly load: () => void;
+type PresentationSlot =
+	| { readonly status: "idle" | "failed" | "loading" }
+	| {
+			readonly status: "ready";
+			readonly owner: PresentationRuntime;
+			readonly entity: PresentationRuntime;
+	  };
+type PresentationRegistry = {
+	readonly load: (key: string) => void;
 	readonly subscribe: (listener: () => void) => () => void;
-	readonly getSnapshot: () => "idle" | "ready" | "failed" | "loading";
-	readonly getRuntime: (scope: "owner" | "entity") => undefined | PresentationRuntime;
+	readonly getSnapshot: () => ReadonlyMap<string, PresentationSlot>;
 };
 
 class PresentationLoadError extends Schema.TaggedError<
@@ -131,56 +137,63 @@ const registryKey = (
 	layout: EntityResultsLayout,
 ) => `${ownerPluginId}\u0000${entitySchemaSlug}\u0000${layout}`;
 
-const PresentationRegistryContext = createContext<null | ReadonlyMap<string, PresentationEntry>>(
-	null,
-);
+const PresentationRegistryContext = createContext<null | PresentationRegistry>(null);
 
-const createPresentationRuntime = (registrations: readonly EntityPresentationRegistration[]) => {
-	const registry = new Map<string, PresentationEntry>();
-	for (const registration of registrations) {
-		let state: ReturnType<PresentationEntry["getSnapshot"]> = "idle";
-		let presentation: undefined | PresentationRuntime;
-		let entityPresentation: undefined | PresentationRuntime;
-		const listeners = createListeners();
-		const notify = () => {
-			listeners.notify();
-		};
-		registry.set(
+const createPresentationRegistry = (
+	registrations: readonly EntityPresentationRegistration[],
+): PresentationRegistry => {
+	const loaders = new Map(
+		registrations.map((registration) => [
 			registryKey(registration.ownerPluginId, registration.entitySchemaSlug, registration.layout),
-			{
-				getSnapshot: () => state,
-				subscribe: listeners.subscribe,
-				getRuntime: (scope) => (scope === "entity" ? entityPresentation : presentation),
-				load: () => {
-					if (state !== "idle") {
-						return;
-					}
-					state = "loading";
-					notify();
-					void Effect.runFork(
-						Effect.tryPromise({
-							try: registration.load,
-							catch: (cause) => new PresentationLoadError({ cause }),
-						}).pipe(
-							Effect.flatMap((definition) =>
-								Effect.sync(() => {
-									presentation = { definition };
-									entityPresentation = { definition: definition.entity ?? definition };
-									state = "ready";
-									notify();
-								}),
-							),
-							Effect.catch(() =>
-								Effect.sync(() => {
-									state = "failed";
-									notify();
-								}),
-							),
-						),
-					);
-				},
-			},
-		);
+			registration.load,
+		]),
+	);
+	const listeners = createListeners();
+	let snapshot: ReadonlyMap<string, PresentationSlot> = new Map(
+		[...loaders.keys()].map((key) => [key, { status: "idle" }]),
+	);
+	const update = (key: string, slot: PresentationSlot) => {
+		snapshot = new Map(snapshot).set(key, slot);
+		listeners.notify();
+	};
+	return {
+		getSnapshot: () => snapshot,
+		subscribe: listeners.subscribe,
+		load: (key) => {
+			const loadDefinition = loaders.get(key);
+			if (loadDefinition === undefined || snapshot.get(key)?.status !== "idle") {
+				return;
+			}
+			update(key, { status: "loading" });
+			void Effect.runFork(
+				Effect.tryPromise({
+					try: loadDefinition,
+					catch: (cause) => new PresentationLoadError({ cause }),
+				}).pipe(
+					Effect.flatMap((definition) =>
+						Effect.sync(() => {
+							update(key, {
+								status: "ready",
+								owner: { definition },
+								entity: { definition: definition.entity ?? definition },
+							});
+						}),
+					),
+					Effect.catch(() =>
+						Effect.sync(() => {
+							update(key, { status: "failed" });
+						}),
+					),
+				),
+			);
+		},
+	};
+};
+
+const usePresentationRegistry = () => {
+	const registry = useContext(PresentationRegistryContext);
+	if (!registry) {
+		throw new Error("EntityResults must be used in a bootstrapped client application");
 	}
 	return registry;
 };
@@ -192,7 +205,7 @@ export const EntityPresentationRegistryProvider = ({
 	readonly children: ReactNode;
 	readonly registrations: readonly EntityPresentationRegistration[];
 }) => {
-	const registry = useMemo(() => createPresentationRuntime(registrations), [registrations]);
+	const registry = useMemo(() => createPresentationRegistry(registrations), [registrations]);
 	return (
 		<PresentationRegistryContext.Provider value={registry}>
 			{children}
@@ -361,7 +374,8 @@ type ResolvedItem =
 	| { readonly kind: "generic"; readonly reference: EntityReference }
 	| {
 			readonly kind: "pending";
-			readonly entry: PresentationEntry;
+			readonly failed: boolean;
+			readonly presentationKey: string;
 			readonly reference: EntityReference;
 	  }
 	| {
@@ -384,7 +398,14 @@ const EntityResultItem = ({
 		return <GenericEntityCard layout={layout} reference={item.reference} />;
 	}
 	if (item.kind === "pending") {
-		return <PendingPresentation layout={layout} entry={item.entry} reference={item.reference} />;
+		return (
+			<PendingPresentation
+				layout={layout}
+				failed={item.failed}
+				reference={item.reference}
+				presentationKey={item.presentationKey}
+			/>
+		);
 	}
 	if (item.kind === "failed") {
 		return (
@@ -423,18 +444,20 @@ const ObservedEntity = ({
 };
 
 const PendingPresentation = ({
-	entry,
+	failed,
 	layout,
 	reference,
+	presentationKey,
 }: {
-	readonly entry: PresentationEntry;
+	readonly failed: boolean;
+	readonly presentationKey: string;
 	readonly reference: EntityReference;
 	readonly layout: EntityResultsLayout;
 }) => {
 	const t = useT();
-	const state = useSyncExternalStore(entry.subscribe, entry.getSnapshot, entry.getSnapshot);
-	useEffect(() => entry.load(), [entry]);
-	return state === "failed" ? (
+	const registry = usePresentationRegistry();
+	useEffect(() => registry.load(presentationKey), [registry, presentationKey]);
+	return failed ? (
 		<ItemFailure reference={reference} message={kernelMessage("sdk.presentation.unavailable")} />
 	) : (
 		<article
@@ -474,29 +497,11 @@ export const EntityResults = ({
 	readonly renderItemActions?: undefined | ((reference: EntityReference) => ReactNode);
 }) => {
 	const t = useT();
-	const registry = useContext(PresentationRegistryContext);
-	if (!registry) {
-		throw new Error("EntityResults must be used in a bootstrapped client application");
-	}
-	const subscribePresentations = useCallback(
-		(listener: () => void) => {
-			const releases = [...registry.values()].map((entry) => entry.subscribe(listener));
-			return () => {
-				for (const release of releases) {
-					release();
-				}
-			};
-		},
-		[registry],
-	);
-	const presentationSnapshot = useCallback(
-		() => [...registry.values()].map((entry) => entry.getSnapshot()).join(","),
-		[registry],
-	);
-	const presentationState = useSyncExternalStore(
-		subscribePresentations,
-		presentationSnapshot,
-		presentationSnapshot,
+	const registry = usePresentationRegistry();
+	const slots = useSyncExternalStore(
+		registry.subscribe,
+		registry.getSnapshot,
+		registry.getSnapshot,
 	);
 	const { isActive, scrollRootRef } = usePluginScreenSurface();
 	const requestPageRefresh = usePageRefreshRequest();
@@ -552,12 +557,7 @@ export const EntityResults = ({
 		[setElementVisibility],
 	);
 	useEffect(() => {
-		if (!isActive) {
-			clearVisibility();
-			return undefined;
-		}
-		if (typeof IntersectionObserver === "undefined") {
-			clearVisibility();
+		if (!isActive || typeof IntersectionObserver === "undefined") {
 			return undefined;
 		}
 		const nextObserver = new IntersectionObserver(
@@ -593,19 +593,21 @@ export const EntityResults = ({
 	const items = useMemo(() => {
 		const grouped = new Map<PresentationRuntime, EntityReference[]>();
 		const entries = references.map((reference) => {
-			const presentation =
+			const presentationKey =
 				reference.ownerPluginId === null
 					? undefined
-					: registry.get(registryKey(reference.ownerPluginId, reference.entitySchemaSlug, layout));
-			const runtime = presentation?.getRuntime(
-				presentations.get(reference.entityId)?.scope ?? "owner",
-			);
+					: registryKey(reference.ownerPluginId, reference.entitySchemaSlug, layout);
+			const slot = presentationKey === undefined ? undefined : slots.get(presentationKey);
+			const runtime =
+				slot?.status === "ready"
+					? slot[presentations.get(reference.entityId)?.scope ?? "owner"]
+					: undefined;
 			if (runtime) {
 				const group = grouped.get(runtime) ?? [];
 				group.push(reference);
 				grouped.set(runtime, group);
 			}
-			return { runtime, presentation };
+			return { slot, runtime, presentationKey };
 		});
 		const prepared = new Map<PresentationRuntime, Map<string, PreparedPresentation>>();
 		for (const [runtime, group] of grouped) {
@@ -674,10 +676,10 @@ export const EntityResults = ({
 		}
 
 		return references.map<ResolvedItem>((reference, index) => {
-			const { runtime, presentation } = entries[index] ?? {};
+			const { slot, runtime, presentationKey } = entries[index] ?? {};
 			if (!runtime) {
-				if (presentation) {
-					return { reference, kind: "pending", entry: presentation };
+				if (slot && presentationKey !== undefined) {
+					return { reference, kind: "pending", presentationKey, failed: slot.status === "failed" };
 				}
 				return { reference, kind: "generic" };
 			}
@@ -692,8 +694,7 @@ export const EntityResults = ({
 				data: preparedPresentation.data,
 			};
 		});
-		// oxlint-disable-next-line react-hooks/exhaustive-deps -- The registry's entries change state without changing map identity.
-	}, [layout, presentations, references, registry, presentationState, formatters]);
+	}, [layout, presentations, references, slots, formatters]);
 	return (
 		<NavigationEnabledContext.Provider value={navigationEnabled}>
 			<div className="@container">
