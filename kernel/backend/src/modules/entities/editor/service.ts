@@ -39,7 +39,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import type { Changes } from "#modules/changes/changes";
+import { type Changes, kernelWriter } from "#modules/changes/changes";
 import type { CommitConflict } from "#modules/changes/conflict";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -469,7 +469,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					},
 					command,
 					{
-						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
+						writer: kernelWriter(userId, owner),
 						receipt: editorReceipt(
 							keys,
 							identity,
@@ -574,7 +574,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					},
 					input.lifecycle,
 					{
-						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
+						writer: kernelWriter(userId, owner),
 						receipt: editorReceipt(
 							keys,
 							identity,

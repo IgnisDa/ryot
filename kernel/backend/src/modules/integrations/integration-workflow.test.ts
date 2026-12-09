@@ -16,6 +16,7 @@ import { Workflow } from "effect/workflow";
 import { makeUnsafe, WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
 import { emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -472,18 +473,11 @@ it.effect(
 			expect(result.commits).toEqual([
 				{
 					inActivity: true,
+					options: { writer: kernelWriter(rootPayload.userId, { kind: "kernel" }) },
 					command: objectContaining({
 						writeContext: null,
 						itemIdentity: stableStringify(["integration-run", rootPayload.runId]),
 					}),
-					options: {
-						writer: {
-							kind: "kernel",
-							owner: { kind: "kernel" },
-							actorUserId: rootPayload.userId,
-							scopeUserId: rootPayload.userId,
-						},
-					},
 					changes: {
 						signals: [
 							{

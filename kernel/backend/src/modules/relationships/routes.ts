@@ -10,6 +10,7 @@ import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
+import { kernelWriter } from "#modules/changes/changes";
 import type { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 
@@ -55,7 +56,7 @@ export const RelationshipsRoutesLive = HttpApiBuilder.group(
 						},
 					},
 					command,
-					{ writer: { owner, kind: "kernel", actorUserId: user.id, scopeUserId: user.id } },
+					{ writer: kernelWriter(user.id, owner) },
 				);
 				return { relationship: result.relationships[0]?.relationship ?? null };
 			}).pipe(

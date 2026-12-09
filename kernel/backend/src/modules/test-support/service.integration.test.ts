@@ -23,7 +23,7 @@ import { Context, Effect, Layer, Ref, Schema } from "effect";
 import { AuthService } from "#modules/accounts/auth/service";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
-import type { ChangesWriter } from "#modules/changes/changes";
+import { type ChangesWriter, kernelWriter } from "#modules/changes/changes";
 import { type CommitResult, emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
@@ -366,12 +366,7 @@ layer(entityUpdates.layer)((test) => {
 				const service = yield* TestSupportService;
 				yield* service.setEntityPopulatedAt(entityId, populatedAt, "base");
 				expect((yield* entityUpdates.recorded).at(-1)).toMatchObject({
-					writer: {
-						kind: "kernel",
-						actorUserId: null,
-						scopeUserId: null,
-						owner: entitySchema.owner,
-					},
+					writer: kernelWriter(null, entitySchema.owner),
 					command: {
 						writeContext: null,
 						itemIdentity: '["test-support:set-entity-populated-at","entity-id"]',
@@ -459,12 +454,7 @@ layer(globalEntityCreates.layer)((test) => {
 					}),
 				).toEqual(providerEntity);
 				expect((yield* globalEntityCreates.recorded).at(-1)).toMatchObject({
-					writer: {
-						kind: "kernel",
-						actorUserId: null,
-						scopeUserId: null,
-						owner: entitySchema.owner,
-					},
+					writer: kernelWriter(null, entitySchema.owner),
 					command: {
 						writeContext: null,
 						itemIdentity: "test-support:create-global-entity",
@@ -635,12 +625,7 @@ layer(mutationCommands.layer)((test) => {
 					reference: relationshipSchema,
 				});
 				expect(commands.find((entry) => entry.kind === "relationship")).toMatchObject({
-					writer: {
-						kind: "kernel",
-						actorUserId: null,
-						scopeUserId: null,
-						owner: relationshipSchema.owner,
-					},
+					writer: kernelWriter(null, relationshipSchema.owner),
 					input: {
 						globalRelationships: [
 							{ paging: { kind: "page" }, relationshipSchemaSlug: relationshipSchema.slug },
@@ -663,13 +648,8 @@ layer(mutationCommands.layer)((test) => {
 				});
 				expect(commandFor("delete")?.writeContext).toBeNull();
 				expect(commands.find((entry) => entry.kind === "delete")).toMatchObject({
+					writer: kernelWriter(null, entitySchema.owner),
 					input: { entities: { deletes: [{ entityId, entitySchemaSlug }] } },
-					writer: {
-						kind: "kernel",
-						actorUserId: null,
-						scopeUserId: null,
-						owner: entitySchema.owner,
-					},
 				});
 			}),
 		testTimeout,

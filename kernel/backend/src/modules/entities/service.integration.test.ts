@@ -55,12 +55,8 @@ import {
 	AutomationPolicyExecutionError,
 	LifecyclePolicies,
 } from "#modules/automations/lifecycle/policies";
-import {
-	entityChangeSets,
-	entityUpdate,
-	kernelWriter,
-} from "#modules/changes/change-sets.test-support";
-import type { Changes, ChangesWriter } from "#modules/changes/changes";
+import { entityChangeSets, entityUpdate } from "#modules/changes/change-sets.test-support";
+import { type Changes, type ChangesWriter, kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";

@@ -29,6 +29,7 @@ import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { kernelWriter } from "#modules/changes/changes";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
@@ -206,14 +207,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 							},
 						},
 						command,
-						{
-							writer: {
-								kind: "kernel",
-								actorUserId: null,
-								scopeUserId: null,
-								owner: input.entitySchema.owner,
-							},
-						},
+						{ writer: kernelWriter(null, input.entitySchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				if (input.populatedAt !== undefined) {
@@ -258,14 +252,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 						yield* systemApiCommand(
 							stableStringify(["test-support:set-entity-populated-at", entityId]),
 						),
-						{
-							writer: {
-								kind: "kernel",
-								actorUserId: null,
-								scopeUserId: null,
-								owner: definitionOwner(entity.entitySchemaPluginId),
-							},
-						},
+						{ writer: kernelWriter(null, definitionOwner(entity.entitySchemaPluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				yield* stampSeededRelatedLevel(entityId, populatedAtDate, level);
@@ -315,14 +302,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 									input.targetEntityId,
 								]),
 							),
-							{
-								writer: {
-									kind: "kernel",
-									actorUserId: null,
-									scopeUserId: null,
-									owner: input.relationshipSchema.owner,
-								},
-							},
+							{ writer: kernelWriter(null, input.relationshipSchema.owner) },
 						)
 						.pipe(
 							Effect.mapError((error) =>
@@ -367,14 +347,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 						yield* systemApiCommand(
 							stableStringify(["test-support:delete-global-entities", pluginId]),
 						),
-						{
-							writer: {
-								kind: "kernel",
-								actorUserId: null,
-								scopeUserId: null,
-								owner: definitionOwner(pluginId),
-							},
-						},
+						{ writer: kernelWriter(null, definitionOwner(pluginId)) },
 					);
 					deleted += committed.deleted.length;
 				}

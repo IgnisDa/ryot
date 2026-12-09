@@ -19,7 +19,7 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { recordingChangeSets } from "#modules/changes/change-sets.test-support";
-import type { Changes } from "#modules/changes/changes";
+import { type Changes, kernelWriter } from "#modules/changes/changes";
 import { type DomainLifecycleCommand, DomainWriteChecks } from "#modules/entities/write-context";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -127,19 +127,13 @@ layer(operationsLayer)((test) => {
 					commands.map((command) => ({
 						command: { ...command, writeContext: null },
 						options: {
-							writer: {
-								kind: "kernel",
-								actorUserId: null,
-								scopeUserId: null,
-								owner: { kind: "plugin", pluginId: entity.entitySchemaPluginId },
-							},
+							writer: kernelWriter(null, { kind: "plugin", pluginId: entity.entitySchemaPluginId }),
 						},
 						changes: {
 							triggers: [
 								{
 									scopeUserId: userId,
 									change: {
-										userId,
 										providerId,
 										entitySchemaSlug,
 										category: "change",

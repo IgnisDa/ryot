@@ -62,6 +62,14 @@ export type ChangesWriter =
 			readonly scopeUserId: null | UserId;
 	  };
 
+/** A kernel writer acting for `userId` in that user's scope, naming `owner`'s schemas, the kernel's without one. */
+export const kernelWriter = (userId: null | UserId, owner?: DefinitionOwner): ChangesWriter => ({
+	kind: "kernel",
+	actorUserId: userId,
+	scopeUserId: userId,
+	...(owner === undefined ? {} : { owner }),
+});
+
 /**
  * An event create recorded by the relationship change with item identity `relationship`, with the
  * properties `properties` gives for what it wrote, or none for null. It runs no before policies.

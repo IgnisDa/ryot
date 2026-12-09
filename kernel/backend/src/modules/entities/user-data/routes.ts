@@ -9,7 +9,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
-import type { Changes } from "#modules/changes/changes";
+import { type Changes, kernelWriter } from "#modules/changes/changes";
 import type { CommitConflict } from "#modules/changes/conflict";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -48,7 +48,7 @@ const commitUserData = <A>(
 		const user = yield* CurrentUser;
 		const command = yield* apiLifecycleCommand(user, `entity-user-data:${operation}`);
 		const result = yield* (yield* ChangeSets).commit({ entities }, command, {
-			writer: { kind: "kernel", actorUserId: user.id, scopeUserId: user.id },
+			writer: kernelWriter(user.id),
 		});
 		const value = response(result);
 		if (value === undefined) {

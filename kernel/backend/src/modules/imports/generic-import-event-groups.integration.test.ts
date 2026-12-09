@@ -29,6 +29,7 @@ import {
 	managedAssetProperty,
 } from "#lib/domain/managed-asset-writes.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import { CollectionsRepository } from "#modules/collections/repository";
@@ -1153,13 +1154,8 @@ layer(
 							},
 							{ ...fixture.command, itemIdentity: name },
 							{
+								writer: kernelWriter(fixture.userId, owned),
 								receipt: { load: Effect.succeed(null), record: () => Effect.succeed("recorded") },
-								writer: {
-									owner: owned,
-									kind: "kernel",
-									actorUserId: fixture.userId,
-									scopeUserId: fixture.userId,
-								},
 								precondition: {
 									written: () => Effect.void,
 									check: () => Effect.succeed(true),

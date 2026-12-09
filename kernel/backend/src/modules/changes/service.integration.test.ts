@@ -89,10 +89,9 @@ import {
 	changeSetsLayerWithNotificationSources,
 	commitScriptChanges,
 	eventMove,
-	kernelWriter,
 	type ScriptCommand,
 } from "./change-sets.test-support";
-import { type Changes, eventChanges, eventCreateChanges } from "./changes";
+import { type Changes, eventChanges, eventCreateChanges, kernelWriter } from "./changes";
 import { CommitConflict } from "./conflict";
 import type { CommitResult } from "./receipts";
 import { ScriptChangesLayer } from "./script-changes";
@@ -2013,7 +2012,6 @@ layer(testLayer(false))((test) => {
 							{
 								scopeUserId: userId,
 								change: {
-									userId,
 									entityId,
 									category: "change",
 									externalId: "root",

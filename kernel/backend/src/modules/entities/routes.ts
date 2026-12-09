@@ -11,6 +11,7 @@ import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
+import { kernelWriter } from "#modules/changes/changes";
 import type { CommitConflict } from "#modules/changes/conflict";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -63,14 +64,7 @@ export const EntitiesRoutesLive = HttpApiBuilder.group(AppContract, "entities", 
 						},
 					},
 					yield* apiLifecycleCommand(user, "entity"),
-					{
-						writer: {
-							kind: "kernel",
-							actorUserId: user.id,
-							scopeUserId: user.id,
-							owner: payload.entitySchema.owner,
-						},
-					},
+					{ writer: kernelWriter(user.id, payload.entitySchema.owner) },
 				);
 				return { entity: yield* savedEntity(result) };
 			}).pipe(

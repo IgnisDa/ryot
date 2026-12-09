@@ -43,7 +43,12 @@ import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer, Option, Ref, Schema, type Scope } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
-import { type Changes, type EntityReference, eventCreateChange } from "#modules/changes/changes";
+import {
+	type Changes,
+	type EntityReference,
+	eventCreateChange,
+	kernelWriter,
+} from "#modules/changes/changes";
 import { ImportItemCommitted } from "#modules/changes/receipts";
 import { ChangeSets, type ImportItemCommit } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
@@ -962,8 +967,8 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 					genericImportRecordCommand(command, item),
 					{
 						...(yield* genericItemEvents(item, userId, definitions, owner, runKeys)),
+						writer: kernelWriter(userId, owner),
 						verbatimIdentities: { events: true, entities: true, relationships: true },
-						writer: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId },
 						importItem: yield* importItemCommit({
 							...outcomes,
 							runKeys: [
@@ -1083,7 +1088,7 @@ const writeGenericEvents = (
 				{
 					independentEvents: true,
 					verbatimIdentities: { events: true },
-					writer: { kind: "kernel", actorUserId: userId, scopeUserId: userId, owner: source.owner },
+					writer: kernelWriter(userId, source.owner),
 					importItem: yield* importItemCommit(outcomesOf(accepted.flatMap(({ events }) => events))),
 				},
 			);

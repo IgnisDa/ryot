@@ -61,9 +61,15 @@ breaking plugins.
   user_id IS NULL THEN 'global' WHEN user_id = $user THEN 'own' ELSE 'user' END`), not by assuming
   every non-null owner is the reader. A future source that admits other users' rows then reads them
   as `user` (until `shared` lands), never as `own`. The row's primary key guards the expression,
-  so a left join that matched nothing reads null rather than `global`. Comparisons against the field are a `CASE`
-  filter rather than an `IS NOT NULL` index condition; every migrated filter also constrains an
-  indexed schema, ID or endpoint, so no plan relies on it.
+  so a left join that matched nothing reads null rather than `global`.
+- **`eq`, `neq` and `in` against text literals compile to `user_id` conditions** through an optional
+  `compareText` hook on the field binding that only `ownership` implements, so filters keep
+  Postgres row estimates and `user_id IS [NOT] NULL` index conditions, and the monitoring sweep's
+  `neq(ownership, "global")` is an index condition rather than a post-filter. `neq` is written as
+  the exact complement (`user_id IS NULL OR user_id <> $user`), and the executor wraps the result in
+  `COALESCE` where a `not` needs a total predicate. An unknown literal (a future `shared`) matches
+  nothing for `eq` and everything for `neq`, which is what the computed value gives today. A
+  left-joined alias keeps the computed `CASE`, so an unmatched row still compares as null.
 - **Raw `userId` is removed from those three tables for every audience**, including the kernel
   and admin audiences. The only kernel reader (entity population watches) now derives the
   population scope from `ownership` and the user it executed for; no admin, publication or
@@ -75,7 +81,9 @@ breaking plugins.
   scopes decodes everywhere.
 - **Fitness `occurrenceSets` drops its `userId` equality** between a set and its occurrence: both are
   events of one session entity, which already belongs to one user.
-- **Writers.** The kernel writer is `{ kind: "kernel", actorUserId, scopeUserId, owner? }`; a mismatch
+- **Writers.** The kernel writer is `{ kind: "kernel", actorUserId, scopeUserId, owner? }`, built
+  everywhere (tests included) by `kernelWriter(userId, owner?)` in `changes.ts`, so co-editing changes
+  one constructor; a global write's actor is null. A mismatch
   fails the commit with `ChangeSetRejected` (`writer`). Inside the commit, `CommitWriter` carries
   both; the actor owns the idempotency key, the plugin settings patch and the signal principal; everything else uses the
   scope. Script writers stay `{ kind: "script", principal }`: the principal is the actor
@@ -88,5 +96,10 @@ breaking plugins.
   (`global | user`, sent to the data-json import script and exported through Plugin Kit) names the
   scope a restored row is written to; sharing adds grants, not a third owner kind, so it never
   grows. `genericImportEntityIntent.scope` and hook `executionScope` are sent by plugins. Hook entity,
-  event and relationship snapshots carry no owner. The provider-import completion payload's `userId`
-  is outside RyotQL and was left alone.
+  event and relationship snapshots carry no owner.
+- **The provider-import completion hook payload drops `userId`.** It was always the trigger's scope
+  user, which is the run's `executionUserId`, so it duplicated the actor while reading like the
+  entity's owner. No plugin consumed it; the planner's consistency check and the kernel's
+  plugin-membership derivation compared it with the scope user and now rely on the scope alone. A
+  hook that needs to know whether the imported entity is global reads its `ownership` through
+  RyotQL, so no replacement scope field was added.

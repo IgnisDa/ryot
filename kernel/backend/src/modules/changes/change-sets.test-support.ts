@@ -7,7 +7,6 @@ import type {
 	CreateEventsResponse,
 	EventWritePrecondition,
 } from "@ryot-io/contract/modules/events/schemas";
-import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId, EventId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
@@ -34,10 +33,10 @@ import { JobQueue } from "#platform/jobs/queue";
 
 import {
 	type Changes,
-	type ChangesWriter,
 	type EventChange,
 	eventChanges,
 	eventCreateChanges,
+	kernelWriter,
 } from "./changes";
 import { toCreateEventsResponse } from "./outcomes";
 import {
@@ -261,12 +260,6 @@ export const commitScriptChanges = (changes: undefined | ChangeSet, command: Scr
 			writer: { kind: "script", principal: command.writeContext },
 		}),
 	).pipe(Effect.map((result) => result.committed));
-
-/** A kernel writer acting for `userId` in its scope, naming `owner`'s schemas, the kernel's without one. */
-export const kernelWriter = (userId: null | UserId, owner?: DefinitionOwner): ChangesWriter =>
-	owner === undefined
-		? { kind: "kernel", actorUserId: userId, scopeUserId: userId }
-		: { owner, kind: "kernel", actorUserId: userId, scopeUserId: userId };
 
 export const entityUpdate = (entity: ListedEntity, name: string, properties: unknown) => ({
 	name,
