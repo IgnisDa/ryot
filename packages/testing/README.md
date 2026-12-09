@@ -25,7 +25,7 @@ Tests that need the provisioned database or the sandbox sidecar are integration 
 variable through `requireIntegrationTest` or `integrationTestLayer` from
 `@ryot-io/testing/integration-test`, so a misnamed file fails with an instruction to rename it.
 A package declares `test:integration` only when it has integration tests, and CI runs those scripts
-in the `sandbox-test` image. Database-backed packages use `ryot-database-test` from
+in the CI toolchain image with the sandbox installed (see [`ci/images`](../../ci/images/README.md)). Database-backed packages use `ryot-database-test` from
 `@ryot-io/kernel-backend`, which provisions PostgreSQL before running `ryot-test --integration`.
 
 Package scripts run `ryot-test`, which launches `bun test --isolate` through `runTests`. Effect tests import `it` and `layer` from

@@ -41,6 +41,7 @@
 		"protocol:fixtures": "bun tooling/protocol-fixtures.ts",
 		"test": "ryot-test --parallel=6 --timeout=120000",
 		"test:integration": "ryot-test --integration --parallel=6 --timeout=120000 && cargo test --manifest-path native/Cargo.toml",
+		"test:launcher": "cd native && cargo test --bin ryot-sandbox-launcher -- --test-threads=1 && cargo test --test launcher -- --ignored --test-threads=1",
 		"build": "bun run tooling/runtime.ts && cd native && cargo build --release --bins && cargo run --release --bin ryot-sandbox-artifacts -- ../dist",
 		"check": "bun --check && bun fmt . --check && oxlint . && bun tooling/protocol-fixtures.ts --check && cd native && cargo fmt --check && cargo clippy --all-targets -- -D warnings",
 		"fix": "bun fmt . --write && oxlint . --fix && cd native && cargo fmt"

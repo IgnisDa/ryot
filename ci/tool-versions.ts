@@ -5,7 +5,7 @@ import rootPackage from "../package.json" with { type: "json" };
 const root = new URL("..", import.meta.url).pathname;
 const paths = (...patterns: Array<string>) =>
 	patterns.flatMap((pattern) => Array.from(new Bun.Glob(pattern).scanSync({ cwd: root })));
-const dockerfiles = paths("Dockerfile", "apps/*/Dockerfile");
+const dockerfiles = paths("Dockerfile", "apps/*/Dockerfile", "ci/images/*.Dockerfile");
 const workflowFiles = paths(".github/workflows/*.yml");
 const texts = await Promise.all(
 	[...dockerfiles, ...workflowFiles].map((path) => Bun.file(`${root}${path}`).text()),

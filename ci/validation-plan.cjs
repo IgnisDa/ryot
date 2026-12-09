@@ -1,5 +1,5 @@
 const imagePaths =
-	/^(Dockerfile|\.dockerignore|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint))\/|^ci\/validation-plan\.cjs$|^\.github\/workflows\/(main|pr-ci|validate|image-validation|image-candidate)\.yml$/;
+	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint)|\.github\/actions)\/|^ci\/validation-plan\.cjs$|^\.github\/workflows\/(main|pr-ci|validate|image-validation|image-candidate)\.yml$/;
 const kubernetesPaths = /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =

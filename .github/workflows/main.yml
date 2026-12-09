@@ -36,8 +36,32 @@ jobs:
         if: github.ref_type == 'tag'
         run: git branch --remotes --contains HEAD --format='%(refname:short)' | grep -qE '^origin/(main|release/v[0-9]+(\.[0-9]+)?)$'
 
-  validate:
+  publish-toolchain:
     needs: trusted-source
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the CI toolchain image unless it is published
+        uses: ./.github/actions/ci-image
+        with:
+          load: false
+          push: true
+
+  validate:
+    needs: publish-toolchain
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/validate.yml
     with:
       full-validation: ${{ inputs.full-validation == true }}

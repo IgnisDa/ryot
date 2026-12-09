@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
@@ -28,27 +29,22 @@ jobs:
       - name: Identify the candidate
         id: image
         run: echo "archive=$RUNNER_TEMP/ryot-image-$GITHUB_SHA-${{ matrix.arch }}.tar" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/ci-container
+      - name: Build and stage the image contents
+        env:
+          RYOT_VERSION: ${{ inputs.build-version }}
+        run: bash ci/images/run.sh bash ci/images/stage-runner.sh tmp/runner-image
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
-      - name: Cache the dependency layers
-        if: github.event_name == 'pull_request'
+      - name: Package the candidate image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
-          context: .
-          target: ci-dependencies
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=dependencies-linux-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,ignore-error=true,scope=dependencies-linux-${{ matrix.arch }}
-      - name: Build the candidate image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          target: runner
+          context: tmp/runner-image
+          file: Dockerfile
           platforms: linux/${{ matrix.arch }}
           provenance: false
           sbom: false
           outputs: type=oci,dest=${{ steps.image.outputs.archive }}
-          build-args: RYOT_VERSION=${{ inputs.build-version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

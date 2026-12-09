@@ -5,6 +5,7 @@ import { reserveTestPort } from "@ryot-io/testing/ports";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { Effect, FileSystem, Path } from "effect";
 
+import { buildE2eArtifacts } from "./build";
 import { provideE2eServices } from "./src/support/e2e-runtime";
 import { verifyNativeSandboxProvisioning } from "./src/support/native-sandbox-provisioning";
 import {
@@ -43,25 +44,9 @@ export default Effect.fn(function* (args: readonly string[]) {
 							}),
 					);
 				}
-				const build = Bun.spawnSync(
-					[
-						"bun",
-						"turbo",
-						"build",
-						"--filter=@ryot-io/media-plugin",
-						"--filter=@ryot-io/kernel-client",
-						"--filter=@ryot-io/fitness-plugin",
-						"--filter=@ryot-io/fixture-plugin",
-						"--filter=@ryot-io/sandbox",
-						...(args.some((file) => /(?:^|\/)api\/website\/.+\.test\.ts$/.test(file))
-							? ["--filter=@ryot-io/website"]
-							: []),
-					],
-					{ stdin: "inherit", stdout: "inherit", stderr: "inherit", cwd: repositoryRoot },
-				);
-				if (build.exitCode !== 0) {
-					throw new Error(`E2E build failed with exit code ${build.exitCode}`);
-				}
+				yield* buildE2eArtifacts({
+					website: args.some((file) => /(?:^|\/)api\/website\/.+\.test\.ts$/.test(file)),
+				});
 				yield* verifyNativeSandboxProvisioning(repositoryRoot);
 
 				const assembly = Bun.spawnSync(["bun", "run", "assemble"], {

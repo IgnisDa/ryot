@@ -37,21 +37,22 @@ Live smoke may require credentials and tests stable provider properties, not exa
 
 ## CI
 
-CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
-as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers, through
-`ci/images/sandbox-run.sh`, which the integration test jobs share. The e2e container gets its own
-network namespace and reaches those containers through the host gateway: on the host network,
-Chromium sees every interface a container start or stop adds or removes and aborts its in-flight
-requests with `ERR_NETWORK_CHANGED`. It runs whenever Turbo reports
-this workspace affected, as eight parallel jobs that each run `test:e2e -- ALL` with
-`RYOT_TEST_SHARD`, so each job owns its backend and an eighth of every file group. Opt-in gates skip
-themselves there. Each job points the container's temp directory at a runner directory and sets
-`E2E_TRACE_DIRECTORY`, so every browser context records a Playwright trace that is kept only when
-its test fails. A failed job uploads the server and PostgreSQL logs and those traces as
-`e2e-output-<shard>`; open a trace with `bunx playwright show-trace <file>`.
-`test:e2e` declares `RYOT_VERSION`, so the harness builds artifacts under the same Turbo cache keys
-as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH`,
-`TMPDIR`, and `E2E_TRACE_DIRECTORY` through.
+CI runs e2e on the checkout inside the CI toolchain image through `ci/images/run.sh` (see
+[`ci/images`](../ci/images/README.md)), as UID/GID 1001 with the host Docker socket for the PostgreSQL
+and object-storage containers. It runs whenever Turbo reports this workspace affected, as eight
+parallel jobs that each run `test:e2e -- ALL` with `RYOT_TEST_SHARD`, so each job owns its backend
+and an eighth of every file group. Each job first runs `build:artifacts` on the host network, which
+restores the harness's builds from the Turbo remote cache into the checkout. The test run then
+gets its own network namespace and reaches the test containers through the host gateway: on the
+host network, Chromium sees every interface a container start or stop adds or removes and aborts its
+in-flight requests with `ERR_NETWORK_CHANGED`. Without the remote cache there, the harness's build
+reuses the checkout's local cache. Opt-in gates skip themselves there. Each job points the
+container's temp directory at a runner directory and sets `E2E_TRACE_DIRECTORY`, so every browser
+context records a Playwright trace that is kept only when its test fails. A failed job uploads the
+server and PostgreSQL logs and those traces as `e2e-output-<shard>`; open a trace with
+`bunx playwright show-trace <file>`. `test:e2e` declares `RYOT_VERSION`, so the harness builds
+artifacts under the same Turbo cache keys as the candidate image, and passes `TMPDIR` and
+`E2E_TRACE_DIRECTORY` through.
 
 ## Harness
 

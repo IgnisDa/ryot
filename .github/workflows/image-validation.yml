@@ -15,111 +15,27 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
-  test-images:
-    if: inputs.integration-filters != '' || inputs.run-e2e
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Docker Buildx
-        if: inputs.integration-filters != '' || matrix.arch == 'amd64'
-        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
-      - name: Cache the dependency layers
-        if: github.event_name == 'pull_request' && (inputs.integration-filters != '' || matrix.arch == 'amd64')
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          target: ci-dependencies
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=dependencies-linux-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,ignore-error=true,scope=dependencies-linux-${{ matrix.arch }}
-      - name: Build the sandbox test image
-        if: inputs.integration-filters != '' || matrix.arch == 'amd64'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          target: sandbox-test
-          load: true
-          tags: ryot-sandbox-test
-          platforms: linux/${{ matrix.arch }}
-          build-args: RYOT_VERSION=${{ inputs.build-version }}
-      - name: Check the sidecar, launcher, and protocol fixtures
-        if: inputs.integration-filters != '' && matrix.arch == 'amd64'
-        run: docker run --rm --user 1001 --workdir /app/kernel/sandbox ryot-sandbox-test bun run check
-      - name: Test the launcher under Docker defaults
-        if: inputs.integration-filters != ''
-        run: |
-          docker run --rm --user 0 --workdir /app/kernel/sandbox/native ryot-sandbox-test \
-            cargo test --bin ryot-sandbox-launcher -- --test-threads=1
-          docker run --rm --user 0 --workdir /app/kernel/sandbox/native ryot-sandbox-test \
-            cargo test --test launcher -- --ignored --test-threads=1
-      - name: Build the e2e image
-        if: inputs.run-e2e && matrix.arch == 'amd64'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
-        with:
-          context: .
-          target: e2e
-          load: true
-          tags: ryot-e2e
-          platforms: linux/amd64
-          build-args: RYOT_VERSION=${{ inputs.build-version }}
-      - name: Save the test images
-        if: inputs.integration-filters != '' || matrix.arch == 'amd64'
-        run: |
-          images=(ryot-sandbox-test)
-          if [ "${{ inputs.run-e2e && matrix.arch == 'amd64' }}" = "true" ]; then
-            images+=(ryot-e2e)
-          fi
-          docker save "${images[@]}" | zstd -T0 -3 -o "$RUNNER_TEMP/test-images-${{ matrix.arch }}.tar.zst"
-      - name: Upload the test images
-        if: inputs.integration-filters != '' || matrix.arch == 'amd64'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          path: ${{ runner.temp }}/test-images-${{ matrix.arch }}.tar.zst
-          archive: false
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 1
-
   integration:
-    needs: test-images
     if: inputs.integration-filters != ''
     strategy:
       fail-fast: false
       matrix:
         platform:
           - runner: ubuntu-24.04
-            arch: amd64
           - runner: ubuntu-24.04-arm
-            arch: arm64
         shard: [1, 2, 3]
     runs-on: ${{ matrix.platform.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download the test images
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: test-images-${{ matrix.platform.arch }}.tar.zst
-          path: ${{ runner.temp }}/images
-          skip-decompress: true
-      - name: Load the test images
-        run: zstd -dc "$RUNNER_TEMP/images/test-images-${{ matrix.platform.arch }}.tar.zst" | docker load
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - uses: ./.github/actions/ci-container
+      - name: Test the launcher under Docker defaults
+        if: matrix.shard == 1
+        run: bash ci/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher
       - name: Test the affected integration workspaces
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
@@ -127,11 +43,10 @@ jobs:
           INTEGRATION_FILTERS: ${{ inputs.integration-filters }}
           INTEGRATION_TASKS: ${{ matrix.shard == 1 && 'test:integration test:memory' || 'test:integration' }}
         run: >-
-          bash ci/images/sandbox-run.sh ryot-sandbox-test
+          bash ci/images/run.sh --sandbox
           bun turbo run $INTEGRATION_TASKS --concurrency=1 $INTEGRATION_FILTERS
 
   e2e:
-    needs: test-images
     if: inputs.run-e2e
     strategy:
       fail-fast: false
@@ -142,14 +57,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download the test images
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: test-images-amd64.tar.zst
-          path: ${{ runner.temp }}/images
-          skip-decompress: true
-      - name: Load the test images
-        run: zstd -dc "$RUNNER_TEMP/images/test-images-amd64.tar.zst" | docker load
+      - uses: ./.github/actions/ci-container
+      - name: Build the e2e artifacts into the checkout's Turbo cache
+        env:
+          RYOT_VERSION: ${{ inputs.build-version }}
+        run: bash ci/images/run.sh bun run --cwd e2e build:artifacts
       - name: Prepare the test output directory
         run: mkdir -p "$RUNNER_TEMP/e2e-output/ryot-e2e-traces"
       - name: Run the e2e shard
@@ -159,7 +71,7 @@ jobs:
           ISOLATED_NETWORK: "true"
           TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
           E2E_TRACE_DIRECTORY: ${{ runner.temp }}/e2e-output/ryot-e2e-traces
-        run: bash ci/images/sandbox-run.sh ryot-e2e bun turbo --filter=@ryot-io/e2e test:e2e -- ALL
+        run: bash ci/images/run.sh --sandbox bun turbo --filter=@ryot-io/e2e test:e2e -- ALL
       - name: Upload the server logs and failed-test traces
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

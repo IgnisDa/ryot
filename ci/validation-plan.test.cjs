@@ -51,14 +51,16 @@ test("a pull request limited to the docs builds only the docs", () => {
 	});
 });
 
-test("an image input change runs every image validation", () => {
-	const { outputs, filters } = plan({ paths: ["Dockerfile"] });
-	assert.deepEqual(filters, ["...[HEAD^1]", "*"]);
-	assert.equal(outputs.relevant, true);
-	assert.equal(outputs["integration-filters"], everyIntegration);
-	assert.equal(outputs["run-e2e"], true);
-	assert.equal(outputs["run-kubernetes"], true);
-});
+for (const path of ["Dockerfile", ".github/actions/ci-image/action.yml"]) {
+	test(`an image input change to ${path} runs every image validation`, () => {
+		const { outputs, filters } = plan({ paths: [path] });
+		assert.deepEqual(filters, ["...[HEAD^1]", "*"]);
+		assert.equal(outputs.relevant, true);
+		assert.equal(outputs["integration-filters"], everyIntegration);
+		assert.equal(outputs["run-e2e"], true);
+		assert.equal(outputs["run-kubernetes"], true);
+	});
+}
 
 test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({

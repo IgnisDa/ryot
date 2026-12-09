@@ -1,0 +1,20 @@
+name: CI container
+description: >-
+  Prepares the checkout to run in the CI toolchain image through ci/images/run.sh: loads the image,
+  serves the Turbo cache on pull requests, and installs dependencies inside the image.
+runs:
+  using: composite
+  steps:
+    - name: Load the CI toolchain image
+      id: image
+      uses: ./.github/actions/ci-image
+    - name: Serve the Turbo cache from GitHub Actions
+      if: github.event_name == 'pull_request'
+      uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+    - name: Install dependencies in the image
+      shell: bash
+      env:
+        RYOT_CI_IMAGE: ${{ steps.image.outputs.image }}
+      run: |
+        echo "RYOT_CI_IMAGE=$RYOT_CI_IMAGE" >> "$GITHUB_ENV"
+        bash ci/images/run.sh bun install --frozen-lockfile

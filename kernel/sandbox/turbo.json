@@ -3,6 +3,7 @@
 	"tasks": {
 		"check": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"build": {
+			"env": ["RYOT_BUILD_IMAGE"],
 			"outputs": ["native/payload/**", "dist/**"],
 			"inputs": ["$TURBO_DEFAULT$", "!native/payload/**", "!native/target/**"]
 		},

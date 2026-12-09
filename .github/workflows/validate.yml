@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   plan:
@@ -34,10 +35,9 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: ./.github/actions/setup-workspace
         with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
+          turbo-cache: false
       - name: Plan validation from the affected workspaces
         id: plan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -90,13 +90,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - uses: ./.github/actions/setup-workspace
       - run: bun run check:tooling
         env:
           FALLOW_FORMAT: github-annotations
@@ -118,13 +112,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - uses: ./.github/actions/setup-workspace
       - name: Test the affected workspaces
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
@@ -137,23 +125,15 @@ jobs:
     uses: ./.github/workflows/helm-ci.yml
 
   validate-website:
-    needs: plan
+    needs: [plan, toolchain]
     if: needs.plan.outputs.run-website == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - run: bun x playwright install --with-deps chromium
-        working-directory: apps/website
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
-      - run: bun turbo --filter=@ryot-io/website test:e2e
+      - uses: ./.github/actions/ci-container
+      - run: bash ci/images/run.sh bun turbo --filter=@ryot-io/website test:e2e
 
   validate-docs:
     needs: plan
@@ -163,13 +143,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - uses: ./.github/actions/setup-workspace
       - run: bun turbo --filter=@ryot-io/docs build
 
   validate-packages:
@@ -182,13 +156,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Serve the Turbo cache from GitHub Actions
-        if: github.event_name == 'pull_request'
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - uses: ./.github/actions/setup-workspace
       - name: Start a throwaway npm registry
         run: bash ci/packages/registry.sh "$RUNNER_TEMP/npmrc"
       - name: Choose the develop version for this commit
@@ -209,15 +177,34 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: bun ci/packages/smoke.ts http://localhost:4873/ "$VERSION"
 
+  toolchain:
+    needs: plan
+    if: needs.plan.outputs.relevant == 'true' || needs.plan.outputs.run-website == 'true'
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the CI toolchain image unless it is published
+        uses: ./.github/actions/ci-image
+        with:
+          load: false
+          cache: true
+
   image-candidates:
-    needs: [plan, validate-chart, check-workspaces, test-workspaces]
+    needs: [plan, toolchain, validate-chart, check-workspaces, test-workspaces]
     if: needs.plan.outputs.relevant == 'true'
     uses: ./.github/workflows/image-candidate.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
 
   validate-images:
-    needs: [plan, check-workspaces, test-workspaces]
+    needs: [plan, image-candidates]
     if: >-
       needs.plan.outputs.relevant == 'true' &&
       (needs.plan.outputs.integration-filters != '' || needs.plan.outputs.run-e2e == 'true')
@@ -269,6 +256,7 @@ jobs:
       - plan
       - check-workspaces
       - test-workspaces
+      - toolchain
       - validate-chart
       - validate-website
       - validate-docs

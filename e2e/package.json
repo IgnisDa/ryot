@@ -3,6 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"build:artifacts": "bun ./build.ts",
 		"test:e2e": "bun ./test.ts",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
@@ -37,7 +38,6 @@
 		"effect-playwright": "0.8.0",
 		"fflate": "0.8.3",
 		"oauth2-mock-server": "9.1.0",
-		"playwright": "1.64.1",
 		"rfc4648": "1.5.4",
 		"testcontainers": "12.2.1"
 	}

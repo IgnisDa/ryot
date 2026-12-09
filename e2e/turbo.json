@@ -3,7 +3,7 @@
 	"tasks": {
 		"test:e2e": {
 			"env": ["RYOT_VERSION", "RYOT_TEST_SHARD"],
-			"passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH", "TMPDIR", "E2E_TRACE_DIRECTORY"],
+			"passThroughEnv": ["TMPDIR", "E2E_TRACE_DIRECTORY"],
 			"dependsOn": ["^transit"]
 		}
 	}
