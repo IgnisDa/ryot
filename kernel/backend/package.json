@@ -112,7 +112,7 @@
 		"drizzle-orm": "1.0.0-rc.6",
 		"effect": "4.2.1",
 		"fflate": "0.8.3",
-		"nodemailer": "10.6.5",
+		"nodemailer": "10.6.6",
 		"pg": "8.23.1",
 		"react": "19.3.1",
 		"rotating-file-stream": "4.0.0",
