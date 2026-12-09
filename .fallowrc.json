@@ -52,7 +52,7 @@
 				"patterns": ["kernel/backend/src/modules/imports/**"],
 				"publicFiles": [
 					"kernel/backend/src/modules/imports/{capture-service,data-admission,execution-service,ingestion-lifecycle,integration-ingestion,layer,outcomes,repository,retirement-service,script-host,service,workflow-pinning}.ts",
-					"kernel/backend/src/modules/imports/runtime/{prepared-release,recovery-cursor,source-metadata,source-state-store}.ts",
+					"kernel/backend/src/modules/imports/runtime/{prepared-release,recovery-cursor,source-metadata,source-state-store,workflow-errors}.ts",
 					"kernel/backend/src/modules/imports/**/*test-support.ts"
 				]
 			},
@@ -280,8 +280,8 @@
 					"kernel/backend/src/modules/pages/{layer,service}.ts",
 					"kernel/backend/src/modules/pages/*/{layer,service}.ts",
 					"kernel/backend/src/modules/pages/{operation-authority,query-document}.ts",
-					"kernel/backend/src/modules/pages/authoring/repository.ts",
-					"kernel/backend/src/modules/pages/bundles/{grant-authority,grant-service,repository,reusable-capability-grants}.ts",
+					"kernel/backend/src/modules/pages/authoring/{rebuild-queue,repository}.ts",
+					"kernel/backend/src/modules/pages/bundles/{grant-authority,grant-service,repository,reusable-capability-grants,store}.ts",
 					"kernel/backend/src/modules/pages/preparation/{composition,published-page}.ts",
 					"kernel/backend/src/modules/pages/**/*test-support.ts"
 				]
