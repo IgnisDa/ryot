@@ -86,6 +86,10 @@ builders and helpers, not application recipes.
   execution.
 - Colocate result schemas, decoders and types with their recipes. Consumers never parse generic row
   values.
+- Use `selectedRow` and `selectedOptionalRow` only when the query's filter pins one row: an ID, a
+  unique key, or an entity the kernel keeps one of per user. Use `selectedRows` when the row count
+  depends on data a provider or person can repeat, such as the groups a title belongs to. A
+  single-row query that finds a second row fails the whole recipe, naming the query.
 
 ## Ownership
 

@@ -873,7 +873,14 @@ const decodeNamedQuery = (
 	const result = data[name];
 	return result === undefined
 		? fail(`RyotQL response is missing named query '${name}'`)
-		: query.decodeResult(result);
+		: Result.mapError(
+				query.decodeResult(result),
+				(error) =>
+					new Error(
+						`RyotQL query '${name}' is malformed: ${error instanceof Error ? error.message : String(error)}`,
+						{ cause: error },
+					),
+			);
 };
 
 type SelectedQuerySuccess<Query> = Query extends SelectedQuery<infer Success> ? Success : never;

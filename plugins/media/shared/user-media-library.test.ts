@@ -111,7 +111,9 @@ describe("user media library recipe", () => {
 
 		expect(Result.isFailure(decoded)).toBe(true);
 		if (Result.isFailure(decoded)) {
-			expect(decoded.failure).toEqual(new Error("RyotQL row query returned no rows"));
+			expect(decoded.failure).toMatchObject({
+				message: "RyotQL query 'mediaLibrary' is malformed: RyotQL row query returned no rows",
+			});
 		}
 	});
 });

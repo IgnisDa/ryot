@@ -400,6 +400,35 @@ describe("RyotQL builders", () => {
 		).toEqual<unknown>(decoded);
 	});
 
+	it("names the query whose result a recipe cannot decode", () => {
+		const entity = table("entity", "entity");
+		const recipe = defineRecipe({
+			queries: {
+				group: selectedOptionalRow(entity, {
+					orderBy: [ascending(column(entity, "id"))],
+					selection: { id: selectedField(column(entity, "id"), Schema.String) },
+				}),
+			},
+		});
+
+		expect(
+			recipe.decode({
+				data: {
+					group: {
+						type: "rows",
+						items: [{ id: "group-1" }, { id: "group-2" }],
+						pageInfo: { limit: 2, hasMore: false, nextCursor: null },
+					},
+				},
+			}),
+		).toMatchObject({
+			_tag: "Failure",
+			failure: {
+				message: "RyotQL query 'group' is malformed: RyotQL row query returned more than one row",
+			},
+		});
+	});
+
 	it("defaults recipe success to decoded queries without a mapper", () => {
 		const entity = table("entity", "entity");
 		const recipe = defineRecipe({
