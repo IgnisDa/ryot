@@ -1,6 +1,6 @@
 use std::{collections::HashSet, sync::Arc};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use common_models::SearchDetails;
 use common_utils::{MEDIA_SOURCES_WITHOUT_RECOMMENDATIONS, ryot_log};
 use database_models::{
@@ -8,6 +8,7 @@ use database_models::{
     prelude::{CollectionToEntity, Metadata},
 };
 use database_utils::{apply_columns_search, extract_pagination_params};
+use dependent_collection_utils::is_collection_member;
 use dependent_entity_utils::generic_metadata;
 use dependent_models::{
     ApplicationCacheKey, ApplicationCacheValue, CollectionRecommendationsInput, SearchResults,
@@ -25,6 +26,9 @@ pub async fn collection_recommendations(
     input: CollectionRecommendationsInput,
     ss: &Arc<SupportingService>,
 ) -> Result<SearchResults<String>> {
+    if !is_collection_member(user_id, &input.collection_id, ss).await? {
+        bail!("Collection not found");
+    }
     let cached_response = cache_service::get_or_set_with_callback(
         ss,
         ApplicationCacheKey::CollectionRecommendations(input.collection_id.to_owned()),
