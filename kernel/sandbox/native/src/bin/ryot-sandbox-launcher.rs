@@ -366,12 +366,12 @@ mod linux {
             return Err("usage: launch --generation n --tier core|data|full --trust system|user --threads n --queue n --max-active n --memory-budget n --max-rss n".to_owned());
         }
         let mut values = std::collections::HashMap::with_capacity(LAUNCH_FLAGS.len());
-        for pair in args[1..].chunks_exact(2) {
-            let flag = pair[0].as_str();
+        for [flag, value] in args[1..].as_chunks::<2>().0 {
+            let flag = flag.as_str();
             if !LAUNCH_FLAGS.contains(&flag) {
                 return Err(format!("unsupported launcher argument {flag:?}"));
             }
-            if values.insert(flag, pair[1].as_str()).is_some() {
+            if values.insert(flag, value.as_str()).is_some() {
                 return Err(format!("{flag} must appear exactly once"));
             }
         }
@@ -1427,8 +1427,8 @@ mod linux {
                     .expect("sidecar flag");
                 values[index + 1]
             };
-            for pair in args[1..].chunks_exact(2) {
-                assert_eq!(value_of(pair[0].as_str()), pair[1]);
+            for [flag, value] in args[1..].as_chunks::<2>().0 {
+                assert_eq!(value_of(flag.as_str()), value);
             }
             assert_eq!(
                 value_of("--snapshots"),
