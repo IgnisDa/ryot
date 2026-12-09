@@ -5,7 +5,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ReactNode } from "react";
 
 import { useMediaMessages } from "../messages";
-import { useMediaEnrichment } from "./enrichment";
+import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 
 export function MediaTranslationFailure(props: { readonly entityId: string }) {
 	const text = useMediaMessages();
@@ -64,7 +64,10 @@ function EnrichmentFailure(props: {
 				</Button>
 			}
 		>
-			{props.children}
+			<span className="flex flex-col gap-1">
+				{props.children}
+				{retry.error ? <MediaEnrichmentError /> : null}
+			</span>
 		</Notice>
 	);
 }

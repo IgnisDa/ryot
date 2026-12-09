@@ -541,6 +541,32 @@ describe("flat media overview", () => {
 	});
 
 	it.live(
+		"says when the kernel refuses to retry a failed related level",
+		() =>
+			Effect.gen(function* () {
+				const { unmount, container } = renderBody(
+					readyState({ relatedPopulationStatus: { state: "failed", availability: "partial" } }),
+					{
+						adapter: {
+							...noopAdapter,
+							requestEnrichment: () =>
+								Effect.fail(new RyotClientError({ reason: "invalid-request" })),
+						},
+					},
+				);
+
+				clickRyotElement(getByRole(container, "button", { name: "Try again" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(getByRole(container, "alert").textContent).toBe("Couldn't refresh. Try again."),
+					),
+				);
+				unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"reports a failed related level and retries it through the kernel",
 		() =>
 			Effect.gen(function* () {

@@ -9,7 +9,7 @@ import { useEffect } from "react";
 
 import type { EntitySyncFields } from "../../shared/entity-selections";
 import { useMediaMessages } from "../messages";
-import { useMediaEnrichment } from "./enrichment";
+import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 
 const active = (state: string) => state === "queued" || state === "running" || state === "retrying";
 
@@ -49,12 +49,5 @@ export function useMediaProviderRefresh(
 					}),
 				}),
 	};
-	return {
-		item,
-		error: refresh.error ? (
-			<span role="alert" className="text-label text-danger">
-				{text("refresh.failed")}
-			</span>
-		) : null,
-	};
+	return { item, error: refresh.error ? <MediaEnrichmentError /> : null };
 }

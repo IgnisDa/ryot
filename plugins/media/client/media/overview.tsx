@@ -20,7 +20,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaStatusCopy } from "./detail-screen";
-import { useMediaEnrichment } from "./enrichment";
+import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
 import { imageRendition } from "./image";
@@ -514,6 +514,7 @@ function MediaRelatedPopulationFailure(props: {
 			title={props.noticeTitle}
 			status={text("overview.population-failed")}
 			{...(retry.isPending ? {} : { onRetry: retry.submit })}
+			{...(retry.error ? { error: <MediaEnrichmentError /> } : {})}
 		/>
 	);
 }
@@ -521,6 +522,7 @@ function MediaRelatedPopulationFailure(props: {
 function MediaOverviewNotice(props: {
 	readonly title: Text;
 	readonly status: string;
+	readonly error?: ReactNode;
 	readonly onRetry?: () => void;
 }) {
 	const text = useMediaMessages();
@@ -533,6 +535,7 @@ function MediaOverviewNotice(props: {
 						{text("common.action.try-again")}
 					</Button>
 				)}
+				{props.error}
 			</div>
 		</MediaOverviewSection>
 	);
