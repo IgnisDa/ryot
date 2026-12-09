@@ -667,7 +667,7 @@ describe("Effect-native client capabilities", () => {
 	);
 
 	it.live(
-		"rejects inventory attached to non-inventory iOS activity results",
+		"ignores inventory a newer host attaches to non-inventory iOS activity results",
 		() =>
 			Effect.gen(function* () {
 				for (const status of [
@@ -679,17 +679,15 @@ describe("Effect-native client capabilities", () => {
 					"active",
 					"ended",
 					"dismissed",
-				]) {
+				] as const) {
 					const client = createRyotClient(
 						createTestRyotAdapter({
 							iosLiveActivity: () => Effect.succeed({ status, activities: [] }),
 						}),
 					);
 					expect(
-						yield* Effect.flip(
-							client.iosLiveActivities.availability({ pluginId: PluginId.make("fixture") }),
-						),
-					).toMatchObject({ reason: "malformed-result" });
+						yield* client.iosLiveActivities.availability({ pluginId: PluginId.make("fixture") }),
+					).toEqual({ status });
 				}
 			}),
 		testTimeout,

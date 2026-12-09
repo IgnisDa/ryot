@@ -23,6 +23,18 @@ namespace the document receives catalogs for. Page context view names are `Displ
 a stamped `Message` for declared views or a user-authored string. Document replacement and retained-frame policy belong to the
 [kernel host](../../kernel/client/README.md#ownership-and-isolation).
 
+Within a major version the bridge changes only additively, and a runtime must keep working with a
+newer host, because a snapshot publication keeps the SDK runtime it was captured with. The runtime
+therefore decodes everything the host sends it (init, host messages and the results they carry, the
+embedded composition metadata and descriptor) with `onExcessProperty: "ignore"`, which `strictStruct`
+honours, and ignores host messages whose `type` it does not know; fields it knows are still
+validated, and a malformed one still fails the session. Adding a field to a host message, a field
+anywhere inside the page context or descriptor, or a new host message type is therefore always safe
+within a major. Adding a variant to an existing union, or tightening a field, is not. The host and
+the server stay strict: they decode runtime messages and requests with the plain schemas. The four
+client versions in init and ready change only across a major; the server refuses to serve a snapshot
+captured with other versions (see the publications README) instead of letting the handshake fail.
+
 Internal modules split the package: `src/source-policy.ts` (file extensions, content types, source
 predicates), `src/navigation.ts` (page targets and context, locations, navigation targets, shortcuts),
 `src/bridge/lifecycle.ts` (init, document, theme, locale, viewport, header, screen, entity picker,

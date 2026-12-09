@@ -1357,6 +1357,67 @@ describe("plugin Effect request engine", () => {
 	);
 
 	it.live(
+		"accepts fields and message types a newer host adds and still rejects malformed known fields",
+		() =>
+			Effect.gen(function* () {
+				const { channel, runtime, messages } = yield* openRuntime();
+				channel.port1.postMessage({ mode: "dark", type: "theme", contrast: "high" });
+				channel.port1.postMessage({ value: 1, type: "future-message" });
+				channel.port1.postMessage({
+					index: 1,
+					key: "k1",
+					compact: true,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					transition: "slide",
+					location: { path: "/", search: "", kind: "route", anchor: "top" },
+				});
+				yield* waitForMessagePortMacrotask;
+				expect(runtime.client.theme.getSnapshot()).toEqual({ resolvedMode: "dark" });
+				expect(sent(messages, "lifecycle-close")).toEqual([]);
+
+				channel.port1.postMessage({ mode: "sepia", type: "theme" });
+				yield* waitForMessagePortMacrotask;
+				expect(() => runtime.client.theme.getSnapshot()).toThrow(
+					new RyotClientError({ reason: "protocol" }),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"accepts host results with fields a newer host adds",
+		() =>
+			Effect.gen(function* () {
+				const { channel, runtime } = yield* openRuntime();
+				const pending = yield* Effect.forkChild(
+					Effect.result(
+						runtime.client.operations.invoke({
+							input: null,
+							slug: "greet",
+							output: Schema.String,
+							inputSchema: Schema.Null,
+							packageId: "test/fixture",
+						}),
+					),
+					{ startImmediately: true },
+				);
+				yield* waitForMessagePortMacrotask;
+				channel.port1.postMessage({
+					elapsed: 12,
+					value: "hello",
+					outcome: "success",
+					type: "operation-result",
+					requestId: "operation-1",
+					committed: { events: [], hint: "future" },
+				});
+				expect(yield* Fiber.join(pending)).toMatchObject({ success: "hello" });
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"surfaces an operation rejection with its message",
 		() =>
 			Effect.gen(function* () {

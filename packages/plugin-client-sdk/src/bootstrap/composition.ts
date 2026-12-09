@@ -3,10 +3,11 @@ import {
 	type ClientCompositionModuleReference,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID } from "@ryot-io/plugin-client-contract";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Result } from "effect";
 import type { ComponentType } from "react";
 
 import type { AnalyticsSectionProps } from "../analytics/sections";
+import { decodeFromHost } from "../bridge/receive";
 import { isComponentType } from "../component-type";
 import { isEntityPresentationDefinition } from "../presentations/entity-results";
 import { loadStylesheet } from "../stylesheets";
@@ -28,7 +29,7 @@ const defaultDependencies: CompositionDependencies = {
 	loadModule: (specifier) => import(/* @vite-ignore */ specifier),
 };
 
-const decodeDescriptor = Schema.decodeUnknownResult(ClientCompositionDocument.fields.descriptor);
+const decodeDescriptor = decodeFromHost(ClientCompositionDocument.fields.descriptor);
 
 const readDescriptor = () => {
 	const element = document.getElementById(CLIENT_COMPOSITION_DESCRIPTOR_ELEMENT_ID);

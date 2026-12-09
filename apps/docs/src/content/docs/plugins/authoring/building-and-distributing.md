@@ -47,7 +47,9 @@ built with the same major version and the same or an earlier release: an archive
 11.2.0 or later.", and Ryot 12 asks for a rebuild.
 
 Within a major version, the plugin SDKs, the way your screens talk to Ryot and the manifest only
-gain features; anything that would break a plugin waits for the next major version. So build with
+gain features; anything that would break a plugin waits for the next major version. Screens ignore
+details a newer Ryot sends that they don't know, so a screen built with an earlier release keeps
+working. So build with
 the oldest Ryot version you want to support, and rebuild when a new major version comes out. Keep
 every `@ryot-io/*` package at that one version:
 
