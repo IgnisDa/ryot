@@ -246,7 +246,7 @@ describe("Whiskey namespace workspaces", () => {
 					expect((yield* checkClientPageFreshness(user.client, updatedView.identity)).current).toBe(
 						false,
 					);
-					yield* page.reload;
+					yield* page.reload();
 					yield* page
 						.getByRole("heading", { level: 1 })
 						.filter({ visible: true })

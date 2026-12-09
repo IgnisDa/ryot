@@ -51,7 +51,7 @@ const loadPluginSources = (packageRoot: string) =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;
 		const paths = yield* fs
-			.glob("**/*.ts", { root: packageRoot, exclude: ["node_modules/**"] })
+			.glob(["**/*.ts", "!**/*.test.ts", "!node_modules/**"], { root: packageRoot })
 			.pipe(
 				Effect.mapError((error) =>
 					sandboxCompilationFailure([
@@ -64,20 +64,18 @@ const loadPluginSources = (packageRoot: string) =>
 			);
 		const files: Record<string, string> = {};
 		for (const path of paths) {
-			if (!path.endsWith(".test.ts")) {
-				files[path] = yield* fs
-					.readFileString(`${packageRoot}/${path}`)
-					.pipe(
-						Effect.mapError((error) =>
-							sandboxCompilationFailure([
-								pluginBackendCompilerDiagnostic(
-									"RYOT_PLUGIN_SOURCE",
-									`Plugin sources could not be read: ${String(error)}`,
-								),
-							]),
-						),
-					);
-			}
+			files[path] = yield* fs
+				.readFileString(`${packageRoot}/${path}`)
+				.pipe(
+					Effect.mapError((error) =>
+						sandboxCompilationFailure([
+							pluginBackendCompilerDiagnostic(
+								"RYOT_PLUGIN_SOURCE",
+								`Plugin sources could not be read: ${String(error)}`,
+							),
+						]),
+					),
+				);
 		}
 		return files;
 	});

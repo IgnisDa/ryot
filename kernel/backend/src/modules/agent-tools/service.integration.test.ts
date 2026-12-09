@@ -524,7 +524,7 @@ layer(registryLayer)("agent tools", (test) => {
 						{
 							id: "testing/search-owner:operations/write",
 							types: stringContaining(
-								'output: { readonly "result": { readonly [x: string]: Json }, readonly "committed": { readonly "entityId"?: string | null, readonly "events": ReadonlyArray<{ readonly "eventId": string, readonly "itemIdentity": string }',
+								'export type Output = { readonly "result": { readonly [x: string]: Schema.Json }, readonly "committed": { readonly "entityId"?: string | null, readonly "events": globalThis.ReadonlyArray<{ readonly "eventId": string, readonly "itemIdentity": string }',
 							),
 						},
 					],
@@ -546,7 +546,7 @@ layer(registryLayer)("agent tools", (test) => {
 					capabilities: [
 						{
 							types: stringContaining(
-								"readonly \"prefix\"?: string | null } & { readonly [x: string]: Json } }\ninput notes:\n  sort: A sort choice key from the query's sort control\n  filter: A filter over the query's filter control fields\n  pages.items: Page of 'items': up to 2 rows; pass the previous pageInfo.nextCursor as after\n  pages.items.after: non-empty\n  pages.items.limit: 1 to 2\n  arguments.prefix: Name prefix\noutput:",
+								"readonly \"prefix\"?: string | null } & { readonly [x: string]: Schema.Json } }\n\ninput notes:\n  sort: A sort choice key from the query's sort control\n  filter: A filter over the query's filter control fields\n  pages.items: Page of 'items': up to 2 rows; pass the previous pageInfo.nextCursor as after\n  pages.items.after: non-empty\n  pages.items.limit: 1 to 2\n  arguments.prefix: Name prefix\nexport type RyotQLRowsPageInfo =",
 							),
 						},
 					],

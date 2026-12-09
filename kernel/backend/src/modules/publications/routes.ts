@@ -140,11 +140,10 @@ export const PublicationMiddlewareLive = Layer.effect(
 		const visits = yield* PublicationVisitsService;
 		return {
 			session: (httpEffect, { credential }) =>
-				visits.authenticate(Redacted.value(credential)).pipe(
-					dieOnDbError,
-					Effect.flatMap((principal) =>
-						Effect.provideService(httpEffect, PublicationPrincipal, principal),
-					),
+				Effect.provideServiceEffect(
+					httpEffect,
+					PublicationPrincipal,
+					visits.authenticate(Redacted.value(credential)).pipe(dieOnDbError),
 				),
 		} satisfies PublicationMiddleware["Service"];
 	}),

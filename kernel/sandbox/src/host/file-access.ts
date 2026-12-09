@@ -2,7 +2,7 @@ import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type { Scope } from "effect";
-import { Context, Effect, Exit, FileSystem, Layer, Option, Path, Result, Semaphore } from "effect";
+import { Context, Effect, FileSystem, Layer, Option, Path, Result, Semaphore } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
@@ -461,11 +461,7 @@ export class ExecutionFiles extends Context.Service<ExecutionFiles>()(
 									yield* restore(Effect.yieldNow);
 									return null;
 								});
-								return yield* write.pipe(
-									Effect.onExit((exit) =>
-										Exit.isFailure(exit) ? rollbackUpload(activeUpload) : Effect.void,
-									),
-								);
+								return yield* write.pipe(Effect.onError(() => rollbackUpload(activeUpload)));
 							}),
 						),
 					);

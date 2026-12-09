@@ -329,7 +329,7 @@ it.live(
 				values: [{ value: 3.75, metricId: fixture.measurementMetricId }],
 				...(editedReading.comment === null ? {} : { comment: editedReading.comment }),
 			});
-			yield* page.reload;
+			yield* page.reload();
 			yield* page.waitForURL((url) =>
 				hasAnalyticsLocation(url, fixture.reportingSelection, section),
 			);

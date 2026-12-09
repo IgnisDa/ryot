@@ -37,7 +37,7 @@
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"fflate": "0.8.3"
 	},
 	"devDependencies": {

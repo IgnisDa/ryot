@@ -385,7 +385,7 @@ it.live("filters collection members by type and keeps the filter across reload",
 		yield* member("Nested collection").waitFor({ state: "visible" });
 		expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
 
-		yield* page.reload;
+		yield* page.reload();
 		const reloaded = page.locator("iframe").contentFrame();
 		yield* reloaded
 			.getByRole("button", { exact: true, name: "Filters, 1 active filter" })

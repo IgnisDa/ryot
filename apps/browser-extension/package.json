@@ -17,7 +17,7 @@
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@tailwindcss/vite": "4.3.5",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"lucide-react": "1.89.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",

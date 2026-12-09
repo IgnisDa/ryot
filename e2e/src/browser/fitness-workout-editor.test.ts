@@ -232,7 +232,7 @@ it.live("retries a committed workout after a lost response and reload without du
 			recipeOptions,
 		)).items.filter((item) => item.name === name);
 		expect(committed).toHaveLength(1);
-		yield* page.reload;
+		yield* page.reload();
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor({ state: "visible" });
@@ -281,7 +281,7 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 		yield* page.getByRole("button", { exact: true, name: "Resume workout" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/p/ryot/fitness/workout-editor`);
 		yield* draftHeading(frame, `${name} repeated`).waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		yield* draftHeading(frame, `${name} repeated`).waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
 		yield* frame.getByRole("button", { exact: true, name: "Finish" }).click();

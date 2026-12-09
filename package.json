@@ -20,12 +20,12 @@
 		"fix": "turbo fix"
 	},
 	"devDependencies": {
-		"@effect/tsgo": "0.67.1",
+		"@effect/tsgo": "0.76.2",
 		"bun-types": "1.4.5",
 		"eslint-plugin-perfectionist": "5.14.0",
 		"fallow": "3.56.0",
-		"oxlint": "1.91.0",
-		"oxlint-tsgolint": "7.0.2005",
+		"oxlint": "1.97.0",
+		"oxlint-tsgolint": "7.0.2009",
 		"turbo": "2.11.14"
 	},
 	"packageManager": "bun@1.4.5",

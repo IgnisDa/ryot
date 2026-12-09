@@ -73,7 +73,7 @@ it.live("shows a new fixture entity today, navigates months, and keeps hidden st
 			.waitFor({ state: "visible" });
 		yield* row.waitFor({ state: "detached" });
 
-		yield* page.reload;
+		yield* page.reload();
 		const reloaded = pluginFrame(page);
 		yield* reloaded
 			.getByRole("button", { pressed: false, name: /Pokemon added/ })
@@ -99,7 +99,7 @@ it.live("hides the Calendar view from the sidebar and keeps it hidden after a re
 		yield* page.waitForURL((url) => url.pathname !== "/customize-sidebar");
 		yield* link.waitFor({ state: "detached" });
 
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
 		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();

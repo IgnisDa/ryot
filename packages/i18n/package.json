@@ -39,7 +39,7 @@
 		"@formatjs/icu-messageformat-parser": "3.5.23",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "19.3.3",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"intl-messageformat": "12.2.1",
 		"react": "19.3.1"
 	},

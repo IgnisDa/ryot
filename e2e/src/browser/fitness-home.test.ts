@@ -75,7 +75,7 @@ it.live("guides a new user, then shows the launchpad once a workout exists", () 
 			sets: [{ properties: { reps: 5, weight: 100 }, occurredAt: DateTime.formatIso(startedAt) }],
 		});
 		yield* waitForReadySets(client, workoutId);
-		yield* page.reload;
+		yield* page.reload();
 
 		yield* frame.getByRole("heading", { level: 1, exact: true, name: "Home" }).waitFor();
 		yield* frame

@@ -521,7 +521,7 @@ it.live(
 				eventSchemaSlug: eventSchema.slug,
 				occurredAt: "2026-09-07T10:00:00.000Z",
 			});
-			yield* page.reload;
+			yield* page.reload();
 			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
 			yield* rows.getByText("Third row", { exact: true }).waitFor({ state: "visible" });
 			expect(yield* rows.count).toBe(3);
@@ -541,7 +541,7 @@ it.live(
 			expect(yield* rows.allInnerTexts()).toEqual<unknown>([stringContaining("Second row")]);
 			expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
 
-			yield* page.reload;
+			yield* page.reload();
 			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
 			yield* runtime
 				.getByRole("button", { exact: true, name: "Filters, 1 active filter" })

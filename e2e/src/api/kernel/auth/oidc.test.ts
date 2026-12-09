@@ -210,17 +210,10 @@ describe("Local auth disabled (API B)", () => {
 				}),
 				Stream.runHead,
 				Effect.map(Option.getOrThrow),
-				Effect.flatMap((req) =>
-					page
-						.context()
-						.cookies(frontendUrl)
-						.pipe(
-							Effect.map((cookies) => ({
-								request: req,
-								stateCookieObserved: cookies.some((cookie) => cookie.name.endsWith(".state")),
-							})),
-						),
-				),
+				Effect.zipWith(page.context().cookies(frontendUrl), (req, cookies) => ({
+					request: req,
+					stateCookieObserved: cookies.some((cookie) => cookie.name.endsWith(".state")),
+				})),
 				Effect.forkChild({ startImmediately: true }),
 			);
 

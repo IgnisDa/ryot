@@ -51,7 +51,7 @@ export default defineAssistantProgram({
   output: Schema.Unknown,
   run: (_input, host) => {
     function call<Id extends keyof Capabilities>(id: Id, input: Capabilities[Id]["input"]): Promise<Capabilities[Id]["output"]>;
-    function call(id: string, input: Json): Promise<unknown> {
+    function call(id: string, input: Schema.Json): Promise<unknown> {
       return Effect.runPromise(
         host.invokeCapability({ id, input }).pipe(
           Effect.mapError(
@@ -67,7 +67,7 @@ export default defineAssistantProgram({
     });
   },
 });
-${capabilityDeclarations(capabilities)}
+${capabilityDeclarations(capabilities, ["run", "Ryot", "Effect", "defineAssistantProgram"])}
 import { defineAssistantProgram } from "@ryot-io/plugin-backend-sdk/agent";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 `;

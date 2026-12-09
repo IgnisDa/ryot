@@ -134,10 +134,10 @@
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
-		"effect": "4.1.2"
+		"effect": "4.2.1"
 	},
 	"devDependencies": {
-		"@effect/platform-bun": "4.1.2",
+		"@effect/platform-bun": "4.2.1",
 		"@ryot-io/cli": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",

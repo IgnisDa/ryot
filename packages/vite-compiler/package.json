@@ -45,10 +45,10 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.1.2",
+		"@effect/platform-bun": "4.2.1",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@ryot-io/typescript-compiler": "workspace:*",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"vite": "8.4.2"
 	},
 	"devDependencies": {

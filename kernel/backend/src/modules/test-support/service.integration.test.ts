@@ -79,7 +79,10 @@ const makeServiceLayer = (
 		Layer.provideMerge(
 			Layer.mergeAll(
 				databaseLayer,
-				Layer.succeed(PgClient.PgClient, partialFake<PgClient.PgClient>({})),
+				Layer.succeed(
+					PgClient.PgClient,
+					partialFake<Context.Service.Shape<typeof PgClient.PgClient>>({}),
+				),
 				Layer.mock(LifecyclePlanner)({ plan: () => Effect.die("unused") }),
 				mockEntitiesRepository({ ...overrides.entitiesRepository }),
 				mockAuth({ handler: () => Promise.reject(new Error("unused")) }),

@@ -73,7 +73,7 @@ it.live(
 				.getByRole("img", { exact: true, name: "template image 1" })
 				.waitForFunction((image) => image instanceof HTMLImageElement && image.naturalWidth > 0);
 			yield* attachments.press("Escape");
-			yield* page.reload;
+			yield* page.reload();
 			yield* frame
 				.getByRole("button", { exact: true, name: "Attachments (1)" })
 				.waitFor({ state: "visible" });

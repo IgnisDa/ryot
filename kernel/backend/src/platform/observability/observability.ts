@@ -224,10 +224,8 @@ const makeOtlpLayer = (config: AppConfigValue) => {
 		return inner;
 	}
 	const decorator = Layer.unwrap(
-		Effect.flatMap(Effect.tracer, (tracer) =>
-			Effect.map(Effect.context(), (runtime) =>
-				Layer.succeed(Tracer.Tracer, decorateTracer(tracer, runtime)),
-			),
+		Effect.zipWith(Effect.tracer, Effect.context(), (tracer, runtime) =>
+			Layer.succeed(Tracer.Tracer, decorateTracer(tracer, runtime)),
 		),
 	);
 	return Layer.provideMerge(decorator, inner);

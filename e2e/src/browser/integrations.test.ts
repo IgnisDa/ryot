@@ -137,7 +137,7 @@ it.live("pauses integrations for the account and keeps the choice after a reload
 				.locator('[role="switch"][aria-label="Pause integrations"][aria-checked="true"]:enabled')
 				.waitFor({ state: "visible" });
 
-			yield* page.reload;
+			yield* page.reload();
 			yield* pause.waitFor({ state: "visible" });
 			expect(yield* pause.getAttribute("aria-checked")).toBe("true");
 

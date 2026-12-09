@@ -9,7 +9,7 @@ import { mapDatabaseErrors } from "./errors";
 import { PgClientLive } from "./postgres";
 
 export const DatabaseConnectionLimit = Context.Reference<
-	undefined | Pool.Pool<PgClient.PgClient, SqlError>
+	undefined | Pool.Pool<Context.Service.Shape<typeof PgClient.PgClient>, SqlError>
 >("DatabaseSession.ConnectionLimit", { defaultValue: () => undefined });
 
 export class DatabaseSessionStateError extends Schema.TaggedError<

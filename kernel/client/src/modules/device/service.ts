@@ -156,9 +156,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 								),
 							).pipe(
 								Scope.provide(registration),
-								Effect.onExit((exit) =>
-									Exit.isFailure(exit) ? Scope.close(registration, exit) : Effect.void,
-								),
+								Effect.onError((cause) => Scope.close(registration, Exit.failCause(cause))),
 							);
 							listenerScope = registration;
 						}),

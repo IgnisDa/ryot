@@ -106,7 +106,7 @@ export default function Home() {
 		yield* page
 			.getByRole("button", { exact: true, name: "Resume draft" })
 			.waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.getByRole("button", { exact: true, name: "Resume draft" }).click();
 		yield* surface.getByText("Ready", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* surface.getByRole("textbox", { name: "Draft" }).inputValue()).toBe(value);

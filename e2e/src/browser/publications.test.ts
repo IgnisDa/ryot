@@ -82,7 +82,7 @@ for (const mode of ["live", "snapshot"] as const) {
 				expect(yield* shared.getByRole("button", { name: /Load more/ }).count).toBe(0);
 			}
 
-			yield* owner.reload;
+			yield* owner.reload();
 			yield* chooseMenuItem(owner.locator("iframe").contentFrame(), "More actions", "Share");
 			yield* owner
 				.getByRole("dialog", { name: "Share" })
@@ -97,7 +97,7 @@ for (const mode of ["live", "snapshot"] as const) {
 				.getByText("Revoked")
 				.waitFor({ state: "visible" });
 
-			yield* visitor.reload;
+			yield* visitor.reload();
 			yield* visitor.getByText("Link revoked").waitFor({ state: "visible" });
 		}).pipe(PlaywrightSpawner.withBrowser),
 	);
@@ -163,7 +163,7 @@ it.live("renders an authored page anonymously and freezes snapshot code until re
 			api.pageAuthoring.publish({ payload: { pageId: authored.pageId, expectedDraftRevision: 2 } }),
 		);
 		for (const visit of visits) {
-			yield* visit.visitor.reload;
+			yield* visit.visitor.reload();
 			yield* visit.visitor
 				.locator("iframe")
 				.contentFrame()
@@ -185,7 +185,7 @@ it.live("renders an authored page anonymously and freezes snapshot code until re
 						},
 					}),
 				);
-				yield* visit.visitor.reload;
+				yield* visit.visitor.reload();
 				yield* visit.visitor
 					.locator("iframe")
 					.contentFrame()

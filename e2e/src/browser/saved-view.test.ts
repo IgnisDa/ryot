@@ -374,7 +374,7 @@ it.live("keeps source data visible when the provider has no translation", () =>
 				),
 			),
 		);
-		yield* page.reload;
+		yield* page.reload();
 		yield* runtime
 			.getByRole("heading", { level: 1, name: `Translating View ${id}` })
 			.waitFor({ state: "visible" });
@@ -571,7 +571,7 @@ it.live(
 			yield* card("Filter match").waitFor();
 			expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
 
-			yield* page.reload;
+			yield* page.reload();
 			yield* runtime
 				.getByRole("button", { exact: true, name: "Filters, 2 active filters" })
 				.waitFor();

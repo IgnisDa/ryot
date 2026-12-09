@@ -51,10 +51,8 @@ const spawnerLayer = Layer.effect(
 		return Option.isNone(directory)
 			? spawner
 			: PlaywrightSpawner.PlaywrightSpawner.of({
-					browser: Effect.flatMap(spawner.browser, (browser) =>
-						Effect.map(Effect.scope, (scope) =>
-							traceContexts(directory.value, random, scope, browser),
-						),
+					browser: Effect.zipWith(spawner.browser, Effect.scope, (browser, scope) =>
+						traceContexts(directory.value, random, scope, browser),
 					),
 				});
 	}),

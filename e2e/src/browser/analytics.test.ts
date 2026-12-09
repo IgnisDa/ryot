@@ -315,7 +315,7 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 		);
 		expect(yield* controls.getByLabel("End date", { exact: true }).inputValue()).toBe("2026-09-30");
 
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.waitForURL((url) => hasAnalyticsLocation(url, reportingSelection, { keep: "1" }));
 		yield* expectEmptyAnalytics(page);
 		yield* grouping.waitFor({ state: "visible" });

@@ -47,13 +47,13 @@
 		"fix": "bun fmt . --write && oxlint . --fix && cd native && cargo fmt"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.1.2",
+		"@effect/platform-bun": "4.2.1",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/plugin-backend-compiler": "workspace:*",
 		"@ryot-io/plugin-backend-sdk": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"@ryot-io/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {

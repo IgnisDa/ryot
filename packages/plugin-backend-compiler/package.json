@@ -78,7 +78,7 @@
 		"build": "bun build src/compiler-worker.ts --outdir dist --entry-naming plugin-backend-compiler-worker.js --target bun --sourcemap --external @ryot-io/vite-compiler"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.1.2",
+		"@effect/platform-bun": "4.2.1",
 		"@ryot-io/compiler-worker": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
@@ -87,7 +87,7 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@ryot-io/typescript-compiler": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"typescript": "7.0.2"
 	},
 	"devDependencies": {

@@ -38,7 +38,7 @@
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.1.2"
+		"effect": "4.2.1"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",

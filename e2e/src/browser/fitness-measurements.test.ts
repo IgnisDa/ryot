@@ -53,7 +53,7 @@ it.live(
 				.getByRole("region", { exact: true, name: "Readings" })
 				.getByText("Morning browser entry", { exact: true })
 				.waitFor();
-			yield* page.reload;
+			yield* page.reload();
 			yield* frame
 				.getByRole("region", { exact: true, name: "Readings" })
 				.getByText("Morning browser entry", { exact: true })

@@ -36,7 +36,7 @@
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.1.2"
+		"effect": "4.2.1"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",

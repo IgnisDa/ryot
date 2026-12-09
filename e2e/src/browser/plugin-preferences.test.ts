@@ -42,7 +42,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.getByRole("option", { exact: true, name: "Spanish" }).click();
 		yield* page.getByRole("button", { name: "Save changes" }).click();
 		yield* page.getByText("Preferences saved.").waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.getByRole("combobox", { name: "Content language: Spanish" }).waitFor();
 
 		yield* openPluginPreferences(page, target.frontendUrl);
@@ -61,7 +61,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.getByRole("option", { exact: true, name: "India" }).click();
 		yield* page.getByRole("button", { name: "Save changes" }).click();
 		yield* page.getByText("Plugin settings saved.").waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		expect(yield* nsfw.getAttribute("aria-checked")).toBe("true");
 		yield* page.getByRole("combobox", { exact: true, name: "Viewing country: India" }).waitFor();
 		const mediaSetting = yield* findMediaPluginUserSettings(owner.client);
@@ -73,7 +73,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 
 		yield* page.getByRole("button", { name: "Reset to defaults" }).click();
 		yield* page.getByText("Plugin settings reset to defaults.").waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		expect(yield* nsfw.getAttribute("aria-checked")).toBe("false");
 		yield* page
 			.getByRole("combobox", { exact: true, name: "Viewing country: Automatic (browser region)" })
@@ -91,7 +91,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* limit.fill("3");
 		yield* page.getByRole("button", { name: "Save changes" }).click();
 		yield* page.getByText("Plugin settings saved.").waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		expect(yield* enabled.getAttribute("aria-checked")).toBe("true");
 		expect(yield* limit.inputValue()).toBe("3");
 

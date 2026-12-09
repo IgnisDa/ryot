@@ -121,7 +121,7 @@ it.live("reorders and hides saved views, and keeps both across a reload", () =>
 		yield* page.waitForURL((url) => url.pathname === new URL(homeUrl).pathname);
 		yield* waitForSidebarSavedViews(page, [GAMMA, ALPHA]);
 
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
 		expect(yield* sidebarSavedViews(page)).toEqual([GAMMA, ALPHA]);
 	}).pipe(PlaywrightSpawner.withBrowser),
@@ -171,7 +171,7 @@ it.live("reorders and disables workspaces, and keeps both across a reload", () =
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
 		yield* page.waitForURL((url) => url.pathname !== "/customize-sidebar");
 
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
 		yield* openPanel(page);
 

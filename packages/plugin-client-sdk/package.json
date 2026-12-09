@@ -77,7 +77,7 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@effect/atom-react": "4.1.2",
+		"@effect/atom-react": "4.2.1",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
@@ -88,7 +88,7 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
-		"effect": "4.1.2",
+		"effect": "4.2.1",
 		"react": "19.3.1",
 		"react-dom": "19.3.1"
 	},

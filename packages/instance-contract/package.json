@@ -33,7 +33,7 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"effect": "4.1.2"
+		"effect": "4.2.1"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",

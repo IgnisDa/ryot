@@ -14,8 +14,8 @@
 		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.1.2",
-		"@effect/sql-pg": "4.1.2",
+		"@effect/platform-bun": "4.2.1",
+		"@effect/sql-pg": "4.2.1",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
 		"@ryot-io/fitness-plugin": "workspace:*",
@@ -28,7 +28,7 @@
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
 		"drizzle-orm": "1.0.0-rc.5",
-		"effect": "4.1.2"
+		"effect": "4.2.1"
 	},
 	"devDependencies": {
 		"@ryot-io/kernel-renderers": "workspace:*",

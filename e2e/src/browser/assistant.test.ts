@@ -157,7 +157,7 @@ it.live(
 				.getByRole("heading", { name: "Acceptance recap" })
 				.waitFor({ state: "visible" });
 			yield* owner.goto(`${getFrontendUrl()}/assistant/${conversation.id}`);
-			yield* owner.reload;
+			yield* owner.reload();
 			yield* owner
 				.getByText("Your recap is ready to preview and save.", { exact: true })
 				.waitFor({ state: "visible" });

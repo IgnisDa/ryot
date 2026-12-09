@@ -5,6 +5,8 @@ Code and tooling follow-ups that wait on something outside this repository. Remo
 ## Waiting on upstream
 
 - **Upgrade `fflate` past 0.8.3.** 0.8.4's streaming `Zip` clears the data-descriptor flag in the central directory but sets it in the local header, so `packages/plugin-archive` rejects every archive it writes. Upgrade once a release includes the fix. Tracked in [101arrowz/fflate#325](https://github.com/101arrowz/fflate/issues/325), fix in [#326](https://github.com/101arrowz/fflate/pull/326).
+- **Re-enable `typescript/no-unsafe-class-instance-assignment`** in `.oxlintrc.json` once tsgolint follows intersection base types. It reports every Effect Schema subclass built with `.extend(...)`, such as `OperationRejected` and `ChangesConflict`, wherever their base error is expected. Tracked in [oxc-project/tsgolint#1606](https://github.com/oxc-project/tsgolint/issues/1606); possibly the same cause as [oxc-project/oxc#30685](https://github.com/oxc-project/oxc/issues/30685).
+- **Re-enable `effecttsgo/experimental-api-usage` for `kernel/backend/src/modules/agent-tools/declarations.ts`** in `.oxlintrc.json` once Effect marks `Codegen` stable. Effect 4.2 removed `SchemaRepresentation.toCodeDocument`, and `Codegen` is the only API left that prints TypeScript types from a schema representation.
 - **Replace Oxlint with `bun lint`** once it ships in a stable Bun release (it is on Bun's main branch, not in 1.4.5). Check before switching:
   - The `effecttsgo/*` rules come from `effect-tsgo patch --oxlint`, which patches the Oxlint binary; they need an equivalent under `bun lint`.
   - `.oxlintrc.json` loads `eslint-plugin-perfectionist` and `ci/oxlint/ryot-plugin.mjs` as JS plugins and uses type-aware linting, which `bun lint` runs through `--type-aware`.

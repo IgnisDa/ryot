@@ -121,6 +121,7 @@
 		"typescript/no-unnecessary-type-parameters": "error",
 		"effecttsgo/layer-merge-all-with-dependencies": "error",
 		"effecttsgo/missing-effect-service-dependency": "error",
+		"typescript/no-unsafe-class-instance-assignment": "off",
 		"typescript/no-unnecessary-template-expression": "error",
 		"typescript/use-unknown-in-catch-callback-variable": "error",
 		"eslint/no-underscore-dangle": ["error", { "allow": ["_tag"] }],
@@ -222,6 +223,10 @@
 		{
 			"files": ["kernel/**", "packages/**", "plugins/**", "apps/server/src/**"],
 			"rules": { "no-console": "error" }
+		},
+		{
+			"files": ["kernel/backend/src/modules/agent-tools/declarations.ts"],
+			"rules": { "effecttsgo/experimental-api-usage": "off" }
 		},
 		{
 			"files": [

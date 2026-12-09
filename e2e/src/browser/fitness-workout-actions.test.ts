@@ -89,7 +89,7 @@ it.live("narrows the workouts list by a Started filter and keeps it after reload
 			.waitFor({ state: "visible" });
 		yield* frame.getByRole("link", { name: old, exact: true }).waitFor({ state: "detached" });
 		yield* frame.getByRole("link", { exact: true, name: recent }).waitFor({ state: "visible" });
-		yield* page.reload;
+		yield* page.reload();
 		yield* frame
 			.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
 			.waitFor({ state: "visible" });

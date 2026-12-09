@@ -683,7 +683,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			correctedRecords.items.filter(({ entityId }) => entityId !== fixture.entities.book.id),
 		).toEqual(records.items.filter(({ entityId }) => entityId !== fixture.entities.book.id));
 
-		yield* page.reload;
+		yield* page.reload();
 		yield* page.waitForURL((url) => hasAnalyticsLocation(url, fixture.reportingSelection, section));
 		const refreshedFrame = activePluginIframe(page).contentFrame();
 		const refreshedSummary = refreshedFrame.getByRole("region", {

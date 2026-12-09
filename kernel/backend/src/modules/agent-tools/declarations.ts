@@ -1,50 +1,47 @@
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import type { Capability } from "@ryot-io/contract/schema/capability";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { JsonSchema, SchemaAST, SchemaRepresentation } from "effect";
+import { Codegen, JsonSchema, Schema, SchemaAST, SchemaRepresentation } from "effect";
 
-type PrintedType = {
-	readonly type: string;
-	readonly references: readonly (readonly [name: string, type: string])[];
+const schemaNamespace: Codegen.Import = {
+	imported: "*",
+	attributes: "",
+	typeOnly: true,
+	local: "Schema",
+	kind: "Namespace",
+	module: "effect/Schema",
 };
 
-const json = (text: string) => text.replaceAll("Schema.Json", "Json");
+const typeModule = (reserved: readonly string[] = []) => {
+	const module = new Codegen.Module(reserved);
+	module.provideImport(schemaNamespace);
+	return module;
+};
 
-const printJsonSchemaType = (schema: PluginOperationJsonSchema): PrintedType => {
+const representation = (schema: PluginOperationJsonSchema) => {
 	try {
 		const imported = SchemaRepresentation.fromJsonSchemaDocument(
 			JsonSchema.fromSchemaDraft2020_12(schema),
 		);
-		const document = SchemaRepresentation.toCodeDocument(
-			SchemaRepresentation.toMultiDocument(
-				SchemaRepresentation.toRepresentation(SchemaAST.toType(imported.ast)),
-			),
-		);
-		const [root] = document.codes;
-		if (!root) {
-			return { type: "Json", references: [] };
-		}
-		return {
-			type: json(root.Type),
-			references: [
-				...document.references.nonRecursives.map(
-					({ $ref, code }) => [$ref, json(code.Type)] as const,
-				),
-				...Object.entries(document.references.recursives).map(
-					([name, code]) => [name, json(code.Type)] as const,
-				),
-			],
-		};
+		return SchemaRepresentation.toRepresentation(SchemaAST.toType(imported.ast));
 	} catch {
-		return { type: "Json", references: [] };
+		return SchemaRepresentation.toRepresentation(Schema.Json.ast);
 	}
 };
 
-const printSide = (label: string, printed: PrintedType) =>
-	[
-		`${label}: ${printed.type}`,
-		...printed.references.map(([name, type]) => `  where ${name} = ${type}`),
-	].join("\n");
+const addSchemaType = (module: Codegen.Module, name: string, schema: PluginOperationJsonSchema) => {
+	const document = representation(schema);
+	const binding = module
+		.addSchemas(
+			{ [name]: document.representation },
+			{ typeOnly: true, references: document.references },
+		)
+		.get(name);
+	if (binding === undefined) {
+		throw new Error(`Codegen did not declare ${name}`);
+	}
+	return binding;
+};
 
 const range = (minimum: unknown, maximum: unknown, unit: string) => {
 	if (typeof minimum === "number" && typeof maximum === "number") {
@@ -83,32 +80,33 @@ const printNotes = (label: string, schema: PluginOperationJsonSchema) => {
 	return notes.length === 0 ? [] : [`${label} notes:`, ...notes];
 };
 
-export const capabilitySignature = (capability: Capability) =>
-	[
-		printSide("input", printJsonSchemaType(capability.input)),
-		...printNotes("input", capability.input),
-		printSide("output", printJsonSchemaType(capability.output)),
-	].join("\n");
+export const capabilitySignature = (capability: Capability) => {
+	const input = typeModule();
+	addSchemaType(input, "Input", capability.input);
+	const output = typeModule();
+	addSchemaType(output, "Output", capability.output);
+	return [input.print(), ...printNotes("input", capability.input), output.print()].join("\n");
+};
 
-const namespace = (name: string, printed: PrintedType) =>
-	`declare namespace ${name} {\n${printed.references
-		.map(([reference, type]) => `  type ${reference} = ${type};\n`)
-		.join("")}  export type T = ${printed.type};\n}`;
-
-export const capabilityDeclarations = (capabilities: readonly Capability[]) => {
-	const blocks = capabilities.map((capability, index) => ({
+export const capabilityDeclarations = (
+	capabilities: readonly Capability[],
+	reserved: readonly string[],
+) => {
+	const module = typeModule(reserved);
+	const entries = capabilities.map((capability, index) => ({
 		id: capability.id,
-		input: namespace(`Input${index}`, printJsonSchemaType(capability.input)),
-		output: namespace(`Output${index}`, printJsonSchemaType(capability.output)),
+		input: addSchemaType(module, `Input${index}`, capability.input),
+		output: addSchemaType(module, `Output${index}`, capability.output),
 	}));
-	return [
-		"type Json = null | boolean | number | string | ReadonlyArray<Json> | { readonly [key: string]: Json };",
-		...blocks.flatMap((block) => [block.input, block.output]),
-		`interface Capabilities {\n${blocks
-			.map(
-				(block, index) =>
-					`  ${JSON.stringify(block.id)}: { input: Input${index}.T; output: Output${index}.T };\n`,
-			)
-			.join("")}}`,
-	].join("\n");
+	const declaration = module.declare("Capabilities", { exact: true });
+	module.define(declaration, [
+		Codegen.code`interface ${declaration} {\n${Codegen.join(
+			entries.map(
+				({ id, input, output }) =>
+					Codegen.code`  ${Codegen.literal(id)}: { input: ${input}; output: ${output} };\n`,
+			),
+			"",
+		)}}`,
+	]);
+	return module.print();
 };

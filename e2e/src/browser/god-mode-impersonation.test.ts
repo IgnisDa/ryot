@@ -75,7 +75,7 @@ for (const { label, viewport } of viewports) {
 				`Impersonating Test User (${target.email}) until`,
 			);
 
-			yield* page.reload;
+			yield* page.reload();
 			yield* shell.waitFor({ state: "visible" });
 			yield* banner.waitFor({ state: "visible" });
 			yield* openSettingsFromWorkspace(page, frontendUrl, isMobile);
@@ -120,7 +120,7 @@ for (const { label, viewport } of viewports) {
 
 			yield* signInThroughHostedOAuth(siblingPage, target.email, target.password);
 			expect(yield* siblingPage.getByTestId("impersonation-banner").count).toBe(0);
-			yield* siblingPage.reload;
+			yield* siblingPage.reload();
 			yield* siblingPage.getByTestId("authenticated-shell").waitFor({ state: "visible" });
 			expect(yield* siblingPage.getByTestId("impersonation-banner").count).toBe(0);
 			yield* siblingPage.goto(`${frontendUrl}/settings/account`);

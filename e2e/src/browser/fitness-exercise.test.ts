@@ -392,7 +392,7 @@ for (const sourceKind of ["custom", "global"] as const) {
 					}),
 				),
 			);
-			yield* page.reload;
+			yield* page.reload();
 			yield* visible(frame.getByText("Personal bests", { exact: true }));
 			yield* visible(frame.getByText("Heaviest weight", { exact: true }));
 			yield* visible(frame.getByText("100 kg", { exact: true }).first());
