@@ -2,7 +2,7 @@
 	"type": "diff",
 	"version": "9",
 	"dialect": "postgres",
-	"id": "074257cc-159f-4010-827b-193719ea2ff2",
+	"id": "7d53b2a5-2148-4b3f-89c8-cc7d2ef5f568",
 	"prevIds": ["094ba239-2840-42c3-a3f7-36b653d91dd5"],
 	"footprints": [
 		{
@@ -14,9 +14,41 @@
 				"e|tbl|public.billing_event",
 				"n|rel|public.billing_event",
 				"n|type|public.billing_event",
-				"n|rel|public.billing_event_provider_id_pk"
+				"n|rel|public.billing_event_pkey"
 			],
 			"reads": ["n|sch|public", "n|enum|public.payment_provider"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "pro_key_hash"],
+			"writes": [
+				"s|col|public.customer.pro_key_hash",
+				"n|col|public.customer.pro_key_hash",
+				"e|col|public.customer.pro_key_hash"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "pro_key_verified_on"],
+			"writes": [
+				"s|col|public.customer.pro_key_verified_on",
+				"n|col|public.customer.pro_key_verified_on",
+				"e|col|public.customer.pro_key_verified_on"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|uq|public.customer.customer_pro_key_hash_key",
+				"n|uq|public.customer.customer_pro_key_hash_key",
+				"e|uq|public.customer.customer_pro_key_hash_key",
+				"n|con|public.customer.customer_pro_key_hash_key",
+				"n|rel|public.customer_pro_key_hash_key"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public", "n|col|public.customer.pro_key_hash"]
 		},
 		{
 			"statementType": "create_index",
@@ -37,10 +69,10 @@
 			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "billing_event"],
 			"writes": [
-				"s|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
-				"n|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
-				"e|fk|public.billing_event.billing_event_customer_id_customer_id_fk",
-				"n|con|public.billing_event.billing_event_customer_id_customer_id_fk"
+				"s|fk|public.billing_event.billing_event_customer_id_customer_id_fkey",
+				"n|fk|public.billing_event.billing_event_customer_id_customer_id_fkey",
+				"e|fk|public.billing_event.billing_event_customer_id_customer_id_fkey",
+				"n|con|public.billing_event.billing_event_customer_id_customer_id_fkey"
 			],
 			"reads": [
 				"n|tbl|public.billing_event",
@@ -68,10 +100,10 @@
 			"row": {
 				"schema": "public",
 				"table": "billing_event",
-				"name": "provider",
-				"type": "payment_provider",
-				"typeSchema": "public",
-				"notNull": true,
+				"name": "notice",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
 				"dimensions": 0,
 				"default": null,
 				"generated": null,
@@ -88,6 +120,54 @@
 				"type": "text",
 				"typeSchema": null,
 				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "provider",
+				"type": "payment_provider",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "notified_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "completed_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
 				"dimensions": 0,
 				"default": null,
 				"generated": null,
@@ -131,41 +211,25 @@
 			"op": "create",
 			"row": {
 				"schema": "public",
-				"table": "billing_event",
-				"name": "completed_on",
-				"type": "timestamp with time zone",
-				"typeSchema": null,
-				"notNull": false,
-				"dimensions": 0,
-				"default": null,
-				"generated": null,
-				"identity": null,
-				"entityType": "columns"
-			}
-		},
-		{
-			"op": "create",
-			"row": {
-				"schema": "public",
-				"table": "billing_event",
-				"name": "notified_on",
-				"type": "timestamp with time zone",
-				"typeSchema": null,
-				"notNull": false,
-				"dimensions": 0,
-				"default": null,
-				"generated": null,
-				"identity": null,
-				"entityType": "columns"
-			}
-		},
-		{
-			"op": "create",
-			"row": {
-				"schema": "public",
-				"table": "billing_event",
-				"name": "notice",
+				"table": "customer",
+				"name": "pro_key_hash",
 				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "pro_key_verified_on",
+				"type": "timestamp with time zone",
 				"typeSchema": null,
 				"notNull": false,
 				"dimensions": 0,
@@ -192,7 +256,7 @@
 					}
 				],
 				"isUnique": false,
-				"where": "\"billing_event\".\"completed_on\" is null",
+				"where": "(\"completed_on\" is null)",
 				"with": "",
 				"method": "btree",
 				"concurrently": false,
@@ -204,7 +268,7 @@
 			"row": {
 				"schema": "public",
 				"table": "billing_event",
-				"name": "billing_event_customer_id_customer_id_fk",
+				"name": "billing_event_customer_id_customer_id_fkey",
 				"nameExplicit": false,
 				"columns": ["customer_id"],
 				"schemaTo": "public",
@@ -220,10 +284,22 @@
 			"row": {
 				"schema": "public",
 				"table": "billing_event",
-				"name": "billing_event_provider_id_pk",
+				"name": "billing_event_pkey",
 				"columns": ["provider", "id"],
 				"nameExplicit": false,
 				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "customer_pro_key_hash_key",
+				"nameExplicit": false,
+				"columns": ["pro_key_hash"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
 			}
 		}
 	]
