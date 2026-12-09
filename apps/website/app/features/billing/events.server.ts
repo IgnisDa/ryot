@@ -1,7 +1,7 @@
 import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
 import { memoize } from "@ryot-io/ts-utils/lodash";
 import type { Dayjs } from "dayjs";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 import type { SecureRandom } from "effect/crypto";
 import type { HttpClient } from "effect/http";
@@ -56,16 +56,19 @@ const transact = <A, E>(run: (tx: Transaction) => Effect.Effect<A, E>) =>
 	});
 
 const findCustomer = Effect.fn(function* (event: PaymentEvent) {
-	const providerColumn =
-		event.provider === "paddle" ? customer.paddleCustomerId : customer.polarCustomerId;
 	const existing = yield* fromPromise(() =>
-		getDb().query.customer.findFirst({ where: eq(providerColumn, event.providerCustomerId) }),
+		getDb().query.customer.findFirst({
+			where:
+				event.provider === "paddle"
+					? { paddleCustomerId: event.providerCustomerId }
+					: { polarCustomerId: event.providerCustomerId },
+		}),
 	);
 	if (existing || !event.websiteCustomerId) {
 		return existing;
 	}
 	const id = event.websiteCustomerId;
-	return yield* fromPromise(() => getDb().query.customer.findFirst({ where: eq(customer.id, id) }));
+	return yield* fromPromise(() => getDb().query.customer.findFirst({ where: { id } }));
 });
 
 const eventFilter = (event: PaymentEvent) =>
@@ -74,7 +77,7 @@ const eventFilter = (event: PaymentEvent) =>
 const recordEvent = Effect.fn(function* (event: PaymentEvent, customerId: string) {
 	const db = getDb();
 	const previous = yield* fromPromise(() =>
-		db.query.billingEvent.findFirst({ where: eventFilter(event) }),
+		db.query.billingEvent.findFirst({ where: { id: event.id, provider: event.provider } }),
 	);
 	if (previous) {
 		if (previous.customerId !== customerId) {
@@ -85,7 +88,7 @@ const recordEvent = Effect.fn(function* (event: PaymentEvent, customerId: string
 	const pending = yield* fromPromise(() =>
 		db.query.billingEvent.findFirst({
 			columns: { id: true },
-			where: and(eq(billingEvent.customerId, customerId), isNull(billingEvent.completedOn)),
+			where: { customerId, completedOn: { isNull: true } },
 		}),
 	);
 	if (pending) {
@@ -144,8 +147,8 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 
 	const active = yield* fromPromise(() =>
 		db.query.customerPurchase.findFirst({
-			orderBy: [desc(customerPurchase.createdOn)],
-			where: and(eq(customerPurchase.customerId, account.id), isNull(customerPurchase.cancelledOn)),
+			orderBy: { createdOn: "desc" },
+			where: { customerId: account.id, cancelledOn: { isNull: true } },
 		}),
 	);
 
@@ -155,8 +158,8 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 				? active
 				: yield* fromPromise(() =>
 						db.query.customerPurchase.findFirst({
-							orderBy: [desc(customerPurchase.createdOn)],
-							where: eq(customerPurchase.customerId, account.id),
+							orderBy: { createdOn: "desc" },
+							where: { customerId: account.id },
 						}),
 					);
 		if (purchase) {
@@ -303,7 +306,7 @@ export const processPaymentEvent = Effect.fn(function* (event: PaymentEvent) {
 						});
 					}
 					const freshCustomer = yield* fromPromise(() =>
-						getDb().query.customer.findFirst({ where: eq(customer.id, account.id) }),
+						getDb().query.customer.findFirst({ where: { id: account.id } }),
 					);
 					if (!freshCustomer) {
 						return yield* new WebsiteFailure({ cause: "Billing customer no longer exists" });

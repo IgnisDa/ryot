@@ -15,13 +15,6 @@ Support tickets live on the website. Customers sign in to open and answer ticket
 support admin unlocks `/admin` with `SERVER_ADMIN_ACCESS_TOKEN`. Each message emails only the other party,
 with a link back to the ticket.
 
-## Migrations
-
-The Drizzle migrator applies only migrations stamped later than the last one the database
-recorded; it skips older ones without an error. When a merge brings in migrations from another
-branch, delete this branch's unreleased migrations and regenerate them after the incoming ones so
-they get newer numbers and timestamps. A test fails when journal timestamps are out of order.
-
 ## Tests
 
 Run the website checks and tests from the repository root. The e2e task builds the production website

@@ -1,0 +1,55 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "30429509-d778-437f-815b-c8ac7d996221",
+	"prevIds": ["3aead7b6-a022-49a5-b223-6edc927a3fc8"],
+	"footprints": [
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"customer_purchase",
+				"customer_purchase_customer_id_idx"
+			],
+			"writes": [
+				"s|idx|public.customer_purchase_customer_id_idx",
+				"n|idx|public.customer_purchase_customer_id_idx",
+				"e|idx|public.customer_purchase_customer_id_idx",
+				"n|rel|public.customer_purchase_customer_id_idx"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.customer_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_customer_id_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "customer_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		}
+	]
+}

@@ -1,0 +1,107 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "3aead7b6-a022-49a5-b223-6edc927a3fc8",
+	"prevIds": ["3e753fc1-cfa1-4ab8-9670-6be85b3cb054"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "payment_provider"],
+			"writes": [
+				"s|enum|public.payment_provider",
+				"n|enum|public.payment_provider",
+				"e|enum|public.payment_provider",
+				"n|type|public.payment_provider"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "polar_customer_id"],
+			"writes": [
+				"s|col|public.customer.polar_customer_id",
+				"n|col|public.customer.polar_customer_id",
+				"e|col|public.customer.polar_customer_id"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "payment_provider"],
+			"writes": [
+				"s|col|public.customer.payment_provider",
+				"n|col|public.customer.payment_provider",
+				"e|col|public.customer.payment_provider"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public", "n|enum|public.payment_provider"]
+		},
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|uq|public.customer.customer_polar_customer_id_unique",
+				"n|uq|public.customer.customer_polar_customer_id_unique",
+				"e|uq|public.customer.customer_polar_customer_id_unique",
+				"n|con|public.customer.customer_polar_customer_id_unique",
+				"n|rel|public.customer_polar_customer_id_unique"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public", "n|col|public.customer.polar_customer_id"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "payment_provider",
+				"values": ["paddle", "polar"],
+				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "polar_customer_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "payment_provider",
+				"type": "payment_provider",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'paddle'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "customer_polar_customer_id_unique",
+				"nameExplicit": false,
+				"columns": ["polar_customer_id"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		}
+	]
+}

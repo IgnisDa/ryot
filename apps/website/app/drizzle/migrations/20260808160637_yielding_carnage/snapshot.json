@@ -1,0 +1,157 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "3b1186cd-5497-44b3-88f1-a6833e5aef40",
+	"prevIds": ["30429509-d778-437f-815b-c8ac7d996221"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer_purchase", "payment_provider"],
+			"writes": [
+				"s|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.payment_provider"
+			],
+			"reads": ["n|tbl|public.customer_purchase", "n|sch|public", "n|enum|public.payment_provider"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer_purchase", "provider_price_id"],
+			"writes": [
+				"s|col|public.customer_purchase.provider_price_id",
+				"n|col|public.customer_purchase.provider_price_id",
+				"e|col|public.customer_purchase.provider_price_id"
+			],
+			"reads": ["n|tbl|public.customer_purchase", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer_purchase", "provider_product_id"],
+			"writes": [
+				"s|col|public.customer_purchase.provider_product_id",
+				"n|col|public.customer_purchase.provider_product_id",
+				"e|col|public.customer_purchase.provider_product_id"
+			],
+			"reads": ["n|tbl|public.customer_purchase", "n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"customer_purchase",
+				"customer_purchase_provider_lookup_idx"
+			],
+			"writes": [
+				"s|idx|public.customer_purchase_provider_lookup_idx",
+				"n|idx|public.customer_purchase_provider_lookup_idx",
+				"e|idx|public.customer_purchase_provider_lookup_idx",
+				"n|rel|public.customer_purchase_provider_lookup_idx"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.provider_price_id",
+				"n|col|public.customer_purchase.provider_product_id",
+				"n|col|public.customer_purchase.cancelled_on"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "payment_provider",
+				"type": "payment_provider",
+				"typeSchema": "public",
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "provider_price_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "provider_product_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_provider_lookup_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "payment_provider",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "provider_price_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "provider_product_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "cancelled_on",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		}
+	]
+}

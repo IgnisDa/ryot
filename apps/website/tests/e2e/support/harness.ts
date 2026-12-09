@@ -5,7 +5,7 @@ import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { desc, eq } from "drizzle-orm";
+import { defineRelations } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { Effect } from "effect";
 import getPort from "get-port";
@@ -120,13 +120,13 @@ export const startWebsite = Effect.fn(function* (
 	);
 	yield* waitForHttpProcess(`${origin}/health`, "Website", child);
 	const db = yield* Effect.acquireRelease(
-		Effect.sync(() => drizzle(dbUrl, { schema: { customer, customerPurchase } })),
+		Effect.sync(() =>
+			drizzle(dbUrl, { relations: defineRelations({ customer, customerPurchase }) }),
+		),
 		(connection) => Effect.promise(() => connection.$client.end()),
 	);
 	const customerIdFor = Effect.fn(function* (email: string) {
-		const account = yield* fromPromise(() =>
-			db.query.customer.findFirst({ where: eq(customer.email, email) }),
-		);
+		const account = yield* fromPromise(() => db.query.customer.findFirst({ where: { email } }));
 		if (!account) {
 			return yield* new WebsiteFailure({ cause: "Customer not found" });
 		}
@@ -134,10 +134,7 @@ export const startWebsite = Effect.fn(function* (
 	});
 	const purchasesFor = (customerId: string) =>
 		fromPromise(() =>
-			db.query.customerPurchase.findMany({
-				orderBy: [desc(customerPurchase.createdOn)],
-				where: eq(customerPurchase.customerId, customerId),
-			}),
+			db.query.customerPurchase.findMany({ where: { customerId }, orderBy: { createdOn: "desc" } }),
 		);
 	return { inbox, unkey, origin, purchasesFor, customerIdFor };
 });
