@@ -4,7 +4,7 @@ import { FetchHttpClient, type HttpClient } from "effect/http";
 import { storage } from "#imports";
 
 import { STORAGE_KEYS } from "../lib/constants";
-import { lookupMetadata, postIntegrationWebhook } from "../lib/contract-client";
+import { checkCompatibility, lookupMetadata, postIntegrationWebhook } from "../lib/contract-client";
 import { ExtensionStatus } from "../lib/extension-types";
 import { logger } from "../lib/logger";
 import { ExtensionMessage } from "../lib/messages";
@@ -26,6 +26,18 @@ const handleMetadataLookup = Effect.fn("handleMetadataLookup")(function* (data: 
 	logger.debug("Metadata lookup response", { result });
 
 	return result;
+});
+
+const handleCompatibilityCheck = Effect.fn("handleCompatibilityCheck")(function* () {
+	const integrationUrl = yield* fromPlatform(() =>
+		storage.getItem<string>(STORAGE_KEYS.INTEGRATION_URL),
+	);
+
+	if (!integrationUrl) {
+		throw new Error("Integration URL not found in storage");
+	}
+
+	return yield* checkCompatibility(integrationUrl);
 });
 
 const handleProgressData = (
@@ -121,6 +133,9 @@ export default defineBackground(() => {
 				break;
 			case "GET_CACHED_TITLE":
 				respond(getCurrentCachedTitle(), "Failed to get cached title");
+				break;
+			case "GET_COMPATIBILITY":
+				respond(handleCompatibilityCheck(), "Compatibility check failed");
 				break;
 			case "SEND_PROGRESS_DATA":
 				respond(

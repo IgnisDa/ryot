@@ -1,3 +1,4 @@
+import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import { MetadataLookupResult } from "@ryot-io/media-plugin/contracts/operations";
 import { Effect, Schema } from "effect";
 
@@ -10,6 +11,7 @@ export type RawMediaData = typeof RawMediaData.Type;
 export const ExtensionMessage = Schema.Union([
 	Schema.Struct({ type: Schema.Literal("GET_STATUS") }),
 	Schema.Struct({ type: Schema.Literal("GET_CACHED_TITLE") }),
+	Schema.Struct({ type: Schema.Literal("GET_COMPATIBILITY") }),
 	Schema.Struct({
 		type: Schema.Literal("METADATA_LOOKUP"),
 		data: Schema.Struct({ title: Schema.String }),
@@ -24,6 +26,7 @@ export type ExtensionMessage = typeof ExtensionMessage.Type;
 const responseData = {
 	SEND_PROGRESS_DATA: Schema.Null,
 	METADATA_LOOKUP: MetadataLookupResult,
+	GET_COMPATIBILITY: ClientCompatibility,
 	GET_STATUS: Schema.Enum(ExtensionStatus),
 	GET_CACHED_TITLE: Schema.NullOr(Schema.String),
 };
