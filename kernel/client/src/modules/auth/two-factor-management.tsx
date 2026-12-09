@@ -1,8 +1,8 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Field, FieldMessage, TextField } from "@ryot-io/plugin-ui-sdk";
-import { createErrorVisibility, useForm } from "@tanstack/react-form";
+import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { renderSVG } from "uqr";
@@ -22,10 +22,6 @@ type ManagementView =
 	| { readonly kind: "enroll"; readonly enrollment: TwoFactorEnrollment }
 	| { readonly kind: "confirm"; readonly action: "disable" | "regenerate" }
 	| { readonly message: Message; readonly kind: "backup-codes"; readonly codes: readonly string[] };
-
-const errorVisibility = createErrorVisibility(
-	({ state, fieldState }) => fieldState.meta.isBlurred || state.submissionAttempts > 0,
-);
 
 const confirmActions = {
 	disable: {
@@ -284,8 +280,7 @@ function TotpCodeForm(props: {
 	const [serverError, setServerError] = useState<Message>();
 	const controller = useRef(new AbortController());
 	useEffect(() => () => controller.current.abort(), []);
-	const form = useForm({
-		errorVisibility,
+	const form = useAppForm({
 		defaultValues: { value: "" },
 		onSubmit: ({ value }) => {
 			setServerError(undefined);
@@ -297,13 +292,10 @@ function TotpCodeForm(props: {
 	});
 
 	return (
-		<form
-			noValidate
+		<Form
+			form={form}
 			className="ui-stack"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void form.handleSubmit();
-			}}
+			label={t(kernelMessage("client.auth.management.set-up"))}
 		>
 			<form.Field
 				name="value"
@@ -319,42 +311,29 @@ function TotpCodeForm(props: {
 				]}
 			>
 				{(field) => (
-					<Field
-						error={field.errors[0]?.message}
+					<field.TextField
+						autoFocus
+						className="w-full"
+						inputMode="numeric"
+						autoCapitalize="none"
+						autoComplete="one-time-code"
+						onInput={() => setServerError(undefined)}
 						label={t(kernelMessage("client.auth.two-factor.authenticator-code"))}
-					>
-						{(control) => (
-							<TextField
-								{...control}
-								autoFocus
-								name="code"
-								className="w-full"
-								value={field.value}
-								inputMode="numeric"
-								autoCapitalize="none"
-								onBlur={field.handleBlur}
-								autoComplete="one-time-code"
-								onChange={(event) => {
-									field.handleChange(event.currentTarget.value);
-									setServerError(undefined);
-								}}
-							/>
-						)}
-					</Field>
+					/>
 				)}
 			</form.Field>
 			{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
-			<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-				{([canSubmit, isSubmitting]) => (
-					<Button type="submit" variant="primary" className="w-full" disabled={!canSubmit}>
+			<form.Subscribe selector={(state) => state.isSubmitting}>
+				{(isSubmitting) => (
+					<form.SubmitButton className="w-full">
 						{t(
 							isSubmitting
 								? kernelMessage("client.auth.two-factor.verifying")
 								: kernelMessage("client.auth.management.turn-on"),
 						)}
-					</Button>
+					</form.SubmitButton>
 				)}
 			</form.Subscribe>
-		</form>
+		</Form>
 	);
 }

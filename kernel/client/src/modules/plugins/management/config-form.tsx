@@ -1,7 +1,7 @@
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import type { Text } from "@ryot-io/i18n/text";
-import { Button } from "@ryot-io/plugin-ui-sdk";
+import { ActionForm, Button } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -17,8 +17,8 @@ export function PluginConfigForm(props: {
 	readonly seedKey: string;
 	readonly pending: boolean;
 	readonly schema: AppSchema;
+	readonly submitLabel: Text;
 	readonly pendingLabel: Text;
-	readonly submitLabel: string;
 	readonly actions?: ReactNode;
 	readonly submitClassName?: string;
 	readonly stored?: Readonly<Record<string, JsonValue>>;
@@ -35,13 +35,10 @@ export function PluginConfigForm(props: {
 	});
 	useFormSeed(form, props.seedKey, initialValues);
 	return (
-		<form
-			noValidate
+		<ActionForm
+			label={props.submitLabel}
 			className="flex flex-col gap-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void form.handleSubmit();
-			}}
+			onSubmit={() => void form.handleSubmit()}
 		>
 			<fieldset disabled={props.pending}>
 				<SchemaForm
@@ -54,15 +51,15 @@ export function PluginConfigForm(props: {
 			</fieldset>
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
 				<Button
-					type="submit"
 					variant="primary"
 					disabled={props.pending}
+					onClick={() => void form.handleSubmit()}
 					className={props.submitClassName ?? "sm:px-6"}
 				>
 					{props.pending ? props.pendingLabel : props.submitLabel}
 				</Button>
 				{props.actions}
 			</div>
-		</form>
+		</ActionForm>
 	);
 }

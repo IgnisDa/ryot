@@ -1356,6 +1356,7 @@ describe("preferences settings", () => {
 					screen.findByRole("textbox", { name: "Reporting time zone" }),
 				);
 				fireEvent.change(input, { target: { value: "+05:30" } });
+				fireEvent.blur(input);
 				yield* Effect.promise(() =>
 					screen.findByText("Enter a time zone such as America/New_York."),
 				);

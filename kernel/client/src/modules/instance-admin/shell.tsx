@@ -1,7 +1,8 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Field, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
@@ -100,30 +101,23 @@ function InstanceAdminTokenGate(props: {
 	const t = useT();
 	usePageTitle(t(kernelMessage("client.instance-admin.shell.title")));
 	const sessionService = props.runtime.runSync(InstanceAdminSessionService);
-	const [token, setToken] = useState("");
 	const [error, setError] = useState(props.initialError);
-	const [submitting, setSubmitting] = useState(false);
-
-	function unlock() {
-		const trimmedToken = token.trim();
-		if (!trimmedToken) {
-			setError(kernelMessage("client.instance-admin.shell.token-required"));
-			return;
-		}
-		setSubmitting(true);
-		setError(undefined);
-		props.runtime.runFork(
-			sessionService.create(props.server, trimmedToken).pipe(
-				Effect.matchCause({
-					onSuccess: (sessionId) => props.onUnlock(sessionId),
-					onFailure: () => {
-						setError(kernelMessage("client.instance-admin.shell.start-failed"));
-						setSubmitting(false);
-					},
-				}),
-			),
-		);
-	}
+	const form = useAppForm({
+		defaultValues: { token: "" },
+		onSubmit: ({ value }) => {
+			setError(undefined);
+			return props.runtime.runPromise(
+				sessionService
+					.create(props.server, value.token.trim())
+					.pipe(
+						Effect.matchCause({
+							onSuccess: (sessionId) => props.onUnlock(sessionId),
+							onFailure: () => setError(kernelMessage("client.instance-admin.shell.start-failed")),
+						}),
+					),
+			);
+		},
+	});
 
 	return (
 		<main
@@ -145,45 +139,49 @@ function InstanceAdminTokenGate(props: {
 					)}
 				</p>
 			</section>
-			<form
-				noValidate
-				className="ui-card mx-auto w-[min(100%,460px)] md:mx-0"
-				onSubmit={(event) => {
-					event.preventDefault();
-					unlock();
-				}}
+			<Form
+				form={form}
+				label={t(kernelMessage("client.instance-admin.shell.title"))}
+				className="ui-card mx-auto grid w-[min(100%,460px)] gap-4 md:mx-0"
 			>
-				<Field
-					className="mb-4"
-					error={error === undefined ? undefined : t(error)}
-					label={t(kernelMessage("client.instance-admin.shell.token-label"))}
+				<form.Field
+					name="token"
+					validators={[
+						{
+							triggers: ["change", "blur"],
+							run: ({ value }) =>
+								value.trim() === ""
+									? t(kernelMessage("client.instance-admin.shell.token-required"))
+									: undefined,
+						},
+					]}
 				>
-					{(control) => (
-						<TextField
-							{...control}
-							required
+					{(field) => (
+						<field.TextField
 							autoFocus
-							value={token}
 							type="password"
 							autoComplete="off"
 							className="w-full"
-							onChange={(event) => {
-								setToken(event.currentTarget.value);
-								setError(undefined);
-							}}
+							onInput={() => setError(undefined)}
+							error={error === undefined ? undefined : t(error)}
+							label={t(kernelMessage("client.instance-admin.shell.token-label"))}
 						/>
 					)}
-				</Field>
-				<Button type="submit" variant="primary" className="w-full" disabled={submitting}>
-					{t(
-						kernelMessage(
-							submitting
-								? "client.instance-admin.shell.unlocking"
-								: "client.instance-admin.shell.unlock",
-						),
+				</form.Field>
+				<form.Subscribe selector={(state) => state.isSubmitting}>
+					{(submitting) => (
+						<form.SubmitButton className="w-full">
+							{t(
+								kernelMessage(
+									submitting
+										? "client.instance-admin.shell.unlocking"
+										: "client.instance-admin.shell.unlock",
+								),
+							)}
+						</form.SubmitButton>
 					)}
-				</Button>
-			</form>
+				</form.Subscribe>
+			</Form>
 		</main>
 	);
 }

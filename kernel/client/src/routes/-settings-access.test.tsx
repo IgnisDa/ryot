@@ -170,7 +170,11 @@ it.live(
 			fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "  Laptop " } });
 			fireEvent.click(within(dialog).getByRole("radio", { name: "Never" }));
 			expect(within(dialog).getByText("The key works until you revoke it.")).toBeTruthy();
-			fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
+			const submit = within(dialog).getByRole("button", { name: "Create key" });
+			yield* Effect.promise(() =>
+				waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false)),
+			);
+			fireEvent.click(submit);
 
 			const revealed = yield* Effect.promise(() =>
 				screen.findByRole("dialog", { name: "Save your API key" }),

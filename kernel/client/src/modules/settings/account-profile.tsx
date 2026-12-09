@@ -1,7 +1,8 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Card, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Cause, Effect } from "effect";
 import { useState } from "react";
@@ -9,6 +10,10 @@ import { useState } from "react";
 import type { SettledAuthSession } from "#/modules/auth/service";
 import { SettingsSection } from "#/modules/settings/settings-section";
 import { Avatar } from "#/modules/shell/avatar";
+
+type RenameResult =
+	| { readonly name: string; readonly kind: "saved" }
+	| { readonly draft: string; readonly error: unknown; readonly kind: "failed" };
 
 type AccountProfileProps = {
 	readonly isDemo: boolean;
@@ -104,82 +109,81 @@ function AccountNameForm(props: {
 	readonly onRename: AccountProfileProps["onRename"];
 }) {
 	const t = useT();
-	const [draft, setDraft] = useState(props.name);
-	const [status, setStatus] = useState<"idle" | "saved" | "saving" | { readonly error: unknown }>(
-		"idle",
-	);
-	const name = draft.trim();
-	const invalid = name.length === 0;
-	const saving = status === "saving";
-	const failure = typeof status === "object" ? status : undefined;
-	const canSave = !invalid && !saving && (name !== props.name || failure !== undefined);
+	const [savedName, setSavedName] = useState(props.name);
+	const [result, setResult] = useState<null | RenameResult>(null);
+	const form = useAppForm({
+		defaultValues: { name: props.name },
+		onSubmit: ({ value }) => {
+			const name = value.name.trim();
+			const rename = props.onRename(name).pipe(
+				Effect.matchCause({
+					onFailure: (cause) =>
+						setResult({ kind: "failed", draft: value.name, error: Cause.squash(cause) }),
+					onSuccess: () => {
+						form.reset({ name });
+						setSavedName(name);
+						setResult({ name, kind: "saved" });
+					},
+				}),
+			);
+			return Effect.runPromise(name === "" ? Effect.void : rename);
+		},
+	});
 
 	return (
-		<form
+		<Form
+			form={form}
 			className="mt-2 border-t border-border pt-5"
-			onSubmit={(event) => {
-				event.preventDefault();
-				if (!canSave) {
-					return;
-				}
-				setStatus("saving");
-				void Effect.runPromise(
-					props.onRename(name).pipe(
-						Effect.matchCause({
-							onFailure: (cause) => setStatus({ error: Cause.squash(cause) }),
-							onSuccess: () => {
-								setDraft(name);
-								setStatus("saved");
-							},
-						}),
-					),
-				);
-			}}
+			label={t(kernelMessage("client.settings.account.profile.title"))}
 		>
-			<div className="flex max-w-lg items-end gap-3">
-				<Field
-					className="min-w-0 flex-1"
-					label={t(kernelMessage("client.settings.account.profile.name"))}
-				>
-					{(control) => (
-						<TextField
-							{...control}
-							required
-							name="name"
-							value={draft}
-							disabled={saving}
-							className="w-full"
-							autoComplete="name"
-							onChange={(event) => {
-								setDraft(event.target.value);
-								setStatus("idle");
-							}}
-						/>
-					)}
-				</Field>
-				<Button type="submit" disabled={!canSave} className="shrink-0">
-					{t(kernelMessage(saving ? "common.status.saving" : "common.action.save"))}
-				</Button>
-			</div>
-			<div aria-live="polite" className="mt-2 min-h-5 text-label text-text-muted">
-				{failure !== undefined && (
-					<StatusMessage tone="error">
-						{formatError(
-							t,
-							failure.error,
-							kernelMessage("client.settings.account.profile.save-failed"),
-						)}
-					</StatusMessage>
-				)}
-				{status === "saved" && (
-					<span className="inline-flex items-center gap-1.5 text-success">
-						<AppIcon size="sm" name="check" />{" "}
-						{t(kernelMessage("client.settings.account.profile.saved"))}
-					</span>
-				)}
-				{(status === "idle" || saving) &&
-					t(kernelMessage("client.settings.account.profile.name-hint"))}
-			</div>
-		</form>
+			<form.Subscribe selector={(state) => [state.values.name, state.isSubmitting] as const}>
+				{([draft, saving]) => {
+					const name = draft.trim();
+					const failure = result?.kind === "failed" && result.draft === draft ? result : null;
+					const saved = result?.kind === "saved" && result.name === draft;
+					const canSave = name.length > 0 && (name !== savedName || failure !== null);
+					return (
+						<>
+							<div className="flex max-w-lg items-end gap-3">
+								<form.Field name="name">
+									{(field) => (
+										<field.TextField
+											required
+											disabled={saving}
+											autoComplete="name"
+											className="min-w-0 flex-1"
+											label={t(kernelMessage("client.settings.account.profile.name"))}
+										/>
+									)}
+								</form.Field>
+								<form.SubmitButton disabled={!canSave} className="shrink-0">
+									{t(kernelMessage(saving ? "common.status.saving" : "common.action.save"))}
+								</form.SubmitButton>
+							</div>
+							<div aria-live="polite" className="mt-2 min-h-5 text-label text-text-muted">
+								{failure !== null && (
+									<StatusMessage tone="error">
+										{formatError(
+											t,
+											failure.error,
+											kernelMessage("client.settings.account.profile.save-failed"),
+										)}
+									</StatusMessage>
+								)}
+								{saved && (
+									<span className="inline-flex items-center gap-1.5 text-success">
+										<AppIcon size="sm" name="check" />{" "}
+										{t(kernelMessage("client.settings.account.profile.saved"))}
+									</span>
+								)}
+								{failure === null &&
+									!saved &&
+									t(kernelMessage("client.settings.account.profile.name-hint"))}
+							</div>
+						</>
+					);
+				}}
+			</form.Subscribe>
+		</Form>
 	);
 }

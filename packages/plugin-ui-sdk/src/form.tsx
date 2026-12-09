@@ -22,6 +22,7 @@ type FieldFrame = {
 	readonly hint?: ReactNode;
 	readonly optional?: boolean;
 	readonly className?: string;
+	readonly error?: string | undefined;
 };
 
 type BoundProps<Control, Value> = FieldFrame & { readonly field: FieldWithValue<Value> } & Omit<
@@ -29,7 +30,8 @@ type BoundProps<Control, Value> = FieldFrame & { readonly field: FieldWithValue<
 		"id" | "name" | "value" | "values" | "onBlur" | "invalid" | "onChange"
 	>;
 
-const firstError = (field: AnyFieldApi): string | undefined => field.errors.at(0)?.message;
+const firstError = (field: AnyFieldApi, error: string | undefined): string | undefined =>
+	field.errors.at(0)?.message ?? error;
 
 function FormCheckbox(props: {
 	readonly label: ReactNode;
@@ -65,26 +67,9 @@ function FormRadioList(props: {
 	);
 }
 
-function SubmitButton(
-	props: Omit<ComponentProps<typeof Button>, "type" | "onClick" | "variant">,
-): ReactNode {
-	const form = formHook.useFormContext();
-	return (
-		<form.Subscribe selector={(state) => state.canSubmit && !state.isSubmitting}>
-			{(ready) => (
-				<Button
-					{...props}
-					variant="primary"
-					onClick={() => void form.handleSubmit()}
-					disabled={props.disabled === true || !ready}
-				/>
-			)}
-		</form.Subscribe>
-	);
-}
-
 function FormTagInput({
 	hint,
+	error,
 	field,
 	label,
 	optional,
@@ -97,7 +82,7 @@ function FormTagInput({
 			label={label}
 			optional={optional}
 			className={className}
-			error={firstError(field)}
+			error={firstError(field, error)}
 		>
 			{(control) => (
 				<TagInput
@@ -114,6 +99,7 @@ function FormTagInput({
 
 function FormNumberField({
 	hint,
+	error,
 	field,
 	label,
 	optional,
@@ -126,7 +112,7 @@ function FormNumberField({
 			label={label}
 			optional={optional}
 			className={className}
-			error={firstError(field)}
+			error={firstError(field, error)}
 		>
 			{(control) => (
 				<Stepper
@@ -141,8 +127,28 @@ function FormNumberField({
 	);
 }
 
+function SubmitButton(
+	props: Omit<ComponentProps<typeof Button>, "type" | "onClick" | "variant">,
+): ReactNode {
+	const form = formHook.useFormContext();
+	return (
+		<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
+			{([canSubmit, isSubmitting]) => (
+				<Button
+					{...props}
+					variant="primary"
+					loading={isSubmitting}
+					onClick={() => void form.handleSubmit()}
+					disabled={props.disabled === true || !canSubmit}
+				/>
+			)}
+		</form.Subscribe>
+	);
+}
+
 function FormTextArea({
 	hint,
+	error,
 	field,
 	label,
 	optional,
@@ -155,7 +161,7 @@ function FormTextArea({
 			label={label}
 			optional={optional}
 			className={className}
-			error={firstError(field)}
+			error={firstError(field, error)}
 		>
 			{(control) => (
 				<TextArea
@@ -172,6 +178,7 @@ function FormTextArea({
 
 function FormTextField({
 	hint,
+	error,
 	field,
 	label,
 	optional,
@@ -184,7 +191,7 @@ function FormTextField({
 			label={label}
 			optional={optional}
 			className={className}
-			error={firstError(field)}
+			error={firstError(field, error)}
 		>
 			{(control) => (
 				<TextField
@@ -201,6 +208,7 @@ function FormTextField({
 
 function FormSelect({
 	hint,
+	error,
 	field,
 	label,
 	optional,
@@ -213,7 +221,7 @@ function FormSelect({
 			label={label}
 			optional={optional}
 			className={className}
-			error={firstError(field)}
+			error={firstError(field, error)}
 		>
 			{(control) => (
 				<Select

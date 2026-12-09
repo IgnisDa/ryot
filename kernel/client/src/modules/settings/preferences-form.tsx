@@ -14,7 +14,6 @@ import { kernelLocales } from "@ryot-io/kernel-messages/catalog";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Button,
 	Card,
 	Field,
 	Select,
@@ -23,7 +22,7 @@ import {
 	Switch,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
-import { useForm } from "@tanstack/react-form";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Cause, Effect, Schema } from "effect";
 import { useState } from "react";
 
@@ -101,7 +100,7 @@ export function PreferencesForm(props: {
 	const [saved, setSaved] = useState(false);
 	const [failure, setFailure] = useState<null | { readonly cause: unknown }>(null);
 	const [initial, setInitial] = useState(props.preferences);
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: makePreferenceDraft(props.preferences),
 		onSubmit: ({ value }) =>
 			Effect.runPromise(
@@ -134,13 +133,10 @@ export function PreferencesForm(props: {
 	}
 
 	return (
-		<form
-			noValidate
+		<Form
+			form={form}
 			className="flex flex-col gap-8"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void form.handleSubmit();
-			}}
+			label={t(kernelMessage("client.settings.section.preferences"))}
 		>
 			<form.Subscribe selector={(state) => state.isSubmitting}>
 				{(isSubmitting) => (
@@ -229,37 +225,24 @@ export function PreferencesForm(props: {
 									validators={[
 										{
 											triggers: ["change", "blur"],
-											run: ({ value }) => (isNamedTimeZone(value.trim()) ? undefined : "invalid"),
+											run: ({ value }) =>
+												isNamedTimeZone(value.trim())
+													? undefined
+													: t(kernelMessage("client.settings.preferences.time-zone.invalid")),
 										},
 									]}
 								>
 									{(field) => (
-										<Field
+										<field.TextField
+											onInput={changed}
 											className="lg:col-span-2"
+											disabled={props.disabled === true || isSubmitting}
 											hint={t(kernelMessage("client.settings.preferences.time-zone.hint"))}
 											label={t(kernelMessage("client.settings.preferences.time-zone.label"))}
-											error={
-												field.errors[0]
-													? t(kernelMessage("client.settings.preferences.time-zone.invalid"))
-													: undefined
-											}
-										>
-											{(control) => (
-												<TextField
-													{...control}
-													value={field.value}
-													onBlur={field.handleBlur}
-													disabled={props.disabled === true || isSubmitting}
-													placeholder={t(
-														kernelMessage("client.settings.preferences.time-zone.placeholder"),
-													)}
-													onChange={(event) => {
-														field.handleChange(event.currentTarget.value);
-														changed();
-													}}
-												/>
+											placeholder={t(
+												kernelMessage("client.settings.preferences.time-zone.placeholder"),
 											)}
-										</Field>
+										/>
 									)}
 								</form.Field>
 							</Card>
@@ -278,26 +261,22 @@ export function PreferencesForm(props: {
 						{t(kernelMessage("client.settings.preferences.saved"))}
 					</StatusMessage>
 				)}
-				<form.Subscribe
-					selector={(state) => [state.isDirty, state.isSubmitting, state.canSubmit] as const}
-				>
-					{([isDirty, isSubmitting, canSubmit]) => (
-						<Button
-							type="submit"
-							variant="primary"
+				<form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
+					{([isDirty, isSubmitting]) => (
+						<form.SubmitButton
 							className="w-full min-w-32 sm:w-auto"
-							disabled={props.disabled === true || !isDirty || isSubmitting || !canSubmit}
+							disabled={props.disabled === true || !isDirty}
 						>
 							{t(
 								isSubmitting
 									? kernelMessage("common.status.saving")
 									: kernelMessage("common.action.save-changes"),
 							)}
-						</Button>
+						</form.SubmitButton>
 					)}
 				</form.Subscribe>
 			</div>
-		</form>
+		</Form>
 	);
 }
 

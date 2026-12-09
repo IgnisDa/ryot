@@ -4,11 +4,10 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	DestructiveConfirmation,
-	Field,
 	FieldMessage,
 	StatusMessage,
-	TextField,
 } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -224,42 +223,46 @@ function RenamePasskeyForm(props: {
 	readonly onSave: (name: string) => void;
 }) {
 	const t = useT();
-	const [name, setName] = useState(props.initialName);
-	const trimmed = name.trim();
+	const form = useAppForm({
+		defaultValues: { name: props.initialName },
+		onSubmit: ({ value }) => {
+			const name = value.name.trim();
+			if (name !== "") {
+				props.onSave(name);
+			}
+		},
+	});
 
 	return (
-		<form
-			noValidate
+		<Form
+			form={form}
 			className="ui-stack w-full"
-			onSubmit={(event) => {
-				event.preventDefault();
-				if (trimmed !== "") {
-					props.onSave(trimmed);
-				}
-			}}
+			label={t(kernelMessage("client.auth.passkeys.name"))}
 		>
-			<Field label={t(kernelMessage("client.auth.passkeys.name"))}>
-				{(control) => (
-					<TextField
-						{...control}
+			<form.Field name="name">
+				{(field) => (
+					<field.TextField
 						autoFocus
-						value={name}
 						maxLength={100}
 						autoComplete="off"
 						className="w-full"
 						disabled={props.pending}
-						onChange={(event) => setName(event.currentTarget.value)}
+						label={t(kernelMessage("client.auth.passkeys.name"))}
 					/>
 				)}
-			</Field>
+			</form.Field>
 			<div className="flex justify-end gap-2">
 				<Button type="button" variant="ghost" disabled={props.pending} onClick={props.onCancel}>
 					{t(kernelMessage("common.action.cancel"))}
 				</Button>
-				<Button type="submit" variant="primary" disabled={props.pending || trimmed === ""}>
-					{t(kernelMessage("common.action.save"))}
-				</Button>
+				<form.Subscribe selector={(state) => state.values.name.trim() === ""}>
+					{(empty) => (
+						<form.SubmitButton disabled={props.pending || empty}>
+							{t(kernelMessage("common.action.save"))}
+						</form.SubmitButton>
+					)}
+				</form.Subscribe>
 			</div>
-		</form>
+		</Form>
 	);
 }

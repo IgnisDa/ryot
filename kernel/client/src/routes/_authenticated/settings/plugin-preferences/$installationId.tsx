@@ -8,7 +8,7 @@ import {
 	useSchemaAssetUpload,
 	validationIssuesOf,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { ActionForm, Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -172,13 +172,10 @@ function PluginUserSettingsEditor(props: {
 		<>
 			<div className="flex flex-col gap-4">
 				{props.disabled && <DemoProtectionMessage />}
-				<form
-					noValidate
+				<ActionForm
+					label={t(props.setting.name)}
 					className="flex flex-col gap-4"
-					onSubmit={(event) => {
-						event.preventDefault();
-						void form.handleSubmit();
-					}}
+					onSubmit={() => void form.handleSubmit()}
 				>
 					<fieldset disabled={props.disabled || pending}>
 						<SchemaForm
@@ -209,10 +206,10 @@ function PluginUserSettingsEditor(props: {
 											: t(kernelMessage("client.route.settings.plugin-preferences.reset-action"))}
 									</Button>
 									<Button
-										type="submit"
 										variant="primary"
 										className="min-w-32"
 										ref={confirmationTrigger}
+										onClick={() => void form.handleSubmit()}
 										disabled={props.disabled || pending || !isDirty}
 									>
 										{save.isPending
@@ -223,7 +220,7 @@ function PluginUserSettingsEditor(props: {
 							)}
 						</form.Subscribe>
 					</div>
-				</form>
+				</ActionForm>
 			</div>
 			{blocker.status === "blocked" && (
 				<DestructiveConfirmation

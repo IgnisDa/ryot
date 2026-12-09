@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -144,12 +144,7 @@ describe("Instance Admin route", () => {
 				const view = makeView("/instance-admin/users");
 				const token = yield* Effect.promise(() => screen.findByLabelText("Admin access token"));
 
-				yield* Effect.promise(() => user.type(token, "   "));
-				const form = token.closest("form");
-				if (form === null) {
-					throw new Error("Token input must be inside a form");
-				}
-				fireEvent.submit(form);
+				yield* Effect.promise(() => user.type(token, "   {Enter}"));
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
 				expect(alert.textContent).toBe("Enter an admin access token.");
 
