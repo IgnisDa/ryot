@@ -37,6 +37,19 @@ The `(id, userId)` unique key supports owner-preserving saved-view foreign keys.
 foreign-key reference failures to `page-in-use`. Reference constraints are owned by the referencing
 feature; page authoring does not model publications.
 
+Page artifacts record the client artifact format, API, compiler and bridge versions they were
+built for. Every start queues one keyed `page-artifact-rebuild` job (`rebuild-job.ts`), whose handler
+runs `rebuildStaleArtifacts`: `listWithStaleArtifacts` pages through pages whose published or compiled
+draft artifact records other versions than the running constants, and each such stage is compiled
+from its own stored definition outside a transaction. The commit takes the ordinary page write fences
+and the row lock and replaces a stage's artifact hash only while that stage's artifact and definition
+hashes are unchanged; definitions, revisions, definition hashes, the compiled revision, authority and
+`updatedAt` stay as they were. A compiled draft with the same old artifact and code reuses the
+published build. Until the job reaches a page it keeps serving its previous artifact; afterwards the
+changed artifact hash makes prepared identities stale. Source that no longer compiles keeps its
+previous artifact, is logged and is retried at the next start; an unavailable compiler or a database
+error fails the job attempt so the queue retries it.
+
 Preparation can call `PageAuthoringRepository.findCompiledDraft(userId, PageDraftBuildIdentity)` to reuse the same owner-scoped compiled-draft fence as RyotQL preview sources; it returns `null` for any mismatch. `find` reads the complete owned row and `lock` locks it in the caller’s transaction.
 
 `PageOperationAuthorization` owns the shared published-page write fence. Operation invocation locks

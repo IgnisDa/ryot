@@ -5,7 +5,8 @@ and a `live` or `snapshot` mode. Republishing atomically replaces its definition
 snapshot and increments the revision. User-page references use an owner-preserving composite foreign
 key; deleting an in-use page fails with `page-in-use`, including revoked publications.
 
-Live visits follow the latest published page. Visitors send only a declared query name and values;
+Live visits follow the latest published page, including the artifact page authoring rebuilds after a
+release changes the client versions. Visitors send only a declared query name and values;
 the server chooses the document and runs under the owner's standard, plugin-audience authority in a
 read-only transaction. `PublicationDefinition.visitorParameters` lists the parameters visitors may
 change; owner `arguments` supply every other value and act as defaults for visitor parameters.
@@ -32,6 +33,9 @@ Refresh is a republish. Display metadata and the published page definition, revi
 hash and compiled artifact hash are frozen with the results. The captured composition also freezes
 all dependency exports and artifact identities, kernel renderer code, and runtime entries until refresh.
 Capture persists image-owned artifacts alongside the already durable page and plugin artifacts.
+Captured code is never rebuilt. A snapshot therefore runs only while the current host accepts its
+captured SDK runtime: the bridge handshake requires the captured client versions to equal the running
+ones, and the captured SDK rejects host messages, page context and descriptor fields it does not know.
 
 `publication.definition` stores `PublicationDefinition`. The nullable `pageId` is its owned user-page
 reference. `publication.snapshot` stores `PublicationSnapshot` from `model.ts`: `{page, document,
