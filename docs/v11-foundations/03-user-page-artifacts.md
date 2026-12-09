@@ -127,9 +127,10 @@ changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION
 - **Capture refuses outdated page code with a typed failure.** Snapshot capture must not freeze code
   the job has not rebuilt yet (or could not rebuild). `ClientArtifactStore.retain`, used only by
   capture, fails with `ClientArtifactOutdated { hash }` for a stored server artifact recorded with
-  other versions, and `PublicationRuntime.capture` currently maps it to the existing
-  `page-unavailable` publication reason and its copy. Whether capture should instead wait, rebuild or
-  say something more specific belongs to the snapshot decision.
+  other versions, and `PublicationRuntime.capture` maps it to the new `page-needs-update` readiness
+  reason, shown to the owner as "This page needs updating to work with this version of Ryot." The
+  same reason applies while the job has not reached the page yet; that window is short and the
+  explanation stays true (republishing after the job works).
 - **Restore keeps recorded versions and reuses the job.** Backup restore validates an archived page
   artifact against the versions it records and persists it unchanged; if any restored published page
   artifact is not current, the restore transaction queues the same keyed `page-artifact-rebuild` job
@@ -140,7 +141,7 @@ changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION
   artifact the job has not reached, or could not rebuild. When the artifact it publishes is not
   current it queues the rebuild job in the same transaction, so the published page does not wait for
   the next start.
-- **Snapshots: not changed; needs a product decision.** Their code can be rebuilt technically: the
+- **Snapshots needed a product decision (now made).** Their code can be rebuilt technically: the
   captured page definition is the page's source and was captured together with its query document and
   results, so recompiling it and composing it with the current runtime keeps the frozen data
   meaningful, and system plugin artifacts carry no versions and run on any same-major runtime. But
@@ -165,4 +166,43 @@ changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION
 
   Recommendation: option 1, because it keeps the promise snapshots make and costs one SDK protocol
   rule, plus the cross-major "needs refreshing" state for visitors and owners (copy to be decided).
-  Until decided, snapshots behave as described above.
+  The user chose option 1 with an owner notice; implemented as follows.
+
+- **Frozen runtimes tolerate additions within a major, on the one receive path.** `strictStruct`
+  rejects excess properties unless the decoder explicitly passes `onExcessProperty: "ignore"`, which
+  nothing else in the repository does, so every existing strict decode is unchanged and tolerance is
+  opt-in at a single call. The SDK's `decodeFromHost` (`src/bridge/receive.ts`) applies it to
+  everything the runtime receives from the host: init, host messages and the capability results they
+  carry, and the embedded composition metadata and descriptor; the session ignores host messages whose
+  `type` is not one of the known host message types (derived from the `PluginBridgeHostMessage` union).
+  Fields the runtime knows are still validated, so a malformed known field still fails the session,
+  and the four client versions remain literals in init and ready. This is the path every plugin and
+  page iframe uses, not a snapshot-only one; the kernel host and the server keep decoding strictly.
+  The alternatives were rejected: rewriting schema ASTs into lenient copies relies on node internals,
+  and making the bridge schemas themselves lenient would also loosen the kernel's decoding of server
+  responses that share them (page context, descriptor). A new variant of an existing union is not
+  additive for older runtimes; the contract README says so. This must ship in 11.0 because a snapshot
+  keeps the runtime it was captured with.
+- **Across a major, the server decides once that a snapshot needs refreshing.** A snapshot whose
+  captured composition records client versions other than the running ones (the handshake would
+  fail) is refused in `PublicationRuntime.resolve`, the single place visits, documents and owner
+  status resolve a publication, with the new `snapshot-needs-refresh` readiness reason (also a
+  visitor `PublicationUnavailable` code). Visitors see "This shared page needs to be refreshed by its
+  owner." instead of a frame; the owner's status line under Settings → Shared pages reads "Needs
+  attention: refresh it so visitors can open it" next to the existing Refresh action, and refreshing
+  captures it again with current code.
+- **Owners see pages the rebuild could not fix.** The page catalog gains a computed boolean
+  `needsUpdate` (`pageNeedsUpdate` in `pages/authoring/rebuild-queue.ts`, read by `pagesRecipe` and
+  `pageRecipe`): the published or compiled draft artifact is outdated and no `page-artifact-rebuild`
+  job is queued or running. Using the job queue's own state avoids a new column and never flashes the
+  notice while the startup (or post-restore) rebuild is pending; after a pass, a page still outdated is
+  exactly one whose source no longer compiles (or whose account is being retired). The outdated-artifact
+  test is one SQL helper (`isOutdatedArtifact` in `pages/bundles/outdated.ts`) shared with the
+  rebuild listing. Settings → Pages shows a "Needs updating" badge in the list and, on the page, "This
+  page needs updating to work with this version of Ryot. Compile the draft to see what to fix, then
+  publish it again." If the job failed for good (compiler down through every attempt), pages it did
+  not reach also show the notice until the next start; compiling and publishing fixes them either way.
+- **Copy.** Eight new kernel messages in all seven locales; docs updated in
+  `concepts/sharing.mdx` (snapshots stay as shared within a major and need refreshing after a major
+  upgrade, plus the two new status explanations), `concepts/pages.mdx` and the plugin authoring
+  version section.
