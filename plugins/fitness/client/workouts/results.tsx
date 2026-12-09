@@ -102,7 +102,7 @@ export function WorkoutGridCard(props: { readonly card: WorkoutCard }) {
 					</div>
 					<RecordBadge count={card.personalBests} />
 				</div>
-				<div className="grid grid-cols-3 gap-2 px-4.5 py-3.5">
+				<div className="flex flex-wrap gap-x-6 gap-y-3 px-4.5 py-3.5">
 					<Stat
 						value={duration?.value ?? "—"}
 						label={duration?.label ?? text("property.duration")}
@@ -313,7 +313,7 @@ function RecordBadge(props: { readonly count: null | number }) {
 
 function Stat(props: { readonly label: string; readonly value: ReactNode }) {
 	return (
-		<div className="flex min-w-0 flex-col gap-0.5">
+		<div className="flex flex-col gap-0.5">
 			<span className="text-heading font-semibold whitespace-nowrap text-text tabular-nums">
 				{props.value}
 			</span>
@@ -372,7 +372,9 @@ function Comparison(props: { readonly card: WorkoutCard }) {
 				<span
 					className={clsx("font-semibold whitespace-nowrap tabular-nums", toneClasses[change.tone])}
 				>
-					{text("client.workouts.volume-change", { change: change.text })}
+					{change.tone === "neutral"
+						? text("client.workouts.volume-unchanged")
+						: text("client.workouts.volume-change", { change: change.text })}
 				</span>
 			)}
 		</>

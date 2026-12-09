@@ -867,6 +867,7 @@
 	"client.workouts.unavailable": "Entraînements indisponibles",
 	"client.workouts.undated": "Sans date",
 	"client.workouts.volume-change": "{change} de volume",
+	"client.workouts.volume-unchanged": "Même volume",
 	"client.wsheets.active-time": "Temps actif",
 	"client.wsheets.apply-only": "Appliquer uniquement à cet entraînement.",
 	"client.wsheets.ask-rest": "Demander avant le repos",

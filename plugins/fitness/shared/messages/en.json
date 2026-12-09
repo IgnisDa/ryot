@@ -1488,6 +1488,7 @@
 		"message": "{change} volume",
 		"description": "{change} is the formatted percentage change in volume."
 	},
+	"client.workouts.volume-unchanged": "Same volume",
 	"client.wsheets.active-time": "Active time",
 	"client.wsheets.apply-only": "Apply to this workout only.",
 	"client.wsheets.ask-rest": "Ask before resting",

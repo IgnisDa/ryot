@@ -901,6 +901,7 @@
 	"client.workouts.unavailable": "训练不可用",
 	"client.workouts.undated": "无日期",
 	"client.workouts.volume-change": "训练容量 {change}",
+	"client.workouts.volume-unchanged": "训练容量不变",
 	"client.wsheets.active-time": "活动时间",
 	"client.wsheets.apply-only": "仅应用于此次训练。",
 	"client.wsheets.ask-rest": "休息前询问",
