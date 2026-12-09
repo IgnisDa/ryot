@@ -73,6 +73,7 @@ upgrade needs a few extra steps. Read this whole section before you start.
 4. Turn off automatic restarts, start `v11`, and let the conversion finish.
 5. Check the **Migration report** in Instance Admin, and send everyone a password reset link.
 6. Update your OIDC redirect URL, if you use OIDC.
+7. Make a new Pro key, if you use Ryot Pro.
 
 <Aside type="note" title="License change">
   Ryot `v10` was released under GPLv3. Ryot `v11` is source-available under the [Elastic License
@@ -289,6 +290,21 @@ integrations. Manual data imports and Data webhooks use the `v11`
 
 Some integrations now require Ryot Pro; [Ryot Pro](/self-hosting/pro-key#what-pro-unlocks) lists
 them.
+
+### 7. Make a new Pro key
+
+If you use [Ryot Pro](/self-hosting/pro-key), make a new key once `v11` is running. Keys bought
+before `v11` stop working three months after its release, and your server then falls back to the
+Community edition.
+
+<Steps>
+
+1. Sign in to your account on the [Ryot website](https://ryot.io/me) and choose **Regenerate key**.
+   The new key is emailed to you, and the old one stops working straight away.
+
+2. Set the new key as `SERVER_PRO_KEY` and restart Ryot.
+
+</Steps>
 
 ### What to expect after the upgrade
 

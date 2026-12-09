@@ -1,11 +1,39 @@
 import { expect } from "bun:test";
 
+import ProKeyRegeneratedEmail from "@ryot-io/email-templates/emails/pro-key-regenerated";
+import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
-import { startWebsite } from "../support/harness";
+import { gracePeriodDays } from "../../../app/features/billing/renewal";
+import { readProKey, signInThroughWebsite, startWebsite } from "../support/harness";
+import { deliverPaddleEvent } from "../support/payments";
 import { websiteTest } from "../support/test";
+
+const verifyProKey = Effect.fn(function* (origin: string, key: string) {
+	const response = yield* webRequest(new URL("/api/pro-key/verify", origin), {
+		method: "POST",
+		headers: { Authorization: `Bearer ${key}` },
+	});
+	expect(response.status).toBe(200);
+	return yield* Effect.promise((): Promise<unknown> => response.json());
+});
+
+const purchaseSelfHosted = Effect.fn(function* (
+	website: Effect.Success<ReturnType<typeof startWebsite>>,
+	plan: "monthly" | "lifetime",
+) {
+	const email = `${yield* randomUuid}@ryot.test`;
+	const cookie = yield* signInThroughWebsite(website, email);
+	const customerId = yield* website.customerIdFor(email);
+	const delivery = { plan, customerId, providerCustomerId: yield* randomUuid };
+	expect((yield* deliverPaddleEvent(website.origin, delivery)).status).toBe(200);
+	const key = yield* readProKey(website.inbox, email, PurchaseCompleteEmail.subject("self_hosted"));
+	return { key, email, cookie, delivery, customerId };
+});
 
 websiteTest((test) => {
 	test.effect(
@@ -52,6 +80,104 @@ websiteTest((test) => {
 				]) {
 					expect(response.headers.get("Cache-Control")).toBe("no-store");
 				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"verifies website-issued keys against the customer's current purchase",
+		() =>
+			Effect.gen(function* () {
+				const website = yield* startWebsite();
+				const monthly = yield* purchaseSelfHosted(website, "monthly");
+				const [purchase] = yield* website.purchasesFor(monthly.customerId);
+				assert(purchase.renewOn, "Monthly purchase has no renewal date");
+				const expiry = DateTime.add(DateTime.fromDateUnsafe(purchase.renewOn), {
+					days: gracePeriodDays,
+				});
+				expect(yield* verifyProKey(website.origin, monthly.key)).toEqual({
+					valid: true,
+					expiry: DateTime.formatIso(expiry),
+				});
+				expect((yield* website.customerFor(monthly.customerId)).proKeyVerifiedOn).not.toBeNull();
+
+				const lifetime = yield* purchaseSelfHosted(website, "lifetime");
+				expect(yield* verifyProKey(website.origin, lifetime.key)).toEqual({ valid: true });
+
+				expect(
+					(yield* deliverPaddleEvent(website.origin, { ...monthly.delivery, kind: "cancelled" }))
+						.status,
+				).toBe(200);
+				expect(yield* verifyProKey(website.origin, monthly.key)).toEqual({ valid: false });
+
+				expect(
+					(yield* deliverPaddleEvent(website.origin, { ...monthly.delivery, kind: "resumed" }))
+						.status,
+				).toBe(200);
+				expect(yield* verifyProKey(website.origin, monthly.key)).toMatchObject({ valid: true });
+				expect(website.unkey.requests).toHaveLength(0);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps keys from before the move in sync until they are regenerated",
+		() =>
+			Effect.gen(function* () {
+				const website = yield* startWebsite();
+				const { key, email, cookie, delivery, customerId } = yield* purchaseSelfHosted(
+					website,
+					"monthly",
+				);
+				const accountPage = Effect.fn(function* () {
+					const page = yield* webRequest(new URL("/me", website.origin), {
+						headers: { Cookie: cookie },
+					});
+					return yield* Effect.promise(() => page.text());
+				});
+				const regenerate = Effect.fn(function* () {
+					const response = yield* webRequest(
+						new URL("/me?intent=regenerateProKey", website.origin),
+						{ method: "POST", headers: { Cookie: cookie } },
+					);
+					expect(response.status).toBe(200);
+					return yield* readProKey(website.inbox, email, ProKeyRegeneratedEmail.subject);
+				});
+				const legacyPrompt = "Make a new key after you upgrade your server to Ryot v11.";
+				expect(yield* accountPage()).not.toContain(legacyPrompt);
+
+				const replacement = yield* regenerate();
+				expect(replacement).not.toBe(key);
+				expect(yield* verifyProKey(website.origin, key)).toEqual({ valid: false });
+				expect(yield* verifyProKey(website.origin, replacement)).toMatchObject({ valid: true });
+
+				yield* website.giveLegacyProKey(customerId, "key_legacy");
+				expect(yield* accountPage()).toContain(legacyPrompt);
+				expect(yield* verifyProKey(website.origin, replacement)).toEqual({ valid: false });
+
+				expect(
+					(yield* deliverPaddleEvent(website.origin, { ...delivery, kind: "cancelled" })).status,
+				).toBe(200);
+				expect(website.unkey.requests.at(-1)).toMatchObject({
+					path: "/v2/keys.updateKey",
+					body: { enabled: false, keyId: "key_legacy" },
+				});
+				expect(
+					(yield* deliverPaddleEvent(website.origin, { ...delivery, kind: "resumed" })).status,
+				).toBe(200);
+				expect(website.unkey.requests.at(-1)).toMatchObject({
+					path: "/v2/keys.updateKey",
+					body: { enabled: true, keyId: "key_legacy" },
+				});
+
+				const migrated = yield* regenerate();
+				expect(website.unkey.requests.at(-1)).toMatchObject({
+					path: "/v2/keys.updateKey",
+					body: { enabled: false, keyId: "key_legacy" },
+				});
+				expect((yield* website.customerFor(customerId)).unkeyKeyId).toBeNull();
+				expect(yield* accountPage()).not.toContain(legacyPrompt);
+				expect(yield* verifyProKey(website.origin, migrated)).toMatchObject({ valid: true });
 			}),
 		testTimeout,
 	);

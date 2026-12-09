@@ -24,9 +24,9 @@ import { sendEmail } from "~/server/mail.server";
 
 import { findPaymentPlan } from "./catalog";
 import { openNotice, sealNotice } from "./notice.server";
+import { issueProKey } from "./pro-key.server";
 import {
 	cloudPurchaseNotice,
-	createUnkeyKey,
 	type Customer,
 	provisionCloudUser,
 	setPurchaseAccess,
@@ -262,20 +262,23 @@ const prepareNotice = Effect.fn(function* (
 		return details;
 	}
 
-	const existingKey = account.unkeyKeyId;
-	const key = existingKey
-		? yield* updateKeyAccess(existingKey, true, renewOn).pipe(
-				Effect.as({ keyId: existingKey, key: "API key reactivated with new expiry" }),
-			)
-		: yield* createUnkeyKey(account, renewOn);
+	const issued = account.proKeyHash || account.unkeyKeyId ? undefined : yield* issueProKey;
+	if (account.unkeyKeyId) {
+		yield* updateKeyAccess(account.unkeyKeyId, true, renewOn);
+	}
 
-	const details = { key: key.key, kind: "self_hosted" } as const;
+	const details = {
+		kind: "self_hosted",
+		key: issued?.key ?? "API key reactivated with new expiry",
+	} as const;
 	const notice = yield* sealNotice(details);
 	yield* transact((tx) =>
 		Effect.gen(function* () {
-			yield* fromPromise(() =>
-				tx.update(customer).set({ unkeyKeyId: key.keyId }).where(eq(customer.id, account.id)),
-			);
+			if (issued) {
+				yield* fromPromise(() =>
+					tx.update(customer).set({ proKeyHash: issued.hash }).where(eq(customer.id, account.id)),
+				);
+			}
 			yield* fromPromise(() => tx.update(billingEvent).set({ notice }).where(eventFilter(event)));
 		}),
 	);

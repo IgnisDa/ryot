@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 
 import type { customer } from "~/drizzle/schema.server";
-import { getServerVariables, getUnkeyClient } from "~/server/config.server";
+import { getUnkeyClient } from "~/server/config.server";
 import { fromPromise, type WebsiteFailure } from "~/server/effect.server";
 import { provisionUser, resetUserPassword, setUserDisabled } from "~/server/instance-admin.server";
 
@@ -24,16 +24,6 @@ export const updateKeyAccess = (keyId: string, enabled: boolean, renewOn?: null 
 			...(renewOn === undefined ? {} : { meta: expiry(renewOn) ?? {} }),
 		}),
 	);
-
-export const createUnkeyKey = (customer: Customer, renewOn: null | Dayjs) =>
-	fromPromise(() =>
-		getUnkeyClient().keys.createKey({
-			name: customer.email,
-			meta: expiry(renewOn),
-			externalId: customer.id,
-			apiId: getServerVariables().UNKEY_API_ID,
-		}),
-	).pipe(Effect.map((created) => created.data));
 
 export const setPurchaseAccess = Effect.fn(function* (
 	customer: Customer,

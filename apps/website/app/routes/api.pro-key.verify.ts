@@ -1,6 +1,7 @@
 import { ProKeyVerification } from "@ryot-io/instance-contract/pro-key";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
+import { verifyIssuedProKey } from "~/features/billing/pro-key.server";
 import { getProKeyVerifier } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 import { runPromise } from "~/server/runtime.server";
@@ -22,6 +23,19 @@ const isCalendarDate = (value: unknown) => {
 	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+const verifyUnkeyKey = Effect.fn(function* (key: string) {
+	const client = yield* Effect.try({
+		try: getProKeyVerifier,
+		catch: (cause) => new WebsiteFailure({ cause }),
+	});
+	const { data } = yield* fromPromise(() => client.keys.verifyKey({ key }));
+	const expiry: unknown = data.meta?.["expiry"];
+	if (data.valid && expiry !== undefined && !isCalendarDate(expiry)) {
+		return yield* new WebsiteFailure({ cause: "Unkey returned an invalid expiry" });
+	}
+	return yield* decodeVerification(data.valid ? { expiry, valid: true } : { valid: false });
+});
+
 export const loader = () => methodNotAllowed();
 
 export const action = ({ request }: Route.ActionArgs) =>
@@ -34,18 +48,8 @@ export const action = ({ request }: Route.ActionArgs) =>
 			if (key === undefined) {
 				return new Response(null, { status: 400, headers: responseHeaders });
 			}
-			const client = yield* Effect.try({
-				try: getProKeyVerifier,
-				catch: (cause) => new WebsiteFailure({ cause }),
-			});
-			const { data } = yield* fromPromise(() => client.keys.verifyKey({ key }));
-			const expiry: unknown = data.meta?.["expiry"];
-			if (data.valid && expiry !== undefined && !isCalendarDate(expiry)) {
-				return unavailable();
-			}
-			const result = yield* decodeVerification(
-				data.valid ? { expiry, valid: true } : { valid: false },
-			);
+			const issued = yield* verifyIssuedProKey(key);
+			const result = Option.isSome(issued) ? issued.value : yield* verifyUnkeyKey(key);
 			return Response.json(yield* encodeVerification(result), { headers: responseHeaders });
 		}).pipe(Effect.orElseSucceed(unavailable)),
 	);

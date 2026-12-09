@@ -25,20 +25,17 @@ websiteTest((test) => {
 						eventId: yield* randomUuid,
 						providerCustomerId: yield* randomUuid,
 					};
-					const keyRequests = () =>
-						website.unkey.requests.filter(({ path }) => path === "/v2/keys.createKey");
 					const purchaseEmails = () =>
 						website.inbox.messages.filter(
 							(msg) =>
 								msg.subject === PurchaseCompleteEmail.subject("self_hosted") &&
 								msg.text?.includes("Your key is"),
 						);
-					const initialKeys = keyRequests().length;
 					const initialEmails = purchaseEmails().length;
 					expect(
 						(yield* deliver(website.origin, { ...delivery, invalidSignature: true })).status,
 					).toBe(401);
-					expect(keyRequests()).toHaveLength(initialKeys);
+					expect((yield* website.customerFor(customerId)).proKeyHash).toBeNull();
 
 					const renewalDelivery = {
 						...delivery,
@@ -47,13 +44,13 @@ websiteTest((test) => {
 					};
 					website.inbox.rejectNextDelivery();
 					expect((yield* deliver(website.origin, delivery)).status).toBe(503);
-					expect(keyRequests()).toHaveLength(initialKeys + 1);
+					const { proKeyHash } = yield* website.customerFor(customerId);
+					expect(proKeyHash).not.toBeNull();
 					expect(purchaseEmails()).toHaveLength(initialEmails);
 					expect((yield* deliver(website.origin, renewalDelivery)).status).toBe(503);
-					expect(keyRequests()).toHaveLength(initialKeys + 1);
 					expect((yield* deliver(website.origin, delivery)).status).toBe(200);
 					expect((yield* deliver(website.origin, delivery)).status).toBe(200);
-					expect(keyRequests()).toHaveLength(initialKeys + 1);
+					expect((yield* website.customerFor(customerId)).proKeyHash).toBe(proKeyHash);
 					expect(purchaseEmails()).toHaveLength(initialEmails + 1);
 					expect(yield* website.purchasesFor(customerId)).toMatchObject([
 						{ planType: "monthly", productType: "self_hosted" },
@@ -68,11 +65,7 @@ websiteTest((test) => {
 
 					const renewal = yield* deliver(website.origin, renewalDelivery);
 					expect(renewal.status).toBe(200);
-					expect(website.unkey.requests.at(-1)).toMatchObject({
-						path: "/v2/keys.updateKey",
-						body: { enabled: true, keyId: `key_${initialKeys + 1}` },
-					});
-					expect(keyRequests()).toHaveLength(initialKeys + 1);
+					expect((yield* website.customerFor(customerId)).proKeyHash).toBe(proKeyHash);
 					expect(purchaseEmails()).toHaveLength(initialEmails + 1);
 					expect(yield* website.purchasesFor(customerId)).toMatchObject([
 						{ planType: "yearly", productType: "self_hosted" },
@@ -84,15 +77,12 @@ websiteTest((test) => {
 						eventId: yield* randomUuid,
 					});
 					expect(cancelled.status).toBe(200);
-					expect(website.unkey.requests.at(-1)).toMatchObject({
-						path: "/v2/keys.updateKey",
-						body: { enabled: false, keyId: `key_${initialKeys + 1}` },
-					});
 					const afterCancellation = yield* webRequest(new URL("/me", website.origin), {
 						headers: { Cookie: cookie },
 					});
 					expect(yield* Effect.promise(() => afterCancellation.text())).toContain("Choose a plan");
 				}
+				expect(website.unkey.requests).toHaveLength(0);
 			}),
 		testTimeout,
 	);

@@ -110,6 +110,8 @@ editing a workout template tells you the change requires Ryot Pro.
 
 1. Check `SERVER_PRO_KEY` for extra spaces or quotation marks.
 2. Check that your subscription is active on the [Ryot website](https://ryot.io).
+   If you bought your key before Ryot `v11`, make a new one there, as described in
+   [Upgrading](/self-hosting/upgrading#7-make-a-new-pro-key).
 3. Check that your server can reach `https://ryot.io` over HTTPS.
 4. Restart Ryot to check the key again right away, for example after renewing.
 5. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and look at the log file. You can
@@ -120,5 +122,6 @@ editing a workout template tells you the change requires Ryot Pro.
 
 ## Privacy
 
-To check your key, Ryot sends only the key itself to Ryot's verification service, which checks it
-with the licensing provider Unkey. No account data or usage information is sent.
+To check your key, Ryot sends only the key itself to Ryot's verification service. Keys bought
+before Ryot `v11` are checked with the licensing provider Unkey until they stop working. No account
+data or usage information is sent.

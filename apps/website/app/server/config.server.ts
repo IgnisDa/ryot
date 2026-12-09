@@ -22,7 +22,6 @@ const zodBoolAsString = z
 
 const serverVariablesSchema = z.object({
 	FRONTEND_URL: z.string(),
-	UNKEY_API_ID: z.string(),
 	DATABASE_URL: z.string(),
 	RYOT_BASE_URL: z.string(),
 	UNKEY_ROOT_KEY: z.string(),

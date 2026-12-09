@@ -1,8 +1,7 @@
 import ProKeyRegeneratedEmail from "@ryot-io/email-templates/emails/pro-key-regenerated";
 import { UserId } from "@ryot-io/instance-contract/user";
-import dayjs from "dayjs";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { data, redirect } from "react-router";
 import { match } from "ts-pattern";
 
@@ -13,7 +12,8 @@ import {
 	setPurchaseInProgress,
 } from "~/features/billing/checkout-status.server";
 import { beginPolarCheckout, cancelSubscription } from "~/features/billing/checkout.server";
-import { createUnkeyKey, updateKeyAccess } from "~/features/billing/provisioning.server";
+import { issueProKey } from "~/features/billing/pro-key.server";
+import { updateKeyAccess } from "~/features/billing/provisioning.server";
 import { startUrl } from "~/lib/general";
 import { getDb, getPrices, getServerVariables } from "~/server/config.server";
 import { fromPromise } from "~/server/effect.server";
@@ -25,10 +25,11 @@ import { getCustomerWithActivePurchase, signOutCustomer } from "./session.server
 
 export const loadAccount = (request: Request) =>
 	Effect.gen(function* () {
-		const customerDetails = yield* getCustomerWithActivePurchase(request);
-		if (!customerDetails) {
+		const customer = yield* getCustomerWithActivePurchase(request);
+		if (!customer) {
 			return redirect(startUrl);
 		}
+		const customerDetails = Struct.omit(customer, ["proKeyHash"]);
 
 		const serverVariables = getServerVariables();
 		const isCancelling = getCancellation(customerDetails.id);
@@ -50,29 +51,25 @@ export const updateAccount = (request: Request) =>
 		const intent = getActionIntent(request);
 		const customer = yield* getCustomerWithActivePurchase(request);
 		return yield* match(intent)
-			.with("regenerateUnkeyKey", () =>
+			.with("regenerateProKey", () =>
 				Effect.gen(function* () {
-					if (!customer?.planType) {
-						throw new Error("No customer found");
+					if (!customer?.proKey) {
+						throw new Error("No Pro key found");
 					}
-					if (!customer.unkeyKeyId) {
-						throw new Error("No unkey key found");
+					if (customer.unkeyKeyId) {
+						yield* updateKeyAccess(customer.unkeyKeyId, false);
 					}
-					const keyId = customer.unkeyKeyId;
-
-					yield* updateKeyAccess(keyId, false);
-					const renewOnDayjs = customer.renewOn ? dayjs(customer.renewOn) : undefined;
-					const created = yield* createUnkeyKey(customer, renewOnDayjs ?? null);
+					const issued = yield* issueProKey;
 					yield* fromPromise(() =>
 						getDb()
 							.update(schema.customer)
-							.set({ unkeyKeyId: created.keyId })
+							.set({ unkeyKeyId: null, proKeyHash: issued.hash })
 							.where(eq(schema.customer.id, customer.id)),
 					);
 					yield* sendEmail({
 						recipient: customer.email,
 						subject: ProKeyRegeneratedEmail.subject,
-						element: ProKeyRegeneratedEmail({ proKey: created.key }),
+						element: ProKeyRegeneratedEmail({ proKey: issued.key }),
 					});
 					return data({});
 				}),

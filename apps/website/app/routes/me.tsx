@@ -114,7 +114,7 @@ const PasswordReset = () => {
 	);
 };
 
-const ProKey = (props: { email: string }) => {
+const ProKey = (props: { email: string; isLegacy: boolean }) => {
 	const keyFetcher = useFetcher<typeof action>();
 	const [isConfirming, setIsConfirming] = useState(false);
 	const isRegenerated = keyFetcher.state === "idle" && keyFetcher.data !== undefined;
@@ -123,6 +123,12 @@ const ProKey = (props: { email: string }) => {
 		<div>
 			<h3>Pro key</h3>
 			<p>Your key was emailed to you. Make a new one if the old key was shared or lost.</p>
+			{props.isLegacy ? (
+				<p>
+					<b>Make a new key after you upgrade your server to Ryot v11.</b> Keys made before v11 stop
+					working three months after its release.
+				</p>
+			) : null}
 			{isConfirming ? (
 				<>
 					<p>
@@ -133,7 +139,7 @@ const ProKey = (props: { email: string }) => {
 						method="POST"
 						className="row-btns"
 						onSubmit={() => setIsConfirming(false)}
-						action={withQuery(".", { intent: "regenerateUnkeyKey" })}
+						action={withQuery(".", { intent: "regenerateProKey" })}
 					>
 						<button type="submit" className="btn btn-ink">
 							Regenerate key
@@ -254,7 +260,12 @@ const AccountDetails = (props: { planTitle: string; account: AccountData }) => {
 					<PlanSummary account={props.account} planTitle={props.planTitle} />
 					<div className="acts-list">
 						{customerDetails.ryotUserId && !customerDetails.oidcIssuerId ? <PasswordReset /> : null}
-						{customerDetails.unkeyKeyId ? <ProKey email={customerDetails.email} /> : null}
+						{customerDetails.proKey ? (
+							<ProKey
+								email={customerDetails.email}
+								isLegacy={customerDetails.proKey === "legacy"}
+							/>
+						) : null}
 						{canCancel ? <CancelSubscription /> : null}
 						<div>
 							<SignOut />

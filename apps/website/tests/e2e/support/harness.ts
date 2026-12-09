@@ -5,7 +5,7 @@ import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { defineRelations } from "drizzle-orm";
+import { defineRelations, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { Effect } from "effect";
 import getPort from "get-port";
@@ -33,16 +33,9 @@ export const startWebsite = Effect.fn(function* (
 			),
 		),
 	);
-	let keyCount = 0;
 	const unkey = yield* startFakeHttpServerScoped((url, req) => {
 		const meta = { requestId: "req_website_e2e" };
 		switch (url.pathname) {
-			case "/v2/keys.createKey":
-				keyCount++;
-				return Response.json({
-					meta,
-					data: { keyId: `key_${keyCount}`, key: `ryot-key-${keyCount}` },
-				});
 			case "/v2/keys.updateKey":
 				return Response.json({ meta, data: {} });
 			case "/v2/keys.verifyKey":
@@ -95,7 +88,6 @@ export const startWebsite = Effect.fn(function* (
 					SERVER_SMTP_SECURE: "false",
 					UNKEY_SERVER_URL: unkey.url,
 					SERVER_SMTP_SERVER: "127.0.0.1",
-					UNKEY_API_ID: "api_website_e2e",
 					UNKEY_ROOT_KEY: "test-unkey-root",
 					POLAR_ACCESS_TOKEN: "test-website",
 					PADDLE_CLIENT_TOKEN: "test-website",
@@ -132,11 +124,22 @@ export const startWebsite = Effect.fn(function* (
 		}
 		return account.id;
 	});
+	const customerFor = Effect.fn(function* (id: string) {
+		const account = yield* fromPromise(() => db.query.customer.findFirst({ where: { id } }));
+		if (!account) {
+			return yield* new WebsiteFailure({ cause: "Customer not found" });
+		}
+		return account;
+	});
+	const giveLegacyProKey = (id: string, unkeyKeyId: string) =>
+		fromPromise(() =>
+			db.update(customer).set({ unkeyKeyId, proKeyHash: null }).where(eq(customer.id, id)),
+		);
 	const purchasesFor = (customerId: string) =>
 		fromPromise(() =>
 			db.query.customerPurchase.findMany({ where: { customerId }, orderBy: { createdOn: "desc" } }),
 		);
-	return { inbox, unkey, origin, purchasesFor, customerIdFor };
+	return { inbox, unkey, origin, customerFor, purchasesFor, customerIdFor, giveLegacyProKey };
 });
 
 export const postWebsiteForm = (origin: string, intent: string, fields: Record<string, string>) =>
@@ -179,4 +182,21 @@ export const signInThroughWebsite = Effect.fn(function* (
 		});
 	}
 	return cookie;
+});
+
+export const readProKey = Effect.fn(function* (
+	inbox: Effect.Success<ReturnType<typeof startInbox>>,
+	email: string,
+	subject: string,
+) {
+	const messages = inbox.messages.filter(
+		(message) =>
+			message.subject === subject &&
+			[message.to].flat().some((to) => to?.value.some((box) => box.address === email)),
+	);
+	const key = /\bryot_pro_[0-9a-f]{64}\b/.exec(messages.at(-1)?.text ?? "")?.[0];
+	if (!key) {
+		return yield* new WebsiteFailure({ cause: "Pro key absent from email" });
+	}
+	return key;
 });

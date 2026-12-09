@@ -139,9 +139,9 @@ export default function Page() {
 								your purchase and manage renewals.
 							</li>
 							<li>
-								We use an email provider to send receipts and account emails, and Unkey to issue and
-								manage self-hosted Pro keys. These providers receive only the data needed to perform
-								their services.
+								We use an email provider to send receipts and account emails, and Unkey to manage
+								self-hosted Pro keys issued before Ryot v11. These providers receive only the data
+								needed to perform their services.
 							</li>
 						</ul>
 						<h3>Cookies</h3>

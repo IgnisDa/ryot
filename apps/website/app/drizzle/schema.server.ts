@@ -35,10 +35,12 @@ export const customer = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
 	ryotUserId: text("ryot_user_id"),
 	email: text("email").notNull().unique(),
+	proKeyHash: text("pro_key_hash").unique(),
 	oidcIssuerId: text("oidc_issuer_id").unique(),
 	polarCustomerId: text("polar_customer_id").unique(),
 	id: uuid("id").notNull().primaryKey().defaultRandom(),
 	paddleCustomerId: text("paddle_customer_id").unique(),
+	proKeyVerifiedOn: timestamp("pro_key_verified_on", { withTimezone: true }),
 	paymentProvider: paymentProviders("payment_provider").notNull().default("paddle"),
 	createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 });

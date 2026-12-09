@@ -67,6 +67,13 @@ export const getCustomerFromCookie = Effect.fn(function* (request: Request) {
 	);
 });
 
+const proKeyState = (account: typeof customer.$inferSelect) => {
+	if (account.proKeyHash) {
+		return "current" as const;
+	}
+	return account.unkeyKeyId ? ("legacy" as const) : null;
+};
+
 export const getCustomerWithActivePurchase = Effect.fn(function* (request: Request) {
 	const account = yield* getCustomerFromCookie(request);
 	if (!account) {
@@ -78,12 +85,14 @@ export const getCustomerWithActivePurchase = Effect.fn(function* (request: Reque
 			where: { customerId: account.id, cancelledOn: { isNull: true } },
 		}),
 	);
+	const isSelfHosted = active?.productType === "self_hosted";
 	return {
 		...account,
 		planType: active?.planType ?? null,
 		productType: active?.productType ?? null,
+		proKey: isSelfHosted ? proKeyState(account) : null,
+		unkeyKeyId: isSelfHosted ? account.unkeyKeyId : null,
 		ryotUserId: active?.productType === "cloud" ? account.ryotUserId : null,
 		renewOn: active?.renewOn ? formatDateToNaiveDate(active.renewOn) : null,
-		unkeyKeyId: active?.productType === "self_hosted" ? account.unkeyKeyId : null,
 	};
 });
