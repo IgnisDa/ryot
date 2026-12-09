@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import {
 	CollectionContentsDocument,
+	CollectionRecommendationsDocument,
 	CreateOrUpdateCollectionDocument,
 	DeployRemoveEntitiesFromCollectionJobDocument,
 	EntityLot,
@@ -107,6 +108,23 @@ describe("Collection and access link authorization regressions", () => {
 
 		const items = await getCollectionContents(url, ownerKey, collectionId);
 		expect(items).toHaveLength(1);
+	});
+
+	it("does not let another user read collection recommendations", async () => {
+		await expect(
+			client.request(
+				CollectionRecommendationsDocument,
+				{ input: { collectionId } },
+				headers(attackerKey),
+			),
+		).rejects.toThrow("Collection not found");
+
+		const { collectionRecommendations } = await client.request(
+			CollectionRecommendationsDocument,
+			{ input: { collectionId } },
+			headers(ownerKey),
+		);
+		expect(collectionRecommendations.items).toBeDefined();
 	});
 
 	it("does not let another user take over a collection", async () => {
