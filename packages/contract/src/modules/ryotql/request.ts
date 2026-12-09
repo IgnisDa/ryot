@@ -1,13 +1,14 @@
 import { Schema } from "effect";
 
+import type { Entitlement } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
-import { Filter, FilterField } from "../filters/schemas";
+import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
 import { BrowseSort } from "../filters/sort";
 import { PageDraftBuildIdentity } from "../pages/identity";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
-import { ParameterSchema } from "./parameters";
+import { argumentEntitlements, ParameterSchema } from "./parameters";
 
 const PagePreviewQuerySource = strictStruct({
 	...PageDraftBuildIdentity.fields,
@@ -67,6 +68,16 @@ export const RequestValues = {
 	arguments: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 };
 export const ExecutionRequest = strictStruct({ source: ExecutionSource, ...RequestValues });
+export const executionEntitlements = (
+	parameters: Parameters<typeof argumentEntitlements>[0],
+	request: { readonly arguments?: unknown; readonly filter?: Filter | undefined },
+	declared: undefined | Entitlement,
+) =>
+	[
+		declared,
+		filterEntitlement(request.filter),
+		...argumentEntitlements(parameters, request.arguments),
+	].filter((entitlement) => entitlement !== undefined);
 export type ExecutionRequest = typeof ExecutionRequest.Type;
 export const PluginExecutionRequest = strictStruct({
 	source: PluginExecutionSource,

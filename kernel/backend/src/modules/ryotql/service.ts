@@ -5,7 +5,6 @@ import {
 	ENTITY_PRESENTATION_FIELD,
 	type EntityPresentationPayload,
 } from "@ryot-io/contract/modules/entities/presentation";
-import { filterEntitlement } from "@ryot-io/contract/modules/filters/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { documentTables, type RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -16,15 +15,12 @@ import {
 	RyotQLResponse,
 	type RyotQLResult,
 } from "@ryot-io/contract/modules/ryotql/language";
+import { argumentIssuesMessage, bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import {
-	argumentEntitlements,
-	argumentIssuesMessage,
-	bindArguments,
-} from "@ryot-io/contract/modules/ryotql/parameters";
-import type {
-	DescribeResponse,
-	ExecutionRequest,
-	ExecutionSource,
+	type DescribeResponse,
+	executionEntitlements,
+	type ExecutionRequest,
+	type ExecutionSource,
 } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type AccessClass,
@@ -118,11 +114,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 						: null;
 				const parameters =
 					source.kind === "inline" ? source.document.parameters : declared?.document.parameters;
-				for (const required of [
-					declared?.entitlement,
-					filterEntitlement(request.filter),
-					...argumentEntitlements(parameters, request.arguments),
-				]) {
+				for (const required of executionEntitlements(parameters, request, declared?.entitlement)) {
 					yield* entitlements.require(required);
 				}
 			});
