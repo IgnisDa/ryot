@@ -34,15 +34,19 @@ const firstLocale = (locales: Intl.LocalesArgument) => {
 
 type MessageNumberFormatOptions = Parameters<MessageFormatters["getNumberFormat"]>[1];
 
-/** Compiled skeletons only carry boolean grouping and ES2020 sign displays; see `NumberSkeletonOptions`. */
+/** Compiled skeletons only carry boolean grouping, ES2020 sign displays, and ES2023 trailing-zero displays; see `NumberSkeletonOptions`. */
 const intlNumberOptions = ({
 	useGrouping,
 	signDisplay,
+	trailingZeroDisplay,
 	...options
 }: NonNullable<MessageNumberFormatOptions>): Intl.NumberFormatOptions => ({
 	...options,
 	...(typeof useGrouping === "boolean" ? { useGrouping } : {}),
 	...(signDisplay === undefined || signDisplay === "negative" ? {} : { signDisplay }),
+	...(trailingZeroDisplay === undefined || trailingZeroDisplay === "stripToMinimum"
+		? {}
+		: { trailingZeroDisplay }),
 });
 
 /**

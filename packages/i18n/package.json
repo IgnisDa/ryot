@@ -36,11 +36,11 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@formatjs/icu-messageformat-parser": "3.5.22",
+		"@formatjs/icu-messageformat-parser": "3.5.23",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "19.3.0",
 		"effect": "4.1.2",
-		"intl-messageformat": "12.1.4",
+		"intl-messageformat": "12.2.1",
 		"react": "19.3.1"
 	},
 	"devDependencies": {
