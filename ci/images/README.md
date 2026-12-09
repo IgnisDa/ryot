@@ -25,7 +25,8 @@ host Docker socket for test containers. `--sandbox` first builds the sandbox and
 fixed root-owned paths with the same `provision.sh` the release image uses. `--root` runs the
 command as root. The `ci-container` action loads the image, serves the Turbo cache,
 and installs dependencies in the image; `RYOT_BUILD_IMAGE` keys the sandbox build in the Turbo cache
-to the image, so builds made on runners and in different images never share native binaries.
+to the image, so builds made on runners and in different images never share native binaries; every
+task passes it through, so Turbo runs nested in tasks, like the e2e harness's, use the same key.
 `run.sh` mounts `TEST_OUTPUT_DIR`, when set, as the container's temp directory so test logs outlive
 the container; failed e2e shards upload it. With `ISOLATED_NETWORK` set, which the e2e test runs
 use, the container runs outside the host network so Chromium does not see the interfaces test
