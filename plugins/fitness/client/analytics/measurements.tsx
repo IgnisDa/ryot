@@ -1,9 +1,11 @@
 import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
+	nextPageCursor,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
+	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
@@ -331,7 +333,15 @@ function MetricPicker(props: {
 }) {
 	const text = useFitnessMessages();
 	const { safeAreaBottom } = useRyotViewport();
-	const metricsQuery = useReportedPages(analyticsMeasurementMetricsQuery, props.scope);
+	const metricsQuery = useRyotInfiniteQuery(
+		analyticsMeasurementMetricsQuery,
+		{ reference: props.scope.reference },
+		{
+			initialPageParam: undefined,
+			getNextPageParam: nextPageCursor,
+			getPageInput: (input, after: string | undefined) => ({ ...input, after }),
+		},
+	);
 	const metrics = useMemo(
 		() =>
 			paginationItems(

@@ -51,6 +51,11 @@ export type PeriodKey = (typeof periodOptions)[number]["key"];
 const periodOf = (key: PeriodKey) =>
 	periodOptions.find((option) => option.key === key) ?? periodOptions[1];
 
+export const periodRange = (key: PeriodKey) => ({
+	kind: "rolling" as const,
+	days: periodOf(key).days,
+});
+
 export const summaryWindows = (period: PeriodKey, now: Date, timeZone: TimeZone) => {
 	const today = localDateOf(now, timeZone);
 	const days = periodOf(period).days;

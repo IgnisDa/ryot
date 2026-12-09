@@ -22,6 +22,7 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { preferenceSettings } from "../../../tests/client/draft-fixtures";
+import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { storedEditorDraft } from "../../../tests/client/exercise-fixtures";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
 import FitnessHomePage from "./screen";
@@ -99,7 +100,6 @@ const pinnedMetric = {
 	unit: "kg",
 	id: "weight",
 	key: "weight",
-	rangeCount: 3,
 	name: "Weight",
 	latestValue: 73.6,
 	latestAt: hoursAgo(24 * 11),
@@ -108,6 +108,7 @@ const pinnedMetric = {
 };
 
 type Scenario = {
+	readonly pro?: boolean;
 	readonly workouts: boolean;
 	readonly goal?: null | number;
 	readonly storedDraft?: string;
@@ -161,6 +162,15 @@ const respond = (
 			]),
 		};
 	}
+	if (names.includes("averages")) {
+		return {
+			metrics: rows([{ id: "weight" }, { id: "waist" }]),
+			averages: aggregate([
+				{ count: 1, value: 74, metricId: "weight", at: hoursAgo(24 * 12) },
+				{ count: 2, value: 73.6, metricId: "weight", at: hoursAgo(24 * 11) },
+			]),
+		};
+	}
 	if (names.includes("metrics")) {
 		return { metrics: rows([...(scenario.metrics ?? [])]) };
 	}
@@ -203,8 +213,9 @@ const respond = (
 };
 
 const openHome = (scenario: Scenario, clock?: ReturnType<typeof createTestRyotClock>) => {
+	const entitlements = scenario.pro === true ? (["pro"] as const) : [];
 	const page = mountPluginPage(FitnessHomePage, {
-		entitlements: [],
+		entitlements,
 		page: pageContext,
 		catalogs: fitnessCatalogs,
 		bootstrap: clock?.bootstrap,
@@ -246,10 +257,15 @@ const openHome = (scenario: Scenario, clock?: ReturnType<typeof createTestRyotCl
 		for (const request of page.queryRequests()) {
 			if (!answered.has(request.requestId)) {
 				answered.add(request.requestId);
-				page.replyQuery(request.requestId, {
-					outcome: "success",
-					response: { data: respond(bindTestRequest(request.request).queries, scenario) },
-				});
+				page.replyQuery(
+					request.requestId,
+					requiresMissingEntitlement(request.request, entitlements)
+						? { outcome: "failure", reason: "entitlement-required" }
+						: {
+								outcome: "success",
+								response: { data: respond(bindTestRequest(request.request).queries, scenario) },
+							},
+				);
 			}
 		}
 	};
@@ -402,6 +418,34 @@ describe("fitness home", () => {
 						},
 					]),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live.each([{ pro: false }, { pro: true }])(
+		"shows pinned measurement values and their 30-day trend when Pro is $pro",
+		({ pro }) =>
+			Effect.gen(function* () {
+				const waist = { ...pinnedMetric, unit: "cm", id: "waist", key: "waist", name: "Waist" };
+				const { page, answerPending } = openHome({
+					pro,
+					workouts: true,
+					metrics: [pinnedMetric, { ...waist, latestValue: 80, latestAt: hoursAgo(24 * 60) }],
+				});
+				answerCurrent = answerPending;
+				const pinned = () => within(body.getByRole("region", { name: "Pinned measurements" }));
+				yield* settle(() => {
+					expect(pinned().getByText("73.6 kg")).toBeTruthy();
+					expect(pinned().getByText("80 cm")).toBeTruthy();
+					expect(pinned().getByRole("img", { name: "Weight trend" })).toBeTruthy();
+				});
+				expect(pinned().queryByRole("img", { name: "Waist trend" })).toBeNull();
+				expect(body.queryByText(/Couldn't load/)).toBeNull();
+				const series = page.queryRequests("averages");
+				expect(series).not.toHaveLength(0);
+				for (const request of series) {
+					expect(request.request.arguments).toMatchObject({ range: "rolling-30" });
+				}
 			}),
 		testTimeout,
 	);

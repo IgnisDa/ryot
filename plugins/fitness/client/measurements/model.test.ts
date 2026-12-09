@@ -25,7 +25,6 @@ const summary = (id: string, overrides: Partial<MeasurementSummary> = {}): Measu
 	key: id,
 	name: id,
 	unit: "kg",
-	rangeCount: 0,
 	firstAt: null,
 	latestAt: null,
 	pinnedAt: null,
@@ -117,8 +116,8 @@ describe("buildMetricRows", () => {
 		const rows = buildMetricRows(
 			[summary("weight"), summary("waist"), summary("hip")],
 			[
-				{ metricId: "weight", points: points([70, 72, 74]) },
-				{ metricId: "waist", points: points([80]) },
+				{ readingCount: 3, metricId: "weight", points: points([70, 72, 74]) },
+				{ readingCount: 1, metricId: "waist", points: points([80]) },
 			],
 			{ bucket: "day", timeZone: TimeZone.make("UTC") },
 		);
@@ -143,7 +142,7 @@ describe("buildMetricRows", () => {
 			];
 			const rows = buildMetricRows(
 				[summary("weight")],
-				[{ points: averages, metricId: "weight" }],
+				[{ readingCount: 2, points: averages, metricId: "weight" }],
 				{ bucket, timeZone },
 			);
 			const analytics = measurementTrendModel(
@@ -181,13 +180,13 @@ describe("selectPinnedMetrics", () => {
 describe("sortMetricRows", () => {
 	const rows = buildMetricRows(
 		[
-			summary("Weight", { rangeCount: 4, latestAt: "2026-10-08T00:00:00.000Z" }),
-			summary("Body fat", { rangeCount: 4, latestAt: "2026-10-09T00:00:00.000Z" }),
+			summary("Weight", { latestAt: "2026-10-08T00:00:00.000Z" }),
+			summary("Body fat", { latestAt: "2026-10-09T00:00:00.000Z" }),
 			summary("Waist", { latestAt: null }),
 		],
 		[
-			{ metricId: "Weight", points: points([100, 100, 100, 110]) },
-			{ metricId: "Body fat", points: points([20, 20, 20, 21]) },
+			{ readingCount: 4, metricId: "Weight", points: points([100, 100, 100, 110]) },
+			{ readingCount: 4, metricId: "Body fat", points: points([20, 20, 20, 21]) },
 		],
 		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);

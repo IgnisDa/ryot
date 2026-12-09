@@ -18,12 +18,14 @@ import {
 	sortMetricRows,
 } from "../../../shared/measurement-metrics";
 import type { MeasurementSeries, MeasurementSummary } from "../../../shared/measurement-recipes";
+import { useEntitledRange, useEntitlementRecheck } from "../../entitled-range";
 import {
 	MeasurementDialogs,
 	type MeasurementDialogState,
 } from "../../measurements/measurement-logger";
 import { MetricsTable } from "../../measurements/metrics-table";
 import {
+	measurementSelection,
 	type RangeKey,
 	rangeOptions,
 	selectPinnedMetrics,
@@ -95,8 +97,14 @@ function MeasurementsContent(props: {
 		metricIds,
 		firstReadings: summaries.map(({ firstAt }) => ({ firstAt })),
 	});
+	useEntitlementRecheck(result.error);
+	let trends = (
+		<StatusMessage tone="pending" className="font-ui">
+			{text("client.measurements.loading-trends")}
+		</StatusMessage>
+	);
 	if (result.data !== undefined) {
-		return (
+		trends = (
 			<MeasurementsView
 				now={now}
 				range={range}
@@ -107,9 +115,8 @@ function MeasurementsContent(props: {
 				window={result.data.window}
 			/>
 		);
-	}
-	if (result.isError) {
-		return (
+	} else if (result.isError) {
+		trends = (
 			<div className="flex flex-col items-start gap-3 font-ui">
 				<StatusMessage tone="error">{text("client.measurements.trends-failed")}</StatusMessage>
 				<Button variant="secondary" onClick={result.refetch}>
@@ -119,9 +126,14 @@ function MeasurementsContent(props: {
 		);
 	}
 	return (
-		<StatusMessage tone="pending" className="font-ui">
-			{text("client.measurements.loading-trends")}
-		</StatusMessage>
+		<div className="flex min-w-0 flex-col gap-6">
+			{trends}
+			<ReadingLog
+				metrics={summaries}
+				timeZone={timeZone}
+				columns={selectPinnedMetrics(summaries)}
+			/>
+		</div>
 	);
 }
 
@@ -131,11 +143,17 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 	const { view } = usePageContext();
 	const { compact } = useRyotViewport();
 	const now = usePageNow();
-	const [range, setRange] = useState<RangeKey>("1Y");
+	const { range, select, options } = useEntitledRange({
+		free: "1M",
+		preferred: "1Y",
+		keys: rangeOptions.map(({ key }) => key),
+		rangeOf: (key) => measurementSelection(key).range,
+		label: (key) => text("client.measurements.range", { range: key }),
+	});
 	const [dialog, setDialog] = useState<MeasurementDialogState>();
 	const addMetricTrigger = useRef<HTMLButtonElement>(null);
 	const logTrigger = useRef<HTMLButtonElement>(null);
-	const result = useRyotQuery(summaryQuery, { range, timeZone });
+	const result = useRyotQuery(summaryQuery);
 	const openDialog = (kind: MeasurementDialogState["kind"]) => {
 		if (result.data !== undefined && !result.isFetching) {
 			setDialog({ kind, metrics: result.data });
@@ -145,14 +163,10 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
 			<SegmentedControl
 				value={range}
-				onChange={setRange}
+				onChange={select}
+				options={options}
 				optionClassName="px-3"
 				label={text("client.measurements.time-range")}
-				options={rangeOptions.map(({ key }) => ({
-					value: key,
-					label: text("client.measurements.range", { range: key }),
-					content: text("client.measurements.range", { range: key }),
-				}))}
 			/>
 			<Button
 				ref={logTrigger}
@@ -241,7 +255,7 @@ function MeasurementsView(props: {
 		}
 	};
 	return (
-		<div className="flex min-w-0 flex-col gap-6">
+		<>
 			<MetricTiles
 				now={now}
 				rows={tiles}
@@ -276,13 +290,6 @@ function MeasurementsView(props: {
 				onPinChange={(metricId, pinned) => pin.mutate({ pinned, metricId })}
 				pinError={pin.error === null ? undefined : text("client.measurements.pin-failed")}
 			/>
-			<ReadingLog
-				key={range}
-				range={range}
-				timeZone={timeZone}
-				metrics={rows.map(({ summary }) => summary)}
-				columns={tiles.map(({ summary }) => summary)}
-			/>
-		</div>
+		</>
 	);
 }

@@ -23,7 +23,7 @@ import {
 	workoutSummaryRecipe,
 	workoutWeeksRecipe,
 } from "../../shared/workout-list-recipes";
-import { type PeriodKey, periodOptions } from "./model";
+import { type PeriodKey, periodRange } from "./model";
 
 const LOOKUP_BATCH_SIZE = 100;
 
@@ -132,11 +132,7 @@ export const workoutSummaryQuery = createRyotQuery<
 		reportingArguments({
 			grouping: "day",
 			comparison: "previous-period",
-			range: {
-				kind: "rolling",
-				days: (periodOptions.find((option) => option.key === input.period) ?? periodOptions[1])
-					.days,
-			},
+			range: periodRange(input.period),
 		}),
 	),
 );

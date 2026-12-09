@@ -26,7 +26,6 @@ import {
 	groupByMonth,
 	groupReadings,
 	type MonthSection,
-	type RangeKey,
 	type ReadingGroup,
 	type ReadingValue,
 } from "./model";
@@ -66,17 +65,16 @@ function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
 const actionButtonClass = "rounded-md border border-border px-2 py-0.5 text-label text-text-muted";
 
 export function ReadingLog(props: {
-	readonly range: RangeKey;
 	readonly timeZone: TimeZone;
 	readonly columns: readonly LogMetric[];
 	readonly metrics: readonly LogMetric[];
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
-	const { range, columns, metrics, timeZone } = props;
+	const { columns, metrics, timeZone } = props;
 	const result = useRyotInfiniteQuery(
 		readingsQuery,
-		{ range, timeZone },
+		{},
 		{
 			initialPageParam: undefined,
 			getNextPageParam: nextPageCursor,
@@ -110,7 +108,7 @@ export function ReadingLog(props: {
 							result.hasNextPage
 								? "client.measurements.log-count-more"
 								: "client.measurements.log-count",
-							{ range, count: groups.length },
+							{ count: groups.length },
 						)}
 					</span>
 				)}

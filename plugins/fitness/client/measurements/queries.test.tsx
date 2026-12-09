@@ -92,7 +92,12 @@ it.live(
 							averages: {
 								pageInfo,
 								type: "aggregate",
-								items: selectedIds.map((metricId) => ({ metricId, value: 0, at: "2026-01-01" })),
+								items: selectedIds.map((metricId) => ({
+									metricId,
+									count: 1,
+									value: 0,
+									at: "2026-01-01",
+								})),
 							},
 						},
 					);

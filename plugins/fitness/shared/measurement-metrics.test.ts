@@ -9,7 +9,6 @@ const summary: MeasurementSummary = {
 	id: "custom",
 	key: "custom",
 	unit: "mg/dL",
-	rangeCount: 5,
 	name: "Custom",
 	latestValue: 74,
 	firstAt: "2026-01-01T00:00:00.000Z",
@@ -20,7 +19,12 @@ const summary: MeasurementSummary = {
 const smoothMeasurementSeries = (
 	points: Parameters<typeof buildMetricRows>[1][number]["points"],
 	calendar: Parameters<typeof buildMetricRows>[2],
-) => buildMetricRows([summary], [{ points, metricId: summary.id }], calendar)[0]?.trend ?? [];
+) =>
+	buildMetricRows(
+		[summary],
+		[{ points, metricId: summary.id, readingCount: points.length }],
+		calendar,
+	)[0]?.trend ?? [];
 
 describe("measurement calendar smoothing", () => {
 	it("restarts after missing daily buckets and retains source averages and custom units", () => {
@@ -28,10 +32,11 @@ describe("measurement calendar smoothing", () => {
 			{ value: 70, at: "2026-01-01T00:00:00.000Z" },
 			{ value: 74, at: "2026-01-05T00:00:00.000Z" },
 		];
-		const rows = buildMetricRows([summary], [{ points: averages, metricId: summary.id }], {
-			bucket: "day",
-			timeZone: TimeZone.make("UTC"),
-		});
+		const rows = buildMetricRows(
+			[summary],
+			[{ readingCount: 2, points: averages, metricId: summary.id }],
+			{ bucket: "day", timeZone: TimeZone.make("UTC") },
+		);
 		expect(rows[0]?.trend).toEqual<unknown>([
 			averages[0],
 			{ value: null, at: "2026-01-03T00:00:00.000Z" },

@@ -16,8 +16,6 @@ import {
 	propertyNumber,
 	propertyText,
 	type Recipe,
-	reportingParameterFields,
-	reportingPeriodPredicate,
 	selectedField,
 	selectedInclude,
 	selectedOptionalRow,
@@ -148,10 +146,8 @@ export const exerciseListRecipe = (input: { readonly reference: PluginIdentityRe
 export const measurementEntryListRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {
-	const inputParameters = parameters({ fields: reportingParameterFields });
 	const entry = table("entity", "entry");
 	return defineRecipe({
-		parameters: inputParameters.schema,
 		map: ({ entries }) => Result.succeed(entries),
 		queries: {
 			entries: selectedRows(entry, {
@@ -160,7 +156,6 @@ export const measurementEntryListRecipe = (input: {
 				where: and(
 					entitySchemaPredicate(entry, "measurement-entry", input.reference),
 					eq(column(entry, "ownership"), literal("own")),
-					reportingPeriodPredicate(propertyDate(entry, "occurredAt")),
 				),
 				selection: {
 					id: selectedField(column(entry, "id"), Schema.String),

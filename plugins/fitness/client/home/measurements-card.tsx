@@ -42,7 +42,7 @@ export function MeasurementsCard(props: { readonly now: Date; readonly timeZone:
 	const text = useFitnessMessages();
 	const { now, timeZone } = props;
 	const logger = useMeasurementLogger();
-	const summaries = useRyotQuery(summaryQuery, { range: "All" });
+	const summaries = useRyotQuery(summaryQuery);
 	return (
 		<HomeCard
 			label={text("client.home.pinned-measurements")}
@@ -79,7 +79,7 @@ function PinnedTiles(props: {
 	const { now, pinned, timeZone } = props;
 	const series = useRyotQuery(seriesQuery, {
 		timeZone,
-		range: "3M",
+		range: "1M",
 		metricIds: pinned.map(({ id }) => id),
 		firstReadings: props.summaries.map(({ firstAt }) => ({ firstAt })),
 	});
@@ -87,7 +87,9 @@ function PinnedTiles(props: {
 		(series.data === undefined
 			? []
 			: buildMetricRows(pinned, series.data.series, { timeZone, bucket: series.data.window.bucket })
-		).map(({ trend, summary }) => [summary.id, trend]),
+		).flatMap(({ trend, summary, readingCount }) =>
+			readingCount === 0 ? [] : [[summary.id, trend] as const],
+		),
 	);
 	return (
 		<div className="flex flex-col divide-y divide-border">

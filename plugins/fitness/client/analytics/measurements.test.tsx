@@ -44,7 +44,6 @@ const metric = (id: string, name: string, unit: null | string) => ({
 	unit,
 	key: null,
 	firstAt: null,
-	rangeCount: 0,
 	latestAt: null,
 	pinnedAt: null,
 	latestValue: null,
@@ -289,6 +288,7 @@ describe("Fitness analytics measurements", () => {
 						waitFor(() => expect(screen.getByText("Metric 99")).toBeDefined()),
 					);
 					expect(screen.queryByText("Metric 100")).toBeNull();
+					expect(page.queryRequests("metrics")).toHaveLength(1);
 					fireEvent.click(screen.getByRole("button", { name: "Load more metrics" }));
 					yield* Effect.promise(() =>
 						waitFor(() => expect(page.queryRequests("metrics")).toHaveLength(2)),

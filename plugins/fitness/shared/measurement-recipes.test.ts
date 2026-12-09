@@ -7,7 +7,7 @@ import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 import { MEASUREMENT_SERIES_BATCH_SIZE, measurementSeriesRecipe } from "./measurement-recipes";
 
 describe("measurementSeriesRecipe", () => {
-	it("preserves recorded zero and missing days without fabricating measurements", () => {
+	it("preserves recorded zero and missing days and counts every reading in the range", () => {
 		const recipe = bindRecipe(measurementSeriesRecipe({ reference: { kind: "self" } }), {
 			metricIds: ["weight", "waist"],
 		});
@@ -23,16 +23,28 @@ describe("measurementSeriesRecipe", () => {
 						type: "aggregate",
 						pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
 						items: [
-							{ value: 73.5, metricId: "weight", at: "2026-01-02T00:00:00.000Z" },
-							{ value: 0, metricId: "waist", at: "2026-01-01T00:00:00.000Z" },
+							{ count: 2, value: 73.5, metricId: "weight", at: "2026-01-02T00:00:00.000Z" },
+							{ count: 1, value: 74, metricId: "weight", at: "2026-01-03T00:00:00.000Z" },
+							{ count: 1, value: 0, metricId: "waist", at: "2026-01-01T00:00:00.000Z" },
 						],
 					},
 				},
 			}),
 		);
 		expect(decoded).toEqual([
-			{ metricId: "weight", points: [{ value: 73.5, at: "2026-01-02T00:00:00.000Z" }] },
-			{ metricId: "waist", points: [{ value: 0, at: "2026-01-01T00:00:00.000Z" }] },
+			{
+				readingCount: 3,
+				metricId: "weight",
+				points: [
+					{ value: 73.5, at: "2026-01-02T00:00:00.000Z" },
+					{ value: 74, at: "2026-01-03T00:00:00.000Z" },
+				],
+			},
+			{
+				readingCount: 1,
+				metricId: "waist",
+				points: [{ value: 0, at: "2026-01-01T00:00:00.000Z" }],
+			},
 		]);
 	});
 	it("retains both complete 366-bucket histories across leap-day, DST and year boundaries", () => {
@@ -50,6 +62,7 @@ describe("measurementSeriesRecipe", () => {
 						pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
 						items: metricIds.flatMap((metricId) =>
 							Array.from({ length: 366 }, (_, index) => ({
+								count: 1,
 								metricId,
 								value: index,
 								at: addCalendarDays("2023-03-12", index),
@@ -103,8 +116,8 @@ describe("measurementSeriesRecipe", () => {
 							type: "aggregate",
 							pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
 							items: [
-								{ value: 0, at: "2026-01-01", metricId: "weight" },
-								{ value: 1, at: "2026-01-01", metricId: "waist" },
+								{ count: 1, value: 0, at: "2026-01-01", metricId: "weight" },
+								{ count: 1, value: 1, at: "2026-01-01", metricId: "waist" },
 							],
 						},
 					},
