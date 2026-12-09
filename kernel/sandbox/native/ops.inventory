@@ -26,6 +26,7 @@ allow op_get_extras_binding_object
 deny op_get_non_index_property_names
 deny op_get_promise_details
 deny op_get_proxy_details
+allow op_get_shared_array_buffer_constructor
 allow op_immediate_check
 deny op_import_sync
 deny op_import_sync_with_source

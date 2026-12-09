@@ -1,6 +1,6 @@
 FROM oven/bun:1.4.5-debian AS bun
 
-FROM rust:1.93.1-bookworm AS rust
+FROM rust:1.100.1-bookworm AS rust
 RUN rustup component add rustfmt clippy
 
 # Builds the sandbox crate's dependencies against a stub crate, so checkouts only compile the crate.

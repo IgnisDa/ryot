@@ -2,7 +2,6 @@ mod support;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::io::Read;
-use std::path::Path;
 
 use ryot_sandboxd::protocol::{ChunkedType, Limits, Tier};
 use serde_json::{Map, Value, json};
@@ -21,11 +20,7 @@ fn read_archive_entry(archive: &mut zip::ZipArchive<std::fs::File>, path: &str) 
 /// The compiled module of a fixture script, or of one operation of a fixture provider, with the
 /// metadata the kernel persists for it.
 fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Value) {
-    let archive_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../plugins/fixture/dist/example/fixture.zip");
-    let file = std::fs::File::open(&archive_path)
-        .unwrap_or_else(|error| panic!("{}: {error}", archive_path.display()));
-    let mut archive = zip::ZipArchive::new(file).expect("plugin archive");
+    let mut archive = support::fixture_archive();
     let manifest: Value = serde_json::from_str(&read_archive_entry(&mut archive, "manifest.json"))
         .expect("plugin manifest");
     let script = manifest["scripts"]

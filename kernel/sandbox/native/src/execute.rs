@@ -15,7 +15,6 @@ use deno_core::{
 };
 use deno_error::JsErrorBox;
 use serde_json::value::RawValue;
-use sha2::{Digest, Sha256};
 use tokio::sync::{Semaphore, oneshot};
 
 use crate::admission::{Admitted, CpuLease, LaneSlots};
@@ -28,6 +27,7 @@ use crate::protocol::{
     Usage,
 };
 use crate::registry::{Entry, Meter, StopCause};
+use crate::sha256;
 use crate::snapshots::Snapshot;
 use crate::surface::{
     Bridge, ConsoleSinkHandle, ExecutionClock, HostBridge, HostFuture, ResolutionRejection, ryot,
@@ -174,6 +174,7 @@ static ALLOCATOR: v8::RustAllocatorVtable<ArrayBufferBudget> = v8::RustAllocator
     allocate_uninitialized,
     free,
     drop: drop_budget,
+    max_allocation_size: None,
 };
 
 unsafe extern "C" fn deny_wasm(
@@ -451,7 +452,7 @@ impl Executor {
     }
 
     pub fn execute(&self, run: &Run, entry: &Arc<Entry>) -> Finished {
-        let digest = format!("{:x}", Sha256::digest(run.module.source.as_bytes()));
+        let digest = sha256::hex(run.module.source.as_bytes());
         if digest != run.module.sha256 {
             return Outcome::Failed {
                 phase: Phase::Integrity,

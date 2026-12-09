@@ -77,13 +77,18 @@ fn loops_and_fill_loops_are_stopped_at_the_cpu_limit() {
                 tight(),
             ),
             (
+                "optimized-fill",
+                "export default () => { const spin = (n) => { let values; for (let i = 0; i < n; i++) values = new Array(64).fill(i); return values; }; for (let k = 0; k < 20000; k++) spin(50); return spin(2 ** 30 - 1); }",
+                tight(),
+            ),
+            (
                 "regex",
                 "export default () => /^(a+)+$/.test('a'.repeat(40) + 'b')",
                 tight(),
             ),
         ],
     );
-    for handle in ["loop", "fill", "regex"] {
+    for handle in ["loop", "fill", "optimized-fill", "regex"] {
         assert_eq!(
             limit_of(&outcomes[handle]),
             Some(LimitKind::Cpu),

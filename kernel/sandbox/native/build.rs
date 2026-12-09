@@ -1,3 +1,5 @@
+#[path = "src/sha256.rs"]
+mod sha256;
 #[path = "src/surface.rs"]
 mod surface;
 
@@ -12,7 +14,6 @@ use deno_core::{
 };
 use deno_error::JsErrorBox;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 
 const TIER_ADDITIONS: [(&str, &[&str]); 3] = [
     (
@@ -220,7 +221,7 @@ fn main() {
         let snapshot = build_snapshot(&payload, imports.clone(), &modules, tier);
         let file = format!("{tier}.snap");
         std::fs::write(out_dir.join(&file), &snapshot).expect("write snapshot");
-        let digest = format!("{:x}", Sha256::digest(&snapshot));
+        let digest = sha256::hex(&snapshot);
         manifest.insert(
             tier.to_owned(),
             json!({

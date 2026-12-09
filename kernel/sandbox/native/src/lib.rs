@@ -10,6 +10,7 @@ pub mod outbox;
 pub mod protocol;
 pub mod registry;
 pub mod server;
+pub mod sha256;
 pub mod snapshots;
 pub mod surface;
 pub mod watchdog;

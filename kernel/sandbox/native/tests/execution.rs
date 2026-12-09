@@ -648,12 +648,7 @@ fn plugin_archive_modules_evaluate_on_their_covering_tier() {
             )
         })
         .collect();
-    let file = std::fs::File::open(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../plugins/fixture/dist/example/fixture.zip"),
-    )
-    .expect("built plugin archive");
-    let mut archive = zip::ZipArchive::new(file).expect("zip");
+    let mut archive = support::fixture_archive();
     let manifest: Value =
         serde_json::from_reader(archive.by_name("manifest.json").expect("manifest"))
             .expect("manifest JSON");

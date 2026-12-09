@@ -2,9 +2,9 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
 use crate::protocol::Tier;
+use crate::sha256;
 
 const MANIFEST: &str = include_str!(concat!(env!("OUT_DIR"), "/snapshots.json"));
 
@@ -29,7 +29,7 @@ impl Snapshot {
             .ok_or_else(|| format!("snapshot manifest is missing {tier:?}"))?;
         let path = directory.join(&entry.file);
         let bytes = std::fs::read(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let digest = sha256::hex(&bytes);
         if digest != entry.sha256 {
             return Err(format!(
                 "{} digest {digest} does not match the manifest digest {}",

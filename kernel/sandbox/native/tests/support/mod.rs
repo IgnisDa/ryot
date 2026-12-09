@@ -15,7 +15,6 @@ use ryot_sandboxd::protocol::{
 };
 use serde_json::Value;
 use serde_json::value::RawValue;
-use sha2::{Digest, Sha256};
 
 pub const GENERATION: u32 = 1;
 pub const MIB: u64 = 1024 * 1024;
@@ -40,9 +39,17 @@ pub fn limits() -> Limits {
     }
 }
 
+pub fn fixture_archive() -> zip::ZipArchive<std::fs::File> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../plugins/fixture/dist/example/fixture.zip");
+    let file =
+        std::fs::File::open(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    zip::ZipArchive::new(file).expect("plugin archive")
+}
+
 pub fn module(source: &str) -> Module {
     Module {
-        sha256: format!("{:x}", Sha256::digest(source.as_bytes())),
+        sha256: ryot_sandboxd::sha256::hex(source.as_bytes()),
         source: source.to_owned(),
     }
 }
