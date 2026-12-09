@@ -75,6 +75,7 @@ type RequestRow = Effect.Success<ReturnType<EnrichmentRequests["Service"]["get"]
 type SeedInput = {
 	readonly userId?: UserId;
 	readonly failed?: boolean;
+	readonly attached?: boolean;
 	readonly externalId: string;
 	readonly basePopulated?: boolean;
 	readonly level?: "base" | "full";
@@ -192,7 +193,6 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 							if (input.failed !== false) {
 								const translation = input.operation === "translation";
 								const request = yield* requests.ensure({
-									entityId,
 									providerId,
 									payload: {},
 									requester: owner.id,
@@ -205,6 +205,7 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 									language: translation ? "es" : null,
 									operation: input.operation ?? "population",
 									level: translation ? null : (input.level ?? "full"),
+									entityId: input.attached === false ? null : entityId,
 								});
 								yield* requests.update(request.id, {
 									failureKind: "script-failure",
@@ -329,6 +330,26 @@ layer(retryLayer())((test) => {
 				expect(admitted).toMatchObject({ level: "full", state: "queued", retryOf: failed.id });
 				expect(admitted?.id).not.toBe(failed.id);
 				expect(yield* (yield* EnrichmentRequests).get(failed.id)).toEqual(failed);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"retries a failure that never attached to the entity the page shows it on",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* RetryFixture;
+				const entityId = yield* fixture.seed({ attached: false, externalId: "unattached" });
+				const failed = yield* fixture.latest(entityId);
+				expect(failed).toMatchObject({ entityId: null, state: "failed" });
+
+				const accepted = yield* retry(owner, entityId, fixture.pluginId);
+				assert(accepted.enrichmentRequestId);
+				expect(yield* fixture.latest(entityId)).toMatchObject({
+					state: "queued",
+					retryOf: failed?.id,
+					id: accepted.enrichmentRequestId,
+				});
 			}),
 		testTimeout,
 	);

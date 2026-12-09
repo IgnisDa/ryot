@@ -16,6 +16,7 @@ import { sql } from "drizzle-orm";
 
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
+import { applicableEnrichmentRequest } from "#modules/entities/enrichment/applicable-request";
 import { pageNeedsUpdate } from "#modules/pages/authoring/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
@@ -24,6 +25,7 @@ import type {
 	ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
 import { collectionRankSql } from "#platform/db/collection-order";
+import { entityEnrichmentRequest } from "#schema/tables/enrichment";
 
 import { ingestionActivitiesSql, ingestionSummarySql } from "./ingestion-projection";
 
@@ -267,21 +269,29 @@ const enrichmentWorkState = (
 	operation: "population" | "translation",
 	related = false,
 ) => {
-	const id = sql.raw(`${context.sqlAlias}.id`);
-	const providerId = sql.raw(`${context.sqlAlias}.provider_id`);
-	const externalId = sql.raw(`${context.sqlAlias}.external_id`);
-	const schemaSlug = sql.raw(`${context.sqlAlias}.entity_schema_slug`);
-	const pluginId = sql.raw(`${context.sqlAlias}.entity_schema_plugin_id`);
-	const scopeUserId = sql.raw(`${context.sqlAlias}.user_id`);
-	return sql`coalesce((select coalesce(shared.state, request.state) from entity_enrichment_request request
-		left join entity_enrichment_request shared on shared.id = request.joined_to
-		where (request.entity_id = ${id} or (request.entity_id is null and request.provider_id = ${providerId} and request.external_id = ${externalId} and request.entity_schema_slug = ${schemaSlug} and request.plugin_id = ${pluginId} and request.scope_user_id is not distinct from ${scopeUserId}))
-		and request.operation = ${operation}
-		and (${related} = false or request.level = 'full')
-		and (${operation} <> 'translation' or request.language = ${context.language})
-		and (${operation} <> 'translation' or request.source_content_generation = ${sql.raw(`${context.sqlAlias}.content_generation`)})
-		and request.requester_user_id is not distinct from ${context.userId ?? null}
-		order by request.sequence desc limit 1), 'idle')`;
+	const entityColumn = (name: string) => sql.raw(`${context.sqlAlias}.${name}`);
+	const applicable = applicableEnrichmentRequest(
+		{
+			id: entityColumn("id"),
+			userId: entityColumn("user_id"),
+			providerId: entityColumn("provider_id"),
+			externalId: entityColumn("external_id"),
+			entitySchemaSlug: entityColumn("entity_schema_slug"),
+			contentGeneration: entityColumn("content_generation"),
+			entitySchemaPluginId: entityColumn("entity_schema_plugin_id"),
+		},
+		{
+			operation,
+			language: context.language,
+			requester: context.userId ?? null,
+			...(related ? { level: "full" as const } : {}),
+		},
+	);
+	return sql`coalesce((select coalesce(shared.state, ${entityEnrichmentRequest.state})
+		from ${entityEnrichmentRequest}
+		left join ${entityEnrichmentRequest} shared on shared.id = ${entityEnrichmentRequest.joinedTo}
+		where ${applicable}
+		order by ${entityEnrichmentRequest.sequence} desc limit 1), 'idle')`;
 };
 
 const entityTranslationStatus: FieldBinding = {

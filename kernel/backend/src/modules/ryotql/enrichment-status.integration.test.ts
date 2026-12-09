@@ -253,6 +253,29 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	);
 
 	test.effect(
+		"reports work admitted for the entity's provider identity before it attached",
+		() =>
+			Effect.gen(function* () {
+				const entityId = yield* seedEntity("unattached");
+				yield* appendRequest(entityId, "unattached-import", { entityId: null, state: "failed" });
+				expect((yield* readEntity(owner, entityId)).populationStatus).toEqual({
+					state: "failed",
+					availability: "complete",
+				});
+				yield* appendRequest(entityId, "other-scope", {
+					entityId: null,
+					state: "running",
+					scopeUserId: owner,
+				});
+				expect((yield* readEntity(owner, entityId)).populationStatus).toEqual({
+					state: "failed",
+					availability: "complete",
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"reports related data as unavailable for a child schema its provider does not populate",
 		() =>
 			Effect.gen(function* () {

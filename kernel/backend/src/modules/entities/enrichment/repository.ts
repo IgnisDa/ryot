@@ -1,13 +1,15 @@
 import { type SandboxFailureKind, SandboxRunError } from "@ryot-io/contract/errors";
 import { type EntityId, type SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
-import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
+import { applicableEnrichmentRequest } from "#modules/entities/enrichment/applicable-request";
 import { DatabaseSession } from "#platform/db/session";
 import type { DeferredCompletion } from "#platform/jobs/completion";
 import { user } from "#schema/tables/auth";
 import { plugin, sandboxProvider } from "#schema/tables/core";
 import { entityEnrichmentRequest as table } from "#schema/tables/enrichment";
+import { entity } from "#schema/tables/entities";
 import { job } from "#schema/tables/jobs";
 
 /** A request that settled in the caller's transaction, whose waiters must hear of it there. */
@@ -283,22 +285,16 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 			}) {
 				const [row] = yield* session.run((db) =>
 					db
-						.select()
+						.select(getTableColumns(table))
 						.from(table)
+						.innerJoin(entity, eq(entity.id, input.entityId))
 						.where(
-							and(
-								eq(table.entityId, input.entityId),
-								eq(table.requesterUserId, input.requester),
-								eq(table.operation, input.operation),
-								input.level === undefined ? undefined : eq(table.level, input.level),
-								input.language === undefined ? undefined : eq(table.language, input.language),
-								input.operation === "translation"
-									? eq(
-											table.sourceContentGeneration,
-											sql`(select content_generation from entity where id = ${input.entityId})`,
-										)
-									: undefined,
-							),
+							applicableEnrichmentRequest(entity, {
+								requester: input.requester,
+								operation: input.operation,
+								...(input.level === undefined ? {} : { level: input.level }),
+								...(input.language === undefined ? {} : { language: input.language }),
+							}),
 						)
 						.orderBy(desc(table.sequence))
 						.limit(1),
