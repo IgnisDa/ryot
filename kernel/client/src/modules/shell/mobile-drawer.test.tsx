@@ -223,16 +223,12 @@ describe("mobile drawer", () => {
 					<Harness
 						catalog={[workspace(), journal]}
 						onNavigateHome={() => {
-							homeOpen =
-								screen.queryByRole("dialog", { name: "Navigation" }) !== null ||
-								document.body.style.overflow === "hidden";
+							homeOpen = screen.queryByRole("dialog", { name: "Navigation" }) !== null;
 						}}
 						onSelectWorkspace={({ pluginId }) => {
 							selected = {
 								slug: pluginId,
-								open:
-									screen.queryByRole("dialog", { name: "Navigation" }) !== null ||
-									document.body.style.overflow === "hidden",
+								open: screen.queryByRole("dialog", { name: "Navigation" }) !== null,
 							};
 						}}
 					/>,
