@@ -983,6 +983,7 @@ describe("measurements page", () => {
 				yield* Effect.promise(() => waitFor(() => expect(body.getByRole("dialog")).toBeTruthy()));
 				const dialog = within(body.getByRole("dialog"));
 				fireEvent.change(dialog.getByLabelText("Name"), { target: { value: " Metric 100 " } });
+				fireEvent.focusOut(dialog.getByLabelText("Name"));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(dialog.getByRole("alert").textContent).toContain("already exists")),
 				);
