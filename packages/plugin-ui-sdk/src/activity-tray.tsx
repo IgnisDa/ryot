@@ -111,7 +111,9 @@ function Toast(props: {
 	const { entry } = props;
 	return (
 		<BaseToast.Root
+			role="article"
 			toast={props.toast}
+			aria-modal={undefined}
 			swipeDirection={entry.onDismiss === undefined ? [] : ["down", "right"]}
 			render={
 				<article

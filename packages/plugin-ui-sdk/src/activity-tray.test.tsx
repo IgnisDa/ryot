@@ -51,7 +51,7 @@ describe("ActivityTray", () => {
 
 		const tray = screen.getByRole("region", { name: "Background activity" });
 		expect(tray.querySelector("img")).toBeNull();
-		const entry = within(tray).getByRole("dialog", {
+		const entry = within(tray).getByRole("article", {
 			name: "Journal: <img src=x onerror=alert(1)>",
 		});
 		expect(within(entry).getByText("<img src=x onerror=alert(1)>")).toBeDefined();
@@ -62,12 +62,12 @@ describe("ActivityTray", () => {
 		);
 		expect(calls).toEqual(["retry", "dismiss"]);
 
-		const pending = within(tray).getByRole("dialog", { name: "Tasks: Inbox" });
+		const pending = within(tray).getByRole("article", { name: "Tasks: Inbox" });
 		expect(within(pending).queryAllByRole("button")).toEqual([]);
 
 		expect(
 			within(tray)
-				.getAllByRole("dialog")
+				.getAllByRole("article")
 				.map((toast) => toast.getAttribute("aria-label")),
 		).toEqual(["Tasks: Inbox", "Journal: <img src=x onerror=alert(1)>"]);
 
@@ -92,7 +92,7 @@ describe("ActivityTray", () => {
 				const view = render(trayWith([entry("Saving…")]));
 
 				view.rerender(trayWith([entry("Saved")]));
-				expect(screen.getByRole("dialog", { name: "Journal: Entry" }).textContent).toContain(
+				expect(screen.getByRole("article", { name: "Journal: Entry" }).textContent).toContain(
 					"Saved",
 				);
 
