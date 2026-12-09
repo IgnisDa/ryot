@@ -81,7 +81,7 @@ export const flatGroupRow = {
 };
 
 export type FlatOverviewRows = {
-	readonly group?: readonly Record<string, unknown>[];
+	readonly groups?: readonly Record<string, unknown>[];
 	readonly people?: readonly Record<string, unknown>[];
 	readonly members?: readonly Record<string, unknown>[];
 	readonly companies?: readonly Record<string, unknown>[];
@@ -93,22 +93,22 @@ export const flatOverviewRows = (items: readonly Record<string, unknown>[]) =>
 	rowsResult(items, { limit: 12, hasMore: false, nextCursor: null });
 
 const groupRows = (
-	group: readonly Record<string, unknown>[],
+	groups: readonly Record<string, unknown>[],
 	members: readonly Record<string, unknown>[],
 ) =>
 	rowsResult(
-		group.map((row) => ({
+		groups.map((row) => ({
 			...row,
 			members: { items: members, pageInfo: { limit: 20, hasMore: false } },
 		})),
-		{ limit: 1, hasMore: false, nextCursor: null },
+		{ limit: 10, hasMore: false, nextCursor: null },
 	);
 
 export const flatOverviewData = (input: FlatOverviewRows = {}) => ({
 	people: flatOverviewRows(input.people ?? [flatPersonRow]),
 	companies: flatOverviewRows(input.companies ?? [flatCompanyRow]),
 	recommendations: flatOverviewRows(input.recommendations ?? [flatRecommendationRow]),
-	group: groupRows(input.group ?? [flatGroupRow], input.members ?? [flatGroupMemberRow]),
+	groups: groupRows(input.groups ?? [flatGroupRow], input.members ?? [flatGroupMemberRow]),
 	creators: rowsResult([{ unlinkedCreators: input.unlinkedCreators ?? null }], {
 		limit: 1,
 		hasMore: false,

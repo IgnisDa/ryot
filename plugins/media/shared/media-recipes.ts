@@ -12,6 +12,7 @@ import {
 	entitySchemaPredicate,
 	eq,
 	eventOrderDescending,
+	exists,
 	inArray,
 	isNull,
 	IsoDateString,
@@ -527,10 +528,12 @@ export const mediaOverviewQueries = (input: {
 
 export type MediaOverviewRows = SelectedQueryRows<ReturnType<typeof mediaOverviewQueries>>;
 
-export const mediaGroupQuery = (input: {
+/** The groups a title belongs to, each with a preview of its other members. */
+export const mediaGroupsQuery = (input: {
 	readonly limit: number;
 	readonly groupSlug: string;
 	readonly memberSlug: string;
+	readonly memberLimit: number;
 	readonly relationshipSlug: string;
 	readonly entityId: ScalarExpression;
 	readonly reference: PluginIdentityReference;
@@ -540,15 +543,9 @@ export const mediaGroupQuery = (input: {
 	const groupRelationship = table("relationship", input.aliases.relationship);
 	const member = table("entity", "groupMember");
 	const membership = table("relationship", "groupMembership");
-	return selectedOptionalRow(group, {
-		orderBy: [ascending(column(group, "id"))],
-		joins: [
-			join(
-				"inner",
-				groupRelationship,
-				eq(column(groupRelationship, "sourceEntityId"), column(group, "id")),
-			),
-		],
+	return selectedRows(group, {
+		limit: input.limit,
+		orderBy: [ascending(column(group, "name")), ascending(column(group, "id"))],
 		selection: {
 			id: selectedField(column(group, "id"), EntityId),
 			name: selectedField(column(group, "name"), Schema.String),
@@ -556,12 +553,17 @@ export const mediaGroupQuery = (input: {
 		},
 		where: and(
 			entitySchemaPredicate(group, input.groupSlug, input.reference),
-			eq(column(groupRelationship, "targetEntityId"), input.entityId),
-			relationshipSchemaPredicate(groupRelationship, input.relationshipSlug, input.reference),
+			exists(groupRelationship, {
+				where: and(
+					eq(column(groupRelationship, "sourceEntityId"), column(group, "id")),
+					eq(column(groupRelationship, "targetEntityId"), input.entityId),
+					relationshipSchemaPredicate(groupRelationship, input.relationshipSlug, input.reference),
+				),
+			}),
 		),
 		include: {
 			members: selectedInclude(member, {
-				limit: input.limit,
+				limit: input.memberLimit,
 				joins: [
 					join("inner", membership, eq(column(membership, "targetEntityId"), column(member, "id"))),
 				],
@@ -948,14 +950,6 @@ export type MediaActivityOf<Recipes extends { readonly activityRecipe: unknown }
 		? Recipe.Success<RecipeValue>
 		: never;
 
-export type MediaFlatOverviewInput = {
-	readonly groupLimit: number;
-	readonly peopleLimit: number;
-	readonly companyLimit: number;
-	readonly entityId: ScalarExpression;
-	readonly recommendationLimit: number;
-	readonly reference: PluginIdentityReference;
-};
 export type MediaSummaryOf<Recipes extends { readonly summaryRecipe: unknown }> = (
 	Recipes["summaryRecipe"] extends (...args: never[]) => infer RecipeValue
 		? Recipe.Success<RecipeValue>
@@ -963,6 +957,15 @@ export type MediaSummaryOf<Recipes extends { readonly summaryRecipe: unknown }> 
 ) extends { readonly summary: infer Summary }
 	? NonNullable<Summary>
 	: never;
+export type MediaFlatOverviewInput = {
+	readonly groupLimit: number;
+	readonly groupsLimit: number;
+	readonly peopleLimit: number;
+	readonly companyLimit: number;
+	readonly entityId: ScalarExpression;
+	readonly recommendationLimit: number;
+	readonly reference: PluginIdentityReference;
+};
 export const mediaFlatRecipes = <
 	const SummaryFields extends SelectedSelection,
 	const PresentationFields extends SelectedSelection,
@@ -1014,12 +1017,13 @@ export const mediaFlatRecipes = <
 			? credits
 			: {
 					...credits,
-					group: mediaGroupQuery({
+					groups: mediaGroupsQuery({
 						groupSlug,
 						memberSlug: config.slug,
-						limit: input.groupLimit,
+						limit: input.groupsLimit,
 						entityId: input.entityId,
 						reference: input.reference,
+						memberLimit: input.groupLimit,
 						relationshipSlug: `${groupSlug}-to-${config.slug}`,
 						aliases: {
 							group: `${config.alias}Group`,

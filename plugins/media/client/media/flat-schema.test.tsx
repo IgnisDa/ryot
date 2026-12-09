@@ -5,7 +5,14 @@ import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, getByText, queryByRole, waitFor } from "@testing-library/dom";
+import {
+	fireEvent,
+	getAllByRole,
+	getByRole,
+	getByText,
+	queryByRole,
+	waitFor,
+} from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -509,7 +516,12 @@ describe("flat media overview", () => {
 		expect(pending.container.textContent).toContain(`Part of ${flatGroupRow.name}`);
 		pending.unmount();
 
-		const emptyOverview = overviewOf({ group: [], people: [], companies: [], recommendations: [] });
+		const emptyOverview = overviewOf({
+			groups: [],
+			people: [],
+			companies: [],
+			recommendations: [],
+		});
 		const pendingEmpty = renderBody(
 			readyState({ relatedPopulationStatus: { state: "queued", availability: "missing" } }),
 			{ overview: emptyOverview },
@@ -584,6 +596,21 @@ describe("flat media overview", () => {
 		unmount();
 	});
 
+	it("shows every group the item belongs to", () => {
+		const secondGroup = { ...flatGroupRow, id: "group-2", name: "Palahniuk Novels" };
+		const { unmount, container } = renderBody(readyState(), {
+			overview: overviewOf({ groups: [flatGroupRow, secondGroup] }),
+		});
+
+		expect(
+			getAllByRole(container, "heading", { name: /^Part of / }).map(
+				(heading) => heading.textContent,
+			),
+		).toEqual([`Part of ${flatGroupRow.name}`, `Part of ${secondGroup.name}`]);
+		expect(container.querySelector(`a[href="/e/${secondGroup.id}"]`)).not.toBeNull();
+		unmount();
+	});
+
 	it("keeps the group section for an item with no credits or recommendations", () => {
 		const overview = overviewOf({ people: [], companies: [], recommendations: [] });
 
@@ -600,7 +627,7 @@ describe("flat media overview", () => {
 		expect(noMembers.container.textContent).not.toContain("Part of");
 		noMembers.unmount();
 
-		const noGroup = renderBody(readyState(), { overview: overviewOf({ group: [] }) });
+		const noGroup = renderBody(readyState(), { overview: overviewOf({ groups: [] }) });
 		expect(noGroup.container.textContent).not.toContain("Part of");
 		noGroup.unmount();
 	});
@@ -623,7 +650,7 @@ describe("flat media overview", () => {
 	});
 
 	it("keeps an overview holding only unlinked creators", () => {
-		const bare = { group: [], people: [], companies: [], recommendations: [] };
+		const bare = { groups: [], people: [], companies: [], recommendations: [] };
 		const onlyUnlinked = overviewOf({ ...bare, unlinkedCreators: UNLINKED_CREATORS });
 
 		expect(fixtureSchema.overviewIsEmpty(onlyUnlinked)).toBe(false);
@@ -746,7 +773,7 @@ describe("flat media descriptor rails", () => {
 	});
 
 	it("keeps an overview whose only content is a rail", () => {
-		const bare = overviewOf({ group: [], people: [], companies: [], recommendations: [] });
+		const bare = overviewOf({ groups: [], people: [], companies: [], recommendations: [] });
 
 		expect(railedFixtureSchema.overviewIsEmpty(bare)).toBe(false);
 		expect(fixtureSchema.overviewIsEmpty(bare)).toBe(true);

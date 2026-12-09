@@ -3,7 +3,8 @@ import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedQuery } from "@ryot-io/plugin-kit/ryotql";
 
-import type { mediaGroupQuery, MediaOverviewRows } from "../../shared/media-recipes";
+import type { mediaGroupsQuery, MediaOverviewRows } from "../../shared/media-recipes";
+import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy } from "../messages";
 import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
@@ -13,13 +14,16 @@ import {
 	type MediaUnlinkedCreator,
 } from "./overview-state";
 
-export type MediaGroupOverview = MediaOverviewRows & { readonly group?: undefined | MediaGroup };
+export type MediaGroupOverview = MediaOverviewRows & { readonly groups?: undefined | MediaGroups };
 
-type MediaGroup = NonNullable<SelectedQuerySuccess<ReturnType<typeof mediaGroupQuery>>>;
+type MediaGroup = MediaGroups["items"][number];
+
+type MediaGroups = SelectedQuerySuccess<ReturnType<typeof mediaGroupsQuery>>;
 
 type SelectedQuerySuccess<Query> = Query extends SelectedQuery<infer Success> ? Success : never;
 
-const mediaGroupMembers = (overview: MediaGroupOverview) => overview.group?.members.items ?? [];
+export const mediaGroupMembers = (overview: MediaGroupOverview) =>
+	(overview.groups?.items ?? []).flatMap((group) => group.members.items);
 
 export const mediaGroupOverviewManagedAssets = (overview: MediaGroupOverview) =>
 	collectManagedAssetLocators([
@@ -32,24 +36,20 @@ export const mediaGroupOverviewIsEmpty = (
 	unlinked: readonly MediaUnlinkedCreator[] = [],
 ) => mediaRelationsAreEmpty(overview, unlinked) && mediaGroupMembers(overview).length === 0;
 
-export function MediaPartOfSection(props: {
+export function MediaPartOfSections(props: {
 	readonly compact: boolean;
-	readonly title: LocalMessage;
-	readonly group: null | MediaGroup;
 	readonly actionLabel: LocalMessage;
 	readonly aspect: MediaArtworkAspect;
+	readonly groups: readonly MediaGroup[];
 }) {
-	const { group } = props;
 	const { local } = useMediaCopy();
-	if (group === null) {
-		return null;
-	}
-	return (
+	return props.groups.map((group) => (
 		<MediaEntityRailSection
-			title={props.title}
+			key={group.id}
 			compact={props.compact}
-			aspect={() => props.aspect}
 			items={group.members.items}
+			aspect={() => props.aspect}
+			title={catalogMessage("group.part-of", { name: group.name })}
 			action={
 				<PluginLink
 					to={{ kind: "entity", entityId: group.id }}
@@ -59,5 +59,5 @@ export function MediaPartOfSection(props: {
 				</PluginLink>
 			}
 		/>
-	);
+	));
 }

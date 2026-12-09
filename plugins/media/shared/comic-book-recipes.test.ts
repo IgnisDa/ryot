@@ -121,7 +121,7 @@ describe("media comic book query recipes", () => {
 			entityId: "comic-book-1",
 		});
 
-		expect(overview.document.queries["group"]?.where).toMatchObject({
+		expect(overview.document.queries["groups"]?.where).toMatchObject({
 			predicates: [
 				{
 					predicates: [
@@ -132,15 +132,25 @@ describe("media comic book query recipes", () => {
 						},
 					],
 				},
-				{},
 				{
-					predicates: [
-						{ right: { type: "literal", value: "comic-book-group-to-comic-book" } },
-						{
-							left: { field: "relationshipSchemaPluginId" },
-							right: { type: "pluginId", reference: { kind: "self" } },
+					type: "exists",
+					query: {
+						where: {
+							predicates: [
+								{},
+								{},
+								{
+									predicates: [
+										{ right: { type: "literal", value: "comic-book-group-to-comic-book" } },
+										{
+											left: { field: "relationshipSchemaPluginId" },
+											right: { type: "pluginId", reference: { kind: "self" } },
+										},
+									],
+								},
+							],
 						},
-					],
+					},
 				},
 			],
 		});

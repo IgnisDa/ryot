@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
+import { flatGroupRow, flatOverviewData } from "../tests/client/flat-media/overview-fixture";
 import {
 	flatFixtureRecipes,
 	flatUngroupedFixtureRecipes,
@@ -324,22 +325,15 @@ describe("media flat recipes", () => {
 		});
 	});
 
-	it("reaches the group from the group side of its membership relationship", () => {
-		const group = OVERVIEW_RECIPE.document.queries["group"];
-		if (group?.output.type !== "rows") {
-			throw new Error("Expected a group rows query");
+	it("selects each group the subject belongs to once, however many links reach it", () => {
+		const groups = OVERVIEW_RECIPE.document.queries["groups"];
+		if (groups?.output.type !== "rows") {
+			throw new Error("Expected a groups rows query");
 		}
 
-		expect(group.from).toMatchObject({ table: "entity", alias: "fixtureGroup" });
-		expect(group.joins?.[0]).toMatchObject({
-			type: "inner",
-			table: { alias: "fixtureGroupRelationship" },
-			on: {
-				right: { field: "id", tableAlias: "fixtureGroup" },
-				left: { field: "sourceEntityId", tableAlias: "fixtureGroupRelationship" },
-			},
-		});
-		expect(group.where).toMatchObject({
+		expect(groups.from).toMatchObject({ table: "entity", alias: "fixtureGroup" });
+		expect(groups.joins ?? []).toEqual([]);
+		expect(groups.where).toMatchObject({
 			predicates: [
 				{
 					predicates: [
@@ -351,24 +345,48 @@ describe("media flat recipes", () => {
 					],
 				},
 				{
-					right: { type: "literal", value: "media-1" },
-					left: { field: "targetEntityId", tableAlias: "fixtureGroupRelationship" },
-				},
-				{
-					predicates: [
-						{ right: { type: "literal", value: "fixture-group-to-fixture" } },
-						{
-							left: { field: "relationshipSchemaPluginId" },
-							right: { type: "pluginId", reference: { kind: "self" } },
+					type: "exists",
+					query: {
+						from: { table: "relationship", alias: "fixtureGroupRelationship" },
+						where: {
+							predicates: [
+								{
+									right: { field: "id", tableAlias: "fixtureGroup" },
+									left: { field: "sourceEntityId", tableAlias: "fixtureGroupRelationship" },
+								},
+								{
+									right: { type: "literal", value: "media-1" },
+									left: { field: "targetEntityId", tableAlias: "fixtureGroupRelationship" },
+								},
+								{
+									predicates: [
+										{ right: { type: "literal", value: "fixture-group-to-fixture" } },
+										{
+											left: { field: "relationshipSchemaPluginId" },
+											right: { type: "pluginId", reference: { kind: "self" } },
+										},
+									],
+								},
+							],
 						},
-					],
+					},
 				},
 			],
 		});
 	});
 
+	it("decodes every group the subject belongs to", () => {
+		const second = { ...flatGroupRow, id: "group-2", name: "Metroid Prime" };
+
+		expect(
+			OVERVIEW_RECIPE.decode({ data: flatOverviewData({ groups: [flatGroupRow, second] }) }),
+		).toMatchObject({
+			success: { groups: { items: [{ name: flatGroupRow.name }, { name: second.name }] } },
+		});
+	});
+
 	it("excludes the subject from its own group rail and orders the rest", () => {
-		const group = OVERVIEW_RECIPE.document.queries["group"];
+		const group = OVERVIEW_RECIPE.document.queries["groups"];
 		if (group?.output.type !== "rows") {
 			throw new Error("Expected a group rows query");
 		}
@@ -413,18 +431,18 @@ describe("media flat recipes", () => {
 		]);
 	});
 
-	it("decodes an item with no group as an absent group", () => {
+	it("decodes an item in no group as no groups", () => {
 		expect(
 			OVERVIEW_RECIPE.decode({
 				data: {
-					group: singleRows([]),
+					groups: activityRows([]),
 					creators: singleRows([]),
 					people: activityRows([]),
 					companies: activityRows([]),
 					recommendations: activityRows([]),
 				},
 			}),
-		).toMatchObject({ success: { group: undefined } });
+		).toMatchObject({ success: { groups: { items: [] } } });
 	});
 
 	it("omits the group query entirely for a schema that declares no group", () => {

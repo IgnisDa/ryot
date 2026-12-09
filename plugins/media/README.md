@@ -127,7 +127,8 @@ operations and the `media.consumption` policy write its spelling; other names ar
 
 ### Groups
 
-Groups use `mediaGroupMemberSlugs` and `<group>-to-<member>` relationships. Members are cursor-paged
+Groups use `mediaGroupMemberSlugs` and `<group>-to-<member>` relationships. A title can belong to several
+groups; its overview shows a "Part of" rail for each, up to ten. Members are cursor-paged
 by relationship order, name, and ID, using the member schema's presentation. A group has no lifecycle:
 its completed/total label is aggregated over members, while Activity contains reviews and collection
 changes. Empty groups hide completion status.

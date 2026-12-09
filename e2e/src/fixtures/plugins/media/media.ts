@@ -808,6 +808,7 @@ export const seedGlobalBookWithSeries = (
 		readonly seriesName: string;
 		readonly siblingName: string;
 		readonly withCredits?: boolean;
+		readonly secondSeriesName?: string;
 		readonly bookProperties?: Record<string, unknown>;
 		readonly siblingProperties?: Record<string, unknown>;
 	},
@@ -906,6 +907,23 @@ export const seedGlobalBookWithSeries = (
 			targetEntityId: sibling.id,
 			relationshipSchema: seriesToBook.reference,
 		});
+		if (options.secondSeriesName !== undefined) {
+			const secondSeries = yield* createGlobalEntity({
+				properties: {},
+				name: options.secondSeriesName,
+				entitySchemaSlug: seriesSchemaId,
+				externalId: `book-group-second-${externalId}`,
+			});
+			for (const [order, member] of [book, sibling].entries()) {
+				yield* insertGlobalRelationship({
+					target: client.target,
+					targetEntityId: member.id,
+					sourceEntityId: secondSeries.id,
+					properties: { order: order + 1 },
+					relationshipSchema: seriesToBook.reference,
+				});
+			}
+		}
 
 		if (options.withCredits !== true) {
 			return { book, series, sibling, credits: null };

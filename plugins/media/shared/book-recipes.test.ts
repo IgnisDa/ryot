@@ -120,7 +120,7 @@ describe("media book query recipes", () => {
 	});
 
 	it("reaches the series from the group side of book-group-to-book", () => {
-		expect(OVERVIEW_RECIPE.document.queries["group"]?.where).toMatchObject({
+		expect(OVERVIEW_RECIPE.document.queries["groups"]?.where).toMatchObject({
 			predicates: [
 				{
 					predicates: [
@@ -131,15 +131,25 @@ describe("media book query recipes", () => {
 						},
 					],
 				},
-				{},
 				{
-					predicates: [
-						{ right: { type: "literal", value: "book-group-to-book" } },
-						{
-							left: { field: "relationshipSchemaPluginId" },
-							right: { type: "pluginId", reference: { kind: "self" } },
+					type: "exists",
+					query: {
+						where: {
+							predicates: [
+								{},
+								{},
+								{
+									predicates: [
+										{ right: { type: "literal", value: "book-group-to-book" } },
+										{
+											left: { field: "relationshipSchemaPluginId" },
+											right: { type: "pluginId", reference: { kind: "self" } },
+										},
+									],
+								},
+							],
 						},
-					],
+					},
 				},
 			],
 		});
@@ -147,7 +157,7 @@ describe("media book query recipes", () => {
 
 	it("decodes the unlinked creators alongside the credits", () => {
 		const overviewData = {
-			group: singleRows([]),
+			groups: singleRows([]),
 			people: singleRows([]),
 			companies: singleRows([]),
 			recommendations: singleRows([]),

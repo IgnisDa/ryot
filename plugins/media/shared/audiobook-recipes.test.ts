@@ -114,7 +114,7 @@ describe("media audiobook query recipes", () => {
 	});
 
 	it("reaches the series from the group side of audiobook-group-to-audiobook", () => {
-		expect(OVERVIEW_RECIPE.document.queries["group"]?.where).toMatchObject({
+		expect(OVERVIEW_RECIPE.document.queries["groups"]?.where).toMatchObject({
 			predicates: [
 				{
 					predicates: [
@@ -125,15 +125,25 @@ describe("media audiobook query recipes", () => {
 						},
 					],
 				},
-				{},
 				{
-					predicates: [
-						{ right: { type: "literal", value: "audiobook-group-to-audiobook" } },
-						{
-							left: { field: "relationshipSchemaPluginId" },
-							right: { type: "pluginId", reference: { kind: "self" } },
+					type: "exists",
+					query: {
+						where: {
+							predicates: [
+								{},
+								{},
+								{
+									predicates: [
+										{ right: { type: "literal", value: "audiobook-group-to-audiobook" } },
+										{
+											left: { field: "relationshipSchemaPluginId" },
+											right: { type: "pluginId", reference: { kind: "self" } },
+										},
+									],
+								},
+							],
 						},
-					],
+					},
 				},
 			],
 		});
@@ -143,7 +153,7 @@ describe("media audiobook query recipes", () => {
 		expect(
 			OVERVIEW_RECIPE.decode({
 				data: {
-					group: singleRows([]),
+					groups: singleRows([]),
 					people: singleRows([]),
 					companies: singleRows([]),
 					recommendations: singleRows([]),

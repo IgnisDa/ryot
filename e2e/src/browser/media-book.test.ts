@@ -41,13 +41,14 @@ const bookEventSchemas = (client: Client) =>
 const sectionTitles = (media: Playwright.FrameLocator) =>
 	media.locator("section > div > div > h2").allTextContents();
 
-it.live("renders a populated Book detail with its series rail and unlinked creators", () =>
+it.live("renders a populated Book detail with a rail per series and its unlinked creators", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();
 		const suffix = yield* randomUuid;
 		const bookName = `Browser Tracer Book ${suffix}`;
 		const siblingName = `Browser Tracer Sequel ${suffix}`;
 		const seriesName = `Browser Tracer Series ${suffix}`;
+		const secondSeriesName = `Browser Tracer Omnibus ${suffix}`;
 		const unlinkedAuthor = `Unlinked Author ${suffix}`;
 		const unlinkedPublisher = `Unlinked Press ${suffix}`;
 		const { email, client, password } = yield* createAuthenticatedClient();
@@ -57,6 +58,7 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 			bookName,
 			seriesName,
 			siblingName,
+			secondSeriesName,
 			withCredits: true,
 			siblingProperties: { images: [{ ...siblingCover, purpose: "cover" }] },
 			bookProperties: {
@@ -161,6 +163,7 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 			"Authors & contributors",
 			"Publishers",
 			"More like this",
+			`Part of ${secondSeriesName}`,
 			`Part of ${seriesName}`,
 		]);
 		expect(yield* body.getByText("Where to watch", { exact: true }).count).toBe(0);
@@ -170,9 +173,10 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 		yield* body.getByText(unlinkedPublisher, { exact: true }).waitFor({ state: "visible" });
 		expect(yield* media.getByRole("link", { name: `Open ${unlinkedPublisher}` }).count).toBe(0);
 
-		const siblingLink = media.getByRole("link", { name: `Open ${siblingName}` });
-		yield* siblingLink.waitFor({ state: "visible" });
-		const siblingArt = siblingLink.locator("img");
+		const siblingLinks = media.getByRole("link", { name: `Open ${siblingName}` });
+		yield* siblingLinks.first().waitFor({ state: "visible" });
+		expect(yield* siblingLinks.count).toBe(2);
+		const siblingArt = siblingLinks.first().locator("img");
 		yield* siblingArt.waitFor({ state: "visible" });
 		const siblingSrc = requirePresent(
 			yield* siblingArt.getAttribute("src"),
@@ -180,9 +184,7 @@ it.live("renders a populated Book detail with its series rail and unlinked creat
 		);
 		expect(siblingSrc).toBe(siblingCover.url);
 		expect(yield* media.getByRole("link", { name: `Open ${bookName}` }).count).toBe(0);
-		yield* media
-			.getByRole("link", { exact: true, name: "View series" })
-			.waitFor({ state: "visible" });
+		expect(yield* media.getByRole("link", { exact: true, name: "View series" }).count).toBe(2);
 
 		yield* media.getByRole("tab", { name: "Activity" }).click();
 		const record = media.getByRole("list", { name: "Reading record" });

@@ -10,7 +10,6 @@ import type {
 	MediaFlatActivityEvent,
 	MediaUnlinkedCreatorsOverview,
 } from "../../shared/media-recipes";
-import { catalogMessage } from "../../shared/messages.generated";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
 	mediaActivityRunLabel,
@@ -53,10 +52,11 @@ import {
 	mergeFlatRuns,
 } from "./flat-activity-state";
 import {
+	mediaGroupMembers,
 	type MediaGroupOverview,
 	mediaGroupOverviewIsEmpty,
 	mediaGroupOverviewManagedAssets,
-	MediaPartOfSection,
+	MediaPartOfSections,
 } from "./group-section";
 import {
 	type MediaCreditCopy,
@@ -193,7 +193,7 @@ export const defineFlatMediaSchema = <
 				...data.people.items,
 				...data.companies.items,
 				...data.recommendations.items,
-				...(data.group?.members.items ?? []),
+				...mediaGroupMembers(data),
 				...railsOf(data).flatMap((rail) => rail.items),
 			].map(({ id }) => id),
 	);
@@ -352,7 +352,6 @@ export const defineFlatMediaSchema = <
 		safeAreaTop,
 	}) => {
 		const groupCopy = descriptor.group;
-		const group = groupCopy === undefined ? null : (overview.group ?? null);
 		const unlinked = mediaUnlinkedCreators(overview);
 		return (
 			<MediaOverviewRelations
@@ -370,13 +369,12 @@ export const defineFlatMediaSchema = <
 				})}
 				trailing={
 					<>
-						{group === null || groupCopy === undefined ? null : (
-							<MediaPartOfSection
-								group={group}
+						{groupCopy === undefined ? null : (
+							<MediaPartOfSections
 								compact={compact}
 								aspect={descriptor.aspect}
 								actionLabel={groupCopy.actionLabel}
-								title={catalogMessage("group.part-of", { name: group.name })}
+								groups={overview.groups?.items ?? []}
 							/>
 						)}
 						{railsOf(overview).map((rail) => (

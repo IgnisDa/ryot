@@ -16,6 +16,7 @@ export const mediaEntityParameters = parameters({
 export const mediaDetailLimits = {
 	groupLimit: 20,
 	eventLimit: 60,
+	groupsLimit: 10,
 	peopleLimit: 12,
 	companyLimit: 6,
 	creditLimit: 12,
