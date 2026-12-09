@@ -47,6 +47,7 @@ const CLIENT_DEPENDENCY_REGISTRY = [
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/tint" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/table" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/charts" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/form" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/schema-form" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/datetime" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/compression" },

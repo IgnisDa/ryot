@@ -101,9 +101,9 @@ export function CellInput({
 export function Field(props: {
 	readonly label: ReactNode;
 	readonly hint?: ReactNode;
-	readonly optional?: boolean;
-	readonly className?: string;
 	readonly error?: string | undefined;
+	readonly optional?: boolean | undefined;
+	readonly className?: string | undefined;
 	readonly children: (control: FieldControl) => ReactNode;
 }) {
 	const t = useT();
@@ -142,8 +142,8 @@ const choiceLabel =
 export function Checkbox(props: {
 	readonly label: ReactNode;
 	readonly checked: boolean;
-	readonly disabled?: boolean;
-	readonly className?: string;
+	readonly disabled?: boolean | undefined;
+	readonly className?: string | undefined;
 	readonly onChange: (checked: boolean) => void;
 }) {
 	return (

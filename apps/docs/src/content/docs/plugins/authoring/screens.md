@@ -143,6 +143,57 @@ export function WaterButton(props: { readonly plantId: string }) {
 If the operation refuses the request, the error carries the operation's own message. Show it with
 `formatError(t, error)` from `@ryot-io/plugin-client-sdk/react`.
 
+## Collect input in a form
+
+Build forms with `useAppForm` and `Form` from `@ryot-io/plugin-ui-sdk/form`. Plugin frames cannot
+submit native `<form>` elements, so `Form` submits when someone presses Enter in a text field, and
+`form.SubmitButton` submits on click. Each field's `field.TextField`, `field.TextArea`,
+`field.NumberField`, `field.Select`, `field.RadioList`, `field.TagInput` or `field.Checkbox` draws the
+label and connects its error. Errors appear once a field loses focus or after a submit attempt.
+
+```tsx title="client/plant-form.tsx"
+import { useMessages, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+
+import { catalogMessage } from "../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { renamePlant } from "./rename-plant";
+
+export function RenamePlantForm(props: { readonly plantId: string }) {
+  const rename = useRyotMutation(renamePlant);
+  const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
+  const form = useAppForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) =>
+      Effect.runPromise(
+        rename
+          .mutateEffect({ plantId: props.plantId, name: value.name.trim() })
+          .pipe(Effect.ignore),
+      ),
+  });
+  return (
+    <Form form={form} label={text("plant.rename.title")}>
+      <form.Field
+        name="name"
+        validators={[
+          {
+            triggers: ["change", "blur"],
+            run: ({ value }) => (value.trim() === "" ? text("plant.rename.required") : undefined),
+          },
+        ]}
+      >
+        {(field) => <field.TextField label={text("plant.rename.name")} />}
+      </form.Field>
+      <form.SubmitButton>{text("plant.rename.save")}</form.SubmitButton>
+    </Form>
+  );
+}
+```
+
+Validators return translated text, so every error reaches people in their language. A refused
+request stays on the mutation; show `rename.error` with `formatError(t, error)` beside the form.
+
 For entity types with an `editor`, you do not need an operation to create or edit them:
 `EntityEditorScreen` from `@ryot-io/plugin-client-sdk/entity-editor` renders Ryot's form and saves
 it for you.

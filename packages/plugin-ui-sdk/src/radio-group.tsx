@@ -16,9 +16,9 @@ type RadioGroupOptionView = { readonly content: ReactNode; readonly className?: 
 
 export function RadioList<O extends RadioGroupOption>(props: {
 	readonly label: Text;
-	readonly className?: string;
 	readonly options: readonly O[];
 	readonly value: undefined | O["value"];
+	readonly className?: string | undefined;
 	readonly onChange: (value: O["value"]) => void;
 }) {
 	return (
