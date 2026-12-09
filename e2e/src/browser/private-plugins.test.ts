@@ -32,7 +32,7 @@ const chooseArchive = (page: Playwright.Page, pluginPackage: PluginPackageInput)
 		yield* wizard(page).getByText("Ready to review").waitFor({ state: "visible" });
 		yield* wizard(page).getByRole("button", { name: "Continue" }).click();
 		yield* wizard(page).getByText("Only install plugins you trust").waitFor();
-		yield* wizard(page).getByText("It doesn't contact other sites.").waitFor();
+		yield* wizard(page).getByText("It doesn't contact any sites.").waitFor();
 		yield* wizard(page).getByText("Fixture operation").waitFor();
 		expect(yield* wizard(page).getByRole("button", { name: "Continue" }).isDisabled()).toBe(true);
 		yield* wizard(page)

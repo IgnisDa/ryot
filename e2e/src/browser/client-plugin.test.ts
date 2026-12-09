@@ -141,6 +141,19 @@ const expectIsolatedFrame = (frame: Playwright.Locator, selectedApiUrl: string) 
 			parentReadable: false,
 			base: `${new URL(selectedApiUrl).origin}/`,
 		});
+		const reachable = yield* frame
+			.contentFrame()
+			.locator("html")
+			// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
+			.evaluate(async () => {
+				const bootstrap = document.querySelector<HTMLScriptElement>('script[type="module"]');
+				const [artifact, api] = await Promise.allSettled([
+					fetch(bootstrap?.src ?? "", { mode: "no-cors" }),
+					fetch(new URL("/api/plugins", document.baseURI), { mode: "no-cors" }),
+				]);
+				return { api: api.status === "fulfilled", artifact: artifact.status === "fulfilled" };
+			});
+		expect(reachable).toEqual({ api: false, artifact: true });
 	});
 
 const waitForFreshBridgeSession = (observations: BridgeObservation[], previous?: string) =>

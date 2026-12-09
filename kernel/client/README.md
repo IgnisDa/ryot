@@ -74,7 +74,10 @@ the current page and finds its global build. A new frame fetches its document on
 authenticated document endpoint and renders it into `srcdoc` with `sandbox="allow-scripts"`, so the
 frame keeps an opaque origin and never has a capability URL as its document URL. The document's
 `<base>` is the selected server origin, followed by a `no-referrer` policy, because a `srcdoc`
-document otherwise inherits the host's base URL and referrer policy. Its private artifact URLs carry
+document otherwise inherits the host's base URL and referrer policy, then a Content-Security-Policy
+and DNS prefetching off: scripts, styles, fonts and fetches load only from `/api/page-bundles/` on
+that origin, images and media from anywhere, and nothing else, so plugin code reaches data and other
+sites only through the bridge. Its private artifact URLs carry
 expiring grants; immutable cached files keep working after expiry, and a failed bootstrap offers a
 retry that reprepares into a new frame. A separate freshness check on catalog invalidation detects
 changed page or plugin state and offers an explicit reload. There is no plugin-owned artifact

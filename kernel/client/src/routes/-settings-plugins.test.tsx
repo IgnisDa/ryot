@@ -50,7 +50,10 @@ import {
 } from "#/routes/-route-fixtures";
 
 const inspection: PluginInspection = {
-	network: { enteredServers: true, origins: ["https://api.example.com", "http://media.lan:8096"] },
+	network: {
+		enteredServers: true,
+		origins: ["https://api.example.com", "http://media.lan:8096", "https://*.cdn.example.com"],
+	},
 	catalogs: {
 		en: testCatalog("unused", {
 			"plugin.region": "Region",
@@ -205,7 +208,8 @@ it.live(
 			expect(wizard.getByText("Log tasting")).toBeTruthy();
 			expect(wizard.getByText("Changes data")).toBeTruthy();
 			expect(wizard.getByText("api.example.com")).toBeTruthy();
-			expect(wizard.getByText("media.lan:8096")).toBeTruthy();
+			expect(wizard.getByText("http://media.lan:8096")).toBeTruthy();
+			expect(wizard.getByText("Subdomains of cdn.example.com")).toBeTruthy();
 			expect(wizard.getByText("Servers you enter in its settings")).toBeTruthy();
 			expect(wizard.getByText("It can send your data to these sites.")).toBeTruthy();
 			const proceed = wizard.getByRole("button", { name: "Continue" });
@@ -259,7 +263,7 @@ it.live(
 			const wizard = yield* chooseArchive;
 
 			yield* Effect.promise(() => wizard.findByText("Step 2 of 2 · Review the plugin"));
-			expect(wizard.getByText("It doesn't contact other sites.")).toBeTruthy();
+			expect(wizard.getByText("It doesn't contact any sites.")).toBeTruthy();
 			expect(wizard.queryByText("It can send your data to these sites.")).toBeNull();
 			const install = wizard.getByRole("button", { name: "Install plugin" });
 			expect(install.hasAttribute("disabled")).toBe(true);

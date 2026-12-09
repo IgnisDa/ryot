@@ -44,9 +44,14 @@ const risks = (network: PluginInspection["network"]): readonly Message[] => [
 	kernelMessage("client.plugins.archive.risk.unverified"),
 ];
 
-/** The hosts of the declared origins, as people know the sites. */
+/** The declared sites as people know them: host names, with the scheme only when it isn't HTTPS. */
 const siteNames = (origins: PluginInspection["network"]["origins"]) => [
-	...new Set(origins.map((origin) => new URL(origin).host)),
+	...new Set(
+		origins.map((origin) => {
+			const url = new URL(origin);
+			return url.protocol === "https:" ? url.host : `${url.protocol}//${url.host}`;
+		}),
+	),
 ];
 
 const operationHint = (hints: PluginInspection["operations"][number]["hints"]) => {
@@ -380,7 +385,13 @@ function InspectionDetails(props: {
 					<RowGroup role="list">
 						{sites.map((site) => (
 							<p key={site} role="listitem" className="px-3 py-2.5 text-body break-all text-text">
-								{site}
+								{site.includes("*.")
+									? t(
+											kernelMessage("client.plugins.archive.site-subdomains", {
+												site: site.replace("*.", ""),
+											}),
+										)
+									: site}
 							</p>
 						))}
 						{network.enteredServers ? (
