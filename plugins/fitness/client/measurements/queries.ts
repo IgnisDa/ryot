@@ -35,16 +35,12 @@ type MeasurementSeriesResult = {
 	readonly window: ReturnType<typeof seriesWindow>;
 };
 
-export const summaryQuery = createRyotQuery<
-	| { readonly range: "All" }
-	| { readonly timeZone: TimeZone; readonly range: Exclude<RangeKey, "All"> },
-	readonly MeasurementSummary[]
->(({ input, client }) =>
+export const summaryQuery = createRyotQuery(({ client }) =>
 	Effect.map(
 		readCursorPages((after) =>
 			client.data.query(
 				measurementSummaryRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
-				reportingArguments(measurementSelection(input.range)),
+				{},
 				{ pages: { metrics: { after } } },
 			),
 		),

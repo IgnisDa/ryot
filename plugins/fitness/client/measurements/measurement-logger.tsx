@@ -14,7 +14,7 @@ export type MeasurementDialogState = {
 export const useMeasurementLogger = () => {
 	const [dialog, setDialog] = useState<MeasurementDialogState>();
 	const trigger = useRef<null | HTMLButtonElement>(null);
-	const result = useRyotQuery(summaryQuery, { range: "All" });
+	const result = useRyotQuery(summaryQuery);
 	const log = () => {
 		if (result.data !== undefined) {
 			setDialog({ metrics: result.data, kind: result.data.length === 0 ? "add-metric" : "log" });

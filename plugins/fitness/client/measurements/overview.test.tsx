@@ -24,7 +24,6 @@ const summary: MeasurementSummary = {
 	id: "custom",
 	key: "custom",
 	unit: "mg/dL",
-	rangeCount: 5,
 	name: "Custom",
 	latestValue: 74,
 	firstAt: "2026-01-01T00:00:00.000Z",
@@ -35,7 +34,13 @@ const summary: MeasurementSummary = {
 function Overview() {
 	const rows = buildMetricRows(
 		[summary],
-		[{ metricId: summary.id, points: [{ value: 74, at: "2026-01-05T00:00:00.000Z" }] }],
+		[
+			{
+				readingCount: 5,
+				metricId: summary.id,
+				points: [{ value: 74, at: "2026-01-05T00:00:00.000Z" }],
+			},
+		],
 		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);
 	const selected = rows[0];

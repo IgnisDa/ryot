@@ -99,7 +99,7 @@ function SetupChecklist(props: { readonly goalSet: boolean }) {
 	const text = useFitnessMessages();
 	const logger = useMeasurementLogger();
 	const templates = useRyotQuery(homeTemplatesQuery);
-	const metrics = useRyotQuery(summaryQuery, { range: "All" });
+	const metrics = useRyotQuery(summaryQuery);
 	const steps = setupSteps(text, {
 		goalSet: props.goalSet,
 		hasMetric: (metrics.data?.length ?? 0) > 0,

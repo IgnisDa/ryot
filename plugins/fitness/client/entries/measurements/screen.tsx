@@ -1,14 +1,26 @@
-import { usePageContext, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	reportingRangeOptions,
+	usePageContext,
+	useRyotViewport,
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
 	type RyotQueryResult,
+	useEntitlement,
 	useFormatters,
 	useRyotMutation,
 	useRyotQuery,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { reportingRangeValue, type TimeZone } from "@ryot-io/plugin-kit/schema";
+import {
+	Button,
+	EmptyState,
+	entitlementActionLabel,
+	SegmentedControl,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
@@ -24,6 +36,7 @@ import {
 } from "../../measurements/measurement-logger";
 import { MetricsTable } from "../../measurements/metrics-table";
 import {
+	measurementSelection,
 	type RangeKey,
 	rangeOptions,
 	selectPinnedMetrics,
@@ -35,6 +48,13 @@ import { seriesQuery, summaryQuery } from "../../measurements/queries";
 import { ReadingLog } from "../../measurements/reading-log";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
 import { usePageNow } from "../../use-page-now";
+
+const FREE_RANGE: RangeKey = "1M";
+
+const rangeEntitlement = (range: RangeKey) =>
+	reportingRangeOptions.find(
+		({ value }) => value === reportingRangeValue(measurementSelection(range).range),
+	)?.entitlement;
 
 export default function MeasurementsPage() {
 	return (
@@ -126,16 +146,20 @@ function MeasurementsContent(props: {
 }
 
 function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
+	const t = useT();
 	const text = useFitnessMessages();
 	const message = useFitnessMessageBuilder();
 	const { view } = usePageContext();
 	const { compact } = useRyotViewport();
 	const now = usePageNow();
-	const [range, setRange] = useState<RangeKey>("1Y");
+	const pro = useEntitlement("pro");
+	const [selectedRange, setRange] = useState<RangeKey>(pro.granted ? "1Y" : FREE_RANGE);
+	const range =
+		pro.granted || rangeEntitlement(selectedRange) === undefined ? selectedRange : FREE_RANGE;
 	const [dialog, setDialog] = useState<MeasurementDialogState>();
 	const addMetricTrigger = useRef<HTMLButtonElement>(null);
 	const logTrigger = useRef<HTMLButtonElement>(null);
-	const result = useRyotQuery(summaryQuery, { range, timeZone });
+	const result = useRyotQuery(summaryQuery);
 	const openDialog = (kind: MeasurementDialogState["kind"]) => {
 		if (result.data !== undefined && !result.isFetching) {
 			setDialog({ kind, metrics: result.data });
@@ -148,11 +172,16 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 				onChange={setRange}
 				optionClassName="px-3"
 				label={text("client.measurements.time-range")}
-				options={rangeOptions.map(({ key }) => ({
-					value: key,
-					label: text("client.measurements.range", { range: key }),
-					content: text("client.measurements.range", { range: key }),
-				}))}
+				options={rangeOptions.map(({ key }) => {
+					const entitlement = rangeEntitlement(key);
+					const granted = entitlement === undefined || pro.granted;
+					const name = text("client.measurements.range", { range: key });
+					const label =
+						entitlement === undefined
+							? name
+							: entitlementActionLabel(t, name, entitlement, granted);
+					return { label, value: key, content: label, disabled: !granted };
+				})}
 			/>
 			<Button
 				ref={logTrigger}

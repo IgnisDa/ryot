@@ -57,7 +57,6 @@ const nullableString = Schema.NullOr(Schema.String);
 export const measurementSummaryRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {
-	const inputParameters = parameters({ fields: reportingParameterFields });
 	const metric = table("entity", "metric");
 	const reading = table("event", "summaryReading");
 	const pin = table("relationship", "summaryPin");
@@ -67,7 +66,6 @@ export const measurementSummaryRecipe = (input: {
 		eq(column(reading, "eventSchemaSlug"), literal("measurement-reading")),
 	);
 	return defineRecipe({
-		parameters: inputParameters.schema,
 		map: ({ metrics }) => Result.succeed(metrics),
 		queries: {
 			metrics: selectedRows(metric, {
@@ -89,12 +87,6 @@ export const measurementSummaryRecipe = (input: {
 							select: column(reading, "occurredAt"),
 						}),
 						nullableString,
-					),
-					rangeCount: selectedField(
-						count(reading, {
-							where: and(metricReadings, reportingPeriodPredicate(column(reading, "occurredAt"))),
-						}),
-						Schema.Finite,
 					),
 					latestValue: selectedField(
 						latestEventField(reading, {
@@ -184,12 +176,14 @@ export const measurementSeriesRecipe = (input: { readonly reference: PluginIdent
 			metrics.pageInfo.hasMore || averages.pageInfo.hasMore
 				? Result.fail(new Error("Measurement series response is truncated"))
 				: Result.succeed(
-						metrics.items.map((selectedMetric) => ({
-							metricId: selectedMetric.id,
-							points: averages.items
-								.filter((row) => row.metricId === selectedMetric.id)
-								.map(({ at, value }) => ({ at, value })),
-						})),
+						metrics.items.map((selectedMetric) => {
+							const rows = averages.items.filter((row) => row.metricId === selectedMetric.id);
+							return {
+								metricId: selectedMetric.id,
+								points: rows.map(({ at, value }) => ({ at, value })),
+								readingCount: rows.reduce((total, row) => total + row.count, 0),
+							};
+						}),
 					),
 		queries: {
 			metrics: selectedRows(metric, {
@@ -204,15 +198,16 @@ export const measurementSeriesRecipe = (input: { readonly reference: PluginIdent
 			averages: selectedAggregate(reading, {
 				limit: 1000,
 				orderBy: [groupAscending("metricId"), groupAscending("at")],
+				groupBy: {
+					metricId: selectedField(column(reading, "entityId"), Schema.String),
+					at: selectedField(group(column(reading, "occurredAt")), Schema.String),
+				},
 				measures: {
+					count: selectedMeasure({ function: "count" }, Schema.Int),
 					value: selectedMeasure(
 						{ function: "average", expr: propertyNumber(reading, "value") },
 						Schema.Finite,
 					),
-				},
-				groupBy: {
-					metricId: selectedField(column(reading, "entityId"), Schema.String),
-					at: selectedField(group(column(reading, "occurredAt")), Schema.String),
 				},
 				where: and(
 					schemaOwnerPredicate(reading, "eventSchemaPluginId", input.reference),

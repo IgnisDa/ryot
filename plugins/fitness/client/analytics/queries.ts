@@ -3,6 +3,7 @@ import {
 	createConsistencyQuery,
 	createReportedPageQuery,
 	createReportedQuery,
+	createRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 
@@ -144,14 +145,13 @@ export const measurementReadingsQuery = createReportedPageQuery<
 	),
 );
 
-export const analyticsMeasurementMetricsQuery = createReportedPageQuery<
-	Omit<AnalyticsInput, "filter">,
+export const analyticsMeasurementMetricsQuery = createRyotQuery<
+	Pick<AnalyticsInput, "reference"> & { readonly after: string | undefined },
 	MeasurementMetrics
->(({ input, after, query, selection }) =>
-	query(
+>(({ input, client }) =>
+	client.data.query(
 		measurementSummaryRecipe({ reference: input.reference }),
-		reportingArguments(selection),
-		{ pages: { metrics: { after } } },
-		(data) => data,
+		{},
+		{ pages: { metrics: { after: input.after } } },
 	),
 );

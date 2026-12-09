@@ -359,7 +359,7 @@ describe("Measurements E2E", () => {
 			const summary = yield* fitnessRecipes.execute(
 				client,
 				measurementSummaryRecipe({ reference }),
-				{ range: "all-time" },
+				{},
 			);
 			expect(summary.items).toEqual<unknown>(
 				arrayContaining([
@@ -367,13 +367,11 @@ describe("Measurements E2E", () => {
 						unit: "kg",
 						key: "weight",
 						firstAt: null,
-						rangeCount: 0,
 						latestAt: null,
 						latestValue: null,
 					}),
 					objectContaining({
 						firstAt: null,
-						rangeCount: 0,
 						unit: "points",
 						latestAt: null,
 						latestValue: null,
@@ -382,7 +380,6 @@ describe("Measurements E2E", () => {
 					objectContaining({
 						unit: null,
 						firstAt: null,
-						rangeCount: 0,
 						latestAt: null,
 						latestValue: null,
 						key: "resting_heart_rate",
@@ -394,7 +391,7 @@ describe("Measurements E2E", () => {
 			const otherSummary = yield* fitnessRecipes.execute(
 				otherClient,
 				measurementSummaryRecipe({ reference }),
-				{ range: "all-time" },
+				{},
 			);
 			expect(otherSummary.items).toEqual([]);
 		}),
@@ -410,16 +407,14 @@ describe("Measurements E2E", () => {
 			const hip = yield* createMeasurementMetric(client, { name: "Hip" });
 			const bmi = yield* createMeasurementMetric(client, { name: "BMI" });
 			const pinnedIds = () =>
-				fitnessRecipes
-					.execute(client, measurementSummaryRecipe({ reference }), { range: "all-time" })
-					.pipe(
-						Effect.map(({ items }) =>
-							items
-								.flatMap(({ id, pinnedAt }) => (pinnedAt === null ? [] : [{ id, pinnedAt }]))
-								.sort((left, right) => Date.parse(left.pinnedAt) - Date.parse(right.pinnedAt))
-								.map(({ id }) => id),
-						),
-					);
+				fitnessRecipes.execute(client, measurementSummaryRecipe({ reference }), {}).pipe(
+					Effect.map(({ items }) =>
+						items
+							.flatMap(({ id, pinnedAt }) => (pinnedAt === null ? [] : [{ id, pinnedAt }]))
+							.sort((left, right) => Date.parse(left.pinnedAt) - Date.parse(right.pinnedAt))
+							.map(({ id }) => id),
+					),
+				);
 
 			expect(yield* pinnedIds()).toEqual([weight.entityId, waist.entityId]);
 
@@ -471,9 +466,11 @@ describe("Measurements E2E", () => {
 				{ concurrency: 4 },
 			);
 
-			const first = yield* fitnessRecipes.execute(client, measurementSummaryRecipe({ reference }), {
-				range: "all-time",
-			});
+			const first = yield* fitnessRecipes.execute(
+				client,
+				measurementSummaryRecipe({ reference }),
+				{},
+			);
 			expect(first.items).toHaveLength(100);
 			expect(first.pageInfo.hasMore).toBe(true);
 			const nextCursor = requirePresent(first.pageInfo.nextCursor, "Expected next metric cursor");
@@ -481,7 +478,7 @@ describe("Measurements E2E", () => {
 			const second = yield* fitnessRecipes.execute(
 				client,
 				measurementSummaryRecipe({ reference }),
-				{ range: "all-time" },
+				{},
 				{ pages: { metrics: { after: nextCursor } } },
 			);
 			expect(second.items).toHaveLength(1);

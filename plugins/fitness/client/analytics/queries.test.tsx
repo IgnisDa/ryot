@@ -1,7 +1,12 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
-import { useReportedPages, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import {
+	nextPageCursor,
+	useReportedPages,
+	useRyotInfiniteQuery,
+	useRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -263,10 +268,15 @@ function PageControls(props: {
 }
 function MetricsProbe() {
 	const [owner, setOwner] = useState("fitness-owner");
-	const query = useReportedPages(analyticsMeasurementMetricsQuery, {
-		...pagedInput,
-		reference: { kind: "local" as const, pluginId: PluginId.make(owner) },
-	});
+	const query = useRyotInfiniteQuery(
+		analyticsMeasurementMetricsQuery,
+		{ reference: { kind: "local" as const, pluginId: PluginId.make(owner) } },
+		{
+			initialPageParam: undefined,
+			getNextPageParam: nextPageCursor,
+			getPageInput: (input, after: string | undefined) => ({ ...input, after }),
+		},
+	);
 	return (
 		<>
 			<PageControls refresh={query.refetch} count={query.pages.length} next={query.fetchNextPage} />
@@ -340,7 +350,6 @@ describe("fitness analytics cursor adapters", () => {
 		{ filtered: true, key: "workouts", Probe: WorkoutsProbe },
 		{ key: "targets", filtered: true, Probe: RankingProbe },
 		{ key: "readings", filtered: false, Probe: ReadingsProbe },
-		{ key: "metrics", filtered: false, Probe: MetricsProbe },
 	]) {
 		it.live(
 			`captures ${key} rolling boundaries for continuation and refreshes only loaded depth`,
@@ -446,7 +455,6 @@ describe("fitness analytics cursor adapters", () => {
 									unit: "kg",
 									key: "weight",
 									firstAt: null,
-									rangeCount: 0,
 									latestAt: null,
 									pinnedAt: null,
 									id: "metric-one",

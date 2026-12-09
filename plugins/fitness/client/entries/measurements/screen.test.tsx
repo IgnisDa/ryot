@@ -1,6 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import type { RowsResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	createTestRyotClock,
@@ -22,6 +23,7 @@ import { fireEvent, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
 import { MeasurementDialogs, useMeasurementLogger } from "../../measurements/measurement-logger";
 import { formatDay, formatTime } from "../../measurements/model";
@@ -44,23 +46,22 @@ const summary = (
 	id: string,
 	name: string,
 	unit: string,
-	rangeCount: number,
 	latestValue: number,
 	latestAt: string,
 	pinnedAt: null | string = null,
-) => ({ id, name, unit, key: id, latestAt, pinnedAt, rangeCount, latestValue, firstAt: latestAt });
+) => ({ id, name, unit, key: id, latestAt, pinnedAt, latestValue, firstAt: latestAt });
 
 const metrics = rows([
-	summary("weight", "Weight", "kg", 3, 73.6, daysAgo(2), daysAgo(30)),
-	summary("waist", "Waist", "cm", 1, 82, daysAgo(100), daysAgo(20)),
-	summary("sugar", "Sugar level", "mg/dL", 0, 130, daysAgo(400)),
+	summary("weight", "Weight", "kg", 73.6, daysAgo(2), daysAgo(30)),
+	summary("waist", "Waist", "cm", 82, daysAgo(100), daysAgo(20)),
+	summary("sugar", "Sugar level", "mg/dL", 130, daysAgo(400)),
 ]);
 const series = (counts: readonly number[], values: readonly number[]) => ({
 	type: "aggregate" as const,
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 	items: counts.flatMap((count, index) => {
 		const value = values[index];
-		return count === 0 || value === undefined ? [] : [{ value, at: daysAgo(10 - index) }];
+		return count === 0 || value === undefined ? [] : [{ count, value, at: daysAgo(10 - index) }];
 	}),
 });
 
@@ -110,11 +111,13 @@ const queryData = (queries: Record<string, unknown>, metricRows: typeof metrics)
 						...weight.items.map((row) => ({
 							at: row["at"],
 							metricId: "weight",
+							count: row["count"],
 							value: row["value"],
 						})),
 						...waist.items.map((row) => ({
 							at: row["at"],
 							metricId: "waist",
+							count: row["count"],
 							value: row["value"],
 						})),
 					],
@@ -163,6 +166,7 @@ const openPage = (
 	options: {
 		readonly loggerOnly?: boolean;
 		readonly readingsOnly?: boolean;
+		readonly entitlements?: Entitlements;
 		readonly bootstrap?: ReturnType<typeof createTestRyotClock>["bootstrap"];
 		readonly metricsPage?: (after: string | undefined) => null | ReturnType<typeof rows>;
 		readonly readingsPage?: (after: string | undefined) => null | ReturnType<typeof rows>;
@@ -177,7 +181,9 @@ const openPage = (
 	} else if (options.loggerOnly) {
 		pageComponent = MeasurementLoggerPage;
 	}
+	const entitlements = options.entitlements ?? ["pro"];
 	const page = mountPluginPage(pageComponent, {
+		entitlements,
 		catalogs: fitnessCatalogs,
 		bootstrap: options.bootstrap,
 		location: routeLocation("/v/all-measurements"),
@@ -216,6 +222,13 @@ const openPage = (
 		for (const request of page.queryRequests()) {
 			if (!answered.has(request.requestId)) {
 				answered.add(request.requestId);
+				if (requiresMissingEntitlement(request.request, entitlements)) {
+					page.replyQuery(request.requestId, {
+						outcome: "failure",
+						reason: "entitlement-required",
+					});
+					continue;
+				}
 				const { queries } = requireInlineDocument(request.request);
 				const bound = "averages" in queries ? undefined : bindTestRequest(request.request);
 				const data = queryData(queries, metricRows);
@@ -492,14 +505,91 @@ describe("measurements page", () => {
 		testTimeout,
 	);
 
+	it.live.each([
+		{
+			pro: false,
+			range: "1M",
+			chart: "No Sugar level readings in the last 30 days.",
+			ranges: [
+				{ name: "1M", disabled: null },
+				{ name: "3M · Pro", disabled: "true" },
+				{ name: "1Y · Pro", disabled: "true" },
+				{ disabled: "true", name: "All · Pro" },
+			],
+		},
+		{
+			pro: true,
+			range: "1Y",
+			chart: "No Sugar level readings in the last 12 months.",
+			ranges: [
+				{ name: "1M", disabled: null },
+				{ name: "3M", disabled: null },
+				{ name: "1Y", disabled: null },
+				{ name: "All", disabled: null },
+			],
+		},
+	] as const)(
+		"opens on $range when Pro is $pro, with metrics, pins and trends",
+		({ pro, range, chart, ranges }) =>
+			Effect.gen(function* () {
+				const { page, answerPending } = openPage(metrics, { entitlements: pro ? ["pro"] : [] });
+				const body = within(document.body);
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						answerPending();
+						expect(body.getByRole("group", { name: "Pinned metrics" })).toBeTruthy();
+						expect(
+							body.getByRole("region", { name: "Readings" }).querySelector("table"),
+						).not.toBeNull();
+					}),
+				);
+				const rangeControl = body.getByRole("radiogroup", { name: "Time range" });
+				expect(
+					within(rangeControl)
+						.getAllByRole("radio")
+						.map((radio) => ({
+							name: radio.getAttribute("aria-label"),
+							disabled: radio.getAttribute("aria-disabled"),
+						})),
+				).toEqual<unknown>(ranges);
+				expect(
+					within(rangeControl).getByRole("radio", { checked: true }).getAttribute("aria-label"),
+				).toBe(range);
+				expect(
+					text(
+						within(body.getByRole("group", { name: "Pinned metrics" })).getAllByRole("button")[0] ??
+							null,
+					),
+				).toContain("73.6 kg");
+				expect(body.getByRole("button", { name: "Pin Weight" }).getAttribute("aria-pressed")).toBe(
+					"true",
+				);
+				const metricList = body.getByRole("region", { name: "All metrics" });
+				fireEvent.click(within(metricList).getByRole("button", { name: "Sugar level" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(text(body.getByRole("region", { name: "Metric chart" }))).toContain(chart),
+					),
+				);
+				expect(body.queryByText(/Couldn't load/)).toBeNull();
+				if (!pro) {
+					const requests = page.queryRequests().length;
+					fireEvent.click(within(rangeControl).getByRole("radio", { name: "All · Pro" }));
+					answerPending();
+					expect(page.queryRequests()).toHaveLength(requests);
+					expect(
+						within(rangeControl).getByRole("radio", { checked: true }).getAttribute("aria-label"),
+					).toBe("1M");
+				}
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"pins and unpins metrics and blocks pinning beyond the limit",
 		() =>
 			Effect.gen(function* () {
-				let storedMetrics = rows([
-					...metrics.items,
-					summary("hip", "Hip", "cm", 0, 95, daysAgo(400)),
-				]);
+				let storedMetrics = rows([...metrics.items, summary("hip", "Hip", "cm", 95, daysAgo(400))]);
 				const { page, answerPending } = openPage(metrics, { metricsPage: () => storedMetrics });
 				const body = within(document.body);
 				const pinButton = (name: string) => body.getByRole("button", { name: `Pin ${name}` });
@@ -522,10 +612,10 @@ describe("measurements page", () => {
 					input: { pinned: true, metricId: "sugar" },
 				});
 				storedMetrics = rows([
-					summary("weight", "Weight", "kg", 3, 73.6, daysAgo(2), daysAgo(30)),
-					summary("waist", "Waist", "cm", 1, 82, daysAgo(100), daysAgo(20)),
-					summary("sugar", "Sugar level", "mg/dL", 0, 130, daysAgo(400), daysAgo(0)),
-					summary("hip", "Hip", "cm", 0, 95, daysAgo(400)),
+					summary("weight", "Weight", "kg", 73.6, daysAgo(2), daysAgo(30)),
+					summary("waist", "Waist", "cm", 82, daysAgo(100), daysAgo(20)),
+					summary("sugar", "Sugar level", "mg/dL", 130, daysAgo(400), daysAgo(0)),
+					summary("hip", "Hip", "cm", 95, daysAgo(400)),
 				]);
 				page.send({
 					outcome: "success",
@@ -656,7 +746,6 @@ describe("measurements page", () => {
 					{
 						unit: "mmHg",
 						firstAt: null,
-						rangeCount: 0,
 						latestAt: null,
 						pinnedAt: null,
 						id: "new-metric",
@@ -812,7 +901,6 @@ describe("measurements page", () => {
 				const allMetrics = Array.from({ length: 101 }, (_, index) => ({
 					unit: null,
 					firstAt: null,
-					rangeCount: 0,
 					latestAt: null,
 					pinnedAt: null,
 					latestValue: null,

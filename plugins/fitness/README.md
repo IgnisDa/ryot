@@ -197,13 +197,17 @@ readings reference it through `sessionEntityId`.
 All Measurements uses only page-context name/icon and these
 shared recipes:
 
-| Recipe                           | Purpose                                                                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `measurementSummaryRecipe`       | Cursor-paged metrics with latest value/time, first reading, range count, and pin time                                                 |
-| `measurementSeriesRecipe`        | Timezone-aware grouped averages; absent buckets remain missing and recorded zero remains zero; metric batches respect the query limit |
-| `measurementEntryListRecipe`     | Newest-first entry pages, with all child pages loaded before display and month grouping                                               |
-| `measurementEntryReadingsRecipe` | Cursor-paged children of one entry, without a total-child limit                                                                       |
-| `measurementPageReadingsRecipe`  | Cursor-paged children of every entry on a loaded page, loaded in one query                                                            |
+| Recipe                           | Purpose                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `measurementSummaryRecipe`       | Cursor-paged metrics with latest value/time, first reading, and pin time; takes no reporting range                                                                  |
+| `measurementSeriesRecipe`        | Timezone-aware grouped averages and the range's reading count; absent buckets remain missing and recorded zero remains zero; metric batches respect the query limit |
+| `measurementEntryListRecipe`     | Newest-first entry pages, with all child pages loaded before display and month grouping                                                                             |
+| `measurementEntryReadingsRecipe` | Cursor-paged children of one entry, without a total-child limit                                                                                                     |
+| `measurementPageReadingsRecipe`  | Cursor-paged children of every entry on a loaded page, loaded in one query                                                                                          |
+
+The metric list, latest values, and pins are free. Charts and the reading log follow the reporting
+range entitlements: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
+with Pro it opens on 1Y. Home sparklines use 1M.
 
 Ranges through 1Y use daily buckets; All uses weekly buckets, coarsening to months or years for
 long histories without dropping early readings. Buckets use the reporting timezone. Trend lines smooth bucket

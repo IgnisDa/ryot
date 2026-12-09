@@ -55,13 +55,13 @@ export const fitnessDeclaredQueries = {
 		title: "List measurement metrics",
 		document: measurementSummaryRecipe({ reference }).document,
 		description:
-			"List the account's measurement metrics, such as body weight, with their IDs, keys, units, latest values and reading counts in a reporting period. Use these IDs with measurement-series and the measurement reading operations.",
+			"List the account's measurement metrics, such as body weight, with their IDs, keys, units, latest values, first and latest reading times, and pin times. Use these IDs with measurement-series and the measurement reading operations.",
 	},
 	"measurement-series": {
 		title: "Read measurement series",
 		document: measurementSeriesRecipe({ reference }).document,
 		description:
-			"Read bucket averages for up to two measurement metrics selected by metricIds over a reporting period. Submit additional selected metrics in separate requests. All-time series choose a bounded grouping from the first recorded reading.",
+			"Read bucket averages and reading counts for up to two measurement metrics selected by metricIds over a reporting period. Submit additional selected metrics in separate requests. All-time series choose a bounded grouping from the first recorded reading.",
 	},
 	"personal-bests": {
 		title: "Read recent personal bests",

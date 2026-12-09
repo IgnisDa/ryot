@@ -44,7 +44,6 @@ const metric = (id: string, name: string, unit: null | string) => ({
 	unit,
 	key: null,
 	firstAt: null,
-	rangeCount: 0,
 	latestAt: null,
 	pinnedAt: null,
 	latestValue: null,

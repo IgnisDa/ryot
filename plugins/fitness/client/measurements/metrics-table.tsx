@@ -96,8 +96,8 @@ export function MetricsTable(props: {
 						</tr>
 					</thead>
 					<tbody>
-						{rows.map(({ trend, change, summary }) => {
-							const { id, name, unit, latestAt, rangeCount, latestValue } = summary;
+						{rows.map(({ trend, change, summary, readingCount }) => {
+							const { id, name, unit, latestAt, latestValue } = summary;
 							const pinned = props.pinnedIds.has(id);
 							const pinBlocked = !pinned && pinLimitReached;
 							return (
@@ -135,7 +135,7 @@ export function MetricsTable(props: {
 											{name}
 										</button>
 										<span className="block text-label text-text-subtle tabular-nums">
-											{text("client.measurements.range-readings", { range, count: rangeCount })}
+											{text("client.measurements.range-readings", { range, count: readingCount })}
 										</span>
 									</td>
 									<td className="px-3 py-2 text-right tabular-nums">

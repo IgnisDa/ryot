@@ -84,7 +84,7 @@ describe("OpenScale Import E2E", () => {
 			const summary = yield* fitnessRecipes.execute(
 				client,
 				measurementSummaryRecipe({ reference: { pluginId, kind: "local" } }),
-				{ range: "all-time" },
+				{},
 			);
 			expect(summary.items.filter(({ key }) => key === "weight").map(({ id }) => id)).toEqual([
 				weight.id,

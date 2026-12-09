@@ -69,11 +69,11 @@ export function MetricTiles(props: {
 			aria-label={text("client.measurements.pinned-metrics")}
 			className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 font-ui"
 		>
-			{rows.map(({ trend, change, summary }) => {
-				const { id, name, unit, latestAt, rangeCount, latestValue } = summary;
+			{rows.map(({ trend, change, summary, readingCount }) => {
+				const { id, name, unit, latestAt, latestValue } = summary;
 				const delta =
 					change === null
-						? text("client.measurements.range-readings", { range, count: rangeCount })
+						? text("client.measurements.range-readings", { range, count: readingCount })
 						: text("client.measurements.range-change", {
 								range,
 								change: formatChange(formatters, text, change, unit),

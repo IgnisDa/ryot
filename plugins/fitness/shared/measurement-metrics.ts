@@ -102,6 +102,7 @@ const smoothMeasurementSeries = (
 
 export type MetricRow = {
 	readonly averages: Points;
+	readonly readingCount: number;
 	readonly change: null | number;
 	readonly summary: MeasurementSummary;
 	readonly trend: readonly TrendPoint[];
@@ -113,9 +114,11 @@ export const buildMetricRows = (
 	series: readonly MeasurementSeries[],
 	calendar: SeriesCalendar,
 ): readonly MetricRow[] => {
-	const pointsByMetric = new Map(series.map(({ points, metricId }) => [metricId, points]));
+	const seriesByMetric = new Map(
+		series.map((metricSeries) => [metricSeries.metricId, metricSeries]),
+	);
 	return summaries.map((summary) => {
-		const averages = pointsByMetric.get(summary.id) ?? [];
+		const averages = seriesByMetric.get(summary.id)?.points ?? [];
 		const trend = smoothMeasurementSeries(averages, calendar);
 		const first = trend[0];
 		const last = trend.at(-1);
@@ -128,6 +131,7 @@ export const buildMetricRows = (
 			change,
 			summary,
 			averages,
+			readingCount: seriesByMetric.get(summary.id)?.readingCount ?? 0,
 			relativeChange:
 				change === null || first?.value == null || first.value === 0
 					? null
@@ -155,7 +159,5 @@ export const sortMetricRows = (
 				byRecency(left.summary, right.summary)
 			);
 		}
-		return (
-			byRecency(left.summary, right.summary) || right.summary.rangeCount - left.summary.rangeCount
-		);
+		return byRecency(left.summary, right.summary) || right.readingCount - left.readingCount;
 	});
