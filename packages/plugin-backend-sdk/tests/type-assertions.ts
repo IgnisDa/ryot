@@ -1,5 +1,3 @@
-export type Expect<T extends true> = T;
-
 export type Equal<X, Y> =
 	IsAny<X> extends true
 		? IsAny<Y>

@@ -7,28 +7,19 @@ import { YTNodes } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 const schema = Schema.Struct({ value: Schema.String });
-const effectValue: Effect.Effect<string, Schema.SchemaError> = Schema.decodeEffect(schema)({
+export const decodedValue: Effect.Effect<string, Schema.SchemaError> = Schema.decodeEffect(schema)({
 	value: "typed",
 }).pipe(Effect.map(({ value }) => value));
 
-const document: CheerioAPI = load("<main>typed</main>");
-const videoNode = YTNodes.Video;
+load("<main>typed</main>") satisfies CheerioAPI;
+YTNodes.Video satisfies unknown;
 type CreatedInnertube = Awaited<ReturnType<typeof Innertube.create>>;
 declare const client: CreatedInnertube;
-const typedClient: Innertube = client;
+client satisfies Innertube;
 
-const archive: Unzipped = unzipSync(new Uint8Array());
-const decoded: string = strFromU8(new Uint8Array());
-const xml: unknown = new XMLParser().parse("<main>typed</main>");
-const rows: ParseResult<Record<string, string>> = parse<Record<string, string>>("a,b\n1,2", {
-	header: true,
-});
-
-void xml;
-void rows;
-void archive;
-void decoded;
-void document;
-void videoNode;
-void effectValue;
-void typedClient;
+unzipSync(new Uint8Array()) satisfies Unzipped;
+strFromU8(new Uint8Array()) satisfies string;
+new XMLParser().parse("<main>typed</main>") satisfies unknown;
+parse<Record<string, string>>("a,b\n1,2", { header: true }) satisfies ParseResult<
+	Record<string, string>
+>;

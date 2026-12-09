@@ -9,7 +9,7 @@ import type { LogEntry, PolicyHost, ScriptHost, SpanEntry } from "../src/core.js
 import { defineOperation } from "../src/operation.js";
 import { defineProvider } from "../src/provider.js";
 import type { SandboxHostError } from "../src/wire.js";
-import type { Equal, Expect } from "./type-assertions.js";
+import type { Equal } from "./type-assertions.js";
 
 defineProvider({
 	slug: "provider-host",
@@ -28,59 +28,41 @@ defineOperation({
 	input: Schema.Struct({}),
 	run: (_input, host) =>
 		Effect.gen(function* () {
-			const scriptHostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
-			void scriptHostType;
+			true satisfies Equal<keyof typeof host, keyof ScriptHost>;
 			const logs: ReadonlyArray<LogEntry> = [
 				{ level: "info", message: "Started", attributes: { attempt: 1 } },
 			];
 			const spans: ReadonlyArray<SpanEntry> = [{ name: "provider.run" }];
-			const logged: null = yield* host.log(logs);
-			const spanned: null = yield* host.span(spans);
-			void logged;
-			void spanned;
+			(yield* host.log(logs)) satisfies null;
+			(yield* host.span(spans)) satisfies null;
 
 			const http = yield* host.httpCall("POST", "https://example.com", {
 				body: "payload",
 				allowInsecureConnections: true,
 				headers: { Accept: "application/json" },
 			});
-			const status: number = http.status;
-			const headers: Readonly<Record<string, string>> = http.headers;
-			void headers;
-			void status;
+			http.status satisfies number;
+			http.headers satisfies Readonly<Record<string, string>>;
 
-			const cached: null | JsonValue = yield* host.getCachedValue("key");
-			const stored: null = yield* host.setCachedValue("key", { nested: [true] }, 60);
+			(yield* host.getCachedValue("key")) satisfies null | JsonValue;
+			(yield* host.setCachedValue("key", { nested: [true] }, 60)) satisfies null;
 			const claim = yield* host.claimPersistentValue("key", "value", 60);
 			if (!claim.claimed) {
-				const value: null | JsonValue = claim.value;
-				void value;
+				claim.value satisfies null | JsonValue;
 			}
 			const pluginConfig = yield* host.getPluginConfig({
 				required: ["apiKey"],
 				optional: ["language"],
 			});
-			const requiredApiKey: JsonValue = pluginConfig.apiKey;
-			const optionalLanguage: JsonValue | undefined = pluginConfig.language;
-			// @ts-expect-error config reads do not expose unrequested keys.
-			void pluginConfig.apiToken;
+			pluginConfig.apiKey satisfies JsonValue;
+			pluginConfig.language satisfies JsonValue | undefined;
+			true satisfies Equal<keyof typeof pluginConfig, "apiKey" | "language">;
 			const preferences = yield* host.getUserPreferences();
-			const disableIntegrations: boolean = preferences.disableIntegrations;
+			preferences.disableIntegrations satisfies boolean;
 			const settings: Readonly<Record<string, JsonValue>> = yield* host.getUserSettings();
-			const showArchived: JsonValue | undefined = settings["showArchived"];
-			void cached;
-			void stored;
-			void pluginConfig;
-			void requiredApiKey;
-			void optionalLanguage;
-			void disableIntegrations;
-			void showArchived;
-			void settings;
+			settings["showArchived"] satisfies JsonValue | undefined;
 
-			const errorType: Expect<
-				Equal<Effect.Error<ReturnType<typeof host.httpCall>>, SandboxHostError>
-			> = true;
-			void errorType;
+			true satisfies Equal<Effect.Error<ReturnType<typeof host.httpCall>>, SandboxHostError>;
 
 			// @ts-expect-error httpCall options require a string body.
 			yield* host.httpCall("POST", "https://example.com", { body: 42 });
@@ -100,8 +82,7 @@ const ordinaryOperation = defineOperation({
 	input: Schema.Struct({}),
 	output: Schema.NullOr(JsonValue),
 	run: (_input, host) => {
-		const hostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
-		void hostType;
+		true satisfies Equal<keyof typeof host, keyof ScriptHost>;
 		return host.getCachedValue("key").pipe(Effect.map((output) => ({ output })));
 	},
 });
@@ -120,31 +101,23 @@ defineOperation({
 			const integration = yield* host.getCurrentIntegration();
 			const token: { readonly expiresAt: string; readonly accessToken: string } =
 				yield* host.getOAuthAccessToken({ field: "account" });
-			const invalidated: null = yield* host.invalidateOAuthAccessToken({
+			(yield* host.invalidateOAuthAccessToken({
 				field: "account",
 				accessToken: token.accessToken,
-			});
-			void token;
-			void invalidated;
-			const lot: "push" | "sink" | "yank" = integration.lot;
-			const provider: string = integration.provider;
-			const setting: JsonValue | undefined = integration.providerSpecifics["customSetting"];
+			})) satisfies null;
+			integration.lot satisfies "push" | "sink" | "yank";
+			integration.provider satisfies string;
+			integration.providerSpecifics["customSetting"] satisfies JsonValue | undefined;
 			const page = yield* host.listIntegrations({ provider: "plugin_defined_provider" });
-			const nextCursor: null | string = page.pageInfo.nextCursor;
-			void provider;
-			void setting;
+			page.pageInfo.nextCursor satisfies null | string;
 			const query = yield* host.executeRyotql({
 				source: { kind: "inline", document: { queries: {} } },
 			});
-			const queryResult: Expect<Equal<typeof query, unknown>> = true;
+			true satisfies Equal<typeof query, unknown>;
 			const entities = yield* executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, {
 				entityIds: ["entity-1"],
 			});
-			const recipeResult: Expect<Equal<typeof entities, EntityReadResult>> = true;
-			void lot;
-			void nextCursor;
-			void queryResult;
-			void recipeResult;
+			true satisfies Equal<typeof entities, EntityReadResult>;
 			return { output: true };
 		}),
 });
@@ -164,12 +137,8 @@ defineAutomationPolicy({
 		],
 	},
 	run: (_input, host) => {
-		const hostType: Expect<Equal<keyof typeof host, keyof PolicyHost>> = true;
-		void hostType;
-		// @ts-expect-error policy hosts do not expose workflow execution.
-		void host.executeWorkflow;
-		// @ts-expect-error policy hosts expose only policy-safe methods.
-		void host.httpCall;
+		true satisfies Equal<keyof typeof host, keyof PolicyHost>;
+		true satisfies Equal<Extract<keyof PolicyHost, "httpCall" | "executeWorkflow">, never>;
 		return Effect.succeed({
 			items: _input.items.map(({ itemIdentity }) => ({
 				itemIdentity,

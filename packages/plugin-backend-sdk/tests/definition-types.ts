@@ -5,7 +5,7 @@ import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflo
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxHostError } from "../src/wire.js";
-import type { Equal, Expect } from "./type-assertions.js";
+import type { Equal } from "./type-assertions.js";
 
 const script = defineOperation({
 	slug: "typed-script",
@@ -81,43 +81,24 @@ const workflow = defineWorkflow({
 			.pipe(Effect.map((output) => ({ output }))),
 });
 
-const scriptInputType: Expect<Equal<Parameters<typeof script.run>[0], { readonly key: string }>> =
-	true;
-const scriptFailureType: Expect<
-	Equal<
-		Effect.Error<ReturnType<typeof script.run>>,
-		SandboxHostError | { _tag: "InvalidCachedValue" }
-	>
-> = true;
-const operationOutputType: Expect<
-	Equal<Effect.Success<ReturnType<typeof operation.run>>, { output: string }>
-> = true;
-const operationFailureType: Expect<Equal<Effect.Error<ReturnType<typeof operation.run>>, never>> =
-	true;
-const failingOperationFailureType: Expect<
-	Equal<Effect.Error<ReturnType<typeof failingOperation.run>>, { _tag: "InvalidOperationInput" }>
-> = true;
-const automationFailureType: Expect<
-	Equal<Effect.Error<ReturnType<typeof automation.run>>, { _tag: "AutomationFailure" }>
-> = true;
-const policyFailureType: Expect<
-	Equal<Effect.Error<ReturnType<typeof policy.run>>, { _tag: "PolicyFailure" }>
-> = true;
-const workflowOutputType: Expect<
-	Equal<Effect.Success<ReturnType<typeof workflow.run>>, WorkflowReplayEnvelope>
-> = true;
-const workflowFailureType: Expect<
-	Equal<Effect.Error<ReturnType<typeof workflow.run>>, SandboxHostError>
-> = true;
-void scriptInputType;
-void scriptFailureType;
-void operationOutputType;
-void operationFailureType;
-void failingOperationFailureType;
-void automationFailureType;
-void policyFailureType;
-void workflowOutputType;
-void workflowFailureType;
+true satisfies Equal<Parameters<typeof script.run>[0], { readonly key: string }>;
+true satisfies Equal<
+	Effect.Error<ReturnType<typeof script.run>>,
+	SandboxHostError | { _tag: "InvalidCachedValue" }
+>;
+true satisfies Equal<Effect.Success<ReturnType<typeof operation.run>>, { output: string }>;
+true satisfies Equal<Effect.Error<ReturnType<typeof operation.run>>, never>;
+true satisfies Equal<
+	Effect.Error<ReturnType<typeof failingOperation.run>>,
+	{ _tag: "InvalidOperationInput" }
+>;
+true satisfies Equal<
+	Effect.Error<ReturnType<typeof automation.run>>,
+	{ _tag: "AutomationFailure" }
+>;
+true satisfies Equal<Effect.Error<ReturnType<typeof policy.run>>, { _tag: "PolicyFailure" }>;
+true satisfies Equal<Effect.Success<ReturnType<typeof workflow.run>>, WorkflowReplayEnvelope>;
+true satisfies Equal<Effect.Error<ReturnType<typeof workflow.run>>, SandboxHostError>;
 
 defineWorkflow({
 	...workflowIdentity,

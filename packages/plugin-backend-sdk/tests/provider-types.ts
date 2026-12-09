@@ -7,7 +7,7 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxHostError } from "../src/wire.js";
-import type { Equal, Expect } from "./type-assertions.js";
+import type { Equal } from "./type-assertions.js";
 
 const identity = {
 	slug: "typed.provider",
@@ -17,10 +17,8 @@ const identity = {
 };
 
 const resolve = defineProviderOperation("resolve", (input, host) => {
-	const inputType: Expect<Equal<typeof input.value, string>> = true;
-	const hostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
-	void inputType;
-	void hostType;
+	true satisfies Equal<typeof input.value, string>;
+	true satisfies Equal<keyof typeof host, keyof ScriptHost>;
 	return host
 		.getCachedValue(input.value)
 		.pipe(
@@ -37,26 +35,19 @@ const provider = defineProvider({
 	operations: { resolve, details: () => Effect.die("unused") },
 });
 
-const resolveType: Expect<
-	Equal<Effect.Success<ReturnType<typeof provider.operations.resolve>>, ProviderResolveResult>
-> = true;
-const failureType: Expect<
-	Equal<
-		Effect.Error<ReturnType<typeof provider.operations.resolve>>,
-		SandboxHostError | { _tag: "MissingProviderValue" }
-	>
-> = true;
-const externalIdType: Expect<Equal<ProviderResolveResult["externalId"], null | string>> = true;
-const operationsType: Expect<
-	Equal<
-		(typeof provider.manifest.providerOperations)[number],
-		"search" | "assets" | "details" | "related" | "resolve" | "translate" | "search-options"
-	>
-> = true;
-void resolveType;
-void failureType;
-void externalIdType;
-void operationsType;
+true satisfies Equal<
+	Effect.Success<ReturnType<typeof provider.operations.resolve>>,
+	ProviderResolveResult
+>;
+true satisfies Equal<
+	Effect.Error<ReturnType<typeof provider.operations.resolve>>,
+	SandboxHostError | { _tag: "MissingProviderValue" }
+>;
+true satisfies Equal<ProviderResolveResult["externalId"], null | string>;
+true satisfies Equal<
+	(typeof provider.manifest.providerOperations)[number],
+	"search" | "assets" | "details" | "related" | "resolve" | "translate" | "search-options"
+>;
 
 defineProvider({
 	...identity,

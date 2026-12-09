@@ -1,6 +1,5 @@
-import { Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import type { Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
-// @ts-expect-error workflows cannot access the live Clock service.
-void Effect.clockWith;
-// @ts-expect-error workflows cannot access the live Random service.
-void Effect.randomWith;
+import type { Equal } from "./type-assertions.js";
+
+true satisfies Equal<Extract<keyof typeof Effect, "clockWith" | "randomWith">, never>;
