@@ -273,8 +273,8 @@ describe("fitness query recipes", () => {
 		expect(targetRows.output.fields.map((field) => "key" in field && field.key)).toEqual([
 			"id",
 			"name",
-			"kind",
 			"ownership",
+			"kind",
 		]);
 		expect(equipmentRows.where).toEqual<unknown>(
 			objectContaining({

@@ -73,6 +73,15 @@ type FieldBinding = {
 	/** The column of the table source's `join` that supplies the field once that join follows it. */
 	readonly joined?: string;
 	readonly resolve: (context: CatalogFieldContext) => SqlFragment;
+	/**
+	 * Compiles `eq` or `neq` against a text literal from the row's columns instead of the resolved
+	 * value, for a row that is present. It may yield null where SQL comparisons would.
+	 */
+	readonly compareText?: (
+		context: CatalogFieldContext,
+		operator: "eq" | "neq",
+		value: string,
+	) => SqlFragment;
 };
 
 const noCtes: Readonly<Record<string, SqlFragment>> = {};
@@ -210,11 +219,26 @@ const pluginMessageField = (key: "name" | "description"): FieldBinding => ({
 		),
 });
 
-/**
- * A row's owner as its reader sees it: `global` without one, `own` for the reading user, and `user`
- * for any other user's row, which only readers acting for no user (system plugins, admins) can read.
- */
+const ownershipComparisons = (owner: SqlFragment, userId: null | string) => ({
+	global: { eq: sql`${owner} IS NULL`, neq: sql`${owner} IS NOT NULL` },
+	own:
+		userId === null
+			? { eq: sql`false`, neq: sql`true` }
+			: { eq: sql`${owner} = ${userId}`, neq: sql`(${owner} IS NULL OR ${owner} <> ${userId})` },
+	user:
+		userId === null
+			? { neq: sql`${owner} IS NULL`, eq: sql`${owner} IS NOT NULL` }
+			: { eq: sql`${owner} <> ${userId}`, neq: sql`(${owner} IS NULL OR ${owner} = ${userId})` },
+});
+
 const rowOwnership: FieldBinding = {
+	compareText: ({ userId, sqlAlias }, operator, value) => {
+		const comparisons = ownershipComparisons(sql.raw(`${sqlAlias}.user_id`), userId ?? null);
+		if (value === "global" || value === "own" || value === "user") {
+			return comparisons[value][operator];
+		}
+		return operator === "eq" ? sql`false` : sql`true`;
+	},
 	resolve: ({ userId, sqlAlias }) => {
 		const owner = sql.raw(`${sqlAlias}.user_id`);
 		const own = userId ? sql` WHEN ${owner} = ${userId} THEN 'own'` : sql``;

@@ -105,8 +105,8 @@ sources, which mark its rows with a new `ownership` value, so existing documents
 start returning it.
 
 Publication visitors execute only server-selected declared page queries as their owner in the
-plugin audience, so the owner's rows read `ownership: "own"`. The publications module owns bindings, snapshot capture and visitor limits; there
-is no publication execution scope or subject relation.
+plugin audience, so the owner's rows read `ownership: "own"`. The publications module owns bindings,
+snapshot capture and visitor limits; there is no publication execution scope or subject relation.
 
 System-plugin ownership checks use the exact local plugin ID and pinned declarations, including the containing entity schema for events. Definition queries use the caller's pinned own revision. Trusted user-subject definition contexts also replace only the caller's own definitions with that pin; foreign definitions use their current effective revision.
 
@@ -177,6 +177,12 @@ of a raw owner ID: `global` for rows without an owner, `own` for the reading use
 for other users' rows, which only readers acting for no user (system plugin runs and admins) can
 read. Owner IDs are not catalog fields in any audience; the kernel derives the scope it needs from
 `ownership` and the user it executed for.
+
+`eq`, `neq` and `in` comparisons of `ownership` with text literals compile to conditions on the
+owner column (`global` is `user_id IS NULL`, `own` is `user_id = <reader>`, `user` is `user_id <>
+<reader>`, or `IS NOT NULL` without a reader; `neq` is the exact complement), so they keep index
+conditions and row estimates; an unknown value matches nothing. A left-joined alias compares the
+computed value instead, which is null for an unmatched row.
 
 For users with a non-canonical language, entity `name` falls back to canonical text and translated `properties` overlay canonical keys. Selection, filtering, ordering, and JSON paths see the same resolved values.
 

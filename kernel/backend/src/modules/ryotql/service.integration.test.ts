@@ -15,7 +15,9 @@ import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/l
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	NotificationSubscriptionId,
+	PluginId,
 	PluginPackageId,
+	PluginRevisionId,
 	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
@@ -34,6 +36,7 @@ import {
 	dateBucket,
 	descending,
 	eq as queryEq,
+	exists,
 	field,
 	groupAscending,
 	gte,
@@ -47,6 +50,7 @@ import {
 	lt,
 	measure,
 	measureDescending,
+	neq,
 	not,
 	or,
 	rows,
@@ -1399,6 +1403,50 @@ const ownershipLinks = (reader: Reader) =>
 		items.filter(({ id }) => typeof id === "string" && id.startsWith("ownership-")),
 	);
 
+const ownershipLink = table("relationship", "link");
+
+const ownershipSystemScope = {
+	eventSchemas: [],
+	signalSchemaSlugs: [],
+	packageId: systemPackageId,
+	entitySchemaSlugs: ["record"],
+	relationshipSchemaSlugs: ["monitoring"],
+	pluginId: PluginId.make("system-plugin"),
+	pluginRevisionId: PluginRevisionId.make("system-plugin-revision"),
+};
+
+/** Runs `where` over the ownership test links as `reader`, a system plugin owning `monitoring` for `system`. */
+const ownershipLinkIds = (reader: Reader | "system", where: Predicate) =>
+	Effect.gen(function* () {
+		const service = yield* RyotQLService;
+		const request = {
+			source: {
+				kind: "inline",
+				document: {
+					queries: {
+						rows: rows(ownershipLink, {
+							orderBy: [ascending(column(ownershipLink, "id"))],
+							where: and(startsWith(column(ownershipLink, "id"), literal("ownership-")), where),
+							fields: [
+								field("id", column(ownershipLink, "id")),
+								field("ownership", column(ownershipLink, "ownership")),
+							],
+						}),
+					},
+				},
+			},
+		} as const;
+		if (reader === "admin") {
+			return rowsOf(yield* service.executeForAdmin(request)).items;
+		}
+		if (reader !== "system") {
+			return rowsOf(yield* service.executeForUser(reader.userId, null, reader.audience, request))
+				.items;
+		}
+		const response = yield* service.executeForPlugin(ownershipSystemScope, request, 1_048_576);
+		return rowsOf(response).items;
+	});
+
 const collectPages = (query: ReturnType<typeof rows>, reader: Reader = "admin") =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
@@ -1791,6 +1839,155 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						},
 					});
 					expect(rowsOf(joined).items).toEqual([{ hidden: null }]);
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"compiles ownership comparisons to owner predicates that match the computed value",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					yield* session.run((db) =>
+						Effect.gen(function* () {
+							yield* db
+								.insert(entity)
+								.values(
+									["monitored", "unmonitored"].map((name) => ({
+										name,
+										userId: null,
+										entitySchemaSlug: "record",
+										id: `ownership-plugin-${name}`,
+										entitySchemaPluginId: "system-plugin",
+									})),
+								);
+							yield* db
+								.insert(definitionRelationshipSchema)
+								.values({
+									...pluginDefinition("ownership-monitoring", "system-plugin"),
+									slug: "monitoring",
+									propertiesSchema: { fields: {} },
+								});
+							yield* db.insert(relationship).values(
+								(
+									[
+										["ownership-link-global", null, "ownership-plugin-unmonitored"],
+										["ownership-link-other", "other", "ownership-plugin-monitored"],
+										["ownership-link-owner", "owner", "ownership-plugin-monitored"],
+									] as const
+								).map(([id, userId, sourceEntityId]) => ({
+									id,
+									userId,
+									sourceEntityId,
+									relationshipSchemaSlug: "monitoring",
+									relationshipSchemaPluginId: "system-plugin",
+									targetEntityId: "ownership-plugin-unmonitored",
+								})),
+							);
+						}),
+					);
+					const ownership = column(ownershipLink, "ownership");
+					const values = ["global", "own", "user", "shared"] as const;
+					const predicates = [
+						...values.flatMap((value) => [
+							{ keep: (row: string) => row === value, where: queryEq(ownership, literal(value)) },
+							{ keep: (row: string) => row === value, where: queryEq(literal(value), ownership) },
+							{ keep: (row: string) => row !== value, where: neq(ownership, literal(value)) },
+							{
+								keep: (row: string) => row !== value,
+								where: not(queryEq(ownership, literal(value))),
+							},
+						]),
+						{
+							keep: (row: string) => row === "own" || row === "global",
+							where: inArray(ownership, [literal("own"), literal("global")]),
+						},
+						{
+							keep: (row: string) => row !== "user" && row !== "shared",
+							where: not(inArray(ownership, [literal("user"), literal("shared")])),
+						},
+					] satisfies ReadonlyArray<{
+						readonly where: Predicate;
+						readonly keep: (row: string) => boolean;
+					}>;
+					const readers = [
+						"admin",
+						"system",
+						{ userId: "owner", audience: "kernel" },
+						{ userId: "owner", audience: "plugin" },
+					] as const;
+					for (const reader of readers) {
+						const visible = yield* ownershipLinkIds(reader, { type: "and", predicates: [] });
+						expect(visible.length).toBeGreaterThan(0);
+						for (const { keep, where } of predicates) {
+							expect(yield* ownershipLinkIds(reader, where)).toEqual(
+								visible.filter(({ ownership: value }) => typeof value === "string" && keep(value)),
+							);
+						}
+					}
+					expect(
+						(yield* ownershipLinkIds("system", { type: "and", predicates: [] })).map(
+							({ ownership: value }) => value,
+						),
+					).toEqual(["global", "user", "user"]);
+
+					const subject = table("entity", "subject");
+					const link = table("relationship", "sweepLink");
+					const service = yield* RyotQLService;
+					const sweep = yield* service.executeForPlugin(
+						ownershipSystemScope,
+						{
+							source: {
+								kind: "inline",
+								document: {
+									queries: {
+										rows: rows(subject, {
+											orderBy: [ascending(column(subject, "id"))],
+											fields: [field("id", column(subject, "id"))],
+											where: and(
+												queryEq(column(subject, "ownership"), literal("global")),
+												startsWith(column(subject, "id"), literal("ownership-plugin-")),
+												exists(link, {
+													where: and(
+														queryEq(column(link, "sourceEntityId"), column(subject, "id")),
+														neq(column(link, "ownership"), literal("global")),
+													),
+												}),
+											),
+										}),
+									},
+								},
+							},
+						},
+						1_048_576,
+					);
+					expect(rowsOf(sweep).items).toEqual([{ id: "ownership-plugin-monitored" }]);
+
+					const root = table("entity", "root");
+					const hidden = table("entity", "hidden");
+					const unmatched = yield* service.executeForUser("owner", null, "plugin", {
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									rows: rows(root, {
+										fields: [field("id", column(root, "id"))],
+										joins: [
+											join(
+												"left",
+												hidden,
+												queryEq(column(hidden, "id"), literal("stream-entity-other")),
+											),
+										],
+										where: and(
+											queryEq(column(root, "id"), literal("ownership-plugin-monitored")),
+											queryEq(column(hidden, "ownership"), literal("global")),
+										),
+									}),
+								},
+							},
+						},
+					});
+					expect(rowsOf(unmatched).items).toEqual([]);
 				}),
 			testTimeout,
 		);
