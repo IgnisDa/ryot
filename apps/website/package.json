@@ -68,10 +68,10 @@
 		"rehype-slug": "6.0.0",
 		"remark-frontmatter": "5.0.0",
 		"remark-mdx-frontmatter": "6.0.0",
-		"rollup": "4.67.5",
+		"rollup": "4.70.2",
 		"smtp-server": "3.21.7",
 		"testcontainers": "12.2.1",
-		"vite": "8.3.5"
+		"vite": "8.4.2"
 	},
 	"exports": {
 		"./test-harness": "./tests/e2e/support/harness.ts",

@@ -16,12 +16,12 @@
 		"@ryot-io/media-plugin": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"@tailwindcss/vite": "4.3.4",
+		"@tailwindcss/vite": "4.3.5",
 		"effect": "4.1.2",
 		"lucide-react": "1.68.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"tailwindcss": "4.3.4",
+		"tailwindcss": "4.3.5",
 		"ts-pattern": "5.9.2"
 	},
 	"devDependencies": {
