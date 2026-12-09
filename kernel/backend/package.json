@@ -76,10 +76,10 @@
 		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42"
 	},
 	"dependencies": {
-		"@better-auth/api-key": "1.7.29",
-		"@better-auth/core": "1.7.29",
-		"@better-auth/oauth-provider": "1.7.29",
-		"@better-auth/passkey": "1.7.29",
+		"@better-auth/api-key": "1.7.30",
+		"@better-auth/core": "1.7.30",
+		"@better-auth/oauth-provider": "1.7.30",
+		"@better-auth/passkey": "1.7.30",
 		"@dicebear/core": "10.7.0",
 		"@dicebear/styles": "10.6.0",
 		"@effect/ai-openai-compat": "4.1.2",
@@ -108,7 +108,7 @@
 		"@ryot-io/sandbox": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
-		"better-auth": "1.7.29",
+		"better-auth": "1.7.30",
 		"drizzle-orm": "1.0.0-rc.5",
 		"effect": "4.1.2",
 		"fflate": "0.8.3",
