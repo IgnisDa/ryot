@@ -27,7 +27,7 @@
 		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
-		"drizzle-orm": "1.0.0-rc.5",
+		"drizzle-orm": "1.0.0-rc.6",
 		"effect": "4.2.1"
 	},
 	"devDependencies": {

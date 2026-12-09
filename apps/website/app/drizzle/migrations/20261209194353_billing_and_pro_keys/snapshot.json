@@ -1,8 +1,8 @@
 {
 	"type": "diff",
-	"version": "9",
+	"version": "10",
 	"dialect": "postgres",
-	"id": "7d53b2a5-2148-4b3f-89c8-cc7d2ef5f568",
+	"id": "0ad5fc00-215c-4fc5-8fe5-7b894b1a10a0",
 	"prevIds": ["094ba239-2840-42c3-a3f7-36b653d91dd5"],
 	"footprints": [
 		{
@@ -259,7 +259,6 @@
 				"where": "(\"completed_on\" is null)",
 				"with": "",
 				"method": "btree",
-				"concurrently": false,
 				"entityType": "indexes"
 			}
 		},
