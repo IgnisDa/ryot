@@ -11,13 +11,14 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { generateId } from "better-auth";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableName, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { lockSortedAdvisoryKeys, STATEMENT_CHUNK_SIZE } from "#modules/entities/repository";
+import { kernelMembership } from "#platform/db/collection-order";
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
@@ -166,7 +167,7 @@ const relationshipValues = (input: RelationshipInsertInput) => ({
 });
 
 const preserveCollectionRank = (properties: ReturnType<typeof sql>) =>
-	sql`case when ${schema.relationship.relationshipSchemaSlug} = 'member-of' and ${schema.relationship.relationshipSchemaPluginId} is null then (${properties} - 'rank') || jsonb_build_object('rank', ${schema.relationship.properties} -> 'rank') else ${properties} end`;
+	sql`case when ${sql.raw(kernelMembership(`"${getTableName(schema.relationship)}"`))} then (${properties} - 'rank') || jsonb_build_object('rank', ${schema.relationship.properties} -> 'rank') else ${properties} end`;
 
 const relationshipSchemaPluginWhere = (pluginId: null | string) =>
 	pluginIdWhere(schema.relationship.relationshipSchemaPluginId, pluginId);

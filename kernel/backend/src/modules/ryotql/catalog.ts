@@ -23,6 +23,7 @@ import type {
 	PluginSchemaScope,
 	ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
+import { collectionRankSql } from "#platform/db/collection-order";
 
 import { ingestionActivitiesSql, ingestionSummarySql } from "./ingestion-projection";
 
@@ -624,17 +625,12 @@ const relationship: TableBinding<"relationship"> = {
 		targetEntityId: column("target_entity_id"),
 		relationshipSchemaSlug: column("relationship_schema_slug"),
 		relationshipSchemaPluginId: column("relationship_schema_plugin_id"),
+		collectionRank: { resolve: ({ sqlAlias }) => sql.raw(collectionRankSql(sqlAlias)) },
 		projection: {
 			joined: "value",
 			resolve: ({ sqlAlias }) =>
 				sql`(select p.value from derived_value p where p.user_id = ${sql.raw(sqlAlias)}.user_id
 				and p.kind = 'relationship' and p.target_id = ${sql.raw(sqlAlias)}.id)`,
-		},
-		collectionRank: {
-			resolve: ({ sqlAlias }) =>
-				sql.raw(
-					`(case when ${sqlAlias}.relationship_schema_slug = 'member-of' and ${sqlAlias}.relationship_schema_plugin_id is null then (${sqlAlias}.properties ->> 'rank')::double precision end)`,
-				),
 		},
 		projectionStatus: {
 			resolve: ({ sqlAlias }) => sql`case when exists (select 1 from user_relationship_schema d

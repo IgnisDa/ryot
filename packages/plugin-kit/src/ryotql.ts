@@ -8,6 +8,7 @@ export { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
 export { RowOwnership, IsoDateString } from "@ryot-io/ryotql-recipes/codecs";
 export { entityIdentitySelection } from "@ryot-io/ryotql-recipes/entity-identity";
 export { entityEventScopeRevisionRecipe } from "@ryot-io/ryotql-recipes/event-scope";
+export { collectionMembershipPredicate } from "@ryot-io/ryotql-recipes/collection-membership";
 export {
 	now,
 	sort,

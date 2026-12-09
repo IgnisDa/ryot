@@ -1,10 +1,10 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	CollectionConflict,
 	CollectionNotFound,
 	type ReorderMembershipBody,
 } from "@ryot-io/contract/modules/collections/schemas";
-import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -45,7 +45,7 @@ export class CollectionOrderingService extends Context.Service<CollectionOrderin
 								sourceEntityId: input.entityId,
 								relationshipSchemaPluginId: null,
 								targetEntityId: input.collectionId,
-								relationshipSchemaSlug: RelationshipSchemaSlug.make("member-of"),
+								relationshipSchemaSlug: COLLECTION_MEMBERSHIP_SLUG,
 							},
 						]);
 						const collection = yield* collections.getOrderRevision(input.collectionId, user.id);

@@ -3,6 +3,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
+	collectionMembershipPredicate,
 	column,
 	contains,
 	count,
@@ -210,8 +211,7 @@ const exercisePickerWhere = (reference: PluginIdentityReference, exercise: Table
 			"collectionIds",
 			exists(membership, {
 				where: and(
-					relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-					eq(column(membership, "sourceEntityId"), column(exercise, "id")),
+					collectionMembershipPredicate(membership, { member: column(exercise, "id") }),
 					inArray(column(membership, "targetEntityId"), pickerParameters.list("collectionIds")),
 				),
 			}),

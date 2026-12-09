@@ -23,6 +23,7 @@ import {
 	PluginRuntimeResolver,
 	PluginRuntimeResolverLive,
 } from "#modules/plugins/catalog/runtime-resolver";
+import { kernelMembership } from "#platform/db/collection-order";
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
@@ -1061,7 +1062,7 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 							sql`exists (select 1 from ${schema.relationship} member where member.target_entity_id = ${schema.entity.id} and member.source_entity_id = any(array[${sql.join(
 								ids.map((id) => sql`${id}`),
 								sql`, `,
-							)}]::text[]) and member.relationship_schema_slug = 'member-of' and member.relationship_schema_plugin_id is null)`,
+							)}]::text[]) and ${sql.raw(kernelMembership("member"))})`,
 						)
 						.orderBy(sql`${schema.entity.id} collate "C"`)
 						.for("no key update"),

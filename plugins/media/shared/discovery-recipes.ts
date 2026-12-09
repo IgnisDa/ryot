@@ -2,6 +2,7 @@ import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
+	collectionMembershipPredicate,
 	column,
 	contains,
 	count,
@@ -184,11 +185,6 @@ export const trendingLatestMediaRecipe = (input: {
 		},
 	});
 };
-const collectionMembership = (membership: Table, collectionId: Parameters<typeof eq>[1]) =>
-	and(
-		eq(column(membership, "targetEntityId"), collectionId),
-		relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-	);
 
 const collectionSuggestionEdges = (
 	target: Table,
@@ -211,7 +207,7 @@ const collectionSuggestionEdges = (
 				),
 			],
 			where: and(
-				collectionMembership(membership, input.collectionId),
+				collectionMembershipPredicate(membership, { collection: input.collectionId }),
 				eq(column(suggestion, "targetEntityId"), column(target, "id")),
 				relationshipSchemaPredicate(suggestion, "media-suggestion", input.reference),
 			),
@@ -245,18 +241,6 @@ export const collectionRecommendationSourcesRecipe = (structural: {
 		map: ({ sources, collection: row }) =>
 			Result.succeed(row === undefined ? null : { ...row, sourceCount: sources.count }),
 		queries: {
-			sources: selectedAggregate(membership, {
-				measures: { count: countAll },
-				where: and(
-					collectionMembership(membership, input.collectionId),
-					exists(suggestion, {
-						where: and(
-							eq(column(suggestion, "sourceEntityId"), column(membership, "sourceEntityId")),
-							relationshipSchemaPredicate(suggestion, "media-suggestion", input.reference),
-						),
-					}),
-				),
-			}),
 			collection: selectedOptionalRow(collection, {
 				orderBy: [ascending(column(collection, "id"))],
 				where: and(
@@ -267,6 +251,18 @@ export const collectionRecommendationSourcesRecipe = (structural: {
 					id: selectedField(column(collection, "id"), EntityId),
 					name: selectedField(column(collection, "name"), Schema.String),
 				},
+			}),
+			sources: selectedAggregate(membership, {
+				measures: { count: countAll },
+				where: and(
+					collectionMembershipPredicate(membership, { collection: input.collectionId }),
+					exists(suggestion, {
+						where: and(
+							eq(column(suggestion, "sourceEntityId"), column(membership, "sourceEntityId")),
+							relationshipSchemaPredicate(suggestion, "media-suggestion", input.reference),
+						),
+					}),
+				),
 			}),
 		},
 	});
@@ -329,7 +325,7 @@ export const collectionRecommendationsRecipe = (structural: {
 					not(
 						exists(member, {
 							where: and(
-								collectionMembership(member, input.collectionId),
+								collectionMembershipPredicate(member, { collection: input.collectionId }),
 								eq(column(member, "sourceEntityId"), column(target, "id")),
 							),
 						}),

@@ -4,6 +4,7 @@ import {
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "@ryot-io/contract/modules/collections/fields";
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	CollectionBadRequest,
 	CollectionNotFound,
@@ -145,7 +146,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 			const relationshipSchemasRepository = yield* RelationshipSchemaReader;
 			const memberOfSchema = yield* Effect.cached(
 				relationshipSchemasRepository
-					.findKernelBySlug("member-of")
+					.findKernelBySlug(COLLECTION_MEMBERSHIP_SLUG)
 					.pipe(
 						Effect.flatMap(
 							requireBuiltinOrDie("member-of relationship schema not found in database"),

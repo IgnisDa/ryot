@@ -12,7 +12,8 @@ definitions. A missing owner is not a kernel selector.
 
 Generic cross-plugin entity reads and browser results remain broad. They carry each selected entity's
 stored owner so presentation dispatch does not use the current workspace's identity. Kernel
-collections and memberships are selected with explicit kernel predicates.
+collections and memberships are selected with explicit kernel predicates; membership joins use
+`collectionMembershipPredicate`.
 
 Runtime provider search takes an `EntitySchemaReference`.
 Saved-view detail lookups take a tagged `SavedViewReference`; list filters use local plugin IDs, not

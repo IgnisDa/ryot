@@ -1,3 +1,4 @@
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import { reviewPropertyFields } from "@ryot-io/contract/modules/events/review";
 import { kernelMessage, kernelText } from "@ryot-io/kernel-messages/message";
 import {
@@ -8,13 +9,11 @@ import {
 	countDistinct,
 	document,
 	entitySchemaPredicate,
-	eq,
 	field,
-	literal,
 	rows,
-	schemaOwnerPredicate,
 	table,
 } from "@ryot-io/ryotql";
+import { collectionMembershipPredicate } from "@ryot-io/ryotql-recipes/collection-membership";
 import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result } from "effect";
@@ -151,13 +150,9 @@ const collectionQuery = rows(collection, {
 		field(
 			"memberCount",
 			countDistinct(collectionMembership, column(collectionMembership, "sourceEntityId"), {
-				where: and(
-					schemaOwnerPredicate(collectionMembership, "relationshipSchemaPluginId", {
-						kind: "kernel",
-					}),
-					eq(column(collectionMembership, "targetEntityId"), column(collection, "id")),
-					eq(column(collectionMembership, "relationshipSchemaSlug"), literal("member-of")),
-				),
+				where: collectionMembershipPredicate(collectionMembership, {
+					collection: column(collection, "id"),
+				}),
 			}),
 		),
 		field("ownerPluginId", column(collection, "entitySchemaPluginId")),
@@ -185,8 +180,8 @@ export const kernelDefinitionSource = (): DefinitionSource => ({
 	relationshipSchemas: [
 		{
 			pluginId: null,
-			slug: "member-of",
 			sourceEntitySchemaSlug: null,
+			slug: COLLECTION_MEMBERSHIP_SLUG,
 			targetEntitySchemaSlug: "collection",
 			name: kernelText("definition.relationship-schema.member-of"),
 			propertiesSchema: {

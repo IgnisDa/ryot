@@ -56,7 +56,6 @@ import {
 	jsonPath,
 	literal,
 	not,
-	relationshipSchemaPredicate,
 	selectedAggregate,
 	selectedField,
 	selectedMeasure,
@@ -74,6 +73,7 @@ import {
 	type EntityIdsResult,
 	nameOutputField,
 } from "./browse";
+import { collectionMembershipPredicate } from "./collection-membership";
 import { propertyFilterFields } from "./property-filter-fields";
 
 const MembershipProperties = Schema.Record(Schema.String, JsonValue);
@@ -358,14 +358,10 @@ export const collectionPickerRecipe = (() => {
 									"entityId",
 									not(
 										exists(membership, {
-											where: and(
-												relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-												eq(
-													column(membership, "sourceEntityId"),
-													recipeParameters.value("entityId"),
-												),
-												eq(column(membership, "targetEntityId"), column(collection, "id")),
-											),
+											where: collectionMembershipPredicate(membership, {
+												collection: column(collection, "id"),
+												member: recipeParameters.value("entityId"),
+											}),
 										}),
 									),
 								),
@@ -481,11 +477,10 @@ export const collectionMembershipRecipe = (() => {
 				selection: {
 					properties: selectedField(column(membership, "properties"), MembershipProperties),
 				},
-				where: and(
-					relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-					eq(column(membership, "sourceEntityId"), recipeParameters.value("entityId")),
-					eq(column(membership, "targetEntityId"), recipeParameters.value("collectionId")),
-				),
+				where: collectionMembershipPredicate(membership, {
+					member: recipeParameters.value("entityId"),
+					collection: recipeParameters.value("collectionId"),
+				}),
 			}),
 		},
 	});
@@ -526,11 +521,10 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 		join(
 			"inner",
 			membership,
-			and(
-				eq(column(membership, "sourceEntityId"), column(entity, "id")),
-				eq(column(membership, "targetEntityId"), recipeParameters.value("collectionId")),
-				relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-			),
+			collectionMembershipPredicate(membership, {
+				member: column(entity, "id"),
+				collection: recipeParameters.value("collectionId"),
+			}),
 		),
 		memberSchemaJoin,
 	];
@@ -792,6 +786,19 @@ export const collectionMembersAggregateRecipe = (() => {
 				limit: 100,
 				measures: { count: countAll },
 				orderBy: [groupAscending("ownerPluginId"), groupAscending("entitySchemaSlug")],
+				joins: [
+					join(
+						"inner",
+						membership,
+						collectionMembershipPredicate(membership, {
+							member: column(source, "entityId"),
+							collection: recipeParameters.value("collectionId"),
+						}),
+					),
+					entityJoin,
+					ownerPluginJoin,
+					memberSchemaJoin,
+				],
 				groupBy: {
 					typeLabelKey,
 					typeLabelNamespace,
@@ -805,20 +812,6 @@ export const collectionMembersAggregateRecipe = (() => {
 						Schema.NullOr(Schema.String),
 					),
 				},
-				joins: [
-					join(
-						"inner",
-						membership,
-						and(
-							eq(column(source, "entityId"), column(membership, "sourceEntityId")),
-							eq(column(membership, "targetEntityId"), recipeParameters.value("collectionId")),
-							relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-						),
-					),
-					entityJoin,
-					ownerPluginJoin,
-					memberSchemaJoin,
-				],
 			}),
 		},
 	});

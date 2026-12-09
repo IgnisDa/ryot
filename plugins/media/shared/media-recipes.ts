@@ -3,6 +3,7 @@ import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
 	ascending,
+	collectionMembershipPredicate,
 	column,
 	conditional,
 	contains,
@@ -93,8 +94,7 @@ const collectionMembershipInclude = (collectionLimit: number) => {
 		},
 		where: and(
 			entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
-			eq(column(membership, "sourceEntityId"), column(entity, "id")),
-			relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
+			collectionMembershipPredicate(membership, { member: column(entity, "id") }),
 		),
 	});
 };

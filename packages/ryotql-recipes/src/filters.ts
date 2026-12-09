@@ -1,3 +1,4 @@
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	ratingRange,
 	type RatingScale,
@@ -20,7 +21,6 @@ import {
 	QueryRelationshipSchemaReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
-import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
@@ -56,7 +56,7 @@ export const collectionsFilterField = {
 	kind: "relationship",
 	direction: "outgoing",
 	label: kernelMessage("recipe.browse.collections"),
-	relationship: { owner: { kind: "kernel" }, slug: RelationshipSchemaSlug.make("member-of") },
+	relationship: { owner: { kind: "kernel" }, slug: COLLECTION_MEMBERSHIP_SLUG },
 } as const satisfies QueryRelationshipFilterField;
 
 export const collectionsFilterTarget: FilterTarget = {

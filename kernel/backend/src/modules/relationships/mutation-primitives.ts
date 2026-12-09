@@ -5,6 +5,7 @@ import {
 	type AutomationRelationshipRequestPayload,
 	type AutomationRelationshipSnapshot,
 } from "@ryot-io/contract/modules/automations/lifecycle";
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
@@ -174,7 +175,7 @@ export const makeRelationshipMutationPrimitives = ({
 			mutation.command.writeContext?.pluginRevision &&
 			mutation.command.kernelCollection === true &&
 			reference.owner.kind === "kernel" &&
-			reference.slug !== "member-of"
+			reference.slug !== COLLECTION_MEMBERSHIP_SLUG
 		) {
 			return yield* new RelationshipBadRequest({
 				reason: {

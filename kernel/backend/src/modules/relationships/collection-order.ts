@@ -1,13 +1,15 @@
 import { DbError } from "@ryot-io/contract/errors";
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	CollectionNotFound,
 	collectionRankStep,
 	type ReorderMembershipBody,
 } from "@ryot-io/contract/modules/collections/schemas";
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
-import { and, asc, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableName, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
+import { collectionRankSql, kernelMembership } from "#platform/db/collection-order";
 import type { DatabaseSession } from "#platform/db/session";
 import { entity, relationship } from "#schema/tables/entities";
 
@@ -20,15 +22,15 @@ type Scope = { readonly userId: UserId; readonly collectionId: EntityId };
 export const isCollectionMember = (input: RelationshipIdentityInput) =>
 	input.scope === "user" &&
 	input.relationshipSchemaPluginId === null &&
-	input.relationshipSchemaSlug === "member-of";
+	input.relationshipSchemaSlug === COLLECTION_MEMBERSHIP_SLUG;
 
-const collectionRank = sql<number>`(case when ${relationship.relationshipSchemaSlug} = 'member-of' and ${relationship.relationshipSchemaPluginId} is null then (${relationship.properties} ->> 'rank')::double precision end)`;
+const collectionRank = sql<number>`${sql.raw(collectionRankSql(`"${getTableName(relationship)}"`))}`;
 
 const memberWhere = (scope: Scope) =>
 	and(
 		eq(relationship.userId, scope.userId),
 		eq(relationship.targetEntityId, scope.collectionId),
-		eq(relationship.relationshipSchemaSlug, "member-of"),
+		eq(relationship.relationshipSchemaSlug, COLLECTION_MEMBERSHIP_SLUG),
 		isNull(relationship.relationshipSchemaPluginId),
 	);
 
@@ -249,7 +251,7 @@ export const makeCollectionOrderPersistence = (session: DatabaseSession["Service
 				sql`, `,
 			)}) g(id, user_id)
 			left join lateral (select ${collectionRank} as rank from ${relationship}
-			where ${relationship.targetEntityId} = g.id and ${relationship.userId} = g.user_id and ${relationship.relationshipSchemaSlug} = 'member-of' and ${relationship.relationshipSchemaPluginId} is null
+			where ${relationship.targetEntityId} = g.id and ${relationship.userId} = g.user_id and ${sql.raw(kernelMembership(`"${getTableName(relationship)}"`))}
 			order by ${collectionRank}, ${relationship.sourceEntityId} limit 1) m on true`,
 								"objects",
 							),

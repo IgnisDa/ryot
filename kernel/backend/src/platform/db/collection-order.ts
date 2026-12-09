@@ -1,7 +1,12 @@
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
+
 import { statementTriggers } from "./statement-triggers";
 
-const kernelMembership = (row: string) =>
-	`${row}.relationship_schema_slug = 'member-of' and ${row}.relationship_schema_plugin_id is null`;
+export const kernelMembership = (row: string) =>
+	`${row}.relationship_schema_slug = '${COLLECTION_MEMBERSHIP_SLUG}' and ${row}.relationship_schema_plugin_id is null`;
+
+export const collectionRankSql = (row: string) =>
+	`(case when ${kernelMembership(row)} then (${row}.properties ->> 'rank')::double precision end)`;
 
 const changedCollections = {
 	insert: `select n.target_entity_id from new_rows n where ${kernelMembership("n")}`,

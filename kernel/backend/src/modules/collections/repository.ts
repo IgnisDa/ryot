@@ -1,3 +1,4 @@
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import type {
 	EntitySchemaReference,
 	EventSchemaReference,
@@ -63,7 +64,7 @@ const membershipWhere = (input: { userId: UserId; collectionId: EntityId }) =>
 	and(
 		eq(schema.relationship.userId, input.userId),
 		eq(schema.relationship.targetEntityId, input.collectionId),
-		eq(schema.relationship.relationshipSchemaSlug, "member-of"),
+		eq(schema.relationship.relationshipSchemaSlug, COLLECTION_MEMBERSHIP_SLUG),
 		isNull(schema.relationship.relationshipSchemaPluginId),
 	);
 

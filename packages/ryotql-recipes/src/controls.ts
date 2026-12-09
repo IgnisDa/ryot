@@ -1,3 +1,4 @@
+import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	BROWSE_SUBJECT_ALIAS,
 	type EntitySchemaBrowse,
@@ -109,7 +110,7 @@ const membershipCollection = (
 		if (candidate.field === "targetEntityId" && typeof selected === "string") {
 			ids.add(selected);
 		}
-		if (candidate.field === "relationshipSchemaSlug" && selected === "member-of") {
+		if (candidate.field === "relationshipSchemaSlug" && selected === COLLECTION_MEMBERSHIP_SLUG) {
 			state.member = true;
 		}
 	};
