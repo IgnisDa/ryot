@@ -331,20 +331,29 @@ a call to any other origin, so a plugin that omits the section can only call the
 enter (see below).
 
 ```ts title="manifest/plugin.ts"
-httpOrigins: ["https://api.themoviedb.org", "https://graphql.anilist.co"],
+httpOrigins: ["https://api.themoviedb.org", "https://archive.org", "https://*.us.archive.org"],
 ```
 
-- An entry is a scheme, host and optional port, with no path, query, fragment, credentials or
-  wildcard. Entries are normalized (lowercase host, default port and trailing dot removed) and must
-  be unique.
+- An entry is a scheme, host and optional port, with no path, query, fragment or credentials.
+  Entries are normalized (lowercase host, default port and trailing dot removed) and must be unique.
+- A host may start with a `*.` label, which stands for exactly one label: `https://*.us.archive.org`
+  allows `https://ia800.us.archive.org` but not `https://us.archive.org` or
+  `https://a.b.us.archive.org`. The rest must be a domain under a registrable name, so
+  `https://*.com`, `https://*.co.uk` and `https://*.github.io` are refused.
 - Every origin in `httpRateLimits`, and the origin of every OAuth provider's `tokenUrl`, must be
-  listed.
-- Ryot checks the URL a script passes to `httpCall`. It follows the redirects a listed site sends
-  without checking them against the list; every request, redirects included, still has to pass the
+  allowed by an entry.
+- Ryot checks every request against the list, including each redirect a server sends, before sending
+  it. List the sites a listed server redirects to, such as a CDN. Every request also has to pass the
   [private network rules](/self-hosting/configuration#private-network-access).
-- A refused call fails before any request is sent, with
-  `data: { code: "origin-not-declared", origin }` and a message naming the origin.
-- People see the listed sites when they install or update a private plugin.
+- A refused call fails before the refused request is sent, with
+  `data: { code: "origin-not-declared", origin }` and a message naming the origin. A call whose
+  origin Ryot could not check, because a lookup failed, fails with `external-uncertain` like a
+  request that may not have completed.
+- People see the listed sites when they install or update a private plugin. An entry with a `*.`
+  label is shown as the subdomains of the rest of its host.
+- The list covers server-side code. A plugin's screens can't make network requests themselves: they
+  load code, styles, fonts and files only from the plugin's own build and reach data and other sites
+  through the bridge and the plugin's operations. Images and videos may still load from any address.
 
 ### Servers people enter
 
@@ -364,10 +373,11 @@ baseUrl: {
 
 - `server-url` fields are top-level string fields of `configSchema`
   (`stringField({ format: { kind: "server-url" }, ... })`), integration provider settings and import
-  source input schemas. They have no default value, and their value must be an HTTP(S) URL.
+  source input schemas. They have no default value or suggestions, and their value must be an HTTP(S)
+  URL.
 - A script may call the origin of a server URL held by the configuration its run uses, by any of the
-  run user's integrations with the plugin, or by the input or settings its import or integration run
-  was started with. Runs without a user, such as global crons, may call only the listed origins.
+  run user's enabled integrations with the plugin, or by the input or settings its import or
+  integration run was started with. Runs without a user, such as global crons, may call only the listed origins.
 - The install and update review tells people that the plugin may contact servers they enter.
 
 ## OAuth providers

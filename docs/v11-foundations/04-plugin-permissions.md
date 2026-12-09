@@ -60,6 +60,18 @@ published plugin, so it ships in v11.
   plugins without network access free of an empty list, and leaves manifests recorded before this
   change (the golden 11.0.0 backup fixture) decoding unchanged. A plain string list can grow per-site
   fields later as an additive union, within the same-major promise.
+- **Wildcard entries: one leading `*.` label.** Because every redirect is checked (below), a listed
+  server that redirects to per-request hosts needs them listed, and the Cover Art Archive answers
+  with `archive.org` and then `iaNNN.us.archive.org`. An entry such as `https://*.us.archive.org`
+  matches exactly one label in that position (not the bare domain, not deeper names), keeping the
+  surface as narrow as the need. The manifest schema requires at least two labels after `*.` and no
+  other `*`; ingestion and install validation also refuse an entry whose remainder is a public suffix
+  (`*.co.uk`, `*.github.io`), using the public suffix list through `tldts` (private domains
+  included), a new direct dependency of the backend already present in the lockfile through
+  `tough-cookie`. The suffix check lives in the backend rather than the manifest schema so plugin
+  client bundles, which import the manifest module, don't carry the list; `ryot plugin build`
+  therefore catches only the structural rules. Rate limits and OAuth token URLs may be covered by a
+  wildcard entry. Media lists `https://archive.org` and `https://*.us.archive.org`.
 - **One list, checked for consistency rather than merged.** Every `httpRateLimits` origin and the
   origin of every OAuth provider's `tokenUrl` (which the kernel calls for the plugin) must be in
   `httpOrigins`; the manifest schema rejects one that is not, with a message naming the limit or
@@ -69,8 +81,8 @@ published plugin, so it ships in v11.
 - **Servers people enter: a `server-url` string format.** A top-level string field with
   `format: { kind: "server-url" }` in `configSchema`, an integration provider's `settingsSchema` or an
   import source's `inputSchema` holds the address of the person's own server; values must be HTTP(S)
-  URLs and the field has no default (so a plugin can't pre-fill an address the person didn't
-  choose). Everywhere else (property, user settings, page settings and search-option schemas) the
+  URLs and the field has no default value or suggestions (so a plugin can't pre-fill or offer an
+  address the person didn't choose). Everywhere else (property, user settings, page settings and search-option schemas) the
   format is rejected, as are nested `server-url` fields. Today the plugins get these addresses from
   integration `providerSpecifics.baseUrl` (Jellyfin/Emby inventory, Komga, Plex, Audiobookshelf, and
   the Jellyfin, Radarr and Sonarr push automations) and import inputs `apiUrl` (Jellyfin, Plex,
@@ -81,28 +93,44 @@ published plugin, so it ships in v11.
   like `url`.
 - **Which entered servers a run may call:** the origins of `server-url` values in the run's pinned
   configuration, in the admitted input or integration settings of its import or integration run
-  (the same encrypted admitted state `getCurrentIntegration` reads), and in every integration the
-  run's user has with the plugin's installation. The last covers automations such as the Radarr,
-  Sonarr and Jellyfin push hooks, which iterate the user's integrations rather than run as one.
+  (the same encrypted admitted state `getCurrentIntegration` reads), and in every enabled
+  integration the run's user has with the plugin's installation. The last covers automations such
+  as the Radarr, Sonarr and Jellyfin push hooks, which iterate the user's integrations rather than
+  run as one. Disabled integrations grant nothing: automations skip them, and a disabled
+  integration's server is one the person has stopped using.
+- **Checking cost.** Declared origins come from the cached authority. Otherwise the sources are read
+  in the order above, stopping at the first match, and each source's origins are memoized per
+  execution (the workflow execution for durable hops) for up to five minutes, with failures not
+  cached. Admitted run state that is unavailable counts as no servers from that run rather than
+  failing the call; the loader doesn't distinguish a missing capture from a read error, so a read
+  error there can only lead to a refusal when no other source matches.
   Runs without a user (global crons, system subjects) get only the declared origins; kernel and
   agent scripts, which have no manifest, may call nothing (neither calls `httpCall` today).
 - **Single enforcement point: `executeSandboxHttp`.** It is the only function that sends script
   HTTP, used by the plain host, inline settlement and the durable network-attempt activity, so a
-  `permit` argument checked before the first hop covers all three; in durable mode the check runs
-  inside the journaled network activity, keeping the workflow body deterministic. The backend
+  `permit` argument checked before every hop covers all three; in durable mode the check runs
+  inside the journaled network activity, keeping the workflow body deterministic. The request timeout
+  applies to the sends only: the time `permit` takes is excluded, so a slow check is never reported
+  as an uncertain timeout. One `SandboxHttpPermit` type serves the service, the host functions and
+  the dispatchers. The backend
   service is `ScriptHttpOrigins` (`kernel/backend/src/modules/scripts/host/http-origins.ts`), wired
   in `boot/script-host.ts` next to the rate-limit classifier.
-- **Only the URL the script chose is checked; redirects are not.** Redirect targets are picked by a
-  listed server (the Cover Art Archive answers with per-request `archive.org` hosts), so checking
-  them would break declared providers without stopping a listed server from forwarding data. Every
-  hop still passes the address policy and rate-limit classification as before. Non-HTTP URLs are left
-  to the address policy, which refuses them with `destination-denied` as before.
+- **Every hop is checked, redirects included.** A redirect keeps the query string, and 307/308 keep
+  the body, so a listed site with an open redirect could otherwise forward a request's data to a
+  site the review never showed; adding the check after release would break published plugins. A
+  refused redirect fails the call before that hop is sent. Every hop also passes the address policy
+  and rate-limit classification as before. Non-HTTP URLs are left to the address policy, which
+  refuses them with `destination-denied`.
 - **The error:** a certain failure (never retried) before any request, with the message
   "httpCall to <origin> is refused: list the origin in the plugin manifest's httpOrigins, or read the
   server from a setting whose format is server-url" and `data: { code: "origin-not-declared",
   origin }`, added to the SDK's `httpCallFailureDetailsSchema` so scripts can branch on it. A failure
-  to read the plugin's sites (database, admitted state) fails the call with "httpCall could not check
-  whether the plugin may call <origin>" and a warning log naming only the origin.
+  to read the plugin's sites or entered servers fails the call with "httpCall could not check
+  whether the plugin may call <origin>", `data: { code: "external-uncertain" }` and a warning log
+  naming only the origin. That code is the one host failures already use for outcomes that may
+  change on retry: the durable dispatcher retries it with backoff for requests safe to repeat, and
+  the run's failure kind is `external-uncertain-outcome`, so a transient database error never
+  becomes a certain, never-retried failure.
 - **Stored per revision in `sandboxAuthority`.** `PluginNetworkAccess` (declared origins plus the
   `server-url` field keys of configuration, integration providers and import sources) is derived
   from the decoded manifest at ingestion, like the rest of the sandbox authority, and read through
@@ -111,13 +139,27 @@ published plugin, so it ships in v11.
   predate this change need a reset (the same reset phase 01 asked for); system plugins re-ingest
   because their manifests changed.
 - **Install and update review.** Inspection returns `network: { origins, enteredServers }`; the
-  wizard lists the sites as host names under "Sites it contacts", adds "Servers you enter in its
-  settings" when the plugin has `server-url` fields, and shows "It doesn't contact other sites."
-  otherwise. The network risk line changed from "It can contact any server on the internet." to
+  wizard lists the sites as host names under "Sites it contacts" (with the scheme when it isn't
+  HTTPS, so an `http://` site stands out, and "Subdomains of <site>" for a `*.` entry), adds "Servers
+  you enter in its settings" when the plugin has `server-url` fields, and shows "It doesn't contact
+  any sites." otherwise. The network risk line changed from "It can contact any server on the internet." to
   "It can send your data to these sites." and appears only when there is a site or entered server.
   All seven kernel locales are updated.
-- **Declarations.** Media lists its 26 API origins (TMDB, TVDB, AniList and its OAuth token host,
-  Spotify API and accounts, MusicBrainz, Cover Art Archive, MyAnimeList, MangaUpdates, Hardcover,
+- **Plugin screens can't make network requests (coordinator's decision).** The copy promises what is
+  enforced only if a plugin's client iframe can't send data elsewhere itself; it had no policy. The
+  `srcdoc` document now carries a Content-Security-Policy meta tag: `default-src 'none'`; scripts,
+  styles, fonts and `connect-src` only from `<server>/api/page-bundles/` (the plugin's own build;
+  Fitness's workout sounds are fetched from there); inline scripts and styles for the import map
+  and UI libraries, which load nothing; `img-src` and `media-src` open (`*`, `data:`, `blob:`) for
+  provider artwork and remote assets; `form-action 'none'`; plus `x-dns-prefetch-control: off`. No
+  shipped client code (Media, Fitness, fixture, kernel renderers, SDKs) fetches anything else.
+  Residual channels stay: image and video URLs, navigating its own frame, and WebRTC, which CSP
+  can't govern. The docs say exactly that: server-side requests are limited to listed sites and
+  entered servers, screens can't make network requests themselves, and images and videos may load
+  from any address.
+- **Declarations.** Media lists its 28 API origins (TMDB, TVDB, AniList and its OAuth token host,
+  Spotify API and accounts, MusicBrainz, Cover Art Archive with `archive.org` and
+  `*.us.archive.org`, MyAnimeList, MangaUpdates, Hardcover,
   IGDB and Twitch auth, Giant Bomb, VNDB, Metron, TVmaze, Audible, Audnexus, Google Books, Open
   Library, iTunes, Listen Notes, Trakt, and `www.youtube.com`/`music.youtube.com` for youtubei.js);
   Fitness lists `raw.githubusercontent.com`, the fixture plugin `pokeapi.co`. Image and link URLs
