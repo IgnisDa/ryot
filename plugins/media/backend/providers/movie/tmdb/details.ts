@@ -5,7 +5,8 @@ import type {
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
+import { numericExternalId } from "../../../lib/external-id";
+import { toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
@@ -136,19 +137,17 @@ export const getTmdbMovieDetails = (
 	language: string,
 	token: string,
 ) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		return Effect.fail(
-			new MediaSandboxError({ message: "externalId must be a numeric TMDB movie ID" }),
-		);
-	}
 	const appended =
 		input.level === "base" ? "watch/providers" : "watch/providers,credits,recommendations";
-	return tmdbGet(
-		host,
-		`/movie/${input.externalId}`,
-		{ language, append_to_response: appended },
-		token,
-	).pipe(
+	return numericExternalId(input.externalId, "TMDB movie").pipe(
+		Effect.andThen(
+			tmdbGet(
+				host,
+				`/movie/${input.externalId}`,
+				{ language, append_to_response: appended },
+				token,
+			),
+		),
 		Effect.flatMap((movieData) =>
 			collectGenreNames("TMDB genres", movieData["genres"], genreName).pipe(
 				Effect.flatMap((genres) =>

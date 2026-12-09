@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import {
 	buildIgdbImageUrl,
@@ -57,11 +58,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric IGDB collection ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "IGDB collection");
 		const body = [COLLECTION_FIELDS, `where id = ${input.externalId};`].join("\n");
 		const { data: results } = yield* makeIgdbRequest(host, "collections", body);
 		if (results.length === 0) {

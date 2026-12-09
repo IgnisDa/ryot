@@ -3,6 +3,7 @@ import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-bac
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
+import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
@@ -49,11 +50,9 @@ const DETAIL_FIELDS =
 	"fields id, name, description, logo.image_id, start_date, websites.url, country, url, developed.id, developed.name, published.id, published.name;";
 
 export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric IGDB company ID");
-	}
 	const body = [DETAIL_FIELDS, `where id = ${input.externalId};`].join("\n");
-	return makeIgdbRequest(host, "companies", body).pipe(
+	return numericExternalId(input.externalId, "IGDB company").pipe(
+		Effect.andThen(makeIgdbRequest(host, "companies", body)),
 		Effect.map(({ data: results }) => {
 			if (results.length === 0) {
 				throw new Error("IGDB returned no company data for this externalId");

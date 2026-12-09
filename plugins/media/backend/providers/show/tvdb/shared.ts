@@ -3,7 +3,8 @@ import type { ProviderTranslateInput } from "@ryot-io/plugin-backend-sdk/provide
 import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { toMediaSandboxError } from "../../../lib/failures";
+import { numericExternalId } from "../../../lib/external-id";
+import { MediaSandboxError } from "../../../lib/failures";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
@@ -14,10 +15,11 @@ import {
 } from "../../../lib/vendors/tvdb";
 import { getTvdbShowDetails } from "./details";
 
-const getTranslationRequest = (input: ProviderTranslateInput, providerLanguage: string) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TVDB ID");
-	}
+const getTranslationRequest = Effect.fnUntraced(function* (
+	input: ProviderTranslateInput,
+	providerLanguage: string,
+) {
+	yield* numericExternalId(input.externalId, "TVDB");
 	if (input.entitySchemaSlug === "show") {
 		return {
 			detailsPath: `/series/${input.externalId}/extended`,
@@ -26,12 +28,15 @@ const getTranslationRequest = (input: ProviderTranslateInput, providerLanguage: 
 	}
 	const properties = asRecord(input.properties);
 	if (!properties) {
-		throw new Error("properties must be an object for TVDB show translation");
+		return yield* new MediaSandboxError({
+			message: "properties must be an object for TVDB show translation",
+		});
 	}
-	const parentShowExternalId = stringValue(properties["parentShowExternalId"]);
-	if (!parentShowExternalId || !/^\d+$/.test(parentShowExternalId)) {
-		throw new Error("parentShowExternalId must be a numeric TVDB show ID");
-	}
+	yield* numericExternalId(
+		stringValue(properties["parentShowExternalId"]),
+		"TVDB show",
+		"parentShowExternalId",
+	);
 	if (input.entitySchemaSlug === "show-season") {
 		return {
 			detailsPath: `/seasons/${input.externalId}/extended`,
@@ -44,8 +49,10 @@ const getTranslationRequest = (input: ProviderTranslateInput, providerLanguage: 
 			translationPath: `/episodes/${input.externalId}/translations/${providerLanguage}`,
 		};
 	}
-	throw new Error("show.tvdb translate supports only show, show-season, and show-episode");
-};
+	return yield* new MediaSandboxError({
+		message: "show.tvdb translate supports only show, show-season, and show-episode",
+	});
+});
 
 export const search = defineProviderOperation("search", (input, host) =>
 	searchTvdb(host, input, { type: "series", nameKeys: ["name", "title"] }),
@@ -58,10 +65,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 export const translate = defineProviderOperation("translate", (input, host) => {
 	const providerLanguage = bcp47ToTvdb(input.language);
 	return Effect.gen(function* () {
-		const request = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => getTranslationRequest(input, providerLanguage),
-		});
+		const request = yield* getTranslationRequest(input, providerLanguage);
 		const [translationData, detailsData] = yield* Effect.all([
 			tvdbGetOptional(host, request.translationPath),
 			tvdbGet(host, request.detailsPath).pipe(Effect.orElseSucceed(() => null)),

@@ -5,6 +5,7 @@ import {
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue, type UnknownRecord } from "../../../lib/records";
@@ -103,10 +104,8 @@ const productionGroup = (slug: keyof typeof productionGroups, firstPage: Unknown
 };
 
 export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TMDB company ID");
-	}
-	return getTmdbAccessToken(host).pipe(
+	return numericExternalId(input.externalId, "TMDB company").pipe(
+		Effect.andThen(getTmdbAccessToken(host)),
 		Effect.flatMap((token) =>
 			Effect.all(
 				[
@@ -153,9 +152,6 @@ const decodeContinuation = (continuation: unknown) => {
 };
 
 export const related = defineProviderOperation("related", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TMDB company ID");
-	}
 	const config =
 		input.relationshipSchemaSlug === "company-to-movie" ||
 		input.relationshipSchemaSlug === "company-to-show"
@@ -168,7 +164,8 @@ export const related = defineProviderOperation("related", (input, host) => {
 			}),
 		);
 	}
-	return Effect.all([getTmdbAccessToken(host), decodeContinuation(input.continuation)]).pipe(
+	return numericExternalId(input.externalId, "TMDB company").pipe(
+		Effect.andThen(Effect.all([getTmdbAccessToken(host), decodeContinuation(input.continuation)])),
 		Effect.flatMap(([token, { page, totalPages }]) => {
 			const lastPage = Math.min(
 				page + RELATED_PAGES_PER_RUN - 1,

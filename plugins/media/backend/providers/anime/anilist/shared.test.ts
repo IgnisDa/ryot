@@ -386,6 +386,6 @@ describe("anime.anilist sandbox script", () => {
 					execution,
 				),
 			),
-		).rejects.toThrow("externalId must be a numeric AniList media id");
+		).rejects.toThrow("externalId must be a numeric AniList media ID");
 	});
 });

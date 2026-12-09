@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
@@ -28,11 +29,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 export const details = defineProviderOperation("details", (input, host) => {
 	const language = bcp47ToTvdb("en");
 	return Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric TVDB movie ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "TVDB movie");
 		const [data, translationData] = yield* Effect.all([
 			tvdbGet(host, `/movies/${input.externalId}/extended`),
 			tvdbGetOptional(host, `/movies/${input.externalId}/translations/${language}`),
@@ -144,11 +141,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 
 export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric TVDB movie ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "TVDB movie");
 		const providerLanguage = bcp47ToTvdb(input.language);
 		return yield* Effect.all([
 			tvdbGetOptional(host, `/movies/${input.externalId}/translations/${providerLanguage}`),

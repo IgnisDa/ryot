@@ -2,7 +2,6 @@ import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../../shared/messages.generated";
-import { toMediaSandboxError } from "../../../lib/failures";
 import { withProviderArtwork } from "../../../lib/provider-artwork";
 import { tmdbArtworkInventory, tmdbTitleArtworkSections } from "../../../lib/vendors/tmdb";
 import { tmdbShowChildPath } from "./child-path";
@@ -50,10 +49,7 @@ export default defineProvider({
 						tmdbTitleArtworkSections,
 					);
 				}
-				const path = yield* Effect.try({
-					catch: toMediaSandboxError,
-					try: () => tmdbShowChildPath(input),
-				});
+				const path = yield* tmdbShowChildPath(input);
 				return yield* tmdbArtworkInventory(
 					host,
 					path,

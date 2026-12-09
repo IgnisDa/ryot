@@ -4,6 +4,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import { ComicBookFormat } from "../../../../shared/comic-book-format";
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
@@ -214,11 +215,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric Metron series ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "Metron series");
 		const seriesValue = yield* metronGet(host, `/series/${input.externalId}/`);
 		const series = asRecord(seriesValue);
 		const title = series ? metronSeriesName(series) : null;
@@ -252,11 +249,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 
 export const related = defineProviderOperation("related", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric Metron series ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "Metron series");
 		if (
 			input.relationshipSchemaSlug !== "comic-book-group-to-comic-book" ||
 			input.direction !== "outgoing"

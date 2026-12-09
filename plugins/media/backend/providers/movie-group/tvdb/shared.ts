@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue } from "../../../lib/records";
@@ -20,9 +21,7 @@ export const search = defineProviderOperation("search", () =>
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({ message: "externalId must be a numeric TVDB list ID" });
-		}
+		yield* numericExternalId(input.externalId, "TVDB list");
 		const language = bcp47ToTvdb("en");
 		const [payload, translationData] = yield* Effect.all(
 			[
@@ -78,9 +77,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 
 export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({ message: "externalId must be a numeric TVDB list ID" });
-		}
+		yield* numericExternalId(input.externalId, "TVDB list");
 		const providerLanguage = bcp47ToTvdb(input.language);
 		return yield* tvdbGetOptional(
 			host,

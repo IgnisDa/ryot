@@ -8,6 +8,7 @@ import { compareCodeUnits, strictStruct } from "@ryot-io/plugin-kit/schema";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { canonicalGamePlatform } from "../../../../shared/game-platforms";
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -417,23 +418,19 @@ export const searchOptions = defineProviderOperation("search-options", (_input, 
 );
 
 export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		return Effect.fail(
-			new MediaSandboxError({
-				message: "externalId must be a numeric IGDB game ID (e.g., '1020')",
-			}),
-		);
-	}
 	const gameBody = [`fields ${DETAIL_FIELDS};`, `where id = ${input.externalId};`].join("\n");
 	const ttbBody = [
 		"fields normally, hastily, completely;",
 		`where game_id = ${input.externalId};`,
 	].join("\n");
-	return Effect.all([
-		makeIgdbRequest(host, "games", gameBody),
-		makeIgdbRequest(host, "game_time_to_beats", ttbBody),
-		readChildPage(host, input.externalId, 0),
-	]).pipe(
+	return numericExternalId(input.externalId, "IGDB game").pipe(
+		Effect.andThen(
+			Effect.all([
+				makeIgdbRequest(host, "games", gameBody),
+				makeIgdbRequest(host, "game_time_to_beats", ttbBody),
+				readChildPage(host, input.externalId, 0),
+			]),
+		),
 		Effect.flatMap(([gameResult, ttbResult, childPage]) =>
 			Effect.gen(function* () {
 				const gameList = gameResult.data;
@@ -551,9 +548,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 
 export const related = defineProviderOperation("related", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({ message: "externalId must be a numeric IGDB game ID" });
-		}
+		yield* numericExternalId(input.externalId, "IGDB game");
 		if (
 			input.relationshipSchemaSlug !== "video-game-to-video-game" ||
 			input.direction !== "outgoing"

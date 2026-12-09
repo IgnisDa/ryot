@@ -2,7 +2,7 @@ import type { ProviderTranslateInput } from "@ryot-io/plugin-backend-sdk/provide
 import { stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { toMediaSandboxError } from "../../../lib/failures";
+import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
@@ -16,12 +16,9 @@ import {
 } from "../../../lib/vendors/tmdb";
 import { tmdbShowChildPath } from "./child-path";
 
-const getTranslationRequest = (input: ProviderTranslateInput) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TMDB show ID");
-	}
-	const path =
-		input.entitySchemaSlug === "show" ? `/tv/${input.externalId}` : tmdbShowChildPath(input);
+const getTranslationRequest = Effect.fnUntraced(function* (input: ProviderTranslateInput) {
+	const id = yield* numericExternalId(input.externalId, "TMDB show");
+	const path = input.entitySchemaSlug === "show" ? `/tv/${id}` : yield* tmdbShowChildPath(input);
 	const episode = input.entitySchemaSlug === "show-episode";
 	return {
 		imagesPath: `${path}/images`,
@@ -29,14 +26,11 @@ const getTranslationRequest = (input: ProviderTranslateInput) => {
 		imageKey: episode ? "stills" : "posters",
 		purpose: episode ? ("still" as const) : ("cover" as const),
 	};
-};
+});
 
 export const translateTmdbShow = (input: ProviderTranslateInput, host: TmdbHost, token: string) => {
 	return Effect.gen(function* () {
-		const request = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => getTranslationRequest(input),
-		});
+		const request = yield* getTranslationRequest(input);
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
 		const [translationsData, imagesData] = yield* Effect.all([
 			tmdbGet(host, request.translationsPath, {}, token),

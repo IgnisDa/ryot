@@ -5,6 +5,7 @@ import type {
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
@@ -84,13 +85,9 @@ export const getTvdbShowDetails = (
 	canonicalLanguage: string,
 ) => {
 	const full = input.level !== "base";
-	if (!/^\d+$/.test(input.externalId)) {
-		return Effect.fail(
-			new MediaSandboxError({ message: "externalId must be a numeric TVDB series ID" }),
-		);
-	}
 	const language = bcp47ToTvdb(canonicalLanguage);
 	return Effect.gen(function* () {
+		yield* numericExternalId(input.externalId, "TVDB series");
 		const [data, companyTypesData, translationData] = yield* Effect.all(
 			[
 				tvdbGet(host, `/series/${input.externalId}/extended`),

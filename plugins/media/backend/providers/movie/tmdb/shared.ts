@@ -2,7 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { MediaSandboxError } from "../../../lib/failures";
+import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
@@ -35,11 +35,7 @@ export const resolve = defineProviderOperation("resolve", (input, host) =>
 
 export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric TMDB movie ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "TMDB movie");
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
 		const token = yield* getTmdbAccessToken(host);
 		const [translationsData, imagesData] = yield* Effect.all([

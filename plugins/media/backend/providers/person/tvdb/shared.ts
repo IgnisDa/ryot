@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
@@ -28,17 +29,17 @@ const toExternalId = (value: unknown) => {
 const TVDB_GENDER_MAP: Readonly<Record<number, string>> = { 1: "Male", 3: "Other", 2: "Female" };
 
 export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TVDB person ID");
-	}
 	const language = bcp47ToTvdb("en");
-	return Effect.all(
-		[
-			tvdbGet(host, `/people/${input.externalId}/extended`),
-			tvdbGetOptional(host, `/people/${input.externalId}/translations/${language}`),
-		],
-		{ concurrency: "unbounded" },
-	).pipe(
+	return numericExternalId(input.externalId, "TVDB person").pipe(
+		Effect.andThen(
+			Effect.all(
+				[
+					tvdbGet(host, `/people/${input.externalId}/extended`),
+					tvdbGetOptional(host, `/people/${input.externalId}/translations/${language}`),
+				],
+				{ concurrency: "unbounded" },
+			),
+		),
 		Effect.map(([data, translationData]) => {
 			const person = asRecord(data["data"]);
 			if (!person) {
@@ -119,11 +120,11 @@ export const details = defineProviderOperation("details", (input, host) => {
 });
 
 export const translate = defineProviderOperation("translate", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TVDB person ID");
-	}
 	const providerLanguage = bcp47ToTvdb(input.language);
-	return tvdbGetOptional(host, `/people/${input.externalId}/translations/${providerLanguage}`).pipe(
+	return numericExternalId(input.externalId, "TVDB person").pipe(
+		Effect.andThen(
+			tvdbGetOptional(host, `/people/${input.externalId}/translations/${providerLanguage}`),
+		),
 		Effect.map((translationData) => buildTranslationResult(translationData, null)),
 	);
 });

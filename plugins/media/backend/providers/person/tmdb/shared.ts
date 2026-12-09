@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { getUserAllowNsfw } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue, type UnknownRecord } from "../../../lib/records";
@@ -121,11 +122,9 @@ const collectCredits = (combinedCredits: UnknownRecord) => {
 	return related.entities;
 };
 
-export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TMDB person ID");
-	}
-	return getTmdbAccessToken(host).pipe(
+export const details = defineProviderOperation("details", (input, host) =>
+	numericExternalId(input.externalId, "TMDB person").pipe(
+		Effect.andThen(getTmdbAccessToken(host)),
 		Effect.flatMap((token) =>
 			Effect.all(
 				[
@@ -181,15 +180,13 @@ export const details = defineProviderOperation("details", (input, host) => {
 				],
 			};
 		}),
-	);
-});
+	),
+);
 
 export const translate = defineProviderOperation("translate", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TMDB person ID");
-	}
 	const { region, script, langCode } = parseTranslationLanguage(input.language);
-	return getTmdbAccessToken(host).pipe(
+	return numericExternalId(input.externalId, "TMDB person").pipe(
+		Effect.andThen(getTmdbAccessToken(host)),
 		Effect.flatMap((token) =>
 			Effect.all(
 				[

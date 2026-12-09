@@ -4,7 +4,7 @@ import type {
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError } from "../../../lib/failures";
 import { collectPeople, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";
 import { tmdbShowChildPath } from "./child-path";
 
@@ -23,10 +23,7 @@ export const getTmdbEpisodeCredits = (
 				message: "show.tmdb related supports only show episode person credits",
 			});
 		}
-		const path = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => tmdbShowChildPath(input),
-		});
+		const path = yield* tmdbShowChildPath(input);
 		const credits = yield* tmdbGet(host, `${path}/credits`, { language }, token);
 		if (
 			!Array.isArray(credits["cast"]) ||

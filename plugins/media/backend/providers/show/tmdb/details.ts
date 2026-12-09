@@ -7,6 +7,7 @@ import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
@@ -270,12 +271,8 @@ export const getTmdbShowDetails = (
 	language: string,
 	token: string,
 ) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		return Effect.fail(
-			new MediaSandboxError({ message: "externalId must be a numeric TMDB show ID" }),
-		);
-	}
 	return Effect.gen(function* () {
+		yield* numericExternalId(input.externalId, "TMDB show");
 		const appended =
 			input.level === "base"
 				? "watch/providers,episode_groups,external_ids"

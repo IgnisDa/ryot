@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { recordsValue } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { searchTvdb, tvdbGet } from "../../../lib/vendors/tvdb";
@@ -38,10 +39,8 @@ const toMediaEntities = (items: unknown, providerSlug: string) =>
 	});
 
 export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric TVDB company ID");
-	}
-	return tvdbGet(host, `/companies/${input.externalId}`).pipe(
+	return numericExternalId(input.externalId, "TVDB company").pipe(
+		Effect.andThen(tvdbGet(host, `/companies/${input.externalId}`)),
 		Effect.map((data) => {
 			const company = asRecord(data["data"]);
 			if (!company) {

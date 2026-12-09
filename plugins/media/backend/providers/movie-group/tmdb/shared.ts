@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue } from "../../../lib/records";
@@ -55,11 +56,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric TMDB collection ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "TMDB collection");
 		const token = yield* getTmdbAccessToken(host);
 		const collectionData = yield* tmdbGet(
 			host,
@@ -110,11 +107,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 
 export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
-		if (!/^\d+$/.test(input.externalId)) {
-			return yield* new MediaSandboxError({
-				message: "externalId must be a numeric TMDB collection ID",
-			});
-		}
+		yield* numericExternalId(input.externalId, "TMDB collection");
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
 		const token = yield* getTmdbAccessToken(host);
 		const [translationsData, imagesData] = yield* Effect.all(

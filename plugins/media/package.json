@@ -208,7 +208,7 @@
 		"messages": "ryot plugin messages",
 		"fix": "bun fmt . --write && oxlint . --fix",
 		"test": "ryot-test --parallel=4 --timeout=120000",
-		"graphql-schemas": "bun tooling/graphql-schemas.ts",
+		"graphql-schemas": "bun tooling/graphql-schemas.ts && bun fmt backend/lib/vendors --write",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"test:integration": "ryot-database-test --timeout=120000"
 	},
