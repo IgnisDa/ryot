@@ -82,13 +82,9 @@ describe("book.hardcover sandbox script", () => {
 						release_date: "2020-01-01",
 						image: { url: "https://img/cover.jpg" },
 						images: [{ url: "https://img/alt.jpg" }],
+						book_series: [{ series: { id: 100, name: "The Series" } }],
+						default_physical_edition: { publisher: { id: 200, name: "Pub House" } },
 						cached_tags: { Genre: [{ tag: "science fiction" }, { tag: "ADVENTURE" }] },
-						book_series: [
-							{
-								series: { id: 100, name: "The Series" },
-								publisher: { id: 200, name: "Pub House" },
-							},
-						],
 						contributions: [
 							{ author_id: 7, contribution: "Author", author: { name: "Jane Doe" } },
 							{ author_id: 7, contribution: "Editor", author: { name: "Jane Doe" } },

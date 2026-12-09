@@ -84,7 +84,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 	}),
 );
 
-const collectBookGroupsAndPublishers = (
+const collectBookGroups = (
 	accumulator: ReturnType<typeof createRoleAccumulator>,
 	bookSeries: unknown,
 ) => {
@@ -92,31 +92,35 @@ const collectBookGroupsAndPublishers = (
 		return;
 	}
 	for (const entry of bookSeries) {
-		const record = asRecord(entry);
-		const seriesRecord = asRecord(record?.["series"]);
-		if (seriesRecord) {
-			const seriesId = idValue(seriesRecord["id"]);
-			if (seriesId) {
-				accumulator.add({
-					externalId: seriesId,
-					providerSlug: "book-group.hardcover",
-					relationshipProperties: { roles: ["Member"] },
-					name: stringValue(seriesRecord["name"]) ?? "Loading...",
-				});
-			}
-		}
-		const publisherRecord = asRecord(record?.["publisher"]);
-		const publisherId = idValue(publisherRecord?.["id"]);
-		if (!publisherRecord || !publisherId) {
+		const seriesRecord = asRecord(asRecord(entry)?.["series"]);
+		const seriesId = idValue(seriesRecord?.["id"]);
+		if (!seriesRecord || !seriesId) {
 			continue;
 		}
 		accumulator.add({
-			externalId: publisherId,
-			providerSlug: "company.hardcover",
-			name: stringValue(publisherRecord["name"]) ?? "Loading...",
-			relationshipProperties: { roles: [], roleCodes: ["publisher"] },
+			externalId: seriesId,
+			providerSlug: "book-group.hardcover",
+			relationshipProperties: { roles: ["Member"] },
+			name: stringValue(seriesRecord["name"]) ?? "Loading...",
 		});
 	}
+};
+
+const collectPublisher = (
+	accumulator: ReturnType<typeof createRoleAccumulator>,
+	edition: unknown,
+) => {
+	const publisherRecord = asRecord(asRecord(edition)?.["publisher"]);
+	const publisherId = idValue(publisherRecord?.["id"]);
+	if (!publisherRecord || !publisherId) {
+		return;
+	}
+	accumulator.add({
+		externalId: publisherId,
+		providerSlug: "company.hardcover",
+		name: stringValue(publisherRecord["name"]) ?? "Loading...",
+		relationshipProperties: { roles: [], roleCodes: ["publisher"] },
+	});
 };
 
 export const details = defineProviderOperation("details", (input, host) => {
@@ -154,6 +158,8 @@ query GetHardcoverBookDetails($id: Int!) {
         id
         name
       }
+    }
+    default_physical_edition {
       publisher {
         id
         name
@@ -205,7 +211,8 @@ query GetHardcoverBookDetails($id: Int!) {
 			: `https://hardcover.app/books/${externalId}`;
 
 		const accumulator = createRoleAccumulator(collectPeople(bookData["contributions"]));
-		collectBookGroupsAndPublishers(accumulator, bookData["book_series"]);
+		collectBookGroups(accumulator, bookData["book_series"]);
+		collectPublisher(accumulator, bookData["default_physical_edition"]);
 
 		return {
 			name: title,
