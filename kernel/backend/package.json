@@ -80,8 +80,8 @@
 		"@better-auth/core": "1.7.30",
 		"@better-auth/oauth-provider": "1.7.30",
 		"@better-auth/passkey": "1.7.30",
-		"@dicebear/core": "10.7.0",
-		"@dicebear/styles": "10.6.0",
+		"@dicebear/core": "11.2.0",
+		"@dicebear/styles": "11.2.0",
 		"@effect/ai-openai-compat": "4.1.2",
 		"@effect/platform-bun": "4.1.2",
 		"@effect/sql-pg": "4.1.2",
@@ -115,7 +115,7 @@
 		"nodemailer": "10.3.1",
 		"pg": "8.23.1",
 		"react": "19.3.1",
-		"rotating-file-stream": "3.2.10",
+		"rotating-file-stream": "4.0.0",
 		"tldts": "7.4.19"
 	},
 	"devDependencies": {
