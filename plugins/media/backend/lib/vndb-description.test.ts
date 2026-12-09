@@ -18,7 +18,7 @@ describe("VNDB descriptions", () => {
 			Effect.runSync(
 				normalizeVndbDescription("[b]Bold [i]inner[/i][/b] [u]under[/u] [s]strike[/s]"),
 			),
-		).toBe("**Bold *inner*** under strike");
+		).toBe("**Bold _inner_** under strike");
 	});
 
 	it("keeps nested spoilers concealed and formatting inside them", () => {
