@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
+import { httpOriginAllows } from "@ryot-io/contract/modules/plugins/http-origins";
 import {
 	AuthoredPluginManifest,
 	pluginNetworkAccess,
@@ -638,6 +639,17 @@ it.effect(
 			expect(mediaPlugin.httpRateLimits.flatMap(({ origins }) => origins)).not.toContain(
 				"https://coverartarchive.org",
 			);
+			for (const coverArtHop of [
+				"https://coverartarchive.org",
+				"https://archive.org",
+				"https://ia800505.us.archive.org",
+			]) {
+				expect(
+					(declaredManifest.httpOrigins ?? []).some((declared) =>
+						httpOriginAllows(declared, coverArtHop),
+					),
+				).toBe(true);
+			}
 			expect(pluginNetworkAccess(declaredManifest).serverUrlFields).toEqual({
 				config: [],
 				importSources: {

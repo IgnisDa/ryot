@@ -12,7 +12,9 @@ import {
 	decodePluginManifest,
 	PluginPackageReservedError,
 	PluginSurfaceError,
+	PluginValidationError,
 	validatePluginManifestPolicy,
+	validatePluginManifestReferences,
 } from "./validation";
 
 const requireFixtureScript = () => {
@@ -169,6 +171,27 @@ it.effect(
 			);
 			expect(Exit.isFailure(exit)).toBe(true);
 			expect(Exit.isSuccess(yield* Effect.exit(decodePluginManifest(manifest)))).toBe(true);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"refuses wildcard origins that cover every site of a public suffix",
+	() =>
+		Effect.gen(function* () {
+			yield* validatePluginManifestReferences({
+				...fixtureManifest(),
+				httpOrigins: ["https://*.us.archive.org", "https://*.example.com"],
+			});
+			for (const origin of ["https://*.co.uk", "https://*.github.io"]) {
+				const error = yield* Effect.flip(
+					validatePluginManifestReferences({ ...fixtureManifest(), httpOrigins: [origin] }),
+				);
+				assert(error instanceof PluginValidationError);
+				expect(error.issues).toEqual([
+					`httpOrigins entry ${origin} covers every site of a public suffix`,
+				]);
+			}
 		}),
 	testTimeout,
 );

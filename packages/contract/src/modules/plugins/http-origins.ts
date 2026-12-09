@@ -24,6 +24,54 @@ export const httpRequestOrigin = (url: string): null | string => {
 	return target.origin;
 };
 
+/**
+ * The canonical form of a wildcard origin such as `https://*.cdn.example.com`, or `null` when `value`
+ * is not one. The wildcard stands for exactly one leading label, and a domain of at least two labels
+ * must follow it.
+ */
+export const httpOriginPattern = (value: string): null | string => {
+	if (!value.includes("*")) {
+		return null;
+	}
+	const parsed = Result.try(() => new URL(value));
+	if (Result.isFailure(parsed)) {
+		return null;
+	}
+	const url = parsed.success;
+	if (url.href !== `${url.origin}/` || (url.protocol !== "http:" && url.protocol !== "https:")) {
+		return null;
+	}
+	const hostname = url.hostname.replace(/\.+$/, "");
+	if (!hostname.startsWith("*.")) {
+		return null;
+	}
+	const domain = hostname.slice(2);
+	const labels = domain.split(".");
+	if (
+		labels.length < 2 ||
+		labels.some((label) => label === "" || label.includes("*")) ||
+		/^\d+$/.test(labels.at(-1) ?? "")
+	) {
+		return null;
+	}
+	return `${url.protocol}//*.${domain}${url.port === "" ? "" : `:${url.port}`}`;
+};
+
+/** Whether a declared origin or wildcard origin allows requests to `origin`. */
+export const httpOriginAllows = (declared: string, origin: string) => {
+	const wildcard = declared.indexOf("://*.");
+	if (wildcard === -1) {
+		return declared === origin;
+	}
+	const prefix = declared.slice(0, wildcard + 3);
+	const domain = declared.slice(wildcard + 5);
+	if (!origin.startsWith(prefix) || !origin.endsWith(`.${domain}`)) {
+		return false;
+	}
+	const label = origin.slice(prefix.length, origin.length - domain.length - 1);
+	return label !== "" && !label.includes(".") && !label.includes(":");
+};
+
 export const isServerUrlProperty = (property: AppPropertyDefinition<unknown>) =>
 	property.type === "string" && property.format?.kind === "server-url";
 

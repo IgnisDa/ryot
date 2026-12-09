@@ -52,7 +52,13 @@ import {
 	SourcePlan,
 } from "./execution";
 import { SandboxExecutionMetadata } from "./execution-metadata";
-import { httpRequestOrigin, isServerUrlProperty, serverUrlFieldKeys } from "./http-origins";
+import {
+	httpOriginAllows,
+	httpOriginPattern,
+	httpRequestOrigin,
+	isServerUrlProperty,
+	serverUrlFieldKeys,
+} from "./http-origins";
 import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
@@ -714,8 +720,25 @@ const PluginHttpRateLimits = Schema.Array(PluginHttpRateLimit).pipe(
 	),
 );
 
+const normalizeDeclaredHttpOrigin = (value: string) =>
+	normalizeHttpOrigin(value) ?? httpOriginPattern(value);
+
+const declaredHttpOrigin = Schema.String.pipe(
+	Schema.check(
+		Schema.makeFilter((value) =>
+			normalizeDeclaredHttpOrigin(value) === null
+				? "Expected an HTTP(S) URL origin, or one whose host starts with a single *. label followed by a domain"
+				: true,
+		),
+	),
+	Schema.decode({
+		decode: SchemaGetter.transform((value) => normalizeDeclaredHttpOrigin(value) ?? value),
+		encode: SchemaGetter.transform((value) => normalizeDeclaredHttpOrigin(value) ?? value),
+	}),
+);
+
 /** The HTTP(S) origins a plugin's scripts call, besides the servers people enter in server URL fields. */
-export const PluginHttpOrigins = Schema.Array(httpOrigin).pipe(
+export const PluginHttpOrigins = Schema.Array(declaredHttpOrigin).pipe(
 	Schema.check(
 		Schema.makeFilter((origins) =>
 			new Set(origins).size === origins.length ? true : "Expected unique HTTP(S) URL origins",
@@ -1590,16 +1613,18 @@ const declaresHttpOrigins = Schema.makeFilter(
 			"httpOrigins" | "httpRateLimits" | "oauthProviders"
 		>,
 	) => {
-		const declared = new Set(manifest.httpOrigins ?? []);
+		const declared = manifest.httpOrigins ?? [];
+		const isDeclared = (origin: string) =>
+			declared.some((entry) => httpOriginAllows(entry, origin));
 		for (const { key, origins } of manifest.httpRateLimits) {
-			const undeclared = origins.find((origin) => !declared.has(origin));
+			const undeclared = origins.find((origin) => !isDeclared(origin));
 			if (undeclared !== undefined) {
 				return `HTTP rate limit ${key} names ${undeclared}, which httpOrigins does not list`;
 			}
 		}
 		for (const { slug, tokenUrl } of manifest.oauthProviders ?? []) {
 			const origin = httpRequestOrigin(tokenUrl);
-			if (origin === null || !declared.has(origin)) {
+			if (origin === null || !isDeclared(origin)) {
 				return `OAuth provider ${slug} has a token URL whose origin httpOrigins does not list`;
 			}
 		}

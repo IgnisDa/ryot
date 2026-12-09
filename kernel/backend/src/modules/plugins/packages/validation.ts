@@ -25,6 +25,7 @@ import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
+import { getDomain } from "tldts";
 
 import { parseLabeledPropertySchemaInput } from "#modules/definitions/properties/runtime";
 import { ServerRelease } from "#platform/build-info";
@@ -205,6 +206,15 @@ export const validatePluginManifestPolicy = (
 
 export const validatePluginManifestReferences = (manifest: PluginManifestValue) =>
 	Effect.gen(function* () {
+		for (const declared of manifest.httpOrigins ?? []) {
+			const hostname = new URL(declared).hostname;
+			if (
+				hostname.startsWith("*.") &&
+				getDomain(hostname.slice(2), { allowPrivateDomains: true }) === null
+			) {
+				return yield* fail(`httpOrigins entry ${declared} covers every site of a public suffix`);
+			}
+		}
 		for (const operation of manifest.operations) {
 			if (Object.hasOwn(manifest.queries ?? {}, operation.slug)) {
 				return yield* fail(`Query and operation share a tool name: ${operation.slug}`);

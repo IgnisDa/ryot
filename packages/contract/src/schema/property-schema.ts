@@ -677,8 +677,8 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 			Schema.makeFilter(
 				(value) =>
 					value.format?.kind !== "server-url" ||
-					value.defaultValue === undefined ||
-					"Server URL string properties cannot define a default value",
+					(value.defaultValue === undefined && value.suggestions === undefined) ||
+					"Server URL string properties cannot define a default value or suggestions",
 			),
 		),
 	);

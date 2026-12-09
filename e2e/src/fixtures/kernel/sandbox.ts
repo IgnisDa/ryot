@@ -99,19 +99,29 @@ function formatSandboxExecutionError(error: SandboxExecutionError) {
 	return `[${error.phase}] ${error.message}${location}${error.stack ? `\n${error.stack}` : ""}`;
 }
 
-/** Runs a script that calls `url`, declaring its origin so only the egress policy can refuse it. */
-export const runSandboxHttpCall = (label: string, url: string) =>
+/** Runs a script that calls `url`, declaring it and `redirectedTo` so only the egress policy refuses. */
+export const runSandboxHttpCall = (
+	label: string,
+	url: string,
+	redirectedTo: ReadonlyArray<string> = [],
+) =>
 	Effect.gen(function* () {
 		const { client, userId } = yield* createAuthenticatedClient();
 		const slug = `${label}-${yield* randomUuid}`;
-		const origin = httpRequestOrigin(url);
 		const { scriptId } = yield* installSandboxScriptScoped({
 			slug,
 			client,
 			name: label,
 			capabilities: ["httpCall"],
-			httpOrigins: origin === null ? [] : [origin],
 			source: httpCallFailureSandboxSource({ url, slug, name: label }),
+			httpOrigins: [
+				...new Set(
+					[url, ...redirectedTo].flatMap((target) => {
+						const origin = httpRequestOrigin(target);
+						return origin === null ? [] : [origin];
+					}),
+				),
+			],
 		});
 		const { jobId } = yield* enqueueSandboxScript(userId, { scriptId, lane: "interactive" });
 		return requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId));

@@ -23,13 +23,13 @@ import type { PluginHttpRateLimitAuthority } from "#modules/plugins/catalog/http
 import { requireSandboxCapabilityInput } from "#modules/scripts/authorization/capabilities";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import type { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
-import type { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import type { SandboxHttpProgress } from "#modules/scripts/host/http-progress";
 import {
 	executeSandboxHttp,
 	prepareSandboxHttpRequest,
 	type SandboxHttpClassify,
 	type SandboxHttpHop,
+	type SandboxHttpPermit,
 } from "#modules/scripts/host/runtime-host-functions";
 
 import { infrastructureRunError } from "../executions/run-error";
@@ -179,10 +179,10 @@ export const dispatchSandboxHttpHop = Effect.fn("dispatchSandboxHttpHop")(functi
 	scope: HostCallScope,
 	current: SandboxHttpHop,
 	classify: SandboxHttpClassify,
-	permit: ScriptHttpOrigins["Service"]["permit"],
+	permit: SandboxHttpPermit,
 ) {
 	const { input } = yield* loadDispatchInput(request, scope);
-	const outcome = yield* executeSandboxHttp(current, classify, (url) => permit(input, url)).pipe(
+	const outcome = yield* executeSandboxHttp(current, classify, permit, input).pipe(
 		Effect.match({
 			onFailure: (error) => hostFailure(error.message, error.data),
 			onSuccess: (hop) => (hop._tag === "completed" ? hostSuccess(hop.result) : hop),

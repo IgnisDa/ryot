@@ -36,10 +36,10 @@ describe("outbound HTTP address policy", () => {
 				`http://0.0.0.0:${port}/`,
 				`${server.url}/metadata`,
 			]) {
-				expect([url, yield* runSandboxHttpCall("egress-address", url)]).toMatchObject([
+				expect([
 					url,
-					{ success: false, data: { code: "destination-denied" } },
-				]);
+					yield* runSandboxHttpCall("egress-address", url, [METADATA_URL]),
+				]).toMatchObject([url, { success: false, data: { code: "destination-denied" } }]);
 			}
 			expect(server.requests.map((request) => request.path)).toEqual(["/metadata"]);
 		}),

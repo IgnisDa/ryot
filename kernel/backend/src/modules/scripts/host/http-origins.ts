@@ -1,12 +1,12 @@
 import {
+	httpOriginAllows,
 	httpRequestOrigin,
 	serverUrlOrigins,
 } from "@ryot-io/contract/modules/plugins/http-origins";
 import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
-import { sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
-import { Context, Effect, Layer } from "effect";
+import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer } from "effect";
 
 import { makeAdmittedExecutionStateLoader } from "#modules/imports/script-host";
 import { IntegrationsRepository } from "#modules/integrations/repository";
@@ -16,6 +16,7 @@ import type {
 	UserSandboxRunInput,
 } from "#modules/scripts/authorization/capabilities";
 import { sandboxRunUserId } from "#modules/scripts/host/execution-context";
+import type { SandboxHttpPermit } from "#modules/scripts/host/runtime-host-functions";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 const isDirectUserRun = (input: ScriptRunInput): input is UserSandboxRunInput =>
@@ -27,7 +28,34 @@ const undeclaredOrigin = (origin: string) =>
 		message: `httpCall to ${origin} is refused: list the origin in the plugin manifest's httpOrigins, or read the server from a setting whose format is server-url`,
 	});
 
-/** Decides whether a script may send an HTTP request to the origin of a URL it chose. */
+/** Where a run's entered servers come from, in the order they are checked. */
+const enteredServerSources = ["config", "run", "integrations"] as const;
+
+type EnteredServerSource = (typeof enteredServerSources)[number];
+
+/** One execution's source of entered servers; equality ignores the input it carries. */
+class EnteredServersKey implements Equal.Equal {
+	constructor(
+		readonly execution: string,
+		readonly source: EnteredServerSource,
+		readonly input: ScriptRunInput,
+		readonly fields: PluginNetworkAccess["serverUrlFields"],
+	) {}
+
+	[Hash.symbol]() {
+		return Hash.string(`${this.source}:${this.execution}`);
+	}
+
+	[Equal.symbol](that: unknown) {
+		return (
+			that instanceof EnteredServersKey &&
+			that.execution === this.execution &&
+			that.source === this.source
+		);
+	}
+}
+
+/** Decides whether a script may send an HTTP request to a URL. */
 export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 	"@ryot-io/kernel-backend/modules/scripts/host/http-origins/ScriptHttpOrigins",
 	{
@@ -37,55 +65,65 @@ export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const loadExecutionState = yield* makeAdmittedExecutionStateLoader;
 
-			const configuredOrigins = Effect.fn("ScriptHttpOrigins.configuredOrigins")(function* (
-				input: ScriptRunInput,
-				network: PluginNetworkAccess,
-			) {
+			const loadEnteredServers = Effect.fn("ScriptHttpOrigins.loadEnteredServers")(function* ({
+				input,
+				source,
+				fields,
+			}: EnteredServersKey) {
 				const revision = input.principal.pluginRevision;
-				const { config, importSources, integrationProviders } = network.serverUrlFields;
 				if (revision === null) {
 					return [];
 				}
-				const origins: string[] = [];
-				if (config.length > 0) {
-					const values = yield* pluginRuntime.resolvePluginConfigContext({
-						id: revision.configRevisionId,
-						ownerUserId: revision.ownerId,
-						pluginRevisionId: revision.revisionId,
-					});
-					origins.push(...serverUrlOrigins(config, values));
+				const { config, importSources, integrationProviders } = fields;
+				if (source === "config") {
+					return config.length === 0
+						? []
+						: serverUrlOrigins(
+								config,
+								yield* pluginRuntime.resolvePluginConfigContext({
+									id: revision.configRevisionId,
+									ownerUserId: revision.ownerId,
+									pluginRevisionId: revision.revisionId,
+								}),
+							);
 				}
-				const subject = input.principal.subject;
-				const runId =
-					subject.type === "user" ? (subject.importRunId ?? subject.integrationRunId) : undefined;
-				const enteredInRuns =
-					Object.keys(importSources).length > 0 || Object.keys(integrationProviders).length > 0;
-				if (enteredInRuns && runId !== undefined && isDirectUserRun(input)) {
-					const state = yield* loadExecutionState(input, runId);
-					const integration = state.executionSettings.integration;
-					origins.push(
-						...(integration
-							? serverUrlOrigins(
-									integrationProviders[state.source] ?? [],
-									integration.providerSpecifics,
-								)
-							: serverUrlOrigins(importSources[state.source] ?? [], state.sourcePayload)),
+				if (source === "run") {
+					const subject = input.principal.subject;
+					const runId =
+						subject.type === "user" ? (subject.importRunId ?? subject.integrationRunId) : undefined;
+					if (runId === undefined || !isDirectUserRun(input)) {
+						return [];
+					}
+					return yield* loadExecutionState(input, runId).pipe(
+						Effect.map((state) => {
+							const integration = state.executionSettings.integration;
+							return integration
+								? serverUrlOrigins(
+										integrationProviders[state.source] ?? [],
+										integration.providerSpecifics,
+									)
+								: serverUrlOrigins(importSources[state.source] ?? [], state.sourcePayload);
+						}),
+						Effect.orElseSucceed(() => []),
 					);
 				}
 				const userId = sandboxRunUserId(input);
-				if (userId !== null) {
-					const settings = yield* integrations.listPluginProviderSettings({
-						pluginId: revision.id,
-						userId: UserId.make(userId),
-						providers: Object.keys(integrationProviders),
-					});
-					for (const { provider, providerSpecifics } of settings) {
-						origins.push(
-							...serverUrlOrigins(integrationProviders[provider] ?? [], providerSpecifics),
-						);
-					}
+				if (userId === null) {
+					return [];
 				}
-				return origins;
+				const settings = yield* integrations.listPluginProviderSettings({
+					pluginId: revision.id,
+					userId: UserId.make(userId),
+					providers: Object.keys(integrationProviders),
+				});
+				return settings.flatMap(({ provider, providerSpecifics }) =>
+					serverUrlOrigins(integrationProviders[provider] ?? [], providerSpecifics),
+				);
+			});
+
+			const enteredServers = yield* Cache.makeWith(loadEnteredServers, {
+				capacity: 1_024,
+				timeToLive: (exit) => (Exit.isFailure(exit) ? Duration.zero : Duration.minutes(5)),
 			});
 
 			/**
@@ -94,10 +132,7 @@ export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 			 * run user's integrations with the plugin. URLs that are not HTTP(S) are left to the egress
 			 * policy, which refuses them.
 			 */
-			const permit = (
-				input: ScriptRunInput,
-				url: string,
-			): Effect.Effect<void, SandboxHostError> => {
+			const permit: SandboxHttpPermit = (input, url) => {
 				const origin = httpRequestOrigin(url);
 				if (origin === null) {
 					return Effect.void;
@@ -108,18 +143,29 @@ export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 				}
 				return Effect.gen(function* () {
 					const network = yield* sandbox.getNetworkAccess(revision.revisionId);
-					return (
-						network.origins.includes(origin) ||
-						(yield* configuredOrigins(input, network)).includes(origin)
-					);
+					if (network.origins.some((declared) => httpOriginAllows(declared, origin))) {
+						return true;
+					}
+					const execution = input.workflowExecutionId ?? input.executionId;
+					for (const source of enteredServerSources) {
+						const origins = yield* Cache.get(
+							enteredServers,
+							new EnteredServersKey(execution, source, input, network.serverUrlFields),
+						);
+						if (origins.includes(origin)) {
+							return true;
+						}
+					}
+					return false;
 				}).pipe(
 					Effect.catch(() =>
 						Effect.logWarning("sandbox HTTP origin check failed").pipe(
 							Effect.annotateLogs({ origin: origin.slice(0, 256) }),
 							Effect.andThen(
-								sandboxHostFailure(
-									`httpCall could not check whether the plugin may call ${origin}`,
-								),
+								Effect.fail<SandboxHostError>({
+									data: { code: "external-uncertain" },
+									message: `httpCall could not check whether the plugin may call ${origin}`,
+								}),
 							),
 						),
 					),

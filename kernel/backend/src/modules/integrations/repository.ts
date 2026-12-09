@@ -457,6 +457,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 						.where(
 							and(
 								eq(schema.integration.userId, input.userId),
+								eq(schema.integration.isDisabled, false),
 								eq(schema.pluginInstallation.pluginId, input.pluginId),
 								inArray(schema.integration.provider, [...input.providers]),
 							),

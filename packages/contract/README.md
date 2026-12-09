@@ -37,8 +37,9 @@ identity while every release writes the current shape) before validating it.
 ### Network access
 
 `modules/plugins/http-origins` owns `httpRequestOrigin`, the one origin normalization shared by
-manifest origins (`httpOrigins`, `httpRateLimits`), request URLs and the servers people enter, and
-the `server-url` field helpers. The manifest's `pluginNetworkAccess` combines a plugin's declared
+manifest origins (`httpOrigins`, `httpRateLimits`), request URLs and the servers people enter, the
+`*.` wildcard entries `httpOrigins` accepts (`httpOriginPattern`, matched by `httpOriginAllows`),
+and the `server-url` field helpers. The manifest's `pluginNetworkAccess` combines a plugin's declared
 origins with the keys of its `server-url` fields in configuration, integration provider settings and
 import inputs, the only schemas that accept the format.
 

@@ -12,7 +12,7 @@ import {
 	sandboxCacheValueError,
 	sandboxHttpRequestBodyError,
 } from "@ryot-io/sandbox/protocol/limits";
-import { Cause, Duration, Effect, Match, Option, Predicate, Schema } from "effect";
+import { Cause, Clock, Duration, Effect, Match, Option, Predicate, Schema } from "effect";
 import {
 	FetchHttpClient,
 	HttpClient,
@@ -167,7 +167,10 @@ const HttpHopResult = Schema.Union([
 export type SandboxHttpClassify = (url: string) => Effect.Effect<"stop" | "follow">;
 
 /** Refuses a URL the run's script may not call. */
-export type SandboxHttpPermit = (url: string) => Effect.Effect<void, SandboxHostError>;
+export type SandboxHttpPermit = (
+	input: ScriptRunInput,
+	url: string,
+) => Effect.Effect<void, SandboxHostError>;
 
 type HttpHopResult = typeof HttpHopResult.Type;
 
@@ -257,71 +260,87 @@ const redirectRequest = (
 		};
 	}).pipe(sandboxHostEffect);
 
+const sendSandboxHttpHop = (
+	httpClient: HttpClient.HttpClient,
+	current: SandboxHttpHop,
+	classify: SandboxHttpClassify,
+) =>
+	Effect.gen(function* () {
+		const method = current.method;
+		if (!HttpMethod.isHttpMethod(method)) {
+			return yield* sandboxHostFailure("httpCall method is not a valid HTTP method");
+		}
+		let outgoing = HttpClientRequest.make(method)(current.url);
+		if (current.body !== undefined) {
+			outgoing = HttpClientRequest.bodyText(current.body)(outgoing);
+		}
+		outgoing = outgoing.pipe(HttpClientRequest.setHeaders(current.headers));
+		const response = yield* applySandboxHttpRequestInit(
+			withManualRedirects(httpClient.execute(outgoing)),
+			current.allowInsecureConnections,
+		).pipe(Effect.mapError(httpRequestFailure));
+		const location = response.headers["location"];
+		if (REDIRECT_STATUSES.has(response.status) && location !== undefined) {
+			if (current.hop >= SANDBOX_HTTP_REDIRECT_HOPS) {
+				return yield* sandboxHostFailure(
+					`httpCall exceeded ${SANDBOX_HTTP_REDIRECT_HOPS} redirects`,
+				);
+			}
+			const next = yield* redirectRequest(current, response.status, location);
+			return (yield* classify(next.url)) === "stop"
+				? { next, _tag: "redirected" as const }
+				: { next, _tag: "followed" as const };
+		}
+		const body = yield* readSandboxHttpResponseText(response).pipe(
+			Effect.mapError((error) =>
+				Predicate.isString(error) ? { message: error } : httpRequestFailure(error),
+			),
+		);
+		const result = { body, status: response.status, headers: { ...response.headers } };
+		if (response.status < 200 || response.status >= 300) {
+			return yield* Effect.fail({ data: result, message: `HTTP ${response.status}` });
+		}
+		return { result, _tag: "completed" as const };
+	});
+
 /**
- * Sends the prepared hop, following only redirects `classify` proves unmatched; a stopped
- * hop is returned unrequested so the caller can admit it. `permit` checks the URL the script chose;
- * the redirects its server sends are not checked against it.
+ * Sends the prepared hop, following only redirects `classify` proves unmatched; a stopped hop is
+ * returned unrequested so the caller can admit it. Every hop's URL must pass `permit` before it is
+ * requested, and the time `permit` takes does not count against the request timeout.
  */
 export const executeSandboxHttp = (
 	request: SandboxHttpHop,
 	classify: SandboxHttpClassify,
 	permit: SandboxHttpPermit,
+	input: ScriptRunInput,
 ): Effect.Effect<HttpHopResult, SandboxHostError, HttpClient.HttpClient> =>
 	Effect.gen(function* () {
 		const httpClient = yield* HttpClient.HttpClient;
-		if (request.hop === 0) {
-			yield* permit(request.url);
-		}
 		let current = request;
+		let remainingMs = SANDBOX_LIMITS.http.timeoutMs;
 		for (;;) {
-			const method = current.method;
-			if (!HttpMethod.isHttpMethod(method)) {
-				return yield* sandboxHostFailure("httpCall method is not a valid HTTP method");
-			}
-			let outgoing = HttpClientRequest.make(method)(current.url);
-			if (current.body !== undefined) {
-				outgoing = HttpClientRequest.bodyText(current.body)(outgoing);
-			}
-			outgoing = outgoing.pipe(HttpClientRequest.setHeaders(current.headers));
-			const response = yield* applySandboxHttpRequestInit(
-				withManualRedirects(httpClient.execute(outgoing)),
-				current.allowInsecureConnections,
-			).pipe(Effect.mapError(httpRequestFailure));
-			const location = response.headers["location"];
-			if (REDIRECT_STATUSES.has(response.status) && location !== undefined) {
-				if (current.hop >= SANDBOX_HTTP_REDIRECT_HOPS) {
-					return yield* sandboxHostFailure(
-						`httpCall exceeded ${SANDBOX_HTTP_REDIRECT_HOPS} redirects`,
-					);
-				}
-				current = yield* redirectRequest(current, response.status, location);
-				if ((yield* classify(current.url)) === "stop") {
-					return { next: current, _tag: "redirected" as const };
-				}
-				continue;
-			}
-			const body = yield* readSandboxHttpResponseText(response).pipe(
-				Effect.mapError((error) =>
-					Predicate.isString(error) ? { message: error } : httpRequestFailure(error),
-				),
+			yield* permit(input, current.url);
+			const startedAtMs = yield* Clock.currentTimeMillis;
+			const sent = yield* sendSandboxHttpHop(httpClient, current, classify).pipe(
+				Effect.timeoutOrElse({
+					duration: Duration.millis(Math.max(remainingMs, 0)),
+					orElse: () =>
+						Effect.fail(
+							httpRequestFailure(
+								new Cause.TimeoutError(
+									`httpCall timed out after ${SANDBOX_LIMITS.http.timeoutMs} ms`,
+								),
+							),
+						),
+				}),
 			);
-			const result = { body, status: response.status, headers: { ...response.headers } };
-			if (response.status < 200 || response.status >= 300) {
-				return yield* Effect.fail({ data: result, message: `HTTP ${response.status}` });
+			if (sent._tag !== "followed") {
+				return sent;
 			}
-			return { result, _tag: "completed" as const };
+			remainingMs -= (yield* Clock.currentTimeMillis) - startedAtMs;
+			current = sent.next;
 		}
-	}).pipe(
-		Effect.timeoutOrElse({
-			duration: Duration.millis(SANDBOX_LIMITS.http.timeoutMs),
-			orElse: () =>
-				Effect.fail(
-					httpRequestFailure(
-						new Cause.TimeoutError(`httpCall timed out after ${SANDBOX_LIMITS.http.timeoutMs} ms`),
-					),
-				),
-		}),
-	);
+	});
 
 const cacheScope = (input: ScriptRunInput) => {
 	const pluginScope = input.principal.pluginRevision
@@ -350,7 +369,7 @@ const persistentKey = (input: ScriptRunInput, key: string) =>
 
 export const makeRuntimeSandboxApiFunctions = (
 	classify: SandboxHttpClassify,
-	permit: (input: ScriptRunInput, url: string) => Effect.Effect<void, SandboxHostError>,
+	permit: SandboxHttpPermit,
 ): Effect.Effect<
 	RuntimeSandboxHostImplementationMap,
 	never,
@@ -369,6 +388,17 @@ export const makeRuntimeSandboxApiFunctions = (
 			)}`;
 
 		return {
+			// Inline and live calls cannot wait for admission, so a stopped redirect fails the call.
+			httpCall: (input, method, url, options) =>
+				prepareSandboxHttpRequest(method, url, options).pipe(
+					Effect.flatMap((request) => executeSandboxHttp(request, classify, permit, input)),
+					Effect.provideService(HttpClient.HttpClient, httpClient),
+					Effect.flatMap((outcome) =>
+						outcome._tag === "completed"
+							? Effect.succeed(outcome.result)
+							: sandboxHostFailure(SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE),
+					),
+				),
 			setCachedValue: (input, key, value, expiry) =>
 				sandboxCacheInputGuard(
 					"setCachedValue",
@@ -383,19 +413,6 @@ export const makeRuntimeSandboxApiFunctions = (
 							sandboxHostEffect,
 						),
 					{ label: "expiry", seconds: expiry },
-				),
-			// Inline and live calls cannot wait for admission, so a stopped redirect fails the call.
-			httpCall: (input, method, url, options) =>
-				prepareSandboxHttpRequest(method, url, options).pipe(
-					Effect.flatMap((request) =>
-						executeSandboxHttp(request, classify, (target) => permit(input, target)),
-					),
-					Effect.provideService(HttpClient.HttpClient, httpClient),
-					Effect.flatMap((outcome) =>
-						outcome._tag === "completed"
-							? Effect.succeed(outcome.result)
-							: sandboxHostFailure(SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE),
-					),
 				),
 			getPersistentValue: (input, key) =>
 				sandboxCacheInputGuard("getPersistentValue", key, () =>

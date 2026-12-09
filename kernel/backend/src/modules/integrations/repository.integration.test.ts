@@ -230,6 +230,85 @@ layer(
 			}),
 		testTimeout,
 	);
+
+	test.effect(
+		"lists the settings of a user's enabled integrations with a plugin's providers",
+		() =>
+			Effect.gen(function* () {
+				const database = yield* DatabaseSession;
+				const repository = yield* IntegrationsRepository;
+				const userId = UserId.make("server-user");
+				const otherUserId = UserId.make("other-server-user");
+				const pluginId = "server-fixture-plugin";
+				const otherPluginId = "other-server-fixture-plugin";
+				yield* database.run((db) =>
+					db.insert(tables.user).values([
+						{ id: userId, name: "Server", email: "server@example.test" },
+						{ name: "Other", id: otherUserId, email: "other-server@example.test" },
+					]),
+				);
+				yield* database.run((db) =>
+					db.insert(tables.plugin).values([
+						{ id: pluginId, status: "inactive", packageId: PluginPackageId.make("fixture/server") },
+						{
+							id: otherPluginId,
+							status: "inactive",
+							packageId: PluginPackageId.make("fixture/other-server"),
+						},
+					]),
+				);
+				yield* database.run((db) =>
+					db.insert(tables.pluginInstallation).values([
+						{ userId, pluginId, id: "server-installation" },
+						{ userId, pluginId: otherPluginId, id: "other-plugin-installation" },
+						{ pluginId, userId: otherUserId, id: "other-user-installation" },
+					]),
+				);
+				const serverIntegration = (
+					id: string,
+					provider: string,
+					pluginInstallationId: string,
+					overrides: Partial<typeof tables.integration.$inferInsert> = {},
+				) =>
+					({
+						userId,
+						provider,
+						lot: "push",
+						isDisabled: false,
+						pluginInstallationId,
+						id: IntegrationId.make(id),
+						clientProviderSpecifics: {},
+						extraSettings: { disableOnContinuousErrors: false },
+						providerSpecifics: { baseUrl: `https://${id}.lan` },
+						...overrides,
+					}) satisfies typeof tables.integration.$inferInsert;
+				yield* database.run((db) =>
+					db
+						.insert(tables.integration)
+						.values([
+							serverIntegration("radarr", "radarr", "server-installation"),
+							serverIntegration("sonarr", "sonarr", "server-installation"),
+							serverIntegration("komga", "komga", "server-installation", { isDisabled: true }),
+							serverIntegration("other-plugin", "radarr", "other-plugin-installation"),
+							serverIntegration("other-user", "radarr", "other-user-installation", {
+								userId: otherUserId,
+							}),
+						]),
+				);
+
+				expect(
+					yield* repository.listPluginProviderSettings({
+						userId,
+						pluginId,
+						providers: ["radarr", "komga"],
+					}),
+				).toEqual([{ provider: "radarr", providerSpecifics: { baseUrl: "https://radarr.lan" } }]);
+				expect(
+					yield* repository.listPluginProviderSettings({ userId, pluginId, providers: [] }),
+				).toEqual([]);
+			}),
+		testTimeout,
+	);
 });
 
 const repositories = Layer.mergeAll(pluginRepositoriesLayer, IntegrationsRepository.layer).pipe(

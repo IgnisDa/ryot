@@ -224,21 +224,22 @@ script's principal and the durable identity of its execution:
 ## HTTP Origins
 
 A script may send `httpCall` only to an origin its plugin may reach. `ScriptHttpOrigins`
-(`host/http-origins.ts`) decides it, and `executeSandboxHttp` asks it before the first hop of every
-call, so the plain host, inline settlement and durable network attempts share the one check. It
-checks the URL the script chose; redirects the server sends are followed under the address policy
-and rate-limit classification only. Other schemes are left to the address policy, which refuses
-them.
+(`host/http-origins.ts`) decides it, and `executeSandboxHttp` asks it before every hop of every call,
+redirects included, so the plain host, inline settlement and durable network attempts share the one
+check. The check runs outside the request timeout. Other schemes are left to the address policy,
+which refuses them.
 
-An origin is allowed when the pinned revision declares it in `httpOrigins`, or when it is the origin
-of a value of a `server-url` field the run may use: the pinned configuration, the admitted input or
-integration settings of the run's import or integration run, or any of the run user's integrations
-with the plugin. Kernel and agent scripts have no declaration and may call nothing. The declared
-origins and the `server-url` field keys are `PluginNetworkAccess`, stored in the revision's
-`sandboxAuthority` at ingestion from the decoded manifest and read through `SandboxRepository`'s
-revision cache; settings are read only when the declared origins do not match. A refusal is a
-certain failure with `data: { code: "origin-not-declared", origin }`; a failure to read the
-plugin's sites fails the call without a request.
+An origin is allowed when the pinned revision declares it in `httpOrigins` (exactly, or under a
+`*.` entry, which stands for one leading label), or when it is the origin of a value of a
+`server-url` field the run may use. Those sources are checked in order, stopping at the first match:
+the pinned configuration, the admitted input or integration settings of the run's import or
+integration run (none when that state is unavailable), and the run user's enabled integrations with
+the plugin. Each source is read once per execution and kept for five minutes. Kernel and agent
+scripts have no declaration and may call nothing. The declared origins and the `server-url` field
+keys are `PluginNetworkAccess`, stored in the revision's `sandboxAuthority` at ingestion from the
+decoded manifest and read through `SandboxRepository`'s revision cache. A refusal is a certain
+failure with `data: { code: "origin-not-declared", origin }`; a failure to read a source fails the
+call with `external-uncertain`, so the durable dispatcher retries a request that is safe to repeat.
 
 ## Global HTTP Admission
 

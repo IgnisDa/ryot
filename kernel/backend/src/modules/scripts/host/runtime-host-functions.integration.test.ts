@@ -36,6 +36,7 @@ import {
 	makeRuntimeSandboxApiFunctions,
 	SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE,
 	type SandboxHttpClassify,
+	type SandboxHttpPermit,
 } from "./runtime-host-functions";
 
 const publicEgressPolicy: EgressPolicy = {
@@ -53,7 +54,7 @@ const redirect = (status: number, location: string) =>
 const hostWith = (
 	client: HttpClient.HttpClient,
 	classify: SandboxHttpClassify = followAll,
-	permit: Parameters<typeof makeRuntimeSandboxApiFunctions>[1] = permitAll,
+	permit: SandboxHttpPermit = permitAll,
 ) =>
 	makeRuntimeSandboxApiFunctions(classify, permit).pipe(
 		Effect.provideService(HttpClient.HttpClient, client),
@@ -474,6 +475,7 @@ describe("runtime sandbox host functions", () => {
 							{ hop: 1, headers: {}, method: "BREW", url: "https://a.test/forged" },
 							followAll,
 							permitAll,
+							input,
 						).pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.flip);
 
 						expect(error).toEqual({ message: "httpCall method is not a valid HTTP method" });
@@ -485,11 +487,12 @@ describe("runtime sandbox host functions", () => {
 
 		layer(runtimeHostLayer)((test) => {
 			test.effect(
-				"checks the script's URL against the permit, not the redirects its server sends",
+				"checks every hop against the permit before requesting it",
 				() =>
 					Effect.gen(function* () {
 						const { sent, client } = yield* redirecting({
-							"https://open.test/start": redirect(302, "https://cdn.test/data"),
+							"https://open.test/start": redirect(307, "https://open.test/moved"),
+							"https://open.test/moved": redirect(302, "https://cdn.test/data?token=t"),
 						});
 						const permitted: Array<string> = [];
 						const host = yield* hostWith(client, followAll, (runInput, url) => {
@@ -500,17 +503,41 @@ describe("runtime sandbox host functions", () => {
 								: Effect.fail({ message: "refused" });
 						});
 
-						yield* host.httpCall(input, "GET", "https://open.test/start");
 						const error = yield* host
-							.httpCall(input, "GET", "https://cdn.test/data")
+							.httpCall(input, "POST", "https://open.test/start", { body: "payload" })
 							.pipe(Effect.flip);
 
 						expect(error).toEqual({ message: "refused" });
-						expect(permitted).toEqual(["https://open.test/start", "https://cdn.test/data"]);
+						expect(permitted).toEqual([
+							"https://open.test/start",
+							"https://open.test/moved",
+							"https://cdn.test/data?token=t",
+						]);
 						expect((yield* sent).map(({ url }) => url)).toEqual([
 							"https://open.test/start",
-							"https://cdn.test/data",
+							"https://open.test/moved",
 						]);
+					}),
+				testTimeout,
+			);
+		});
+
+		layer(runtimeHostLayer)((test) => {
+			test.effect(
+				"does not count the permit's time against the request timeout",
+				() =>
+					Effect.gen(function* () {
+						const { client } = yield* redirecting({});
+						const host = yield* hostWith(client, followAll, () =>
+							Effect.sleep(Duration.millis(SANDBOX_LIMITS.http.timeoutMs * 2)),
+						);
+						const request = yield* host
+							.httpCall(input, "GET", "https://open.test/slow-permit")
+							.pipe(Effect.forkChild);
+
+						yield* TestClock.adjust(Duration.millis(SANDBOX_LIMITS.http.timeoutMs * 2));
+
+						expect(yield* Fiber.join(request)).toMatchObject({ body: "ok", status: 200 });
 					}),
 				testTimeout,
 			);

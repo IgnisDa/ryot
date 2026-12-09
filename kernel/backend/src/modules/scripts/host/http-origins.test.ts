@@ -7,8 +7,10 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { ImportSourceStateStore } from "#modules/imports/runtime/source-state-store";
+import { ImportRunError } from "#modules/imports/runtime/workflow-errors";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
@@ -17,13 +19,18 @@ import {
 	makeUserRunInput,
 } from "#modules/scripts/authorization/principal.test-support";
 import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
+import {
+	executeSandboxHttp,
+	prepareSandboxHttpRequest,
+} from "#modules/scripts/host/runtime-host-functions";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
+import { withEgressPolicy } from "#platform/egress/http-client";
 
 const userId = UserId.make("user-1");
 const revision = makeUserPluginRevision({ ownerId: userId, slug: "plugin-1", compiledHashes: {} });
 
 const network: PluginNetworkAccess = {
-	origins: ["https://api.example.com"],
+	origins: ["https://api.example.com", "https://*.cdn.example.com"],
 	serverUrlFields: {
 		config: ["server"],
 		importSources: { library: ["apiUrl"] },
@@ -85,7 +92,7 @@ const originsLayer = (options: {
 				Layer.mock(ImportSourceStateStore)({
 					load: () =>
 						options.state === undefined
-							? Effect.die("no admitted state")
+							? Effect.fail(new ImportRunError({ message: "Ingestion capture is unavailable" }))
 							: Effect.succeed(options.state),
 				}),
 			),
@@ -108,20 +115,19 @@ const queriedProviders: Array<ReadonlyArray<string>> = [];
 layer(originsLayer({ providers: queriedProviders, config: { server: " https://config.lan/ " } }))(
 	(test) => {
 		test.effect(
-			"allows declared origins and the servers the run's user entered",
+			"allows declared origins and the servers the run's user entered, reading each source once",
 			() =>
 				Effect.gen(function* () {
 					expect(
 						yield* Effect.all([
 							permit("https://API.example.com./v1/items?page=2"),
-							permit("http://radarr.lan:7878/api/v3/movie"),
+							permit("https://images.cdn.example.com/poster.jpg"),
 							permit("https://config.lan/status"),
+							permit("http://radarr.lan:7878/api/v3/movie"),
+							permit("http://radarr.lan:7878/api/v3/series"),
 						]),
-					).toEqual(["allowed", "allowed", "allowed"]);
-					expect(queriedProviders).toEqual([
-						["komga", "radarr"],
-						["komga", "radarr"],
-					]);
+					).toEqual(["allowed", "allowed", "allowed", "allowed", "allowed"]);
+					expect(queriedProviders).toEqual([["komga", "radarr"]]);
 				}),
 			testTimeout,
 		);
@@ -136,11 +142,15 @@ layer(originsLayer({}))((test) => {
 				const refused = yield* Effect.all([
 					permit("https://plex.lan/library"),
 					permit("http://radarr.lan/api"),
+					permit("https://cdn.example.com/poster.jpg"),
+					permit("https://a.b.cdn.example.com/poster.jpg"),
 					permit("https://api.example.com", makeUserRunInput()),
 				]);
 				expect(refused.map((error) => error !== "allowed" && error.data)).toEqual([
 					{ origin: "https://plex.lan", code: "origin-not-declared" },
 					{ origin: "http://radarr.lan", code: "origin-not-declared" },
+					{ code: "origin-not-declared", origin: "https://cdn.example.com" },
+					{ code: "origin-not-declared", origin: "https://a.b.cdn.example.com" },
 					{ code: "origin-not-declared", origin: "https://api.example.com" },
 				]);
 			}),
@@ -194,6 +204,26 @@ layer(
 	);
 });
 
+layer(originsLayer({}))((test) => {
+	test.effect(
+		"finds no servers in the input of an import run whose admitted state is unavailable",
+		() =>
+			Effect.gen(function* () {
+				const importRun = makeUserRunInput({
+					principal: {
+						pluginRevision: revision,
+						subject: { userId, type: "user", importRunId: ImportRunId.make("run-3") },
+					},
+				});
+				expect(yield* permit("https://api.example.com/items", importRun)).toBe("allowed");
+				expect(yield* permit("https://library.lan/items", importRun)).toMatchObject({
+					data: { code: "origin-not-declared", origin: "https://library.lan" },
+				});
+			}),
+		testTimeout,
+	);
+});
+
 const systemProviders: Array<ReadonlyArray<string>> = [];
 
 layer(originsLayer({ providers: systemProviders }))((test) => {
@@ -201,18 +231,39 @@ layer(originsLayer({ providers: systemProviders }))((test) => {
 		"gives system runs only the declared origins and leaves other schemes to the egress policy",
 		() =>
 			Effect.gen(function* () {
+				const origins = yield* ScriptHttpOrigins;
 				const system = makeSubjectRunInput(
 					{ type: "system" },
 					null,
 					{},
 					{ pluginRevision: revision },
 				);
-				expect(
-					yield* Effect.all([
-						permit("https://api.example.com/trending", system),
-						permit("file:///etc/passwd", system),
-					]),
-				).toEqual(["allowed", "allowed"]);
+				expect(yield* permit("https://api.example.com/trending", system)).toBe("allowed");
+				const sent: Array<string> = [];
+				const client = HttpClient.make((request, url) =>
+					Effect.sync(() => {
+						sent.push(url.toString());
+						return HttpClientResponse.fromWeb(request, new Response("ok"));
+					}),
+				);
+				const error = yield* prepareSandboxHttpRequest("GET", "file:///etc/passwd", undefined).pipe(
+					Effect.flatMap((hop) =>
+						executeSandboxHttp(hop, () => Effect.succeed("follow"), origins.permit, system),
+					),
+					Effect.provideService(
+						HttpClient.HttpClient,
+						withEgressPolicy(client, {
+							allowedNetworks: [],
+							resolver: { resolve: () => Effect.succeed(["93.184.215.14"]) },
+						}),
+					),
+					Effect.flip,
+				);
+				expect(error).toEqual({
+					data: { code: "destination-denied" },
+					message: "httpCall destination is not allowed",
+				});
+				expect(sent).toEqual([]);
 				expect(systemProviders).toEqual([]);
 			}),
 		testTimeout,
@@ -223,10 +274,11 @@ layer(
 	originsLayer({ networkAccess: Effect.fail(new DbError({ message: "database unavailable" })) }),
 )((test) => {
 	test.effect(
-		"refuses the call when the plugin's sites cannot be read",
+		"fails the call as uncertain when the plugin's sites cannot be read",
 		() =>
 			Effect.gen(function* () {
 				expect(yield* permit("https://api.example.com")).toEqual({
+					data: { code: "external-uncertain" },
 					message: "httpCall could not check whether the plugin may call https://api.example.com",
 				});
 			}),

@@ -1081,9 +1081,17 @@ describe("definePlugin", () => {
 				expect((yield* decodeWith({})).httpOrigins).toBeUndefined();
 				expect(
 					(yield* decodeWith({
-						httpOrigins: ["HTTPS://API.EXAMPLE.COM:443/", "http://example.com.:8080"],
+						httpOrigins: [
+							"HTTPS://API.EXAMPLE.COM:443/",
+							"http://example.com.:8080",
+							"https://*.CDN.example.com.",
+						],
 					})).httpOrigins,
-				).toEqual(["https://api.example.com", "http://example.com:8080"]);
+				).toEqual([
+					"https://api.example.com",
+					"http://example.com:8080",
+					"https://*.cdn.example.com",
+				]);
 				const limit = {
 					requests: 1,
 					intervalMs: 1_000,
@@ -1094,15 +1102,34 @@ describe("definePlugin", () => {
 					(yield* decodeWith({ httpRateLimits: [limit], httpOrigins: ["https://api.example.com"] }))
 						.httpRateLimits,
 				).toEqual([limit]);
-				for (const invalid of [
-					{ httpOrigins: ["https://example.com", "HTTPS://EXAMPLE.COM:443"] },
-					{ httpOrigins: ["https://example.com/api"] },
-					{ httpOrigins: ["https://*.example.com"] },
-					{ httpOrigins: ["ftp://example.com"] },
-					{ httpRateLimits: [limit] },
-					{ httpRateLimits: [limit], httpOrigins: ["https://example.com"] },
-				]) {
-					yield* Effect.flip(decodeWith(invalid));
+				expect(
+					(yield* decodeWith({
+						httpOrigins: ["https://*.example.com"],
+						httpRateLimits: [{ ...limit, origins: ["https://api.example.com"] }],
+					})).httpOrigins,
+				).toEqual(["https://*.example.com"]);
+				const unexpectedOrigin = "Expected an HTTP(S) URL origin, or one whose host starts";
+				for (const [invalid, message] of [
+					[
+						{ httpOrigins: ["https://example.com", "HTTPS://EXAMPLE.COM:443"] },
+						"Expected unique HTTP(S) URL origins",
+					],
+					[{ httpOrigins: ["https://example.com/api"] }, unexpectedOrigin],
+					[{ httpOrigins: ["ftp://example.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://api.*.example.com"] }, unexpectedOrigin],
+					[{ httpOrigins: ["https://*.*.example.com"] }, unexpectedOrigin],
+					[
+						{ httpRateLimits: [limit] },
+						"HTTP rate limit catalog.test names https://api.example.com, which httpOrigins does not list",
+					],
+					[
+						{ httpRateLimits: [limit], httpOrigins: ["https://example.com"] },
+						"HTTP rate limit catalog.test names https://api.example.com, which httpOrigins does not list",
+					],
+				] as const) {
+					expect((yield* Effect.flip(decodeWith(invalid))).message).toContain(message);
 				}
 			}),
 		testTimeout,
@@ -1166,30 +1193,50 @@ describe("definePlugin", () => {
 				});
 				expect(contactsEnteredServers(pluginNetworkAccess(decoded))).toBe(true);
 				expect(contactsEnteredServers(pluginNetworkAccess(manifest))).toBe(false);
-				for (const invalid of [
-					withServerFields({
-						settings: { baseUrl: { ...serverField, defaultValue: "https://a.example" } },
-					}),
-					withServerFields({
-						settings: {
-							servers: {
-								type: "array",
-								items: serverField,
-								description: "Servers",
-								label: { key: "test.servers" },
+				const preset = "Server URL string properties cannot define a default value or suggestions";
+				const elsewhere =
+					"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas";
+				for (const [invalid, message] of [
+					[
+						withServerFields({
+							settings: { baseUrl: { ...serverField, defaultValue: "https://a.example" } },
+						}),
+						preset,
+					],
+					[
+						withServerFields({
+							settings: { baseUrl: { ...serverField, suggestions: ["https://a.example"] } },
+						}),
+						preset,
+					],
+					[
+						withServerFields({
+							settings: {
+								servers: {
+									type: "array",
+									items: serverField,
+									description: "Servers",
+									label: { key: "test.servers" },
+								},
 							},
+						}),
+						"Server URL fields must be top-level string fields",
+					],
+					[{ ...manifest, userSettingsSchema: { fields: { server: serverField } } }, elsewhere],
+					[
+						{
+							...manifest,
+							entitySchemas: manifest.entitySchemas.map((schema) => ({
+								...schema,
+								propertiesSchema: { fields: { server: serverField } },
+							})),
 						},
-					}),
-					{ ...manifest, userSettingsSchema: { fields: { server: serverField } } },
-					{
-						...manifest,
-						entitySchemas: manifest.entitySchemas.map((schema) => ({
-							...schema,
-							propertiesSchema: { fields: { server: serverField } },
-						})),
-					},
-				]) {
-					yield* Effect.flip(Schema.decodeEffect(PluginManifest)(invalid));
+						elsewhere,
+					],
+				] as const) {
+					expect(
+						(yield* Effect.flip(Schema.decodeEffect(PluginManifest)(invalid))).message,
+					).toContain(message);
 				}
 			}),
 		testTimeout,
@@ -2072,7 +2119,6 @@ describe("definePlugin", () => {
 						},
 					}),
 					{ ...withOAuth(), oauthProviders: [oauthProvider, oauthProvider] },
-					{ ...withOAuth(), httpOrigins: ["https://example.com"] },
 					{
 						...withOAuth(),
 						importSources: [
@@ -2100,6 +2146,16 @@ describe("definePlugin", () => {
 				]) {
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(invalid));
 				}
+				expect(
+					(yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...withOAuth(),
+							httpOrigins: ["https://example.com"],
+						}),
+					)).message,
+				).toContain(
+					`OAuth provider ${oauthProvider.slug} has a token URL whose origin httpOrigins does not list`,
+				);
 			}),
 		testTimeout,
 	);
