@@ -238,6 +238,7 @@ describe("mobile drawer", () => {
 
 				fireEvent.click(screen.getByRole("link", { name: "Home" }));
 				yield* Effect.promise(() => waitFor(() => expect(homeOpen).toBe(false)));
+				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 
 				yield* Effect.promise(() => openDrawer());
 				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
@@ -246,6 +247,7 @@ describe("mobile drawer", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(selected).toEqual({ open: false, slug: "plugin-journal" })),
 				);
+				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 			}),
 		testTimeout,
 	);
