@@ -208,6 +208,7 @@ export const makeAuthStub = (
 export const ServerStub = Layer.succeed(ServerService, {
 	connect: () => Effect.void,
 	selected: Effect.succeed(server),
+	compatibility: () => Effect.succeed({ code: "compatible" }),
 });
 
 const OAuthConnectionRouteStubs = Layer.mergeAll(
@@ -555,11 +556,13 @@ export const makeStorageStubLayer = (...args: Parameters<typeof makeStorageStub>
 export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisabled = false) =>
 	Layer.succeed(PublicApi, {
 		checkHealth: () => Effect.void,
+		getServerCompatibility: () => Effect.die("not used"),
 		getSystemConfig: () =>
 			Effect.succeed({
 				entitlements,
 				analytics: {},
 				version: "v1.0.0",
+				minimumClientVersion: "1.0.0-0",
 				notifications: { smtpEnabled: false },
 				frontendOrigin: window.location.origin,
 				auth: { localAuthDisabled, oidcEnabled: false, signupAllowed: true },

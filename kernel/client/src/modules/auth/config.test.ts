@@ -13,6 +13,7 @@ const systemConfig = (
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",
+	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	fileStorage: { temporaryUploadProvider: "local", preferredPermanentUploadProvider: "local" },
 });

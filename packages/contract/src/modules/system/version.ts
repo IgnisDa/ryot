@@ -88,6 +88,13 @@ export const compareVersions = (left: Version, right: Version) => {
 	return leftIdentifiers.length - rightIdentifiers.length;
 };
 
+/**
+ * The oldest client release a server running `release` supports: every build of its major,
+ * prereleases included. A server that doesn't know its release supports every client.
+ */
+export const minimumClientVersion = (release: string) =>
+	formatVersion({ minor: 0, patch: 0, prerelease: "0", major: parseVersion(release)?.major ?? 0 });
+
 export type VersionCompatibility =
 	| { readonly code: "compatible" }
 	| { readonly code: "rebuild-required" }

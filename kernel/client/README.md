@@ -462,6 +462,24 @@ restore a cleared login or overwrite a replacement login's tokens, profile, or a
 Temporary storage read failures can be retried. An explicit clear disables in-memory restoration
 until a new authorization commits, even if storage deletion fails.
 
+### Server Compatibility
+
+App-store builds and self-hosted servers update independently, so native clients check the selected
+server before any route runs. The root route's `beforeLoad` asks `ServerService.compatibility`, which
+reads only `version` and `minimumClientVersion` from `/system/config` and applies `clientCompatibility`
+from `@ryot-io/contract` to the client's own release (`ClientRelease`, the build's
+`import.meta.env.RYOT_VERSION`). An incompatible answer redirects to `/update-required`, which says
+whether the app or the server needs updating, re-checks on **Try again** and returns to the original
+destination once compatible, and offers **Change server**. Only compatible answers are cached, per
+server for the life of the runtime; a failed check lets navigation continue, so offline starts and
+unreachable servers fall through to the existing connection errors. The web client is served by its
+own server and never checks.
+
+The build release comes from `RYOT_VERSION`, or else the same
+`git describe --tags --long --match 'v[0-9]*' --abbrev=12 --dirty` the server build uses, so local
+builds are develop builds. Checkout, develop and unversioned builds are never blocked; native release
+builds must set `RYOT_VERSION` to the release tag.
+
 ### Native Text
 
 Text that the operating system draws outside the WebView uses platform localization and follows the

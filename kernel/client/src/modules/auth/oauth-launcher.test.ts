@@ -30,6 +30,7 @@ const systemConfig = {
 	entitlements: [],
 	version: "v1.0.0",
 	frontendOrigin: origin,
+	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	auth: { oidcEnabled: false, signupAllowed: true, localAuthDisabled: false },
 	fileStorage: { temporaryUploadProvider: "local", preferredPermanentUploadProvider: "local" },
@@ -62,9 +63,11 @@ const launcherLayer = (session: SettledAuthSession) =>
 				Layer.succeed(ServerService, {
 					connect: () => Effect.void,
 					selected: Effect.succeed(origin),
+					compatibility: () => Effect.die("not used"),
 				}),
 				Layer.succeed(PublicApi, {
 					checkHealth: () => Effect.void,
+					getServerCompatibility: () => Effect.die("not used"),
 					getSystemConfig: () =>
 						Ref.updateAndGet(configChecks, (count) => count + 1).pipe(Effect.as(systemConfig)),
 				}),

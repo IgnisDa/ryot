@@ -1604,6 +1604,7 @@ describe("pro instance badge", () => {
 					undefined,
 					Layer.succeed(PublicApi, {
 						checkHealth: () => Effect.void,
+						getServerCompatibility: () => Effect.die("not used"),
 						getSystemConfig: () => Effect.fail(new PublicApiError({ cause: "offline" })),
 					}),
 				);

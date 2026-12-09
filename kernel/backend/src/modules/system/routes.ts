@@ -3,13 +3,14 @@ import {
 	type SystemConfigResponse,
 	SystemHealthFailure,
 } from "@ryot-io/contract/modules/system/contract";
+import { minimumClientVersion } from "@ryot-io/contract/modules/system/version";
 import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
-import { RYOT_VERSION } from "#platform/build-info";
+import { ServerRelease } from "#platform/build-info";
 import { AppConfig, type AppConfigValue } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
@@ -30,15 +31,17 @@ const umamiAnalytics = (config: AppConfigValue) => {
 };
 
 export const publicSystemConfig = (
+	release: string,
 	config: AppConfigValue,
 	entitlements: Entitlements,
 	permanentUploadProvider: "s3" | "local",
 ) =>
 	({
 		entitlements,
-		version: RYOT_VERSION,
+		version: release,
 		frontendOrigin: config.frontendUrl,
 		analytics: { umami: umamiAnalytics(config) },
+		minimumClientVersion: minimumClientVersion(release),
 		notifications: { smtpEnabled: Option.isSome(config.server.smtp) },
 		fileStorage: {
 			temporaryUploadProvider: "local",
@@ -78,6 +81,7 @@ export const SystemRoutesLive = HttpApiBuilder.group(AppContract, "system", (han
 				const objectStorage = yield* ObjectStorageService;
 				const entitlements = yield* (yield* EntitlementService).current;
 				return publicSystemConfig(
+					yield* ServerRelease,
 					config,
 					entitlements,
 					yield* objectStorage.permanentStorageProvider,

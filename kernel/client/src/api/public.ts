@@ -1,5 +1,9 @@
 import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
-import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
+import { readServerCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
+import type {
+	ServerCompatibility,
+	SystemConfigResponse,
+} from "@ryot-io/contract/modules/system/contract";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -31,6 +35,11 @@ const makePublicApi = (http: HttpClient.HttpClient) => {
 		checkHealth: Effect.fn("PublicApi.checkHealth")(function* (origin: ServerOrigin) {
 			yield* run(origin, (client) => client.system.health());
 		}),
+		getServerCompatibility: (origin: ServerOrigin) =>
+			readServerCompatibility(serverApiUrl(origin)).pipe(
+				Effect.provideService(HttpClient.HttpClient, http),
+				Effect.mapError((cause) => new PublicApiError({ cause })),
+			),
 	};
 };
 
@@ -41,6 +50,9 @@ export class PublicApi extends Context.Service<
 		readonly getSystemConfig: (
 			origin: ServerOrigin,
 		) => Effect.Effect<SystemConfigResponse, PublicApiError>;
+		readonly getServerCompatibility: (
+			origin: ServerOrigin,
+		) => Effect.Effect<ServerCompatibility, PublicApiError>;
 	}
 >()("@ryot-io/kernel-client/api/public/PublicApi", {
 	make: Effect.map(HttpClient.HttpClient, makePublicApi),

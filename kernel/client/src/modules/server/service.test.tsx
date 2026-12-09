@@ -26,6 +26,7 @@ const serverLayer = Layer.unwrap(
 		const dependencies = Layer.mergeAll(
 			Layer.succeed(PublicApi, {
 				getSystemConfig: () => Effect.die("not used"),
+				getServerCompatibility: () => Effect.die("not used"),
 				checkHealth: () =>
 					Ref.updateAndGet(healthChecks, (count) => count + 1).pipe(
 						Effect.flatMap((attempt) =>

@@ -27,6 +27,16 @@ or a running value that is not a version (`unknown`, a self-built image) runs ev
 `WORKSPACE_VERSION` runs nowhere else, so an archive built in a checkout never installs on a released
 server.
 
+`/system/config` reports the server's `version` and `minimumClientVersion`, the oldest client
+release it supports: `minimumClientVersion(release)` is `<major>.0.0-0`, every build of the server's
+major including prereleases, and `0.0.0-0` when the server runs as a checkout or doesn't know its
+release. `ServerCompatibility` is that pair; every release keeps reporting it, so clients decode only
+these fields (`readServerCompatibility`) before anything else. `modules/system/client-compatibility`'s
+`clientCompatibility(client, server)` is the client rule: a release below the minimum needs an app
+update (`client-update-required`), one that `versionCompatibility` says needs a newer Ryot needs a
+server update (`server-update-required` with that release), and checkout (`0.0.0`), develop and
+unversioned client builds are always compatible.
+
 The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
 authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a
 manifest kept outside the database (archives, retained plugin revisions, backups):

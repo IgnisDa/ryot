@@ -79,6 +79,7 @@ const makeView = (
 			Layer.succeed(ServerService, {
 				connect: () => Effect.void,
 				selected: Effect.succeed(selected),
+				compatibility: () => Effect.die("not used"),
 			}),
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
