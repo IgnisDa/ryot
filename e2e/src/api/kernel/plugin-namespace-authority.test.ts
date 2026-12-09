@@ -58,8 +58,8 @@ const graphRecipe = (owner: Parameters<typeof pluginId>[0]) => {
 				where: eq(column(entity, "entitySchemaPluginId"), pluginId(owner)),
 				selection: {
 					id: selectedField(column(entity, "id"), EntityId),
-					schema: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
 					ownership: selectedField(column(entity, "ownership"), RowOwnership),
+					schema: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
 				},
 			}),
 		},

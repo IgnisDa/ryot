@@ -351,8 +351,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 			const eventDocument = document({
 				events: rows(event, {
 					limit: 20,
-					where: eq(column(event, "eventSchemaSlug"), literal(eventSlug)),
 					orderBy: [ascending(column(event, "id"))],
+					where: eq(column(event, "eventSchemaSlug"), literal(eventSlug)),
 					fields: [
 						field("ownership", column(event, "ownership")),
 						field("entityId", column(event, "entityId")),
@@ -782,9 +782,10 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 				new Set(
 					pluginEvents.map(
 						(row) =>
-							requireObjectRecord(requirePlainValue(row, "properties"), "Expected event properties")[
-								"value"
-							],
+							requireObjectRecord(
+								requirePlainValue(row, "properties"),
+								"Expected event properties",
+							)["value"],
 					),
 				),
 			).toEqual(new Set([2, 3]));

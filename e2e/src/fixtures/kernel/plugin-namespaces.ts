@@ -123,11 +123,11 @@ export const namespaceRelationshipsRecipe = (reference: PluginIdentityReference)
 				selection: {
 					sourceId: selectedField(column(namespaceRelationship, "sourceEntityId"), EntityId),
 					targetId: selectedField(column(namespaceRelationship, "targetEntityId"), EntityId),
+					ownership: selectedField(column(namespaceRelationship, "ownership"), RowOwnership),
 					slug: selectedField(
 						column(namespaceRelationship, "relationshipSchemaSlug"),
 						Schema.String,
 					),
-					ownership: selectedField(column(namespaceRelationship, "ownership"), RowOwnership),
 				},
 			}),
 		},

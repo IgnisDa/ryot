@@ -60,7 +60,8 @@ breaking plugins.
 - **The kernel computes `ownership` by comparing the owner with the executing user** (`CASE WHEN
   user_id IS NULL THEN 'global' WHEN user_id = $user THEN 'own' ELSE 'user' END`), not by assuming
   every non-null owner is the reader. A future source that admits other users' rows then reads them
-  as `user` (until `shared` lands), never as `own`. Comparisons against the field are a `CASE`
+  as `user` (until `shared` lands), never as `own`. The row's primary key guards the expression,
+  so a left join that matched nothing reads null rather than `global`. Comparisons against the field are a `CASE`
   filter rather than an `IS NOT NULL` index condition; every migrated filter also constrains an
   indexed schema, ID or endpoint, so no plan relies on it.
 - **Raw `userId` is removed from those three tables for every audience**, including the kernel

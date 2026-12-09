@@ -478,7 +478,7 @@ describe("plugin namespace backups", () => {
 					expect(relationships).toHaveLength(2);
 					expect(
 						relationships.every(
-							({ ownership, sourceId, targetId }) =>
+							({ sourceId, targetId, ownership }) =>
 								sourceId === root.id &&
 								ownership === "own" &&
 								graph.some(({ id }) => id === targetId),
