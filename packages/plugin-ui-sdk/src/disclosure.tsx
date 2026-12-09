@@ -5,22 +5,6 @@ import type { ReactNode } from "react";
 
 import { AppIcon } from "./icon";
 
-export function DisclosurePanel(props: {
-	readonly className?: string;
-	readonly children: ReactNode;
-}) {
-	return (
-		<Collapsible.Panel
-			className={clsx(
-				"h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
-				props.className,
-			)}
-		>
-			{props.children}
-		</Collapsible.Panel>
-	);
-}
-
 export function Disclosure(props: {
 	readonly open?: boolean;
 	readonly disabled?: boolean;
@@ -39,6 +23,22 @@ export function Disclosure(props: {
 		>
 			{props.children}
 		</Collapsible.Root>
+	);
+}
+
+export function DisclosurePanel(props: {
+	readonly className?: string;
+	readonly children: ReactNode;
+}) {
+	return (
+		<Collapsible.Panel
+			className={clsx(
+				"h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none [&[data-open]:not([data-starting-style],[data-ending-style])]:overflow-visible",
+				props.className,
+			)}
+		>
+			{props.children}
+		</Collapsible.Panel>
 	);
 }
 

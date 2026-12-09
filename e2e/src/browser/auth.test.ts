@@ -22,8 +22,8 @@ it.live("signs up through the hosted OAuth flow", () =>
 		expect(new URL(loginRequest.url()).searchParams.get("client_id")).toBe(OAUTH_WEB_CLIENT_ID);
 		yield* page.waitForURL((url) => url.pathname === "/oauth/login");
 
-		const mode = page.getByRole("group", { name: "Authentication mode" });
-		yield* mode.getByRole("button", { exact: true, name: "Sign up" }).click();
+		const mode = page.getByRole("radiogroup", { name: "Authentication mode" });
+		yield* mode.getByRole("radio", { exact: true, name: "Sign up" }).click();
 		yield* page.getByLabel("Email address").fill(`browser-signup-${yield* randomUuid}@example.com`);
 		yield* page.getByLabel("Password").fill("password123");
 		const signupRequestFiber = yield* page.eventStream("request").pipe(

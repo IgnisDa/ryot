@@ -38,8 +38,8 @@ it.live("keeps account locale and reporting zone across devices", () =>
 		yield* firstPage.goto(`${home}/auth`);
 		yield* firstPage.waitForURL((url) => url.pathname === "/oauth/login");
 		yield* firstPage
-			.getByRole("group", { name: "Authentication mode" })
-			.getByRole("button", { exact: true, name: "Sign up" })
+			.getByRole("radiogroup", { name: "Authentication mode" })
+			.getByRole("radio", { exact: true, name: "Sign up" })
 			.click();
 		yield* firstPage.getByLabel("Email address").fill(email);
 		yield* firstPage.getByLabel("Password").fill(password);

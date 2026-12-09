@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, FieldMessage, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
 import { useForm } from "@tanstack/react-form";
 import { Effect } from "effect";
 import { useRef } from "react";
@@ -191,30 +191,26 @@ export function CredentialsForm(props: {
 				{t(content.title)}
 			</h1>
 			{props.signupAllowed && (
-				<div
-					role="group"
-					aria-label={t(kernelMessage("client.auth.mode.label"))}
-					className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1"
-				>
-					<Button
-						type="button"
-						variant="switch"
-						disabled={props.disabled}
-						onClick={() => changeMode("login")}
-						aria-pressed={props.mode === "login"}
-					>
-						{t(kernelMessage("common.action.sign-in"))}
-					</Button>
-					<Button
-						type="button"
-						variant="switch"
-						disabled={props.disabled}
-						onClick={() => changeMode("signup")}
-						aria-pressed={props.mode === "signup"}
-					>
-						{t(kernelMessage("client.auth.mode.signup.tab"))}
-					</Button>
-				</div>
+				<SegmentedControl
+					fill
+					value={props.mode}
+					onChange={changeMode}
+					label={t(kernelMessage("client.auth.mode.label"))}
+					options={[
+						{
+							value: "login",
+							disabled: props.disabled,
+							label: t(kernelMessage("common.action.sign-in")),
+							content: t(kernelMessage("common.action.sign-in")),
+						},
+						{
+							value: "signup",
+							disabled: props.disabled,
+							label: t(kernelMessage("client.auth.mode.signup.tab")),
+							content: t(kernelMessage("client.auth.mode.signup.tab")),
+						},
+					]}
+				/>
 			)}
 			<AuthForm onSubmit={() => void form.handleSubmit()}>
 				<form.Subscribe selector={(state) => state.isSubmitting}>

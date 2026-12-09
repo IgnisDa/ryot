@@ -1,7 +1,13 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { renderSchemaAsset } from "@ryot-io/plugin-client-sdk/react";
-import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
+	FieldMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	type SchemaAssetUpload,
@@ -9,7 +15,6 @@ import {
 	SchemaForm,
 	type SchemaFormApi,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
-import { useState } from "react";
 
 import type { ImportWizardSource } from "#/modules/imports/source-selection";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
@@ -61,25 +66,14 @@ export function ImportInputStep(props: {
 
 function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource["exportHelp"]> }) {
 	const t = useT();
-	const [isOpen, setIsOpen] = useState(false);
 	const docsUrl = props.help.docsUrl;
 	const helpLabel = t(kernelMessage("client.imports.input.help"));
 	return (
-		<div className="flex flex-col gap-2 border-y border-border py-3">
-			<button
-				type="button"
-				aria-expanded={isOpen}
-				aria-label={helpLabel}
-				onClick={() => setIsOpen(!isOpen)}
-				className="flex items-center justify-between gap-2 text-left"
-			>
+		<Disclosure className="flex flex-col gap-2 border-y border-border py-3">
+			<DisclosureTrigger label={helpLabel} className="justify-between">
 				<span className="min-w-0 flex-1 text-body font-medium text-text">{helpLabel}</span>
-				<AppIcon
-					className="shrink-0 text-text-subtle"
-					name={isOpen ? "chevron-up" : "chevron-down"}
-				/>
-			</button>
-			{isOpen ? (
+			</DisclosureTrigger>
+			<DisclosurePanel>
 				<div className="flex flex-col gap-2">
 					{(props.help.steps ?? []).map((step, index) => (
 						<div key={step.key} className="flex gap-2">
@@ -104,7 +98,7 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 						</a>
 					)}
 				</div>
-			) : null}
-		</div>
+			</DisclosurePanel>
+		</Disclosure>
 	);
 }

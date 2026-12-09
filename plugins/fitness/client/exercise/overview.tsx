@@ -7,8 +7,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import type { AssetLocator } from "@ryot-io/plugin-kit/schema";
-import { Badge, Button, Card, DetailHeader } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Button, Card, DetailHeader, RadioGroup } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -27,8 +26,6 @@ import {
 } from "./details-model";
 import { ExerciseMergeFlow, mergeBlockedReason, MergeFailureMessage } from "./merge";
 import { cardHeadingClass, sectionHeadingClass } from "./styles";
-
-const assetKey = (asset: AssetLocator) => (asset.type === "remote" ? asset.url : asset.key);
 
 export function ExerciseOverview(props: {
 	readonly compact: boolean;
@@ -134,31 +131,31 @@ function ExerciseImages(props: { readonly compact: boolean; readonly exercise: E
 				className={clsx("w-full", compact ? "aspect-4/3" : "aspect-16/10")}
 			/>
 			{images.length > 1 ? (
-				<div role="group" className="flex gap-2" aria-label={text("client.exercise.images")}>
-					{images.map((asset, index) => (
-						<button
-							type="button"
-							key={assetKey(asset)}
-							aria-pressed={index === selected}
-							onClick={() => setSelected(index)}
-							aria-label={text("client.exercise.show-image", {
-								index: index + 1,
-								total: images.length,
-							})}
-							className={clsx(
-								"overflow-hidden rounded-lg border-2",
-								index === selected ? "border-accent" : "border-border",
-							)}
-						>
+				<RadioGroup
+					className="flex gap-2"
+					value={String(selected)}
+					label={text("client.exercise.images")}
+					onChange={(value) => setSelected(Number(value))}
+					options={images.map((asset, index) => ({
+						asset,
+						value: String(index),
+						label: text("client.exercise.show-image", { index: index + 1, total: images.length }),
+					}))}
+					renderOption={(option, checked) => ({
+						className: clsx(
+							"overflow-hidden rounded-lg border-2",
+							checked ? "border-accent" : "border-border",
+						),
+						content: (
 							<AssetArtWell
 								fit="contain"
-								asset={asset}
 								className="size-16"
+								asset={option.asset}
 								monogram={exercise.name}
 							/>
-						</button>
-					))}
-				</div>
+						),
+					})}
+				/>
 			) : null}
 		</div>
 	);

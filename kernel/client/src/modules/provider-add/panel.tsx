@@ -21,6 +21,9 @@ import {
 import {
 	Button,
 	Chip,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	EmptyState,
 	LoadMoreButton,
 	RadioGroup,
@@ -766,45 +769,44 @@ function ProviderSearchForm(
 				return (
 					<ProviderSearchLayout {...props} fields={fields} onEnter={requestSearch}>
 						{optionsSchema === undefined ? null : (
-							<button
-								type="button"
-								aria-expanded={advancedOptionsOpen}
-								aria-label={t(kernelMessage("client.provider-add.advanced"))}
-								onClick={() => setAdvancedOptionsOpen((current) => !current)}
-								className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2.5"
+							<Disclosure
+								className="grid gap-3"
+								open={advancedOptionsOpen}
+								onOpenChange={setAdvancedOptionsOpen}
 							>
-								<span className="flex items-center gap-2">
-									<AppIcon name="sliders-horizontal" className="text-text-muted" />
-									<span className="text-body font-medium text-text">
-										{t(kernelMessage("client.provider-add.advanced"))}
-									</span>
-									{activeOptionCount > 0 ? (
-										<span className="text-label text-text-muted">
-											{t(
-												kernelMessage("client.provider-add.advanced-count", {
-													count: activeOptionCount,
-												}),
-											)}
+								<DisclosureTrigger
+									label={t(kernelMessage("client.provider-add.advanced"))}
+									className="justify-between rounded-lg border border-border bg-surface-2 px-3 py-2.5"
+								>
+									<span className="flex items-center gap-2">
+										<AppIcon name="sliders-horizontal" className="text-text-muted" />
+										<span className="text-body font-medium text-text">
+											{t(kernelMessage("client.provider-add.advanced"))}
 										</span>
-									) : null}
-								</span>
-								<AppIcon
-									className="text-text-muted"
-									name={advancedOptionsOpen ? "chevron-up" : "chevron-down"}
-								/>
-							</button>
+										{activeOptionCount > 0 ? (
+											<span className="text-label text-text-muted">
+												{t(
+													kernelMessage("client.provider-add.advanced-count", {
+														count: activeOptionCount,
+													}),
+												)}
+											</span>
+										) : null}
+									</span>
+								</DisclosureTrigger>
+								<DisclosurePanel>
+									<SchemaForm
+										form={optionsForm}
+										schema={optionsSchema}
+										uploadFile={props.uploadFile}
+										uploadAsset={props.uploadAsset}
+										renderAsset={props.renderAsset}
+										onReorder={schemaFormReorderFeedback}
+										onChange={() => setSubmitted(undefined)}
+									/>
+								</DisclosurePanel>
+							</Disclosure>
 						)}
-						{advancedOptionsOpen && optionsSchema !== undefined ? (
-							<SchemaForm
-								form={optionsForm}
-								schema={optionsSchema}
-								uploadFile={props.uploadFile}
-								uploadAsset={props.uploadAsset}
-								renderAsset={props.renderAsset}
-								onReorder={schemaFormReorderFeedback}
-								onChange={() => setSubmitted(undefined)}
-							/>
-						) : null}
 						{renderSearchState()}
 					</ProviderSearchLayout>
 				);

@@ -1,8 +1,9 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Field, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Field, RadioGroup, TextField } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import clsx from "clsx";
 import { Effect } from "effect";
 import { useEffect, useReducer, useRef, useState } from "react";
 
@@ -142,30 +143,38 @@ function Onboarding() {
 				}}
 			>
 				<fieldset disabled={checking}>
-					<legend className="sr-only">
-						{t(kernelMessage("client.route.onboarding.choose-server"))}
-					</legend>
-					<div className="grid gap-2.5">
-						{serverOptions.map((option) => (
-							<label
-								key={option.mode}
-								className="grid min-h-18 grid-cols-[auto_1fr] items-start gap-3 rounded-lg border border-border p-3.5 has-checked:border-accent-deep has-checked:bg-accent-soft has-checked:shadow-sm"
-							>
-								<input
-									type="radio"
-									name="server-mode"
-									value={option.mode}
-									checked={mode === option.mode}
-									onChange={() => changeMode(option.mode)}
-									className="mt-0.75 size-4.5 accent-accent"
-								/>
-								<span className="grid gap-0.75">
-									<strong className="text-body font-semibold">{t(option.label)}</strong>
-									<small className="text-body text-text-muted">{t(option.description)}</small>
-								</span>
-							</label>
-						))}
-					</div>
+					<RadioGroup
+						value={mode}
+						onChange={changeMode}
+						className="grid gap-2.5"
+						label={t(kernelMessage("client.route.onboarding.choose-server"))}
+						options={serverOptions.map((option) => ({
+							value: option.mode,
+							label: t(option.label),
+							description: t(option.description),
+						}))}
+						renderOption={(option, selected) => ({
+							className:
+								"grid min-h-18 grid-cols-[auto_1fr] items-start gap-3 rounded-lg border border-border p-3.5 text-left data-checked:border-accent-deep data-checked:bg-accent-soft data-checked:shadow-sm disabled:opacity-50",
+							content: (
+								<>
+									<span
+										aria-hidden="true"
+										className={clsx(
+											"mt-0.75 size-4.5 shrink-0 rounded-full bg-surface transition-[border-width,border-color] duration-100 motion-reduce:transition-none",
+											selected
+												? "border-[5px] border-accent-deep"
+												: "border-[1.5px] border-border-strong",
+										)}
+									/>
+									<span className="grid gap-0.75">
+										<strong className="text-body font-semibold">{option.label}</strong>
+										<small className="text-body text-text-muted">{option.description}</small>
+									</span>
+								</>
+							),
+						})}
+					/>
 
 					{mode === "self-hosted" && (
 						<Field

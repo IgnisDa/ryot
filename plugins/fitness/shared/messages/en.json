@@ -536,7 +536,7 @@
 	"client.exercise.role": "{role, select, primary {Primary} secondary {Secondary} stabilizer {Stabilizer} unassigned {Other} other {Other}}",
 	"client.exercise.show-image": {
 		"message": "Show image {index, number} of {total, number}",
-		"description": "Button label. {index} is the image's position and {total} is how many images the exercise has."
+		"description": "Label of an image choice. {index} is the image's position and {total} is how many images the exercise has."
 	},
 	"client.exercise.tile": "{tile, select, time {Set time} distance {Distance} typicalSet {Typical set} longestSet {Longest set} volume {Total volume} bestReps {Most reps in a set} reps {Total reps} speed {Average speed} sessions {Sessions} sets {Sets} other {Total}}",
 	"client.exercise.tile.failure": {

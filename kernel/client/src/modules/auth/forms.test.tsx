@@ -15,7 +15,7 @@ import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 
 const MODE_SWITCHER = { name: "Authentication mode" };
 
-const modeSwitcher = () => within(screen.getByRole("group", MODE_SWITCHER));
+const modeSwitcher = () => within(screen.getByRole("radiogroup", MODE_SWITCHER));
 
 const submitButton = () => {
 	const button = screen
@@ -82,7 +82,7 @@ describe("credentials form", () => {
 	it("shows the mode switcher only when signup is allowed", () => {
 		const { view } = renderCredentialsForm({ signupAllowed: false });
 
-		expect(screen.queryByRole("group", MODE_SWITCHER)).toBeNull();
+		expect(screen.queryByRole("radiogroup", MODE_SWITCHER)).toBeNull();
 
 		view.rerender(
 			<CredentialsForm
@@ -95,10 +95,10 @@ describe("credentials form", () => {
 		);
 
 		const switcher = modeSwitcher();
-		expect(switcher.getByRole("button", { name: "Sign in" }).getAttribute("aria-pressed")).toBe(
+		expect(switcher.getByRole("radio", { name: "Sign in" }).getAttribute("aria-checked")).toBe(
 			"true",
 		);
-		expect(switcher.getByRole("button", { name: "Sign up" }).getAttribute("aria-pressed")).toBe(
+		expect(switcher.getByRole("radio", { name: "Sign up" }).getAttribute("aria-checked")).toBe(
 			"false",
 		);
 	});
@@ -114,7 +114,7 @@ describe("credentials form", () => {
 				yield* Effect.promise(() => user.type(email, "user@example.com"));
 				yield* Effect.promise(() => user.type(password, "Sup3rSecret"));
 				yield* Effect.promise(() =>
-					user.click(modeSwitcher().getByRole("button", { name: "Sign up" })),
+					user.click(modeSwitcher().getByRole("radio", { name: "Sign up" })),
 				);
 
 				expect(modeChanges).toEqual(["signup"]);
@@ -211,12 +211,8 @@ describe("credentials form", () => {
 
 		expect(screen.getByLabelText<HTMLInputElement>("Email address").disabled).toBe(true);
 		expect(screen.getByLabelText<HTMLInputElement>("Password").disabled).toBe(true);
-		expect(switcher.getByRole<HTMLButtonElement>("button", { name: "Sign in" }).disabled).toBe(
-			true,
-		);
-		expect(switcher.getByRole<HTMLButtonElement>("button", { name: "Sign up" }).disabled).toBe(
-			true,
-		);
+		expect(switcher.getByRole<HTMLButtonElement>("radio", { name: "Sign in" }).disabled).toBe(true);
+		expect(switcher.getByRole<HTMLButtonElement>("radio", { name: "Sign up" }).disabled).toBe(true);
 	});
 });
 
