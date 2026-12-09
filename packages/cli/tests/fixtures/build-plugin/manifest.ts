@@ -5,6 +5,7 @@ export default {
 	signalSchemas: [],
 	userBootstrap: [],
 	relationshipSchemas: [],
+	httpOrigins: ["https://example.com"],
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	httpRateLimits: [
 		{ requests: 1, key: "test-api", intervalMs: 1000, origins: ["https://example.com/"] },
