@@ -3,17 +3,18 @@ import { describe, expect, it } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
+	graphqlTestResponse,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
+import { anilistQueries } from "../../../lib/vendors/anilist";
+import { anilistTitle, mangaDetailsMedia } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
 
 type AnilistMangaHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: AnilistMangaHost["httpCall"]) =>
 	defineSandboxTestHost(provider.manifest, {
 		httpCall,
@@ -23,28 +24,15 @@ const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("manga.anilist sandbox script", () => {
 	it("keeps recommendations as related entities", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						genres: [],
-						type: "MANGA",
-						isAdult: false,
-						averageScore: 80,
-						bannerImage: null,
-						description: null,
-						status: "FINISHED",
-						startDate: { year: 2020 },
-						title: { english: "Source" },
-						coverImage: { extraLarge: null },
-						recommendations: {
-							nodes: [
-								{ mediaRecommendation: { id: 2, type: "ANIME", title: { english: "Anime Pick" } } },
-								{ mediaRecommendation: { id: 3, type: "MANGA", title: { english: "Manga Pick" } } },
-							],
-						},
+			graphqlTestResponse(anilistQueries.mangaDetails, {
+				Media: mangaDetailsMedia({
+					recommendations: {
+						nodes: [
+							{ mediaRecommendation: { id: 2, type: "ANIME", title: anilistTitle("Anime Pick") } },
+							{ mediaRecommendation: { id: 3, type: "MANGA", title: anilistTitle("Manga Pick") } },
+						],
 					},
-				},
+				}),
 			}),
 		);
 		return Effect.runPromise(
@@ -79,27 +67,20 @@ describe("manga.anilist sandbox script", () => {
 			),
 		);
 	});
-	it("truncates volumes, keeps raw chapters, and rejects non-manga media", () => {
+	it("maps volumes and chapters, and rejects non-manga media", () => {
 		const mangaHost = makeHost(() =>
-			httpSuccess({
-				data: {
-					Media: {
-						id: 4,
-						genres: [],
-						type: "MANGA",
-						volumes: 10.9,
-						isAdult: false,
-						chapters: 90.5,
-						averageScore: 71,
-						bannerImage: null,
-						status: "RELEASING",
-						recommendations: null,
-						startDate: { year: 2018 },
-						coverImage: { extraLarge: null },
-						title: { english: "Long Runner" },
-						description: 'Story <span class="markdown_spoiler"><strong>ending</strong></span>',
-					},
-				},
+			graphqlTestResponse(anilistQueries.mangaDetails, {
+				Media: mangaDetailsMedia({
+					id: 4,
+					volumes: 10,
+					chapters: 90,
+					averageScore: 71,
+					status: "RELEASING",
+					recommendations: null,
+					title: anilistTitle("Long Runner"),
+					startDate: { day: null, year: 2018, month: null },
+					description: 'Story <span class="markdown_spoiler"><strong>ending</strong></span>',
+				}),
 			}),
 		);
 		return Effect.runPromise(
@@ -112,14 +93,16 @@ describe("manga.anilist sandbox script", () => {
 				Effect.flatMap((result) => {
 					expect(result.properties).toMatchObject({
 						volumes: 10,
-						chapters: 90.5,
+						chapters: 90,
 						publishYear: 2018,
 						productionStatus: "Releasing",
 						description: "Story :spoiler[**ending**]",
 						sourceUrl: "https://anilist.co/manga/4/Long%20Runner",
 					});
 					const animeHost = makeHost(() =>
-						httpSuccess({ data: { Media: { id: 4, type: "ANIME", title: { english: "X" } } } }),
+						graphqlTestResponse(anilistQueries.mangaDetails, {
+							Media: mangaDetailsMedia({ type: "ANIME" }),
+						}),
 					);
 					return runSandboxTestScript(
 						providerTestOperation("details", provider.operations.details),
@@ -129,7 +112,7 @@ describe("manga.anilist sandbox script", () => {
 					).pipe(
 						Effect.flip,
 						Effect.map((error) =>
-							expect(mediaFailureMessage(error)).toContain("Anilist media is not a manga entry"),
+							expect(mediaFailureMessage(error)).toContain("AniList media is not a manga entry"),
 						),
 					);
 				}),

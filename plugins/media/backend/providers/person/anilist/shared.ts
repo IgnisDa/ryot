@@ -1,256 +1,127 @@
-import {
-	defineProviderOperation,
-	type ProviderDetailsRelatedEntity,
-} from "@ryot-io/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import { normalizeAnilistDescription } from "../../../lib/anilist-description";
-import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import type { UnknownRecord } from "../../../lib/records";
+import { numericExternalId } from "../../../lib/external-id";
+import { MediaSandboxError } from "../../../lib/failures";
 import { remoteImages } from "../../../lib/remote-images";
-import {
-	createRoleAccumulator,
-	type CreditRole,
-	creditRoleProperties,
-} from "../../../lib/role-accumulator";
+import { creditRoleProperties } from "../../../lib/role-accumulator";
 import {
 	anilistConnection,
-	anilistGraphql,
-	type AnilistHost,
-	anilistRelatedPage,
-	mediaScriptSlug,
-	parseAnilistId,
-	pickPreferredMediaName,
+	anilistInventory,
+	anilistInventoryGroups,
+	anilistQueries,
+	anilistRelated,
+	anilistRequest,
 	searchAnilistPage,
 } from "../../../lib/vendors/anilist";
 
-const STAFF_SEARCH_QUERY = `
-query StaffSearchQuery($search: String!, $page: Int!, $perPage: Int!) {
-  Page(page: $page, perPage: $perPage) {
-    pageInfo { total }
-    staff(search: $search) {
-      id
-      name { full }
-      image { medium }
-      dateOfBirth { year }
-    }
-  }
-}
-`;
-
 export const search = defineProviderOperation("search", (input, host) =>
-	searchAnilistPage(host, input, "person", STAFF_SEARCH_QUERY, "staff", (staff) => {
-		const idValue = numberValue(staff["id"]);
-		const staffId = idValue === null ? null : Math.trunc(idValue);
-		if (staffId === null || staffId <= 0) {
-			return [];
-		}
-		const name = stringValue(asRecord(staff["name"])?.["full"]);
-		if (!name) {
-			return [];
-		}
-		const image = stringValue(asRecord(staff["image"])?.["medium"]);
-		const birthYearValue = numberValue(asRecord(staff["dateOfBirth"])?.["year"]);
-		const birthYear = birthYearValue === null ? null : Math.trunc(birthYearValue);
-		return [
-			{
-				title: name,
-				externalId: String(staffId),
-				...(image === null ? {} : { imageUrl: image }),
-				...(birthYear === null ? {} : { metadata: [birthYear] as const }),
-			},
-		];
-	}),
+	searchAnilistPage(host, input, anilistQueries.staffSearch, (page) =>
+		(page.staff ?? []).flatMap((staff) => {
+			const name = stringValue(staff?.name?.full);
+			if (!staff || !name) {
+				return [];
+			}
+			const image = staff.image?.medium;
+			const birthYear = staff.dateOfBirth?.year;
+			return [
+				{
+					title: name,
+					externalId: String(staff.id),
+					...(image ? { imageUrl: image } : {}),
+					...(birthYear ? { metadata: [birthYear] as const } : {}),
+				},
+			];
+		}),
+	),
 );
 
-const STAFF_DETAILS_QUERY = `
-query StaffQuery($id: Int!, $page: Int!) {
-  Staff(id: $id) {
-    id
-    name { full }
-    image { large }
-    gender
-    description(asHtml: true)
-    homeTown
-    dateOfBirth { day year month }
-    dateOfDeath { day year month }
-    characterMedia(page: $page, perPage: 25) {
-      pageInfo { hasNextPage }
-      edges {
-        characters { name { full } }
-        node { id type title { userPreferred english romaji native } }
-      }
-    }
-    staffMedia(page: $page, perPage: 25) {
-      pageInfo { hasNextPage }
-      edges {
-        staffRole
-        node { id type title { userPreferred english romaji native } }
-      }
-    }
-  }
-}
-`;
+const formatFuzzyDate = (
+	date: null | {
+		readonly day: null | number;
+		readonly year: null | number;
+		readonly month: null | number;
+	},
+) =>
+	date && date.year !== null && date.month !== null && date.day !== null
+		? DateTime.formatIsoDateUtc(
+				DateTime.fromDateUnsafe(new Date(Date.UTC(date.year, date.month - 1, date.day))),
+			)
+		: null;
 
-const formatFuzzyDate = (value: unknown) => {
-	const record = asRecord(value);
-	if (!record) {
-		return null;
-	}
-	const dayValue = numberValue(record["day"]);
-	const yearValue = numberValue(record["year"]);
-	const monthValue = numberValue(record["month"]);
-	if (yearValue === null || monthValue === null || dayValue === null) {
-		return null;
-	}
-	const dt = DateTime.fromDateUnsafe(
-		new Date(Date.UTC(Math.trunc(yearValue), Math.trunc(monthValue) - 1, Math.trunc(dayValue))),
-	);
-	return DateTime.formatIsoDateUtc(dt);
-};
-
-const getStaffPage = (host: AnilistHost, staffId: number, page: number) =>
-	anilistGraphql(host, "person details", STAFF_DETAILS_QUERY, { page, id: staffId }).pipe(
-		Effect.map((data) => {
-			const staff = asRecord(data?.["Staff"]);
-			if (!staff) {
-				throw new Error("Anilist returned no staff data");
-			}
-			return staff;
-		}),
-	);
-
-const staffInventory = (staffData: UnknownRecord, page: number) => {
-	const staffMedia = anilistConnection(staffData["staffMedia"], "edges");
-	const characterMedia = anilistConnection(staffData["characterMedia"], "edges");
-	const related = createRoleAccumulator();
-	const addMedia = (media: unknown, role: null | CreditRole, character: null | string = null) => {
-		const record = asRecord(media);
-		const idValue = numberValue(record?.["id"]);
-		const providerSlug = mediaScriptSlug(record?.["type"]);
-		if (
-			!record ||
-			idValue === null ||
-			!Number.isSafeInteger(idValue) ||
-			idValue <= 0 ||
-			!providerSlug
-		) {
-			throw new MediaSandboxError({ message: "AniList staff inventory media edge is malformed" });
+const staffPage = (host: Parameters<typeof anilistRequest>[0], externalId: string, page: number) =>
+	Effect.gen(function* () {
+		const id = yield* numericExternalId(externalId, "AniList staff");
+		const { Staff: staff } = yield* anilistRequest(host, anilistQueries.staffDetails, { id, page });
+		if (!staff) {
+			return yield* new MediaSandboxError({ message: "AniList returned no staff data" });
 		}
-		related.add({
-			providerSlug,
-			externalId: String(Math.trunc(idValue)),
-			name: pickPreferredMediaName(record["title"]),
-			relationshipProperties: {
-				...creditRoleProperties(role),
-				...(character === null ? {} : { character }),
-			},
+		const characterMedia = yield* anilistConnection(
+			"character media",
+			staff.characterMedia,
+			staff.characterMedia?.edges,
+		);
+		const staffMedia = yield* anilistConnection(
+			"staff media",
+			staff.staffMedia,
+			staff.staffMedia?.edges,
+		);
+		const voiced = characterMedia.items.flatMap(({ node, characters }) => {
+			const names = (characters ?? []).flatMap((character) => {
+				const name = stringValue(character?.name?.full);
+				return name ? [name] : [];
+			});
+			return (names.length ? names : [null]).map((character) => ({
+				node,
+				properties: {
+					...creditRoleProperties({ code: "voice_actor" }),
+					...(character === null ? {} : { character }),
+				},
+			}));
 		});
-	};
-	for (const edge of characterMedia.items) {
-		const record = asRecord(edge);
-		const names = asArray(record?.["characters"]).flatMap((character) => {
-			const name = stringValue(asRecord(asRecord(character)?.["name"])?.["full"]);
-			return name ? [name] : [];
-		});
-		for (const name of names.length ? names : [null]) {
-			addMedia(record?.["node"], { code: "voice_actor" }, name);
-		}
-	}
-	for (const edge of staffMedia.items) {
-		const record = asRecord(edge);
-		const staffRole = stringValue(record?.["staffRole"]);
-		addMedia(record?.["node"], staffRole === null ? null : { name: staffRole });
-	}
-	return {
-		entities: related.entities,
-		coverage:
-			staffMedia.hasNextPage || characterMedia.hasNextPage
-				? { status: "more" as const, continuation: { page: page + 1 } }
-				: { status: "complete" as const },
-	};
-};
-
-const mediaEntities = (entities: readonly ProviderDetailsRelatedEntity[], slug: string) =>
-	entities.filter(
-		(entity) =>
-			entity.providerSlug === (slug === "person-to-anime" ? "anime.anilist" : "manga.anilist"),
-	);
-
-export const related = defineProviderOperation("related", (input, host) => {
-	if (
-		input.direction !== "outgoing" ||
-		!["person-to-anime", "person-to-manga"].includes(input.relationshipSchemaSlug)
-	) {
-		throw new Error("Unsupported AniList staff inventory");
-	}
-	const page = anilistRelatedPage(input.continuation);
-	return getStaffPage(host, parseAnilistId(input.externalId, "staff"), page).pipe(
-		Effect.flatMap((staff) =>
-			Effect.try({ catch: toMediaSandboxError, try: () => staffInventory(staff, page) }).pipe(
-				Effect.map((inventory) => ({
-					coverage: inventory.coverage,
-					entities: mediaEntities(inventory.entities, input.relationshipSchemaSlug),
-				})),
+		const credited = staffMedia.items.map(({ node, staffRole }) => ({
+			node,
+			properties: creditRoleProperties(staffRole === null ? null : { name: staffRole }),
+		}));
+		return {
+			id,
+			staff,
+			inventory: anilistInventory(
+				[...voiced, ...credited],
+				characterMedia.hasNextPage || staffMedia.hasNextPage,
+				page,
 			),
-		),
-	);
-});
+		};
+	});
 
-export const details = defineProviderOperation("details", (input, host) => {
-	const staffId = parseAnilistId(input.externalId, "staff");
-	return getStaffPage(host, staffId, 1).pipe(
-		Effect.flatMap((staffData) =>
-			Effect.gen(function* () {
-				const name = stringValue(asRecord(staffData["name"])?.["full"]);
-				if (!name) {
-					throw new Error("Anilist staff data is missing name");
-				}
+export const related = defineProviderOperation("related", (input, host) =>
+	anilistRelated("person", input, (page) =>
+		staffPage(host, input.externalId, page).pipe(Effect.map(({ inventory }) => inventory)),
+	),
+);
 
-				const inventory = yield* Effect.try({
-					catch: toMediaSandboxError,
-					try: () => staffInventory(staffData, 1),
-				});
-				const image = stringValue(asRecord(staffData["image"])?.["large"]);
-
-				return {
-					name,
-					properties: {
-						alternateNames: [],
-						gender: stringValue(staffData["gender"]),
-						images: remoteImages([image, "profile"]),
-						birthPlace: stringValue(staffData["homeTown"]),
-						sourceUrl: `https://anilist.co/staff/${staffId}`,
-						birthDate: formatFuzzyDate(staffData["dateOfBirth"]),
-						deathDate: formatFuzzyDate(staffData["dateOfDeath"]),
-						description: yield* normalizeAnilistDescription(
-							staffData["description"],
-							"https://anilist.co",
-						),
-					},
-					relatedEntityGroups: [
-						{
-							coverage: inventory.coverage,
-							direction: "outgoing" as const,
-							synchronization: "additive" as const,
-							relationshipSchemaSlug: "person-to-anime",
-							entities: inventory.entities.filter(
-								(entity) => entity.providerSlug === "anime.anilist",
-							),
-						},
-						{
-							coverage: inventory.coverage,
-							direction: "outgoing" as const,
-							synchronization: "additive" as const,
-							relationshipSchemaSlug: "person-to-manga",
-							entities: inventory.entities.filter(
-								(entity) => entity.providerSlug === "manga.anilist",
-							),
-						},
-					],
-				};
-			}),
-		),
-	);
-});
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const { id, staff, inventory } = yield* staffPage(host, input.externalId, 1);
+		const name = stringValue(staff.name?.full);
+		if (!name) {
+			return yield* new MediaSandboxError({ message: "AniList staff data is missing name" });
+		}
+		return {
+			name,
+			relatedEntityGroups: anilistInventoryGroups("person", inventory),
+			properties: {
+				alternateNames: [],
+				gender: stringValue(staff.gender),
+				birthPlace: stringValue(staff.homeTown),
+				sourceUrl: `https://anilist.co/staff/${id}`,
+				birthDate: formatFuzzyDate(staff.dateOfBirth),
+				deathDate: formatFuzzyDate(staff.dateOfDeath),
+				images: remoteImages([staff.image?.large, "profile"]),
+				description: yield* normalizeAnilistDescription(staff.description, "https://anilist.co"),
+			},
+		};
+	}),
+);

@@ -5,8 +5,14 @@ import {
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-io/plugin-backend-sdk/core";
+import {
+	GraphqlError,
+	type GraphqlQuery,
+	GraphqlResponseError,
+} from "@ryot-io/plugin-backend-sdk/graphql";
 import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
@@ -15,71 +21,26 @@ import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
+import {
+	type AnilistListEntry,
+	type AnilistMediaType,
+	anilistQueries,
+	anilistRequest,
+} from "../../lib/vendors/anilist";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import type { AniListMediaType } from "./anilist";
-import {
-	AniListCarry,
-	AniListCollectionData,
-	anilistEntryIdentity,
-	anilistEntryLabel,
-	anilistEntryMediaId,
-	AniListGraphQLResponse,
-	AniListViewerData,
-	parseAniListEntry,
-	sameAniListState,
-} from "./anilist";
+import { AniListCarry, parseAniListEntry, sameAniListState } from "./anilist";
 
 const definitionSlug = "integration.anilist";
 
-const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 const ANILIST_PAGE_SIZE = 100;
 const AniListSettings = Schema.Struct({
 	account: Schema.NonEmptyString,
 	syncAnime: Schema.optional(Schema.Boolean),
 	syncManga: Schema.optional(Schema.Boolean),
 });
-
-const viewerQuery = "query { Viewer { id } }";
-const mediaListCollectionQuery = `query ($userId: Int!, $type: MediaType!, $chunk: Int!, $perChunk: Int!) {
-	MediaListCollection(
-		userId: $userId
-		type: $type
-		chunk: $chunk
-		perChunk: $perChunk
-		forceSingleCompletedList: true
-		sort: [MEDIA_ID]
-	) {
-		hasNextChunk
-		lists {
-			entries {
-				id
-				mediaId
-				status
-				progress
-				progressVolumes
-				repeat
-				updatedAt
-				startedAt { year month day }
-				completedAt { year month day }
-				media { title { userPreferred } }
-			}
-		}
-	}
-}`;
-
-const encodeRequest = Schema.encodeEffect(
-	Schema.fromJsonString(
-		Schema.Struct({
-			query: Schema.String,
-			variables: Schema.optional(
-				Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Finite])),
-			),
-		}),
-	),
-);
 
 type AniListHost = Pick<
 	ScriptHost,
@@ -92,46 +53,41 @@ type AniListHost = Pick<
 
 const requestFailure = (status?: number) => integrationRequestFailure("AniList GraphQL", status);
 
-const requestAniList = Effect.fn("AniList.request")(function* (
+const decodeErrorStatus = Schema.decodeUnknownOption(Schema.Struct({ status: Schema.Finite }));
+
+const errorStatus = (error: unknown) => {
+	if (error instanceof GraphqlResponseError) {
+		return undefined;
+	}
+	if (!(error instanceof GraphqlError)) {
+		return httpFailureResponse(error)?.status;
+	}
+	if (error.status < 200 || error.status >= 300) {
+		return error.status;
+	}
+	const statuses = error.errors.flatMap((entry) =>
+		Option.toArray(decodeErrorStatus(entry)).map(({ status }) => status),
+	);
+	return statuses.includes(401) ? 401 : statuses[0];
+};
+
+const requestAniList = <Data, Variables>(
 	host: AniListHost,
 	accessToken: string,
-	query: string,
-	variables?: Record<string, string | number>,
-) {
-	const failRequest = Effect.fn("AniList.failRequest")(function* (status?: number) {
-		if (status === 401) {
-			yield* host.invalidateOAuthAccessToken({ accessToken, field: "account" });
-		}
-		return yield* requestFailure(status);
-	});
-	const response = yield* host
-		.httpCall("POST", ANILIST_GRAPHQL_URL, {
-			idempotent: true,
-			body: yield* encodeRequest({ query, ...(variables ? { variables } : {}) }).pipe(Effect.orDie),
-			headers: {
-				Accept: "application/json",
-				"Content-Type": "application/json",
-				Authorization: `Bearer ${accessToken}`,
-			},
-		})
-		.pipe(Effect.catch((error) => failRequest(httpFailureResponse(error)?.status)));
-	if (response.status < 200 || response.status >= 300) {
-		return yield* failRequest(response.status);
-	}
-	const envelope = yield* Schema.decodeEffect(Schema.fromJsonString(AniListGraphQLResponse))(
-		response.body,
-	).pipe(Effect.mapError(() => requestFailure()));
-	if (envelope.errors?.length) {
-		const status =
-			envelope.errors.find((error) => error.status === 401)?.status ??
-			envelope.errors.find((error) => error.status !== undefined)?.status;
-		return yield* failRequest(status);
-	}
-	if (envelope.data === undefined || envelope.data === null) {
-		return yield* requestFailure();
-	}
-	return envelope.data;
-});
+	query: GraphqlQuery<Data, Variables>,
+	variables: Variables,
+) =>
+	anilistRequest(host, query, variables, accessToken).pipe(
+		Effect.catch((error) =>
+			Effect.gen(function* () {
+				const status = errorStatus(error);
+				if (status === 401) {
+					yield* host.invalidateOAuthAccessToken({ accessToken, field: "account" });
+				}
+				return yield* requestFailure(status);
+			}),
+		),
+	);
 
 const readLatestSnapshots = Effect.fn("AniList.readLatestSnapshots")(function* (
 	host: AniListHost,
@@ -208,7 +164,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		}
 		({ accessToken } = yield* host.getOAuthAccessToken({ field: "account" }));
 	} else {
-		const mediaTypes: Array<typeof AniListMediaType.Type> = [];
+		const mediaTypes: AnilistMediaType[] = [];
 		if (settings.syncAnime !== false) {
 			mediaTypes.push("ANIME");
 		}
@@ -229,17 +185,17 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 			return yield* new MediaSandboxError({ message: "AniList execution start time is invalid" });
 		}
 		({ accessToken } = yield* host.getOAuthAccessToken({ field: "account" }));
-		const viewerData = yield* requestAniList(host, accessToken, viewerQuery);
-		const viewer = yield* Schema.decodeUnknownEffect(AniListViewerData)(viewerData).pipe(
-			Effect.mapError(() => requestFailure()),
-		);
+		const { Viewer: viewer } = yield* requestAniList(host, accessToken, anilistQueries.viewer, {});
+		if (!viewer || viewer.id <= 0) {
+			return yield* requestFailure();
+		}
 		cursor = {
 			chunk: 1,
 			mediaType,
 			sourceIndex: 0,
+			sourceAccountId: String(viewer.id),
 			nextMediaType: mediaTypes[1] ?? null,
 			accountConnectionId: settings.account,
-			sourceAccountId: String(viewer.Viewer.id),
 			observationAt: DateTime.formatIso(observation.value),
 		};
 	}
@@ -247,28 +203,34 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 	if (!Number.isSafeInteger(userId) || userId <= 0) {
 		return yield* requestFailure();
 	}
-	const collectionData = yield* requestAniList(host, accessToken, mediaListCollectionQuery, {
-		userId,
-		chunk: cursor.chunk,
-		type: cursor.mediaType,
-		perChunk: ANILIST_PAGE_SIZE,
-	});
-	const collection = yield* Schema.decodeUnknownEffect(AniListCollectionData)(collectionData).pipe(
-		Effect.mapError(() => requestFailure()),
+	const { MediaListCollection: collection } = yield* requestAniList(
+		host,
+		accessToken,
+		anilistQueries.mediaListCollection,
+		{ userId, chunk: cursor.chunk, type: cursor.mediaType, perChunk: ANILIST_PAGE_SIZE },
 	);
-	const identityById = new Map<number, { readonly value: unknown; readonly mediaId: number }>();
-	for (const list of collection.MediaListCollection.lists) {
+	const lists = collection?.lists;
+	if (!collection || collection.hasNextChunk === null || !lists) {
+		return yield* requestFailure();
+	}
+	const identityById = new Map<
+		number,
+		{ readonly mediaId: number; readonly value: AnilistListEntry }
+	>();
+	for (const list of lists) {
+		if (!list?.entries) {
+			return yield* requestFailure();
+		}
 		for (const value of list.entries) {
-			const identity = anilistEntryIdentity(value);
-			if (Option.isNone(identity)) {
+			if (!value || value.id <= 0) {
 				return yield* new MediaSandboxError({
 					message: "AniList list collection contains an entry without a valid id",
 				});
 			}
-			if (!identityById.has(identity.value.id)) {
-				identityById.set(identity.value.id, {
+			if (!identityById.has(value.id)) {
+				identityById.set(value.id, {
 					value,
-					mediaId: anilistEntryMediaId(value, identity.value.id),
+					mediaId: value.mediaId > 0 ? value.mediaId : value.id,
 				});
 			}
 		}
@@ -288,7 +250,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 	for (const [entryId, { value }] of entries) {
 		const itemIndex = sourceIndex++;
 		const sourceIdentifier = String(entryId);
-		const sourceLabel = anilistEntryLabel(value, entryId);
+		const sourceLabel = stringValue(value.media?.title?.userPreferred) ?? sourceIdentifier;
 		const parsed = parseAniListEntry(value, {
 			mediaType: cursor.mediaType,
 			sourceAccountId: cursor.sourceAccountId,
@@ -369,7 +331,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		});
 	}
 	let next: null | typeof AniListCarry.Type = null;
-	if (collection.MediaListCollection.hasNextChunk) {
+	if (collection.hasNextChunk) {
 		next = { ...cursor, sourceIndex, chunk: cursor.chunk + 1 };
 	} else if (cursor.nextMediaType) {
 		next = {

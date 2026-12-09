@@ -1,13 +1,18 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { GraphqlResponseError } from "@ryot-io/plugin-backend-sdk/graphql";
 import {
 	defineSandboxTestHost,
+	graphqlTestRequest,
+	graphqlTestResponse,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { anilistQueries } from "../../../lib/vendors/anilist";
+import { anilistTitle, animeDetailsMedia } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
 
 type AnilistAnimeHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
@@ -20,7 +25,7 @@ const makeHost = (httpCall: AnilistAnimeHost["httpCall"], allowNsfw = false) =>
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 const searchResponse = () =>
-	httpSuccess({ data: { Page: { media: [], pageInfo: { total: 41 } } } });
+	graphqlTestResponse(anilistQueries.mediaSearch, { Page: { media: [], pageInfo: { total: 41 } } });
 
 describe("anime.anilist sandbox script", () => {
 	it("fetches all three airing schedule pages and keeps the unpaged studios inventory", () => {
@@ -28,26 +33,21 @@ describe("anime.anilist sandbox script", () => {
 		const host = makeHost((_method, _url, options) => {
 			bodies.push(options?.body ?? "");
 			const page = bodies.length;
-			return httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						genres: [],
-						type: "ANIME",
-						description: null,
-						title: { english: "Source" },
-						recommendations: { nodes: [] },
-						studios: { nodes: [{ id: 5, name: "Studio" }] },
-						airingSchedule: {
-							pageInfo: { hasNextPage: page < 3 },
-							nodes: [
-								{ episode: page, airingAt: 1700000000 + page * 60 },
-								{ episode: page, airingAt: 1700000000 + page * 60 },
-							],
-						},
-					},
-				},
-			});
+			const airingSchedule = {
+				pageInfo: { hasNextPage: page < 3 },
+				nodes: [
+					{ episode: page, airingAt: 1700000000 + page * 60 },
+					{ episode: page, airingAt: 1700000000 + page * 60 },
+				],
+			};
+			return page === 1
+				? graphqlTestResponse(anilistQueries.animeDetails, {
+						Media: animeDetailsMedia({
+							airingSchedule,
+							studios: { nodes: [{ id: 5, name: "Studio" }] },
+						}),
+					})
+				: graphqlTestResponse(anilistQueries.airingSchedule, { Media: { airingSchedule } });
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
@@ -59,8 +59,8 @@ describe("anime.anilist sandbox script", () => {
 				Effect.map((result) => {
 					expect(bodies).toHaveLength(3);
 					expect(bodies[0]).toContain("recommendations(page: 1, perPage: 25, sort: RATING_DESC)");
-					expect(bodies[1]).toContain('"page":2');
-					expect(bodies[2]).toContain('"page":3');
+					expect(graphqlTestRequest({ body: bodies[1] })?.variables).toEqual({ id: 1, page: 2 });
+					expect(graphqlTestRequest({ body: bodies[2] })?.variables).toEqual({ id: 1, page: 3 });
 					expect(result.properties).toMatchObject({
 						airingSchedule: [
 							{ episode: 1, airingAt: "2023-11-14T22:14:20.000Z" },
@@ -78,30 +78,16 @@ describe("anime.anilist sandbox script", () => {
 	});
 	it("keeps recommendations as related entities", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						genres: [],
-						type: "ANIME",
-						isAdult: false,
-						averageScore: 80,
-						description: null,
-						bannerImage: null,
-						status: "FINISHED",
-						studios: { nodes: [] },
-						startDate: { year: 2020 },
-						title: { english: "Source" },
-						coverImage: { extraLarge: null },
-						airingSchedule: { nodes: [], pageInfo: { hasNextPage: false } },
-						recommendations: {
-							nodes: [
-								{ mediaRecommendation: { id: 2, type: "ANIME", title: { english: "Anime Pick" } } },
-								{ mediaRecommendation: { id: 3, type: "MANGA", title: { english: "Manga Pick" } } },
-							],
-						},
+			graphqlTestResponse(anilistQueries.animeDetails, {
+				Media: animeDetailsMedia({
+					recommendations: {
+						nodes: [
+							{ mediaRecommendation: { id: 2, type: "ANIME", title: anilistTitle("Anime Pick") } },
+							{ mediaRecommendation: { id: 3, type: "MANGA", title: anilistTitle("Manga Pick") } },
+							{ mediaRecommendation: null },
+						],
 					},
-				},
+				}),
 			}),
 		);
 		return Effect.runPromise(
@@ -144,21 +130,10 @@ describe("anime.anilist sandbox script", () => {
 		);
 	});
 
-	it("fails when an AniList studio has an invalid identity", () => {
+	it("rejects a response whose studio lacks an id", () => {
 		const host = makeHost(() =>
 			httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						genres: [],
-						type: "ANIME",
-						description: null,
-						studios: { nodes: [{}] },
-						title: { english: "Source" },
-						recommendations: { nodes: [] },
-						airingSchedule: { nodes: [], pageInfo: { hasNextPage: false } },
-					},
-				},
+				data: { Media: { ...animeDetailsMedia(), studios: { nodes: [{ name: "Studio" }] } } },
 			}),
 		);
 
@@ -171,48 +146,43 @@ describe("anime.anilist sandbox script", () => {
 					execution,
 				),
 			).pipe(
-				Effect.map((error) =>
-					expect(error).toMatchObject({ message: "AniList studio identity is malformed" }),
-				),
+				Effect.map((error) => {
+					expect(error).toBeInstanceOf(GraphqlResponseError);
+					expect(error.message).toStartWith("AniList returned an unexpected AnilistAnimeDetails");
+				}),
 			),
 		);
 	});
 
 	it("preserves description formatting, title-cases status, and orders the airing schedule", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						isAdult: true,
-						type: "ANIME",
-						episodes: 24.7,
-						averageScore: 84,
-						recommendations: null,
-						startDate: { year: 2020 },
-						status: "NOT_YET_RELEASED",
-						title: { english: "Source" },
-						bannerImage: "https://img/banner.jpg",
-						tags: [{ name: "Space" }, { name: "" }],
-						coverImage: { extraLarge: "https://img/cover.jpg" },
-						nextAiringEpisode: { episode: 3, airingAt: 1700001200 },
-						genres: ["Action", "Action", "sci-fi", "Science Fiction"],
-						description: 'Line one<br>Line <span class="markdown_spoiler"><i>two</i></span>',
-						studios: {
-							nodes: [
-								{ id: 5, name: "Studio A" },
-								{ id: 5, name: "Duplicate" },
-							],
-						},
-						airingSchedule: {
-							pageInfo: { hasNextPage: false },
-							nodes: [
-								{ episode: 2, airingAt: 1700000600 },
-								{ episode: 1, airingAt: 1700000000 },
-							],
-						},
+			graphqlTestResponse(anilistQueries.animeDetails, {
+				Media: animeDetailsMedia({
+					episodes: 24,
+					isAdult: true,
+					averageScore: 84,
+					recommendations: null,
+					status: "NOT_YET_RELEASED",
+					bannerImage: "https://img/banner.jpg",
+					startDate: { day: null, year: 2020, month: null },
+					coverImage: { extraLarge: "https://img/cover.jpg" },
+					nextAiringEpisode: { episode: 3, airingAt: 1700001200 },
+					genres: ["Action", "Action", "sci-fi", "Science Fiction", null],
+					description: 'Line one<br>Line <span class="markdown_spoiler"><i>two</i></span>',
+					studios: {
+						nodes: [
+							{ id: 5, name: "Studio A" },
+							{ id: 5, name: "Duplicate" },
+						],
 					},
-				},
+					airingSchedule: {
+						pageInfo: { hasNextPage: false },
+						nodes: [
+							{ episode: 2, airingAt: 1700000600 },
+							{ episode: 1, airingAt: 1700000000 },
+						],
+					},
+				}),
 			}),
 		);
 		return Effect.runPromise(
@@ -314,23 +284,28 @@ describe("anime.anilist sandbox script", () => {
 			),
 		);
 	});
-	it("maps search items and drops entries without usable ids or titles", () => {
+	it("maps search items and drops entries without a usable title", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Page: {
-						pageInfo: { total: 3 },
-						media: [
-							{
-								id: 7,
-								startDate: { year: 2001 },
-								title: { romaji: "Romaji Pick" },
-								coverImage: { extraLarge: "https://img/7.jpg" },
-							},
-							{ id: 0, title: { english: "Dropped Id" } },
-							{ id: 9, title: {} },
-						],
-					},
+			graphqlTestResponse(anilistQueries.mediaSearch, {
+				Page: {
+					pageInfo: { total: 3 },
+					media: [
+						{
+							id: 7,
+							bannerImage: null,
+							coverImage: { extraLarge: "https://img/7.jpg" },
+							startDate: { day: null, year: 2001, month: null },
+							title: anilistTitle(null, { romaji: "Romaji Pick" }),
+						},
+						{
+							id: 9,
+							startDate: null,
+							coverImage: null,
+							bannerImage: null,
+							title: anilistTitle(" "),
+						},
+						null,
+					],
 				},
 			}),
 		);
@@ -357,13 +332,11 @@ describe("anime.anilist sandbox script", () => {
 	});
 	it("translates only supported languages using the requested title", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Media: {
-						id: 1,
-						type: "ANIME",
-						title: { romaji: "Romaji", native: "Native", english: "English" },
-					},
+			graphqlTestResponse(anilistQueries.mediaTranslation, {
+				Media: {
+					id: 1,
+					type: "ANIME",
+					title: anilistTitle("English", { romaji: "Romaji", native: "Native" }),
 				},
 			}),
 		);
@@ -413,6 +386,6 @@ describe("anime.anilist sandbox script", () => {
 					execution,
 				),
 			),
-		).rejects.toThrow("externalId must be a numeric Anilist media id");
+		).rejects.toThrow("externalId must be a numeric AniList media id");
 	});
 });

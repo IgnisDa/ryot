@@ -3,12 +3,13 @@ import { catalogRegistry, type CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { format } from "@ryot-io/i18n/format";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { type LocalMessage, stampNamespace } from "@ryot-io/i18n/message";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { CoreSandboxHostMethodMap } from "./core/host-contracts";
 import type { PolicyHost, ScriptHost } from "./core/script-host";
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 import { configureSandboxFilesystem, type SandboxFilesystemBinding } from "./filesystem";
+import type { GraphqlQuery } from "./graphql/document";
 import {
 	type ProviderOperation,
 	providerOperationContracts,
@@ -42,6 +43,29 @@ export function defineSandboxTestHost<const Manifest extends SandboxManifest>(
 export function defineSandboxTestHost(_manifest: SandboxManifest, host: unknown): unknown {
 	return host;
 }
+
+/** A successful `httpCall` response answering `query` with `data`, encoded by its result schema. */
+export const graphqlTestResponse = <Data, Variables>(
+	query: GraphqlQuery<Data, Variables>,
+	data: Data,
+) =>
+	Schema.encodeEffect(Schema.fromJsonString(Schema.Struct({ data: query.result })))({ data }).pipe(
+		Effect.orDie,
+		Effect.map((body) => ({ body, status: 200, headers: {} })),
+	);
+
+const decodeGraphqlTestRequest = Schema.decodeUnknownOption(
+	Schema.fromJsonString(
+		Schema.Struct({
+			operationName: Schema.String,
+			variables: Schema.Record(Schema.String, Schema.Unknown),
+		}),
+	),
+);
+
+/** The operation name and variables of a `graphqlRequest` body, if it is one. */
+export const graphqlTestRequest = (options?: { readonly body?: string }) =>
+	Option.getOrUndefined(decodeGraphqlTestRequest(options?.body));
 
 /** Renders a plugin's messages from its English catalog, as delivery does for English recipients. */
 export const englishRenderer = (catalog: CompiledCatalog) => {

@@ -1,167 +1,69 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-io/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
+import { MediaSandboxError } from "../../../lib/failures";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import { creditRoleProperties } from "../../../lib/role-accumulator";
-import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
-import { graphqlErrorMessage } from "../../../lib/vendors/http";
+import { createRoleAccumulator, creditRoleProperties } from "../../../lib/role-accumulator";
+import { hardcoverQueries, hardcoverQuery, searchHardcover } from "../../../lib/vendors/hardcover";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	getHardcoverApiKey(host).pipe(
-		Effect.flatMap((apiKey) => {
-			const graphqlQuery = `
-query SearchHardcover($query: String!) {
-  search(
-    page: ${input.page},
-    per_page: ${input.pageSize},
-    query: $query,
-    query_type: "author"
-  ) {
-    results
-  }
-}
-`;
-			return hardcoverGql(
-				host,
-				{ query: graphqlQuery, variables: { query: input.query } },
-				apiKey,
-				"Hardcover person search request failed",
-			).pipe(
-				Effect.map((payloadValue) => {
-					const payload = asRecord(payloadValue);
-					const resultsData = asRecord(
-						asRecord(asRecord(payload?.["data"])?.["search"])?.["results"],
-					);
-					if (!resultsData) {
-						throw new Error("Hardcover returned invalid response structure");
-					}
-					const found = numberValue(resultsData["found"]);
-					const totalItems = found === null ? 0 : Math.max(0, Math.trunc(found));
-					const hits = resultsData["hits"];
-					const items = asArray(hits).flatMap((hit) => {
-						const doc = asRecord(asRecord(hit)?.["document"]);
-						const externalId = idValue(doc?.["id"]);
-						const name = stringValue(doc?.["name"]);
-						if (!doc || !externalId || !name) {
-							return [];
-						}
-						const image = stringValue(asRecord(doc["image"])?.["url"]);
-						return [{ externalId, title: name, ...(image === null ? {} : { imageUrl: image }) }];
-					});
-					return { items, details: searchPageDetails(input, totalItems) };
-				}),
-			);
-		}),
+	searchHardcover(host, input, hardcoverQueries.authorSearch, (document) =>
+		document.name.trim()
+			? [
+					{
+						title: document.name,
+						externalId: document.id,
+						...(document.image?.url ? { imageUrl: document.image.url } : {}),
+					},
+				]
+			: [],
 	),
 );
 
-export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		throw new Error("externalId must be a numeric Hardcover author id");
-	}
-	const authorId = Number(input.externalId);
-	if (!Number.isSafeInteger(authorId)) {
-		throw new Error("externalId must be a safe integer Hardcover author id");
-	}
-	const graphqlQuery = `
-query GetHardcoverAuthorDetails($id: Int!) {
-  authors_by_pk(id: $id) {
-    id
-    bio
-    name
-    slug
-    links
-    born_date
-    death_date
-    image { url }
-    alternate_names
-    contributions { contribution book { id title } }
-  }
-}
-`;
-	return getHardcoverApiKey(host).pipe(
-		Effect.flatMap((apiKey) =>
-			hardcoverGql(
-				host,
-				{ query: graphqlQuery, variables: { id: authorId } },
-				apiKey,
-				"Hardcover author details request failed",
-			),
-		),
-		Effect.flatMap((payloadValue) =>
-			Effect.gen(function* () {
-				const payload = asRecord(payloadValue);
-				const errorMessage = graphqlErrorMessage(payload);
-				if (errorMessage) {
-					throw new Error(`Hardcover author details GraphQL error: ${errorMessage}`);
-				}
-				const authorData = asRecord(asRecord(payload?.["data"])?.["authors_by_pk"]);
-				if (!authorData) {
-					throw new Error("Hardcover returned no author data");
-				}
-				const name = stringValue(authorData["name"]);
-				if (!name) {
-					throw new Error("Hardcover author data is missing name");
-				}
-				const image = stringValue(asRecord(authorData["image"])?.["url"]);
-				const slug = stringValue(authorData["slug"]);
-				const links = authorData["links"];
-				const website =
-					asArray(links)
-						.map((link) => stringValue(asRecord(link)?.["url"]))
-						.find((url) => url) ?? null;
-				const alternateNamesValue = authorData["alternate_names"];
-				const alternateNames = asArray(alternateNamesValue).flatMap((value) =>
-					typeof value === "string" && value.trim() ? [value] : [],
-				);
-				const contributions = authorData["contributions"];
-				const mediaEntities = asArray(contributions).flatMap((contribution) => {
-					const contrib = asRecord(contribution);
-					const book = asRecord(contrib?.["book"]);
-					const bookId = idValue(book?.["id"]);
-					if (!bookId) {
-						return [];
-					}
-					const role = stringValue(contrib?.["contribution"]);
-					return [
-						{
-							externalId: bookId,
-							providerSlug: "book.hardcover",
-							name: stringValue(book?.["title"]) ?? "Loading...",
-							relationshipProperties: creditRoleProperties(
-								role === null ? { code: "author" } : { name: role },
-							),
-						},
-					];
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const id = yield* numericExternalId(input.externalId, "Hardcover author");
+		const { authors_by_pk: author } = yield* hardcoverQuery(host, hardcoverQueries.authorDetails, {
+			id,
+		});
+		if (!author) {
+			return yield* new MediaSandboxError({ message: "Hardcover returned no author data" });
+		}
+		const books = createRoleAccumulator();
+		for (const { book, contribution } of author.contributions) {
+			if (book) {
+				books.add({
+					externalId: String(book.id),
+					providerSlug: "book.hardcover",
+					name: book.title ?? "Loading...",
+					relationshipProperties: creditRoleProperties(
+						contribution === null ? { code: "author" } : { name: contribution },
+					),
 				});
-				return {
-					name,
-					relatedEntityGroups: [
-						{
-							entities: mediaEntities,
-							direction: "outgoing" as const,
-							synchronization: "additive" as const,
-							relationshipSchemaSlug: "person-to-book",
-							coverage: { status: "complete" as const },
-						},
-					],
-					properties: {
-						website,
-						alternateNames,
-						images: remoteImages([image, "profile"]),
-						sourceUrl: slug ? `https://hardcover.app/authors/${slug}` : null,
-						birthDate: typeof authorData["born_date"] === "string" ? authorData["born_date"] : null,
-						deathDate:
-							typeof authorData["death_date"] === "string" ? authorData["death_date"] : null,
-						description: yield* normalizeRichDescription(
-							authorData["bio"],
-							"https://hardcover.app",
-						),
-					},
-				};
-			}),
-		),
-	);
-});
+			}
+		}
+		return {
+			name: author.name,
+			relatedEntityGroups: [
+				{
+					entities: books.entities,
+					direction: "outgoing" as const,
+					synchronization: "additive" as const,
+					relationshipSchemaSlug: "person-to-book",
+					coverage: { status: "complete" as const },
+				},
+			],
+			properties: {
+				birthDate: author.born_date,
+				deathDate: author.death_date,
+				images: remoteImages([author.image?.url, "profile"]),
+				website: author.links.find((link) => link.url)?.url ?? null,
+				alternateNames: author.alternate_names.filter((name) => name.trim()),
+				sourceUrl: author.slug ? `https://hardcover.app/authors/${author.slug}` : null,
+				description: yield* normalizeRichDescription(author.bio, "https://hardcover.app"),
+			},
+		};
+	}),
+);

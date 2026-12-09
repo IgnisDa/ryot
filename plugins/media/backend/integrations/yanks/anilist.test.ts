@@ -576,13 +576,16 @@ describe("AniList yank", () => {
 			Effect.gen(function* () {
 				const state = setup({
 					settings: { syncManga: false },
-					responses: [viewerResponse(), collectionResponse([{ id: 40, mediaId: 140 }])],
+					responses: [
+						viewerResponse(),
+						collectionResponse([{ ...entry(40, 140, "CURRENT"), status: null, updatedAt: null }]),
+					],
 				});
 				const result = yield* runWindows(state);
 				const failure = result.records.find(({ failure: sourceFailure }) => sourceFailure)?.failure;
 				expect(failure).toMatchObject({
-					sourceLabel: "40",
 					sourceIdentifier: "40",
+					sourceLabel: "Title 40",
 					entitySchemaSlug: "anime",
 					stage: "input_transformation",
 					detail: catalogMessage("import-failure.malformed-item"),

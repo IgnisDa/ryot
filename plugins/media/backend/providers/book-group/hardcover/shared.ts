@@ -1,107 +1,61 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
-import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import {
-	getHardcoverApiKey,
-	hardcoverGql,
-	idValue,
-	searchHardcover,
-} from "../../../lib/vendors/hardcover";
+import { hardcoverQueries, hardcoverQuery, searchHardcover } from "../../../lib/vendors/hardcover";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchHardcover(host, input, "series", "Hardcover GraphQL request failed", (doc) => {
-		const externalId = idValue(doc?.["id"]);
-		const name = stringValue(doc?.["name"]);
-		if (!externalId || !name) {
-			return [];
-		}
-		const parts = numberValue(doc?.["books_count"]);
-		const image = stringValue(asRecord(doc?.["image"])?.["url"]);
-		return [
-			{
-				externalId,
-				title: name,
-				...(image === null ? {} : { imageUrl: image }),
-				...(parts === null ? {} : { metadata: [parts] as const }),
-			},
-		];
-	}),
+	searchHardcover(host, input, hardcoverQueries.seriesSearch, (document) =>
+		document.name.trim()
+			? [
+					{
+						title: document.name,
+						externalId: document.id,
+						...(document.image?.url ? { imageUrl: document.image.url } : {}),
+						...(document.books_count ? { metadata: [document.books_count] as const } : {}),
+					},
+				]
+			: [],
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
-		const graphqlQuery = `
-{
-  series_by_pk(id: ${input.externalId}) {
-    id
-    name
-    slug
-    books_count
-    description
-    book_series(
-      order_by: { position: asc }
-      where: {
-        book: {
-          book_status_id: { _eq: "1" }, compilation: { _eq: false },
-          default_physical_edition: { language_id: { _eq: 1 } }
-        }
-      }
-    ) {
-      book { id title }
-    }
-  }
-}
-`;
-		const apiKey = yield* getHardcoverApiKey(host);
-		const payloadValue = yield* hardcoverGql(
-			host,
-			{ query: graphqlQuery },
-			apiKey,
-			"Hardcover GraphQL request failed",
-		);
-		const data = asRecord(asRecord(asRecord(payloadValue)?.["data"])?.["series_by_pk"]);
-		if (!data) {
+		const id = yield* numericExternalId(input.externalId, "Hardcover series");
+		const { series_by_pk: series } = yield* hardcoverQuery(host, hardcoverQueries.seriesDetails, {
+			id,
+		});
+		if (!series) {
 			return yield* new MediaSandboxError({ message: "Hardcover returned no series data" });
 		}
-		const title = stringValue(data["name"]);
-		if (!title) {
-			return yield* new MediaSandboxError({ message: "Hardcover series is missing name" });
-		}
-		const bookSeries = data["book_series"];
-		const relatedEntities = asArray(bookSeries).flatMap((entry, idx) => {
-			const book = asRecord(asRecord(entry)?.["book"]);
-			const memberId = idValue(book?.["id"]);
-			if (!memberId) {
-				return [];
-			}
-			return [
-				{
-					externalId: memberId,
-					providerSlug: "book.hardcover",
-					relationshipProperties: { order: idx + 1 },
-					name: stringValue(book?.["title"]) ?? "Loading...",
-				},
-			];
-		});
-		const slug = stringValue(data["slug"]);
 		return {
-			name: title,
+			name: series.name,
 			properties: {
 				images: [],
-				parts: numberValue(data["books_count"]),
-				sourceUrl: slug ? `https://hardcover.app/series/${slug}` : null,
-				description: yield* normalizeRichDescription(data["description"], "https://hardcover.app"),
+				parts: series.books_count,
+				sourceUrl: `https://hardcover.app/series/${series.slug}`,
+				description: yield* normalizeRichDescription(series.description, "https://hardcover.app"),
 			},
 			relatedEntityGroups: [
 				{
-					entities: relatedEntities,
 					direction: "outgoing" as const,
 					synchronization: "authoritative" as const,
 					coverage: { status: "complete" as const },
 					relationshipSchemaSlug: "book-group-to-book",
+					entities: series.book_series.flatMap(({ book }, index) =>
+						book
+							? [
+									{
+										externalId: String(book.id),
+										providerSlug: "book.hardcover",
+										name: book.title ?? "Loading...",
+										relationshipProperties: { order: index + 1 },
+									},
+								]
+							: [],
+					),
 				},
 			],
 		};

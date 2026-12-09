@@ -10,7 +10,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
-import { hardcoverGql } from "../../lib/vendors/hardcover";
+import { hardcoverQueries, hardcoverRequest } from "../../lib/vendors/hardcover";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
@@ -125,10 +125,6 @@ export const mangaRef = (
 	return null;
 };
 
-const hardcoverBooks = Schema.Struct({
-	data: Schema.Struct({ books: Schema.Array(Schema.Struct({ id: Schema.Int })) }),
-});
-
 const bookRef = Effect.fnUntraced(function* (
 	links: ReadonlyArray<typeof Link.Type>,
 	title: string,
@@ -168,18 +164,13 @@ const bookRef = Effect.fnUntraced(function* (
 			if (typeof hardcoverApiKey !== "string" || !hardcoverApiKey.trim()) {
 				return yield* new MediaSandboxError({ message: "hardcoverApiKey is not configured" });
 			}
-			const response = yield* hardcoverGql(
+			const { books } = yield* hardcoverRequest(
 				host,
-				{
-					variables: { slug },
-					query:
-						"query KomgaHardcoverBook($slug: String!) { books(where: { slug: { _eq: $slug } }) { id } }",
-				},
 				hardcoverApiKey,
-				"Hardcover slug lookup failed",
-			).pipe(Effect.flatMap(Schema.decodeUnknownEffect(hardcoverBooks)));
-			const id =
-				response.data.books.length === 1 ? positiveId(String(response.data.books[0]?.id)) : null;
+				hardcoverQueries.bookBySlug,
+				{ slug },
+			);
+			const id = books.length === 1 ? positiveId(String(books[0]?.id)) : null;
 			if (id) {
 				return {
 					externalId: id,

@@ -3,11 +3,23 @@ import { describe, expect, it } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
+	graphqlTestResponse,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { anilistQueries } from "../lib/vendors/anilist";
+import {
+	anilistStaff,
+	animeDetailsMedia,
+	mangaDetailsMedia,
+} from "../lib/vendors/anilist.test-support";
+import {
+	hardcoverAuthor,
+	hardcoverBook,
+	hardcoverSeries,
+} from "../lib/vendors/hardcover.test-support";
 import { details as anilistAnimeDetails } from "./anime/anilist/shared";
 import { details as hardcoverGroupDetails } from "./book-group/hardcover/shared";
 import { details as hardcoverBookDetails } from "./book/hardcover/shared";
@@ -201,69 +213,62 @@ describe("plain provider descriptions", () => {
 });
 
 describe("rich provider descriptions", () => {
-	for (const [label, provider, payload] of [
+	for (const [label, provider, response] of [
 		[
 			"hardcoverBookDetails",
 			hardcoverBookDetails,
-			{
-				data: {
-					books_by_pk: { title: "Book", description: "<p><strong>Story</strong></p>\n\n*More*" },
-				},
-			},
+			hardcoverBook({ description: "<p><strong>Story</strong></p>\n\n*More*" }),
 		],
 		[
 			"hardcoverGroupDetails",
 			hardcoverGroupDetails,
-			{
-				data: {
-					series_by_pk: { name: "Series", description: "<p><strong>Story</strong></p>\n\n*More*" },
-				},
-			},
+			hardcoverSeries({ description: "<p><strong>Story</strong></p>\n\n*More*" }),
 		],
 		[
 			"hardcoverPersonDetails",
 			hardcoverPersonDetails,
-			{
-				data: { authors_by_pk: { name: "Author", bio: "<p><strong>Story</strong></p>\n\n*More*" } },
-			},
+			hardcoverAuthor({ bio: "<p><strong>Story</strong></p>\n\n*More*" }),
 		],
 		[
 			"openlibraryBookDetails",
 			openlibraryBookDetails,
-			{ title: "Book", description: { value: "<p><strong>Story</strong></p>\n\n*More*" } },
+			httpSuccess({
+				title: "Book",
+				description: { value: "<p><strong>Story</strong></p>\n\n*More*" },
+			}),
 		],
 		[
 			"openlibraryPersonDetails",
 			openlibraryPersonDetails,
-			{ name: "Author", bio: { value: "<p><strong>Story</strong></p>\n\n*More*" } },
+			httpSuccess({ name: "Author", bio: { value: "<p><strong>Story</strong></p>\n\n*More*" } }),
 		],
 		[
 			"mangaUpdatesDetails",
 			mangaUpdatesDetails,
-			{ title: "Manga", description: "<p><strong>Story</strong></p>\n\n*More*" },
+			httpSuccess({ title: "Manga", description: "<p><strong>Story</strong></p>\n\n*More*" }),
 		],
 		[
 			"metronDetails",
 			metronDetails,
-			{
+			httpSuccess({
 				number: "1",
 				series: { id: 1, name: "Comic" },
 				desc: "<p><strong>Story</strong></p>\n\n*More*",
-			},
+			}),
 		],
 		[
 			"spotifyGroupDetails",
 			spotifyGroupDetails,
-			{
+			httpSuccess({
 				artists: [],
 				name: "Album",
 				description: "<p><strong>Story</strong></p>\n\n*More*",
 				tracks: { total: 0, items: [], offset: 0, next: null },
-			},
+			}),
 		],
 	] as const) {
 		it(`${label} normalizes mixed description prose`, () => {
-			const host = makeHost(() => httpSuccess(payload));
+			const host = makeHost(() => response);
 			return Effect.runPromise(
 				runSandboxTestScript(
 					providerTestOperation("details", provider),
@@ -279,57 +284,33 @@ describe("rich provider descriptions", () => {
 		});
 	}
 
-	for (const [label, provider, payload] of [
+	const anilistDescription =
+		'<p><strong>Story</strong></p>\n\n<span class="markdown_spoiler"><em>ending</em></span>\n\n<span class="markdown_spoiler">Secret</span>\n\n~!**raw**!~';
+	for (const [label, provider, response] of [
 		[
 			"anilistAnimeDetails",
 			anilistAnimeDetails,
-			{
-				data: {
-					Media: {
-						type: "ANIME",
-						studios: { nodes: [] },
-						title: { english: "Anime" },
-						airingSchedule: { nodes: [], pageInfo: { hasNextPage: false } },
-						description:
-							'<p><strong>Story</strong></p>\n\n<span class="markdown_spoiler"><em>ending</em></span>\n\n<span class="markdown_spoiler">Secret</span>\n\n~!**raw**!~',
-					},
-				},
-			},
+			graphqlTestResponse(anilistQueries.animeDetails, {
+				Media: animeDetailsMedia({ description: anilistDescription }),
+			}),
 		],
 		[
 			"anilistMangaDetails",
 			anilistMangaDetails,
-			{
-				data: {
-					Media: {
-						type: "MANGA",
-						title: { english: "Manga" },
-						description:
-							'<p><strong>Story</strong></p>\n\n<span class="markdown_spoiler"><em>ending</em></span>\n\n<span class="markdown_spoiler">Secret</span>\n\n~!**raw**!~',
-					},
-				},
-			},
+			graphqlTestResponse(anilistQueries.mangaDetails, {
+				Media: mangaDetailsMedia({ description: anilistDescription }),
+			}),
 		],
 		[
 			"anilistPersonDetails",
 			anilistPersonDetails,
-			{
-				data: {
-					Staff: {
-						name: { full: "Person" },
-						staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						characterMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						description:
-							'<p><strong>Story</strong></p>\n\n<span class="markdown_spoiler"><em>ending</em></span>\n\n<span class="markdown_spoiler">Secret</span>\n\n~!**raw**!~',
-					},
-				},
-			},
+			anilistStaff({ description: anilistDescription }),
 		],
 	] as const) {
 		it(`${label} requests HTML and preserves formatted spoilers`, () => {
 			const host = makeHost((_method, _url, options) => {
 				expect(options?.body).toContain("description(asHtml: true)");
-				return httpSuccess(payload);
+				return response;
 			});
 			return Effect.runPromise(
 				runSandboxTestScript(

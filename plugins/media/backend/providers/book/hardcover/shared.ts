@@ -1,309 +1,126 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
-import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
-import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
-import type { UnknownRecord } from "../../../lib/records";
+import { mediaGenreGroups } from "../../../lib/media-genres";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import {
-	createRoleAccumulator,
-	creditRoleProperties,
-	type RoleRelatedEntity,
-} from "../../../lib/role-accumulator";
+import { createRoleAccumulator, creditRoleProperties } from "../../../lib/role-accumulator";
 import { toTitleCase } from "../../../lib/title-case";
-import {
-	getHardcoverApiKey,
-	hardcoverGql,
-	idValue,
-	searchHardcover,
-} from "../../../lib/vendors/hardcover";
-import { graphqlErrorMessage } from "../../../lib/vendors/http";
-
-const collectImages = (imageField: unknown, imagesArray: unknown) => {
-	const imageSet = new Set<string>();
-	const primary = stringValue(asRecord(imageField)?.["url"]);
-	if (primary) {
-		imageSet.add(primary);
-	}
-	if (Array.isArray(imagesArray)) {
-		for (const image of imagesArray) {
-			const url = stringValue(asRecord(image)?.["url"]);
-			if (url) {
-				imageSet.add(url);
-			}
-		}
-	}
-	return [...imageSet];
-};
-
-const collectPeople = (contributions: unknown): RoleRelatedEntity[] => {
-	if (!Array.isArray(contributions)) {
-		return [];
-	}
-	const accumulator = createRoleAccumulator();
-	for (const contribution of contributions) {
-		const contrib = asRecord(contribution);
-		if (!contrib) {
-			continue;
-		}
-		const personIdentifier = idValue(contrib["author_id"]);
-		if (!personIdentifier) {
-			continue;
-		}
-		const role = stringValue(contrib["contribution"]);
-		accumulator.add({
-			externalId: personIdentifier,
-			providerSlug: "person.hardcover",
-			name: stringValue(asRecord(contrib["author"])?.["name"]) ?? "Loading...",
-			relationshipProperties: creditRoleProperties(
-				role === null ? { code: "author" } : { name: role },
-			),
-		});
-	}
-	return accumulator.entities;
-};
+import { hardcoverQueries, hardcoverQuery, searchHardcover } from "../../../lib/vendors/hardcover";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchHardcover(host, input, "book", "Hardcover search request failed", (doc) => {
-		const externalId = idValue(doc?.["id"]);
-		const title = stringValue(doc?.["title"]);
-		if (!doc || !externalId || !title) {
-			return [];
-		}
-		const releaseYear = numberValue(doc["release_year"]);
-		const image = stringValue(asRecord(doc["image"])?.["url"]);
-		return [
-			{
-				title,
-				externalId,
-				...(image === null ? {} : { imageUrl: image }),
-				...(releaseYear === null ? {} : { metadata: [releaseYear] as const }),
-			},
-		];
-	}),
+	searchHardcover(host, input, hardcoverQueries.bookSearch, (document) =>
+		document.title.trim()
+			? [
+					{
+						title: document.title,
+						externalId: document.id,
+						...(document.image?.url ? { imageUrl: document.image.url } : {}),
+						...(document.release_year ? { metadata: [document.release_year] as const } : {}),
+					},
+				]
+			: [],
+	),
 );
 
-const collectBookGroups = (
-	accumulator: ReturnType<typeof createRoleAccumulator>,
-	bookSeries: unknown,
-) => {
-	if (!Array.isArray(bookSeries)) {
-		return;
-	}
-	for (const entry of bookSeries) {
-		const seriesRecord = asRecord(asRecord(entry)?.["series"]);
-		const seriesId = idValue(seriesRecord?.["id"]);
-		if (!seriesRecord || !seriesId) {
-			continue;
-		}
-		accumulator.add({
-			externalId: seriesId,
-			providerSlug: "book-group.hardcover",
-			relationshipProperties: { roles: ["Member"] },
-			name: stringValue(seriesRecord["name"]) ?? "Loading...",
-		});
-	}
-};
-
-const collectPublisher = (
-	accumulator: ReturnType<typeof createRoleAccumulator>,
-	edition: unknown,
-) => {
-	const publisherRecord = asRecord(asRecord(edition)?.["publisher"]);
-	const publisherId = idValue(publisherRecord?.["id"]);
-	if (!publisherRecord || !publisherId) {
-		return;
-	}
-	accumulator.add({
-		externalId: publisherId,
-		providerSlug: "company.hardcover",
-		name: stringValue(publisherRecord["name"]) ?? "Loading...",
-		relationshipProperties: { roles: [], roleCodes: ["publisher"] },
-	});
-};
-
-export const details = defineProviderOperation("details", (input, host) => {
-	if (!/^\d+$/.test(input.externalId)) {
-		return Effect.fail(
-			new MediaSandboxError({ message: "externalId must be a numeric Hardcover book id" }),
-		);
-	}
-	const bookId = Number(input.externalId);
-	if (!Number.isSafeInteger(bookId)) {
-		return Effect.fail(
-			new MediaSandboxError({ message: "externalId must be a safe integer Hardcover book id" }),
-		);
-	}
-	const graphqlQuery = `
-query GetHardcoverBookDetails($id: Int!) {
-  books_by_pk(id: $id) {
-    id
-    slug
-    pages
-    title
-    description
-    release_date
-    release_year
-    image { url }
-    images { url }
-    cached_tags
-    contributions {
-      contribution
-      author_id
-      author { name }
-    }
-    book_series {
-      series {
-        id
-        name
-      }
-    }
-    default_physical_edition {
-      publisher {
-        id
-        name
-      }
-    }
-  }
-}
-`;
-	return Effect.gen(function* () {
-		const apiKey = yield* getHardcoverApiKey(host);
-		const payloadValue = yield* hardcoverGql(
-			host,
-			{ query: graphqlQuery, variables: { id: bookId } },
-			apiKey,
-			"Hardcover details request failed",
-		);
-		const payload = asRecord(payloadValue);
-		const errorMessage = graphqlErrorMessage(payload);
-		if (errorMessage) {
-			return yield* new MediaSandboxError({
-				message: `Hardcover details GraphQL error: ${errorMessage}`,
-			});
-		}
-		const bookData = asRecord(asRecord(payload?.["data"])?.["books_by_pk"]);
-		if (!bookData) {
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const id = yield* numericExternalId(input.externalId, "Hardcover book");
+		const { books_by_pk: book } = yield* hardcoverQuery(host, hardcoverQueries.bookDetails, { id });
+		if (!book) {
 			return yield* new MediaSandboxError({ message: "Hardcover returned no book data" });
 		}
-		const title = typeof bookData["title"] === "string" ? bookData["title"] : "";
-		if (!title) {
+		if (!book.title) {
 			return yield* new MediaSandboxError({ message: "Hardcover book data is missing title" });
 		}
-		const externalId =
-			typeof bookData["id"] === "string" && bookData["id"].trim()
-				? bookData["id"]
-				: input.externalId;
-		const pages = numberValue(bookData["pages"]);
-		const releaseYear = numberValue(bookData["release_year"]);
-		const genres = yield* collectGenreNames(
-			"Hardcover cached genre tags",
-			asRecord(bookData["cached_tags"])?.["Genre"],
-			(item) => {
-				const tag = asRecord(item)?.["tag"];
-				return typeof tag === "string" ? toTitleCase(tag.trim()) : null;
-			},
-		);
-		const slug = stringValue(bookData["slug"]);
-		const sourceUrl = slug
-			? `https://hardcover.app/books/${slug}`
-			: `https://hardcover.app/books/${externalId}`;
-
-		const accumulator = createRoleAccumulator(collectPeople(bookData["contributions"]));
-		collectBookGroups(accumulator, bookData["book_series"]);
-		collectPublisher(accumulator, bookData["default_physical_edition"]);
-
-		return {
-			name: title,
-			properties: {
-				sourceUrl,
-				unlinkedCreators: [],
-				publishYear: releaseYear,
-				publishDate: stringValue(bookData["release_date"]),
-				pages: pages === null ? null : Math.max(0, Math.trunc(pages)),
-				description: yield* normalizeRichDescription(
-					bookData["description"],
-					"https://hardcover.app",
+		const people = createRoleAccumulator();
+		for (const contribution of book.contributions) {
+			people.add({
+				providerSlug: "person.hardcover",
+				externalId: String(contribution.author_id),
+				name: contribution.author?.name ?? "Loading...",
+				relationshipProperties: creditRoleProperties(
+					contribution.contribution === null
+						? { code: "author" }
+						: { name: contribution.contribution },
 				),
-				images: collectImages(bookData["image"], bookData["images"]).map((url) => ({
-					url,
-					type: "remote" as const,
-					purpose: "cover" as const,
-				})),
+			});
+		}
+		const series = createRoleAccumulator();
+		for (const entry of book.book_series) {
+			if (entry.series) {
+				series.add({
+					name: entry.series.name,
+					externalId: String(entry.series.id),
+					providerSlug: "book-group.hardcover",
+					relationshipProperties: { roles: ["Member"] },
+				});
+			}
+		}
+		const publisher = book.default_physical_edition?.publisher;
+		return {
+			name: book.title,
+			properties: {
+				unlinkedCreators: [],
+				publishYear: book.release_year,
+				publishDate: book.release_date,
+				pages: book.pages === null ? null : Math.max(0, book.pages),
+				sourceUrl: `https://hardcover.app/books/${book.slug ?? book.id}`,
+				description: yield* normalizeRichDescription(book.description, "https://hardcover.app"),
+				images: remoteImages(
+					...[book.image, ...book.images].map((image) => [image?.url, "cover"] as const),
+				),
 			},
 			relatedEntityGroups: [
 				{
+					entities: people.entities,
 					direction: "incoming" as const,
 					relationshipSchemaSlug: "person-to-book",
 					synchronization: "authoritative" as const,
 					coverage: { status: "complete" as const },
-					entities: accumulator.entities.filter(
-						(entity) => entity.providerSlug === "person.hardcover",
-					),
 				},
 				{
 					direction: "incoming" as const,
 					synchronization: "authoritative" as const,
 					relationshipSchemaSlug: "company-to-book",
 					coverage: { status: "complete" as const },
-					entities: accumulator.entities.filter(
-						(entity) => entity.providerSlug === "company.hardcover",
-					),
+					entities: publisher
+						? [
+								{
+									externalId: String(publisher.id),
+									providerSlug: "company.hardcover",
+									name: publisher.name ?? "Loading...",
+									relationshipProperties: { roles: [], roleCodes: ["publisher" as const] },
+								},
+							]
+						: [],
 				},
 				{
+					entities: series.entities,
 					direction: "incoming" as const,
 					synchronization: "additive" as const,
 					coverage: { status: "complete" as const },
 					relationshipSchemaSlug: "book-group-to-book",
-					entities: accumulator.entities.filter(
-						(entity) => entity.providerSlug === "book-group.hardcover",
-					),
 				},
-				...mediaGenreGroups("book", genres),
+				...mediaGenreGroups(
+					"book",
+					book.cached_tags.Genre?.map(({ tag }) => toTitleCase(tag.trim())) ?? null,
+				),
 			],
 		};
-	});
-});
+	}),
+);
 
-const resolveIsbnBookId = (payload: null | UnknownRecord) => {
-	const editions = asRecord(payload?.["data"])?.["editions"];
-	const firstEdition = asRecord(Array.isArray(editions) ? editions[0] : undefined);
-	return idValue(firstEdition?.["book_id"]);
-};
-
-export const resolve = defineProviderOperation("resolve", (input, host) => {
-	if (input.identifierType !== "isbn") {
-		return Effect.fail(
-			new MediaSandboxError({ message: "Hardcover resolve supports only isbn identifiers" }),
-		);
-	}
-	const isbnQueries = [
-		"query ResolveHardcoverBookByIsbn10($isbn: String!) { editions(where: { isbn_10: { _eq: $isbn } }) { book_id } }",
-		"query ResolveHardcoverBookByIsbn13($isbn: String!) { editions(where: { isbn_13: { _eq: $isbn } }) { book_id } }",
-	];
-	const lookup = (
-		apiKey: string,
-		index: number,
-	): Effect.Effect<
-		{ externalId: null | string },
-		Effect.Error<ReturnType<typeof hardcoverGql>>
-	> => {
-		const query = isbnQueries[index];
-		if (query === undefined) {
-			return Effect.succeed({ externalId: null });
-		}
-		return hardcoverGql(
-			host,
-			{ query, variables: { isbn: input.value } },
-			apiKey,
-			"Hardcover ISBN lookup failed",
-		).pipe(
-			Effect.flatMap((payloadValue) => {
-				const bookId = resolveIsbnBookId(asRecord(payloadValue));
-				return bookId ? Effect.succeed({ externalId: bookId }) : lookup(apiKey, index + 1);
-			}),
-		);
-	};
-	return getHardcoverApiKey(host).pipe(Effect.flatMap((apiKey) => lookup(apiKey, 0)));
-});
+export const resolve = defineProviderOperation("resolve", (input, host) =>
+	input.identifierType === "isbn"
+		? hardcoverQuery(host, hardcoverQueries.bookByIsbn, { isbn: input.value }).pipe(
+				Effect.map(({ editions: [edition] }) => ({
+					externalId: edition ? String(edition.book_id) : null,
+				})),
+			)
+		: Effect.fail(
+				new MediaSandboxError({ message: "Hardcover resolve supports only isbn identifiers" }),
+			),
+);

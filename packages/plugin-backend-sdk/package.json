@@ -67,6 +67,14 @@
 			"types": "./src/testing.ts",
 			"default": "./src/testing.ts"
 		},
+		"./graphql": {
+			"types": "./src/graphql.ts",
+			"default": "./src/graphql.ts"
+		},
+		"./graphql-schema": {
+			"types": "./src/graphql-schema.ts",
+			"default": "./src/graphql-schema.ts"
+		},
 		"./http": {
 			"types": "./src/http.ts",
 			"default": "./src/http.ts"
@@ -151,6 +159,7 @@
 		"effect": "4.1.2",
 		"fast-xml-parser": "5.12.0",
 		"fflate": "0.8.3",
+		"graphql": "17.1.0",
 		"hast-util-raw": "9.1.0",
 		"hast-util-to-mdast": "10.1.2",
 		"mdast-util-directive": "3.2.0",

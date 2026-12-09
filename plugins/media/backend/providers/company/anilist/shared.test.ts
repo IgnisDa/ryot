@@ -3,71 +3,98 @@ import { describe, expect, it } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
+	graphqlTestRequest,
+	graphqlTestResponse,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { objectContaining } from "@ryot-io/testing/matchers";
 
+import { anilistQueries } from "../../../lib/vendors/anilist";
+import { anilistMediaReference } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
-import { details } from "./shared";
 
-type AnilistCompanyHost = Pick<ScriptHost, "httpCall">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: AnilistCompanyHost["httpCall"]) =>
+const makeHost = (httpCall: ScriptHost["httpCall"]) =>
 	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
-describe("company.anilist sandbox script", () => {
-	it.each([
-		{},
-		{ node: { type: "ANIME" } },
-		{ node: { id: 0, type: "ANIME" } },
-		{ node: { type: "ANIME", id: Number.MAX_SAFE_INTEGER + 1 } },
-		{ node: { id: 2, type: "NOVEL" } },
-	])("fails a malformed resumed terminal studio edge %#", (edge) => {
-		const host = makeHost(() =>
-			httpSuccess({
-				data: { Studio: { media: { edges: [edge], pageInfo: { hasNextPage: false } } } },
-			}),
-		);
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 2 },
-						entitySchemaSlug: "company",
-						relationshipSchemaSlug: "company-to-anime",
-					},
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("AniList studio inventory media edge is malformed");
+type StudioMedia = NonNullable<
+	NonNullable<typeof anilistQueries.studioDetails.result.Type.Studio>["media"]
+>;
+
+const studioResponse = (media: StudioMedia) =>
+	graphqlTestResponse(anilistQueries.studioDetails, {
+		Studio: { media, siteUrl: null, name: "Studio" },
 	});
-	it("completes an empty resumed terminal studio page", () => {
+
+const relatedInput = (relationshipSchemaSlug: string, page = 2) => ({
+	properties: {},
+	externalId: "1",
+	relationshipSchemaSlug,
+	continuation: { page },
+	entitySchemaSlug: "company",
+	direction: "outgoing" as const,
+});
+
+describe("company.anilist sandbox script", () => {
+	it.each([{}, { node: { type: "ANIME" } }, { node: { id: 2, title: null, type: "NOVEL" } }])(
+		"rejects a resumed studio page with a malformed edge %#",
+		(edge) => {
+			const host = makeHost(() =>
+				Effect.succeed({
+					status: 200,
+					headers: {},
+					body: JSON.stringify({
+						data: {
+							Studio: {
+								siteUrl: null,
+								name: "Studio",
+								media: { edges: [edge], pageInfo: { hasNextPage: false } },
+							},
+						},
+					}),
+				}),
+			);
+			return expect(
+				Effect.runPromise(
+					runSandboxTestScript(
+						providerTestOperation("related", provider.operations.related),
+						relatedInput("company-to-anime"),
+						host,
+						execution,
+					),
+				),
+			).rejects.toThrow("AniList returned an unexpected AnilistStudioDetails response");
+		},
+	);
+	it("skips edges without a classifiable media", () => {
 		const host = makeHost(() =>
-			httpSuccess({ data: { Studio: { media: { edges: [], pageInfo: { hasNextPage: false } } } } }),
+			studioResponse({
+				pageInfo: { hasNextPage: false },
+				edges: [null, { node: null }, { node: { id: 2, type: null, title: null } }],
+			}),
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
 				providerTestOperation("related", provider.operations.related),
-				{
-					properties: {},
-					externalId: "1",
-					direction: "outgoing",
-					continuation: { page: 2 },
-					entitySchemaSlug: "company",
-					relationshipSchemaSlug: "company-to-anime",
-				},
+				relatedInput("company-to-anime"),
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result).toEqual({ entities: [], coverage: { status: "complete" } });
+				}),
+			),
+		);
+	});
+	it("completes an empty resumed terminal studio page", () => {
+		const host = makeHost(() => studioResponse({ edges: [], pageInfo: { hasNextPage: false } }));
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("related", provider.operations.related),
+				relatedInput("company-to-anime"),
 				host,
 				execution,
 			).pipe(
@@ -83,20 +110,13 @@ describe("company.anilist sandbox script", () => {
 			const host = makeHost(() =>
 				kind === "failure"
 					? Effect.fail({ message: "Studio page unavailable" })
-					: httpSuccess({ data: { Studio: { media: { edges: [] } } } }),
+					: studioResponse({ edges: [], pageInfo: null }),
 			);
 			return expect(
 				Effect.runPromise(
 					runSandboxTestScript(
 						providerTestOperation("related", provider.operations.related),
-						{
-							properties: {},
-							externalId: "1",
-							direction: "outgoing",
-							continuation: { page: 2 },
-							entitySchemaSlug: "company",
-							relationshipSchemaSlug: "company-to-anime",
-						},
+						relatedInput("company-to-anime"),
 						host,
 						execution,
 					),
@@ -106,34 +126,24 @@ describe("company.anilist sandbox script", () => {
 	);
 	it("emits additive studio discoveries for each media type", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Studio: {
-						id: 1,
-						siteUrl: null,
-						name: "Studio",
-						media: {
-							pageInfo: { hasNextPage: false },
-							edges: [
-								{ node: { id: 2, type: "ANIME", title: { userPreferred: "Anime" } } },
-								{ node: { id: 2, type: "ANIME", title: { userPreferred: "Anime" } } },
-								{ node: { id: 3, type: "MANGA", title: { userPreferred: "Manga" } } },
-							],
-						},
-					},
-				},
+			studioResponse({
+				pageInfo: { hasNextPage: false },
+				edges: [
+					{ node: anilistMediaReference(2, "ANIME", "Anime") },
+					{ node: anilistMediaReference(2, "ANIME", "Anime") },
+					{ node: anilistMediaReference(3, "MANGA", "Manga") },
+				],
 			}),
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", details),
+			providerTestOperation("details", provider.operations.details),
 			{ externalId: "1" },
 			host,
 			execution,
 		).pipe(
 			Effect.map((result) => {
 				expect(result.properties).toEqual({
-					images: [],
 					alternateNames: [],
 					sourceUrl: "https://anilist.co/studio/1",
 				});
@@ -178,28 +188,23 @@ describe("company.anilist sandbox script", () => {
 
 		const host = makeHost((_method, _url, options) => {
 			const page = requestedPages.length + 1;
-			expect(String(options?.body)).toContain(`"page":${page}`);
+			expect(graphqlTestRequest(options)?.variables).toEqual({ page, id: 1 });
 			requestedPages.push(page);
-			return httpSuccess({
-				data: {
-					Studio: {
-						id: 1,
-						siteUrl: null,
-						name: "Studio",
-						media: {
-							pageInfo: { hasNextPage: page < 3 },
-							edges:
-								page === 1
-									? [{ node: { id: 2, type: "ANIME", title: { userPreferred: "Anime" } } }]
-									: [{ node: { id: 3, type: "MANGA", title: { userPreferred: "Manga" } } }],
-						},
+			return studioResponse({
+				pageInfo: { hasNextPage: page < 3 },
+				edges: [
+					{
+						node:
+							page === 1
+								? anilistMediaReference(2, "ANIME", "Anime")
+								: anilistMediaReference(3, "MANGA", "Manga"),
 					},
-				},
+				],
 			});
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", details),
+			providerTestOperation("details", provider.operations.details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -214,14 +219,7 @@ describe("company.anilist sandbox script", () => {
 				);
 				return runSandboxTestScript(
 					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 2 },
-						entitySchemaSlug: "company",
-						relationshipSchemaSlug: "company-to-manga",
-					},
+					relatedInput("company-to-manga", 2),
 					host,
 					execution,
 				);
@@ -230,14 +228,7 @@ describe("company.anilist sandbox script", () => {
 				expect(result.coverage).toEqual({ status: "more", continuation: { page: 3 } });
 				return runSandboxTestScript(
 					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 3 },
-						entitySchemaSlug: "company",
-						relationshipSchemaSlug: "company-to-manga",
-					},
+					relatedInput("company-to-manga", 3),
 					host,
 					execution,
 				);

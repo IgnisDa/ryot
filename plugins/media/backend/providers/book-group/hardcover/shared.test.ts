@@ -3,53 +3,42 @@ import { describe, expect, it } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
+	graphqlTestResponse,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { hardcoverQueries } from "../../../lib/vendors/hardcover";
+import { hardcoverTestConfig } from "../../../lib/vendors/hardcover.test-support";
 import provider from "./provider.sandbox";
-import { details } from "./shared";
 
-type HardcoverBookGroupHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: HardcoverBookGroupHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "hardcover-key"]))),
-	});
-
+const makeHost = (httpCall: ScriptHost["httpCall"]) =>
+	defineSandboxTestHost(provider.manifest, { httpCall, getPluginConfig: hardcoverTestConfig });
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("book-group.hardcover sandbox script", () => {
 	it("maps series hits with book counts", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					search: {
-						results: {
-							found: 1,
-							hits: [
-								{
-									document: {
-										id: 100,
-										books_count: 5,
-										name: "The Series",
-										image: { url: "https://img/s.jpg" },
-									},
+			graphqlTestResponse(hardcoverQueries.seriesSearch, {
+				search: {
+					results: {
+						found: 1,
+						hits: [
+							{
+								document: {
+									id: "100",
+									books_count: 5,
+									name: "The Series",
+									image: { url: "https://img/s.jpg" },
 								},
-								{ document: { id: 101 } },
-							],
-						},
+							},
+							{ document: { name: "", id: "101" } },
+						],
 					},
 				},
 			}),
 		);
-
 		return Effect.runPromise(
 			runSandboxTestScript(
 				providerTestOperation("search", provider.operations.search),
@@ -73,27 +62,23 @@ describe("book-group.hardcover sandbox script", () => {
 
 	it("emits ordered book members preserving original positions", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					series_by_pk: {
-						id: 100,
-						books_count: 2,
-						slug: "the-series",
-						name: "The Series",
-						description: "Series description.",
-						book_series: [
-							{ book: { id: 1, title: "First" } },
-							{ book: { title: "Missing Id" } },
-							{ book: { id: 3, title: "Third" } },
-						],
-					},
+			graphqlTestResponse(hardcoverQueries.seriesDetails, {
+				series_by_pk: {
+					books_count: 2,
+					slug: "the-series",
+					name: "The Series",
+					description: "Series description.",
+					book_series: [
+						{ book: { id: 1, title: "First" } },
+						{ book: null },
+						{ book: { id: 3, title: "Third" } },
+					],
 				},
 			}),
 		);
-
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", details),
+				providerTestOperation("details", provider.operations.details),
 				{ externalId: "100" },
 				host,
 				execution,
@@ -102,7 +87,6 @@ describe("book-group.hardcover sandbox script", () => {
 					expect(result.name).toBe("The Series");
 					expect(result.properties).toEqual({
 						parts: 2,
-						images: [],
 						description: "Series description.",
 						sourceUrl: "https://hardcover.app/series/the-series",
 					});

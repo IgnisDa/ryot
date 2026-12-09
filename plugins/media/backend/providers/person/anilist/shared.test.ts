@@ -3,83 +3,73 @@ import { describe, expect, it } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
+	graphqlTestRequest,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { objectContaining } from "@ryot-io/testing/matchers";
 
+import { anilistMediaReference, anilistStaff } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
-import { details } from "./shared";
 
-type AnilistPersonHost = Pick<ScriptHost, "httpCall">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: AnilistPersonHost["httpCall"]) =>
+const makeHost = (httpCall: ScriptHost["httpCall"]) =>
 	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
+const relatedInput = (relationshipSchemaSlug: string, page = 2) => ({
+	properties: {},
+	externalId: "1",
+	relationshipSchemaSlug,
+	continuation: { page },
+	entitySchemaSlug: "person",
+	direction: "outgoing" as const,
+});
+
 describe("person.anilist sandbox script", () => {
-	it.each([
-		{},
-		{ node: { type: "ANIME" } },
-		{ node: { id: 0, type: "ANIME" } },
-		{ node: { type: "ANIME", id: Number.MAX_SAFE_INTEGER + 1 } },
-		{ node: { id: 2, type: "NOVEL" } },
-	])("fails a malformed resumed terminal staff edge %#", (edge) => {
-		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Staff: {
-						staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						characterMedia: { edges: [edge], pageInfo: { hasNextPage: false } },
-					},
-				},
-			}),
-		);
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 2 },
-						entitySchemaSlug: "person",
-						relationshipSchemaSlug: "person-to-anime",
-					},
-					host,
-					execution,
+	it.each([{}, { node: { type: "ANIME" } }, { node: { id: 2, title: null, type: "NOVEL" } }])(
+		"rejects a resumed staff page with a malformed edge %#",
+		(edge) => {
+			const host = makeHost(() =>
+				Effect.succeed({
+					status: 200,
+					headers: {},
+					body: JSON.stringify({
+						data: {
+							Staff: {
+								image: null,
+								gender: null,
+								homeTown: null,
+								description: null,
+								dateOfBirth: null,
+								dateOfDeath: null,
+								name: { full: "Creator" },
+								staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
+								characterMedia: { edges: [edge], pageInfo: { hasNextPage: false } },
+							},
+						},
+					}),
+				}),
+			);
+			return expect(
+				Effect.runPromise(
+					runSandboxTestScript(
+						providerTestOperation("related", provider.operations.related),
+						relatedInput("person-to-anime"),
+						host,
+						execution,
+					),
 				),
-			),
-		).rejects.toThrow("AniList staff inventory media edge is malformed");
-	});
+			).rejects.toThrow("AniList returned an unexpected AnilistStaffDetails response");
+		},
+	);
 	it("completes an empty resumed terminal staff page", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Staff: {
-						staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						characterMedia: { edges: [], pageInfo: { hasNextPage: false } },
-					},
-				},
-			}),
-		);
+		const host = makeHost(() => anilistStaff({}));
 		return Effect.runPromise(
 			runSandboxTestScript(
 				providerTestOperation("related", provider.operations.related),
-				{
-					properties: {},
-					externalId: "1",
-					direction: "outgoing",
-					continuation: { page: 2 },
-					entitySchemaSlug: "person",
-					relationshipSchemaSlug: "person-to-anime",
-				},
+				relatedInput("person-to-anime"),
 				host,
 				execution,
 			).pipe(
@@ -95,27 +85,13 @@ describe("person.anilist sandbox script", () => {
 			const host = makeHost(() =>
 				kind === "failure"
 					? Effect.fail({ message: "Staff page unavailable" })
-					: httpSuccess({
-							data: {
-								Staff: {
-									staffMedia: { edges: [] },
-									characterMedia: { edges: [], pageInfo: { hasNextPage: false } },
-								},
-							},
-						}),
+					: anilistStaff({ staffMedia: { edges: [], pageInfo: null } }),
 			);
 			return expect(
 				Effect.runPromise(
 					runSandboxTestScript(
 						providerTestOperation("related", provider.operations.related),
-						{
-							properties: {},
-							externalId: "1",
-							direction: "outgoing",
-							continuation: { page: 2 },
-							entitySchemaSlug: "person",
-							relationshipSchemaSlug: "person-to-anime",
-						},
+						relatedInput("person-to-anime"),
 						host,
 						execution,
 					),
@@ -125,50 +101,34 @@ describe("person.anilist sandbox script", () => {
 	);
 	it("emits additive anime and manga credit discoveries", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Staff: {
-						id: 1,
-						gender: null,
-						homeTown: null,
-						dateOfBirth: {},
-						dateOfDeath: {},
-						description: null,
-						image: { large: null },
-						name: { full: "Creator" },
-						characterMedia: {
-							pageInfo: { hasNextPage: false },
-							edges: [
-								{
-									node: { id: 2, type: "ANIME", title: { userPreferred: "Anime Credit" } },
-									characters: [
-										{ name: { full: "Hero" } },
-										{ name: { full: "Villain" } },
-										{ name: { full: "Hero" } },
-									],
-								},
+			anilistStaff({
+				characterMedia: {
+					pageInfo: { hasNextPage: false },
+					edges: [
+						{
+							node: anilistMediaReference(2, "ANIME", "Anime Credit"),
+							characters: [
+								{ name: { full: "Hero" } },
+								{ name: { full: "Villain" } },
+								{ name: { full: "Hero" } },
+								null,
 							],
 						},
-						staffMedia: {
-							pageInfo: { hasNextPage: false },
-							edges: [
-								{
-									staffRole: "Writer",
-									node: { id: 3, type: "MANGA", title: { userPreferred: "Manga Credit" } },
-								},
-								{
-									staffRole: "Illustrator",
-									node: { id: 3, type: "MANGA", title: { userPreferred: "Manga Credit" } },
-								},
-							],
-						},
-					},
+					],
+				},
+				staffMedia: {
+					pageInfo: { hasNextPage: false },
+					edges: [
+						{ staffRole: "Writer", node: anilistMediaReference(3, "MANGA", "Manga Credit") },
+						{ staffRole: "Illustrator", node: anilistMediaReference(3, "MANGA", "Manga Credit") },
+						{ staffRole: "Director", node: anilistMediaReference(2, "ANIME", "Anime Credit") },
+					],
 				},
 			}),
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", details),
+			providerTestOperation("details", provider.operations.details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -186,7 +146,7 @@ describe("person.anilist sandbox script", () => {
 								name: "Anime Credit",
 								providerSlug: "anime.anilist",
 								relationshipProperties: {
-									roles: [],
+									roles: ["Director"],
 									roleCodes: ["voice_actor"],
 									character: "Hero / Villain",
 								},
@@ -219,50 +179,33 @@ describe("person.anilist sandbox script", () => {
 
 		const host = makeHost((_method, _url, options) => {
 			const page = requestedPages.length + 1;
-			expect(String(options?.body)).toContain(`"page":${page}`);
+			expect(graphqlTestRequest(options)?.variables).toEqual({ page, id: 1 });
 			requestedPages.push(page);
-			return httpSuccess({
-				data: {
-					Staff: {
-						id: 1,
-						gender: null,
-						homeTown: null,
-						dateOfBirth: {},
-						dateOfDeath: {},
-						description: null,
-						image: { large: null },
-						name: { full: "Creator" },
-						staffMedia: {
-							pageInfo: { hasNextPage: page < 3 },
-							edges:
-								page === 1
-									? []
-									: [
-											{
-												staffRole: "Writer",
-												node: { id: 3, type: "MANGA", title: { userPreferred: "Manga Credit" } },
-											},
-										],
-						},
-						characterMedia: {
-							pageInfo: { hasNextPage: page < 3 },
-							edges:
-								page === 1
-									? [
-											{
-												characters: [{ name: { full: "Hero" } }],
-												node: { id: 2, type: "ANIME", title: { userPreferred: "Anime Credit" } },
-											},
-										]
-									: [],
-						},
-					},
+			return anilistStaff({
+				staffMedia: {
+					pageInfo: { hasNextPage: page < 3 },
+					edges:
+						page === 1
+							? []
+							: [{ staffRole: "Writer", node: anilistMediaReference(3, "MANGA", "Manga Credit") }],
+				},
+				characterMedia: {
+					pageInfo: { hasNextPage: page < 3 },
+					edges:
+						page === 1
+							? [
+									{
+										characters: [{ name: { full: "Hero" } }],
+										node: anilistMediaReference(2, "ANIME", "Anime Credit"),
+									},
+								]
+							: [],
 				},
 			});
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", details),
+			providerTestOperation("details", provider.operations.details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -277,14 +220,7 @@ describe("person.anilist sandbox script", () => {
 				);
 				return runSandboxTestScript(
 					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 2 },
-						entitySchemaSlug: "person",
-						relationshipSchemaSlug: "person-to-manga",
-					},
+					relatedInput("person-to-manga", 2),
 					host,
 					execution,
 				);
@@ -298,14 +234,7 @@ describe("person.anilist sandbox script", () => {
 				});
 				return runSandboxTestScript(
 					providerTestOperation("related", provider.operations.related),
-					{
-						properties: {},
-						externalId: "1",
-						direction: "outgoing",
-						continuation: { page: 3 },
-						entitySchemaSlug: "person",
-						relationshipSchemaSlug: "person-to-manga",
-					},
+					relatedInput("person-to-manga", 3),
 					host,
 					execution,
 				);
@@ -320,26 +249,18 @@ describe("person.anilist sandbox script", () => {
 
 	it("formats fuzzy dates and preserves biography line breaks", () => {
 		const host = makeHost(() =>
-			httpSuccess({
-				data: {
-					Staff: {
-						id: 9,
-						gender: "Male",
-						homeTown: "Tokyo, Japan",
-						name: { full: "Creator" },
-						dateOfDeath: { month: 12, year: 2020 },
-						image: { large: "https://img/creator.jpg" },
-						dateOfBirth: { day: 9, month: 2, year: 1970 },
-						staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						characterMedia: { edges: [], pageInfo: { hasNextPage: false } },
-						description: 'First line<br><span class="markdown_spoiler">Second line</span>',
-					},
-				},
+			anilistStaff({
+				gender: "Male",
+				homeTown: "Tokyo, Japan",
+				image: { large: "https://img/creator.jpg" },
+				dateOfBirth: { day: 9, month: 2, year: 1970 },
+				dateOfDeath: { day: null, month: 12, year: 2020 },
+				description: 'First line<br><span class="markdown_spoiler">Second line</span>',
 			}),
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", details),
+			providerTestOperation("details", provider.operations.details),
 			{ externalId: "9" },
 			host,
 			execution,
@@ -354,8 +275,10 @@ describe("person.anilist sandbox script", () => {
 					birthPlace: "Tokyo, Japan",
 					sourceUrl: "https://anilist.co/staff/9",
 					description: "First line\\\n:spoiler[Second line]",
-					images: [{ type: "remote", purpose: "profile", url: "https://img/creator.jpg" }],
 				});
+				expect(result.assets).toMatchObject([
+					{ type: "remote", purpose: "profile", url: "https://img/creator.jpg" },
+				]);
 				return undefined;
 			}),
 			Effect.runPromise,

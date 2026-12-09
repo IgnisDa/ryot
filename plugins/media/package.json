@@ -204,12 +204,13 @@
 		}
 	},
 	"scripts": {
-		"test": "ryot-test --parallel=4 --timeout=120000",
-		"test:integration": "ryot-database-test --timeout=120000",
 		"build": "ryot plugin build",
 		"messages": "ryot plugin messages",
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"test": "ryot-test --parallel=4 --timeout=120000",
+		"graphql-schemas": "bun tooling/graphql-schemas.ts",
 		"check": "bun --check && bun fmt . --check && oxlint .",
-		"fix": "bun fmt . --write && oxlint . --fix"
+		"test:integration": "ryot-database-test --timeout=120000"
 	},
 	"dependencies": {
 		"@ryot-io/contract": "workspace:*",

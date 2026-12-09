@@ -10,6 +10,7 @@ export {
 	DateTime,
 	Duration,
 	Semaphore,
+	SchemaAST,
 	SchemaIssue,
 	SchemaGetter,
 	SchemaTransformation,

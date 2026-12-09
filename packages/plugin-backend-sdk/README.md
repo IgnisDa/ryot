@@ -55,6 +55,30 @@ which calls `httpCall` and decodes the body as JSON, and `decodeHttpJson(body, l
 response a script inspects first. A body that is not JSON fails with `HttpJsonError`, whose message
 names `label`. `httpCallJson` is an intrinsic that requires the `httpCall` capability.
 
+## GraphQL services
+
+`@ryot-io/plugin-backend-sdk/graphql` derives a query from its result schema, so the document, the
+decoder and the TypeScript type cannot drift apart. `defineGraphqlQuery({ name, variables, result })`
+takes variables declared with `graphqlVariable(type, schema)` and a `result(variable)` callback that
+returns a struct of the root fields. Each struct field selects the GraphQL field of the same name,
+looking through `NullOr`, arrays and encodings to the object it selects from; a union of objects is
+rejected. `graphqlField(schema, { arguments, scalar })` adds arguments (literals, `graphqlEnum(value)`
+and `variable(name)` references) or marks a JSON scalar whose value `schema` decodes.
+
+`graphqlRequest(host, endpoint, query, variables)` posts the operation as an idempotent request and
+decodes `data`. A response with GraphQL errors, or a failed status, fails with `GraphqlError`
+carrying the status and the raw errors; a body that is not JSON, or data the result schema rejects,
+fails with `GraphqlResponseError`. Host failures without a response keep their `SandboxHostError`
+channel. `graphqlRequest` is an intrinsic that requires the `httpCall` capability.
+
+`@ryot-io/plugin-backend-sdk/graphql-schema` is for tests and tooling, not sandbox scripts.
+`validateGraphqlQueries(sdl, queries, { forbiddenInputFields })` validates documents against a schema
+snapshot, requires each result schema to accept null wherever the service may answer it, and
+rejects input fields a service forbids although its schema declares them.
+`printGraphqlQuerySchema(responseBody)` turns the response to `graphqlIntrospectionRequestBody` into
+the sorted, query-only SDL snapshot. `graphqlTestResponse(query, data)` and `graphqlTestRequest` from
+`/testing` build typed fake responses and read the operation a request sent.
+
 ## CSV imports
 
 `@ryot-io/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,

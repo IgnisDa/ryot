@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { defineSandboxTestHost, graphqlTestRequest } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -246,19 +246,16 @@ describe("Komga collection", () => {
 					entitySchemaSlug: "book",
 					providerSlug: "book.hardcover",
 				});
-				expect(calls[1]).toEqual([
+				const [method, url, options] = calls[1] ?? [];
+				expect([method, url, options?.headers?.["Authorization"]]).toEqual([
 					"POST",
 					"https://api.hardcover.app/v1/graphql",
-					{
-						idempotent: true,
-						headers: { Authorization: "hardcover-key", "Content-Type": "application/json" },
-						body: yield* encodeJson({
-							variables: { slug: "dune" },
-							query:
-								"query KomgaHardcoverBook($slug: String!) { books(where: { slug: { _eq: $slug } }) { id } }",
-						}),
-					},
+					"hardcover-key",
 				]);
+				expect(graphqlTestRequest(options)).toEqual({
+					variables: { slug: "dune" },
+					operationName: "HardcoverBookBySlug",
+				});
 			}),
 		testTimeout,
 	);

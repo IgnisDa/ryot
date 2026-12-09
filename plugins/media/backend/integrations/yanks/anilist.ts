@@ -4,21 +4,19 @@ import { IsoDateString } from "@ryot-io/plugin-kit/ryotql";
 import { type MediaPosition, sameMediaPosition } from "../../../shared/consumption";
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { anilistListState } from "../../lib/anilist-list";
+import { AnilistMediaType } from "../../lib/vendors/anilist";
 
 const nonNegativeInteger = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const positiveInteger = Schema.Int.check(Schema.isGreaterThan(0));
 
-export const AniListMediaType = Schema.Literals(["ANIME", "MANGA"]);
-type AniListMediaType = typeof AniListMediaType.Type;
-
 export const AniListCarry = Schema.Struct({
 	chunk: positiveInteger,
-	mediaType: AniListMediaType,
+	mediaType: AnilistMediaType,
 	observationAt: IsoDateString,
 	sourceIndex: nonNegativeInteger,
 	sourceAccountId: Schema.NonEmptyString,
 	accountConnectionId: Schema.NonEmptyString,
-	nextMediaType: Schema.NullOr(AniListMediaType),
+	nextMediaType: Schema.NullOr(AnilistMediaType),
 });
 
 const AniListDate = Schema.Struct({
@@ -27,58 +25,17 @@ const AniListDate = Schema.Struct({
 	month: Schema.NullOr(Schema.Int),
 });
 
-const AniListMedia = Schema.Struct({
-	title: Schema.optional(
-		Schema.NullOr(Schema.Struct({ userPreferred: Schema.optional(Schema.NullOr(Schema.String)) })),
-	),
-});
-
-const AniListEntryMedia = Schema.Struct({ id: positiveInteger });
-
-const AniListEntryMediaId = Schema.Struct({ mediaId: positiveInteger });
-
-const AniListEntryLabel = Schema.Struct({ media: Schema.optional(Schema.NullOr(AniListMedia)) });
-
 const AniListEntry = Schema.Struct({
 	id: positiveInteger,
 	status: Schema.String,
 	updatedAt: Schema.Int,
 	mediaId: positiveInteger,
 	repeat: nonNegativeInteger,
-	media: Schema.NullOr(AniListMedia),
 	startedAt: Schema.NullOr(AniListDate),
 	completedAt: Schema.NullOr(AniListDate),
 	progress: Schema.NullOr(nonNegativeInteger),
 	progressVolumes: Schema.NullOr(nonNegativeInteger),
 });
-
-export const AniListGraphQLResponse = Schema.Struct({
-	data: Schema.optional(Schema.Unknown),
-	errors: Schema.optional(Schema.Array(Schema.Struct({ status: Schema.optional(Schema.Finite) }))),
-});
-
-export const AniListViewerData = Schema.Struct({ Viewer: Schema.Struct({ id: positiveInteger }) });
-
-export const AniListCollectionData = Schema.Struct({
-	MediaListCollection: Schema.Struct({
-		hasNextChunk: Schema.Boolean,
-		lists: Schema.Array(Schema.Struct({ entries: Schema.Array(Schema.Unknown) })),
-	}),
-});
-
-export const anilistEntryIdentity = (value: unknown) =>
-	Schema.decodeUnknownOption(AniListEntryMedia)(value);
-
-export const anilistEntryMediaId = (value: unknown, entryId: number) => {
-	const media = Schema.decodeUnknownOption(AniListEntryMediaId)(value);
-	return Option.isSome(media) ? media.value.mediaId : entryId;
-};
-
-export const anilistEntryLabel = (value: unknown, entryId: number) => {
-	const label = Schema.decodeUnknownOption(AniListEntryLabel)(value);
-	const title = Option.isSome(label) ? label.value.media?.title?.userPreferred?.trim() : undefined;
-	return title !== undefined && title.length > 0 ? title : String(entryId);
-};
 
 const partialDate = (value: null | typeof AniListDate.Type) => {
 	if (value === null) {
@@ -94,7 +51,7 @@ const partialDate = (value: null | typeof AniListDate.Type) => {
 
 const listStatePosition = (
 	entry: typeof AniListEntry.Type,
-	mediaType: AniListMediaType,
+	mediaType: AnilistMediaType,
 ): undefined | MediaPosition => {
 	if (mediaType === "ANIME") {
 		return entry.progress === null ? undefined : { unit: "episodes", position: entry.progress };
@@ -113,7 +70,7 @@ const listStatePosition = (
 
 export const parseAniListEntry = (
 	value: unknown,
-	input: { sourceAccountId: string; mediaType: AniListMediaType },
+	input: { sourceAccountId: string; mediaType: AnilistMediaType },
 ) => {
 	const decoded = Schema.decodeUnknownOption(AniListEntry)(value);
 	if (Option.isNone(decoded)) {

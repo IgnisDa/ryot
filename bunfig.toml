@@ -20,6 +20,7 @@ ignorePatterns = [
 	"kernel/client/src/routeTree.gen.ts",
 	"kernel/sandbox/protocol-fixtures/**",
 	"apps/docs/src/data/configuration.json",
+	"plugins/*/backend/lib/vendors/*.graphql",
 ]
 
 [[fmt.overrides]]

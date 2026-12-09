@@ -377,6 +377,12 @@ must match before completion. Without a playlist endpoint, only a matching expli
 complete membership. Fetch failures fail the refresh instead of claiming complete coverage.
 YouTube Music search follows continuation pages through bounded numeric-page replay. Sources without
 an exact search total omit it; exceeding the forty-page replay budget fails explicitly.
+Hardcover and AniList queries live in `backend/lib/vendors/{hardcover,anilist}.ts`, defined with
+the backend SDK's [GraphQL helpers](../../packages/plugin-backend-sdk/README.md#graphql-services).
+Their tests validate every query against the checked-in schema snapshots beside them; refresh the
+snapshots with `HARDCOVER_API_KEY=... bun run graphql-schemas`. Hardcover rejects text-matching
+operators such as `_ilike`, so publisher search uses its search endpoint. A Hardcover book's
+publisher comes from its default physical edition; publisher details list each book once.
 AniList person and studio catalogs use durable twenty-five-item pages. Studios attached to an anime
 are an unpaged source list. Airing schedules exhaust their pages or fail at the request budget;
 anime and manga recommendations select the top twenty-five by rating.

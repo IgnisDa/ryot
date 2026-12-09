@@ -287,6 +287,40 @@ seconds, or the response's `Retry-After` when it is shorter than 30 seconds.
   JSON endpoint and decodes its body; `decodeHttpJson(body, label)` decodes a response the script
   checked first. An invalid body fails with `HttpJsonError`, naming `label`.
 
+## GraphQL services
+
+`@ryot-io/plugin-backend-sdk/graphql` derives each query from its result schema:
+
+```ts title="backend/lib/vendors/example.ts"
+import {
+  defineGraphqlQuery,
+  graphqlField,
+  graphqlVariable,
+} from "@ryot-io/plugin-backend-sdk/graphql";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+
+export const bookQuery = defineGraphqlQuery({
+  name: "ExampleBook",
+  variables: { id: graphqlVariable("Int!", Schema.Int) },
+  result: (variable) =>
+    Schema.Struct({
+      book: graphqlField(
+        Schema.NullOr(Schema.Struct({ id: Schema.Int, title: Schema.NullOr(Schema.String) })),
+        { arguments: { id: variable("id") } },
+      ),
+    }),
+});
+```
+
+- `graphqlRequest(host, endpoint, query, variables)` sends the query and decodes `data`. GraphQL
+  errors and failed statuses fail with `GraphqlError`; unusable responses fail with
+  `GraphqlResponseError`. It requires the `httpCall` capability.
+- `graphqlField(schema, { scalar: true })` decodes a JSON scalar instead of selecting subfields;
+  `graphqlEnum(value)` passes an enum argument.
+- In tests, `validateGraphqlQueries(sdl, queries)` from `@ryot-io/plugin-backend-sdk/graphql-schema`
+  checks queries against a schema snapshot, including that result schemas accept every null the
+  service may answer. `printGraphqlQuerySchema` produces that snapshot from an introspection response.
+
 ## HTTP rate limits
 
 Every manifest includes `httpRateLimits`, using `[]` when empty.
