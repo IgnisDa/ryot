@@ -111,20 +111,23 @@ describe("Collection and access link authorization regressions", () => {
 	});
 
 	it("does not let another user read collection recommendations", async () => {
-		await expect(
+		const getRecommendations = (key: string) =>
 			client.request(
 				CollectionRecommendationsDocument,
 				{ input: { collectionId } },
-				headers(attackerKey),
-			),
-		).rejects.toThrow("Collection not found");
+				headers(key),
+			);
 
-		const { collectionRecommendations } = await client.request(
-			CollectionRecommendationsDocument,
-			{ input: { collectionId } },
-			headers(ownerKey),
+		await expect(getRecommendations(attackerKey)).rejects.toThrow(
+			"Collection not found",
 		);
+
+		const { collectionRecommendations } = await getRecommendations(ownerKey);
 		expect(collectionRecommendations.items).toBeDefined();
+
+		await expect(getRecommendations(attackerKey)).rejects.toThrow(
+			"Collection not found",
+		);
 	});
 
 	it("does not let another user take over a collection", async () => {
