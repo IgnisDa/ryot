@@ -166,7 +166,6 @@ const HttpHopResult = Schema.Union([
 /** `follow` only for a hop proven unmatched by rate-limit policy; `stop` otherwise. */
 export type SandboxHttpClassify = (url: string) => Effect.Effect<"stop" | "follow">;
 
-/** Refuses a URL the run's script may not call. */
 export type SandboxHttpPermit = (
 	input: ScriptRunInput,
 	url: string,

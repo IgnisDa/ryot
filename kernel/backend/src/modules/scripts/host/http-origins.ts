@@ -55,7 +55,6 @@ class EnteredServersKey implements Equal.Equal {
 	}
 }
 
-/** Decides whether a script may send an HTTP request to a URL. */
 export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 	"@ryot-io/kernel-backend/modules/scripts/host/http-origins/ScriptHttpOrigins",
 	{

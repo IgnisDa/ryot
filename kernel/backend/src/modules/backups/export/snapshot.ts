@@ -414,7 +414,6 @@ const transientEvidenceSchemas = (context: {
 	return [...schemas.values()];
 };
 
-/** A private plugin this release can't read, so its data can't be exported faithfully. */
 export class BackupPluginUnreadable extends Schema.TaggedError<
 	BackupPluginUnreadable,
 	{ readonly brand: unique symbol }

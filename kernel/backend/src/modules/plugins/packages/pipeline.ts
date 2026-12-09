@@ -339,7 +339,6 @@ export const normalizePluginSource = Effect.fn("PluginPipeline.normalizePluginSo
 	return checkedPluginSource(manifest, source, yield* checkPluginSource(manifest, source));
 });
 
-/** The source of a read archive: its manifest as the archive records it. */
 export const archiveSource = (pluginPackage: PluginArchivePackage): PluginSource => ({
 	...pluginPackage,
 	manifest: pluginPackage.recordedManifest,

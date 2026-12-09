@@ -81,7 +81,6 @@ const PluginRevisionRequirement = Schema.Union([
 	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 ]);
 
-/** A retained plugin revision this server can't run: it needs a rebuild or a newer Ryot. */
 export class PluginRevisionIncompatibleError extends Schema.TaggedError<
 	PluginRevisionIncompatibleError,
 	{ readonly brand: unique symbol }
@@ -90,7 +89,6 @@ export class PluginRevisionIncompatibleError extends Schema.TaggedError<
 	requirement: PluginRevisionRequirement,
 }) {}
 
-/** An installation whose retained revision this server can't run is not ready for a change. */
 export const incompatibleRevisionConflict = (error: PluginRevisionIncompatibleError) =>
 	new PluginConflictError({
 		reason: {

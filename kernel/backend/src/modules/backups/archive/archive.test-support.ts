@@ -12,7 +12,6 @@ import type {
 } from "./sections";
 import { decodeNdjson, encodeNdjson, IncrementalSha256 } from "./streaming";
 
-/** Sections the current code wrote are already in the current shape. */
 export const currentArchiveShape = (value: unknown) => value;
 
 export type ArchiveFixtureInput = Omit<CreateArchiveInput, "records" | "sections"> & {

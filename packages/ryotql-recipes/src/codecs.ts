@@ -7,6 +7,5 @@ export const IsoDateString = Schema.DateTimeUtcFromString.pipe(
 	}),
 );
 
-/** The `ownership` RyotQL reads for entities, relationships and events. */
 export const RowOwnership = Schema.Literals(["global", "own", "user"]);
 export type RowOwnership = typeof RowOwnership.Type;

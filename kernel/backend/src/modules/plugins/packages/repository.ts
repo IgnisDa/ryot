@@ -74,7 +74,6 @@ const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
 	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 ))`;
 
-/** A private plugin whose retained revision this release can't read; only its identity is known. */
 export type UnreadablePrivatePlugin = StoredPluginIdentity & {
 	readonly status: string;
 	readonly contentHash: string;

@@ -1027,7 +1027,6 @@ const namespacePackage = (input: {
 	};
 };
 
-/** `httpOrigins` lists the servers the retained writers' gate URLs name. */
 export const pluginNamespacePackages = (
 	options: { readonly compose?: boolean; readonly httpOrigins?: ReadonlyArray<string> } = {},
 ) => {

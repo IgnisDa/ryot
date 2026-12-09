@@ -227,7 +227,6 @@ type CommitPrecondition<E> = {
 	readonly check: (transaction: WriteTransaction) => Effect.Effect<boolean, E | DbError>;
 };
 
-/** A writer resolved for one commit, with what its script principal may write. */
 type CommitWriter = {
 	readonly owner: DefinitionOwner;
 	readonly actorUserId: null | UserId;
