@@ -218,7 +218,8 @@ const rowOwnership: FieldBinding = {
 	resolve: ({ userId, sqlAlias }) => {
 		const owner = sql.raw(`${sqlAlias}.user_id`);
 		const own = userId ? sql` WHEN ${owner} = ${userId} THEN 'own'` : sql``;
-		return sql`(CASE WHEN ${owner} IS NULL THEN 'global'${own} ELSE 'user' END)`;
+		// A left join that matched no row leaves the owner null without the row being global.
+		return sql`(CASE WHEN ${sql.raw(`${sqlAlias}.id`)} IS NULL THEN NULL WHEN ${owner} IS NULL THEN 'global'${own} ELSE 'user' END)`;
 	},
 };
 

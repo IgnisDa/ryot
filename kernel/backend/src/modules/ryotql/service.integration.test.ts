@@ -1767,6 +1767,30 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						{ ownership: "user", id: "ownership-other" },
 						{ ownership: "user", id: "ownership-owner" },
 					]);
+					const root = table("entity", "root");
+					const hidden = table("entity", "hidden");
+					const service = yield* RyotQLService;
+					const joined = yield* service.executeForUser("owner", null, "plugin", {
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									rows: rows(root, {
+										fields: [field("hidden", column(hidden, "ownership"))],
+										where: queryEq(column(root, "id"), literal("ownership-global")),
+										joins: [
+											join(
+												"left",
+												hidden,
+												queryEq(column(hidden, "id"), literal("stream-entity-other")),
+											),
+										],
+									}),
+								},
+							},
+						},
+					});
+					expect(rowsOf(joined).items).toEqual([{ hidden: null }]);
 				}),
 			testTimeout,
 		);
