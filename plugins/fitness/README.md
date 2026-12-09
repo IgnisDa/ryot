@@ -207,7 +207,7 @@ shared recipes:
 
 The metric list, latest values, pins, and the reading log take no reporting range, so they are free.
 Charts follow the reporting range entitlements through `client/entitled-range.ts`, shared with the
-All Workouts summary: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
+Workouts summary: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
 with Pro it opens on 1Y. A query refused for a missing entitlement refetches the account, so a lapsed
 subscription falls back to the free range. Home sparklines use 1M and are hidden for a pinned metric
 without readings in that window.

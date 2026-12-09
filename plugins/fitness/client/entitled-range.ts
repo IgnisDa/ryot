@@ -18,12 +18,11 @@ export const useEntitledRange = <Key extends string>(input: {
 	const t = useT();
 	const entitlements = useEntitlement("pro").data ?? [];
 	const entitled = (key: Key) => isEntitled(entitlements, rangeEntitlement(input.rangeOf(key)));
-	const [selected, select] = useState(() =>
-		entitled(input.preferred) ? input.preferred : input.free,
-	);
+	const [selected, select] = useState<Key | null>(null);
+	const wanted = selected ?? input.preferred;
 	return {
 		select,
-		range: entitled(selected) ? selected : input.free,
+		range: entitled(wanted) ? wanted : input.free,
 		options: input.keys.map((key) => {
 			const entitlement = rangeEntitlement(input.rangeOf(key));
 			const granted = isEntitled(entitlements, entitlement);
