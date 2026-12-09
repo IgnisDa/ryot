@@ -4,7 +4,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { PageWriteInput } from "./agent-tool";
+import { agentTools, PageEditInput, PageWriteInput } from "./agent-tool";
 
 const source = "export default () => <p>Café</p>;";
 const input = (files: readonly { readonly path: string; readonly text: string }[]) => ({
@@ -32,6 +32,27 @@ it.effect(
 							{ path: "client/logo.png", content: Buffer.from([0xff, 0xfe]).toString("base64") },
 						],
 					},
+				}),
+			);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"shows models open page queries while decoding them as RyotQL",
+	() =>
+		Effect.gen(function* () {
+			expect(agentTools.page_write.input).toMatchObject({
+				properties: { definition: { properties: { queries: { type: "object" } } } },
+			});
+			const edit = { edits: [], pageId: "page", expectedDraftRevision: 1 };
+			yield* Schema.decodeEffect(PageEditInput)({ ...edit, queries: { queries: {} } });
+			yield* Effect.flip(
+				Schema.decodeUnknownEffect(PageEditInput)({ ...edit, queries: { queries: true } }),
+			);
+			yield* Effect.flip(
+				Schema.decodeUnknownEffect(PageWriteInput)({
+					definition: { ...input([]).definition, queries: { queries: true } },
 				}),
 			);
 		}),

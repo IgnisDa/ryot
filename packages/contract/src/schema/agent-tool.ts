@@ -50,12 +50,16 @@ const PageWriteFile = strictStruct({ path: Schema.String, text: Schema.String })
 	}),
 );
 
-export const PageWriteInput = strictStruct({
+const pageWriteFields = {
 	name: optionalInput(Schema.NonEmptyString),
 	slug: optionalInput(Schema.NonEmptyString),
 	pageId: optionalInput(Schema.NonEmptyString),
 	expectedDraftRevision: optionalInput(Schema.Int.check(Schema.isGreaterThan(0))),
-	definition: strictStruct({ ...PageDefinition.fields, files: Schema.Array(PageWriteFile) }),
+};
+const pageWriteDefinitionFields = { ...PageDefinition.fields, files: Schema.Array(PageWriteFile) };
+export const PageWriteInput = strictStruct({
+	...pageWriteFields,
+	definition: strictStruct(pageWriteDefinitionFields),
 });
 export type PageWriteInput = typeof PageWriteInput.Type;
 export const PAGE_READ_MAX_LINES = 2_000;
@@ -78,16 +82,34 @@ const PageEditChange = Schema.Union([
 	strictStruct({ text: Schema.String, path: Schema.NonEmptyString }),
 	strictStruct({ path: Schema.NonEmptyString, delete: Schema.Literal(true) }),
 ]);
-export const PageEditInput = strictStruct({
+const pageEditFields = {
 	...PageDraftRevisionBody.fields,
 	edits: Schema.Array(PageEditChange),
 	pluginQueries: optionalInput(PagePluginQueries),
 	entry: optionalInput(PageDefinition.fields.entry),
-	queries: optionalInput(PageDefinition.fields.queries),
 	pluginDependencies: optionalInput(PageDefinition.fields.pluginDependencies),
+};
+export const PageEditInput = strictStruct({
+	...pageEditFields,
+	queries: optionalInput(PageDefinition.fields.queries),
 });
 export type PageEditInput = typeof PageEditInput.Type;
 export const PagePublishInput = PageDraftRevisionBody;
+
+// The full RyotQL grammar is too large and recursive for some providers' tool schemas, so models
+// see an open object and tool calls are still decoded with the inputs above.
+const ModelPageQueries = Schema.Record(Schema.String, Schema.Unknown).annotate({
+	description:
+		"A RyotQL document with named queries and optional parameters. Read the @ryot-io/plugin-kit/ryotql docs topic for its shape.",
+});
+const ModelPageWriteInput = strictStruct({
+	...pageWriteFields,
+	definition: strictStruct({ ...pageWriteDefinitionFields, queries: ModelPageQueries }),
+});
+const ModelPageEditInput = strictStruct({
+	...pageEditFields,
+	queries: optionalInput(ModelPageQueries),
+});
 
 export const AgentToolDescriptor = strictStruct({
 	name: AgentToolName,
@@ -152,7 +174,7 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		hints: writeHints,
 		name: "page_write",
 		title: "Write a page draft",
-		input: toAgentJsonSchema(PageWriteInput),
+		input: toAgentJsonSchema(ModelPageWriteInput),
 		description:
 			"Create a page draft (name, slug, definition) or replace a whole one (pageId, expectedDraftRevision, definition), then compile it. Give each file as { path, text } with its UTF-8 source. Prefer page_edit for changes to an existing draft. Returns the draft preview identity, or compiler diagnostics to repair before writing again.",
 	},
@@ -170,7 +192,7 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		hints: writeHints,
 		name: "page_edit",
 		title: "Edit a page draft",
-		input: toAgentJsonSchema(PageEditInput),
+		input: toAgentJsonSchema(ModelPageEditInput),
 		description:
 			"Change a page draft without resending it, then compile it. Each edit is { path, oldText, newText } to replace text that occurs exactly once (or every occurrence with replaceAll), { path, text } to create or overwrite a file, or { path, delete: true } to remove a file. Edits apply in order. entry, queries, pluginDependencies and pluginQueries replace those definition fields when given. Returns the draft preview identity, or compiler diagnostics with the new draftRevision to repair with another edit.",
 	},
