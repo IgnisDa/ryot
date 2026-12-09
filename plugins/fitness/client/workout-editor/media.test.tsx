@@ -19,6 +19,16 @@ import type { WorkoutMediaKind } from "./media-state";
 
 afterEach(disposePluginBridges);
 
+const choose = (button: HTMLElement, file: File) => {
+	fireEvent.click(button);
+	const input = document.body.querySelector<HTMLInputElement>("input[type=file]");
+	if (input === null) {
+		throw new Error("The file chooser did not open");
+	}
+	Object.defineProperty(input, "files", { value: { length: 1, item: () => file } });
+	fireEvent.change(input);
+};
+
 it.live(
 	"routes selected image and video files to the occurrence and keeps existing media after an upload failure",
 	() =>
@@ -89,9 +99,7 @@ it.live(
 			);
 			const panel = within(screen.getByRole("dialog", { name: "Attachments for first exercise" }));
 			const image = new File(["image"], "form.jpg", { type: "image/jpeg" });
-			act(() => {
-				fireEvent.change(panel.getByLabelText("Upload image"), { target: { files: [image] } });
-			});
+			act(() => choose(panel.getByRole("button", { name: "Add photo" }), image));
 			yield* Effect.promise(() =>
 				waitFor(() => expect(panel.getByText(/Couldn't upload the attachment/)).toBeTruthy()),
 			);
@@ -100,9 +108,7 @@ it.live(
 				"https://assets.test/keep.jpg",
 			);
 			const video = new File(["video"], "form.mp4", { type: "video/mp4" });
-			act(() => {
-				fireEvent.change(panel.getByLabelText("Upload video"), { target: { files: [video] } });
-			});
+			act(() => choose(panel.getByRole("button", { name: "Add video" }), video));
 			yield* Effect.promise(() =>
 				waitFor(() => {
 					expect(uploads).toHaveLength(2);

@@ -1,6 +1,14 @@
 import { type Text, useDisplayText } from "@ryot-io/plugin-client-sdk/react";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
-import { Button, Card, Field, MenuButton, MultiSelect, TextField } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	Field,
+	MenuButton,
+	MultiSelect,
+	SearchField,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import type { RefObject } from "react";
@@ -102,24 +110,14 @@ export function PickerToolbar({
 	const appliedPreset = props.presets.find(({ id }) => id === props.activePresetId);
 	return (
 		<div className="sticky -top-3 z-10 -mx-5 grid gap-2.5 bg-raised px-5 pt-3 pb-2">
-			<div className="relative">
-				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
-				>
-					<AppIcon name="search" />
-				</span>
-				<TextField
-					type="search"
-					ref={searchRef}
-					autoComplete="off"
-					value={props.search}
-					className="w-full pl-9"
-					aria-label={text("client.picker.search")}
-					placeholder={text("client.picker.search-placeholder")}
-					onChange={(event) => props.onSearch(event.currentTarget.value)}
-				/>
-			</div>
+			<SearchField
+				className="h-9"
+				value={props.search}
+				inputRef={searchRef}
+				onChange={props.onSearch}
+				label={text("client.picker.search")}
+				placeholder={text("client.picker.search-placeholder")}
+			/>
 			<div
 				role="toolbar"
 				aria-label={text("client.picker.filters")}

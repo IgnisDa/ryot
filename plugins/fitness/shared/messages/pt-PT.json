@@ -295,8 +295,6 @@
 	"client.editor-media.remove": "Remover {kind, select, image {imagem} video {vídeo} other {anexo}} {index, number}",
 	"client.editor-media.title": "Anexos de {label}",
 	"client.editor-media.upload-failed": "Não foi possível enviar o anexo. Verifique o tipo e o tamanho do ficheiro e tente novamente. Os ficheiros enviados são mantidos no rascunho.",
-	"client.editor-media.upload-image": "Enviar imagem",
-	"client.editor-media.upload-video": "Enviar vídeo",
 	"client.editor.actions": "Ações do treino",
 	"client.editor.add-exercises": "Adicionar exercícios",
 	"client.editor.attachments-count": "Anexos ({count, number})",

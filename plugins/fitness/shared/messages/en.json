@@ -360,8 +360,6 @@
 		"description": "{label} is the name of the workout or exercise."
 	},
 	"client.editor-media.upload-failed": "Couldn't upload the attachment. Check the file type and size, then try again. Uploaded files are kept in your draft.",
-	"client.editor-media.upload-image": "Upload image",
-	"client.editor-media.upload-video": "Upload video",
 	"client.editor.actions": "Workout actions",
 	"client.editor.add-exercises": "Add exercises",
 	"client.editor.attachments-count": {

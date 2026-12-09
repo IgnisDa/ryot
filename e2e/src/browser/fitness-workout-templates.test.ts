@@ -12,7 +12,7 @@ import {
 	renameDraft,
 	saveDraft,
 } from "~/fixtures/plugins/fitness";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseFile, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -60,15 +60,13 @@ it.live(
 				exact: true,
 				name: "Attachments for template",
 			});
-			yield* attachments
-				.getByLabel("Upload image", { exact: true })
-				.setInputFiles({
-					name: "workout.svg",
-					mimeType: "image/svg+xml",
-					buffer: Buffer.from(
-						'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="blue"/></svg>',
-					),
-				});
+			yield* chooseFile(page, attachments.getByRole("button", { exact: true, name: "Add photo" }), {
+				name: "workout.svg",
+				mimeType: "image/svg+xml",
+				buffer: Buffer.from(
+					'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="blue"/></svg>',
+				),
+			});
 			yield* attachments
 				.getByRole("img", { exact: true, name: "template image 1" })
 				.waitForFunction((image) => image instanceof HTMLImageElement && image.naturalWidth > 0);

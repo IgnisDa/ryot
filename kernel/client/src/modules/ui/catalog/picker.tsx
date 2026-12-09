@@ -1,7 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { EmptyState, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { EmptyState, SearchField, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
@@ -82,24 +82,13 @@ export function CatalogPicker<Source>(props: {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<form
-				role="search"
-				onSubmit={(event) => {
-					event.preventDefault();
-					chooseOnly();
-				}}
-			>
-				<TextField
-					type="search"
-					value={query}
-					density="compact"
-					autoComplete="off"
-					className="w-full"
-					aria-label={props.copy.searchLabel}
-					placeholder={props.copy.searchLabel}
-					onChange={(event) => setQuery(event.currentTarget.value)}
-				/>
-			</form>
+			<SearchField
+				value={query}
+				className="h-8"
+				onChange={setQuery}
+				onSubmit={chooseOnly}
+				label={props.copy.searchLabel}
+			/>
 			{groups.length === 0 ? (
 				<EmptyState
 					icon={<AppIcon size="lg" name="search-x" />}

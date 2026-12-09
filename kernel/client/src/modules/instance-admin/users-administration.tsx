@@ -6,22 +6,20 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
-	Button,
 	CopyField,
 	DestructiveConfirmation,
 	EmptyState,
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
+	SearchField,
 	StatusMessage,
-	TextField,
-	useFieldEscape,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import clsx from "clsx";
 import { Cause, Effect } from "effect";
-import { type RefObject, type SyntheticEvent, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { ShareAction } from "#/modules/device/share";
 import {
@@ -137,8 +135,6 @@ const logFailure = (label: string, cause: Cause.Cause<unknown>) =>
 export function UsersAdministration(props: UsersAdministrationProps) {
 	const t = useT();
 	const [search, setSearch] = useState("");
-	const searchInput = useRef<HTMLInputElement>(null);
-	useFieldEscape(searchInput, { hasValue: search !== "", onClear: () => setSearch("") });
 	const [query, setQuery] = useState("");
 	const pagination = usePagination<InstanceAdminUsers, string | undefined>({
 		identity: query,
@@ -170,10 +166,6 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 	const loaded = users.length;
 	const total = pagination.pages.at(0)?.total ?? 0;
 	const refreshUsers = pagination.refetch;
-	const submitSearch = (event: SyntheticEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		setQuery(search.trim());
-	};
 	const unauthorized = pagination.cause !== null && isUnauthorizedCause(pagination.cause);
 	if (unauthorized) {
 		return null;
@@ -201,23 +193,14 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				{t(kernelMessage("client.instance-admin.users.title"))}
 			</h1>
 			<p className="ui-subtitle">{t(kernelMessage("client.instance-admin.users.subtitle"))}</p>
-			<form role="search" onSubmit={submitSearch} className="mt-6 flex max-w-md gap-2">
-				<label className="sr-only" htmlFor="instance-admin-user-search">
-					{t(kernelMessage("client.instance-admin.users.search-label"))}
-				</label>
-				<TextField
-					type="search"
-					value={search}
-					ref={searchInput}
-					className="w-full"
-					id="instance-admin-user-search"
-					onChange={(event) => setSearch(event.currentTarget.value)}
-					placeholder={t(kernelMessage("client.instance-admin.users.search-placeholder"))}
-				/>
-				<Button type="submit" variant="secondary">
-					{t(kernelMessage("common.action.search"))}
-				</Button>
-			</form>
+			<SearchField
+				value={search}
+				onChange={setSearch}
+				className="mt-6 h-9 max-w-md"
+				onSubmit={() => setQuery(search.trim())}
+				label={t(kernelMessage("client.instance-admin.users.search-label"))}
+				placeholder={t(kernelMessage("client.instance-admin.users.search-placeholder"))}
+			/>
 			<div className="mt-5 overflow-x-auto">
 				<DataTable
 					data={users}

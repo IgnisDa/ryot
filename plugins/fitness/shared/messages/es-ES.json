@@ -219,8 +219,6 @@
 	"client.editor-media.remove": "Quitar {kind, select, image {imagen} video {vídeo} other {archivo adjunto}} {index, number}",
 	"client.editor-media.title": "Archivos adjuntos de {label}",
 	"client.editor-media.upload-failed": "No se ha podido subir el archivo adjunto. Revisa el tipo y el tamaño del archivo y vuelve a intentarlo. Los archivos subidos se conservan en tu borrador.",
-	"client.editor-media.upload-image": "Subir imagen",
-	"client.editor-media.upload-video": "Subir vídeo",
 	"client.editor.actions": "Acciones del entrenamiento",
 	"client.editor.add-exercises": "Añadir ejercicios",
 	"client.editor.attachments-count": "Archivos adjuntos ({count, number})",

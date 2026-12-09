@@ -295,8 +295,6 @@
 	"client.editor-media.remove": "移除第 {index, number} 个{kind, select, image {图片} video {视频} other {附件}}",
 	"client.editor-media.title": "{label} 的附件",
 	"client.editor-media.upload-failed": "无法上传附件。请检查文件类型和大小后重试。已上传的文件会保留在草稿中。",
-	"client.editor-media.upload-image": "上传图片",
-	"client.editor-media.upload-video": "上传视频",
 	"client.editor.actions": "训练操作",
 	"client.editor.add-exercises": "添加动作",
 	"client.editor.attachments-count": "附件（{count, number}）",

@@ -219,8 +219,6 @@
 	"client.editor-media.remove": "{kind, select, image {Bild} video {Video} other {Anhang}} {index, number} entfernen",
 	"client.editor-media.title": "Anhänge für {label}",
 	"client.editor-media.upload-failed": "Der Anhang konnte nicht hochgeladen werden. Prüfe Dateityp und Größe und versuche es erneut. Hochgeladene Dateien bleiben in deinem Entwurf.",
-	"client.editor-media.upload-image": "Bild hochladen",
-	"client.editor-media.upload-video": "Video hochladen",
 	"client.editor.actions": "Trainingsaktionen",
 	"client.editor.add-exercises": "Übungen hinzufügen",
 	"client.editor.attachments-count": "Anhänge ({count, number})",

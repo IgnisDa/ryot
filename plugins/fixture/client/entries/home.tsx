@@ -21,7 +21,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, FileButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -258,21 +258,16 @@ export const Home = () => {
 						{text("home.upload.title")}
 					</h2>
 					<StatusMessage tone={uploadTones[upload.status]}>{uploadMessage}</StatusMessage>
-					<label className="flex flex-col items-center gap-1">
-						<span>{text("home.upload.choose")}</span>
-						<input
-							type="file"
-							accept="text/csv"
-							onChange={(event) => {
-								const file = event.target.files?.[0];
-								if (file === undefined) {
-									return;
-								}
-								setUploadName(file.name);
-								upload.mutate(file);
-							}}
-						/>
-					</label>
+					<FileButton
+						accept="text/csv"
+						variant="secondary"
+						onPick={(file) => {
+							setUploadName(file.name);
+							upload.mutate(file);
+						}}
+					>
+						{text("home.upload.choose")}
+					</FileButton>
 				</section>
 				<section
 					className="flex flex-col items-center gap-3"
@@ -284,21 +279,16 @@ export const Home = () => {
 					<StatusMessage tone={uploadTones[permanentUpload.status]}>
 						{permanentUploadMessage}
 					</StatusMessage>
-					<label className="flex flex-col items-center gap-1">
-						<span>{text("home.permanent-upload.choose")}</span>
-						<input
-							type="file"
-							accept="image/png"
-							onChange={(event) => {
-								const file = event.target.files?.[0];
-								if (file === undefined) {
-									return;
-								}
-								setPermanentUploadName(file.name);
-								permanentUpload.mutate(file);
-							}}
-						/>
-					</label>
+					<FileButton
+						accept="image/png"
+						variant="secondary"
+						onPick={(file) => {
+							setPermanentUploadName(file.name);
+							permanentUpload.mutate(file);
+						}}
+					>
+						{text("home.permanent-upload.choose")}
+					</FileButton>
 					{permanentAsset === undefined ? null : (
 						<ManagedAssetProvider assets={[permanentAsset]}>
 							<PermanentUploadImage asset={permanentAsset} />

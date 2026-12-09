@@ -5,9 +5,9 @@ import {
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { Button, EmptyState, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { EmptyState, FileButton, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutSetAssetLocator } from "../../shared/workout-set";
@@ -15,6 +15,9 @@ import { MediaPreview } from "../media-preview";
 import { useFitnessMessages } from "../messages";
 import { EditorSheet } from "./editor-sheet";
 import { targetMedia, type WorkoutMediaKind, type WorkoutMediaTarget } from "./media-state";
+
+const IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml";
+const VIDEO_TYPES = "video/mp4,video/webm,video/quicktime";
 
 export function WorkoutMediaOverlay(props: {
 	readonly label: Text;
@@ -29,17 +32,12 @@ export function WorkoutMediaOverlay(props: {
 }) {
 	const text = useFitnessMessages();
 	const schedule = useRyotSchedule();
-	const imageInput = useRef<HTMLInputElement>(null);
-	const videoInput = useRef<HTMLInputElement>(null);
 	const [error, setError] = useState<string>();
 	const current = targetMedia(props.draft, props.target);
 	if (current === undefined) {
 		return null;
 	}
-	const upload = (kind: WorkoutMediaKind, file: File | undefined) => {
-		if (file === undefined) {
-			return;
-		}
+	const upload = (kind: WorkoutMediaKind, file: File) => {
 		setError(undefined);
 		schedule.run(
 			props
@@ -67,22 +65,24 @@ export function WorkoutMediaOverlay(props: {
 			footer={
 				props.canUpload ? (
 					<>
-						<Button
+						<FileButton
 							variant="secondary"
 							disabled={disabled}
-							onClick={() => imageInput.current?.click()}
+							accept={IMAGE_TYPES}
+							onPick={(file) => upload("images", file)}
 						>
 							<AppIcon name="image" />
 							{text("client.editor-media.add-photo")}
-						</Button>
-						<Button
+						</FileButton>
+						<FileButton
 							variant="secondary"
 							disabled={disabled}
-							onClick={() => videoInput.current?.click()}
+							accept={VIDEO_TYPES}
+							onPick={(file) => upload("videos", file)}
 						>
 							<AppIcon name="play" />
 							{text("client.editor-media.add-video")}
-						</Button>
+						</FileButton>
 					</>
 				) : undefined
 			}
@@ -154,34 +154,6 @@ export function WorkoutMediaOverlay(props: {
 					</Notice>
 				)}
 				<p className="text-label text-text-muted">{text("client.editor-media.limits")}</p>
-				{props.canUpload ? (
-					<>
-						<input
-							type="file"
-							ref={imageInput}
-							className="sr-only"
-							disabled={disabled}
-							aria-label={text("client.editor-media.upload-image")}
-							accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml"
-							onChange={(event) => {
-								upload("images", event.target.files?.[0]);
-								event.target.value = "";
-							}}
-						/>
-						<input
-							type="file"
-							ref={videoInput}
-							className="sr-only"
-							disabled={disabled}
-							accept="video/mp4,video/webm,video/quicktime"
-							aria-label={text("client.editor-media.upload-video")}
-							onChange={(event) => {
-								upload("videos", event.target.files?.[0]);
-								event.target.value = "";
-							}}
-						/>
-					</>
-				) : null}
 			</div>
 		</EditorSheet>
 	);

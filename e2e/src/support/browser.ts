@@ -1,5 +1,5 @@
 import { BROWSER_SESSION_PATH } from "@ryot-io/contract/oauth";
-import { Effect, Option, Stream } from "effect";
+import { Effect, Fiber, Option, Stream } from "effect";
 import type { Playwright } from "effect-playwright";
 
 import { getFrontendUrl } from "~/support/harness-target";
@@ -77,3 +77,17 @@ export const chartVisualCases = [
 	{ name: "desktop", chartHeight: 260, viewport: desktopViewport },
 	{ name: "compact", chartHeight: 200, viewport: compactViewport },
 ];
+
+export const chooseFile = (
+	page: Playwright.Page,
+	trigger: Playwright.Locator,
+	file: { readonly name: string; readonly buffer: Buffer; readonly mimeType: string },
+) =>
+	Effect.gen(function* () {
+		const chooser = yield* page
+			.eventStream("filechooser")
+			.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
+		yield* trigger.click();
+		const picked = Option.getOrThrow(yield* Fiber.join(chooser));
+		yield* picked.setFiles(file);
+	});

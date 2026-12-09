@@ -19,7 +19,7 @@ import {
 import { seedGlobalShowEpisodeTree } from "~/fixtures/plugins/media";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
 import { requirePresent } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseFile, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
 
@@ -417,29 +417,29 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		yield* fixture.getByRole("button", { name: "Fetch with invalid payload" }).click();
 		yield* expectVisibleText(home, "Greetings are unavailable right now.");
 
-		yield* fixture
-			.getByLabel("Choose a file to upload")
-			.setInputFiles({
-				mimeType: "text/csv",
-				name: "fixture-upload.csv",
-				buffer: Buffer.from("id,title\n1,Fixture\n", "utf8"),
-			});
+		yield* chooseFile(page, fixture.getByRole("button", { name: "Choose a file to upload" }), {
+			mimeType: "text/csv",
+			name: "fixture-upload.csv",
+			buffer: Buffer.from("id,title\n1,Fixture\n", "utf8"),
+		});
 		const uploaded = home
 			.getByText(/^Uploaded fixture-upload\.csv as token .+/)
 			.filter({ visible: true });
 		yield* uploaded.waitFor({ state: "visible" });
 		expect(yield* uploaded.isVisible()).toBe(true);
 
-		yield* fixture
-			.getByLabel("Choose a permanent file to upload")
-			.setInputFiles({
+		yield* chooseFile(
+			page,
+			fixture.getByRole("button", { name: "Choose a permanent file to upload" }),
+			{
 				mimeType: "image/png",
 				name: "fixture-permanent.png",
 				buffer: Buffer.from(
 					"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7XcAAAAASUVORK5CYII=",
 					"base64",
 				),
-			});
+			},
+		);
 		const permanentImage = home.getByRole("img", { name: "Permanent fixture upload" });
 		yield* permanentImage.waitFor({ state: "visible" });
 		yield* permanentImage.waitForFunction(

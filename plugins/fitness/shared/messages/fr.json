@@ -219,8 +219,6 @@
 	"client.editor-media.remove": "Supprimer {kind, select, image {l’image} video {la vidéo} other {la pièce jointe}} {index, number}",
 	"client.editor-media.title": "Pièces jointes pour {label}",
 	"client.editor-media.upload-failed": "Impossible d’envoyer la pièce jointe. Vérifiez le type et la taille du fichier, puis réessayez. Les fichiers envoyés sont conservés dans votre brouillon.",
-	"client.editor-media.upload-image": "Importer une image",
-	"client.editor-media.upload-video": "Importer une vidéo",
 	"client.editor.actions": "Actions de l’entraînement",
 	"client.editor.add-exercises": "Ajouter des exercices",
 	"client.editor.attachments-count": "Pièces jointes ({count, number})",
