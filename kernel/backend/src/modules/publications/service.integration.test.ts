@@ -96,7 +96,7 @@ const seed = Effect.gen(function* () {
 							fields: [
 								field("cover", jsonPath(column(subject, "properties"), "cover")),
 								field("computedLabel", concat(literal("Name: "), column(subject, "name"))),
-								field("unsafeOwner", column(subject, "userId")),
+								field("unsafeOwner", column(subject, "ownership")),
 							],
 						}),
 					}),

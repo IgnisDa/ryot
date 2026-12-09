@@ -81,7 +81,7 @@ it("constrains the selected item and both linked endpoints to the bound source",
 
 it("excludes identity, unbound aliases, and correlated reads from browse and presentation fields", () => {
 	const unsafe = [
-		column(subject, "userId"),
+		column(subject, "ownership"),
 		column(table("entity", "other"), "name"),
 		count(subject),
 	];
@@ -101,7 +101,7 @@ it("excludes identity, unbound aliases, and correlated reads from browse and pre
 	]);
 	expect(browse[0]?.browse?.fields).toEqual([]);
 	const page = kernelPublicationPage({ schemas: [schema] });
-	expect(JSON.stringify(page.document)).not.toContain("userId");
+	expect(JSON.stringify(page.document)).not.toContain("ownership");
 	expect(JSON.stringify(page.document)).not.toContain("publicationRank");
 });
 

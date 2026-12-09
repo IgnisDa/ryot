@@ -26,7 +26,7 @@ type SetNote = ExerciseDetails["setNotes"][number];
 type Target = ExerciseRecord["targets"]["items"][number];
 type WorkoutNoteRow = ExerciseDetails["workoutNotes"][number];
 
-export const isCustomExercise = (exercise: ExerciseRecord) => exercise.userId !== null;
+export const isCustomExercise = (exercise: ExerciseRecord) => exercise.ownership === "own";
 
 type FactRow = { readonly label: string; readonly value: string };
 

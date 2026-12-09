@@ -104,7 +104,6 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 					userPopulationRequest({
 						execution,
 						entityId: row.id,
-						userId: row.userId,
 						lane: body.priority,
 						externalId: row.externalId,
 						providerId: row.providerId,
@@ -112,6 +111,7 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 						entitySchemaSlug: row.entitySchemaSlug,
 						accountUserId: principal.accountUserId,
 						entitySchemaPluginId: row.entitySchemaPluginId,
+						userId: row.ownership === "own" ? principal.userId : null,
 					}).pipe(Effect.flatMap(trigger.request));
 
 				const staleSince = (row: WatchedEntity) => {

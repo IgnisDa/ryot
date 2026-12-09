@@ -36,7 +36,7 @@ describe("user media library recipe", () => {
 							},
 						],
 					},
-					{ type: "isNotNull", expr: { field: "userId" } },
+					{ right: { value: "own" }, left: { field: "ownership" } },
 				],
 			});
 		},
@@ -71,8 +71,10 @@ describe("user media library recipe", () => {
 					],
 				},
 				{
-					type: "isNotNull",
-					expr: { type: "column", field: "userId", tableAlias: "mediaLibrary" },
+					operator: "eq",
+					type: "comparison",
+					right: { value: "own", type: "literal" },
+					left: { type: "column", field: "ownership", tableAlias: "mediaLibrary" },
 				},
 			],
 		});

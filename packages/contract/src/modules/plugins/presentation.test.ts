@@ -8,7 +8,7 @@ const title = {
 } as const;
 it("rejects whole public declarations containing private or correlated fields", () => {
 	expect(presentationDeclarationIssue({ owner: [title], entity: [title] })).toBeNull();
-	for (const field of ["userId", "rank", "private"]) {
+	for (const field of ["ownership", "rank", "private"]) {
 		expect(
 			presentationDeclarationIssue({
 				owner: [title],

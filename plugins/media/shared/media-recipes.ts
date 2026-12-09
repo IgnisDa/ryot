@@ -12,7 +12,6 @@ import {
 	eq,
 	eventOrderDescending,
 	inArray,
-	isNotNull,
 	isNull,
 	IsoDateString,
 	join,
@@ -158,7 +157,7 @@ export const mediaEntitySummarySelection = (
 	...mediaLibrarySelection(entity),
 	isCustom: selectedField(
 		conditional(
-			and(isNotNull(column(entity, "userId")), isNull(column(entity, "providerId"))),
+			and(eq(column(entity, "ownership"), literal("own")), isNull(column(entity, "providerId"))),
 			literal(true),
 			literal(false),
 		),

@@ -477,7 +477,7 @@ export const catalogTables = {
 		fields: {
 			key: { kind: "text", nullable: true },
 			id: { kind: "text", nullable: false },
-			userId: { kind: "text", nullable: true },
+			ownership: { kind: "text", nullable: false },
 			createdAt: { kind: "date", nullable: false },
 			projection: { kind: "json", nullable: true },
 			properties: { kind: "json", nullable: false },
@@ -513,9 +513,9 @@ export const catalogTables = {
 		visibility: { plugin: true, user: { pluginReadable: true } },
 		fields: {
 			id: { kind: "text", nullable: false },
-			userId: { kind: "text", nullable: false },
 			entityId: { kind: "text", nullable: false },
 			orderKey: { kind: "text", nullable: false },
+			ownership: { kind: "text", nullable: false },
 			createdAt: { kind: "date", nullable: false },
 			updatedAt: { kind: "date", nullable: false },
 			projection: { kind: "json", nullable: true },
@@ -741,8 +741,8 @@ export const catalogTables = {
 		fields: {
 			id: { kind: "text", nullable: false },
 			name: { kind: "text", nullable: false },
-			userId: { kind: "text", nullable: true },
 			occursAt: { kind: "date", nullable: true },
+			ownership: { kind: "text", nullable: false },
 			externalId: { kind: "text", nullable: true },
 			providerId: { kind: "text", nullable: true },
 			createdAt: { kind: "date", nullable: false },

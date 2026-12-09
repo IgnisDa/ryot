@@ -99,8 +99,8 @@ describe("media flat recipes", () => {
 			summary.output.fields.find((field) => "key" in field && field.key === "isCustom"),
 		);
 		expect(isCustom).toContain('"type":"and"');
-		expect(isCustom).toContain('"type":"isNotNull"');
-		expect(isCustom).toContain('"field":"userId"');
+		expect(isCustom).toContain('"field":"ownership"');
+		expect(isCustom).toContain('"value":"own"');
 		expect(isCustom).toContain('"type":"isNull"');
 		expect(isCustom).toContain('"field":"providerId"');
 		expect(summary.output.include?.[0]).toMatchObject({ limit: 6, key: "collections" });

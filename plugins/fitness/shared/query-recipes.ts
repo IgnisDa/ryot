@@ -8,7 +8,6 @@ import {
 	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
-	isNotNull,
 	join,
 	literal,
 	parameters,
@@ -160,7 +159,7 @@ export const measurementEntryListRecipe = (input: {
 				orderBy: [descending(propertyDate(entry, "occurredAt")), ascending(column(entry, "id"))],
 				where: and(
 					entitySchemaPredicate(entry, "measurement-entry", input.reference),
-					isNotNull(column(entry, "userId")),
+					eq(column(entry, "ownership"), literal("own")),
 					reportingPeriodPredicate(propertyDate(entry, "occurredAt")),
 				),
 				selection: {

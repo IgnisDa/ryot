@@ -202,7 +202,7 @@ const seed = Effect.gen(function* () {
 								type: "text",
 								kind: "value",
 								label: { key: "test.owner", namespace: "kernel" },
-								expression: { type: "column", field: "userId", tableAlias: "subject" },
+								expression: { type: "column", field: "ownership", tableAlias: "subject" },
 							},
 						],
 					},

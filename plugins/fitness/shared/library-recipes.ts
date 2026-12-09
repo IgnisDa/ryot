@@ -7,7 +7,6 @@ import {
 	entitySchemaPredicate,
 	eq,
 	exists,
-	isNotNull,
 	join,
 	literal,
 	selectedField,
@@ -32,7 +31,7 @@ export const userFitnessLibraryRecipe = (reference: PluginIdentityReference) => 
 				selection: { entityId: selectedField(column(entityFitnessLibrary, "id"), EntityId) },
 				where: and(
 					entitySchemaPredicate(entityFitnessLibrary, "fitness-library", reference),
-					isNotNull(column(entityFitnessLibrary, "userId")),
+					eq(column(entityFitnessLibrary, "ownership"), literal("own")),
 				),
 			}),
 		},

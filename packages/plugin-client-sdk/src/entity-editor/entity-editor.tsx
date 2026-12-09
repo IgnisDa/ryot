@@ -181,8 +181,10 @@ const sourceQuery = createRyotQuery(
 			});
 			const visible = rows
 				.flat()
-				.filter(({ userId }) => !input.forEdit || userId !== null)
-				.sort((left, right) => Number(left.userId === null) - Number(right.userId === null));
+				.filter(({ ownership }) => !input.forEdit || ownership === "own")
+				.sort(
+					(left, right) => Number(left.ownership !== "own") - Number(right.ownership !== "own"),
+				);
 			for (const row of visible) {
 				const targets = relationships[row.slug] ?? [];
 				if (!targets.some(({ entityId: related }) => related === row.entityId)) {

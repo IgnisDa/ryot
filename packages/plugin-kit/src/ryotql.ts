@@ -2,10 +2,10 @@
 // backend sandbox loads it as a shared runtime. Re-exporting the @ryot-io/ryotql-recipes barrel would
 // drag the contract runtime into that runtime, so each recipe module is named on its own.
 export * from "@ryot-io/ryotql";
-export { IsoDateString } from "@ryot-io/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-io/ryotql-recipes/periods";
 export { rollupSource } from "@ryot-io/ryotql-recipes/rollups";
 export { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+export { RowOwnership, IsoDateString } from "@ryot-io/ryotql-recipes/codecs";
 export { entityIdentitySelection } from "@ryot-io/ryotql-recipes/entity-identity";
 export { entityEventScopeRevisionRecipe } from "@ryot-io/ryotql-recipes/event-scope";
 export {

@@ -459,7 +459,7 @@ describe("plugin namespace backups", () => {
 						{},
 					);
 					expect(graph).toHaveLength(5);
-					expect(graph.every(({ userId }) => userId === target.userId)).toBe(true);
+					expect(graph.every(({ ownership }) => ownership === "own")).toBe(true);
 					const root = requirePresent(
 						graph.find(
 							({ slug, providerId, externalId }) =>
@@ -478,9 +478,9 @@ describe("plugin namespace backups", () => {
 					expect(relationships).toHaveLength(2);
 					expect(
 						relationships.every(
-							({ userId, sourceId, targetId }) =>
+							({ ownership, sourceId, targetId }) =>
 								sourceId === root.id &&
-								userId === target.userId &&
+								ownership === "own" &&
 								graph.some(({ id }) => id === targetId),
 						),
 					).toBe(true);

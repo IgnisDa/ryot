@@ -9,8 +9,8 @@ import { bindRecipe, rowsResponse } from "./test-utils";
 
 const pageInfo = { limit: 2, hasMore: false, nextCursor: null };
 const item = {
-	userId: null,
 	id: "entity-1",
+	ownership: "global",
 	externalId: "external-1",
 	entitySchemaSlug: "unit",
 	providerId: "provider-1",
@@ -36,7 +36,7 @@ describe("entity recipes", () => {
 		).toEqual([
 			"id",
 			"properties",
-			"userId",
+			"ownership",
 			"populationStatus",
 			"externalId",
 			"entitySchemaSlug",
@@ -83,7 +83,6 @@ describe("entity recipes", () => {
 					responseWithItems([
 						{
 							...item,
-							userId: null,
 							externalId: null,
 							providerId: null,
 							populatedAt: null,
@@ -95,7 +94,6 @@ describe("entity recipes", () => {
 		).toEqual<unknown>([
 			{
 				...item,
-				userId: null,
 				externalId: null,
 				providerId: null,
 				populatedAt: null,

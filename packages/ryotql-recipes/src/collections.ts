@@ -345,7 +345,7 @@ export const collectionPickerRecipe = (() => {
 				orderBy: [ascending(column(collection, "name")), ascending(column(collection, "id"))],
 				where: and(
 					entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
-					isNotNull(column(collection, "userId")),
+					eq(column(collection, "ownership"), literal("own")),
 					contains(column(collection, "name"), recipeParameters.value("search")),
 				),
 				selection: {

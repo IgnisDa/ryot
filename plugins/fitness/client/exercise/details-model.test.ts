@@ -183,8 +183,8 @@ describe("exercise details model", () => {
 		).toEqual(["Primary", "Secondary"]);
 	});
 
-	it("treats an exercise with an owner as custom", () => {
-		expect(isCustomExercise(exerciseRecord({ userId: "user-1" }))).toBe(true);
+	it("treats the user's own exercise as custom", () => {
+		expect(isCustomExercise(exerciseRecord({ ownership: "own" }))).toBe(true);
 		expect(isCustomExercise(exerciseRecord())).toBe(false);
 	});
 });

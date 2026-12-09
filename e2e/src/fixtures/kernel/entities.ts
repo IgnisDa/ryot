@@ -265,7 +265,7 @@ const getEntityByProvenance = (
 							eq(column(entity, "entitySchemaSlug"), literal(input.entitySchemaSlug)),
 							eq(column(entity, "externalId"), literal(input.externalId)),
 							eq(column(entity, "providerId"), literal(input.providerId)),
-							...(globalOnly ? [isNull(column(entity, "userId"))] : []),
+							...(globalOnly ? [eq(column(entity, "ownership"), literal("global"))] : []),
 						),
 					}),
 				}),

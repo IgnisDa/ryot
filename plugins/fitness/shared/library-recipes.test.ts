@@ -27,8 +27,10 @@ it("selects the user-owned fitness library and rejects a missing row", () => {
 				],
 			},
 			{
-				type: "isNotNull",
-				expr: { type: "column", field: "userId", tableAlias: "fitnessLibrary" },
+				operator: "eq",
+				type: "comparison",
+				right: { value: "own", type: "literal" },
+				left: { type: "column", field: "ownership", tableAlias: "fitnessLibrary" },
 			},
 		],
 	});

@@ -5,7 +5,8 @@ import {
 	column,
 	defineRecipe,
 	entitySchemaPredicate,
-	isNotNull,
+	eq,
+	literal,
 	parameters,
 	selectedField,
 	selectedRow,
@@ -26,7 +27,7 @@ export const userMediaLibraryRecipe = (reference: PluginIdentityReference) => {
 				selection: { entityId: selectedField(column(entityMediaLibrary, "id"), EntityId) },
 				where: and(
 					entitySchemaPredicate(entityMediaLibrary, "media-library", reference),
-					isNotNull(column(entityMediaLibrary, "userId")),
+					eq(column(entityMediaLibrary, "ownership"), literal("own")),
 				),
 			}),
 		},

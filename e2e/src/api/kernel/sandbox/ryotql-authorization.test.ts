@@ -25,7 +25,6 @@ import {
 } from "@ryot-io/ryotql";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Schema } from "effect";
 
 import type { RyotQLResponse, TestPluginScript } from "~/fixtures/kernel";
@@ -335,7 +334,7 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 					fields: [
 						field("id", column(entity, "id")),
 						field("name", column(entity, "name")),
-						field("userId", column(entity, "userId")),
+						field("ownership", column(entity, "ownership")),
 						field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 					],
 				}),
@@ -353,9 +352,9 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 				events: rows(event, {
 					limit: 20,
 					where: eq(column(event, "eventSchemaSlug"), literal(eventSlug)),
-					orderBy: [ascending(column(event, "userId")), ascending(column(event, "id"))],
+					orderBy: [ascending(column(event, "id"))],
 					fields: [
-						field("userId", column(event, "userId")),
+						field("ownership", column(event, "ownership")),
 						field("entityId", column(event, "entityId")),
 						field("eventSchemaSlug", column(event, "eventSchemaSlug")),
 						field("properties", column(event, "properties")),
@@ -377,7 +376,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 					orderBy: [ascending(column(relationship, "id"))],
 					where: eq(column(relationship, "relationshipSchemaSlug"), literal(relationshipSlug)),
 					fields: [
-						field("userId", column(relationship, "userId")),
+						field("ownership", column(relationship, "ownership")),
+						field("properties", column(relationship, "properties")),
 						field("sourceEntityId", column(relationship, "sourceEntityId")),
 						field("targetEntityId", column(relationship, "targetEntityId")),
 						field("relationshipSchemaSlug", column(relationship, "relationshipSchemaSlug")),
@@ -463,10 +463,10 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 								eq(column(nestedLink, "relationshipSchemaSlug"), literal(relationshipSlug)),
 							),
 							fields: [
-								field("userId", column(nestedLink, "userId")),
+								field("ownership", column(nestedLink, "ownership")),
 								field("targetId", column(nestedLink, "targetEntityId")),
 								field("targetName", column(nestedTarget, "name")),
-								field("targetUserId", column(nestedTarget, "userId")),
+								field("targetOwnership", column(nestedTarget, "ownership")),
 							],
 						}),
 						include(nestedHiddenEntity, {
@@ -767,17 +767,27 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 			);
 			expect(pluginEntities.map((row) => requirePlainValue(row, "id"))).not.toContain(userARoot.id);
 			expect(pluginEntities.map((row) => requirePlainValue(row, "id"))).not.toContain(userBRoot.id);
-			expect(pluginEntities.every((row) => requirePlainValue(row, "userId") === null)).toBe(true);
+			expect(pluginEntities.every((row) => requirePlainValue(row, "ownership") === "global")).toBe(
+				true,
+			);
 
 			expect(rowsFromProbe("Foreign entities", "entities")).toEqual([]);
 
 			const pluginEvents = rowsFromProbe("Plugin events", "events");
 			expect(pluginEvents).toHaveLength(2);
+			expect(pluginEvents.every((row) => requirePlainValue(row, "ownership") === "user")).toBe(
+				true,
+			);
 			expect(
-				pluginEvents
-					.map((row) => requirePlainValue(row, "userId"))
-					.sort((left, right) => compareCodeUnits(String(left), String(right))),
-			).toEqual([userA.userId, userB.userId].sort(compareCodeUnits));
+				new Set(
+					pluginEvents.map(
+						(row) =>
+							requireObjectRecord(requirePlainValue(row, "properties"), "Expected event properties")[
+								"value"
+							],
+					),
+				),
+			).toEqual(new Set([2, 3]));
 			expect(
 				pluginEvents.every((row) => requirePlainValue(row, "eventSchemaSlug") === eventSlug),
 			).toBe(true);
@@ -786,10 +796,19 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 			const pluginRelationships = rowsFromProbe("Plugin relationships", "relationships");
 			expect(pluginRelationships).toHaveLength(3);
 			expect(
-				pluginRelationships
-					.map((row) => requirePlainValue(row, "userId"))
-					.sort((left, right) => compareCodeUnits(String(left), String(right))),
-			).toEqual([userA.userId, userA.userId, userB.userId].sort(compareCodeUnits));
+				pluginRelationships.every((row) => requirePlainValue(row, "ownership") === "user"),
+			).toBe(true);
+			expect(
+				new Set(
+					pluginRelationships.map(
+						(row) =>
+							requireObjectRecord(
+								requirePlainValue(row, "properties"),
+								"Expected relationship properties",
+							)["rank"],
+					),
+				),
+			).toEqual(new Set([1, 2, 3]));
 			expect(rowsFromProbe("Foreign relationships", "relationships")).toEqual([]);
 
 			const nestedRows = rowsFromProbe("Nested authorization", "entities");
@@ -810,7 +829,7 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 				"Expected user-owned target relationship",
 			);
 			expect(requirePlainValue(userTargetLink, "targetName")).toBeNull();
-			expect(requirePlainValue(userTargetLink, "targetUserId")).toBeNull();
+			expect(requirePlainValue(userTargetLink, "targetOwnership")).toBeNull();
 			expect(
 				linkRows
 					.filter((row) => requirePlainValue(row, "targetId") === globalTarget.id)

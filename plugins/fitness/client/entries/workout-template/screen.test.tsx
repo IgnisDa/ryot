@@ -133,10 +133,10 @@ const mountTemplate = (input: {
 										rows([
 											{
 												id: "chest",
-												userId: null,
 												name: "Chest",
 												kind: "muscle",
 												role: "primary",
+												ownership: "global",
 												relationshipId: "target-link",
 											},
 										]),
@@ -148,9 +148,9 @@ const mountTemplate = (input: {
 										name,
 										rows([
 											{
-												userId: null,
 												id: "barbell",
 												name: "Barbell",
+												ownership: "global",
 												relationshipId: "equipment-link",
 											},
 										]),

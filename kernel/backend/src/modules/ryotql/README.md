@@ -99,8 +99,13 @@ A document cannot provide a user ID, plugin identity, execution scope, or grant.
 | Admin          | `/instance-admin/ryotql/execute`                                                                  | Tables with an admin policy and all their fields; entity text is canonical                           |
 | System plugin  | Pinned system-scope scripts with `executeRyotql`                                                  | Global entities whose schema the plugin owns, plus events and relationships whose definition it owns |
 
+User and plugin audiences read their own rows and global rows by default, and that stays the
+default: data another user shares with the reader will only ever arrive through explicit new
+sources, which mark its rows with a new `ownership` value, so existing documents and sources never
+start returning it.
+
 Publication visitors execute only server-selected declared page queries as their owner in the
-plugin audience. The publications module owns bindings, snapshot capture and visitor limits; there
+plugin audience, so the owner's rows read `ownership: "own"`. The publications module owns bindings, snapshot capture and visitor limits; there
 is no publication execution scope or subject relation.
 
 System-plugin ownership checks use the exact local plugin ID and pinned declarations, including the containing entity schema for events. Definition queries use the caller's pinned own revision. Trusted user-subject definition contexts also replace only the caller's own definitions with that pin; foreign definitions use their current effective revision.
@@ -166,6 +171,12 @@ empty page with `stale: true` and the current revisions. Malformed or incompatib
 with `invalid-cursor`.
 
 ## Derived Fields
+
+`entity`, `relationship` and `event` expose `ownership`, the row's owner as its reader sees it, instead
+of a raw owner ID: `global` for rows without an owner, `own` for the reading user's rows, and `user`
+for other users' rows, which only readers acting for no user (system plugin runs and admins) can
+read. Owner IDs are not catalog fields in any audience; the kernel derives the scope it needs from
+`ownership` and the user it executed for.
 
 For users with a non-canonical language, entity `name` falls back to canonical text and translated `properties` overlay canonical keys. Selection, filtering, ordering, and JSON paths see the same resolved values.
 

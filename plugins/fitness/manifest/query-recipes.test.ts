@@ -274,7 +274,7 @@ describe("fitness query recipes", () => {
 			"id",
 			"name",
 			"kind",
-			"userId",
+			"ownership",
 		]);
 		expect(equipmentRows.where).toEqual<unknown>(
 			objectContaining({
@@ -296,7 +296,7 @@ describe("fitness query recipes", () => {
 				fields: arrayContaining([
 					objectContaining({ key: "relationshipId" }),
 					objectContaining({ key: "id" }),
-					objectContaining({ key: "userId" }),
+					objectContaining({ key: "ownership" }),
 					objectContaining({ key: "kind" }),
 					objectContaining({ key: "role" }),
 				]),

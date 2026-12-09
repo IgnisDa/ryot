@@ -210,6 +210,18 @@ const pluginMessageField = (key: "name" | "description"): FieldBinding => ({
 		),
 });
 
+/**
+ * A row's owner as its reader sees it: `global` without one, `own` for the reading user, and `user`
+ * for any other user's row, which only readers acting for no user (system plugins, admins) can read.
+ */
+const rowOwnership: FieldBinding = {
+	resolve: ({ userId, sqlAlias }) => {
+		const owner = sql.raw(`${sqlAlias}.user_id`);
+		const own = userId ? sql` WHEN ${owner} = ${userId} THEN 'own'` : sql``;
+		return sql`(CASE WHEN ${owner} IS NULL THEN 'global'${own} ELSE 'user' END)`;
+	},
+};
+
 const localizedEntityName: FieldBinding = {
 	resolve: ({ language, sqlAlias }) =>
 		language === null
@@ -330,8 +342,8 @@ const entity: TableBinding<"entity"> = {
 	},
 	fields: {
 		id: column("id"),
+		ownership: rowOwnership,
 		name: localizedEntityName,
-		userId: column("user_id"),
 		occursAt: column("occurs_at"),
 		createdAt: column("created_at"),
 		updatedAt: column("updated_at"),
@@ -415,7 +427,7 @@ const event: TableBinding<"event"> = {
 	},
 	fields: {
 		id: column("id"),
-		userId: column("user_id"),
+		ownership: rowOwnership,
 		revision: column("revision"),
 		entityId: column("entity_id"),
 		createdAt: column("created_at"),
@@ -579,7 +591,7 @@ const relationship: TableBinding<"relationship"> = {
 	fields: {
 		id: column("id"),
 		key: column("key"),
-		userId: column("user_id"),
+		ownership: rowOwnership,
 		createdAt: column("created_at"),
 		properties: column("properties"),
 		sourceEntityId: column("source_entity_id"),

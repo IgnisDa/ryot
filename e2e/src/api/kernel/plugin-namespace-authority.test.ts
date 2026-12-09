@@ -16,6 +16,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { Deferred, Effect, Result, Schema } from "effect";
@@ -58,7 +59,7 @@ const graphRecipe = (owner: Parameters<typeof pluginId>[0]) => {
 				selection: {
 					id: selectedField(column(entity, "id"), EntityId),
 					schema: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
-					userId: selectedField(column(entity, "userId"), Schema.NullOr(Schema.String)),
+					ownership: selectedField(column(entity, "ownership"), RowOwnership),
 				},
 			}),
 		},
@@ -70,7 +71,7 @@ describe("plugin namespace authority", () => {
 		"carries a private source's write context through real kernel capture/apply children",
 		() =>
 			Effect.gen(function* () {
-				const { client, userId } = yield* createAuthenticatedClient();
+				const { client } = yield* createAuthenticatedClient();
 				const packages = pluginNamespacePackages();
 				const a = yield* installNamespacePackage(client, packages.a);
 				const b = yield* installNamespacePackage(client, packages.b);
@@ -141,7 +142,7 @@ describe("plugin namespace authority", () => {
 					{},
 				);
 				expect(graph).toHaveLength(3);
-				expect(graph.every((row) => row.userId === userId)).toBe(true);
+				expect(graph.every((row) => row.ownership === "own")).toBe(true);
 				const ownBottles = yield* executeRyotQLRecipe(
 					client,
 					namespaceBottlesRecipe({ reference: { kind: "local", pluginId: a.pluginId } }),
@@ -353,7 +354,7 @@ describe("plugin namespace authority", () => {
 
 	it.live("imports root, child, and related private graphs without cross-owner deduplication", () =>
 		Effect.gen(function* () {
-			const { client, userId } = yield* createAuthenticatedClient();
+			const { client } = yield* createAuthenticatedClient();
 			const packages = pluginNamespacePackages();
 			const a = yield* installNamespacePackage(client, packages.a);
 			const b = yield* installNamespacePackage(client, packages.b);
@@ -374,7 +375,7 @@ describe("plugin namespace authority", () => {
 				yield* populateRelatedInteractively({ client }, result.data.id);
 				roots.push(result.data.id);
 				const graph = yield* executeRyotQLRecipe(client, graphRecipe(reference), {});
-				expect(graph.every((row) => row.userId === userId)).toBe(true);
+				expect(graph.every((row) => row.ownership === "own")).toBe(true);
 				expect(graph.map(({ schema }) => schema).sort()).toEqual(
 					[
 						"bottle",
@@ -393,7 +394,7 @@ describe("plugin namespace authority", () => {
 				expect(
 					relationships.every(
 						(row) =>
-							row.userId === userId &&
+							row.ownership === "own" &&
 							row.sourceId === result.data.id &&
 							graph.some(({ id }) => id === row.targetId),
 					),

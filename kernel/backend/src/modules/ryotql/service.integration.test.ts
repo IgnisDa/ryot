@@ -1394,6 +1394,11 @@ const readRows = Effect.fn(function* (
 	).items;
 });
 
+const ownershipLinks = (reader: Reader) =>
+	Effect.map(readRows(reader, "relationship", ["id", "ownership"]), (items) =>
+		items.filter(({ id }) => typeof id === "string" && id.startsWith("ownership-")),
+	);
+
 const collectPages = (query: ReturnType<typeof rows>, reader: Reader = "admin") =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
@@ -1712,6 +1717,56 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						id: "owner-private",
 						activeConfigRevisionId: "private-config",
 					});
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"reads ownership relative to the reader instead of exposing the owner",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					yield* session.run((db) =>
+						Effect.gen(function* () {
+							yield* db
+								.insert(entity)
+								.values({
+									userId: null,
+									name: "Global record",
+									id: "ownership-global",
+									entitySchemaSlug: "record",
+								});
+							yield* db
+								.insert(relationship)
+								.values(
+									["owner", "other"].map((userId) => ({
+										userId,
+										id: `ownership-${userId}`,
+										sourceEntityId: "ownership-global",
+										targetEntityId: "ownership-global",
+										relationshipSchemaSlug: "ownership",
+									})),
+								);
+						}),
+					);
+					const entityIds = new Set(["ownership-global", "stream-entity-owner"]);
+					for (const audience of ["kernel", "plugin"] as const) {
+						expect(
+							(yield* readRows({ audience, userId: "owner" }, "entity", [
+								"id",
+								"ownership",
+							])).filter(({ id }) => typeof id === "string" && entityIds.has(id)),
+						).toEqual([
+							{ ownership: "global", id: "ownership-global" },
+							{ ownership: "own", id: "stream-entity-owner" },
+						]);
+					}
+					expect(yield* ownershipLinks(owner)).toEqual([
+						{ ownership: "own", id: "ownership-owner" },
+					]);
+					expect(yield* ownershipLinks("admin")).toEqual([
+						{ ownership: "user", id: "ownership-other" },
+						{ ownership: "user", id: "ownership-owner" },
+					]);
 				}),
 			testTimeout,
 		);
@@ -2226,7 +2281,7 @@ const matchingIds = Effect.fn(function* (userId: string, where: Predicate) {
 					rows: rows(matchSource, {
 						orderBy: [ascending(column(matchSource, "id"))],
 						fields: [field("id", column(matchSource, "id"))],
-						where: and(inArray(column(matchSource, "userId"), [literal(userId)]), where),
+						where: and(queryEq(column(matchSource, "ownership"), literal("own")), where),
 					}),
 				},
 			},
@@ -2385,7 +2440,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									entity: [field("title", column(subject, "name"))],
 									owner: [
 										field("title", column(subject, "name")),
-										field("owner", column(subject, "userId")),
+										field("ownership", column(subject, "ownership")),
 									],
 								},
 							},
@@ -2471,7 +2526,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							scope: "owner",
 							schemaSlug: "card",
 							pluginId: "presentation-plugin",
-							data: { owner: "owner", title: "Visible" },
+							data: { ownership: "own", title: "Visible" },
 						},
 					});
 					const publicResult = yield* service.executeDeclared(
