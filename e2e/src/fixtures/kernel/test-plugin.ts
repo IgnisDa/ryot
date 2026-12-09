@@ -88,6 +88,7 @@ type TestPluginManifestInput = {
 		| "workflows"
 		| "savedViews"
 		| "operations"
+		| "httpOrigins"
 		| "dependencies"
 		| "configSchema"
 		| "importSources"
@@ -242,6 +243,7 @@ export const testPluginManifest = (input: TestPluginManifestInput): TestPluginMa
 	importSources: input.importSources ?? [],
 	entitySchemas: input.entitySchemas ?? [],
 	httpRateLimits: input.httpRateLimits ?? [],
+	...(input.httpOrigins ? { httpOrigins: input.httpOrigins } : {}),
 	relationshipSchemas: input.relationshipSchemas ?? [],
 	integrationProviders: input.integrationProviders ?? [],
 	scripts: (input.scripts ?? []).map((script) =>
@@ -415,6 +417,7 @@ export const installTestPlugin = (
 		providers?: ReadonlyArray<PluginProvider>;
 		savedViews?: TestPluginManifest["savedViews"];
 		operations?: TestPluginManifest["operations"];
+		httpOrigins?: TestPluginManifest["httpOrigins"];
 		configSchema?: TestPluginManifest["configSchema"];
 		entitySchemas?: TestPluginManifest["entitySchemas"];
 		httpRateLimits?: TestPluginManifest["httpRateLimits"];
@@ -429,6 +432,7 @@ export const installTestPlugin = (
 		const manifest = testPluginManifest({
 			pluginSlug,
 			packageId: input.packageId,
+			httpOrigins: input.httpOrigins,
 			providers: input.providers ?? [],
 			configSchema: input.configSchema,
 			httpRateLimits: input.httpRateLimits,
@@ -513,6 +517,7 @@ export const installTestPluginBundle = (
 		savedViews?: TestPluginManifest["savedViews"];
 		operations?: TestPluginManifest["operations"];
 		clientDefinition?: TestPluginManifest["client"];
+		httpOrigins?: TestPluginManifest["httpOrigins"];
 		configSchema?: TestPluginManifest["configSchema"];
 		importSources?: TestPluginManifest["importSources"];
 		entitySchemas?: TestPluginManifest["entitySchemas"];
@@ -535,6 +540,7 @@ export const installTestPluginBundle = (
 			packageId: input.packageId,
 			workflows: input.workflows,
 			savedViews: input.savedViews,
+			httpOrigins: input.httpOrigins,
 			providers: input.providers ?? [],
 			configSchema: input.configSchema,
 			operations: input.operations ?? [],

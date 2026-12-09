@@ -34,7 +34,15 @@ export class PluginValidationError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginValidationError", { issues: Schema.Array(Schema.String) }) {}
 
-const reservedPluginPublisher = "ryot";
+const reservedPluginPublishers: ReadonlySet<string> = new Set([
+	"ryot",
+	"core",
+	"admin",
+	"kernel",
+	"system",
+	"ryot-io",
+	"official",
+]);
 
 // Filter keys are stored in a btree index, whose entries must stay well under PostgreSQL's limit.
 const PROJECTION_FILTER_KEY_MAX_LENGTH = 256;
@@ -188,7 +196,7 @@ export const validatePluginManifestPolicy = (
 		}
 		if (
 			policy.systemPackageIds.has(manifest.metadata.packageId) ||
-			pluginPackageSegments(manifest.metadata.packageId).publisher === reservedPluginPublisher
+			reservedPluginPublishers.has(pluginPackageSegments(manifest.metadata.packageId).publisher)
 		) {
 			return yield* new PluginPackageReservedError({ packageId: manifest.metadata.packageId });
 		}

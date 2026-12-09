@@ -52,6 +52,7 @@ import {
 	SourcePlan,
 } from "./execution";
 import { SandboxExecutionMetadata } from "./execution-metadata";
+import { httpRequestOrigin, isServerUrlProperty, serverUrlFieldKeys } from "./http-origins";
 import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
@@ -183,7 +184,29 @@ const AppSchemaWithoutUploads = Schema.toType(AuthoredAppSchema).pipe(
 	),
 );
 
-const PluginAppSchema = AppSchemaWithoutUploads.pipe(Schema.check(rejectsOAuthConnectionFormats));
+const hasServerUrlFormat = (property: AppPropertyDefinition<unknown>): boolean =>
+	isServerUrlProperty(property) ||
+	(property.type === "array" && hasServerUrlFormat(property.items)) ||
+	(property.type === "object" && Object.values(property.properties).some(hasServerUrlFormat));
+
+const rejectsServerUrlFormats = Schema.makeFilter(
+	(schema: AppSchema<unknown>) =>
+		Object.values(schema.fields).every((property) => !hasServerUrlFormat(property)) ||
+		"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas",
+);
+
+const serverUrlFieldsAreTopLevel = Schema.makeFilter(
+	(schema: AppSchema<unknown>) =>
+		Object.values(schema.fields).every(
+			(property) => isServerUrlProperty(property) || !hasServerUrlFormat(property),
+		) || "Server URL fields must be top-level string fields",
+);
+
+const AppSchemaWithoutConnections = AppSchemaWithoutUploads.pipe(
+	Schema.check(rejectsOAuthConnectionFormats),
+);
+
+const PluginAppSchema = AppSchemaWithoutConnections.pipe(Schema.check(rejectsServerUrlFormats));
 
 const hasSecretField = (property: AppPropertyDefinition<unknown>): boolean =>
 	property.secret === true ||
@@ -226,6 +249,7 @@ const IntegrationSettingsSchema = AppSchemaWithoutUploads.pipe(
 					(property) => property.type === "string" || !hasOAuthConnectionFormat(property),
 				) || "OAuth connection fields must be top-level string settings",
 		),
+		serverUrlFieldsAreTopLevel,
 	),
 );
 
@@ -638,14 +662,9 @@ const normalizeHttpOrigin = (value: string) => {
 		return null;
 	}
 	const url = parsed.success;
-	if (
-		(url.protocol !== "http:" && url.protocol !== "https:") ||
-		url.href !== `${url.origin}/` ||
-		url.hostname.includes("*")
-	) {
-		return null;
-	}
-	return url.origin;
+	return url.href === `${url.origin}/` && !url.hostname.includes("*")
+		? httpRequestOrigin(value)
+		: null;
 };
 
 const httpOrigin = Schema.String.pipe(
@@ -695,9 +714,18 @@ const PluginHttpRateLimits = Schema.Array(PluginHttpRateLimit).pipe(
 	),
 );
 
+/** The HTTP(S) origins a plugin's scripts call, besides the servers people enter in server URL fields. */
+export const PluginHttpOrigins = Schema.Array(httpOrigin).pipe(
+	Schema.check(
+		Schema.makeFilter((origins) =>
+			new Set(origins).size === origins.length ? true : "Expected unique HTTP(S) URL origins",
+		),
+	),
+);
+
 const pluginConfigFieldTypes = new Set(["enum", "string", "number", "integer", "boolean"]);
 
-export const PluginConfigSchema = PluginAppSchema.pipe(
+export const PluginConfigSchema = AppSchemaWithoutConnections.pipe(
 	Schema.check(
 		Schema.makeFilter((schema) =>
 			schema.unknownKeys === "strict" &&
@@ -1009,7 +1037,7 @@ const ImportInputSchema = Schema.toType(AuthoredAppSchema).pipe(
 				: `Unsupported import upload file extension: ${extension}`;
 		}),
 	),
-	Schema.check(rejectsOAuthConnectionFormats),
+	Schema.check(rejectsOAuthConnectionFormats, serverUrlFieldsAreTopLevel),
 	Schema.check(
 		Schema.makeFilter((schema) =>
 			schema.unknownKeys === "strict" &&
@@ -1167,6 +1195,7 @@ const PluginManifestAuthoredFields = {
 	httpRateLimits: PluginHttpRateLimits,
 	savedViews: Schema.Array(PluginSavedView),
 	client: Schema.optional(PluginClientEntry),
+	httpOrigins: Schema.optional(PluginHttpOrigins),
 	signalSchemas: Schema.Array(PluginSignalSchema),
 	userBootstrap: Schema.Array(PluginUserBootstrap),
 	dependencies: Schema.optional(PluginDependencies),
@@ -1553,8 +1582,34 @@ const hasValidAuthoredPluginManifestReferences = (
 	);
 };
 
+/** Every rate-limited origin and OAuth token endpoint is one of the origins the plugin declares. */
+const declaresHttpOrigins = Schema.makeFilter(
+	(
+		manifest: Pick<
+			typeof AuthoredPluginManifestFields.Type,
+			"httpOrigins" | "httpRateLimits" | "oauthProviders"
+		>,
+	) => {
+		const declared = new Set(manifest.httpOrigins ?? []);
+		for (const { key, origins } of manifest.httpRateLimits) {
+			const undeclared = origins.find((origin) => !declared.has(origin));
+			if (undeclared !== undefined) {
+				return `HTTP rate limit ${key} names ${undeclared}, which httpOrigins does not list`;
+			}
+		}
+		for (const { slug, tokenUrl } of manifest.oauthProviders ?? []) {
+			const origin = httpRequestOrigin(tokenUrl);
+			if (origin === null || !declared.has(origin)) {
+				return `OAuth provider ${slug} has a token URL whose origin httpOrigins does not list`;
+			}
+		}
+		return true;
+	},
+);
+
 export const AuthoredPluginManifest = AuthoredPluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(
 			(manifest) =>
@@ -1733,6 +1788,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 
 export const PluginManifest = PluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(
 			(manifest) =>
@@ -1743,6 +1799,61 @@ export const PluginManifest = PluginManifestFields.pipe(
 );
 
 export type PluginManifest = Schema.Schema.Type<typeof PluginManifest>;
+
+const ServerUrlFieldKeys = Schema.Array(Schema.String);
+
+/**
+ * Where a plugin's scripts may send HTTP requests: the origins it declares, and the servers people
+ * enter in the server URL fields of its configuration, integration settings and import inputs, by
+ * integration provider and import source slug.
+ */
+export const PluginNetworkAccess = Schema.Struct({
+	origins: Schema.Array(Schema.String),
+	serverUrlFields: Schema.Struct({
+		config: ServerUrlFieldKeys,
+		importSources: Schema.Record(Schema.String, ServerUrlFieldKeys),
+		integrationProviders: Schema.Record(Schema.String, ServerUrlFieldKeys),
+	}),
+});
+
+export type PluginNetworkAccess = typeof PluginNetworkAccess.Type;
+
+const serverUrlFieldsBySlug = (
+	declarations: ReadonlyArray<{ readonly slug: string; readonly schema: AppSchema<unknown> }>,
+) =>
+	Object.fromEntries(
+		declarations.flatMap(({ slug, schema }) => {
+			const keys = serverUrlFieldKeys(schema);
+			return keys.length === 0 ? [] : [[slug, keys]];
+		}),
+	);
+
+export const pluginNetworkAccess = (
+	manifest: Pick<
+		PluginManifest,
+		"httpOrigins" | "configSchema" | "importSources" | "integrationProviders"
+	>,
+): PluginNetworkAccess => ({
+	origins: manifest.httpOrigins ?? [],
+	serverUrlFields: {
+		config: serverUrlFieldKeys(manifest.configSchema),
+		importSources: serverUrlFieldsBySlug(
+			manifest.importSources.map(({ slug, inputSchema }) => ({ slug, schema: inputSchema })),
+		),
+		integrationProviders: serverUrlFieldsBySlug(
+			manifest.integrationProviders.map(({ slug, settingsSchema }) => ({
+				slug,
+				schema: settingsSchema,
+			})),
+		),
+	},
+});
+
+/** Whether people enter servers the plugin's scripts may call. */
+export const contactsEnteredServers = ({ serverUrlFields }: PluginNetworkAccess) =>
+	serverUrlFields.config.length > 0 ||
+	Object.keys(serverUrlFields.importSources).length > 0 ||
+	Object.keys(serverUrlFields.integrationProviders).length > 0;
 
 export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 	manifest: Manifest & Record<Exclude<keyof Manifest, keyof AuthoredPluginManifest>, never>,

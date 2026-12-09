@@ -1,5 +1,10 @@
 import { DbError } from "@ryot-io/contract/errors";
-import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	contactsEnteredServers,
+	manifestTexts,
+	type PluginManifest,
+	pluginNetworkAccess,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
 	PluginConflictError,
@@ -754,9 +759,14 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						const textKeys = new Set(
 							manifestTexts(normalized.manifest).map(({ text }) => text.key),
 						);
+						const network = pluginNetworkAccess(normalized.manifest);
 						return {
 							metadata,
 							configSchema,
+							network: {
+								origins: network.origins,
+								enteredServers: contactsEnteredServers(network),
+							},
 							operations: operations.map(({ auth, slug, hints, title, description }) => ({
 								auth,
 								slug,

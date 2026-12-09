@@ -204,6 +204,19 @@ as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide a
   retained recovery, which checks the release again, and updating it with a compatible archive also
   clears the reason.
 
+## Network access and reserved publishers
+
+`httpOrigins` lists the origins a plugin's scripts may call, and `server-url` fields of its
+configuration, integration provider settings and import inputs name the servers people enter
+(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest`). Manifest validation requires
+every rate-limited origin and OAuth token endpoint to be listed, so the list is the plugin's whole
+outbound surface; enforcement is described in the
+[scripts README](../scripts/README.md#http-origins). Inspection returns the listed origins and
+whether the plugin contacts servers people enter, which the install and update review shows.
+
+Private plugins may not use the publishers `ryot`, `ryot-io`, `official`, `system`, `kernel`, `core`
+or `admin`, nor the package ID of an active system plugin (`reserved-system-identity`).
+
 ## Private installation
 
 Private installs, package updates, retained recovery, and `POST /plugins/inspect` share one candidate

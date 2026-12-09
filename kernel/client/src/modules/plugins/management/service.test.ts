@@ -63,6 +63,7 @@ const dependencies = Layer.effectContext(
 						Effect.as({
 							catalogs: {},
 							operations: [],
+							network: { origins: [], enteredServers: false },
 							configSchema: { fields: {}, unknownKeys: "strict" as const },
 							metadata: {
 								icon: installation.icon,

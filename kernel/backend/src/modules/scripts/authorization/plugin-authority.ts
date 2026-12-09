@@ -1,4 +1,8 @@
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	type PluginManifest,
+	PluginNetworkAccess,
+	pluginNetworkAccess,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { SandboxScriptKind } from "@ryot-io/contract/modules/scripts/schemas";
 import { Schema } from "effect";
@@ -6,6 +10,7 @@ import { Schema } from "effect";
 import { PluginSchemaScope, ScriptPluginRevision } from "./principal";
 
 export const PluginSandboxAuthority = Schema.Struct({
+	network: PluginNetworkAccess,
 	schemaScope: PluginSchemaScope,
 	packageId: ScriptPluginRevision.fields.packageId,
 	configSchema: ScriptPluginRevision.fields.configSchema,
@@ -18,6 +23,7 @@ export type PluginSandboxAuthority = Schema.Schema.Type<typeof PluginSandboxAuth
 
 export const pluginSandboxAuthority = (manifest: PluginManifest): PluginSandboxAuthority => ({
 	configSchema: manifest.configSchema,
+	network: pluginNetworkAccess(manifest),
 	packageId: manifest.metadata.packageId,
 	workflowScripts: Object.fromEntries(
 		manifest.workflows.map(({ slug, scriptSlug }) => [slug, scriptSlug]),

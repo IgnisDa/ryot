@@ -11,10 +11,12 @@ import { emptySandboxExecutionMetadata } from "../../testing";
 import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
 	collectionPagePath,
+	contactsEnteredServers,
 	definePlugin,
 	manifestTexts,
 	PluginEntityFold,
 	PluginManifest,
+	pluginNetworkAccess,
 	PluginOperation,
 } from "./manifest";
 
@@ -263,6 +265,9 @@ const operations = [
 const manifest = { ...authoredManifest, ...derived, scripts, operations };
 
 const providerScript = scripts[2];
+
+const decodeWith = (fields: Record<string, unknown>) =>
+	Schema.decodeEffect(PluginManifest)({ ...manifest, ...fields });
 
 const withProviderScript = (fields: Record<string, unknown>) => ({
 	...manifest,
@@ -969,6 +974,7 @@ describe("definePlugin", () => {
 			Effect.gen(function* () {
 				const decoded = yield* Schema.decodeEffect(PluginManifest)({
 					...manifest,
+					httpOrigins: ["https://api.example.com"],
 					httpRateLimits: [
 						{
 							requests: 90,
@@ -1031,7 +1037,11 @@ describe("definePlugin", () => {
 					{ ...declaration, origins: ["https://*.example.com"] },
 				]) {
 					yield* Effect.flip(
-						Schema.decodeEffect(PluginManifest)({ ...manifest, httpRateLimits: [candidate] }),
+						Schema.decodeEffect(PluginManifest)({
+							...manifest,
+							httpRateLimits: [candidate],
+							httpOrigins: ["https://example.com"],
+						}),
 					);
 				}
 				const { httpRateLimits: _httpRateLimits, ...missing } = manifest;
@@ -1059,6 +1069,127 @@ describe("definePlugin", () => {
 					[{ ...declaration, origins: ["https://example.com", "HTTPS://EXAMPLE.COM:443/"] }],
 				]) {
 					yield* Effect.flip(Schema.decodeEffect(PluginManifest)({ ...manifest, httpRateLimits }));
+				}
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"normalizes declared HTTP origins and requires rate limits and OAuth token URLs to use them",
+		() =>
+			Effect.gen(function* () {
+				expect((yield* decodeWith({})).httpOrigins).toBeUndefined();
+				expect(
+					(yield* decodeWith({
+						httpOrigins: ["HTTPS://API.EXAMPLE.COM:443/", "http://example.com.:8080"],
+					})).httpOrigins,
+				).toEqual(["https://api.example.com", "http://example.com:8080"]);
+				const limit = {
+					requests: 1,
+					intervalMs: 1_000,
+					key: "catalog.test",
+					origins: ["https://api.example.com"],
+				};
+				expect(
+					(yield* decodeWith({ httpRateLimits: [limit], httpOrigins: ["https://api.example.com"] }))
+						.httpRateLimits,
+				).toEqual([limit]);
+				for (const invalid of [
+					{ httpOrigins: ["https://example.com", "HTTPS://EXAMPLE.COM:443"] },
+					{ httpOrigins: ["https://example.com/api"] },
+					{ httpOrigins: ["https://*.example.com"] },
+					{ httpOrigins: ["ftp://example.com"] },
+					{ httpRateLimits: [limit] },
+					{ httpRateLimits: [limit], httpOrigins: ["https://example.com"] },
+				]) {
+					yield* Effect.flip(decodeWith(invalid));
+				}
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"accepts server URL fields only at the top level of configuration, integration and import schemas",
+		() =>
+			Effect.gen(function* () {
+				const serverField = {
+					type: "string",
+					label: { key: "test.server" },
+					format: { kind: "server-url" },
+					description: "Server the person runs",
+				} as const;
+				const [yank, push] = manifest.integrationProviders;
+				const [importSource] = manifest.importSources;
+				const withServerFields = (fields: {
+					readonly input?: Record<string, unknown>;
+					readonly config?: Record<string, unknown>;
+					readonly settings?: Record<string, unknown>;
+				}) => ({
+					...manifest,
+					configSchema: {
+						...manifest.configSchema,
+						fields: { ...manifest.configSchema.fields, ...fields.config },
+					},
+					integrationProviders: [
+						{
+							...yank,
+							settingsSchema: { fields: { ...yank.settingsSchema.fields, ...fields.settings } },
+						},
+						push,
+					],
+					importSources: [
+						{
+							...importSource,
+							inputSchema: {
+								...importSource.inputSchema,
+								fields: { ...importSource.inputSchema.fields, ...fields.input },
+							},
+						},
+					],
+				});
+				const decoded = yield* Schema.decodeEffect(PluginManifest)(
+					withServerFields({
+						input: { apiUrl: serverField },
+						config: { server: serverField },
+						settings: { baseUrl: serverField },
+					}),
+				);
+				expect(
+					pluginNetworkAccess({ ...decoded, httpOrigins: ["https://api.example.com"] }),
+				).toEqual({
+					origins: ["https://api.example.com"],
+					serverUrlFields: {
+						config: ["server"],
+						importSources: { "import.test": ["apiUrl"] },
+						integrationProviders: { "integration.yank": ["baseUrl"] },
+					},
+				});
+				expect(contactsEnteredServers(pluginNetworkAccess(decoded))).toBe(true);
+				expect(contactsEnteredServers(pluginNetworkAccess(manifest))).toBe(false);
+				for (const invalid of [
+					withServerFields({
+						settings: { baseUrl: { ...serverField, defaultValue: "https://a.example" } },
+					}),
+					withServerFields({
+						settings: {
+							servers: {
+								type: "array",
+								items: serverField,
+								description: "Servers",
+								label: { key: "test.servers" },
+							},
+						},
+					}),
+					{ ...manifest, userSettingsSchema: { fields: { server: serverField } } },
+					{
+						...manifest,
+						entitySchemas: manifest.entitySchemas.map((schema) => ({
+							...schema,
+							propertiesSchema: { fields: { server: serverField } },
+						})),
+					},
+				]) {
+					yield* Effect.flip(Schema.decodeEffect(PluginManifest)(invalid));
 				}
 			}),
 		testTimeout,
@@ -1872,6 +2003,7 @@ describe("definePlugin", () => {
 					} = {},
 				) => ({
 					...manifest,
+					httpOrigins: ["https://accounts.example.com"],
 					oauthProviders: [{ ...oauthProvider, ...overrides.provider }],
 					integrationProviders: [
 						{
@@ -1940,6 +2072,7 @@ describe("definePlugin", () => {
 						},
 					}),
 					{ ...withOAuth(), oauthProviders: [oauthProvider, oauthProvider] },
+					{ ...withOAuth(), httpOrigins: ["https://example.com"] },
 					{
 						...withOAuth(),
 						importSources: [

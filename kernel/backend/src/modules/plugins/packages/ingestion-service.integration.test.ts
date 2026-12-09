@@ -1231,6 +1231,7 @@ layer(makeLayer({ cached: true }))((test) => {
 
 const cachedManifest: PluginManifest = {
 	...fixtureManifest(),
+	httpOrigins: ["https://cached.example.com"],
 	httpRateLimits: [
 		{
 			requests: 1,
@@ -1242,6 +1243,7 @@ const cachedManifest: PluginManifest = {
 };
 const conflictingManifest: PluginManifest = {
 	...definitionOwnerManifest(),
+	httpOrigins: ["https://database.example.com"],
 	metadata: { ...definitionOwnerManifest().metadata, packageId: testPluginPackageId() },
 	httpRateLimits: [
 		{

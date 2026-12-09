@@ -1,4 +1,7 @@
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	type PluginManifest,
+	pluginNetworkAccess,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { eq, sql } from "drizzle-orm";
@@ -83,6 +86,7 @@ export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (inp
 						packageId: input.packageId,
 						userBootstrapScriptSlugs: [],
 						configSchema: manifest.configSchema,
+						network: pluginNetworkAccess(manifest),
 						schemaScope: {
 							eventSchemas: [],
 							entitySchemaSlugs: [],

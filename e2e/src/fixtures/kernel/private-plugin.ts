@@ -35,6 +35,7 @@ type PrivatePluginPackageInput = {
 	readonly pluginSlug?: string;
 	readonly operationSlug?: string;
 	readonly savedViews?: PrivatePluginManifest["savedViews"];
+	readonly httpOrigins?: PrivatePluginManifest["httpOrigins"];
 	readonly dependencies?: PrivatePluginManifest["dependencies"];
 	readonly configSchema?: PrivatePluginManifest["configSchema"];
 	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
@@ -81,6 +82,7 @@ export const privatePluginPackage = (
 		pluginSlug,
 		packageId: input.packageId,
 		savedViews: input.savedViews,
+		httpOrigins: input.httpOrigins,
 		dependencies: input.dependencies,
 		configSchema: input.configSchema ?? privatePluginConfigSchema,
 		scripts: [

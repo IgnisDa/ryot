@@ -31,6 +31,7 @@ import {
 	type ProviderHttpAdmissionDeclaration,
 	ProviderHttpAdmissionService,
 } from "#modules/scripts/host/http-admission";
+import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import {
 	type SandboxHttpHop,
 	SandboxHttpRedirect,
@@ -249,6 +250,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 	const httpClient = yield* HttpClient.HttpClient;
 	const admission = yield* ProviderHttpAdmissionService;
 	const rateLimitAuthority = yield* PluginHttpRateLimitAuthority;
+	const origins = yield* ScriptHttpOrigins;
 	const classify = sandboxHttpRedirectClassifier(rateLimitAuthority.resolve);
 	const resolveNow = (executionId: string, url: string) =>
 		Effect.gen(function* () {
@@ -437,9 +439,13 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 							);
 					}
 					const startedAtMs = yield* Clock.currentTimeMillis;
-					const outcome = yield* dispatchSandboxHttpHop(request, scope, current, classify).pipe(
-						Effect.provideService(HttpClient.HttpClient, httpClient),
-					);
+					const outcome = yield* dispatchSandboxHttpHop(
+						request,
+						scope,
+						current,
+						classify,
+						origins.permit,
+					).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
 					const responseTimeMs = yield* Clock.currentTimeMillis;
 					const durationMs = Math.max(0, responseTimeMs - startedAtMs);
 					yield* Effect.logWithLevel(

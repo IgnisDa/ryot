@@ -71,6 +71,7 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 		const chunkEntry = "backend/scripts/chunks.sandbox.ts";
 		const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 		const policyManifest = testPluginManifest({
+			httpOrigins: [new URL(checkpointUrl).origin],
 			pluginSlug: `sidecar-recovery-policy-${suffix}`,
 			httpRateLimits: [
 				{
@@ -97,6 +98,7 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 		const plugin = yield* installTestPluginBundle({
 			client,
 			scope: "user",
+			httpOrigins: [new URL(checkpointUrl).origin],
 			pluginSlug: `sidecar-recovery-import-${suffix}`,
 			workflows: [{ slug: workflowSlug, scriptSlug: workflowScriptSlug }],
 			providers: [

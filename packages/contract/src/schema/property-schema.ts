@@ -229,6 +229,7 @@ type AppStringPropertyFormat =
 	| { readonly kind: "url" }
 	| { readonly kind: "email" }
 	| { readonly kind: "timezone" }
+	| { readonly kind: "server-url" }
 	| { readonly provider: string; readonly kind: "oauth-connection" }
 	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
 
@@ -373,6 +374,7 @@ const fileExtensionSchema = Schema.String.pipe(
 const stringPropertyFormatSchema = Schema.Union([
 	strictStruct({ kind: Schema.Literal("url") }),
 	strictStruct({ kind: Schema.Literal("email") }),
+	strictStruct({ kind: Schema.Literal("server-url") }),
 	strictStruct({ kind: Schema.Literal("timezone") }),
 	strictStruct({
 		kind: Schema.Literal("upload"),
@@ -669,6 +671,14 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 					value.format?.kind !== "oauth-connection" ||
 					value.defaultValue === undefined ||
 					"OAuth connection string properties cannot define a default value",
+			),
+		),
+		Schema.check(
+			Schema.makeFilter(
+				(value) =>
+					value.format?.kind !== "server-url" ||
+					value.defaultValue === undefined ||
+					"Server URL string properties cannot define a default value",
 			),
 		),
 	);

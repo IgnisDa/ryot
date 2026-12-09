@@ -506,6 +506,7 @@ const namespacePackage = (input: {
 	readonly strength: string | number;
 	readonly packageId: PluginPackageId;
 	readonly dependency?: PluginPackageId;
+	readonly httpOrigins?: ReadonlyArray<string>;
 }): PluginPackageInput => {
 	const entry = "backend/scripts/inspect.sandbox.ts";
 	const bootstrapEntry = "backend/scripts/bootstrap.sandbox.ts";
@@ -562,6 +563,7 @@ const namespacePackage = (input: {
 	const manifest = testPluginManifest({
 		pluginSlug: "whiskey",
 		packageId: input.packageId,
+		...(input.httpOrigins ? { httpOrigins: input.httpOrigins } : {}),
 		workflows: [
 			{ slug: "import", scriptSlug: "import-workflow" },
 			{ slug: "kernel-write", scriptSlug: "kernel-write-workflow" },
@@ -659,11 +661,13 @@ const namespacePackage = (input: {
 				},
 				checkpointUrl: {
 					type: "string",
+					format: { kind: "server-url" },
 					label: manifestText("Checkpoint"),
 					description: "Hermetic kernel child admission checkpoint",
 				},
 				bootstrapGateUrl: {
 					type: "string",
+					format: { kind: "server-url" },
 					label: manifestText("Bootstrap gate"),
 					description: "Hermetic installation admission checkpoint",
 				},
@@ -1025,7 +1029,10 @@ const namespacePackage = (input: {
 	};
 };
 
-export const pluginNamespacePackages = (options: { readonly compose?: boolean } = {}) => {
+/** `httpOrigins` lists the servers the retained writers' gate URLs name. */
+export const pluginNamespacePackages = (
+	options: { readonly compose?: boolean; readonly httpOrigins?: ReadonlyArray<string> } = {},
+) => {
 	const aId = testPluginPackageId();
 	const bId = testPluginPackageId();
 	const externalId = `namespace-${crypto.randomUUID()}`;
@@ -1034,6 +1041,7 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 		strength: "forty",
 		opaque: externalId,
 		uniqueSchema: "cask",
+		...(options.httpOrigins ? { httpOrigins: options.httpOrigins } : {}),
 		...(options.compose ? { dependency: bId } : {}),
 	};
 	return {
@@ -1047,14 +1055,6 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 			opaque: externalId,
 			uniqueSchema: "barrel",
 		}),
-		claim: namespacePackage({
-			packageId: aId,
-			label: "Claim",
-			bootstrap: false,
-			strength: "forty",
-			opaque: externalId,
-			uniqueSchema: "cask",
-		}),
 		contributor: namespacePackage({
 			dependency: aId,
 			strength: "forty",
@@ -1062,6 +1062,15 @@ export const pluginNamespacePackages = (options: { readonly compose?: boolean } 
 			label: "Contributor",
 			uniqueSchema: "warehouse",
 			packageId: testPluginPackageId(),
+		}),
+		claim: namespacePackage({
+			packageId: aId,
+			label: "Claim",
+			...(options.httpOrigins ? { httpOrigins: options.httpOrigins } : {}),
+			bootstrap: false,
+			strength: "forty",
+			opaque: externalId,
+			uniqueSchema: "cask",
 		}),
 	};
 };

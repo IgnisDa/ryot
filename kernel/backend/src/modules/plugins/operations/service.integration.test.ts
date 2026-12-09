@@ -386,6 +386,7 @@ const makeLayer = (input: {
 				Layer.succeed(
 					SandboxRepository,
 					SandboxRepository.of({
+						getNetworkAccess: () => Effect.die("Operation admission sends no HTTP"),
 						getScript: () => Effect.die("Operation admission only reads verified pins"),
 						getScriptPin: () => Effect.die("Operation admission reads pinned principals"),
 						getSchemaScope: () => Effect.die("Operation admission does not read schema scope"),

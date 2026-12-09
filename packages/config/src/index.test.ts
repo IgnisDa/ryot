@@ -114,6 +114,18 @@ describe("config definitions", () => {
 					label: { key: "test.limits" },
 					properties: { retries: { label: { key: "test.retries" } } },
 				});
+				expect(
+					stringField({
+						description: "Home server",
+						label: { key: "test.server" },
+						format: { kind: "server-url" },
+					}).schema,
+				).toEqual({
+					type: "string",
+					description: "Home server",
+					label: { key: "test.server" },
+					format: { kind: "server-url" },
+				});
 				expect(definition.schema.fields.region).toMatchObject({
 					label: { key: "test.region" },
 					choices: { values: [{ label: { key: "test.region-eu" } }, { value: "us" }] },

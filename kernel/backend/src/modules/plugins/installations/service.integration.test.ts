@@ -754,10 +754,12 @@ layer(
 	);
 });
 
+const inspectedManifest = privateManifest({ httpOrigins: ["https://example.com"] });
+
 layer(
 	makeLayer({
 		archiveBytes: writePluginArchive(
-			withCatalogs({ compiledScripts: [], manifest: privateManifest() }),
+			withCatalogs({ compiledScripts: [], manifest: inspectedManifest }),
 		),
 	}),
 )("plugin installation harness", (test) => {
@@ -767,7 +769,7 @@ layer(
 			Effect.gen(function* () {
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
-				const manifest = privateManifest();
+				const manifest = inspectedManifest;
 				const inspection = yield* service.inspectPrivatePlugin({
 					userId,
 					uploadToken: "plugin-upload-token",
@@ -776,6 +778,7 @@ layer(
 					metadata: manifest.metadata,
 					configSchema: manifest.configSchema,
 					catalogs: manifestCatalogs(manifest),
+					network: { enteredServers: false, origins: ["https://example.com"] },
 					operations: manifest.operations.map(({ auth, slug, hints, title, description }) => ({
 						auth,
 						slug,
@@ -1028,6 +1031,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 					userBootstrap: [userBootstrapEntry],
 					entitySchemas: fixture.entitySchemas,
 					signalSchemas: fixture.signalSchemas,
+					httpOrigins: ["https://example.com"],
 					scripts: [...fixture.scripts, bootstrapScript],
 					relationshipSchemas: fixture.relationshipSchemas,
 					httpRateLimits: [

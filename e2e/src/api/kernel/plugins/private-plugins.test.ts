@@ -1,3 +1,4 @@
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import { mediaPlugin } from "@ryot-io/media-plugin";
 import { writePluginArchive } from "@ryot-io/plugin-archive";
@@ -14,6 +15,7 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { randomUuid } from "@ryot-io/testing/random";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Schema } from "effect";
 
@@ -529,15 +531,36 @@ describe("private plugins", () => {
 		}),
 	);
 
+	it.live("rejects every publisher reserved for Ryot's own plugins", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			for (const publisher of ["official", "ryot-io"]) {
+				const failure = yield* Effect.flip(
+					installPrivatePlugin({
+						client,
+						config: { [PRIVATE_PLUGIN_CONFIG_KEY]: "alpha" },
+						packageId: PluginPackageId.make(`${publisher}/e2e-${yield* randomUuid}`),
+					}),
+				);
+				assertTaggedError(failure, "PluginRequestError");
+				expect(failure.reason.code).toBe("reserved-system-identity");
+			}
+		}),
+	);
+
 	it.live("inspects an uploaded archive without installing it or spending the upload", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const plugin = privatePluginPackage();
+			const plugin = privatePluginPackage({ httpOrigins: ["https://api.example.com"] });
 			const packageId = plugin.manifest.metadata.packageId;
 			const uploadToken = yield* uploadPrivatePluginPackage(client, plugin);
 
 			const inspection = yield* client.call((c) => c.plugins.inspect({ payload: { uploadToken } }));
 			expect(inspection.metadata).toMatchObject({ packageId, name: plugin.manifest.metadata.name });
+			expect(inspection.network).toEqual({
+				enteredServers: false,
+				origins: ["https://api.example.com"],
+			});
 			expect(Object.keys(inspection.configSchema.fields).sort()).toEqual(
 				[PRIVATE_PLUGIN_CONFIG_KEY, PRIVATE_PLUGIN_SECRET_KEY].sort(),
 			);

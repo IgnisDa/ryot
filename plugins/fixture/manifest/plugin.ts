@@ -21,6 +21,7 @@ export const fixturePlugin = definePlugin({
 	httpRateLimits: [],
 	relationshipSchemas: [],
 	savedViews: fixtureSavedViews,
+	httpOrigins: ["https://pokeapi.co"],
 	calendarSources: fixtureCalendarSources,
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {

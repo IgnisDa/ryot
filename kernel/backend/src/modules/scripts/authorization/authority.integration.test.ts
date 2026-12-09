@@ -248,6 +248,10 @@ describe("sandbox execution authority", () => {
 						userBootstrapScriptSlugs: [],
 						configSchema: pluginPackage.manifest.configSchema,
 						packageId: pluginPackage.manifest.metadata.packageId,
+						network: {
+							origins: [],
+							serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
+						},
 						scriptKinds: Object.fromEntries(
 							pluginPackage.scripts.map(({ metadata, slug: scriptSlug }) => [
 								scriptSlug,

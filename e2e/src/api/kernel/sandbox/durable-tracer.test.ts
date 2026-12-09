@@ -103,6 +103,7 @@ describe("universal durable sandbox tracer", () => {
 				installTestPluginBundle({
 					client,
 					entitySchemas: [ratedItemEntitySchema],
+					httpOrigins: [new URL(http.url).origin],
 					pluginSlug: `e2e-durable-tracer-${yield* randomUuid}`,
 					workflows: [{ slug: "tracer-child", scriptSlug: childSlug }],
 					files: {

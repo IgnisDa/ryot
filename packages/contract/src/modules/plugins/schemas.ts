@@ -240,6 +240,8 @@ export const PluginInspection = Schema.Struct({
 	metadata: PluginMetadata,
 	catalogs: PluginMessageCatalogs,
 	configSchema: PluginConfigSchema,
+	/** The origins the plugin's scripts call, and whether they may also call servers people enter. */
+	network: Schema.Struct({ enteredServers: Schema.Boolean, origins: Schema.Array(Schema.String) }),
 	operations: Schema.Array(
 		Schema.Struct({
 			slug: Schema.String,

@@ -23,8 +23,8 @@ const apiKeyInputSchema = (name: string, apiKeyDescription = `${name} API token`
 		apiUrl: {
 			position: 0,
 			type: "string" as const,
-			format: { kind: "url" as const },
 			description: `${name} server URL`,
+			format: { kind: "server-url" as const },
 			validation: { required: true as const },
 			label: catalogMessage("property.server-url"),
 		},
@@ -395,7 +395,7 @@ export const mediaImportSources = (
 					apiUrl: {
 						position: 0,
 						type: "string",
-						format: { kind: "url" },
+						format: { kind: "server-url" },
 						validation: { required: true },
 						description: "Jellyfin server URL",
 						label: catalogMessage("property.server-url"),

@@ -53,6 +53,7 @@ const installHttpScriptScoped = (input: {
 			scope: "system",
 			pluginSlug: input.pluginSlug,
 			httpRateLimits: input.httpRateLimits,
+			httpOrigins: [new URL(input.url).origin],
 			script: {
 				name: input.name,
 				slug: input.slug,
@@ -137,6 +138,7 @@ describe("deployment-global sandbox HTTP rate limiting", () => {
 					source: conflictingSource,
 					packageId: conflictingPackageId,
 					pluginSlug: conflictingPluginName,
+					httpOrigins: [new URL(http.url).origin],
 					httpRateLimits: [{ ...declaration, intervalMs: 1_600 }],
 					script: {
 						kind: "operation",
@@ -377,6 +379,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 			const entry = "backend/scripts/isolated-rate-limit.sandbox.ts";
 			const manifest = testPluginManifest({
 				pluginSlug,
+				httpOrigins: [new URL(http.url).origin],
 				httpRateLimits: [
 					{
 						requests: 1,

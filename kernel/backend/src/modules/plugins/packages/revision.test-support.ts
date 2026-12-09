@@ -288,6 +288,7 @@ export const oauthRevisionPackage = (
 	const plugin = revisionPackage(slug, "v1");
 	const manifest = {
 		...plugin.manifest,
+		httpOrigins: ["https://accounts.example.test"],
 		configSchema: {
 			unknownKeys: "strict" as const,
 			fields: {

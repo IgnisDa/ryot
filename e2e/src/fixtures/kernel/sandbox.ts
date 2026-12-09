@@ -1,4 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -26,6 +27,7 @@ type InstallSandboxScriptInput = Pick<GenericTestPluginScript, "name" | "slug"> 
 		source: string;
 		pluginSlug?: string;
 		scope?: "user" | "system";
+		httpOrigins?: PluginManifest["httpOrigins"];
 		configSchema?: PluginManifest["configSchema"];
 		entitySchemas?: PluginManifest["entitySchemas"];
 		config?: ContractPayload<"plugins", "install">["config"];
@@ -36,6 +38,7 @@ const installSandboxScript = (input: InstallSandboxScriptInput) => {
 		source: input.source,
 		config: input.config,
 		pluginSlug: input.pluginSlug,
+		httpOrigins: input.httpOrigins,
 		configSchema: input.configSchema,
 		entitySchemas: input.entitySchemas,
 		script: {
@@ -96,15 +99,18 @@ function formatSandboxExecutionError(error: SandboxExecutionError) {
 	return `[${error.phase}] ${error.message}${location}${error.stack ? `\n${error.stack}` : ""}`;
 }
 
+/** Runs a script that calls `url`, declaring its origin so only the egress policy can refuse it. */
 export const runSandboxHttpCall = (label: string, url: string) =>
 	Effect.gen(function* () {
 		const { client, userId } = yield* createAuthenticatedClient();
 		const slug = `${label}-${yield* randomUuid}`;
+		const origin = httpRequestOrigin(url);
 		const { scriptId } = yield* installSandboxScriptScoped({
 			slug,
 			client,
 			name: label,
 			capabilities: ["httpCall"],
+			httpOrigins: origin === null ? [] : [origin],
 			source: httpCallFailureSandboxSource({ url, slug, name: label }),
 		});
 		const { jobId } = yield* enqueueSandboxScript(userId, { scriptId, lane: "interactive" });

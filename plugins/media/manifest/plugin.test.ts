@@ -1,7 +1,10 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	AuthoredPluginManifest,
+	pluginNetworkAccess,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-io/contract/modules/saved-views/schemas";
 import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { assert } from "@ryot-io/testing/assert";
@@ -635,6 +638,25 @@ it.effect(
 			expect(mediaPlugin.httpRateLimits.flatMap(({ origins }) => origins)).not.toContain(
 				"https://coverartarchive.org",
 			);
+			expect(pluginNetworkAccess(declaredManifest).serverUrlFields).toEqual({
+				config: [],
+				importSources: {
+					plex: ["apiUrl"],
+					jellyfin: ["apiUrl"],
+					media_tracker: ["apiUrl"],
+					audiobookshelf: ["apiUrl"],
+				},
+				integrationProviders: {
+					komga: ["baseUrl"],
+					radarr: ["baseUrl"],
+					sonarr: ["baseUrl"],
+					plex_yank: ["baseUrl"],
+					jellyfin_push: ["baseUrl"],
+					audiobookshelf: ["baseUrl"],
+					emby_inventory: ["baseUrl"],
+					jellyfin_inventory: ["baseUrl"],
+				},
+			});
 			expect(declaredManifest.providers).toHaveLength(52);
 			expect(declaredManifest.integrationProviders).toHaveLength(16);
 			expect(mediaPlugin.oauthProviders).toEqual([

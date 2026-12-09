@@ -166,6 +166,9 @@ const HttpHopResult = Schema.Union([
 /** `follow` only for a hop proven unmatched by rate-limit policy; `stop` otherwise. */
 export type SandboxHttpClassify = (url: string) => Effect.Effect<"stop" | "follow">;
 
+/** Refuses a URL the run's script may not call. */
+export type SandboxHttpPermit = (url: string) => Effect.Effect<void, SandboxHostError>;
+
 type HttpHopResult = typeof HttpHopResult.Type;
 
 type SandboxHttpOptions = typeof httpCallOptionsSchema.Type;
@@ -256,14 +259,19 @@ const redirectRequest = (
 
 /**
  * Sends the prepared hop, following only redirects `classify` proves unmatched; a stopped
- * hop is returned unrequested so the caller can admit it.
+ * hop is returned unrequested so the caller can admit it. `permit` checks the URL the script chose;
+ * the redirects its server sends are not checked against it.
  */
 export const executeSandboxHttp = (
 	request: SandboxHttpHop,
 	classify: SandboxHttpClassify,
+	permit: SandboxHttpPermit,
 ): Effect.Effect<HttpHopResult, SandboxHostError, HttpClient.HttpClient> =>
 	Effect.gen(function* () {
 		const httpClient = yield* HttpClient.HttpClient;
+		if (request.hop === 0) {
+			yield* permit(request.url);
+		}
 		let current = request;
 		for (;;) {
 			const method = current.method;
@@ -342,6 +350,7 @@ const persistentKey = (input: ScriptRunInput, key: string) =>
 
 export const makeRuntimeSandboxApiFunctions = (
 	classify: SandboxHttpClassify,
+	permit: (input: ScriptRunInput, url: string) => Effect.Effect<void, SandboxHostError>,
 ): Effect.Effect<
 	RuntimeSandboxHostImplementationMap,
 	never,
@@ -360,17 +369,6 @@ export const makeRuntimeSandboxApiFunctions = (
 			)}`;
 
 		return {
-			// Inline and live calls cannot wait for admission, so a stopped redirect fails the call.
-			httpCall: (_input, method, url, options) =>
-				prepareSandboxHttpRequest(method, url, options).pipe(
-					Effect.flatMap((request) => executeSandboxHttp(request, classify)),
-					Effect.provideService(HttpClient.HttpClient, httpClient),
-					Effect.flatMap((outcome) =>
-						outcome._tag === "completed"
-							? Effect.succeed(outcome.result)
-							: sandboxHostFailure(SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE),
-					),
-				),
 			setCachedValue: (input, key, value, expiry) =>
 				sandboxCacheInputGuard(
 					"setCachedValue",
@@ -385,6 +383,19 @@ export const makeRuntimeSandboxApiFunctions = (
 							sandboxHostEffect,
 						),
 					{ label: "expiry", seconds: expiry },
+				),
+			// Inline and live calls cannot wait for admission, so a stopped redirect fails the call.
+			httpCall: (input, method, url, options) =>
+				prepareSandboxHttpRequest(method, url, options).pipe(
+					Effect.flatMap((request) =>
+						executeSandboxHttp(request, classify, (target) => permit(input, target)),
+					),
+					Effect.provideService(HttpClient.HttpClient, httpClient),
+					Effect.flatMap((outcome) =>
+						outcome._tag === "completed"
+							? Effect.succeed(outcome.result)
+							: sandboxHostFailure(SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE),
+					),
 				),
 			getPersistentValue: (input, key) =>
 				sandboxCacheInputGuard("getPersistentValue", key, () =>

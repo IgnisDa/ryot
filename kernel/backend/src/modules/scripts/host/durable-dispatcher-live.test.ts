@@ -57,6 +57,7 @@ import {
 	ProviderHttpAdmissionService,
 	ProviderHttpAdmissionUnavailable,
 } from "#modules/scripts/host/http-admission";
+import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { type EgressPolicy, withEgressPolicy } from "#platform/egress/http-client";
 import { makeWorkflowActivityEngine } from "#testing/effect";
@@ -155,6 +156,7 @@ const dispatcherLayer = (options: {
 	readonly engine: WorkflowEngine["Service"];
 	readonly httpClient?: HttpClient.HttpClient;
 	readonly instance: WorkflowInstance["Service"];
+	readonly permit?: ScriptHttpOrigins["Service"]["permit"];
 	readonly authority?: SandboxExecutionAuthority["Service"];
 	readonly implementations?: ScriptHostImplementations["Service"];
 	readonly resolve?: PluginHttpRateLimitAuthority["Service"]["resolve"];
@@ -184,6 +186,7 @@ const dispatcherLayer = (options: {
 					resolve: options.resolve ?? (() => Effect.die("unused")),
 				}),
 				Layer.mock(ProviderHttpAdmissionService)({ ...unusedAdmission, ...options.admission }),
+				Layer.mock(ScriptHttpOrigins)({ permit: options.permit ?? (() => Effect.void) }),
 			),
 		),
 	);
@@ -484,6 +487,7 @@ const unavailable = new ProviderHttpAdmissionUnavailable({ message: "database un
 const httpDispatchLayer = (options: {
 	readonly blockFailures?: number;
 	readonly outcomes: ReadonlyArray<HttpOutcome>;
+	readonly undeclaredOrigins?: ReadonlyArray<string>;
 	readonly reserves?: ReadonlyArray<"fail" | number>;
 	readonly resolutions?: Readonly<Record<string, ReadonlyArray<ScriptedResolution>>>;
 }) =>
@@ -595,6 +599,13 @@ const httpDispatchLayer = (options: {
 					instance,
 					httpClient: withEgressPolicy(httpClient, publicEgressPolicy),
 					script: { ...script, metadata: { ...script.metadata, capabilities: ["httpCall"] } },
+					permit: (_input, url) =>
+						options.undeclaredOrigins?.includes(new URL(url).origin)
+							? Effect.fail({
+									message: "undeclared",
+									data: { origin: new URL(url).origin, code: "origin-not-declared" },
+								})
+							: Effect.void,
 					admission: {
 						sending: () => Effect.void,
 						reserve: () =>
@@ -1298,6 +1309,40 @@ httpCase(
 				},
 			});
 			expect(httpEvents(yield* harness.events)).toEqual([]);
+		}),
+);
+
+httpCase(
+	"refuses an undeclared origin as a certain failure without a request",
+	{ outcomes: [{ status: 200 }], undeclaredOrigins: [providerOrigin] },
+	() =>
+		Effect.gen(function* () {
+			const harness = yield* HttpDispatchHarness;
+			expect(yield* runHttpDispatch()).toEqual({
+				state: "failure",
+				error: {
+					message: "undeclared",
+					data: { origin: providerOrigin, code: "origin-not-declared" },
+				},
+			});
+			expect(httpEvents(yield* harness.events)).toEqual([]);
+		}),
+);
+
+httpCase(
+	"follows a redirect from a declared origin to one it does not declare",
+	{
+		undeclaredOrigins: ["https://cdn.test"],
+		outcomes: [{ status: 302, headers: { location: "https://cdn.test/file" } }, { status: 200 }],
+	},
+	() =>
+		Effect.gen(function* () {
+			const harness = yield* HttpDispatchHarness;
+			expect(yield* runHttpDispatch()).toMatchObject({ state: "success" });
+			expect(httpEvents(yield* harness.events)).toEqual([
+				`http:GET ${providerOrigin}/private?token=secret`,
+				"http:GET https://cdn.test/file",
+			]);
 		}),
 );
 

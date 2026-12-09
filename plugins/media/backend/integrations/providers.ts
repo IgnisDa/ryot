@@ -1,5 +1,5 @@
 import { catalogMessage } from "../../shared/messages.generated";
-import { providerSettings, stringSetting } from "./provider-settings";
+import { providerSettings, serverUrlSetting, stringSetting } from "./provider-settings";
 
 const syncCopiesSetting = {
 	type: "boolean",
@@ -9,7 +9,7 @@ const syncCopiesSetting = {
 } as const;
 
 const mediaServerInventoryFields = {
-	baseUrl: stringSetting(catalogMessage("property.base-url"), "Media server URL"),
+	baseUrl: serverUrlSetting(catalogMessage("property.base-url"), "Media server URL"),
 	userId: stringSetting(catalogMessage("ownership.server-user-id"), "Media server user ID"),
 	apiKey: stringSetting(catalogMessage("property.api-key"), "Media server API key", true, true),
 };
@@ -148,7 +148,7 @@ export const mediaSourceIntegrationProviders = (
 			description: catalogMessage("integration-provider.komga.description"),
 			settingsSchema: providerSettings("komga", {
 				syncCopies: syncCopiesSetting,
-				baseUrl: stringSetting(catalogMessage("property.base-url"), "Komga instance URL"),
+				baseUrl: serverUrlSetting(catalogMessage("property.base-url"), "Komga instance URL"),
 				apiKey: stringSetting(catalogMessage("property.api-key"), "Komga API key", true, true),
 			}),
 		},
@@ -160,7 +160,7 @@ export const mediaSourceIntegrationProviders = (
 			description: catalogMessage("integration-provider.plex-yank.description"),
 			settingsSchema: providerSettings("plex_yank", {
 				syncCopies: syncCopiesSetting,
-				baseUrl: stringSetting(catalogMessage("property.base-url"), "Plex instance URL"),
+				baseUrl: serverUrlSetting(catalogMessage("property.base-url"), "Plex instance URL"),
 				token: stringSetting(catalogMessage("property.token"), "Plex access token", true, true),
 			}),
 		},
@@ -172,7 +172,10 @@ export const mediaSourceIntegrationProviders = (
 			description: catalogMessage("integration-provider.audiobookshelf.description"),
 			settingsSchema: providerSettings("audiobookshelf", {
 				syncCopies: syncCopiesSetting,
-				baseUrl: stringSetting(catalogMessage("property.base-url"), "Audiobookshelf instance URL"),
+				baseUrl: serverUrlSetting(
+					catalogMessage("property.base-url"),
+					"Audiobookshelf instance URL",
+				),
 				token: stringSetting(
 					catalogMessage("property.token"),
 					"Audiobookshelf access token",

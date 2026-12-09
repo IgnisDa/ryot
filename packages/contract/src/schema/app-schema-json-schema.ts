@@ -95,7 +95,9 @@ const propertySchema = <Text>(
 			value = {
 				type: "string",
 				...(property.format?.kind === "email" ? { format: "email" } : {}),
-				...(property.format?.kind === "url" ? { format: "uri" } : {}),
+				...(property.format?.kind === "url" || property.format?.kind === "server-url"
+					? { format: "uri" }
+					: {}),
 				...(property.suggestions === undefined ? {} : { examples: property.suggestions }),
 			};
 			break;

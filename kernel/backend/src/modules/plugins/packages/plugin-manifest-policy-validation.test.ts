@@ -114,23 +114,38 @@ it.effect(
 );
 
 it.effect(
-	"reserves the ryot publisher for bundled plugins",
+	"reserves Ryot's publishers for bundled plugins",
 	() =>
 		Effect.gen(function* () {
-			const manifest = fixtureManifest(PluginPackageId.make("ryot/community"));
-			yield* validatePluginManifestPolicy(manifest, { scope: "system" });
+			yield* validatePluginManifestPolicy(fixtureManifest(PluginPackageId.make("ryot/community")), {
+				scope: "system",
+			});
 			yield* validatePluginManifestPolicy(
 				fixtureManifest(PluginPackageId.make("ryot-labs/community")),
 				{ scope: "user", systemPackageIds: new Set() },
 			);
 
-			const rejected = yield* Effect.exit(
-				validatePluginManifestPolicy(manifest, { scope: "user", systemPackageIds: new Set() }),
-			);
-			assert(Exit.isFailure(rejected));
-			const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
-			assert(failure instanceof PluginPackageReservedError);
-			expect(failure.packageId).toBe<unknown>("ryot/community");
+			for (const publisher of [
+				"ryot",
+				"official",
+				"system",
+				"kernel",
+				"core",
+				"admin",
+				"ryot-io",
+			]) {
+				const packageId = PluginPackageId.make(`${publisher}/community`);
+				const rejected = yield* Effect.exit(
+					validatePluginManifestPolicy(fixtureManifest(packageId), {
+						scope: "user",
+						systemPackageIds: new Set(),
+					}),
+				);
+				assert(Exit.isFailure(rejected));
+				const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
+				assert(failure instanceof PluginPackageReservedError);
+				expect(failure.packageId).toBe<unknown>(packageId);
+			}
 		}),
 	testTimeout,
 );

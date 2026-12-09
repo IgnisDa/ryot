@@ -45,11 +45,17 @@ const publicEgressPolicy: EgressPolicy = {
 
 const followAll: SandboxHttpClassify = () => Effect.succeed("follow");
 
+const permitAll = () => Effect.void;
+
 const redirect = (status: number, location: string) =>
 	new Response(null, { status, headers: { location } });
 
-const hostWith = (client: HttpClient.HttpClient, classify: SandboxHttpClassify = followAll) =>
-	makeRuntimeSandboxApiFunctions(classify).pipe(
+const hostWith = (
+	client: HttpClient.HttpClient,
+	classify: SandboxHttpClassify = followAll,
+	permit: Parameters<typeof makeRuntimeSandboxApiFunctions>[1] = permitAll,
+) =>
+	makeRuntimeSandboxApiFunctions(classify, permit).pipe(
 		Effect.provideService(HttpClient.HttpClient, client),
 	);
 
@@ -83,7 +89,7 @@ describe("runtime sandbox host functions", () => {
 			"isolates disposable values by exact pins and keeps persistent keys across updates",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const revision = pluginInput.principal.pluginRevision;
 					assert(revision);
 					yield* host.setCachedValue(pluginInput, "value", "original", 60);
@@ -123,7 +129,7 @@ describe("runtime sandbox host functions", () => {
 			"isolates equal local names, credential users, and tagged provider/script identities",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const revision = pluginInput.principal.pluginRevision;
 					assert(revision);
 					yield* host.setCachedValue(pluginInput, "name:with:separators", "owned", 60);
@@ -166,12 +172,12 @@ describe("runtime sandbox host functions", () => {
 			"reads persistent completion without claiming and retains its namespace across server runs",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					expect(yield* host.getPersistentValue(input, "completion")).toBeNull();
 					expect(yield* host.claimPersistentValue(input, "completion", true, 60)).toEqual({
 						claimed: true,
 					});
-					const restarted = yield* makeRuntimeSandboxApiFunctions(followAll).pipe(
+					const restarted = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll).pipe(
 						Effect.provideService(ServerRun, { id: "run-2" }),
 					);
 					expect(yield* restarted.getPersistentValue(input, "completion")).toBe(true);
@@ -194,7 +200,7 @@ describe("runtime sandbox host functions", () => {
 			"round-trips run-scoped cache values",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 
 					yield* host.setCachedValue(input, " answer ", { value: 42 }, 60);
 					expect(yield* host.getCachedValue(input, "answer")).toEqual({ value: 42 });
@@ -208,7 +214,7 @@ describe("runtime sandbox host functions", () => {
 			"claims persistent values only once",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const value = { value: { nested: true }, __ryotDurableClaim: "public" };
 
 					expect(yield* host.claimPersistentValue(input, "answer", value, 60)).toEqual({
@@ -228,7 +234,7 @@ describe("runtime sandbox host functions", () => {
 			"replays a durable persistent claim as the original successful claim",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const durableInput = {
 						...input,
 						executionId: "workflow-1-host-0",
@@ -263,7 +269,7 @@ describe("runtime sandbox host functions", () => {
 			"validates HTTP calls before execution",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const error = yield* host.httpCall(input, "", "https://example.com").pipe(Effect.flip);
 
 					expect(error).toEqual({ message: "httpCall expects a non-empty method string" });
@@ -277,7 +283,7 @@ describe("runtime sandbox host functions", () => {
 			"rejects a whitespace-only cache key",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const error = yield* host.getCachedValue(input, "   ").pipe(Effect.flip);
 
 					expect(error).toEqual({ message: "getCachedValue expects a non-empty key string" });
@@ -292,7 +298,7 @@ describe("runtime sandbox host functions", () => {
 			"marks a failed HTTP request as an uncertain external outcome",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll);
+					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const error = yield* host
 						.httpCall(input, "POST", "http://127.0.0.1:1/")
 						.pipe(Effect.flip);
@@ -467,10 +473,44 @@ describe("runtime sandbox host functions", () => {
 						const error = yield* executeSandboxHttp(
 							{ hop: 1, headers: {}, method: "BREW", url: "https://a.test/forged" },
 							followAll,
+							permitAll,
 						).pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.flip);
 
 						expect(error).toEqual({ message: "httpCall method is not a valid HTTP method" });
 						expect(yield* sent).toEqual([]);
+					}),
+				testTimeout,
+			);
+		});
+
+		layer(runtimeHostLayer)((test) => {
+			test.effect(
+				"checks the script's URL against the permit, not the redirects its server sends",
+				() =>
+					Effect.gen(function* () {
+						const { sent, client } = yield* redirecting({
+							"https://open.test/start": redirect(302, "https://cdn.test/data"),
+						});
+						const permitted: Array<string> = [];
+						const host = yield* hostWith(client, followAll, (runInput, url) => {
+							permitted.push(url);
+							expect(runInput).toBe(input);
+							return new URL(url).origin === "https://open.test"
+								? Effect.void
+								: Effect.fail({ message: "refused" });
+						});
+
+						yield* host.httpCall(input, "GET", "https://open.test/start");
+						const error = yield* host
+							.httpCall(input, "GET", "https://cdn.test/data")
+							.pipe(Effect.flip);
+
+						expect(error).toEqual({ message: "refused" });
+						expect(permitted).toEqual(["https://open.test/start", "https://cdn.test/data"]);
+						expect((yield* sent).map(({ url }) => url)).toEqual([
+							"https://open.test/start",
+							"https://cdn.test/data",
+						]);
 					}),
 				testTimeout,
 			);

@@ -158,7 +158,7 @@ it("declares URL and secret metadata for connection sources", () => {
 	for (const slug of ["plex", "audiobookshelf", "media_tracker"] as const) {
 		const fields = sourceBySlug(slug).inputSchema.fields;
 		expect(fields.apiUrl).toMatchObject({
-			format: { kind: "url" },
+			format: { kind: "server-url" },
 			validation: { required: true },
 		});
 		expect(fields.apiKey).toMatchObject({ secret: true, validation: { required: true } });
@@ -166,7 +166,7 @@ it("declares URL and secret metadata for connection sources", () => {
 	}
 	const jellyfin = sourceBySlug("jellyfin").inputSchema.fields;
 	expect(jellyfin.apiUrl).toMatchObject({
-		format: { kind: "url" },
+		format: { kind: "server-url" },
 		validation: { required: true },
 	});
 	expect(jellyfin.username).toMatchObject({ validation: { required: true } });

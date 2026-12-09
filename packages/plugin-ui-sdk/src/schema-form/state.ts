@@ -183,11 +183,13 @@ export const describeSchemaFormField = (
 	let format: undefined | SchemaFormTextFormat;
 	if (property.type === "date" || property.type === "datetime") {
 		format = property.type;
+	} else if (property.type === "string" && property.format?.kind === "email") {
+		format = "email";
 	} else if (
 		property.type === "string" &&
-		(property.format?.kind === "url" || property.format?.kind === "email")
+		(property.format?.kind === "url" || property.format?.kind === "server-url")
 	) {
-		format = property.format.kind;
+		format = "url";
 	}
 	return {
 		key,

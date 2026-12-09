@@ -28,6 +28,7 @@ export const fitnessPlugin = definePlugin({
 	calendarSources: fitnessCalendarSources(),
 	userSettingsSchema: fitnessUserSettingsSchema,
 	relationshipSchemas: fitnessRelationshipSchemas(),
+	httpOrigins: ["https://raw.githubusercontent.com"],
 	metadata: {
 		version: "1.0.0",
 		icon: "heart-pulse",

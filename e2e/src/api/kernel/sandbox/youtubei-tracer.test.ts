@@ -64,6 +64,7 @@ describe("Youtubei durable tracer", () => {
 			const plugin = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					scope: "system",
+					httpOrigins: [new URL(http.url).origin],
 					pluginSlug: `e2e-youtubei-tracer-${yield* randomUuid}`,
 					files: { [entry]: youtubeiSource({ slug: scriptSlug, name: "Youtubei tracer" }) },
 					httpRateLimits: [

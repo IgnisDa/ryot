@@ -24,6 +24,7 @@ export const startReleaseGates = Effect.gen(function* () {
 		),
 	);
 	return {
+		origin: new URL(server.url).origin,
 		url: (key: string) => `${server.url}/${key}`,
 		release: (key: string) => Deferred.succeed(gate(`/${key}`), undefined),
 	};

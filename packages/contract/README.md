@@ -34,6 +34,14 @@ manifest kept outside the database (archives, retained plugin revisions, backups
 rebuild), and `upgradePluginManifest` brings the manifest from that release to the current shape (the
 identity while every release writes the current shape) before validating it.
 
+### Network access
+
+`modules/plugins/http-origins` owns `httpRequestOrigin`, the one origin normalization shared by
+manifest origins (`httpOrigins`, `httpRateLimits`), request URLs and the servers people enter, and
+the `server-url` field helpers. The manifest's `pluginNetworkAccess` combines a plugin's declared
+origins with the keys of its `server-url` fields in configuration, integration provider settings and
+import inputs, the only schemas that accept the format.
+
 Saved views store a renderer reference, settings, and optional named RyotQL data sources. Client-page
 HTTP routes author renderers, prepare pages by saved-view slug or plugin route, issue reusable
 authenticated artifact grants, and check prepared-page freshness separately. Static artifact requests
