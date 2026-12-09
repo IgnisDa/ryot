@@ -37,4 +37,102 @@ bridge or the SDK runtime.
 
 ## Decisions
 
-_Filled in by the implementer._
+### What happened before this change
+
+Nothing rebuilt a page. The "exact-version miss may trigger a fresh compile" guess was wrong: the
+exact comparison in `clientArtifactMatches` only detects a conflicting second write of one immutable
+hash, and since the hash covers the versions it never causes a compile. Per case, when a release
+changes `CLIENT_ARTIFACT_FORMAT`, `CLIENT_API_VERSION`, `CLIENT_COMPILER_VERSION` or
+`CLIENT_BRIDGE_PROTOCOL_VERSION`:
+
+- **Pages** (saved views, plugin-route home views and draft previews): preparation reads artifact
+  metadata through `ClientArtifactStore.describe`, which returns the stored columns without decoding
+  them, and checks only the declaration hash. The composition identity is stamped with the running
+  constants and the current image runtime, so the old page module is composed with the new runtime;
+  the bridge handshake passes (runtime and host match) and the module loads its SDK imports from the
+  current runtime through the import map. It works while the current runtime still provides what the
+  old module imports (additive SDK changes) and breaks at load or run time otherwise (a compiler that
+  emits different imports or module shapes, a breaking SDK change). The owner is not told; only
+  publishing again fixes it.
+- **Live publications** resolve the current published page through the same `pageGraph`, so they
+  behave exactly like the page. The kernel publication renderer is image-built and always current.
+- **Snapshot publications** re-materialize their captured composition: captured versions, runtime
+  artifact and entries, kernel renderer, page and system plugin artifacts. The frozen SDK runtime then
+  meets the current host bridge. `PluginBridgeInit` and `PluginBridgeReady` carry all four versions as
+  literals on both sides, so any version change fails the handshake and the visitor sees the frame's
+  failure state. Independently, every host message, the init's page context and the composition
+  descriptor are decoded with `strictStruct` and closed unions, so even an additive bridge change
+  within a major (a new field on a host message, a new message type) fails a frozen runtime with a
+  protocol error: snapshots are the only place an older SDK meets a newer host. Captured data is
+  unaffected.
+- **Paths that load full artifact bytes** decode with `ClientArtifact`, whose version fields are
+  literals of the running constants: `ClientArtifactsRepository.loadClientArtifact` (snapshot capture
+  through `ClientArtifactStore.retain`, backup export of published page artifacts and of captured
+  snapshot artifacts) fails with `DbError` "Client artifact … is invalid" for an artifact built with
+  other versions, and backup restore refuses such a page artifact (literal decode, and its hash is
+  recomputed with the running versions).
+
+### Decisions
+
+- **One mechanism: a rebuild job queued at every start.** `PageArtifactRebuildDispatcherLive` queues
+  one keyed `page-artifact-rebuild` job at boot (one insert), and its handler calls
+  `PageAuthoringService.rebuildStaleArtifacts`. Compatibility only changes with the server release,
+  which only changes with a restart (phase 01's boot-sweep reasoning), so there is nothing to check on
+  each read. Doing it at start rather than lazily on preparation keeps compiles (up to 90 s each on a
+  two-worker pool) out of owner and anonymous visitor requests and out of freshness checks, needs no
+  in-process deduplication or failure memo, keeps preparation free of compiler and write
+  responsibilities, and also covers pages nobody opens, so capture and backup export, which load
+  artifact bytes, meet current artifacts. The job queue supplies crash-safe retries and runs one
+  rebuild at a time, leaving a compiler worker for interactive compiles.
+- **What "built by an incompatible compiler" means:** any of the four recorded versions differs from
+  the running constants, the same exact rule the handshake applies. The rule lives in one place, the
+  `listWithStaleArtifacts` query in `PageAuthoringRepository`, which pages by ID and returns, per page,
+  the stored draft and published artifact hashes that fail it; an artifact row is immutable, so a
+  stale hash stays stale. The constants stay unchanged; the client compiler README now says to bump
+  the matching one when output, the SDK runtime or the bridge stops accepting earlier builds.
+- **Rebuild from stored source, swap only the artifact.** Each stale stage (published, and the
+  compiled draft) is compiled from its own stored definition outside a transaction. The commit uses
+  the ordinary page write fences (shared ingestion fence, account write lock, admission) and the page
+  row lock, and replaces a stage's artifact hash only when that stage's artifact hash and definition
+  hash are still the ones it compiled from, so a publish, compile or draft edit made meanwhile wins.
+  Definitions, revisions, definition hashes, `draftCompiledRevision`, write grants, authority revision
+  and `updatedAt` are untouched; the new artifact has a new hash because the versions are part of it.
+  Dependencies and queries are not re-validated: the definition did not change and compiling does not
+  read dependencies. A compiled draft with the same old artifact and the same code (entry, files,
+  plugin dependencies) reuses the published build.
+- **Clients pick the change up through existing staleness.** Until the job reaches a page it serves
+  its previous artifact, as before. The page identity includes the artifact hash, so freshness
+  checks and document requests report the old identity stale and open pages prepare again; live
+  publication documents answer `publication-document-stale` the same way. An editor holding the old
+  compiled draft identity sees the existing "Preview unavailable" path and compiles again.
+- **Failures.** Source that no longer compiles or no longer passes the definition limits keeps its
+  previous artifact; the job logs a warning with the page ID and reason and moves on, and the next
+  start tries again. An unavailable compiler, or a database error, fails the job attempt, which the
+  queue retries with backoff; already rebuilt pages are not listed again. No user-facing text was
+  added; whether to tell an owner that a page could not be rebuilt is left open below.
+- **Snapshots: not changed; needs a product decision.** Their code can be rebuilt technically: the
+  captured page definition is the page's source and was captured together with its query document and
+  results, so recompiling it and composing it with the current runtime keeps the frozen data
+  meaningful, and system plugin artifacts carry no versions and run on any same-major runtime. But
+  every way of keeping a snapshot working changes something an owner or visitor sees: a rebuilt
+  snapshot no longer "stays exactly as it is" (the sharing docs' promise), a kernel publication
+  snapshot would run the current kernel renderer over data shaped for the captured one, and across a
+  major some captured sources will not compile, so some snapshots can only be refreshed by their
+  owner. Options for the coordinator:
+  1. **Keep snapshots fully frozen and make frozen runtimes forward tolerant within a major:** the SDK
+     ignores unknown fields and message types from the host (and the bootstrap ignores unknown
+     descriptor fields), so a snapshot captured on 11.x keeps working on every later 11.y. Across a
+     major, a snapshot stops working and needs a defined experience: visitors see a "needs
+     refreshing" state instead of a broken frame, and the owner is told (for example on the sharing
+     list) to refresh it.
+  2. **Rebase snapshots onto the current runtime:** at visit or once at start, keep the captured
+     data, document, arguments and system plugin artifacts, recompile the captured page source and use
+     the current runtime and kernel renderer. Snapshots keep working across releases and majors when
+     the source still compiles, but their look follows the current release; failures still need
+     option 1's experience.
+  3. **Refresh snapshots automatically after an upgrade:** recapture data with current code. Keeps
+     them working but breaks the frozen-data promise; not recommended.
+
+  Recommendation: option 1, because it keeps the promise snapshots make and costs one SDK protocol
+  rule, plus the cross-major "needs refreshing" state for visitors and owners (copy to be decided).
+  Until decided, snapshots behave as described above.
