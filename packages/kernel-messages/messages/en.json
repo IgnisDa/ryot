@@ -2150,6 +2150,13 @@
 	"client.route.settings.preferences.reporting-detail": "Set how ratings, calendars and reports work across your account.",
 	"client.route.settings.preferences.reporting-title": "Formats and reporting",
 	"client.route.settings.record-delete-failed": "This record couldn't be deleted. Try again.",
+	"client.route.update-required.app-detail": "This server needs a newer version of the app. Update it from your app store.",
+	"client.route.update-required.app-title": "App update needed",
+	"client.route.update-required.server-detail": {
+		"message": "This app needs a server running Ryot {release} or later. Ask your server administrator to update it.",
+		"description": "{release} is a release number such as 11.2.0."
+	},
+	"client.route.update-required.server-title": "Server update needed",
 	"client.settings.about.server.detail": "The Ryot server this device is connected to.",
 	"client.settings.about.server.note": "To connect this device to a different server, sign out from Account.",
 	"client.settings.about.server.title": "Server",

@@ -47,9 +47,15 @@ export const parseVersion = (input: string): Version | undefined => {
 export const formatVersion = ({ major, minor, patch, prerelease }: Version) =>
 	`${major}.${minor}.${patch}${prerelease === undefined ? "" : `-${prerelease}`}`;
 
+const developIdentifier = "develop";
+
+/** Whether a version is a develop build (`11.0.1-develop.5.gabc`, `11.1.0-beta.1.develop.3.gabc`). */
+export const isDevelopVersion = (version: Version) =>
+	version.prerelease?.split(".").includes(developIdentifier) ?? false;
+
 const precedenceIdentifiers = (prerelease: string) => {
 	const identifiers = prerelease.split(".");
-	const develop = identifiers.indexOf("develop");
+	const develop = identifiers.indexOf(developIdentifier);
 	return develop === -1 ? identifiers : identifiers.slice(0, develop + 2);
 };
 
@@ -88,12 +94,20 @@ export const compareVersions = (left: Version, right: Version) => {
 	return leftIdentifiers.length - rightIdentifiers.length;
 };
 
+/**
+ * The oldest client release a server running `release` supports: every build of its major,
+ * prereleases included. A server that doesn't know its release supports every client.
+ */
+export const minimumClientVersion = (release: string) =>
+	formatVersion({ minor: 0, patch: 0, prerelease: "0", major: parseVersion(release)?.major ?? 0 });
+
 export type VersionCompatibility =
 	| { readonly code: "compatible" }
 	| { readonly code: "rebuild-required" }
 	| { readonly release: string; readonly code: "ryot-upgrade-required" };
 
-const isWorkspaceVersion = (version: Version) => formatVersion(version) === WORKSPACE_VERSION;
+export const isWorkspaceVersion = (version: Version) =>
+	formatVersion(version) === WORKSPACE_VERSION;
 
 /**
  * Whether code built with Ryot `built` runs on Ryot `running`: the same major and not newer. A newer
