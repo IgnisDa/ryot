@@ -34,6 +34,10 @@ export const MediaActivityWhen = Schema.Union([
 
 export type MediaActivityWhen = typeof MediaActivityWhen.Type;
 
+export const MediaEpisodeBatchDetails = Schema.Struct({
+	consumedOn: MediaActivityDetails.fields.consumedOn,
+});
+
 export const MediaActivityEntry = Schema.Union([
 	Schema.Struct({
 		when: MediaActivityWhen,
@@ -69,9 +73,7 @@ export const MediaActivityEntry = Schema.Union([
 		when: MediaActivityWhen,
 		parentEntityId: NonBlankString,
 		kind: Schema.Literal("episodes"),
-		details: Schema.optionalKey(
-			Schema.Struct({ consumedOn: MediaActivityDetails.fields.consumedOn }),
-		),
+		details: Schema.optionalKey(MediaEpisodeBatchDetails),
 		episodeEntityIds: Schema.Array(NonBlankString).pipe(
 			Schema.check(Schema.isMinLength(1)),
 			Schema.check(Schema.isMaxLength(MAX_ACTIVITY_EPISODES)),

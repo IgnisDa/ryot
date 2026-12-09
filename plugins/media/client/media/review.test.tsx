@@ -23,6 +23,7 @@ import {
 	fixtureSummaryRecipe,
 } from "../../tests/client/flat-media/summary-fixture";
 import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
+import { mediaActivityLogger } from "./activity-log/state";
 import { MediaReviewButton } from "./review";
 import { MediaSummaryHeader } from "./summary-header";
 
@@ -57,7 +58,7 @@ it.live(
 						facts: [],
 						links: [],
 						identityDetail: undefined,
-						rail: { logActivity: { family: "flat", copy: { verb: "watch", kind: "movie" } } },
+						rail: { logActivity: mediaActivityLogger("movie", { verb: "watch", kind: "movie" }) },
 					}}
 				/>,
 			);

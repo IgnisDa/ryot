@@ -3,6 +3,7 @@ import { comicBookRecipes } from "../../shared/comic-book-recipes";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityCountFigure } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../media/summary-state";
@@ -42,7 +43,7 @@ export const comicBookSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects["comic-book"],
 	presentationFacts: comicBookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	logActivity: { family: "flat", copy: { verb: "read", kind: "comic_book" } },
+	logActivity: mediaActivityLogger("comic-book", { verb: "read", kind: "comic_book" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "comic_book" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.pages") },
 	creditCopy: {

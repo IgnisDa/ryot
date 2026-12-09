@@ -5,7 +5,7 @@ import { eventReadRecipe } from "@ryot-io/plugin-kit/ryotql";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
-import { isPositional } from "../../shared/media-schema-slugs";
+import { isPositional } from "../../shared/media-activity-profiles";
 import { MediaSandboxError } from "../lib/failures";
 import { eventTimestamp, jsonObject } from "../lib/records";
 import type { MediaProgressEvent } from "../lib/ryotql";

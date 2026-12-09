@@ -2,6 +2,7 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import { CalendarDate } from "@ryot-io/plugin-kit/schema";
 
 import { ConsumptionBasis, MediaPosition, MediaPositionUnit, SourceProgress } from "./consumption";
+import { isEpisodicParent } from "./media-activity-profiles";
 
 const Nonnegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -123,7 +124,7 @@ export const emptyConsumptionAllocationState = (): ConsumptionAllocationState =>
 });
 
 const isParent = (observation: ConsumptionObservation) =>
-	observation.entitySchemaSlug === "show" || observation.entitySchemaSlug === "podcast";
+	isEpisodicParent(observation.entitySchemaSlug);
 
 const cumulativePosition = (observation: ConsumptionObservation) =>
 	observation.eventSchemaSlug === "item-complete" ? undefined : observation.properties.position;

@@ -581,8 +581,11 @@ only and returns one change set: every event create, keyed by `<eventSchemaSlug>
 settings patch that appends each trimmed source and the platform of an entry to the settings lists of
 the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when
 a list holds 30. Sources, time spent, platform and completion extent travel as `details`;
-`shared/activity-details.ts` declares each with the events and media types that record it, and the
-manifest, log and edit operations, inherited completion facts and analytics derive from it. A detail
+`shared/activity-details.ts` declares each with the events that record it and
+`shared/media-activity-profiles.ts` declares, per media type, how it is logged (episodes, positions,
+or percent with pages or runtime) and which details it records and shows without More details. The
+manifest, log and edit operations, inherited completion facts, analytics and the Log activity sheet
+derive from both. A detail
 the record does not declare is refused; episode batches take only sources. The kernel commits the change set atomically under the
 submission's idempotency key, so a retried submission writes nothing twice and a policy rejection of
 any event rejects the whole log with the policy's message. A settings read that fails or returns a

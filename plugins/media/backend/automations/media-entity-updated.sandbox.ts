@@ -4,7 +4,7 @@ import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
-import { isPositional } from "../../shared/media-schema-slugs";
+import { mediaPositionUnits } from "../../shared/media-activity-profiles";
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";
 import { consumedEntitySchemaSlugs } from "./triggers";
@@ -118,8 +118,8 @@ export default defineAutomation({
 			}
 
 			const entitySchemaSlug: string = after.entitySchemaSlug;
-			if (isPositional(entitySchemaSlug)) {
-				const contentType = entitySchemaSlug === "anime" ? "episodes" : "chapters";
+			const contentType = mediaPositionUnits(entitySchemaSlug)?.[0];
+			if (contentType !== undefined) {
 				const oldCount = numberValue(before.properties[contentType]);
 				const newCount = numberValue(after.properties[contentType]);
 				if (oldCount !== null && newCount !== null && oldCount !== newCount) {

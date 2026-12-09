@@ -2,7 +2,7 @@ import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import type { MediaActivityLogger } from "../../../client/media/activity-log/state";
+import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import type { MediaCursorPage } from "../../../client/media/cursor-page-state";
 import { createMediaEpisodeCredits } from "../../../client/media/episode-credits";
 import type {
@@ -101,10 +101,7 @@ export const EPISODIC_FIXTURE_RENDER: MediaEpisodeRender<EpisodicFixtureEpisode>
 	}),
 };
 
-const EPISODIC_FIXTURE_LOGGER: MediaActivityLogger = {
-	family: "podcast",
-	copy: { verb: "listen", kind: "podcast" },
-};
+const EPISODIC_FIXTURE_LOGGER = mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" });
 
 export const EPISODIC_FIXTURE_LOG: MediaEpisodeLog = {
 	parentEntityId: "parent-1",

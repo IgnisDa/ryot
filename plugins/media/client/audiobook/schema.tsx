@@ -2,6 +2,7 @@ import { audiobookRecipes } from "../../shared/audiobook-recipes";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import {
@@ -35,13 +36,9 @@ export const audiobookSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.audiobook,
 	presentationFacts: audiobookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
+	logActivity: mediaActivityLogger("audiobook", { verb: "listen", kind: "audiobook" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "listen", kind: "audiobook" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
-	logActivity: {
-		family: "flat",
-		progressUnit: { field: "runtime" },
-		copy: { verb: "listen", kind: "audiobook" },
-	},
 	creditCopy: {
 		companies: catalogMessage("credits.publishers"),
 		notice: catalogMessage("credits.notice.audiobook"),

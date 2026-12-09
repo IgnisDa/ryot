@@ -6,6 +6,7 @@ import type {
 } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaFlatActivityCopy, mediaListStateDetail } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityCountFigure } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../media/summary-state";
@@ -38,13 +39,8 @@ export const mangaSchema = defineFlatMediaSchema({
 	facts: mangaSummaryFacts,
 	aspect: mediaSchemaAspects.manga,
 	presentationFacts: mangaPresentationFacts,
+	logActivity: mediaActivityLogger("manga", { verb: "read", kind: "manga" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.chapters") },
-	logActivity: {
-		itemContext: true,
-		family: "positional",
-		units: ["chapters", "volumes"],
-		copy: { verb: "read", kind: "manga" },
-	},
 	creditCopy: {
 		notice: catalogMessage("credits.notice.manga"),
 		companies: catalogMessage("credits.publishers"),

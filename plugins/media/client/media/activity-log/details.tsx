@@ -8,8 +8,8 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useState } from "react";
 
 import {
+	isProminentMediaActivityDetail,
 	type MediaActivityDetailKey,
-	mediaActivityDetailKeys,
 } from "../../../shared/activity-details";
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
@@ -23,19 +23,11 @@ import {
 	activityDetailKeys,
 	type ActivityDraft,
 	activityRuntimeHint,
+	intentEvent,
 	type MediaActivityLogger,
 } from "./state";
 
 const UNRECORDED = "unrecorded";
-
-/** The details shown in the sheet itself; the rest open behind More details. */
-const prominentKeys = (
-	logger: MediaActivityLogger,
-	draft: ActivityDraft,
-): readonly MediaActivityDetailKey[] => [
-	...((logger.family === "flat" ? logger.prominentDetails : undefined) ?? ["consumedOn"]),
-	...(draft.intent === "progress" ? (["timeSpent"] as const) : []),
-];
 
 /**
  * The detail fields the draft's record declares. Sources and platforms suggest the user's remembered
@@ -56,11 +48,8 @@ export function ActivityDetailFields(props: {
 	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	const [details, setDetails] = useState(false);
 	const keys = activityDetailKeys(draft, context);
-	const prominent = prominentKeys(logger, draft);
-	const ordered = [
-		...prominent.filter((key) => keys.includes(key)),
-		...mediaActivityDetailKeys.filter((key) => keys.includes(key) && !prominent.includes(key)),
-	];
+	const prominent = (key: MediaActivityDetailKey) =>
+		isProminentMediaActivityDetail(context.schemaSlug, intentEvent(draft), key);
 	const remembered = (detail: "platform" | "consumedOn") => {
 		const key = rememberedListSettingKey(detail, context.schemaSlug);
 		return key === undefined ? undefined : settings.data?.[key];
@@ -68,26 +57,24 @@ export function ActivityDetailFields(props: {
 	const { verb } = logger.copy;
 	const storefront = keys.includes("platform");
 	const fields: Record<MediaActivityDetailKey, ReactNode> = {
-		timeSpent:
-			draft.intent === "progress" ? (
-				<DurationField
-					value={draft}
-					key="timeSpent"
-					error={props.timeError}
-					onChange={props.onChange}
-					label={text("log.time-cumulative")}
-					hint={text("log.time-cumulative-hint")}
-				/>
-			) : (
-				<DurationField
-					value={draft}
-					key="timeSpent"
-					error={props.timeError}
-					onChange={props.onChange}
-					label={text("log.time-spent", { verb })}
-					hint={activityRuntimeHint(text, formatters, context.runtime)}
-				/>
-			),
+		timeSpent: (
+			<DurationField
+				value={draft}
+				key="timeSpent"
+				error={props.timeError}
+				onChange={props.onChange}
+				label={
+					draft.intent === "progress"
+						? text("log.time-cumulative")
+						: text("log.time-spent", { verb })
+				}
+				hint={
+					draft.intent === "progress"
+						? text("log.time-cumulative-hint")
+						: activityRuntimeHint(text, formatters, context.runtime)
+				}
+			/>
+		),
 		platform: (
 			<Field optional key="platform" label={text("property.platform")}>
 				{(control) => (
@@ -154,9 +141,8 @@ export function ActivityDetailFields(props: {
 			</div>
 		),
 	};
-	const visible =
-		props.showAll === true ? ordered : ordered.filter((key) => prominent.includes(key));
-	const hidden = ordered.filter((key) => !visible.includes(key));
+	const visible = props.showAll === true ? keys : keys.filter(prominent);
+	const hidden = keys.filter((key) => !visible.includes(key));
 	return (
 		<>
 			{visible.map((key) => fields[key])}

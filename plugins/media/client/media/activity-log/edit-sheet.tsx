@@ -284,7 +284,7 @@ function EditFields(props: {
 							/>
 						)}
 					</Field>
-					{item.unit === "chapters" && logger.itemContext === true ? (
+					{item.unit === "chapters" ? (
 						<Field label={text("property.volume-context")}>
 							{(control) => (
 								<TextField

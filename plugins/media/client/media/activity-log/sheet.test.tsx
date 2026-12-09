@@ -13,6 +13,7 @@ import {
 	getByLabelText,
 	getByRole,
 	getByText,
+	queryAllByText,
 	queryByRole,
 	queryByText,
 	waitFor,
@@ -48,7 +49,7 @@ import { MediaLogActivityButton } from "./button";
 import { MediaActivityEditSheet } from "./edit-sheet";
 import { useActivityLogSubmission } from "./queries";
 import { MediaActivityLogSheet } from "./sheet";
-import type { MediaActivityLogger } from "./state";
+import { type MediaActivityLogger, mediaActivityLogger } from "./state";
 
 afterEach(() => {
 	document.body.innerHTML = "";
@@ -59,31 +60,12 @@ const SUBMITTED_AT = new Date(NOW).toISOString();
 
 const watchCopy = { verb: "watch", kind: "movie" } as const;
 
-const movie: MediaActivityLogger = {
-	family: "flat",
-	copy: watchCopy,
-	progressUnit: { field: "runtime" },
-};
-const book: MediaActivityLogger = {
-	family: "flat",
-	progressUnit: { field: "pages" },
-	copy: { verb: "read", kind: "book" },
-};
-const game: MediaActivityLogger = {
-	family: "flat",
-	copy: { verb: "play", kind: "video_game" },
-	prominentDetails: ["platform", "consumedOn", "timeSpent", "completionExtent"],
-};
-const anime: MediaActivityLogger = {
-	units: ["episodes"],
-	family: "positional",
-	copy: { ...watchCopy, kind: "anime" },
-};
-const show: MediaActivityLogger = { family: "show", copy: { ...watchCopy, kind: "show" } };
-const podcast: MediaActivityLogger = {
-	family: "podcast",
-	copy: { verb: "listen", kind: "podcast" },
-};
+const movie = mediaActivityLogger("movie", watchCopy);
+const book = mediaActivityLogger("book", { verb: "read", kind: "book" });
+const game = mediaActivityLogger("video-game", { verb: "play", kind: "video_game" });
+const anime = mediaActivityLogger("anime", { ...watchCopy, kind: "anime" });
+const show = mediaActivityLogger("show", { ...watchCopy, kind: "show" });
+const podcast = mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" });
 
 const input = (element: HTMLElement, value: string) =>
 	act(() => {
@@ -557,6 +539,25 @@ it.live(
 						},
 					}),
 				]);
+			} finally {
+				mounted.view.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"shows a game's total time once on progress",
+	() =>
+		Effect.gen(function* () {
+			const mounted = mountLog({
+				logger: game,
+				fake: { target: contextTarget({ schemaSlug: "video-game" }) },
+			});
+			try {
+				const dialog = yield* openLog(mounted);
+				clickRyotElement(radio(dialog, "Progress"));
+				expect(queryAllByText(dialog, "Total time so far")).toHaveLength(1);
 			} finally {
 				mounted.view.unmount();
 			}
@@ -1826,11 +1827,7 @@ it.live(
 	testTimeout,
 );
 
-const manga: MediaActivityLogger = {
-	family: "positional",
-	units: ["chapters", "volumes"],
-	copy: { verb: "read", kind: "manga" },
-};
+const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
 
 const quickButton = (mounted: ReturnType<typeof mountLog>, name: string) =>
 	Effect.promise(() => waitFor(() => getByRole(mounted.view.container, "button", { name })));

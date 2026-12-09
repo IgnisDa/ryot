@@ -6,6 +6,7 @@ import type {
 import { catalogMessage } from "../../shared/messages.generated";
 import { podcastRecipes } from "../../shared/podcast-recipes";
 import { mediaEpisodicActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -77,7 +78,7 @@ export const podcastSchema = defineEpisodicMediaSchema({
 	presentationFacts: podcastPresentationFacts,
 	presentationDetail: podcastPresentationDetail,
 	episodeOrder: (episode) => [episode.episodeNumber],
-	logActivity: { family: "podcast", copy: { verb: "listen", kind: "podcast" } },
+	logActivity: mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" }),
 	activityCopy: (copy) =>
 		mediaEpisodicActivityCopy(copy.text, { verb: "listen", kind: "podcast", watched: "played" }),
 	creditCopy: {

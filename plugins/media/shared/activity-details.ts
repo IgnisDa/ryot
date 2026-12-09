@@ -4,6 +4,7 @@ import { type AuthoredAppSchema, jsonValueEquals, staticChoices } from "@ryot-io
 import { ConsumedOn } from "./consumed-on";
 import { consumptionEventSlugs } from "./consumption-projection";
 import { GamePlatform } from "./game-platforms";
+import { mediaActivityDetailUses } from "./media-activity-profiles";
 import { catalogMessage } from "./messages.generated";
 import {
 	GameCompletionExtent,
@@ -19,34 +20,37 @@ type ActivityDetail = {
 	readonly schema: Schema.Top;
 	/** Whether an automatic completion copies it from the progress that completed it. */
 	readonly inherited: boolean;
-	readonly entities?: readonly string[];
 	readonly events: readonly ConsumptionEventSlug[];
 	readonly field: AuthoredAppSchema["fields"][string];
+	/** Events on which every media type shows it without More details. */
+	readonly prominentOn?: readonly ConsumptionEventSlug[];
 };
 
 const detail = <const Detail extends ActivityDetail>(value: Detail) => value;
 
 /**
  * The facts a person records about one consumption beyond its date and progress, with the
- * consumption events and media types that declare each. Manifest event schemas, operation inputs,
- * edits, automatic completions and analytics facts derive from it.
+ * consumption events that declare each; media types choose theirs in their activity profile.
+ * Manifest event schemas, operation inputs, edits, automatic completions and analytics facts derive
+ * from it.
  */
 export const mediaActivityDetails = {
 	timeSpent: detail({
 		inherited: true,
 		schema: TimeSpent,
+		prominentOn: ["progress"],
 		events: consumptionEventSlugs,
 		field: {
 			type: "number",
 			validation: { minimum: 0 },
 			label: catalogMessage("property.time-spent"),
-			description: "Time spent consuming this media in minutes",
+			description:
+				"Total minutes spent on this run so far, not only since the previous record; empty is unknown",
 		},
 	}),
 	platform: detail({
 		inherited: true,
 		schema: GamePlatform,
-		entities: ["video-game"],
 		events: ["progress", "complete", "dropped", "on_hold"],
 		field: {
 			type: "string",
@@ -54,6 +58,19 @@ export const mediaActivityDetails = {
 			validation: { minLength: 1, pattern: "\\S" },
 			description:
 				"The hardware this playthrough was played on; a different platform is a separate playthrough",
+		},
+	}),
+	completionExtent: detail({
+		inherited: false,
+		events: ["complete"],
+		schema: GameCompletionExtent,
+		choices: gameCompletionExtents,
+		choiceLabel: gameCompletionExtentMessage,
+		field: {
+			type: "enum",
+			label: catalogMessage("property.completion-extent"),
+			description: "How much of the game this completion finished",
+			choices: staticChoices(gameCompletionExtents, gameCompletionExtentMessage),
 		},
 	}),
 	consumedOn: detail({
@@ -72,28 +89,15 @@ export const mediaActivityDetails = {
 			},
 		},
 	}),
-	completionExtent: detail({
-		inherited: false,
-		events: ["complete"],
-		entities: ["video-game"],
-		schema: GameCompletionExtent,
-		choices: gameCompletionExtents,
-		choiceLabel: gameCompletionExtentMessage,
-		field: {
-			type: "enum",
-			label: catalogMessage("property.completion-extent"),
-			description: "How much of the game this completion finished",
-			choices: staticChoices(gameCompletionExtents, gameCompletionExtentMessage),
-		},
-	}),
 } as const;
 
 export type MediaActivityDetailKey = keyof typeof mediaActivityDetails;
 
+/** Every detail, in the order forms show them. */
 export const mediaActivityDetailKeys = [
+	"platform",
 	"consumedOn",
 	"timeSpent",
-	"platform",
 	"completionExtent",
 ] as const satisfies readonly MediaActivityDetailKey[];
 
@@ -137,15 +141,26 @@ export const mediaActivityDetailsPatch = (
 export const mediaActivityDetailKeysFor = (
 	entitySchemaSlug: string | undefined,
 	eventSchemaSlug: string,
-): readonly MediaActivityDetailKey[] =>
-	mediaActivityDetailKeys.filter((key) => {
-		const { events, entities }: ActivityDetail = mediaActivityDetails[key];
-		return (
-			events.some((event) => event === eventSchemaSlug) &&
-			(entities === undefined ||
-				(entitySchemaSlug !== undefined && entities.includes(entitySchemaSlug)))
-		);
+): readonly MediaActivityDetailKey[] => {
+	const uses = mediaActivityDetailUses(entitySchemaSlug);
+	return mediaActivityDetailKeys.filter((key) => {
+		const { events }: ActivityDetail = mediaActivityDetails[key];
+		return uses[key] !== undefined && events.some((event) => event === eventSchemaSlug);
 	});
+};
+
+/** Whether the sheet shows `key` on an event of `eventSchemaSlug` without More details. */
+export const isProminentMediaActivityDetail = (
+	entitySchemaSlug: string | undefined,
+	eventSchemaSlug: string,
+	key: MediaActivityDetailKey,
+) => {
+	const { prominentOn }: ActivityDetail = mediaActivityDetails[key];
+	return (
+		mediaActivityDetailUses(entitySchemaSlug)[key]?.prominent === true ||
+		prominentOn?.some((event) => event === eventSchemaSlug) === true
+	);
+};
 
 export const mediaActivityDetailFields = (
 	entitySchemaSlug: string | undefined,

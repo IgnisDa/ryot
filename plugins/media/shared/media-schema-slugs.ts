@@ -1,3 +1,5 @@
+import { isEpisodicParent } from "./media-activity-profiles";
+
 export const mediaLibraryMembership = {
 	entryEvent: null,
 	librarySchemaSlug: "media-library",
@@ -38,11 +40,8 @@ export const mediaOwnableEntitySchemaSlugs = [
 	"podcast-episode",
 ] as const;
 
-export const isPositional = (entitySchemaSlug: string): entitySchemaSlug is "anime" | "manga" =>
-	entitySchemaSlug === "anime" || entitySchemaSlug === "manga";
-
 export const flatMediaSchemaSlugs = builtinMediaEntitySchemaSlugs.filter(
-	(slug) => slug !== "show" && slug !== "podcast",
+	(slug) => !isEpisodicParent(slug),
 );
 
 export const mediaGroupMemberSlugs = {

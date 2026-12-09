@@ -1,5 +1,6 @@
 import { Text } from "@ryot-io/i18n/text";
 
+import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -35,7 +36,7 @@ export const episodicFixtureSchema = defineEpisodicMediaSchema({
 	recipes: episodicFixtureRecipes,
 	coverage: episodicFixtureCoverage,
 	presentationDetail: () => undefined,
-	logActivity: { family: "show", copy: { verb: "watch", kind: "movie" } },
+	logActivity: mediaActivityLogger("show", { verb: "watch", kind: "movie" }),
 	episodeOrder: (episode: { readonly episodeNumber: number }) => [episode.episodeNumber],
 	episodeOrigin: (episode: { readonly episodeNumber: number }) =>
 		catalogMessage("home.episode-position", { episode: episode.episodeNumber }),

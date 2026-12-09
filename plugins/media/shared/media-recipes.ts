@@ -71,9 +71,9 @@ import {
 	MediaLifecycleStateSchema,
 	type ScalarExpression,
 } from "./lifecycle-expressions";
+import { isPositional } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
-import { isPositional } from "./media-schema-slugs";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
 import { WatchProviderListSchema } from "./watch-provider";
 

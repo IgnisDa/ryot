@@ -13,6 +13,7 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { videoGameRelationKinds } from "../../shared/video-game";
 import { videoGameDerivativesRecipe, videoGameRecipes } from "../../shared/video-game-recipes";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { mediaCursorPageError } from "../media/cursor-page-state";
 import { MediaCursorPages } from "../media/cursor-pages";
@@ -215,13 +216,9 @@ export const videoGameSchema = defineFlatMediaSchema({
 	overviewTrailing: videoGameOverviewTrailing,
 	presentationFacts: videoGamePresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-franchise") },
+	logActivity: mediaActivityLogger("video-game", { verb: "play", kind: "video_game" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "video_game" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
-	logActivity: {
-		family: "flat",
-		copy: { verb: "play", kind: "video_game" },
-		prominentDetails: ["platform", "consumedOn", "timeSpent", "completionExtent"],
-	},
 	creditCopy: {
 		people: catalogMessage("credits.cast-credits"),
 		notice: catalogMessage("credits.notice.video-game"),

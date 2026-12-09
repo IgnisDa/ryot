@@ -3,6 +3,12 @@ import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
 import { reviewPropertyFields } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailFields } from "../../shared/activity-details";
+import type { MediaPositionUnit } from "../../shared/consumption";
+import {
+	isEpisodicParent,
+	mediaPositionUnits,
+	mediaProgressUnit,
+} from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaPositionField, withConsumptionFacts } from "./consumption";
 import {
@@ -56,44 +62,42 @@ const progressPercentPropertiesSchema = (): AuthoredAppSchema => ({
 	},
 });
 
+const positionUnitsOf = (entitySchemaSlug: string | undefined) =>
+	entitySchemaSlug === undefined ? undefined : mediaPositionUnits(entitySchemaSlug);
+
 const progressPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
 ): AuthoredAppSchema => {
-	if (entitySchemaSlug === undefined) {
-		return progressPercentPropertiesSchema();
-	}
-	switch (entitySchemaSlug) {
-		case "book":
-		case "comic-book":
-			return {
-				fields: {
-					...progressPercentPropertiesSchema().fields,
-					progressPages: {
-						type: "number",
-						validation: { minimum: 0 },
-						label: catalogMessage("property.pages-reached"),
-						description: "Exact cumulative pages in this run",
-					},
-				},
-			};
-		case "anime":
-		case "manga":
-			return {
-				fields: {
-					...progressPercentPropertiesSchema().fields,
-					position: mediaPositionField(entitySchemaSlug, {
-						label: catalogMessage("property.position"),
-						description: "Cumulative position consumed through",
+	const units = positionUnitsOf(entitySchemaSlug);
+	const pages =
+		entitySchemaSlug !== undefined && mediaProgressUnit(entitySchemaSlug)?.field === "pages";
+	return {
+		fields: {
+			...progressPercentPropertiesSchema().fields,
+			...(pages
+				? {
+						progressPages: {
+							type: "number",
+							validation: { minimum: 0 },
+							label: catalogMessage("property.pages-reached"),
+							description: "Exact cumulative pages in this run",
+						},
+					}
+				: {}),
+			...(units === undefined
+				? {}
+				: {
+						position: mediaPositionField(units, {
+							label: catalogMessage("property.position"),
+							description: "Cumulative position consumed through",
+						}),
 					}),
-				},
-			};
-		default:
-			return progressPercentPropertiesSchema();
-	}
+		},
+	};
 };
 
 const statusPropertiesSchemaByEntity = (entitySchemaSlug: string | undefined): AuthoredAppSchema =>
-	entitySchemaSlug === "show" || entitySchemaSlug === "podcast"
+	entitySchemaSlug !== undefined && isEpisodicParent(entitySchemaSlug)
 		? { fields: {} }
 		: progressPropertiesSchemaByEntity(entitySchemaSlug);
 
@@ -121,7 +125,7 @@ const listStateDateField = (label: ManifestText, description: string, position: 
 	},
 });
 
-const listStateEventSchema = (entitySchemaSlug: "anime" | "manga") => ({
+const listStateEventSchema = (units: readonly MediaPositionUnit[]) => ({
 	slug: "list-state",
 	name: catalogMessage("event-schema.list-state.name"),
 	propertiesSchema: {
@@ -138,7 +142,7 @@ const listStateEventSchema = (entitySchemaSlug: "anime" | "manga") => ({
 				7,
 			),
 			position: {
-				...mediaPositionField(entitySchemaSlug, {
+				...mediaPositionField(units, {
 					label: catalogMessage("property.position"),
 					description: "The position AniList reports",
 				}),
@@ -230,121 +234,120 @@ const reviewPropertiesSchemaByEntity = (
 			description: "The completion, progress or status record this review is about",
 		},
 	};
-	switch (entitySchemaSlug) {
-		case "anime":
-		case "manga":
-			return {
+	const units = positionUnitsOf(entitySchemaSlug);
+	return units === undefined
+		? { fields }
+		: {
 				fields: {
 					...fields,
-					position: mediaPositionField(entitySchemaSlug, {
+					position: mediaPositionField(units, {
 						label: catalogMessage("property.reviewed-item"),
 						description: "The episode, chapter or volume being reviewed",
 					}),
 				},
 			};
-		case undefined:
-		default:
-			return { fields };
-	}
 };
 
-const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => [
-	libraryEventSchema(),
-	{
-		slug: "backlog",
-		propertiesSchema: { fields: {} },
-		name: catalogMessage("event-schema.backlog.name"),
-	},
-	{
-		slug: "progress",
-		name: catalogMessage("event-schema.progress.name"),
-		propertiesSchema: withConsumptionFacts(
-			withStartedOn(
-				withActivityDetails(
-					entitySchemaSlug,
-					"progress",
-					progressPropertiesSchemaByEntity(entitySchemaSlug),
+const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
+	const units = positionUnitsOf(entitySchemaSlug);
+	return [
+		libraryEventSchema(),
+		{
+			slug: "backlog",
+			propertiesSchema: { fields: {} },
+			name: catalogMessage("event-schema.backlog.name"),
+		},
+		{
+			slug: "progress",
+			name: catalogMessage("event-schema.progress.name"),
+			propertiesSchema: withConsumptionFacts(
+				withStartedOn(
+					withActivityDetails(
+						entitySchemaSlug,
+						"progress",
+						progressPropertiesSchemaByEntity(entitySchemaSlug),
+					),
 				),
 			),
-		),
-	},
-	{
-		slug: "review",
-		name: catalogMessage("event-schema.review.name"),
-		propertiesSchema: reviewPropertiesSchemaByEntity(entitySchemaSlug),
-	},
-	{
-		slug: "dropped",
-		name: catalogMessage("event-schema.dropped.name"),
-		propertiesSchema: withStartedOn(
-			withActivityDetails(
-				entitySchemaSlug,
-				"dropped",
-				withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+		},
+		{
+			slug: "review",
+			name: catalogMessage("event-schema.review.name"),
+			propertiesSchema: reviewPropertiesSchemaByEntity(entitySchemaSlug),
+		},
+		{
+			slug: "dropped",
+			name: catalogMessage("event-schema.dropped.name"),
+			propertiesSchema: withStartedOn(
+				withActivityDetails(
+					entitySchemaSlug,
+					"dropped",
+					withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+				),
 			),
-		),
-	},
-	{
-		slug: "on_hold",
-		name: catalogMessage("event-schema.on-hold.name"),
-		propertiesSchema: withStartedOn(
-			withActivityDetails(
-				entitySchemaSlug,
-				"on_hold",
-				withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+		},
+		{
+			slug: "on_hold",
+			name: catalogMessage("event-schema.on-hold.name"),
+			propertiesSchema: withStartedOn(
+				withActivityDetails(
+					entitySchemaSlug,
+					"on_hold",
+					withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+				),
 			),
-		),
-	},
-	{
-		slug: "complete",
-		name: catalogMessage("event-schema.complete.name"),
-		propertiesSchema: withConsumptionFacts(
-			withActivityDetails(entitySchemaSlug, "complete", {
-				fields: {
-					startedOn: startedOnField,
-					completionKey: {
-						type: "string" as const,
-						label: catalogMessage("property.automatic-completion-identity"),
-						description: "Key of the completion occurrence that derived this record",
+		},
+		{
+			slug: "complete",
+			name: catalogMessage("event-schema.complete.name"),
+			propertiesSchema: withConsumptionFacts(
+				withActivityDetails(entitySchemaSlug, "complete", {
+					fields: {
+						startedOn: startedOnField,
+						completionKey: {
+							type: "string" as const,
+							label: catalogMessage("property.automatic-completion-identity"),
+							description: "Key of the completion occurrence that derived this record",
+						},
+						completionSilent: {
+							type: "boolean" as const,
+							label: catalogMessage("property.silent-history-correction"),
+							description: "Whether creating this derived record must skip external delivery",
+						},
+						dateUnknown: {
+							type: "boolean" as const,
+							label: catalogMessage("property.date-unknown"),
+							description:
+								"Whether the completion date is unknown; occurredAt is the real completion time otherwise",
+						},
 					},
-					completionSilent: {
-						type: "boolean" as const,
-						label: catalogMessage("property.silent-history-correction"),
-						description: "Whether creating this derived record must skip external delivery",
+				}),
+			),
+		},
+		...(units !== undefined
+			? [
+					listStateEventSchema(units),
+					{
+						slug: "item-complete",
+						name: catalogMessage("event-schema.item-complete.name"),
+						propertiesSchema: withConsumptionFacts(
+							withActivityDetails(entitySchemaSlug, "item-complete", {
+								fields: {
+									startedOn: startedOnField,
+									position: mediaPositionField(units, {
+										required: true,
+										label: catalogMessage("property.consumed-item"),
+										description:
+											"One independent numbered occurrence, not cumulative progress or title completion",
+									}),
+								},
+							}),
+						),
 					},
-					dateUnknown: {
-						type: "boolean" as const,
-						label: catalogMessage("property.date-unknown"),
-						description:
-							"Whether the completion date is unknown; occurredAt is the real completion time otherwise",
-					},
-				},
-			}),
-		),
-	},
-	...(entitySchemaSlug === "anime" || entitySchemaSlug === "manga"
-		? [
-				listStateEventSchema(entitySchemaSlug),
-				{
-					slug: "item-complete",
-					name: catalogMessage("event-schema.item-complete.name"),
-					propertiesSchema: withConsumptionFacts(
-						withActivityDetails(entitySchemaSlug, "item-complete", {
-							fields: {
-								startedOn: startedOnField,
-								position: mediaPositionField(entitySchemaSlug, {
-									required: true,
-									label: catalogMessage("property.consumed-item"),
-									description:
-										"One independent numbered occurrence, not cumulative progress or title completion",
-								}),
-							},
-						}),
-					),
-				},
-			]
-		: []),
-];
+				]
+			: []),
+	];
+};
 
 const buildMediaGroupEntitySchema = (slug: string, name: ManifestText, icon: string) => ({
 	slug,

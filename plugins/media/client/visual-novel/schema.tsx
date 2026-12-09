@@ -2,6 +2,7 @@ import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media
 import { catalogMessage } from "../../shared/messages.generated";
 import { visualNovelRecipes } from "../../shared/visual-novel-recipes";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import {
@@ -34,7 +35,7 @@ export const visualNovelSchema = defineFlatMediaSchema({
 	facts: visualNovelSummaryFacts,
 	aspect: mediaSchemaAspects["visual-novel"],
 	presentationFacts: visualNovelPresentationFacts,
-	logActivity: { family: "flat", copy: { verb: "read", kind: "visual_novel" } },
+	logActivity: mediaActivityLogger("visual-novel", { verb: "read", kind: "visual_novel" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "visual_novel" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {

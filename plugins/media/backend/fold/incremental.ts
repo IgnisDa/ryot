@@ -3,7 +3,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { recordsPlatforms } from "../../shared/activity-details";
-import { isPositional } from "../../shared/media-schema-slugs";
+import { isPositional } from "../../shared/media-activity-profiles";
 import { consumptionContributions } from "./consumption";
 import {
 	type FoldEvent,

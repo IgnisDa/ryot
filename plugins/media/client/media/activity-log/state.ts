@@ -19,14 +19,19 @@ import {
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { MediaPosition, mediaPositionError, sameMediaPosition } from "../../../shared/consumption";
 import type { EpisodeLifecycleState } from "../../../shared/lifecycle-expressions";
-import type {
-	MediaActivityEntry,
-	MediaActivityLogInput,
-	MediaActivityPatch,
-	mediaActivityStatuses,
-	MediaActivityWhen,
-	MediaEventSnapshot,
+import {
+	type MediaActivityEntry,
+	type MediaActivityLogInput,
+	type MediaActivityPatch,
+	type mediaActivityStatuses,
+	type MediaActivityWhen,
+	MediaEpisodeBatchDetails,
+	type MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
+import {
+	type MediaActivityProfile,
+	mediaActivityProfiles,
+} from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaText, MediaTitleKind } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
@@ -36,6 +41,8 @@ export type ActivityWhenKind = "now" | "date" | "unknown";
 export type ActivityVerb = "read" | "play" | "watch" | "listen";
 
 export type ActivityEntryDraft = EntryDraftShape<MediaActivityEntry>;
+
+export type MediaActivityLogger = MediaActivityProfile & { readonly copy: MediaActivityLogCopy };
 
 /** A local date and time in the user's time zone, written as an exact instant. */
 export type ActivityTimeDraft = {
@@ -52,21 +59,10 @@ export type ActivityEpisode = {
 	readonly state: EpisodeLifecycleState;
 };
 
-export type MediaActivityLogger =
-	| { readonly family: "show" | "podcast"; readonly copy: MediaActivityLogCopy }
-	| {
-			readonly itemContext?: true;
-			readonly family: "positional";
-			readonly copy: MediaActivityLogCopy;
-			readonly units: readonly [MediaPosition["unit"], ...MediaPosition["unit"][]];
-	  }
-	| {
-			readonly family: "flat";
-			readonly copy: MediaActivityLogCopy;
-			readonly progressUnit?: MediaActivityLogUnit;
-			/** Details shown in the sheet itself rather than behind More details. */
-			readonly prominentDetails?: readonly MediaActivityDetailKey[];
-	  };
+export const mediaActivityLogger = (
+	entitySchemaSlug: keyof typeof mediaActivityProfiles,
+	copy: MediaActivityLogCopy,
+): MediaActivityLogger => ({ ...mediaActivityProfiles[entitySchemaSlug], copy });
 
 export type ActivityDraft = DurationDraft & {
 	readonly amount: string;
@@ -88,8 +84,6 @@ export type ActivityDraft = DurationDraft & {
 };
 
 type MediaActivityStatus = (typeof mediaActivityStatuses)[number];
-
-type MediaActivityLogUnit = { readonly field: "pages" | "runtime" };
 
 type ActivityIntent = "status" | "episode" | "finished" | "progress";
 
@@ -397,7 +391,7 @@ export const activityDraftErrors = (input: {
 
 export const hasActivityErrors = (errors: ActivityDraftErrors) => Object.keys(errors).length > 0;
 
-const intentEvent = (draft: ActivityDraft) => {
+export const intentEvent = (draft: Pick<ActivityDraft, "item" | "intent" | "status">) => {
 	if (draft.intent === "status") {
 		return draft.status;
 	}
@@ -407,14 +401,14 @@ const intentEvent = (draft: ActivityDraft) => {
 	return draft.item === undefined ? "complete" : "item-complete";
 };
 
-/** The details the draft's record declares; an episode batch records only where it was consumed. */
+/** The details the draft's record declares; an episode batch records those its entry accepts. */
 export const activityDetailKeys = (
 	draft: ActivityDraft,
 	context: MediaActivityLogContext,
 ): readonly MediaActivityDetailKey[] =>
-	draft.intent === "episode"
-		? ["consumedOn"]
-		: mediaActivityDetailKeysFor(context.schemaSlug, intentEvent(draft));
+	mediaActivityDetailKeysFor(context.schemaSlug, intentEvent(draft)).filter(
+		(key) => draft.intent !== "episode" || Object.hasOwn(MediaEpisodeBatchDetails.fields, key),
+	);
 
 /** The details the draft records, leaving out empty ones and those its record does not declare. */
 const draftDetails = (

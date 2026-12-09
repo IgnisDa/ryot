@@ -1,7 +1,8 @@
 import { reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
-import { builtinMediaEntitySchemaSlugs, isPositional } from "./media-schema-slugs";
+import { isEpisodicParent, isPositional, mediaProgressUnit } from "./media-activity-profiles";
+import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
 export const mediaActivityEventSchemaSlugs = [
@@ -21,7 +22,6 @@ export const mediaActivityEntitySchemaSlugs = [
 
 const activityEntities = new Set<string>(mediaActivityEntitySchemaSlugs);
 const episodeEntities = new Set(["show-episode", "podcast-episode"]);
-const episodicParents = new Set(["show", "podcast"]);
 
 const DATE_FIELDS = ["startedOn", "dateUnknown", "calendarDate"] as const;
 
@@ -37,12 +37,11 @@ export const mediaActivityPatchableKeys = [
 	"position",
 ] as const;
 
-const progressFields = (entitySchemaSlug: string): readonly string[] => {
-	if (entitySchemaSlug === "book" || entitySchemaSlug === "comic-book") {
-		return ["progressPercent", "progressPages"];
-	}
-	return isPositional(entitySchemaSlug) ? ["progressPercent", "position"] : ["progressPercent"];
-};
+const progressFields = (entitySchemaSlug: string): readonly string[] => [
+	"progressPercent",
+	...(mediaProgressUnit(entitySchemaSlug)?.field === "pages" ? ["progressPages"] : []),
+	...(isPositional(entitySchemaSlug) ? ["position"] : []),
+];
 
 /** The properties the manifest declares for an activity event, or `undefined` when it has none. */
 export const mediaActivityDeclaredProperties = (
@@ -53,7 +52,7 @@ export const mediaActivityDeclaredProperties = (
 		return undefined;
 	}
 	const episode = episodeEntities.has(entitySchemaSlug);
-	const parent = episodicParents.has(entitySchemaSlug);
+	const parent = isEpisodicParent(entitySchemaSlug);
 	const details = mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug);
 	switch (eventSchemaSlug) {
 		case "dropped":

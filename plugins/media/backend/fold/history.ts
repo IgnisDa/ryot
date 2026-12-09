@@ -12,7 +12,7 @@ import { compareCodeUnits, EntityId, EventId, jsonValueEquals } from "@ryot-io/p
 import { mediaActivityDetailKeys, mediaActivityDetails } from "../../shared/activity-details";
 import { mergeConsumedOn } from "../../shared/consumed-on";
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
-import { isPositional } from "../../shared/media-schema-slugs";
+import { isPositional } from "../../shared/media-activity-profiles";
 import {
 	completionKeyOf,
 	type FoldEvent,

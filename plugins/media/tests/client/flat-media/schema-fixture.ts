@@ -1,5 +1,6 @@
 import { Text } from "@ryot-io/i18n/text";
 
+import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../../client/media/activity-timeline";
 import type { MediaSavedViewPresentationSubject } from "../../../client/media/entity-presentation";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../../../client/media/flat-schema";
@@ -15,7 +16,7 @@ type UngroupedProgressPosition = Pick<
 	"fixtureChapter"
 >;
 
-const fixtureLogger = { family: "flat", copy: { verb: "watch", kind: "movie" } } as const;
+const fixtureLogger = mediaActivityLogger("music", { verb: "watch", kind: "movie" });
 
 const fixtureActivityCopy = {
 	segment: "watch",

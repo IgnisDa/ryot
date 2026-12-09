@@ -7,7 +7,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { originalLanguageFact } from "../../shared/original-language";
 import { showRecipes } from "../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../media/activity-copy";
-import { seasonMessage } from "../media/activity-log/state";
+import { mediaActivityLogger, seasonMessage } from "../media/activity-log/state";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -92,7 +92,7 @@ export const showSchema = defineEpisodicMediaSchema({
 	presentationFacts: showPresentationFacts,
 	presentationDetail: showPresentationDetail,
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
-	logActivity: { family: "show", copy: { kind: "show", verb: "watch" } },
+	logActivity: mediaActivityLogger("show", { kind: "show", verb: "watch" }),
 	activityCopy: (copy) =>
 		mediaEpisodicActivityCopy(copy.text, { kind: "show", verb: "watch", watched: "watched" }),
 	episodeOrder: (episode) => [

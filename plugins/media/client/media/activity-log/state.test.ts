@@ -38,6 +38,7 @@ import {
 	eventPrecondition,
 	initialActivityDraft,
 	type MediaActivityLogger,
+	mediaActivityLogger,
 	nextActivityPosition,
 	removeActivityTime,
 	resolveActivityWhen,
@@ -46,20 +47,12 @@ import {
 
 const copy = { verb: "watch", kind: "movie" } as const;
 
-const flat: MediaActivityLogger = { copy, family: "flat", progressUnit: { field: "runtime" } };
-const pages: MediaActivityLogger = {
-	family: "flat",
-	progressUnit: { field: "pages" },
-	copy: { verb: "read", kind: "book" },
-};
-const positional: MediaActivityLogger = { copy, units: ["episodes"], family: "positional" };
-const manga: MediaActivityLogger = {
-	family: "positional",
-	units: ["chapters", "volumes"],
-	copy: { verb: "read", kind: "manga" },
-};
-const show: MediaActivityLogger = { copy, family: "show" };
-const podcast: MediaActivityLogger = { copy, family: "podcast" };
+const flat = mediaActivityLogger("movie", copy);
+const pages = mediaActivityLogger("book", { verb: "read", kind: "book" });
+const positional = mediaActivityLogger("anime", copy);
+const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
+const show = mediaActivityLogger("show", copy);
+const podcast = mediaActivityLogger("podcast", copy);
 
 const noRecentValues = (limit: number) => ({
 	items: [],

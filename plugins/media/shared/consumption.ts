@@ -1,6 +1,6 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
-import { isPositional } from "./media-schema-slugs";
+import { mediaPositionUnits } from "./media-activity-profiles";
 import { catalogMessage } from "./messages.generated";
 
 export const ConsumptionUnit = Schema.Literals([
@@ -66,19 +66,11 @@ export const SourceProgress = Schema.Struct({
 	percent: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(100)),
 });
 
-export const mediaPositionUnits = (
-	entitySchemaSlug: "anime" | "manga",
-): readonly MediaPositionUnit[] =>
-	entitySchemaSlug === "anime" ? ["episodes"] : ["chapters", "volumes"];
-
 export const hasStrayVolume = (position: Pick<MediaPosition, "unit" | "volume">) =>
 	position.volume !== undefined && position.unit !== "chapters";
 
 export const mediaPositionError = (entitySchemaSlug: string, position: MediaPosition) => {
-	if (
-		!isPositional(entitySchemaSlug) ||
-		!mediaPositionUnits(entitySchemaSlug).includes(position.unit)
-	) {
+	if (!mediaPositionUnits(entitySchemaSlug)?.includes(position.unit)) {
 		return catalogMessage("rejection.position.unsupported");
 	}
 	if (position.unit === "episodes" && !Number.isInteger(position.position)) {

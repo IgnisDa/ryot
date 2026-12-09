@@ -4,6 +4,7 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
 import { testMediaCopy, testMediaText } from "../../tests/client/test-text";
+import { mediaActivityLogger } from "./activity-log/state";
 import {
 	mediaCollectionsLabel,
 	mediaEpisodicAiredLabel,
@@ -24,7 +25,7 @@ describe("media summary state", () => {
 	it("maps genre names to chips and marks a truncated genre list", () => {
 		const detail = mediaSummaryHeaderDetail({
 			facts: () => [],
-			logActivity: { family: "show", copy: { kind: "show", verb: "watch" } },
+			logActivity: mediaActivityLogger("show", { kind: "show", verb: "watch" }),
 		});
 
 		expect(detail(decodeShowSummary(), testMediaCopy).chips).toEqual(["Crime", "Drama"]);

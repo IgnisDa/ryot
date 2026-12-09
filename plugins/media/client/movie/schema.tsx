@@ -3,6 +3,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { movieRecipes } from "../../shared/movie-recipes";
 import { originalLanguageFact } from "../../shared/original-language";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import { mediaWatchProvidersTrailing } from "../media/overview";
@@ -37,13 +38,9 @@ export const movieSchema = defineFlatMediaSchema({
 	presentationFacts: moviePresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-movie-series") },
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
+	logActivity: mediaActivityLogger("movie", { verb: "watch", kind: "movie" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "movie" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
-	logActivity: {
-		family: "flat",
-		progressUnit: { field: "runtime" },
-		copy: { verb: "watch", kind: "movie" },
-	},
 	creditCopy: {
 		people: catalogMessage("credits.cast-crew"),
 		notice: catalogMessage("credits.notice.movie"),

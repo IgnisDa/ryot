@@ -26,11 +26,11 @@ import {
 } from "../../tests/client/show/episodes-fixture";
 import { flushRyotClient, localDateTime, mountRyotClient } from "../../tests/client/test-support";
 import { holdsLiteral, readsTableAlias, rowsPagination } from "../../tests/ryotql-test-utils";
-import type { MediaActivityLogger } from "../media/activity-log/state";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { ShowEpisodesTab } from "./episodes";
 import type { ShowEpisode } from "./episodes-state";
 
-const SHOW_LOGGER: MediaActivityLogger = { family: "show", copy: { kind: "show", verb: "watch" } };
+const SHOW_LOGGER = mediaActivityLogger("show", { kind: "show", verb: "watch" });
 
 const rows = (items: readonly Record<string, unknown>[]) =>
 	rowsResult(items, { limit: 60, hasMore: false, nextCursor: null });

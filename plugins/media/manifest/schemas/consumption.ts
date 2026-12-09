@@ -6,7 +6,6 @@ import {
 	ConsumptionBasisProperty,
 	ConsumptionUnit,
 	MediaPositionUnit,
-	mediaPositionUnits,
 } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 
@@ -45,10 +44,9 @@ const calendarDateField = {
 };
 
 export const mediaPositionField = (
-	entitySchemaSlug: "anime" | "manga",
+	units: readonly MediaPositionUnit[],
 	copy: { readonly required?: true; readonly label: ManifestText; readonly description: string },
 ) => {
-	const units = mediaPositionUnits(entitySchemaSlug);
 	const properties: AuthoredAppSchema["fields"] = {
 		unit: {
 			type: "enum",
@@ -61,7 +59,7 @@ export const mediaPositionField = (
 			label: catalogMessage("property.number"),
 			validation: { minimum: 0, required: true },
 			description: "Episode, chapter or volume number",
-			type: entitySchemaSlug === "anime" ? "integer" : "number",
+			type: units.every((unit) => unit === "episodes") ? "integer" : "number",
 		},
 		...(units.includes("chapters")
 			? {

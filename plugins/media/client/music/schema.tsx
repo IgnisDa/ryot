@@ -4,6 +4,7 @@ import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media
 import { catalogMessage } from "../../shared/messages.generated";
 import { musicRecipes } from "../../shared/music-recipes";
 import { mediaFlatActivityCopy } from "../media/activity-copy";
+import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
 import type { MediaSummaryFact } from "../media/summary-state";
@@ -45,7 +46,7 @@ export const musicSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.music,
 	presentationFacts: musicPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-album") },
-	logActivity: { family: "flat", copy: { kind: "music", verb: "listen" } },
+	logActivity: mediaActivityLogger("music", { kind: "music", verb: "listen" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { kind: "music", verb: "listen" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
