@@ -201,13 +201,16 @@ shared recipes:
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `measurementSummaryRecipe`       | Cursor-paged metrics with latest value/time, first reading, and pin time; takes no reporting range                                                                  |
 | `measurementSeriesRecipe`        | Timezone-aware grouped averages and the range's reading count; absent buckets remain missing and recorded zero remains zero; metric batches respect the query limit |
-| `measurementEntryListRecipe`     | Newest-first entry pages, with all child pages loaded before display and month grouping                                                                             |
+| `measurementEntryListRecipe`     | Newest-first entry pages over all history, with all child pages loaded before display and month grouping                                                            |
 | `measurementEntryReadingsRecipe` | Cursor-paged children of one entry, without a total-child limit                                                                                                     |
 | `measurementPageReadingsRecipe`  | Cursor-paged children of every entry on a loaded page, loaded in one query                                                                                          |
 
-The metric list, latest values, and pins are free. Charts and the reading log follow the reporting
-range entitlements: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
-with Pro it opens on 1Y. Home sparklines use 1M.
+The metric list, latest values, pins, and the reading log take no reporting range, so they are free.
+Charts follow the reporting range entitlements through `client/entitled-range.ts`, shared with the
+All Workouts summary: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
+with Pro it opens on 1Y. A query refused for a missing entitlement refetches the account, so a lapsed
+subscription falls back to the free range. Home sparklines use 1M and are hidden for a pinned metric
+without readings in that window.
 
 Ranges through 1Y use daily buckets; All uses weekly buckets, coarsening to months or years for
 long histories without dropping early readings. Buckets use the reporting timezone. Trend lines smooth bucket
@@ -264,7 +267,8 @@ The `workouts` page uses page-context name/icon, URL-backed layout/search, and s
   request filter resolved against the workout browse declaration; the summary recipe ignores search
   and filters.
 - `workoutSummaryRecipe` compares selected rolling periods and supplies personal bests and daily
-  consistency totals. `workoutCountRecipe` counts all matches on demand.
+  consistency totals. 7D and 1M are free; 3M and 1Y follow the reporting range entitlements through
+  `client/entitled-range.ts`. `workoutCountRecipe` counts all matches on demand.
 
 Cards, rows, and tables share the same model and entity presentations. They prefer recorded active
 duration, otherwise explicitly labeled elapsed duration, and apply display units. No origin means no

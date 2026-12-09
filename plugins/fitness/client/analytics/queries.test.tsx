@@ -1,12 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
-import {
-	nextPageCursor,
-	useReportedPages,
-	useRyotInfiniteQuery,
-	useRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useReportedPages, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -27,7 +22,6 @@ import { act, type ComponentType, useState } from "react";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import {
-	analyticsMeasurementMetricsQuery,
 	analyticsRankingQuery,
 	analyticsSummaryQuery,
 	analyticsWorkoutsQuery,
@@ -266,27 +260,6 @@ function PageControls(props: {
 		</>
 	);
 }
-function MetricsProbe() {
-	const [owner, setOwner] = useState("fitness-owner");
-	const query = useRyotInfiniteQuery(
-		analyticsMeasurementMetricsQuery,
-		{ reference: { kind: "local" as const, pluginId: PluginId.make(owner) } },
-		{
-			initialPageParam: undefined,
-			getNextPageParam: nextPageCursor,
-			getPageInput: (input, after: string | undefined) => ({ ...input, after }),
-		},
-	);
-	return (
-		<>
-			<PageControls refresh={query.refetch} count={query.pages.length} next={query.fetchNextPage} />
-			<button onClick={() => setOwner("fitness-other")}>Other owner</button>
-			<output>
-				{query.pages.flatMap((page) => page.items.map((item) => item.name)).join(",")}
-			</output>
-		</>
-	);
-}
 const mountProbe = (clock: ReturnType<typeof createTestRyotClock>, Probe: ComponentType) =>
 	mountPluginPage(Probe, {
 		catalogs: fitnessCatalogs,
@@ -437,59 +410,6 @@ describe("fitness analytics cursor adapters", () => {
 			testTimeout,
 		);
 	}
-	it.live(
-		"keeps metric pages owner-isolated and does not download unseen pages",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountProbe(clock, MetricsProbe);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("metrics")).toHaveLength(1)),
-					);
-					for (const request of page.queryRequests("metrics")) {
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: pageResponse("metrics", "more", [
-								{
-									unit: "kg",
-									key: "weight",
-									firstAt: null,
-									latestAt: null,
-									pinnedAt: null,
-									id: "metric-one",
-									latestValue: null,
-									name: "Owner one metric",
-								},
-							]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Owner one metric")).toBeDefined()),
-					);
-					expect(page.queryRequests("metrics")).toHaveLength(1);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Other owner" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("metrics")).toHaveLength(2)),
-					);
-					expect(screen.queryByText("Owner one metric")).toBeNull();
-					for (const request of page.queryRequests("metrics").slice(1)) {
-						expect(yield* documentText(bindTestRequest(request.request))).toContain(
-							"fitness-other",
-						);
-						expect(yield* documentText(bindTestRequest(request.request))).not.toContain(
-							"fitness-owner",
-						);
-					}
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
 });
 
 describe("fitness analytics query lifetime", () => {

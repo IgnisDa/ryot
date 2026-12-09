@@ -23,6 +23,7 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { preferenceSettings } from "../../../tests/client/draft-fixtures";
+import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
 import { bindWorkoutRequest } from "../../../tests/workout-recipes.test-support";
 import WorkoutsPage from "./screen";
@@ -86,6 +87,7 @@ const listWorkout = (entityId: string, name: string, startedAt: string) => ({
 });
 type Queries = ReturnType<typeof bindWorkoutRequest>["queries"];
 type Answers = {
+	readonly pro?: boolean;
 	readonly total?: number;
 	readonly deferProcessing?: boolean;
 	readonly processingPending?: boolean;
@@ -139,8 +141,9 @@ const respond = (queries: Queries, answers: Answers) => {
 };
 
 const openPage = (answers: Answers = {}, search = "") => {
+	const entitlements = answers.pro === true ? (["pro"] as const) : [];
 	const page = mountPluginPage(WorkoutsPage, {
-		entitlements: [],
+		entitlements,
 		catalogs: fitnessCatalogs,
 		location: routeLocation("/v/all-workouts", search),
 		userPreferences: { weekStart: 1, ratingScale: "hundred", timeZone: TimeZone.make("UTC") },
@@ -184,10 +187,15 @@ const openPage = (answers: Answers = {}, search = "") => {
 					continue;
 				}
 				answered.add(request.requestId);
-				page.replyQuery(request.requestId, {
-					outcome: "success",
-					response: { data: respond(bindWorkoutRequest(request.request).queries, answers) },
-				});
+				page.replyQuery(
+					request.requestId,
+					requiresMissingEntitlement(request.request, entitlements)
+						? { outcome: "failure", reason: "entitlement-required" }
+						: {
+								outcome: "success",
+								response: { data: respond(bindWorkoutRequest(request.request).queries, answers) },
+							},
+				);
 			}
 		}
 	};
@@ -292,6 +300,58 @@ describe("all workouts page", () => {
 					);
 					expect(body.getByRole("region", { name: "Summary" }).textContent).toContain("Workouts");
 				});
+			}),
+		testTimeout,
+	);
+
+	it.live.each([
+		{
+			pro: false,
+			periods: [
+				{ name: "7D", disabled: null },
+				{ name: "1M", disabled: null },
+				{ name: "3M · Pro", disabled: "true" },
+				{ name: "1Y · Pro", disabled: "true" },
+			],
+		},
+		{
+			pro: true,
+			periods: [
+				{ name: "7D", disabled: null },
+				{ name: "1M", disabled: null },
+				{ name: "3M", disabled: null },
+				{ name: "1Y", disabled: null },
+			],
+		},
+	] as const)(
+		"offers summary periods by entitlement when Pro is $pro",
+		({ pro, periods }) =>
+			Effect.gen(function* () {
+				const { page, answerPending } = openPage({ pro });
+				answerCurrent = answerPending;
+				const summary = () => within(body.getByRole("region", { name: "Summary" }));
+				const period = () => summary().getByRole("radiogroup", { name: "Summary period" });
+				yield* settle(() => expect(summary().getByText("Workouts")).toBeTruthy());
+				expect(
+					within(period())
+						.getAllByRole("radio")
+						.map((radio) => ({
+							name: radio.getAttribute("aria-label"),
+							disabled: radio.getAttribute("aria-disabled"),
+						})),
+				).toEqual<unknown>(periods);
+				fireEvent.click(within(period()).getByRole("radio", { name: pro ? "1Y" : "1Y · Pro" }));
+				yield* settle(() =>
+					expect(
+						within(period()).getByRole("radio", { checked: true }).getAttribute("aria-label"),
+					).toBe(pro ? "1Y" : "1M"),
+				);
+				expect(body.queryByText(/Couldn't load/)).toBeNull();
+				expect(
+					page
+						.queryRequests()
+						.some((request) => request.request.arguments?.["range"] === "rolling-365"),
+				).toBe(pro);
 			}),
 		testTimeout,
 	);

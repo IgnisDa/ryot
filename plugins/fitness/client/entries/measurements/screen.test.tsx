@@ -129,14 +129,7 @@ const queryData = (queries: Record<string, unknown>, metricRows: typeof metrics)
 const logMetrics = [{ unit: "kg", id: "weight", name: "Weight" }];
 
 function ReadingLogPage() {
-	return (
-		<ReadingLog
-			range="All"
-			metrics={logMetrics}
-			columns={logMetrics}
-			timeZone={TimeZone.make("UTC")}
-		/>
-	);
+	return <ReadingLog metrics={logMetrics} columns={logMetrics} timeZone={TimeZone.make("UTC")} />;
 }
 
 function MeasurementLoggerPage() {
@@ -181,13 +174,11 @@ const openPage = (
 	} else if (options.loggerOnly) {
 		pageComponent = MeasurementLoggerPage;
 	}
-	const entitlements = options.entitlements ?? ["pro"];
+	let entitlements = options.entitlements ?? ["pro"];
 	const page = mountPluginPage(pageComponent, {
-		entitlements,
 		catalogs: fitnessCatalogs,
 		bootstrap: options.bootstrap,
 		location: routeLocation("/v/all-measurements"),
-		userPreferences: { weekStart: 1, ratingScale: "hundred", timeZone: TimeZone.make("UTC") },
 		page: {
 			...savedViewPageContext({
 				settings: {},
@@ -219,6 +210,20 @@ const openPage = (
 	};
 	rememberEntries(logRows);
 	const answerPending = () => {
+		for (const message of page.clientMessages()) {
+			if (message.type === "account-request" && !answered.has(message.requestId)) {
+				answered.add(message.requestId);
+				page.send({
+					outcome: "success",
+					type: "account-result",
+					requestId: message.requestId,
+					account: {
+						entitlements,
+						preferences: { weekStart: 1, ratingScale: "hundred", timeZone: TimeZone.make("UTC") },
+					},
+				});
+			}
+		}
 		for (const request of page.queryRequests()) {
 			if (!answered.has(request.requestId)) {
 				answered.add(request.requestId);
@@ -285,7 +290,10 @@ const openPage = (
 			}
 		}
 	};
-	return { page, answerPending };
+	const revokeEntitlements = () => {
+		entitlements = [];
+	};
+	return { page, answerPending, revokeEntitlements };
 };
 
 const text = (element: null | Element) => element?.textContent ?? "";
@@ -572,6 +580,11 @@ describe("measurements page", () => {
 					),
 				);
 				expect(body.queryByText(/Couldn't load/)).toBeNull();
+				expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
+				expect(page.queryRequests("entries")).not.toHaveLength(0);
+				for (const request of page.queryRequests("entries")) {
+					expect(request.request.arguments ?? {}).toEqual({});
+				}
 				if (!pro) {
 					const requests = page.queryRequests().length;
 					fireEvent.click(within(rangeControl).getByRole("radio", { name: "All · Pro" }));
@@ -581,6 +594,44 @@ describe("measurements page", () => {
 						within(rangeControl).getByRole("radio", { checked: true }).getAttribute("aria-label"),
 					).toBe("1M");
 				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"rechecks Pro when a range is refused and falls back to the last 30 days",
+		() =>
+			Effect.gen(function* () {
+				const { page, answerPending, revokeEntitlements } = openPage();
+				const body = within(document.body);
+				const checkedRange = () =>
+					within(body.getByRole("radiogroup", { name: "Time range" }))
+						.getByRole("radio", { checked: true })
+						.getAttribute("aria-label");
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						answerPending();
+						expect(body.getByRole("region", { name: "Metric chart" })).toBeTruthy();
+					}),
+				);
+				expect(checkedRange()).toBe("1Y");
+				const accountRequests = () =>
+					page.clientMessages().filter(({ type }) => type === "account-request");
+				const before = accountRequests().length;
+				revokeEntitlements();
+				fireEvent.click(body.getByRole("radio", { name: "3M" }));
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						answerPending();
+						expect(checkedRange()).toBe("1M");
+						expect(body.getByRole("region", { name: "Metric chart" })).toBeTruthy();
+					}),
+				);
+				expect(accountRequests().length).toBeGreaterThan(before);
+				expect(body.getByRole("radio", { name: "3M · Pro" }).getAttribute("aria-disabled")).toBe(
+					"true",
+				);
+				expect(body.queryByText(/Couldn't load/)).toBeNull();
 			}),
 		testTimeout,
 	);

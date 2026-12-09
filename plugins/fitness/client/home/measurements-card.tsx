@@ -87,7 +87,9 @@ function PinnedTiles(props: {
 		(series.data === undefined
 			? []
 			: buildMetricRows(pinned, series.data.series, { timeZone, bucket: series.data.window.bucket })
-		).map(({ trend, summary }) => [summary.id, trend]),
+		).flatMap(({ trend, summary, readingCount }) =>
+			readingCount === 0 ? [] : [[summary.id, trend] as const],
+		),
 	);
 	return (
 		<div className="flex flex-col divide-y divide-border">

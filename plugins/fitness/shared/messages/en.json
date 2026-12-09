@@ -908,12 +908,12 @@
 	"client.measurements.log": "Log measurement",
 	"client.measurements.log-close": "Close log measurement",
 	"client.measurements.log-count": {
-		"message": "{count, plural, one {# reading} other {# readings}} in {range, select, All {your history} 1M {the last 30 days} 3M {the last 3 months} 1Y {the last 12 months} other {your history}}",
-		"description": "Reading log summary. {count} is how many readings are loaded and {range} is the selected time range."
+		"message": "{count, plural, one {# reading} other {# readings}}",
+		"description": "Reading log summary. {count} is how many measurements are loaded."
 	},
 	"client.measurements.log-count-more": {
-		"message": "{count, plural, one {#+ reading} other {#+ readings}} in {range, select, All {your history} 1M {the last 30 days} 3M {the last 3 months} 1Y {the last 12 months} other {your history}}",
-		"description": "Reading log summary when more readings can be loaded. {count} is how many readings are loaded and {range} is the selected time range."
+		"message": "{count, plural, one {#+ reading} other {#+ readings}}",
+		"description": "Reading log summary when more measurements can be loaded. {count} is how many measurements are loaded."
 	},
 	"client.measurements.log-failed": "Couldn't load readings.",
 	"client.measurements.log-heading": "Readings",

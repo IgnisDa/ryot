@@ -9,11 +9,12 @@ import {
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
+import type { ComponentProps } from "react";
 
 import type { WorkoutSummary } from "../../shared/workout-list-recipes";
 import { useFitnessMessages } from "../messages";
 import { ProcessingNote } from "../workout-processing";
-import { buildHeatmap, buildSummaryTiles, type PeriodKey, periodOptions } from "./model";
+import { buildHeatmap, buildSummaryTiles, type PeriodKey } from "./model";
 import { toneClasses } from "./styles";
 
 const levelClasses = [
@@ -36,6 +37,7 @@ export function WorkoutSummarySection(props: {
 	readonly summary: undefined | WorkoutSummary;
 	readonly weekStart: ReportingCalendar["weekStart"];
 	readonly onPeriodChange: (period: PeriodKey) => void;
+	readonly periods: ComponentProps<typeof SegmentedControl<PeriodKey>>["options"];
 }) {
 	const text = useFitnessMessages();
 	const t = useT();
@@ -89,13 +91,9 @@ export function WorkoutSummarySection(props: {
 				<SegmentedControl
 					value={period}
 					optionClassName="px-3"
+					options={props.periods}
 					onChange={props.onPeriodChange}
 					label={text("client.workouts.summary.period-label")}
-					options={periodOptions.map(({ key }) => ({
-						value: key,
-						label: text("client.workouts.period-short", { period: key }),
-						content: text("client.workouts.period-short", { period: key }),
-					}))}
 				/>
 			</div>
 			<ProcessingNote />

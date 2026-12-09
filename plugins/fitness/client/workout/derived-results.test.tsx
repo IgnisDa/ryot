@@ -117,6 +117,7 @@ const Summary = (props: { readonly value?: WorkoutSummary }) => (
 	<WorkoutSummarySection
 		now={now}
 		period="7D"
+		periods={[]}
 		weekStart={1}
 		isError={false}
 		imperial={false}

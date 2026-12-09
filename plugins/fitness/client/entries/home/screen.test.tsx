@@ -164,7 +164,7 @@ const respond = (
 	}
 	if (names.includes("averages")) {
 		return {
-			metrics: rows([{ id: "weight" }]),
+			metrics: rows([{ id: "weight" }, { id: "waist" }]),
 			averages: aggregate([
 				{ count: 1, value: 74, metricId: "weight", at: hoursAgo(24 * 12) },
 				{ count: 2, value: 73.6, metricId: "weight", at: hoursAgo(24 * 11) },
@@ -426,13 +426,20 @@ describe("fitness home", () => {
 		"shows pinned measurement values and their 30-day trend when Pro is $pro",
 		({ pro }) =>
 			Effect.gen(function* () {
-				const { page, answerPending } = openHome({ pro, workouts: true, metrics: [pinnedMetric] });
+				const waist = { ...pinnedMetric, unit: "cm", id: "waist", key: "waist", name: "Waist" };
+				const { page, answerPending } = openHome({
+					pro,
+					workouts: true,
+					metrics: [pinnedMetric, { ...waist, latestValue: 80, latestAt: hoursAgo(24 * 60) }],
+				});
 				answerCurrent = answerPending;
 				const pinned = () => within(body.getByRole("region", { name: "Pinned measurements" }));
 				yield* settle(() => {
 					expect(pinned().getByText("73.6 kg")).toBeTruthy();
+					expect(pinned().getByText("80 cm")).toBeTruthy();
 					expect(pinned().getByRole("img", { name: "Weight trend" })).toBeTruthy();
 				});
+				expect(pinned().queryByRole("img", { name: "Waist trend" })).toBeNull();
 				expect(body.queryByText(/Couldn't load/)).toBeNull();
 				const series = page.queryRequests("averages");
 				expect(series).not.toHaveLength(0);

@@ -14,11 +14,12 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { DisplayPreferences } from "../../display-preferences";
+import { useEntitledRange, useEntitlementRecheck } from "../../entitled-range";
 import { useFitnessMessages } from "../../messages";
 import { usePageNow } from "../../use-page-now";
 import { WorkoutProcessing } from "../../workout-processing";
@@ -26,7 +27,8 @@ import { workoutFilterFields } from "../../workouts/filters";
 import {
 	buildWorkoutCards,
 	groupByWeek,
-	type PeriodKey,
+	periodOptions,
+	periodRange,
 	weeksWindow,
 	type WorkoutCard,
 } from "../../workouts/model";
@@ -65,18 +67,31 @@ function WorkoutResults(props: {
 }
 
 function SummaryLoader(props: ReportingCalendar & { readonly now: Date }) {
-	const [period, setPeriod] = useState<PeriodKey>("1M");
+	const text = useFitnessMessages();
+	const {
+		select,
+		options,
+		range: period,
+	} = useEntitledRange({
+		free: "1M",
+		preferred: "1M",
+		rangeOf: periodRange,
+		keys: periodOptions.map(({ key }) => key),
+		label: (key) => text("client.workouts.period-short", { period: key }),
+	});
 	const summary = useRyotQuery(workoutSummaryQuery, { period, timeZone: props.timeZone });
+	useEntitlementRecheck(summary.error);
 	return (
 		<DisplayPreferences>
 			{({ settings }) => (
 				<WorkoutSummarySection
 					{...props}
 					period={period}
+					periods={options}
 					summary={summary.data}
+					onPeriodChange={select}
 					isError={summary.isError}
 					onRetry={summary.refetch}
-					onPeriodChange={setPeriod}
 					imperial={settings.unitSystem === "imperial"}
 				/>
 			)}

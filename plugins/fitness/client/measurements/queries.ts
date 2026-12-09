@@ -85,14 +85,14 @@ export const seriesQuery = createRyotQuery<
 );
 
 export const readingsQuery = createRyotQuery<
-	{ readonly range: RangeKey; readonly timeZone: TimeZone; readonly after: string | undefined },
+	{ readonly after: string | undefined },
 	MeasurementLogPage
 >(({ input, client }) =>
 	Effect.gen(function* () {
 		const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
 		const page = yield* client.data.query(
 			measurementEntryListRecipe({ reference: reference }),
-			reportingArguments(measurementSelection(input.range)),
+			{},
 			{ pages: { entries: { after: input.after, limit: READING_PAGE_SIZE } } },
 		);
 		const { items: readings } = yield* readCursorPages((after) =>

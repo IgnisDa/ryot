@@ -4,6 +4,7 @@ import {
 	measurementSummaryRecipe,
 } from "@ryot-io/fitness-plugin/measurement-recipes";
 import { measurementEntryListRecipe } from "@ryot-io/fitness-plugin/query-recipes";
+import { workoutSummaryRecipe } from "@ryot-io/fitness-plugin/workout-list-recipes";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { DateTime, Effect } from "effect";
 
@@ -23,7 +24,7 @@ let target: Effect.Success<ReturnType<typeof startIsolatedHarness>>["target"];
 beforeAll(() =>
 	runPromise(
 		Effect.gen(function* () {
-			harness = yield* startIsolatedHarness("Measurements keyless", { SERVER_PRO_KEY: "" });
+			harness = yield* startIsolatedHarness("Fitness keyless", { SERVER_PRO_KEY: "" });
 			target = harness.target;
 		}),
 	),
@@ -31,14 +32,20 @@ beforeAll(() =>
 
 afterAll(() => runPromise(harness?.stop ?? Effect.void));
 
-describe("Measurements without Pro", () => {
-	it.live("reads metrics, pins, latest values and 30-day trends, and refuses longer ranges", () =>
+describe("Fitness without Pro", () => {
+	it.live("reads metrics, pins, latest values, every logged measurement and 30-day trends", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient(target);
 			const { pluginId } = yield* findFitnessEntitySchema(client, "measurement-metric");
 			const reference = { pluginId, kind: "local" as const };
 			const { entityId: metricId } = yield* createMeasurementMetric(client, { name: "Weight" });
-			const occurredAt = DateTime.formatIso(DateTime.subtract(yield* DateTime.now, { days: 2 }));
+			const now = yield* DateTime.now;
+			const occurredAt = DateTime.formatIso(DateTime.subtract(now, { days: 2 }));
+			const olderAt = DateTime.formatIso(DateTime.subtract(now, { days: 40 }));
+			yield* logMeasurementReadings(client, {
+				occurredAt: olderAt,
+				values: [{ metricId, value: 74 }],
+			});
 			yield* logMeasurementReadings(client, { occurredAt, values: [{ metricId, value: 72.5 }] });
 
 			const summary = yield* fitnessRecipes.execute(
@@ -63,9 +70,12 @@ describe("Measurements without Pro", () => {
 			const entries = yield* fitnessRecipes.execute(
 				client,
 				measurementEntryListRecipe({ reference }),
-				{ range: "rolling-30" },
+				{},
 			);
-			expect(entries.items).toHaveLength(1);
+			expect(entries.items.map((entry) => Date.parse(entry.occurredAt))).toEqual([
+				Date.parse(occurredAt),
+				Date.parse(olderAt),
+			]);
 
 			for (const range of ["rolling-90", "rolling-365", "all-time"] as const) {
 				expect(
@@ -73,6 +83,31 @@ describe("Measurements without Pro", () => {
 						fitnessRecipes.execute(client, measurementSeriesRecipe({ reference }), {
 							range,
 							metricIds: [metricId],
+						}),
+					),
+				).toEqual(entitlementRequired("pro"));
+			}
+		}),
+	);
+
+	it.live("summarizes workouts over 7 and 30 days and refuses longer periods", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient(target);
+			const { pluginId } = yield* findFitnessEntitySchema(client, "workout");
+			const reference = { pluginId, kind: "local" as const };
+			for (const range of ["rolling-7", "rolling-30"] as const) {
+				const summary = yield* fitnessRecipes.execute(client, workoutSummaryRecipe({ reference }), {
+					range,
+					comparison: "previous-period",
+				});
+				expect(summary.current).toMatchObject({ workouts: 0 });
+			}
+			for (const range of ["rolling-90", "rolling-365"] as const) {
+				expect(
+					yield* Effect.flip(
+						fitnessRecipes.execute(client, workoutSummaryRecipe({ reference }), {
+							range,
+							comparison: "previous-period",
 						}),
 					),
 				).toEqual(entitlementRequired("pro"));

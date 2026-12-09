@@ -115,7 +115,7 @@ export const readMeasurementLogReadings = Effect.fn(function* (
 	const entries = yield* fitnessRecipes.execute(
 		client,
 		measurementEntryListRecipe(input),
-		{ range: "all-time" },
+		{},
 		{ pages: { entries: requestPage } },
 	);
 	const metrics = new Map<string, MeasurementSummary>();
