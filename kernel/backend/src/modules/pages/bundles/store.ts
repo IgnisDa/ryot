@@ -1,8 +1,14 @@
+import { isCurrentServerArtifact } from "@ryot-io/plugin-client-contract";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 
 import { ImageClientArtifacts } from "./image-artifacts";
 import { ClientArtifactsRepository } from "./repository";
+
+export class ClientArtifactOutdated extends Schema.TaggedError<
+	ClientArtifactOutdated,
+	{ readonly brand: unique symbol }
+>()("ClientArtifactOutdated", { hash: Schema.String }) {}
 
 export class ClientArtifactStore extends Context.Service<ClientArtifactStore>()(
 	"@ryot-io/kernel-backend/modules/pages/bundles/store/ClientArtifactStore",
@@ -48,9 +54,13 @@ export class ClientArtifactStore extends Context.Service<ClientArtifactStore>()(
 						if (artifact) {
 							yield* repository.persistClientArtifact(artifact);
 						} else {
-							yield* repository.loadClientArtifact(hash);
+							const stored = yield* repository.loadClientArtifact(hash);
+							if ("format" in stored && !isCurrentServerArtifact(stored)) {
+								return yield* new ClientArtifactOutdated({ hash });
+							}
 						}
 					}
+					return yield* Effect.void;
 				}),
 			};
 		}),

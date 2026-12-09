@@ -51,7 +51,7 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { type ClientArtifact, isCurrentServerArtifact } from "@ryot-io/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
@@ -89,6 +89,7 @@ import {
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { queuePageArtifactRebuild } from "#modules/pages/authoring/rebuild-queue";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
@@ -107,6 +108,7 @@ import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
+import { JobQueue } from "#platform/jobs/queue";
 import type { reminder } from "#schema/tables/reminders";
 import type { entityTranslation } from "#schema/tables/translations";
 
@@ -1175,6 +1177,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const auth = yield* AuthRepository;
 			const folds = yield* FoldMarks;
 			const pages = yield* PageAuthoringRepository;
+			const jobs = yield* JobQueue.make;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
 			const assistant = yield* AssistantRepository;
@@ -4011,6 +4014,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								: null;
 							if (artifact) {
 								yield* artifacts.persistClientArtifact(artifact);
+								if (!isCurrentServerArtifact(artifact)) {
+									yield* queuePageArtifactRebuild(jobs);
+								}
 							}
 							yield* pages.insertMany([
 								{

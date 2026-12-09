@@ -206,8 +206,11 @@ Published artifact metadata carries its page kind, versions, hash, portable decl
 imports and file descriptors. File bytes use content-addressed `blobs/` entries, streamed and spooled
 through the same bounded binary machinery as assets; an 8 MiB client artifact never becomes a
 base64 NDJSON record or requires increasing the 4 MiB record limit. Archive validation verifies
-binary sizes and digests. Page preflight verifies artifact kind, supported versions, file names,
+binary sizes and digests. Page preflight verifies artifact kind, file names,
 MIME types, byte limits, imports, declaration identity and the owning package's content hash.
+Artifact versions are recorded data: the hash is checked with the versions the artifact records, so
+artifacts built before a client version change export and restore unchanged. Restoring a published
+page artifact that is not current queues page authoring's rebuild job.
 
 Restore allocates page IDs before rewriting saved-view renderers and inserts pages and immutable
 published artifacts through their repositories inside the restore transaction.

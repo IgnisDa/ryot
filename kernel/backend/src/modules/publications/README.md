@@ -33,7 +33,8 @@ Refresh is a republish. Display metadata and the published page definition, revi
 hash and compiled artifact hash are frozen with the results. The captured composition also freezes
 all dependency exports and artifact identities, kernel renderer code, and runtime entries until refresh.
 Capture persists image-owned artifacts alongside the already durable page and plugin artifacts.
-Captured code is never rebuilt. A snapshot therefore runs only while the current host accepts its
+Capture of a page whose artifact still awaits its rebuild fails as `page-unavailable`. Captured code
+is never rebuilt. A snapshot therefore runs only while the current host accepts its
 captured SDK runtime: the bridge handshake requires the captured client versions to equal the running
 ones, and the captured SDK rejects host messages, page context and descriptor fields it does not know.
 

@@ -226,7 +226,13 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 					count && Result.isSuccess(count)
 						? { ...resolved.settings, itemCount: count.success }
 						: resolved.settings;
-				yield* pages.retainPublicationComposition(resolved.prepared.capturedComposition);
+				yield* pages
+					.retainPublicationComposition(resolved.prepared.capturedComposition)
+					.pipe(
+						Effect.catchTag("ClientArtifactOutdated", () =>
+							Effect.fail(new PublicationBadRequest({ reason: { code: "page-unavailable" } })),
+						),
+					);
 				return {
 					result,
 					settings,

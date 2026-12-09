@@ -104,7 +104,7 @@ export const validatePageArtifact = Effect.fn(function* (
 		size > CLIENT_PLUGIN_COMPILER_LIMITS.artifactBytes ||
 		artifact.files.length > CLIENT_PLUGIN_COMPILER_LIMITS.artifactFileCount ||
 		artifact.pageDeclarationHash !== pageDeclarationHash(definition) ||
-		artifact.hash !== pageClientArtifactMetadata("page", artifact.files, artifact).hash ||
+		artifact.hash !== pageClientArtifactMetadata("page", artifact.files, artifact, artifact).hash ||
 		!artifact.files.some(
 			({ name, contentType }) =>
 				name === "module.js" && contentType === "text/javascript; charset=utf-8",

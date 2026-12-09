@@ -39,6 +39,23 @@ const serverArtifactVersions = {
 	bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
 };
 
+type ServerArtifactVersions = { readonly [Key in keyof typeof serverArtifactVersions]: number };
+
+export const isCurrentServerArtifact = (versions: {
+	readonly [Key in keyof typeof serverArtifactVersions]: null | number;
+}) =>
+	versions.format === serverArtifactVersions.format &&
+	versions.apiVersion === serverArtifactVersions.apiVersion &&
+	versions.bridgeVersion === serverArtifactVersions.bridgeVersion &&
+	versions.compilerVersion === serverArtifactVersions.compilerVersion;
+
+const recordedVersionFields = {
+	format: Schema.Int,
+	apiVersion: Schema.Int,
+	bridgeVersion: Schema.Int,
+	compilerVersion: Schema.Int,
+};
+
 export const clientVersionFields = {
 	format: Schema.Literal(CLIENT_ARTIFACT_FORMAT),
 	apiVersion: Schema.Literal(CLIENT_API_VERSION),
@@ -88,7 +105,8 @@ export const ClientCompositionMetadata = strictStruct({
 export type ClientCompositionMetadata = Schema.Schema.Type<typeof ClientCompositionMetadata>;
 
 export const ClientRuntimeArtifactMetadata = strictStruct({
-	...ClientCompositionMetadata.fields,
+	hash: Schema.String,
+	...recordedVersionFields,
 	imports: clientImports,
 });
 export type ClientRuntimeArtifactMetadata = typeof ClientRuntimeArtifactMetadata.Type;
@@ -118,12 +136,14 @@ export const pageClientArtifactMetadata = (
 	name: string,
 	files: readonly PluginClientArtifactFile[],
 	identity: Pick<PageClientArtifactMetadata, "imports" | "pageDeclarationHash">,
+	versions: ServerArtifactVersions = serverArtifactVersions,
 ): PageClientArtifactMetadata => ({
 	...serverArtifactMetadata(
 		files,
 		{ kind: "page", pageDeclarationHash: identity.pageDeclarationHash },
 		identity.imports,
 		name,
+		versions,
 	),
 	kind: "page",
 	pageDeclarationHash: identity.pageDeclarationHash,
@@ -161,7 +181,7 @@ export const clientRuntimeArtifactMetadata = (
 	files: readonly PluginClientArtifactFile[],
 	imports: readonly PluginClientImport[] = [],
 ): ClientRuntimeArtifactMetadata =>
-	serverArtifactMetadata(files, { kind: "kernel" }, imports, name);
+	serverArtifactMetadata(files, { kind: "kernel" }, imports, name, serverArtifactVersions);
 
 const sortedImports = (imports: readonly PluginClientImport[]) =>
 	sortBy(imports, ({ reference, exportName }) => pluginExportSpecifier(reference, exportName));
@@ -192,16 +212,14 @@ const serverArtifactMetadata = (
 		{ readonly kind: "kernel" } | { readonly kind: "page"; readonly pageDeclarationHash: string },
 	imports: readonly PluginClientImport[],
 	artifactName: string,
+	{ format, apiVersion, bridgeVersion, compilerVersion }: ServerArtifactVersions,
 ): ClientRuntimeArtifactMetadata => {
+	const versions = { format, apiVersion, bridgeVersion, compilerVersion };
 	const sorted = sortedImports(imports);
 	return {
-		...serverArtifactVersions,
+		...versions,
 		imports: sorted,
-		hash: artifactHash(
-			files,
-			{ ...serverArtifactVersions, ...owner, imports: sorted },
-			artifactName,
-		),
+		hash: artifactHash(files, { ...versions, ...owner, imports: sorted }, artifactName),
 	};
 };
 

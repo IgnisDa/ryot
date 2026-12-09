@@ -11,7 +11,7 @@ import {
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 } from "@ryot-io/plugin-client-contract";
-import { and, asc, eq, gt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -19,6 +19,7 @@ import { chunksOf } from "effect/Array";
 import { isForeignKeyViolation } from "#platform/db/errors";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
+import { user } from "#schema/tables/auth";
 import { clientArtifact } from "#schema/tables/client-artifacts";
 import { page } from "#schema/tables/pages";
 
@@ -176,11 +177,13 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 								published: staleHash(publishedArtifact),
 							})
 							.from(page)
+							.innerJoin(user, eq(user.id, page.userId))
 							.leftJoin(draftArtifact, eq(draftArtifact.hash, page.draftArtifactHash))
 							.leftJoin(publishedArtifact, eq(publishedArtifact.hash, page.publishedArtifactHash))
 							.where(
 								and(
 									after === null ? undefined : gt(page.id, after),
+									isNull(user.retiringAt),
 									or(builtByOtherVersions(draftArtifact), builtByOtherVersions(publishedArtifact)),
 								),
 							)

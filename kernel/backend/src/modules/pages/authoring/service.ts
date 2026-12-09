@@ -14,7 +14,7 @@ import {
 } from "@ryot-io/contract/modules/pages/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
-import type { PageClientArtifact } from "@ryot-io/plugin-client-contract";
+import { isCurrentServerArtifact, type PageClientArtifact } from "@ryot-io/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { slugify } from "@ryot-io/ts-utils/slug";
@@ -31,8 +31,10 @@ import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-f
 import { bindRyotQLDocument } from "#modules/ryotql/binding";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
+import { JobQueue } from "#platform/jobs/queue";
 
 import { definitionInvalid, preparePageDefinition } from "./definition";
+import { queuePageArtifactRebuild } from "./rebuild-queue";
 import { PageAuthoringRepository } from "./repository";
 
 type PageAuthoringActor = { readonly userId: UserId; readonly kind: PageOrigin };
@@ -55,6 +57,7 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 			const repository = yield* PageAuthoringRepository;
 			const compiler = yield* ClientPluginCompiler;
 			const artifacts = yield* ClientArtifactsRepository;
+			const jobs = yield* JobQueue.make;
 			const catalogs = yield* DefinitionCatalog;
 			const entitlements = yield* EntitlementService;
 			const requirePro = entitlements.require("pro");
@@ -346,24 +349,34 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 			});
 			const rebuildStaleArtifacts = Effect.fn("PageAuthoringService.rebuildStaleArtifacts")(
 				function* () {
+					const compilerUnavailable: PageAuthoringError[] = [];
 					let after: null | string = null;
 					let pages: Effect.Success<ReturnType<typeof repository.listWithStaleArtifacts>>;
 					do {
 						pages = yield* repository.listWithStaleArtifacts(after, REBUILD_BATCH_SIZE);
 						for (const page of pages) {
 							const stale = new Set([page.draft, page.published].filter((hash) => hash !== null));
+							const skipped = (failure: unknown) =>
+								Effect.logWarning("page artifact could not be rebuilt", failure).pipe(
+									Effect.annotateLogs({ pageId: page.id }),
+								);
 							yield* rebuildArtifacts(UserId.make(page.userId), page.id, stale).pipe(
-								Effect.catchTag("PageAuthoringError", (error) =>
-									error.reason.code === "compiler-unavailable"
-										? Effect.fail(error)
-										: Effect.logWarning("page artifact could not be rebuilt").pipe(
-												Effect.annotateLogs({ pageId: page.id, reason: error.reason.code }),
-											),
-								),
+								Effect.catch((error) => {
+									if (
+										error instanceof PageAuthoringError &&
+										error.reason.code === "compiler-unavailable"
+									) {
+										compilerUnavailable.push(error);
+									}
+									return skipped(error);
+								}),
+								Effect.catchDefect(skipped),
 							);
 						}
 						after = pages.at(-1)?.id ?? after;
 					} while (pages.length === REBUILD_BATCH_SIZE);
+					const [unavailable] = compilerUnavailable;
+					return yield* unavailable ?? Effect.void;
 				},
 			);
 			const recordBuild = Effect.fn(function* (
@@ -484,6 +497,10 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 									input.artifactHash,
 									true,
 								);
+								const artifact = yield* artifacts.describe(input.artifactHash);
+								if (artifact && !isCurrentServerArtifact(artifact)) {
+									yield* queuePageArtifactRebuild(jobs);
+								}
 								yield* keys.record(identity, PageBuildResult, result);
 								return result;
 							}),
