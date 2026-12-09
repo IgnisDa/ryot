@@ -13,7 +13,6 @@ import {
 	exists,
 	first,
 	inArray,
-	isNotNull,
 	join,
 	literal,
 	parameters,
@@ -234,7 +233,7 @@ export const membershipField = (
 			join("inner", library, eq(column(relationship, "targetEntityId"), column(library, "id"))),
 		],
 		where: and(
-			isNotNull(column(relationship, "userId")),
+			eq(column(relationship, "ownership"), literal("own")),
 			relationshipSchemaPredicate(relationship, "in-fitness-library", reference),
 			eq(column(relationship, "sourceEntityId"), column(exercise, "id")),
 			entitySchemaPredicate(library, "fitness-library", reference),

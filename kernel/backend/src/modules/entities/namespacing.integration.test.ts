@@ -38,10 +38,9 @@ import {
 	eventChangeSets,
 	eventDelete,
 	eventUpdate,
-	kernelWriter,
 	userDataChangeSets,
 } from "#modules/changes/change-sets.test-support";
-import type { Changes, EventChange } from "#modules/changes/changes";
+import { type Changes, type EventChange, kernelWriter } from "#modules/changes/changes";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";

@@ -66,7 +66,6 @@ export const muscleRoleSetWeight = (role: Parameters<typeof eq>[0]) =>
 
 export const occurrenceSets = (set: Table, occurrence: Table) =>
 	and(
-		eq(column(set, "userId"), column(occurrence, "userId")),
 		eq(column(set, "eventSchemaPluginId"), column(occurrence, "eventSchemaPluginId")),
 		eq(column(set, "eventSchemaSlug"), literal("workout-set")),
 		eq(column(set, "entityId"), column(occurrence, "entityId")),

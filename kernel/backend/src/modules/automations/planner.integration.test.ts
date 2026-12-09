@@ -992,7 +992,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								},
 							},
 							{
-								userId: owner,
 								category: "change",
 								entityId: "entity",
 								operation: "complete",

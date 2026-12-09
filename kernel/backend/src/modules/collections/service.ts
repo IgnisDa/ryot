@@ -21,7 +21,12 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer } from "effect";
 
-import type { Changes, EntityReference, RelationshipEvent } from "#modules/changes/changes";
+import {
+	type Changes,
+	type EntityReference,
+	kernelWriter,
+	type RelationshipEvent,
+} from "#modules/changes/changes";
 import type { CommitConflict } from "#modules/changes/conflict";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -204,7 +209,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 			) =>
 				changes
 					.commit({ entity }, command, {
-						writer: { userId, kind: "kernel" },
+						writer: kernelWriter(userId),
 						verbatimIdentities: { entities: true },
 					})
 					.pipe(
@@ -327,7 +332,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 							},
 						},
 						kernelCollectionLifecycleCommand(command),
-						{ writer: { kind: "kernel", userId: user.id } },
+						{ writer: kernelWriter(user.id) },
 					)
 					.pipe(
 						Effect.catch(
@@ -497,7 +502,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 			) {
 				const committed = yield* changes
 					.commit({ relationships }, target.command, {
-						writer: { kind: "kernel", userId: target.userId },
+						writer: kernelWriter(target.userId),
 						verbatimIdentities: { events: true, relationships: true },
 					})
 					.pipe(

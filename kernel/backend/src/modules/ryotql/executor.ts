@@ -553,12 +553,45 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 	if (joined !== undefined) {
 		return sql`${sql.raw(sourceJoinAlias(table.sqlAlias))}.${sql.identifier(joined)}`;
 	}
+	return field.resolve(fieldContext(table.sqlAlias, ctx));
+};
+
+const fieldContext = (sqlAlias: string, ctx: Context) => {
 	const execution = ctx.scope.execution;
-	return field.resolve({
-		sqlAlias: table.sqlAlias,
+	return {
+		sqlAlias,
 		userId: execution.type === "user" ? execution.userId : null,
 		language: execution.type === "user" ? execution.language : null,
-	});
+	};
+};
+
+/**
+ * A field's own `eq`, `neq` or `in` against text literals, which keeps index conditions and row
+ * estimates on its columns. A left-joined alias compares its resolved value, which reads null for an
+ * unmatched row.
+ */
+const fieldTextComparison = (
+	expr: ScalarExpression,
+	operator: "eq" | "neq",
+	values: readonly ScalarExpression[],
+	ctx: Context,
+): undefined | SqlFragment => {
+	if (expr.type !== "column") {
+		return undefined;
+	}
+	const table = lookupTable(ctx.scope, expr.tableAlias);
+	const compare = resolveCatalogField(table.table, expr.field, ctx.scope.execution)?.compareText;
+	const texts = values.flatMap((value) =>
+		value.type === "literal" && typeof value.value === "string" ? [value.value] : [],
+	);
+	if (!compare || table.joinedNullable || texts.length !== values.length) {
+		return undefined;
+	}
+	const context = fieldContext(table.sqlAlias, ctx);
+	return sql`(${sql.join(
+		texts.map((text) => compare(context, operator, text)),
+		sql` OR `,
+	)})`;
 };
 
 const expressionNullable = (expr: ScalarExpression, ctx: Context): boolean => {
@@ -653,6 +686,14 @@ const compilePredicate = (predicate: Predicate, ctx: Context, total = false): Sq
 			neq: sql`<>`,
 		};
 		const operator = operators[predicate.operator];
+		const delegated =
+			predicate.operator === "eq" || predicate.operator === "neq"
+				? (fieldTextComparison(predicate.left, predicate.operator, [predicate.right], ctx) ??
+					fieldTextComparison(predicate.right, predicate.operator, [predicate.left], ctx))
+				: undefined;
+		if (delegated !== undefined) {
+			return total ? sql`COALESCE(${delegated}, false)` : delegated;
+		}
 		if (
 			expressionKind(predicate.left, ctx.scope) === "json" &&
 			expressionKind(predicate.right, ctx.scope) === "json"
@@ -698,6 +739,10 @@ const compilePredicate = (predicate: Predicate, ctx: Context, total = false): Sq
 	const membership = predicate satisfies Extract<Predicate, { type: "in" }>;
 	if (membership.values.length === 0) {
 		return sql`false`;
+	}
+	const delegated = fieldTextComparison(membership.expr, "eq", membership.values, ctx);
+	if (delegated !== undefined) {
+		return total ? sql`COALESCE(${delegated}, false)` : delegated;
 	}
 	if (expressionKind(membership.expr, ctx.scope) === "json") {
 		const literals = membership.values.flatMap((value) =>

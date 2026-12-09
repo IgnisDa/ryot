@@ -264,7 +264,7 @@ describe("exercise details view", () => {
 		() =>
 			Effect.gen(function* () {
 				const custom = yield* mounted(
-					exerciseDetails({ exercise: exerciseRecord({ userId: "user-1", kind: "duration" }) }),
+					exerciseDetails({ exercise: exerciseRecord({ ownership: "own", kind: "duration" }) }),
 				);
 				const customText = custom?.textContent ?? "";
 
@@ -368,7 +368,7 @@ describe("exercise details view", () => {
 		() =>
 			Effect.gen(function* () {
 				const page = yield* mountedPage(
-					exerciseDetails({ exercise: exerciseRecord({ id: "custom 1", userId: "user-1" }) }),
+					exerciseDetails({ exercise: exerciseRecord({ id: "custom 1", ownership: "own" }) }),
 					null,
 				);
 				click(screen.getByRole("button", { name: "Edit" }));
@@ -383,9 +383,9 @@ describe("exercise details view", () => {
 		"offers merge for global and custom exercises and duplicates from the menu",
 		() =>
 			Effect.gen(function* () {
-				for (const userId of [null, "user-1"]) {
+				for (const ownership of ["global", "own"] as const) {
 					const page = yield* mountedPage(
-						exerciseDetails({ exercise: exerciseRecord({ userId }) }),
+						exerciseDetails({ exercise: exerciseRecord({ ownership }) }),
 						null,
 					);
 					openMenu();
@@ -542,7 +542,7 @@ describe("exercise details view", () => {
 		"disables merge with the reason when the active draft contains the exercise",
 		() =>
 			Effect.gen(function* () {
-				const custom = exerciseDetails({ exercise: exerciseRecord({ userId: "user-1" }) });
+				const custom = exerciseDetails({ exercise: exerciseRecord({ ownership: "own" }) });
 				for (const [mode, addLabel, reason] of [
 					[
 						{ kind: "live" },
@@ -597,7 +597,7 @@ const pickerExercise = (id: string, name: string) => ({
 });
 
 const mountCustomExercise = () => {
-	const exercise = exerciseRecord({ id: "custom-1", userId: "user-1", name: "My press" });
+	const exercise = exerciseRecord({ id: "custom-1", ownership: "own", name: "My press" });
 	const answered = new Set<string>();
 	const page = mountPluginPage(
 		() => (

@@ -27,6 +27,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestEnglish, manifestText } from "~/fixtures/kernel/manifest-text";
@@ -122,13 +123,10 @@ export const namespaceRelationshipsRecipe = (reference: PluginIdentityReference)
 				selection: {
 					sourceId: selectedField(column(namespaceRelationship, "sourceEntityId"), EntityId),
 					targetId: selectedField(column(namespaceRelationship, "targetEntityId"), EntityId),
+					ownership: selectedField(column(namespaceRelationship, "ownership"), RowOwnership),
 					slug: selectedField(
 						column(namespaceRelationship, "relationshipSchemaSlug"),
 						Schema.String,
-					),
-					userId: selectedField(
-						column(namespaceRelationship, "userId"),
-						Schema.NullOr(Schema.String),
 					),
 				},
 			}),
@@ -145,7 +143,7 @@ export const namespaceEntityGraphRecipe = (reference: PluginIdentityReference) =
 				where: eq(column(entity, "entitySchemaPluginId"), pluginId(reference)),
 				selection: {
 					id: selectedField(column(entity, "id"), EntityId),
-					userId: selectedField(column(entity, "userId"), Schema.String),
+					ownership: selectedField(column(entity, "ownership"), RowOwnership),
 					slug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
 					externalId: selectedField(column(entity, "externalId"), Schema.NullOr(Schema.String)),
 					providerId: selectedField(column(entity, "providerId"), Schema.NullOr(SandboxProviderId)),

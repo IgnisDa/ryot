@@ -371,7 +371,6 @@ export type AutomationEventChangePayload = typeof AutomationEventChangePayload.T
 export const AutomationRelationshipChangePayload = Schema.Union(relationshipChanges);
 export type AutomationRelationshipChangePayload = typeof AutomationRelationshipChangePayload.Type;
 const AutomationProviderImportChangePayload = strictStruct({
-	userId: UserId,
 	entityId: EntityId,
 	externalId: nonEmpty,
 	providerId: SandboxProviderId,

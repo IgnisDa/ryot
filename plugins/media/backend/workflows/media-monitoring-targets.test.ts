@@ -80,7 +80,7 @@ describe("media monitoring targets", () => {
 					},
 				});
 				const nodes = ryotqlDocumentNodes(documents[0]);
-				for (const field of ["relationshipSchemaSlug", "userId", "providerId", "externalId"]) {
+				for (const field of ["relationshipSchemaSlug", "ownership", "providerId", "externalId"]) {
 					expect(nodes).toContain(field);
 				}
 				expect(nodes).not.toContainEqual(

@@ -471,11 +471,10 @@ describe("lifecycle payload boundaries", () => {
 	);
 
 	it.effect(
-		"keeps provider completion user-scoped and signal actors independent of optional subjects",
+		"keeps owner IDs out of provider completion and signal actors independent of optional subjects",
 		() =>
 			Effect.gen(function* () {
 				const completion = {
-					userId: "user-1",
 					category: "change",
 					entityId: "entity-1",
 					operation: "complete",
@@ -507,7 +506,7 @@ describe("lifecycle payload boundaries", () => {
 					}),
 				).toMatchObject({ subjectEntityId: "entity-1" });
 				for (const payload of [
-					{ ...completion, userId: null },
+					{ ...completion, userId: "user-1" },
 					{ ...completion, category: "request" },
 					{ ...completion, operation: "create" },
 					{ ...signal, operation: "signal" },

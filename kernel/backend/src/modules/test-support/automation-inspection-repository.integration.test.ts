@@ -55,7 +55,6 @@ const seed = Effect.gen(function* () {
 		operation: "delete",
 	});
 	const imported = yield* Schema.decodeEffect(AutomationTriggerPayload)({
-		userId: owner,
 		entityId: "entity",
 		category: "change",
 		operation: "complete",

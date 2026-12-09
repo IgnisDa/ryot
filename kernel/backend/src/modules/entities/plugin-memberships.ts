@@ -67,7 +67,7 @@ export class PluginMembershipWrites extends Context.Service<PluginMembershipWrit
 					return [];
 				}
 				if (payload.resource === "provider-entity-import") {
-					return payload.entitySchemaPluginId === null || payload.userId !== userId
+					return payload.entitySchemaPluginId === null
 						? []
 						: [
 								{

@@ -7,7 +7,6 @@ import {
 	entitySchemaPredicate,
 	eq,
 	inArray,
-	isNotNull,
 	literal,
 	parameters,
 	propertyText,
@@ -94,7 +93,7 @@ export const exerciseMergeLinksRecipe = (input: {
 					slug: selectedField(column(link, "relationshipSchemaSlug"), Schema.String),
 				},
 				where: and(
-					isNotNull(column(link, "userId")),
+					eq(column(link, "ownership"), literal("own")),
 					eq(column(link, "sourceEntityId"), inputParameters.value("mergeFrom")),
 					inArray(
 						column(link, "relationshipSchemaSlug"),
@@ -118,7 +117,7 @@ export const exerciseMergeTemplatesRecipe = (input: {
 				orderBy: [ascending(column(template, "id"))],
 				where: and(
 					entitySchemaPredicate(template, "workout-template", input.reference),
-					isNotNull(column(template, "userId")),
+					eq(column(template, "ownership"), literal("own")),
 				),
 				selection: {
 					id: selectedField(column(template, "id"), EntityId),

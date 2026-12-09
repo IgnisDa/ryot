@@ -39,22 +39,36 @@ export type EntityReference =
 export type EventChange<Reference = EntityReference> =
 	EventCreateChange<Reference> | Exclude<EventMutation, { readonly kind: "create" }>;
 
-/**
- * Who commits changes, which decides whose they are. A kernel writer writes in `userId`'s scope, or
- * the global scope without one, and names `owner`'s schemas, the kernel's without one. A script writes
- * under its principal: in its execution user's scope, naming its pinned plugin's schemas and upserting
- * global entities under its provider.
- */
-export type ChangesWriter =
-	| { readonly kind: "script"; readonly principal: ScriptExecutionPrincipal }
-	| { readonly kind: "kernel"; readonly userId: null | UserId; readonly owner?: DefinitionOwner };
-
 export type GlobalEntityReference =
 	| Extract<ChangeSetGlobalEntityReference, { readonly kind: "existing" }>
 	| ({ readonly providerId?: SandboxProviderId } & Extract<
 			ChangeSetGlobalEntityReference,
 			{ readonly kind: "upserted" }
 	  >);
+
+/**
+ * Who commits changes, which decides whose they are. A kernel writer acts for `actorUserId` and writes
+ * in `scopeUserId`'s scope, or the global scope without one, which must be the actor's; it names
+ * `owner`'s schemas, the kernel's without one. A script writes under its principal: it acts for its
+ * execution user and writes in that user's scope, naming its pinned plugin's schemas and upserting
+ * global entities under its provider.
+ */
+export type ChangesWriter =
+	| { readonly kind: "script"; readonly principal: ScriptExecutionPrincipal }
+	| {
+			readonly kind: "kernel";
+			readonly owner?: DefinitionOwner;
+			readonly actorUserId: null | UserId;
+			readonly scopeUserId: null | UserId;
+	  };
+
+/** A kernel writer acting for `userId` in that user's scope, naming `owner`'s schemas, the kernel's without one. */
+export const kernelWriter = (userId: null | UserId, owner?: DefinitionOwner): ChangesWriter => ({
+	kind: "kernel",
+	actorUserId: userId,
+	scopeUserId: userId,
+	...(owner === undefined ? {} : { owner }),
+});
 
 /**
  * An event create recorded by the relationship change with item identity `relationship`, with the

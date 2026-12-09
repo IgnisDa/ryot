@@ -6,7 +6,7 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	isNull,
+	literal,
 	selectedField,
 	selectedRows,
 	table,
@@ -73,7 +73,7 @@ const adminGlobalRelationshipsRecipe = (() => {
 					targetEntityId: selectedField(column(relationship, "targetEntityId"), EntityId),
 				},
 				where: and(
-					isNull(column(relationship, "userId")),
+					eq(column(relationship, "ownership"), literal("global")),
 					eq(
 						column(relationship, "relationshipSchemaSlug"),
 						recipeParameters.value("relationshipSchemaSlug"),

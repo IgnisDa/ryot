@@ -108,7 +108,7 @@ const adapterFor = (
 						{
 							name: "Alpha",
 							slug: "targets",
-							userId: "user-1",
+							ownership: "own",
 							entityId: "target-1",
 							properties: { role: "primary" },
 						},

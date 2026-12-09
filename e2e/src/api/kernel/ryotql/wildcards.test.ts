@@ -130,7 +130,7 @@ describe("RyotQL wildcard projections", () => {
 					"revision",
 					"sessionEntityId",
 					"updatedAt",
-					"userId",
+					"ownership",
 				].sort(),
 			);
 			expect(requireRyotQLValue(item, "id")).toBe(fixture.event.id);
@@ -195,7 +195,7 @@ describe("RyotQL wildcard projections", () => {
 					"relatedPopulationStatus",
 					"translationStatus",
 					"updatedAt",
-					"userId",
+					"ownership",
 				].sort(),
 			);
 			expect(requireRyotQLValue(entityItem, "name")).toBe("RyotQLWildcardInclude Entity");
@@ -225,7 +225,7 @@ describe("RyotQL wildcard projections", () => {
 					"revision",
 					"sessionEntityId",
 					"updatedAt",
-					"userId",
+					"ownership",
 				].sort(),
 			);
 			expect(requireRyotQLValue(includedEvent, "id")).toBe(fixture.event.id);

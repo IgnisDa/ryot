@@ -14,6 +14,7 @@ import {
 	join,
 	literal,
 	measure,
+	neq,
 	rows,
 	table,
 } from "@ryot-io/ryotql";
@@ -264,6 +265,38 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					statement.includes("derived_rebuild"),
 				);
 				expect(plan).toContain("derived_value_unsettled_idx");
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"compiles ownership filters to owner column conditions instead of the computed value",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* RyotQLService;
+				const statements = yield* ExecutedStatements;
+				for (const [compare, condition, matches] of [
+					[eq, "user_id IS NULL", 0],
+					[neq, "user_id IS NOT NULL", 1],
+				] as const) {
+					const response = yield* service.executeForAdmin({
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									query: rows(link, {
+										limit: 1,
+										fields: [field("id", column(link, "id"))],
+										where: compare(column(link, "ownership"), literal("global")),
+									}),
+								},
+							},
+						},
+					});
+					expect(response.data["query"]?.items).toHaveLength(matches);
+					const plan = yield* statements.plan((statement) => statement.includes(condition));
+					expect(plan).toContain(condition);
+					expect(plan).not.toContain("CASE");
+				}
 			}),
 		testTimeout,
 	);

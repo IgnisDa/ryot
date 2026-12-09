@@ -130,8 +130,6 @@ export const LifecyclePlannerLive = Layer.effect(
 			].sort(compareText);
 			if (
 				(!signal && input.recipients?.length) ||
-				(trigger.payload?.resource === "provider-entity-import" &&
-					trigger.payload.userId !== trigger.scopeUserId) ||
 				trigger.payload === null ||
 				trigger.payloadPrunedAt !== null ||
 				trigger.blockedReason !== null

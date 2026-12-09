@@ -9,7 +9,6 @@ import {
 	exists,
 	gt,
 	inArray,
-	isNull,
 	join,
 	literal,
 	not,
@@ -17,6 +16,7 @@ import {
 	parameters,
 	pluginId,
 	propertyText,
+	RowOwnership,
 	selectedField,
 	selectedInclude,
 	selectedRows,
@@ -31,7 +31,7 @@ type Table = Parameters<typeof column>[0];
 export const effectiveTaxonomyLink = (relationship: Table) => {
 	const shared = table("relationship", "sharedTaxonomyRelationship");
 	return or(
-		isNull(column(relationship, "userId")),
+		eq(column(relationship, "ownership"), literal("global")),
 		not(
 			exists(shared, {
 				where: and(
@@ -39,7 +39,7 @@ export const effectiveTaxonomyLink = (relationship: Table) => {
 						column(shared, "relationshipSchemaPluginId"),
 						column(relationship, "relationshipSchemaPluginId"),
 					),
-					isNull(column(shared, "userId")),
+					eq(column(shared, "ownership"), literal("global")),
 					eq(column(shared, "sourceEntityId"), column(relationship, "sourceEntityId")),
 					eq(column(shared, "targetEntityId"), column(relationship, "targetEntityId")),
 					eq(
@@ -152,8 +152,8 @@ export const targetListRecipe = (input: { readonly reference: PluginIdentityRefe
 				selection: {
 					id: selectedField(column(target, "id"), EntityId),
 					name: selectedField(column(target, "name"), Schema.String),
+					ownership: selectedField(column(target, "ownership"), RowOwnership),
 					kind: selectedField(propertyText(target, "kind"), exerciseTargetKindSchema),
-					userId: selectedField(column(target, "userId"), Schema.NullOr(Schema.String)),
 				},
 			}),
 		},
@@ -187,7 +187,7 @@ export const equipmentListRecipe = (input: { readonly reference: PluginIdentityR
 				selection: {
 					id: selectedField(column(equipmentTable, "id"), EntityId),
 					name: selectedField(column(equipmentTable, "name"), Schema.String),
-					userId: selectedField(column(equipmentTable, "userId"), Schema.NullOr(Schema.String)),
+					ownership: selectedField(column(equipmentTable, "ownership"), RowOwnership),
 				},
 			}),
 		},
@@ -224,8 +224,8 @@ export const exerciseTargetsRecipe = (input: { readonly reference: PluginIdentit
 					id: selectedField(column(target, "id"), EntityId),
 					name: selectedField(column(target, "name"), Schema.String),
 					relationshipId: selectedField(column(relationship, "id"), Schema.String),
+					ownership: selectedField(column(relationship, "ownership"), RowOwnership),
 					kind: selectedField(propertyText(target, "kind"), exerciseTargetKindSchema),
-					userId: selectedField(column(relationship, "userId"), Schema.NullOr(Schema.String)),
 					role: selectedField(
 						propertyText(relationship, "role"),
 						Schema.NullOr(exerciseTargetRoleSchema),
@@ -266,7 +266,7 @@ export const exerciseEquipmentRecipe = (input: { readonly reference: PluginIdent
 					id: selectedField(column(equipmentTable, "id"), EntityId),
 					name: selectedField(column(equipmentTable, "name"), Schema.String),
 					relationshipId: selectedField(column(relationship, "id"), Schema.String),
-					userId: selectedField(column(relationship, "userId"), Schema.NullOr(Schema.String)),
+					ownership: selectedField(column(relationship, "ownership"), RowOwnership),
 				},
 			}),
 		},

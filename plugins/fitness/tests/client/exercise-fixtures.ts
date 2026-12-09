@@ -33,11 +33,11 @@ export const exerciseRecord = (
 	} = {},
 ): ExerciseRecord => ({
 	images: null,
-	userId: null,
 	force: "push",
 	id: "exercise-1",
 	level: "beginner",
 	instructions: null,
+	ownership: "global",
 	mechanic: "compound",
 	kind: "reps_and_weight",
 	membershipProperties: null,

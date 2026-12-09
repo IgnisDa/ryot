@@ -1,5 +1,5 @@
 import { exerciseDetailsRecipe } from "@ryot-io/fitness-plugin/exercise-details-recipes";
-import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient, getEntity, pollUntil } from "~/fixtures/kernel";
@@ -88,8 +88,8 @@ describe("Exercise details recipe E2E", () => {
 			expect(details.exercise).toEqual<unknown>(
 				objectContaining({
 					id: exerciseId,
+					ownership: "own",
 					name: "Details bench",
-					userId: anyOf(String),
 					kind: "reps_and_weight",
 				}),
 			);

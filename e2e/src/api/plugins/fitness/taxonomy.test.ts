@@ -185,10 +185,10 @@ describe("Fitness taxonomy E2E", () => {
 				ownerMat.items[0],
 				"Expected owner to see the private workout mat equipment",
 			);
-			expect(privateTarget).toMatchObject({ userId: owner.userId, kind: "muscle_region" });
-			expect(fasciaTarget).toMatchObject({ kind: "fascia", userId: owner.userId });
-			expect(privateEquipment.userId).toBe(owner.userId);
-			expect(workoutMatEquipment.userId).toBe(owner.userId);
+			expect(privateTarget).toMatchObject({ ownership: "own", kind: "muscle_region" });
+			expect(fasciaTarget).toMatchObject({ kind: "fascia", ownership: "own" });
+			expect(privateEquipment.ownership).toBe("own");
+			expect(workoutMatEquipment.ownership).toBe("own");
 
 			const [otherUserTargets, otherUserFascia, otherUserEquipment, otherUserMat] =
 				yield* Effect.all([
@@ -409,9 +409,13 @@ describe("Fitness taxonomy E2E", () => {
 				ownerTargets.items.find(({ name }) => name === privateTargetName),
 				"Expected population to retain the private target link",
 			);
-			expect(chest).toMatchObject({ userId: null, role: "primary", kind: "muscle_region" });
-			expect(triceps).toMatchObject({ userId: null, role: "secondary", kind: "muscle_region" });
-			expect(retainedTarget).toMatchObject({ role: "stabilizer", userId: auth.userId });
+			expect(chest).toMatchObject({ role: "primary", ownership: "global", kind: "muscle_region" });
+			expect(triceps).toMatchObject({
+				role: "secondary",
+				ownership: "global",
+				kind: "muscle_region",
+			});
+			expect(retainedTarget).toMatchObject({ ownership: "own", role: "stabilizer" });
 			yield* createRelationship(client, {
 				sourceEntityId: root.id,
 				targetEntityId: chest.id,
@@ -441,8 +445,8 @@ describe("Fitness taxonomy E2E", () => {
 				ownerEquipment.items.find(({ name }) => name === privateEquipmentName),
 				"Expected population to retain the private equipment link",
 			);
-			expect(barbell.userId).toBeNull();
-			expect(retainedEquipment.userId).toBe(auth.userId);
+			expect(barbell.ownership).toBe("global");
+			expect(retainedEquipment.ownership).toBe("own");
 
 			const otherUser = yield* createAuthenticatedClient(target);
 			const otherUserTargets = yield* fitnessRecipes.execute(
