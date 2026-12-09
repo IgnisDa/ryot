@@ -86,7 +86,7 @@
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"@types/react": "19.3.0",
+		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"effect": "4.1.2",
 		"react": "19.3.1",

@@ -157,7 +157,7 @@
 		"@types/papaparse": "5.5.2",
 		"cheerio": "1.2.0",
 		"effect": "4.1.2",
-		"fast-xml-parser": "5.12.0",
+		"fast-xml-parser": "5.12.1",
 		"fflate": "0.8.3",
 		"graphql": "17.1.0",
 		"hast-util-raw": "9.2.2",
@@ -167,7 +167,7 @@
 		"mdast-util-to-hast": "13.2.2",
 		"mdast-util-to-markdown": "2.2.6",
 		"micromark-extension-directive": "4.0.0",
-		"papaparse": "5.7.0",
+		"papaparse": "5.7.1",
 		"youtubei.js": "18.3.0",
 		"@ryot-io/languages": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*"

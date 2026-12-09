@@ -10,9 +10,9 @@
 		"@ryot-io/i18n": "workspace:*",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-email": "6.11.6"
+		"react-email": "6.11.19"
 	},
 	"devDependencies": {
-		"@types/react": "19.3.0"
+		"@types/react": "19.3.3"
 	}
 }

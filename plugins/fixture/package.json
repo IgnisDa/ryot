@@ -29,7 +29,7 @@
 		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@testing-library/dom": "10.4.2",
-		"@types/react": "19.3.0",
+		"@types/react": "19.3.3",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"clsx": "2.1.1",
 		"effect": "4.1.2",

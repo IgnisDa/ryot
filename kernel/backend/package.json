@@ -85,7 +85,7 @@
 		"@effect/ai-openai-compat": "4.1.2",
 		"@effect/platform-bun": "4.1.2",
 		"@effect/sql-pg": "4.1.2",
-		"@react-email/render": "2.2.0",
+		"@react-email/render": "2.3.1",
 		"@ryot-io/compiler-worker": "workspace:*",
 		"@ryot-io/config": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
@@ -112,19 +112,19 @@
 		"drizzle-orm": "1.0.0-rc.5",
 		"effect": "4.1.2",
 		"fflate": "0.8.3",
-		"nodemailer": "10.3.1",
+		"nodemailer": "10.6.5",
 		"pg": "8.23.1",
 		"react": "19.3.1",
 		"rotating-file-stream": "4.0.0",
-		"tldts": "7.4.19"
+		"tldts": "7.6.6"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"@testcontainers/postgresql": "12.2.1",
+		"@testcontainers/postgresql": "12.2.2",
 		"@types/pg": "8.23.1",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.5",
 		"drizzle-kit": "1.0.0-rc.5",
-		"testcontainers": "12.2.1"
+		"testcontainers": "12.2.2"
 	}
 }
