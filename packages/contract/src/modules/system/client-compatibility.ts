@@ -3,10 +3,11 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
 	compareVersions,
+	formatVersion,
 	isDevelopVersion,
 	isWorkspaceVersion,
 	parseVersion,
-	versionCompatibility,
+	type Version,
 } from "./version";
 
 /**
@@ -28,10 +29,19 @@ export type ClientCompatibility = typeof ClientCompatibility.Type;
 
 const compatible: ClientCompatibility = { code: "compatible" };
 
+// Client-facing API only ships in minor releases, so a client needs its minor on the server.
+const minorRelease = ({ major, minor }: Version): Version => ({
+	major,
+	minor,
+	patch: 0,
+	prerelease: undefined,
+});
+
 /**
  * Whether a client built as Ryot `client` can use a server: older than the server's minimum client
- * version needs an app update, newer than the server needs a server update. Checkout, develop and
- * unversioned client builds are never blocked.
+ * version needs an app update; a newer major or minor than the server's needs a server update of at
+ * least that minor, whatever the patch or prerelease. Checkout, develop and unversioned client builds
+ * are never blocked, and a server that runs as a checkout or doesn't know its release accepts all.
  */
 export const clientCompatibility = (
 	client: string,
@@ -52,9 +62,13 @@ export const clientCompatibility = (
 	if (minimum !== undefined && compareVersions(clientVersion, minimum) < 0) {
 		return { code: "client-update-required" };
 	}
-	const running = versionCompatibility(client, server.version);
-	return running.code === "ryot-upgrade-required"
-		? { release: running.release, code: "server-update-required" }
+	const serverVersion = parseVersion(server.version);
+	if (serverVersion === undefined || isWorkspaceVersion(serverVersion)) {
+		return compatible;
+	}
+	const needed = minorRelease(clientVersion);
+	return compareVersions(needed, minorRelease(serverVersion)) > 0
+		? { code: "server-update-required", release: formatVersion(needed) }
 		: compatible;
 };
 

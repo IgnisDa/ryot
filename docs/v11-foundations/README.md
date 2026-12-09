@@ -10,15 +10,15 @@ lasting architecture and rationale belong in the owning package's README.
 
 ## Phases
 
-| Phase                                         | What it settles                                                                                    | Checkout | Wave | Status  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------- | ---- | ------- |
-| [01](01-plugin-compatibility.md)              | Archives record the Ryot version that built them; the server enforces same-major compatibility    | main     | 1    | merged  |
-| [07](07-per-user-sandbox.md)                  | Code a user installed runs in that user's own sandbox process                                      | worktree | 1    | merged  |
-| [04](04-plugin-permissions.md)                | Plugins declare the sites they call; reserved publisher names                                      | main     | 2    | pending |
-| [02](02-backups.md)                           | Backups record their release and restore through one upgrade step; a golden v11 backup fixture     | worktree | 2    | merged  |
-| [05](05-ownership.md)                         | Plugins see an ownership field instead of raw `userId`; writes separate actor from owner           | main     | 3    | pending |
-| [06](06-client-version.md)                    | The server tells mobile and extension clients whether they are compatible                          | worktree | 3    | pending |
-| [03](03-user-page-artifacts.md)               | User pages and shared pages keep working after the page compiler or bridge changes                 | main     | 4    | pending |
+| Phase                            | What it settles                                                                                | Checkout | Wave | Status  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- | -------- | ---- | ------- |
+| [01](01-plugin-compatibility.md) | Archives record the Ryot version that built them; the server enforces same-major compatibility | main     | 1    | merged  |
+| [07](07-per-user-sandbox.md)     | Code a user installed runs in that user's own sandbox process                                  | worktree | 1    | merged  |
+| [04](04-plugin-permissions.md)   | Plugins declare the sites they call; reserved publisher names                                  | main     | 2    | pending |
+| [02](02-backups.md)              | Backups record their release and restore through one upgrade step; a golden v11 backup fixture | worktree | 2    | merged  |
+| [05](05-ownership.md)            | Plugins see an ownership field instead of raw `userId`; writes separate actor from owner       | main     | 3    | pending |
+| [06](06-client-version.md)       | The server tells mobile and extension clients whether they are compatible                      | worktree | 3    | pending |
+| [03](03-user-page-artifacts.md)  | User pages and shared pages keep working after the page compiler or bridge changes             | main     | 4    | pending |
 
 Phases 01 and 04 both change the plugin manifest and the CLI, so 04 starts after 01 merges. Phase 02
 upgrades embedded manifests through phase 01's upgrade step, and phase 03 builds on phase 01's
@@ -28,7 +28,9 @@ version rules.
 
 - **SDK stability promise.** Within one major version, the plugin SDK runtime exports, the iframe
   bridge protocol and the plugin manifest only change additively. Breaking changes wait for the next
-  major. An archive built with Ryot `X.y` runs on any `X.z` server where `z >= y`.
+  major. An archive built with Ryot `X.y` runs on any `X.z` server where `z >= y`. Patch releases never
+  add an endpoint or response field that clients rely on; new client-facing API ships in minor
+  releases, so the mobile app and extension need a server of their major and at least their minor.
 - **Version check replaces "build at the exact server version".** The CLI records the release it
   built with; the server accepts same major and not newer, refuses a newer archive with "needs Ryot
   … or later", and asks for a rebuild across majors.

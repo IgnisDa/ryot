@@ -34,10 +34,15 @@ release. Every release keeps reporting both, so clients decode only these fields
 `modules/system/client-compatibility`'s `readServerCompatibility` decodes them as
 `ServerCompatibility`, where the minimum is optional so a server that reports only its version is
 still compared by it. `clientCompatibility(client, server)` is the client rule: a release below the
-minimum needs an app update (`client-update-required`), one that `versionCompatibility` says needs a
-newer Ryot needs a server update (`server-update-required` with that release), and checkout
-(`isWorkspaceVersion`), develop (`isDevelopVersion`) and unversioned client builds are always
-compatible.
+minimum needs an app update (`client-update-required`); a client whose major and minor are newer than
+the server's needs a server update to the first release of the client's minor
+(`server-update-required`, such as `11.6.0` for an `11.6.2` app on `11.5.9`); any patch or prerelease
+of the same minor is compatible. Checkout (`isWorkspaceVersion`), develop (`isDevelopVersion`) and
+unversioned client builds are always compatible, and so is any client on a server that runs as a
+checkout or doesn't know its release.
+
+The client rule depends on one promise about this contract: patch releases never add an endpoint or a
+response field that clients rely on. New client-facing API ships in minor releases.
 
 The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
 authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a

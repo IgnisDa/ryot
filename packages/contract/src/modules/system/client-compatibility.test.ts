@@ -41,23 +41,34 @@ describe("clientCompatibility", () => {
 		).toEqual(compatible);
 	});
 
-	it("asks for a server update, naming the release, when the client is newer", () => {
-		expect(clientCompatibility("11.5.0", server("v11.4.0"))).toEqual({
-			release: "11.5.0",
+	it("accepts any patch or prerelease of the client's minor on the server", () => {
+		expect(clientCompatibility("11.5.1", server("v11.5.0"))).toEqual(compatible);
+		expect(clientCompatibility("11.5.0", server("v11.5.0-rc.1"))).toEqual(compatible);
+		expect(clientCompatibility("11.6.0-beta.2", server("v11.6.0-beta.1"))).toEqual(compatible);
+		expect(clientCompatibility("11.5.3", server("v11.5.0-2-gabc"))).toEqual(compatible);
+	});
+
+	it("asks for a server update of the client's minor when the client's minor is newer", () => {
+		expect(clientCompatibility("11.6.0", server("v11.5.9"))).toEqual({
+			release: "11.6.0",
 			code: "server-update-required",
 		});
-		expect(clientCompatibility("12.0.0", server("11.9.0"))).toEqual({
+		expect(clientCompatibility("11.6.0-beta.1", server("v11.5.9"))).toEqual({
+			release: "11.6.0",
+			code: "server-update-required",
+		});
+		expect(clientCompatibility("11.6.2", server("v11.5.9-3-gabc"))).toEqual({
+			release: "11.6.0",
+			code: "server-update-required",
+		});
+		expect(clientCompatibility("12.0.1", server("11.9.0"))).toEqual({
 			release: "12.0.0",
-			code: "server-update-required",
-		});
-		expect(clientCompatibility("v11.1.0", server("v11.1.0-rc.1"))).toEqual({
-			release: "11.1.0",
 			code: "server-update-required",
 		});
 	});
 
 	it("compares a server that reports no minimum by its release alone", () => {
-		expect(clientCompatibility("11.5.0", { version: "11.4.0" })).toEqual({
+		expect(clientCompatibility("11.5.2", { version: "11.4.0" })).toEqual({
 			release: "11.5.0",
 			code: "server-update-required",
 		});

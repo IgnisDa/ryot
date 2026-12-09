@@ -48,16 +48,21 @@ for the other. Old servers will never report this, so v11 servers must report it
   phase 01's permissive rule for such servers.
 - **Client rule: `clientCompatibility(client, server)` in
   `@ryot-io/contract/modules/system/client-compatibility`,** shared by both clients and built only on
-  phase 01's `parseVersion`/`compareVersions`/`versionCompatibility`, plus `isWorkspaceVersion` and a
-  new `isDevelopVersion` that `version.ts` now exports (the develop identifier is shared with its
+  phase 01's `parseVersion`/`formatVersion`/`compareVersions`, plus `isWorkspaceVersion` and a new
+  `isDevelopVersion` that `version.ts` now exports (the develop identifier is shared with its
   precedence rule). In order: a client release that is not a version, is `0.0.0`, or carries a
-  `develop` identifier is compatible (development is never
-  blocked, and no develop client builds are published); below the server's minimum is
-  `client-update-required`; `versionCompatibility(client, server)` answering `ryot-upgrade-required` is
-  `server-update-required` naming that release (the settled "X.y runs on X.z where z >= y" rule, so a
-  client is too new for any older server, patch included); otherwise compatible. The server's
-  minimum, not the client, decides "app too old", so a later server can keep supporting older clients
-  by reporting an older minimum.
+  `develop` identifier is compatible (development is never blocked, and no develop client builds are
+  published); below the server's minimum is `client-update-required`; a server that runs as a checkout
+  or doesn't know its release is compatible; a client whose major and minor are newer than the
+  server's is `server-update-required` naming the first release of the client's minor (`11.6.0` for
+  an `11.6.2` app on `11.5.9`); otherwise compatible, so any patch or prerelease of the same minor
+  works (`11.5.1` app on `11.5.0`). The server's minimum, not the client, decides "app too old", so a
+  later server can keep supporting older clients by reporting an older minimum.
+- **Server too old is decided at minor level (the user's decision).** It rests on a rule recorded in
+  the contract README, the client README and the plan's SDK stability promise: patch releases never
+  add an endpoint or response field that clients rely on; new client-facing API ships in minor
+  releases. Comparing full versions, as phase 01's archive rule does, would make every app patch
+  release block self-hosted servers one patch behind.
 - **Clients decode only the compatibility pair.** `readServerCompatibility(apiBaseUrl)` GETs
   `/system/config` and decodes `ServerCompatibility` (in `client-compatibility.ts`) alone, because a
   client newer than its server would fail to decode the full response (fields added later are

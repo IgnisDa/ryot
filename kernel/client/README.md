@@ -468,7 +468,9 @@ App-store builds and self-hosted servers update independently, so native clients
 server before any route runs. The root route's `beforeLoad` asks `ServerService.compatibility`, which
 reads only `version` and `minimumClientVersion` from `/system/config` and applies `clientCompatibility`
 from `@ryot-io/contract` to the client's own release (`ClientRelease`, the build's
-`import.meta.env.RYOT_VERSION`). An incompatible answer redirects to `/update-required`, which says
+`import.meta.env.RYOT_VERSION`). A client needs a server of its own major and at least its minor;
+patches never differ in the API clients use, because new client-facing API ships only in minor
+releases. An incompatible answer redirects to `/update-required`, which says
 whether the app or the server needs updating, re-checks on **Try again** and returns to the original
 destination once compatible, and offers **Change server**. While the check is slow, the root's
 pending screen shows "Checking server…". A check that fails or takes longer than five seconds lets
