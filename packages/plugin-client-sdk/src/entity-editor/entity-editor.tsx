@@ -17,7 +17,6 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import {
 	SchemaForm,
-	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
 	validateSchemaFormValues,
@@ -543,7 +542,6 @@ function EntityEditorForm(
 					form={form}
 					schema={schema}
 					mode={formMode}
-					icons={schemaFormIcons}
 					uploadAsset={uploadAsset}
 					renderAsset={renderAsset}
 					onReorder={reorderFeedback}

@@ -12,7 +12,6 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -244,9 +243,7 @@ function ShowEpisodeOrderSelector(props: {
 		<Select
 			label={text("show.order-label")}
 			className="w-full max-w-64 self-end"
-			checkIcon={<AppIcon name="check" />}
 			value={props.selected?.externalId ?? ""}
-			chevronIcon={<AppIcon name="chevron-down" />}
 			onChange={(value) => props.onSelect(value === "" ? null : value)}
 			choices={[
 				{ value: "", label: text("show.order-aired") },

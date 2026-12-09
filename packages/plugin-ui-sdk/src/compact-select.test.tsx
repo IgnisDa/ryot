@@ -12,8 +12,6 @@ describe("compact Select", () => {
 		render(
 			<Select
 				value="day"
-				checkIcon="✓"
-				chevronIcon="▾"
 				variant="compact"
 				label={testText("Group by")}
 				onChange={(value) => changes.push(value)}
@@ -28,7 +26,7 @@ describe("compact Select", () => {
 		expect(trigger.getAttribute("aria-expanded")).toBe("true");
 		const items = screen.getAllByRole("option");
 		expect(items.map((item) => [item.textContent, item.getAttribute("aria-selected")])).toEqual([
-			["Day✓", "true"],
+			["Day", "true"],
 			["Week", "false"],
 		]);
 		fireEvent.pointerDown(screen.getByRole("option", { name: "Week" }), { pointerType: "mouse" });

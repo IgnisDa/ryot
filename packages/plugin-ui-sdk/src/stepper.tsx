@@ -2,9 +2,10 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 
 import { IconButton } from "./button";
+import { AppIcon } from "./icon";
 import { formatClock } from "./metric-format";
 
 const wholeNumber = /^\d+$/;
@@ -31,8 +32,6 @@ type StepperProps = {
 	readonly step: number;
 	readonly id?: string | undefined;
 	readonly min?: number | undefined;
-	readonly incrementIcon: ReactNode;
-	readonly decrementIcon: ReactNode;
 	readonly value: number | undefined;
 	readonly invalid?: boolean | undefined;
 	readonly className?: string | undefined;
@@ -54,8 +53,6 @@ export function Stepper({
 	disabled,
 	onChange,
 	className,
-	incrementIcon,
-	decrementIcon,
 	inputMode = "numeric",
 	parse = plainFormat.parse,
 	format = plainFormat.format,
@@ -86,7 +83,7 @@ export function Stepper({
 				onClick={() => shift(-step)}
 				label={t(kernelMessage("ui.stepper.decrease", { label }))}
 			>
-				{decrementIcon}
+				<AppIcon name="minus" />
 			</IconButton>
 			<input
 				id={id}
@@ -121,7 +118,7 @@ export function Stepper({
 				onClick={() => shift(step)}
 				label={t(kernelMessage("ui.stepper.increase", { label }))}
 			>
-				{incrementIcon}
+				<AppIcon name="plus" />
 			</IconButton>
 		</div>
 	);

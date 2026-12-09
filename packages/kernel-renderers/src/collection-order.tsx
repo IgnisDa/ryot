@@ -157,7 +157,6 @@ export const CollectionOrder = ({
 					itemKey={(item) => item.entityId}
 					onPickUp={() => feedback("impact")}
 					onDrop={() => feedback("selection")}
-					handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 					label={t(kernelMessage("renderer.collection-order.label"))}
 					onReorder={(from, to) => {
 						const reordered = [...items];

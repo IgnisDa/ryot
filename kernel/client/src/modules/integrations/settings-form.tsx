@@ -7,7 +7,6 @@ import {
 	type SchemaFileUpload,
 	SchemaForm,
 	type SchemaFormApi,
-	schemaFormIcons,
 	type SchemaFormMode,
 	type SchemaOAuthConnect,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
@@ -31,7 +30,6 @@ export function IntegrationSettingsForm(props: {
 			<SchemaForm
 				mode={props.mode}
 				form={props.form}
-				icons={schemaFormIcons}
 				onChange={() => undefined}
 				uploadFile={props.uploadFile}
 				title={t(props.provider.name)}
@@ -48,7 +46,6 @@ export function IntegrationSettingsForm(props: {
 				<SchemaForm
 					mode={props.mode}
 					form={props.form}
-					icons={schemaFormIcons}
 					onChange={() => undefined}
 					uploadFile={props.uploadFile}
 					uploadAsset={props.uploadAsset}

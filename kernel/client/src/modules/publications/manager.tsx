@@ -39,7 +39,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
-	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
@@ -51,7 +50,6 @@ import { useRef, useState } from "react";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
-import { selectIcons } from "#/modules/ui/select-icons";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 import { PublicationDetailsFields } from "./details-fields";
@@ -233,7 +231,6 @@ function PublicationEditor(props: {
 				value={selected}
 				onChange={setSelected}
 				disabled={props.disabled}
-				{...selectIcons}
 				label={t(kernelMessage("client.publications.manager.page"))}
 				placeholder={t(kernelMessage("client.publications.manager.choose-page"))}
 				choices={[
@@ -584,7 +581,6 @@ function PublicationEditorForm(props: {
 						<SchemaForm
 							form={form}
 							schema={ownerSchema}
-							icons={schemaFormIcons}
 							uploadFile={uploadFile}
 							onChange={() => undefined}
 						/>

@@ -25,7 +25,6 @@ export function Menu(props: {
 	readonly open?: boolean;
 	readonly className?: string;
 	readonly trigger: ReactElement;
-	readonly checkIcon?: ReactNode;
 	readonly shortcut?: HotkeyChord;
 	readonly note?: Text | undefined;
 	readonly align?: "end" | "start";
@@ -69,7 +68,7 @@ export function Menu(props: {
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
 					{item.checked === true && (
 						<span aria-hidden="true" className="shrink-0 text-accent-text">
-							{props.checkIcon}
+							<AppIcon size="sm" name="check" />
 						</span>
 					)}
 				</>

@@ -30,7 +30,6 @@ import { useState } from "react";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 import { makePreferenceDraft, preferencePayload } from "#/modules/settings/preference-draft";
 import { SettingsSection } from "#/modules/settings/settings-section";
-import { selectIcons } from "#/modules/ui/select-icons";
 
 const CUSTOM_LANGUAGE = "custom";
 const DEFAULT_LANGUAGE = "default";
@@ -212,7 +211,6 @@ export function PreferencesForm(props: {
 													value={field.value}
 													choices={ratingScaleChoices}
 													aria-describedby={control["aria-describedby"]}
-													{...selectIcons}
 													disabled={props.disabled === true || isSubmitting}
 													label={t(kernelMessage("client.settings.preferences.rating-scale.label"))}
 													onChange={(value) => {
@@ -342,7 +340,6 @@ function InterfaceLocaleField(props: {
 					disabled={props.disabled}
 					value={props.value || SOURCE_LOCALE}
 					aria-describedby={control["aria-describedby"]}
-					{...selectIcons}
 					onChange={(value) =>
 						props.onChange(value === DEVICE_LOCALE_CHOICE ? deviceLocale : value)
 					}
@@ -388,7 +385,6 @@ function WeekStartField(props: {
 					choices={choices}
 					disabled={props.disabled}
 					aria-describedby={control["aria-describedby"]}
-					{...selectIcons}
 					value={props.value === "" ? DEFAULT_CHOICE : props.value}
 					label={t(kernelMessage("settings.preferences.week-start.label"))}
 					onChange={(value) => {
@@ -457,7 +453,6 @@ function LanguageField(props: {
 						choices={languageChoices}
 						disabled={props.disabled}
 						aria-describedby={control["aria-describedby"]}
-						{...selectIcons}
 						label={t(kernelMessage("client.settings.preferences.language.label"))}
 					/>
 				)}

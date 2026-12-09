@@ -2,9 +2,9 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import type { ReactNode } from "react";
 
 import { Button, IconButton } from "./button";
+import { AppIcon } from "./icon";
 import { MotionList } from "./motion";
 
 export type ActivityTone = "error" | "pending" | "success" | "warning";
@@ -40,7 +40,6 @@ export function ActivityTray(props: {
 	readonly label: Text;
 	readonly compact: boolean;
 	readonly announcement: string;
-	readonly dismissIcon: ReactNode;
 	readonly safeAreaBottom: number;
 	readonly entries: ReadonlyArray<ActivityTrayEntry>;
 }) {
@@ -60,17 +59,14 @@ export function ActivityTray(props: {
 			</p>
 			<MotionList className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
 				{props.entries.map((entry) => (
-					<Toast entry={entry} key={entry.id} dismissIcon={props.dismissIcon} />
+					<Toast entry={entry} key={entry.id} />
 				))}
 			</MotionList>
 		</section>
 	);
 }
 
-export function Toast(props: {
-	readonly dismissIcon: ReactNode;
-	readonly entry: ActivityTrayEntry;
-}) {
+export function Toast(props: { readonly entry: ActivityTrayEntry }) {
 	const t = useT();
 	const { entry } = props;
 	return (
@@ -106,7 +102,7 @@ export function Toast(props: {
 					onClick={entry.onDismiss}
 					label={t(kernelMessage("ui.activity-tray.dismiss", { title: entry.title }))}
 				>
-					{props.dismissIcon}
+					<AppIcon name="x" size="sm" />
 				</IconButton>
 			)}
 		</article>

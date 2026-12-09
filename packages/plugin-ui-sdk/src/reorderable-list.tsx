@@ -12,6 +12,8 @@ import {
 	useState,
 } from "react";
 
+import { AppIcon } from "./icon";
+
 const AUTO_SCROLL_EDGE = 48;
 const AUTO_SCROLL_SPEED = 0.5;
 
@@ -44,7 +46,6 @@ type ReorderableListProps<T> = {
 	readonly onDrop: () => void;
 	readonly items: readonly T[];
 	readonly onPickUp: () => void;
-	readonly handleIcon: ReactNode;
 	readonly itemKey: (item: T) => string;
 	readonly itemLabel: (item: T) => string;
 	readonly scrollRef?: RefObject<null | HTMLElement>;
@@ -295,7 +296,7 @@ export function ReorderableList<T>(props: ReorderableListProps<T>) {
 											}),
 										)}
 									>
-										{props.handleIcon}
+										<AppIcon size="lg" name="grip-vertical" />
 									</button>
 								),
 							})}

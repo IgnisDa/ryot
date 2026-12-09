@@ -6,14 +6,11 @@ import { fireEvent, screen } from "@testing-library/react";
 import { render } from "./i18n.test-support";
 import { SearchField } from "./search-field";
 
-const icons = { clearIcon: <span />, icon: <span data-testid="search-icon" /> };
-
 describe("SearchField", () => {
 	it("names the input from its label and reports every keystroke", () => {
 		const changes: string[] = [];
 		render(
 			<SearchField
-				{...icons}
 				value=""
 				label={testText("Search Items")}
 				onChange={(value) => changes.push(value)}
@@ -28,30 +25,16 @@ describe("SearchField", () => {
 	});
 
 	it("shows the shortcut hint only while empty and only when a shortcut is bound", () => {
-		const view = render(
-			<SearchField {...icons} value="" onChange={() => {}} label={testText("Search")} />,
-		);
+		const view = render(<SearchField value="" onChange={() => {}} label={testText("Search")} />);
 		expect(screen.queryByText("/")).toBeNull();
 
 		view.rerender(
-			<SearchField
-				{...icons}
-				value=""
-				shortcut="/"
-				onChange={() => {}}
-				label={testText("Search")}
-			/>,
+			<SearchField value="" shortcut="/" onChange={() => {}} label={testText("Search")} />,
 		);
 		expect(screen.getByText("/").getAttribute("aria-hidden")).toBe("true");
 
 		view.rerender(
-			<SearchField
-				{...icons}
-				value="du"
-				shortcut="/"
-				onChange={() => {}}
-				label={testText("Search")}
-			/>,
+			<SearchField value="du" shortcut="/" onChange={() => {}} label={testText("Search")} />,
 		);
 		expect(screen.queryByText("/")).toBeNull();
 	});
@@ -59,18 +42,12 @@ describe("SearchField", () => {
 	it("clears through onChange once the field has a value", () => {
 		const changes: string[] = [];
 		const view = render(
-			<SearchField
-				{...icons}
-				value=""
-				label={testText("Search")}
-				onChange={(value) => changes.push(value)}
-			/>,
+			<SearchField value="" label={testText("Search")} onChange={(value) => changes.push(value)} />,
 		);
 		expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 
 		view.rerender(
 			<SearchField
-				{...icons}
 				value="sample"
 				label={testText("Search")}
 				onChange={(value) => changes.push(value)}
@@ -81,11 +58,10 @@ describe("SearchField", () => {
 		expect(changes).toEqual([""]);
 	});
 
-	it("submits without navigating away", () => {
+	it("submits on Enter without a native form, which sandboxed plugin frames block", () => {
 		let submits = 0;
 		render(
 			<SearchField
-				{...icons}
 				value="sample"
 				onChange={() => {}}
 				label={testText("Search")}
@@ -95,22 +71,15 @@ describe("SearchField", () => {
 			/>,
 		);
 
-		const submitted = fireEvent.submit(screen.getByRole("search"));
+		const defaultAllowed = fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
 
 		expect(submits).toBe(1);
-		expect(submitted).toBe(false);
+		expect(defaultAllowed).toBe(false);
+		expect(screen.getByRole("search").tagName).not.toBe("FORM");
 	});
 
 	it("focuses itself when its shortcut is pressed", () => {
-		render(
-			<SearchField
-				{...icons}
-				value=""
-				shortcut="/"
-				onChange={() => {}}
-				label={testText("Search")}
-			/>,
-		);
+		render(<SearchField value="" shortcut="/" onChange={() => {}} label={testText("Search")} />);
 
 		fireEvent.keyDown(document, { key: "/" });
 
@@ -121,7 +90,6 @@ describe("SearchField", () => {
 		const changes: string[] = [];
 		render(
 			<SearchField
-				{...icons}
 				value="sample"
 				label={testText("Search")}
 				onChange={(next) => changes.push(next)}
@@ -140,12 +108,7 @@ describe("SearchField", () => {
 	it("blurs on Escape once it is empty and lets the event through", () => {
 		const changes: string[] = [];
 		render(
-			<SearchField
-				{...icons}
-				value=""
-				label={testText("Search")}
-				onChange={(next) => changes.push(next)}
-			/>,
+			<SearchField value="" label={testText("Search")} onChange={(next) => changes.push(next)} />,
 		);
 		const input = screen.getByRole("searchbox");
 		input.focus();

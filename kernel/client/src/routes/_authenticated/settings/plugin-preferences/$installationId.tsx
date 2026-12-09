@@ -12,7 +12,6 @@ import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-
 import {
 	initialSchemaFormValues,
 	SchemaForm,
-	schemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -185,7 +184,6 @@ function PluginUserSettingsEditor(props: {
 						<SchemaForm
 							mode="edit"
 							form={form}
-							icons={schemaFormIcons}
 							uploadFile={uploadFile}
 							uploadAsset={uploadAsset}
 							renderAsset={renderSchemaAsset}

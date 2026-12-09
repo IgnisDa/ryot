@@ -3,6 +3,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { type ImgHTMLAttributes, type ReactNode, useState } from "react";
 
+import { AppIcon } from "./icon";
 import { entityMonogram, type FieldSyncState, type SyncReason } from "./sync-state";
 
 export {
@@ -49,11 +50,13 @@ export function SyncPip(props: {
 	);
 }
 
-export function TranslationChip(props: { readonly icon: ReactNode }) {
+export function TranslationChip() {
 	const t = useT();
 	return (
 		<span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-2 px-2.5 py-1 font-ui text-label text-text-muted">
-			<span className="text-translate">{props.icon}</span>
+			<span className="text-translate">
+				<AppIcon size="xs" name="globe" />
+			</span>
 			{t(kernelMessage("ui.sync.translating"))}
 		</span>
 	);

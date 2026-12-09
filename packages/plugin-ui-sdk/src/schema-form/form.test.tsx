@@ -13,18 +13,8 @@ import { useEffect } from "react";
 import { render } from "../i18n.test-support";
 import type { SchemaAssetUpload } from "./asset/upload";
 import type { SchemaFileUpload } from "./file/upload";
-import { SchemaForm, type SchemaFormIcons, useSchemaForm } from "./form";
+import { SchemaForm, useSchemaForm } from "./form";
 import { initialSchemaFormValues, type SchemaFormMode, type SchemaFormValues } from "./state";
-
-const icons: SchemaFormIcons = {
-	file: "file",
-	check: "check",
-	close: "close",
-	remove: "remove",
-	upload: "upload",
-	search: "search",
-	chevron: "chevron",
-};
 
 const uploadNothing: SchemaFileUpload = () =>
 	Promise.resolve({ kind: "uploaded", token: "upload-token" });
@@ -214,7 +204,6 @@ function OAuthFormHarness() {
 	return (
 		<SchemaForm
 			form={form}
-			icons={icons}
 			schema={oauthSchema}
 			uploadFile={uploadNothing}
 			onChange={() => undefined}
@@ -254,7 +243,6 @@ function SchemaFormHarness(props: {
 		<>
 			<SchemaForm
 				form={form}
-				icons={icons}
 				validationIssues={props.validationIssues ?? []}
 				{...(props.timeZone === undefined ? {} : { timeZone: props.timeZone })}
 				schema={selectedSchema}
@@ -909,7 +897,6 @@ describe("SchemaForm", () => {
 			return (
 				<SchemaForm
 					form={form}
-					icons={icons}
 					schema={selectedSchema}
 					uploadFile={uploadNothing}
 					onChange={() => {

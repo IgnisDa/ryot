@@ -7,7 +7,6 @@ import {
 	type SchemaAssetRenderer,
 	type SchemaAssetUpload,
 	SchemaForm,
-	schemaFormIcons,
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
@@ -189,7 +188,6 @@ function TargetRow(props: {
 				<SchemaForm
 					form={form}
 					schema={schema}
-					icons={schemaFormIcons}
 					onReorder={props.onReorder}
 					uploadAsset={props.uploadAsset}
 					renderAsset={props.renderAsset}

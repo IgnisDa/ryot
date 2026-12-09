@@ -5,8 +5,8 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import * as Effect from "effect/Effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
+import { AppIcon } from "../../icon";
 import { FieldMessage } from "../../text-field";
-import type { SchemaFileIcons } from "../file/field";
 import type { SchemaFilePickOutcome } from "../file/upload";
 import type { SchemaAssetUpload } from "./upload";
 
@@ -22,7 +22,6 @@ const assetKey = (asset: AssetLocator, index: number) =>
 export function SchemaAssetField(props: {
 	readonly label: Text;
 	readonly replace?: boolean;
-	readonly icons: SchemaFileIcons;
 	readonly maximum?: number | undefined;
 	readonly value: readonly AssetLocator[];
 	readonly uploadAsset: SchemaAssetUpload;
@@ -111,7 +110,7 @@ export function SchemaAssetField(props: {
 							)}
 							className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-pill bg-surface text-text pointer-coarse:size-11"
 						>
-							{props.icons.remove}
+							<AppIcon size="sm" name="trash-2" />
 						</button>
 						{index === 0 ? null : (
 							<button
@@ -160,7 +159,7 @@ export function SchemaAssetField(props: {
 								className="size-4 rounded-pill border-2 border-border-strong border-t-accent motion-reduce:border-t-border-strong"
 							/>
 						) : (
-							<span aria-hidden="true">{props.icons.upload}</span>
+							<AppIcon name="upload" />
 						)}
 						<span className="text-label">
 							{t(kernelMessage(replacing ? "ui.asset-field.replace" : "common.action.add"))}

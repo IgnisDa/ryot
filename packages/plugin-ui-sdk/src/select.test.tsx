@@ -22,9 +22,7 @@ function LanguageSelect() {
 	return (
 		<Select
 			value={value}
-			checkIcon={null}
 			choices={choices}
-			chevronIcon={null}
 			onChange={setValue}
 			label={testText("Metadata language")}
 		/>

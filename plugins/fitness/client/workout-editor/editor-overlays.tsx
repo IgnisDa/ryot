@@ -128,8 +128,8 @@ export function EditorOverlays(props: {
 			/>
 			<Dialog
 				size="sm"
-				closeIcon={null}
 				key="requires-pro"
+				closeButton={false}
 				onClose={props.onFinishRequest}
 				title={text("client.overlays.pro-title")}
 				closeLabel={text("client.overlays.return")}
@@ -161,7 +161,7 @@ export function EditorOverlays(props: {
 			{props.existingGuard && draft !== undefined ? (
 				<Dialog
 					size="sm"
-					closeIcon={null}
+					closeButton={false}
 					key="existing-draft"
 					onClose={props.onFinishRequest}
 					title={text("client.overlays.existing-title")}

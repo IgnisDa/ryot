@@ -12,7 +12,6 @@ import {
 	type SchemaAssetUpload,
 	SchemaForm,
 	type SchemaFormApi,
-	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
@@ -205,7 +204,6 @@ function ConfigureStep(props: {
 			</div>
 			<SchemaForm
 				form={props.form}
-				icons={schemaFormIcons}
 				uploadFile={uploadFile}
 				onChange={() => undefined}
 				uploadAsset={props.uploadAsset}

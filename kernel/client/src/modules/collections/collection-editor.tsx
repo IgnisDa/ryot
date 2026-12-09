@@ -45,7 +45,6 @@ import {
 	hasDefaultValue,
 	newFieldDraft,
 } from "#/modules/collections/field-drafts";
-import { selectIcons } from "#/modules/ui/select-icons";
 
 type SaveRequest =
 	| { readonly action: "create"; readonly request: ContractRequest<"collections", "create"> }
@@ -227,7 +226,6 @@ function FieldDraftEditor(props: {
 					{(control) => (
 						<Select
 							{...control}
-							{...selectIcons}
 							value={draft.type}
 							choices={typeChoices}
 							label={t(kernelMessage("client.collections.editor.type"))}
@@ -287,7 +285,6 @@ function FieldDraftEditor(props: {
 						draft.type === "boolean" ? (
 							<Select
 								{...control}
-								{...selectIcons}
 								value={draft.defaultValue}
 								onChange={(defaultValue) => update({ defaultValue })}
 								label={t(kernelMessage("client.collections.editor.default-value"))}

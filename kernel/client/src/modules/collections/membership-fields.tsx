@@ -4,7 +4,6 @@ import {
 	initialSchemaFormValues,
 	SchemaForm,
 	type SchemaFormApi,
-	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
@@ -50,7 +49,6 @@ export function MembershipFields(props: {
 				form={props.form}
 				schema={props.schema}
 				uploadFile={uploadFile}
-				icons={schemaFormIcons}
 				uploadAsset={uploadAsset}
 				onChange={() => undefined}
 				renderAsset={renderSchemaAsset}

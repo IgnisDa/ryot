@@ -13,8 +13,6 @@ import type { SchemaFilePickOutcome } from "../file/upload";
 import { SchemaAssetField } from "./field";
 import type { SchemaAssetUpload, SchemaAssetUploadOutcome } from "./upload";
 
-const icons = { file: "file", remove: "remove", upload: "upload" };
-
 const picked: SchemaFilePickOutcome = {
 	kind: "picked",
 	file: {
@@ -36,7 +34,6 @@ function Harness(props: {
 	]);
 	return (
 		<SchemaAssetField
-			icons={icons}
 			value={value}
 			{...(props.replace === undefined ? {} : { replace: props.replace })}
 			label={testText("Images")}

@@ -129,6 +129,63 @@ function RecommendationsSkeleton() {
 	);
 }
 
+function Recommendations(props: {
+	readonly compact: boolean;
+	readonly collectionId: string;
+	readonly collection: NonNullable<CollectionRecommendationSourcesResult>;
+}) {
+	const text = useMediaMessages();
+	const ryot = useRyot();
+	const schedule = useRyotSchedule();
+	const searchText = usePluginSearch().get(SEARCH_PARAM)?.trim() ?? "";
+	const [draft, setDraft] = useState(searchText);
+	const commit = (value: string) => {
+		const next = value.trim();
+		if (next !== searchText) {
+			ryot.navigation.pageSearch.replace({ [SEARCH_PARAM]: next === "" ? null : next });
+		}
+	};
+	const commitDraft = useEffectEvent(commit);
+	useEffect(() => schedule.after(300, () => commitDraft(draft)), [draft, schedule]);
+	const { sourceCount } = props.collection;
+	return (
+		<>
+			{sourceCount === 0 ? null : (
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<p className="font-ui text-label text-text-muted">
+						{text("recommendations.sources", { count: sourceCount })}
+					</p>
+					<SearchField
+						shortcut="/"
+						value={draft}
+						onChange={setDraft}
+						className="h-9 sm:w-72"
+						onSubmit={() => commit(draft)}
+						label={text("recommendations.search")}
+					/>
+				</div>
+			)}
+			{sourceCount === 0 ? (
+				<EmptyState
+					title={text("recommendations.none-title")}
+					icon={<AppIcon size="lg" name="layers-3" />}
+					description={text("recommendations.none-description")}
+				/>
+			) : (
+				<RecommendationResults
+					compact={props.compact}
+					searchText={searchText}
+					collectionId={props.collectionId}
+					onClearSearch={() => {
+						setDraft("");
+						commit("");
+					}}
+				/>
+			)}
+		</>
+	);
+}
+
 function CollectionRecommendationsScreen(props: { readonly collectionId: string }) {
 	const { collectionId } = props;
 	const { compact } = useRyotViewport();
@@ -235,65 +292,6 @@ function RecommendationCard(props: {
 				</span>
 			</span>
 		</PluginLink>
-	);
-}
-
-function Recommendations(props: {
-	readonly compact: boolean;
-	readonly collectionId: string;
-	readonly collection: NonNullable<CollectionRecommendationSourcesResult>;
-}) {
-	const text = useMediaMessages();
-	const ryot = useRyot();
-	const schedule = useRyotSchedule();
-	const searchText = usePluginSearch().get(SEARCH_PARAM)?.trim() ?? "";
-	const [draft, setDraft] = useState(searchText);
-	const commit = (value: string) => {
-		const next = value.trim();
-		if (next !== searchText) {
-			ryot.navigation.pageSearch.replace({ [SEARCH_PARAM]: next === "" ? null : next });
-		}
-	};
-	const commitDraft = useEffectEvent(commit);
-	useEffect(() => schedule.after(300, () => commitDraft(draft)), [draft, schedule]);
-	const { sourceCount } = props.collection;
-	return (
-		<>
-			{sourceCount === 0 ? null : (
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<p className="font-ui text-label text-text-muted">
-						{text("recommendations.sources", { count: sourceCount })}
-					</p>
-					<SearchField
-						shortcut="/"
-						value={draft}
-						onChange={setDraft}
-						className="h-9 sm:w-72"
-						onSubmit={() => commit(draft)}
-						icon={<AppIcon name="search" />}
-						label={text("recommendations.search")}
-						clearIcon={<AppIcon name="x" size="sm" />}
-					/>
-				</div>
-			)}
-			{sourceCount === 0 ? (
-				<EmptyState
-					title={text("recommendations.none-title")}
-					icon={<AppIcon size="lg" name="layers-3" />}
-					description={text("recommendations.none-description")}
-				/>
-			) : (
-				<RecommendationResults
-					compact={props.compact}
-					searchText={searchText}
-					collectionId={props.collectionId}
-					onClearSearch={() => {
-						setDraft("");
-						commit("");
-					}}
-				/>
-			)}
-		</>
 	);
 }
 

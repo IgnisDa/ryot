@@ -413,8 +413,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			autoFocus={autoFocus}
 			inputRef={searchInput}
 			onChange={setDraftSearch}
-			icon={<AppIcon name="search" />}
-			clearIcon={<AppIcon name="x" size="sm" />}
 			onSubmit={() => commitSearch(draftSearch)}
 			label={t(kernelMessage("sdk.browser.search-view", { name }))}
 		/>
@@ -595,9 +593,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 								<div className="min-w-0 flex-1 basis-48">
 									<Select
 										value={selectedSort?.key ?? ""}
-										checkIcon={<AppIcon size="sm" name="check" />}
 										label={t(kernelMessage("sdk.browser.sort-by"))}
-										chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 										choices={[
 											{
 												value: "",

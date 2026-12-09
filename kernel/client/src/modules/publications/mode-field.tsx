@@ -3,8 +3,6 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Select } from "@ryot-io/plugin-ui-sdk";
 
-import { selectIcons } from "#/modules/ui/select-icons";
-
 export function PublicationModeField(props: {
 	readonly value: PublicationMode;
 	readonly onChange: (mode: PublicationMode) => void;
@@ -14,7 +12,6 @@ export function PublicationModeField(props: {
 		<div className="grid gap-2">
 			<Select
 				value={props.value}
-				{...selectIcons}
 				label={t(kernelMessage("client.publications.mode.label"))}
 				onChange={(value) => props.onChange(value === "snapshot" ? "snapshot" : "live")}
 				choices={[

@@ -5,7 +5,6 @@ import { Button } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
-	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
@@ -50,7 +49,6 @@ export function PluginConfigForm(props: {
 					form={form}
 					onChange={() => {}}
 					schema={props.schema}
-					icons={schemaFormIcons}
 					uploadFile={uploadFile}
 				/>
 			</fieldset>

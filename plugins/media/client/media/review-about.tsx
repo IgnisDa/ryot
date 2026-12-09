@@ -3,7 +3,6 @@ import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react"
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 import { Select } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -133,8 +132,6 @@ export function ReviewAboutSelect(props: {
 				disabled={data === undefined}
 				value={value ?? NO_OCCURRENCE}
 				label={copy.text("review.about")}
-				checkIcon={<AppIcon name="check" />}
-				chevronIcon={<AppIcon name="chevron-down" />}
 				onChange={(choice) => onChange(choice === NO_OCCURRENCE ? null : choice)}
 				choices={[
 					{ value: NO_OCCURRENCE, label: copy.text("review.about-none") },

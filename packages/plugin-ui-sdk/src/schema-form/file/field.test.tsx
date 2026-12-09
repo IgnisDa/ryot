@@ -8,15 +8,13 @@ import { Effect } from "effect";
 import { useState } from "react";
 
 import { render } from "../../i18n.test-support";
-import { SchemaFileField, type SchemaFileIcons } from "./field";
+import { SchemaFileField } from "./field";
 import type {
 	SchemaFileCandidate,
 	SchemaFilePicker,
 	SchemaFileUpload,
 	SchemaFileUploadOutcome,
 } from "./upload";
-
-const icons: SchemaFileIcons = { file: "file", remove: "remove", upload: "upload" };
 
 const candidate = (name: string, size: number): SchemaFileCandidate => ({
 	name,
@@ -55,7 +53,6 @@ function FileFieldHarness(props: {
 	return (
 		<SchemaFileField
 			value={value}
-			icons={icons}
 			pickFile={props.pickFile}
 			label={testText("Archive")}
 			uploadFile={props.uploadFile}

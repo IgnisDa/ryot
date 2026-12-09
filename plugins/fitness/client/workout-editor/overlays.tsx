@@ -334,7 +334,6 @@ export function ReorderOverlay(
 					items={props.draft.occurrences}
 					itemKey={(item) => item.clientId}
 					label={text("property.exercise-order")}
-					handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 					itemLabel={(item) =>
 						props.names.get(item.exerciseId) ?? text("client.overlays.exercise-unavailable")
 					}

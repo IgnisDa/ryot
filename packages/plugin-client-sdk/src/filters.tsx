@@ -391,6 +391,27 @@ const numberOperators: ReadonlySet<FilterOperator> = new Set(["eq", "gte", "lte"
 const textOperators: ReadonlySet<FilterOperator> = new Set(["is", "contains", "notContains"]);
 const dateOperators: ReadonlySet<FilterOperator> = new Set(["after", "before"]);
 
+type FilterRulesProps = {
+	readonly compact: boolean;
+	readonly filter: undefined | ViewFilter;
+	readonly fields: readonly ViewFilterField[];
+	readonly onChange: (filter: undefined | ViewFilter) => void;
+};
+
+export function FilterRules(props: FilterRulesProps) {
+	return props.fields.some(isRatingField) ? (
+		<RatingScaleStatus>
+			{(scale) => <FilterRulesPanel {...props} scale={scale} />}
+		</RatingScaleStatus>
+	) : (
+		<FilterRulesPanel {...props} scale="hundred" />
+	);
+}
+
+function RatingScaleStatus(props: { readonly children: (scale: RatingScale) => ReactNode }) {
+	return <PreferencesGate>{({ ratingScale }) => props.children(ratingScale)}</PreferencesGate>;
+}
+
 function ValueEditor({
 	draft,
 	field,
@@ -413,7 +434,6 @@ function ValueEditor({
 	) =>
 		rating?.input === "choices" ? (
 			<Select
-				{...selectIcons}
 				value={draft[key]}
 				onChange={(value) => onChange({ [key]: value })}
 				placeholder={t(kernelMessage("sdk.filters.select-rating"))}
@@ -449,11 +469,7 @@ function ValueEditor({
 			<MultiSelect
 				selected={draft.values}
 				choices={fieldChoices(t, field)}
-				searchIcon={<AppIcon name="search" />}
-				closeIcon={<AppIcon name="x" size="lg" />}
 				onChange={(values) => onChange({ values })}
-				checkIcon={<AppIcon size="sm" name="check" />}
-				chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 				label={t(kernelMessage("sdk.filters.values", { field: field.label }))}
 			/>
 		);
@@ -487,32 +503,6 @@ function ValueEditor({
 		return input("days", "text", "number", { min: 1, step: 1 });
 	}
 	return null;
-}
-
-const selectIcons = {
-	checkIcon: <AppIcon size="sm" name="check" />,
-	chevronIcon: <AppIcon size="sm" name="chevron-down" />,
-};
-
-type FilterRulesProps = {
-	readonly compact: boolean;
-	readonly filter: undefined | ViewFilter;
-	readonly fields: readonly ViewFilterField[];
-	readonly onChange: (filter: undefined | ViewFilter) => void;
-};
-
-export function FilterRules(props: FilterRulesProps) {
-	return props.fields.some(isRatingField) ? (
-		<RatingScaleStatus>
-			{(scale) => <FilterRulesPanel {...props} scale={scale} />}
-		</RatingScaleStatus>
-	) : (
-		<FilterRulesPanel {...props} scale="hundred" />
-	);
-}
-
-function RatingScaleStatus(props: { readonly children: (scale: RatingScale) => ReactNode }) {
-	return <PreferencesGate>{({ ratingScale }) => props.children(ratingScale)}</PreferencesGate>;
 }
 
 const filterFieldChoices = (
@@ -565,7 +555,6 @@ function RuleRow({
 		>
 			<div className={compact ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
 				<Select
-					{...selectIcons}
 					value={field.key}
 					choices={filterFieldChoices(t, fields, draftFor, field.key)}
 					label={t(kernelMessage("sdk.filters.rule-field", { position }))}
@@ -578,7 +567,6 @@ function RuleRow({
 					}}
 				/>
 				<Select
-					{...selectIcons}
 					value={draft.operator}
 					label={t(kernelMessage("sdk.filters.rule-operator", { position }))}
 					onChange={(operator) => {
@@ -702,7 +690,6 @@ function FilterRulesPanel({
 				/>
 			))}
 			<Select
-				{...selectIcons}
 				value=""
 				disabled={!canAdd}
 				label={t(kernelMessage("sdk.filters.add"))}

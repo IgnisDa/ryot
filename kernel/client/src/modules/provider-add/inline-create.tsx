@@ -18,7 +18,6 @@ import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
 	SchemaForm,
-	schemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -121,7 +120,6 @@ export function InlineEntityCreate(props: {
 				</Field>
 				<SchemaForm
 					form={form}
-					icons={schemaFormIcons}
 					schema={propertiesSchema}
 					onChange={() => undefined}
 					uploadFile={props.uploadFile}

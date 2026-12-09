@@ -15,8 +15,6 @@ function IntervalStepper(props: { readonly initial: number | undefined }) {
 				step={15}
 				value={value}
 				onChange={setValue}
-				incrementIcon={<span />}
-				decrementIcon={<span />}
 				parse={clockFormat.parse}
 				format={clockFormat.format}
 				label={testText("Interval")}

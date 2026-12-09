@@ -1,10 +1,9 @@
-export { schemaFormIcons } from "./icons";
+export { SchemaFileField } from "./file/field";
 export type { SchemaAssetRenderer } from "./form";
-export { SchemaFileField, type SchemaFileIcons } from "./file/field";
+export { SchemaForm, useSchemaForm, type SchemaFormApi } from "./form";
 export { browserFileCandidate, pickBrowserUploadFile } from "./file/browser-file";
 export type { SchemaAssetUpload, SchemaAssetUploadOutcome } from "./asset/upload";
 export type { SchemaOAuthConnect, SchemaOAuthConnectOutcome } from "./oauth/connect";
-export { SchemaForm, useSchemaForm, type SchemaFormApi, type SchemaFormIcons } from "./form";
 export type {
 	SchemaFilePicker,
 	SchemaFileUpload,

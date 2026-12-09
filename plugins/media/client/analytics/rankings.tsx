@@ -15,7 +15,6 @@ import {
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	DataTable,
 	type DataTableColumn,
@@ -82,8 +81,6 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 					value={mediaType ?? ""}
 					className="w-full max-w-xs"
 					label={text("analytics.rankings.type-label")}
-					checkIcon={<AppIcon size="sm" name="check" />}
-					chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					onChange={(value) => setMediaType(value === "" ? undefined : value)}
 				/>
 			</header>

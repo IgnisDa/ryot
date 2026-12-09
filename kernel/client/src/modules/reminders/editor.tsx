@@ -15,7 +15,6 @@ import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { selectIcons } from "#/modules/ui/select-icons";
 
 import { formatReminderTime } from "./presentation";
 import { type ReminderCommand, reminderCommandMutation } from "./service";
@@ -223,11 +222,9 @@ export function ReminderEditor(props: {
 								{t(kernelMessage("client.reminders.editor.timezone"))}
 							</span>
 							<Select
-								{...selectIcons}
 								searchable
 								choices={zones}
 								value={timezone}
-								searchIcon={<AppIcon name="search" />}
 								label={t(kernelMessage("client.reminders.editor.timezone"))}
 								onChange={(zone) => {
 									setTimezone(zone);
@@ -238,7 +235,6 @@ export function ReminderEditor(props: {
 					</div>
 					{resolution.choices.length > 1 ? (
 						<Select
-							{...selectIcons}
 							onChange={setOccurrence}
 							value={resolution.occurrence}
 							label={t(kernelMessage("client.reminders.editor.occurrence"))}

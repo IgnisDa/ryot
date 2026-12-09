@@ -16,27 +16,11 @@ const choices = [
 	{ value: "home", label: testText("Home") },
 ];
 
-function DefaultIconSelect() {
-	const [selected, setSelected] = useState<ReadonlyArray<"work" | "home">>([]);
-	return (
-		<MultiSelect
-			selected={selected}
-			onChange={setSelected}
-			label={testText("Categories")}
-			choices={[{ value: "work" }, { value: "home" }]}
-		/>
-	);
-}
-
 function CategorySelect(props: { readonly variant?: "chip" | "field" }) {
 	const [selected, setSelected] = useState<ReadonlyArray<string>>(["work"]);
 	return (
 		<MultiSelect
-			checkIcon={null}
-			closeIcon={null}
 			choices={choices}
-			searchIcon={null}
-			chevronIcon={null}
 			selected={selected}
 			onChange={setSelected}
 			variant={props.variant}
@@ -97,14 +81,4 @@ describe("MultiSelect", () => {
 			}),
 		testTimeout,
 	);
-
-	it("draws default icons and returns the choice value type", () => {
-		const { container } = render(<DefaultIconSelect />);
-		expect(container.querySelector("svg")).not.toBeNull();
-
-		openOptions();
-		fireEvent.click(screen.getByRole("option", { name: "work" }));
-
-		expect(screen.getByRole("option", { name: "work" }).getAttribute("aria-selected")).toBe("true");
-	});
 });

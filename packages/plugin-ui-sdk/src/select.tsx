@@ -13,6 +13,11 @@ import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 export type MultiSelectChoice<Value extends string = string> = Choice<Value>;
 
 export type SelectChoice<Value extends string = string> = Choice<Value> & { readonly label: Text };
+type ChoiceProps<Value extends string> = {
+	readonly label: Text;
+	readonly choices: ReadonlyArray<Choice<Value>>;
+};
+
 type ChoiceSearch = {
 	readonly query: string;
 	readonly pending: boolean;
@@ -26,18 +31,8 @@ type Choice<Value extends string> = {
 	readonly disabled?: boolean | undefined;
 };
 
-type ChoiceProps<Value extends string> = {
-	readonly label: Text;
-	readonly checkIcon?: ReactNode;
-	readonly searchIcon?: ReactNode;
-	readonly chevronIcon?: ReactNode;
-	readonly choices: ReadonlyArray<Choice<Value>>;
-};
-
-const defaultCheck = <AppIcon size="sm" name="check" />;
-const defaultChevron = <AppIcon name="chevron-down" />;
-const defaultSearch = <AppIcon name="search" />;
-const defaultClear = <AppIcon name="x" size="lg" />;
+const checkIcon = <AppIcon size="sm" name="check" />;
+const chevronIcon = <AppIcon name="chevron-down" />;
 
 const fieldClassName =
 	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-subtle motion-reduce:transition-none pointer-coarse:h-11";
@@ -51,21 +46,20 @@ const itemClassName =
 
 const choiceLabel = <Value extends string>(choice: Choice<Value>) => choice.label ?? choice.value;
 
-export function Select<Value extends string>({
-	chevronIcon = defaultChevron,
-	...props
-}: ChoiceProps<Value> & {
-	readonly id?: string;
-	readonly value: Value;
-	readonly disabled?: boolean;
-	readonly className?: string;
-	readonly placeholder?: Text;
-	readonly searchable?: boolean;
-	readonly variant?: "field" | "compact";
-	readonly onChange: (value: Value) => void;
-	readonly "aria-describedby"?: string | undefined;
-	readonly choices: ReadonlyArray<SelectChoice<Value>>;
-}) {
+export function Select<Value extends string>(
+	props: ChoiceProps<Value> & {
+		readonly id?: string;
+		readonly value: Value;
+		readonly disabled?: boolean;
+		readonly className?: string;
+		readonly placeholder?: Text;
+		readonly searchable?: boolean;
+		readonly variant?: "field" | "compact";
+		readonly onChange: (value: Value) => void;
+		readonly "aria-describedby"?: string | undefined;
+		readonly choices: ReadonlyArray<SelectChoice<Value>>;
+	},
+) {
 	const t = useT();
 	const compact = props.variant === "compact";
 	const selection = props.choices.find((choice) => choice.value === props.value);
@@ -120,19 +114,16 @@ export function Select<Value extends string>({
 	);
 }
 
-export function MultiSelect<Value extends string>({
-	closeIcon = defaultClear,
-	chevronIcon = defaultChevron,
-	...props
-}: ChoiceProps<Value> & {
-	readonly placeholder?: Text;
-	readonly closeIcon?: ReactNode;
-	readonly search?: ChoiceSearch;
-	readonly unresolvedSummary?: Text;
-	readonly selected: ReadonlyArray<Value>;
-	readonly variant?: "chip" | "field" | undefined;
-	readonly onChange: (value: ReadonlyArray<Value>) => void;
-}) {
+export function MultiSelect<Value extends string>(
+	props: ChoiceProps<Value> & {
+		readonly placeholder?: Text;
+		readonly search?: ChoiceSearch;
+		readonly unresolvedSummary?: Text;
+		readonly selected: ReadonlyArray<Value>;
+		readonly variant?: "chip" | "field" | undefined;
+		readonly onChange: (value: ReadonlyArray<Value>) => void;
+	},
+) {
 	const t = useT();
 	const summaryId = useId();
 	const formatters = useFormatters();
@@ -176,7 +167,7 @@ export function MultiSelect<Value extends string>({
 						aria-label={t(kernelMessage("ui.multi-select.clear-field", { label: props.label }))}
 						className="flex size-8 shrink-0 items-center justify-center rounded-sm text-text-subtle hover:bg-hover pointer-coarse:size-10"
 					>
-						{closeIcon}
+						<AppIcon name="x" size="lg" />
 					</button>
 				)
 			}
@@ -292,7 +283,7 @@ function AnchoredSelect<Value extends string>(
 											aria-hidden="true"
 											className="shrink-0 text-accent-text"
 										>
-											{props.checkIcon === undefined ? defaultCheck : props.checkIcon}
+											{checkIcon}
 										</BaseSelect.ItemIndicator>
 									</BaseSelect.Item>
 								))}
@@ -305,21 +296,19 @@ function AnchoredSelect<Value extends string>(
 	);
 }
 
-function ChoiceCombobox<Value extends string, Multiple extends boolean>({
-	checkIcon = defaultCheck,
-	searchIcon = defaultSearch,
-	...props
-}: ChoiceProps<Value> & {
-	readonly clear?: ReactNode;
-	readonly multiple: Multiple;
-	readonly footer?: ReactNode;
-	readonly search?: ChoiceSearch;
-	readonly trigger: ReactElement;
-	readonly disabled?: boolean | undefined;
-	readonly selected: ReadonlyArray<Value>;
-	readonly value: Combobox.Root.Props<Value, Multiple>["value"];
-	readonly onValueChange: NonNullable<Combobox.Root.Props<Value, Multiple>["onValueChange"]>;
-}) {
+function ChoiceCombobox<Value extends string, Multiple extends boolean>(
+	props: ChoiceProps<Value> & {
+		readonly clear?: ReactNode;
+		readonly multiple: Multiple;
+		readonly footer?: ReactNode;
+		readonly search?: ChoiceSearch;
+		readonly trigger: ReactElement;
+		readonly disabled?: boolean | undefined;
+		readonly selected: ReadonlyArray<Value>;
+		readonly value: Combobox.Root.Props<Value, Multiple>["value"];
+		readonly onValueChange: NonNullable<Combobox.Root.Props<Value, Multiple>["onValueChange"]>;
+	},
+) {
 	const t = useT();
 	const locale = useLocale();
 	const [open, setOpen] = useState(false);
@@ -375,7 +364,7 @@ function ChoiceCombobox<Value extends string, Multiple extends boolean>({
 						>
 							<div className="m-2 flex min-h-9 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-3 focus-within:ring-2 focus-within:ring-focus">
 								<span aria-hidden="true" className="text-text-subtle">
-									{searchIcon}
+									<AppIcon name="search" />
 								</span>
 								<Combobox.Input
 									ref={input}

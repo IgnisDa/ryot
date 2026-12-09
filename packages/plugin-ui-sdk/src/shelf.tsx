@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { IconButton } from "./button";
+import { AppIcon } from "./icon";
 
 const FOCUSABLE = "a[href], button:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
@@ -41,7 +42,6 @@ export function Shelf(props: {
 	readonly compact: boolean;
 	readonly children: ReactNode;
 	readonly className?: string | undefined;
-	readonly icons: { readonly next: ReactNode; readonly previous: ReactNode };
 }) {
 	const t = useT();
 	const scroller = useRef<HTMLUListElement>(null);
@@ -89,7 +89,7 @@ export function Shelf(props: {
 						: "pointer-events-none opacity-0",
 				)}
 			>
-				{direction === 1 ? props.icons.next : props.icons.previous}
+				<AppIcon name={direction === 1 ? "chevron-right" : "chevron-left"} />
 			</IconButton>
 		);
 

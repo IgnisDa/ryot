@@ -135,7 +135,6 @@ function CustomizeSection({ anchorRef, scrollRef, ...props }: SectionProps) {
 						onPickUp={() => Effect.runFork(impactHaptic)}
 						onDrop={() => Effect.runFork(selectionHaptic)}
 						itemLabel={(item) => formatDisplayText(t, item.name)}
-						handleIcon={<AppIcon size="lg" name="grip-vertical" />}
 						renderItem={({ item, index, handle }) => (
 							<CustomizeRow
 								item={item}

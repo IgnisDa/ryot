@@ -2,7 +2,6 @@ import { useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react"
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Badge, Card, Select } from "@ryot-io/plugin-ui-sdk";
 import { Sparkline, TimeSeriesChart } from "@ryot-io/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo } from "react";
 
@@ -174,9 +173,7 @@ export function ChartCard(props: {
 						<Select
 							onChange={onCompareChange}
 							value={compare?.summary.id ?? ""}
-							checkIcon={<AppIcon size="sm" name="check" />}
 							label={text("client.measurements.compare-with")}
-							chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 							choices={[
 								{ value: "", label: text("client.measurements.compare-nothing") },
 								...others.map(({ summary }) => ({

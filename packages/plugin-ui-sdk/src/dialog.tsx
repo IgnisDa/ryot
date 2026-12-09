@@ -32,7 +32,7 @@ export function Dialog(
 		readonly footer?: ReactNode;
 		readonly onClose: () => void;
 		readonly children?: ReactNode;
-		readonly closeIcon?: ReactNode;
+		readonly closeButton?: boolean;
 		readonly dismissible?: boolean;
 		readonly description?: ReactNode;
 		readonly safeAreaBottom?: number;
@@ -88,14 +88,12 @@ export function Dialog(
 						</BaseDialog.Description>
 					)}
 				</div>
-				{props.closeIcon !== null && (
+				{props.closeButton !== false && (
 					<ModalClose
 						className="-mt-1 -mr-2"
 						label={props.closeLabel}
 						disabled={props.dismissible === false}
-					>
-						{props.closeIcon}
-					</ModalClose>
+					/>
 				)}
 			</header>
 			{props.children !== undefined && (

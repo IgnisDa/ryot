@@ -19,7 +19,6 @@ function Tags(props: {
 				values={values}
 				onChange={setValues}
 				maxItems={props.maxItems}
-				removeIcon={<span>x</span>}
 				suggestions={props.suggestions}
 				placeholder={testText("Add a source")}
 			/>

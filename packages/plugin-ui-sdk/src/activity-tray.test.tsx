@@ -12,7 +12,6 @@ describe("ActivityTray", () => {
 		render(
 			<ActivityTray
 				compact={false}
-				dismissIcon="×"
 				safeAreaBottom={0}
 				label={testText("Background activity")}
 				announcement="Journal: Logged entry 3 saved"
@@ -64,7 +63,6 @@ describe("ActivityTray", () => {
 			<ActivityTray
 				compact
 				entries={[]}
-				dismissIcon="×"
 				announcement=""
 				safeAreaBottom={34}
 				label={testText("Background activity")}

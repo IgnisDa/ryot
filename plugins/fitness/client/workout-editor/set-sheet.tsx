@@ -138,8 +138,6 @@ export function SetSheet(props: {
 								parse={clockFormat.parse}
 								format={clockFormat.format}
 								label={text("client.sheet.rest-label")}
-								incrementIcon={<AppIcon name="plus" />}
-								decrementIcon={<AppIcon name="minus" />}
 								aria-describedby={control["aria-describedby"]}
 								value={explicit === undefined ? props.inheritedRestSeconds : explicitSeconds}
 								onChange={(seconds) =>

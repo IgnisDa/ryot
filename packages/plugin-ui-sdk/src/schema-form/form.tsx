@@ -22,6 +22,7 @@ import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useStat
 import { Button, IconButton } from "../button";
 import { Chip } from "../chips";
 import { toDateTimeInput } from "../datetime";
+import { AppIcon } from "../icon";
 import { RadioGroup } from "../radio-group";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
@@ -32,7 +33,7 @@ import { SchemaAssetField } from "./asset/field";
 import type { SchemaAssetUpload } from "./asset/upload";
 import { DateTimeControl } from "./datetime-control";
 import { pickBrowserMediaFile, pickBrowserUploadFile } from "./file/browser-file";
-import { SchemaFileField, type SchemaFileIcons } from "./file/field";
+import { SchemaFileField } from "./file/field";
 import type { SchemaFileUpload } from "./file/upload";
 import type { SchemaOAuthConnect } from "./oauth/connect";
 import { SchemaOAuthField } from "./oauth/field";
@@ -52,13 +53,6 @@ import {
 	type SchemaFormValues,
 	validateSchemaFormValues,
 } from "./state";
-
-export type SchemaFormIcons = SchemaFileIcons & {
-	readonly check: ReactNode;
-	readonly close: ReactNode;
-	readonly search: ReactNode;
-	readonly chevron: ReactNode;
-};
 
 const emptyValues: { readonly fields: SchemaFormValues } = { fields: {} };
 
@@ -85,7 +79,6 @@ type SchemaFormProps = {
 	readonly form: SchemaFormApi;
 	readonly onChange: () => void;
 	readonly mode?: SchemaFormMode;
-	readonly icons: SchemaFormIcons;
 	readonly onReorder?: () => void;
 	readonly oauthDisabledReason?: Text;
 	readonly uploadFile: SchemaFileUpload;
@@ -335,7 +328,7 @@ function FocusInvalid(props: {
 
 function AssetControl(props: NodeProps) {
 	const t = useT();
-	const { icons, uploadAsset, renderAsset } = props.context;
+	const { uploadAsset, renderAsset } = props.context;
 	if (uploadAsset === undefined || renderAsset === undefined) {
 		return <FieldMessage>{t(kernelMessage("ui.schema-form.uploads-unavailable"))}</FieldMessage>;
 	}
@@ -358,7 +351,6 @@ function AssetControl(props: NodeProps) {
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			<SchemaAssetField
-				icons={icons}
 				value={assets}
 				replace={!multiple}
 				uploadAsset={uploadAsset}
@@ -444,7 +436,6 @@ function ArrayControl(props: NodeProps) {
 		props.onChange(reorder(values));
 		props.context.onReorder?.();
 	};
-	const { icons } = props.context;
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
 			{props.mode === "edit" && hasPropertySecrets(props.property) ? (
@@ -491,9 +482,7 @@ function ArrayControl(props: NodeProps) {
 												}),
 											)}
 										>
-											<span aria-hidden="true" className="flex rotate-180">
-												{icons.chevron}
-											</span>
+											<AppIcon name="chevron-up" />
 										</IconButton>
 										<IconButton
 											size="sm"
@@ -506,9 +495,7 @@ function ArrayControl(props: NodeProps) {
 												}),
 											)}
 										>
-											<span className="flex" aria-hidden="true">
-												{icons.chevron}
-											</span>
+											<AppIcon name="chevron-down" />
 										</IconButton>
 									</>
 								) : null}
@@ -526,7 +513,7 @@ function ArrayControl(props: NodeProps) {
 										props.onChange(values.filter((_, position) => position !== index));
 									}}
 								>
-									{icons.remove}
+									<AppIcon size="sm" name="trash-2" />
 								</IconButton>
 							</div>
 						),
@@ -660,7 +647,7 @@ function SchemaNode(props: NodeProps) {
 			className="-my-1.5 text-text-subtle"
 			label={t(kernelMessage("ui.multi-select.clear-field", { label: property.label }))}
 		>
-			{props.context.icons.close}
+			<AppIcon name="x" size="sm" />
 		</IconButton>
 	) : null;
 	const notes = (
@@ -750,7 +737,6 @@ function NodeControl(props: NodeProps) {
 			return (
 				<SchemaFileField
 					label={field.label}
-					icons={context.icons}
 					onChange={props.onChange}
 					uploadFile={context.uploadFile}
 					pickFile={pickBrowserUploadFile}
@@ -767,7 +753,6 @@ function NodeControl(props: NodeProps) {
 					<DateTimeControl
 						timeZone={timeZone}
 						label={field.label}
-						icons={context.icons}
 						onChange={props.onChange}
 						original={value === "" ? undefined : value}
 						value={
@@ -838,9 +823,6 @@ function NodeControl(props: NodeProps) {
 					value={value}
 					label={field.label}
 					onChange={props.onChange}
-					checkIcon={context.icons.check}
-					searchIcon={context.icons.search}
-					chevronIcon={context.icons.chevron}
 					choices={schemaChoiceOptions(choices, t, formatters)}
 				/>
 			);
@@ -852,9 +834,6 @@ function NodeControl(props: NodeProps) {
 					value={value}
 					label={field.label}
 					onChange={props.onChange}
-					checkIcon={context.icons.check}
-					searchIcon={context.icons.search}
-					chevronIcon={context.icons.chevron}
 					choices={(value === "" || zones.includes(value) ? zones : [value, ...zones]).map(
 						(zone) => ({ value: zone, label: formatDisplayText(t, zone) }),
 					)}
@@ -868,7 +847,6 @@ function NodeControl(props: NodeProps) {
 				<TagInput
 					aria-label={field.label}
 					suggestions={field.suggestions}
-					removeIcon={context.icons.remove}
 					maxItems={list ? property.validation?.maxItems : 1}
 					onChange={(values) => props.onChange(list ? [...values] : (values[0] ?? ""))}
 					values={
@@ -897,10 +875,6 @@ function NodeControl(props: NodeProps) {
 				<MultiSelect
 					label={field.label}
 					onChange={props.onChange}
-					checkIcon={context.icons.check}
-					closeIcon={context.icons.close}
-					searchIcon={context.icons.search}
-					chevronIcon={context.icons.chevron}
 					choices={schemaChoiceOptions(choices, t, formatters)}
 					selected={arrayValue(props.value).filter(
 						(item): item is string => typeof item === "string",

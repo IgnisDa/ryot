@@ -15,7 +15,6 @@ import {
 	StatusMessage,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
@@ -252,8 +251,6 @@ function EditFields(props: {
 					<Select
 						value={item.unit}
 						label={text("log.edit.item-unit")}
-						checkIcon={<AppIcon name="check" />}
-						chevronIcon={<AppIcon name="chevron-down" />}
 						choices={logger.units.map((unit) => ({
 							value: unit,
 							label: text("log.unit.label", { unit }),

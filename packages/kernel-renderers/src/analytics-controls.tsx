@@ -15,7 +15,6 @@ import {
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
 import { Button, entitlementActionLabel, Select, TextField } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useId, useState } from "react";
 
 const groupings = ["auto", "day", "week", "month", "year"] as const;
@@ -90,10 +89,6 @@ export function AnalyticsControls({
 		value,
 		label: t(kernelMessage("renderer.analytics.comparison", { comparison: code })),
 	}));
-	const icons = {
-		checkIcon: <AppIcon size="sm" name="check" />,
-		chevronIcon: <AppIcon size="sm" name="chevron-down" />,
-	};
 
 	const changeRange = (value: string) => {
 		const range = reportingRangeOptions.find((option) => option.value === value)?.range;
@@ -130,7 +125,6 @@ export function AnalyticsControls({
 				<div className={`flex min-w-0 flex-wrap items-center gap-2 ${compact ? "" : "ml-auto"}`}>
 					<Select
 						variant="compact"
-						{...icons}
 						value={selectedRange}
 						onChange={changeRange}
 						choices={rangeChoices}
@@ -138,7 +132,6 @@ export function AnalyticsControls({
 					/>
 					<Select
 						variant="compact"
-						{...icons}
 						disabled={allTime}
 						choices={comparisonChoices}
 						value={allTime ? "none" : selection.comparison}
@@ -147,7 +140,6 @@ export function AnalyticsControls({
 					/>
 					<Select
 						variant="compact"
-						{...icons}
 						disabled={allTime}
 						choices={groupingChoices}
 						value={allTime ? "year" : selection.grouping}

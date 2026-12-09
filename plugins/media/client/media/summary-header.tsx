@@ -7,7 +7,6 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import {
 	fieldSyncState,
@@ -153,7 +152,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 					{media.description === null ? null : <MediaDescription text={media.description} />}
 					{isTitleProvisional(media) && (
 						<div className="flex items-start">
-							<TranslationChip icon={<AppIcon size="xs" name="globe" />} />
+							<TranslationChip />
 						</div>
 					)}
 				</DetailHeader>

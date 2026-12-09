@@ -36,7 +36,6 @@ import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
 	SchemaForm,
-	schemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -799,7 +798,6 @@ function ProviderSearchForm(
 							<SchemaForm
 								form={optionsForm}
 								schema={optionsSchema}
-								icons={schemaFormIcons}
 								uploadFile={props.uploadFile}
 								uploadAsset={props.uploadAsset}
 								renderAsset={props.renderAsset}

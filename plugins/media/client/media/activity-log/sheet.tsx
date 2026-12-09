@@ -24,7 +24,6 @@ import {
 	Switch,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type RefObject, useMemo, useState } from "react";
 
@@ -204,8 +203,6 @@ export function PositionProgress(props: {
 					className="w-44"
 					value={draft.position}
 					invalid={props.error !== undefined}
-					incrementIcon={<AppIcon name="plus" />}
-					decrementIcon={<AppIcon name="minus" />}
 					parse={(input) => parsePositionNumber(unit, input)}
 					onChange={(position) => props.onChange({ position })}
 					inputMode={unit === "episodes" ? "numeric" : "decimal"}
@@ -340,10 +337,6 @@ export function WhenField(props: {
 	const finishedLabel = episode
 		? text("log.when.episode-on", { verb: logger.copy.verb })
 		: text("log.when.finished");
-	const icons = {
-		checkIcon: <AppIcon name="check" />,
-		chevronIcon: <AppIcon name="chevron-down" />,
-	};
 	const dateTimeField = (
 		key: "started" | "finished",
 		label: Text,
@@ -351,7 +344,6 @@ export function WhenField(props: {
 		optional: boolean,
 	) => (
 		<DateTimeField
-			{...icons}
 			label={label}
 			showError={false}
 			optional={optional}

@@ -5,7 +5,6 @@ import {
 	pickBrowserUploadFile,
 	SchemaFileField,
 	type SchemaFileUpload,
-	schemaFormIcons,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
 
 export function BackupRestoreFileStep(props: {
@@ -21,7 +20,6 @@ export function BackupRestoreFileStep(props: {
 				{t(kernelMessage("client.backups.file.intro"))}
 			</p>
 			<SchemaFileField
-				icons={schemaFormIcons}
 				value={props.uploadToken}
 				uploadFile={props.uploadFile}
 				onChange={props.onTokenChange}

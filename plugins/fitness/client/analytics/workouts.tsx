@@ -16,7 +16,6 @@ import {
 	HourlyHistogram,
 	PeriodTrendChart,
 } from "@ryot-io/plugin-ui-sdk/charts";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useCallback, useState } from "react";
 
 import { useCountUnits, useFitnessMessages } from "../messages";
@@ -132,9 +131,7 @@ function TrendRegion(props: {
 					variant="compact"
 					value={props.metric}
 					onChange={props.onMetricChange}
-					checkIcon={<AppIcon size="sm" name="check" />}
 					label={text("client.analytics.workouts.trend-show")}
-					chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					choices={analyticsMetrics.map((value) => ({
 						value,
 						label: text("client.analytics.metric.label", { metric: value }),

@@ -3,20 +3,19 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import clsx from "clsx";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type RefObject, useRef } from "react";
 
 import { useFieldEscape } from "./field-escape";
+import { AppIcon } from "./icon";
 import { useShortcut } from "./shortcut";
 import { ShortcutHint } from "./shortcut-hint";
 
 type SearchFieldProps = {
 	readonly label: Text;
 	readonly value: string;
-	readonly icon: ReactNode;
 	readonly className?: string;
 	readonly placeholder?: Text;
 	readonly autoFocus?: boolean;
-	readonly clearIcon: ReactNode;
 	readonly onSubmit?: () => void;
 	readonly shortcut?: HotkeyChord;
 	readonly onChange: (value: string) => void;
@@ -24,14 +23,12 @@ type SearchFieldProps = {
 };
 
 export function SearchField({
-	icon,
 	label,
 	value,
 	inputRef,
 	shortcut,
 	onChange,
 	onSubmit,
-	clearIcon,
 	autoFocus,
 	className,
 	placeholder,
@@ -43,29 +40,34 @@ export function SearchField({
 	useFieldEscape(input, { hasValue: value !== "", onClear: () => onChange("") });
 
 	return (
-		<form
-			role="search"
-			className={clsx("relative min-w-0", className)}
-			onSubmit={(event) => {
-				event.preventDefault();
-				onSubmit?.();
-			}}
-		>
+		<div role="search" className={clsx("relative min-w-0", className)}>
 			<span
 				aria-hidden="true"
 				className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
 			>
-				{icon}
+				<AppIcon name="search" />
 			</span>
 			<input
 				ref={input}
 				type="search"
 				value={value}
 				aria-label={label}
+				autoComplete="off"
 				autoFocus={autoFocus}
 				aria-keyshortcuts={shortcut}
 				placeholder={placeholder ?? label}
 				onChange={(event) => onChange(event.currentTarget.value)}
+				onKeyDown={(event) => {
+					if (
+						onSubmit !== undefined &&
+						event.key === "Enter" &&
+						!event.repeat &&
+						!event.nativeEvent.isComposing
+					) {
+						event.preventDefault();
+						onSubmit();
+					}
+				}}
 				className="h-full w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-body"
 			/>
 			{value === "" && shortcut !== undefined && (
@@ -78,9 +80,9 @@ export function SearchField({
 					aria-label={t(kernelMessage("ui.search-field.clear"))}
 					className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted"
 				>
-					{clearIcon}
+					<AppIcon name="x" size="sm" />
 				</button>
 			)}
-		</form>
+		</div>
 	);
 }

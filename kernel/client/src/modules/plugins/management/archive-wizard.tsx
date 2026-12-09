@@ -7,11 +7,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, Checkbox, FieldMessage, Notice, RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import {
-	pickBrowserUploadFile,
-	SchemaFileField,
-	schemaFormIcons,
-} from "@ryot-io/plugin-ui-sdk/schema-form";
+import { pickBrowserUploadFile, SchemaFileField } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Effect, Match } from "effect";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -135,7 +131,6 @@ export function PluginArchiveWizard(props: {
 				</p>
 				<SchemaFileField
 					value={uploadToken}
-					icons={schemaFormIcons}
 					uploadFile={uploadFile}
 					allowedFileExtensions={["zip"]}
 					pickFile={pickBrowserUploadFile}

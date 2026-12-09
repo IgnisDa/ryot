@@ -68,8 +68,8 @@ describe("Dialog close button", () => {
 
 		rerender(
 			<Dialog
-				closeIcon={null}
 				onClose={() => {}}
+				closeButton={false}
 				title={testText("Sheet")}
 				closeLabel={testText("Close sheet")}
 			/>,

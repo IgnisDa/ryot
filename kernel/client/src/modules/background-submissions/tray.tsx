@@ -3,7 +3,6 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ActivityTray, type ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect } from "effect";
 import {
@@ -150,7 +149,6 @@ function TrayEntries(props: {
 		<ActivityTray
 			compact={props.compact}
 			safeAreaBottom={props.safeAreaBottom}
-			dismissIcon={<AppIcon name="x" size="sm" />}
 			label={t(kernelMessage("client.background-submissions.tray-label"))}
 			announcement={snapshot.announcement === undefined ? "" : t(snapshot.announcement)}
 			entries={[

@@ -20,7 +20,6 @@ import {
 	TextField,
 	useDateTimeInput,
 } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -201,19 +200,11 @@ function TimeForm(props: {
 					className="grid min-w-0 gap-4 border-0 p-0"
 					disabled={save.isPending || save.status === "retained" || conflicted}
 				>
-					<DateTimeField
-						{...start}
-						showError={submitted}
-						label={text("client.adjust.start")}
-						checkIcon={<AppIcon size="sm" name="check" />}
-						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
-					/>
+					<DateTimeField {...start} showError={submitted} label={text("client.adjust.start")} />
 					<DateTimeField
 						{...end}
 						label={text("client.adjust.end")}
 						showError={submitted && end.value !== ""}
-						checkIcon={<AppIcon size="sm" name="check" />}
-						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 					/>
 					<div className="grid gap-1.5">
 						<span className="text-label font-medium">{text("client.workout.active-duration")}</span>

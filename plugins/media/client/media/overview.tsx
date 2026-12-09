@@ -41,12 +41,7 @@ import {
 	mediaUnlinkedCredits,
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
-import {
-	MediaExternalLink,
-	MediaOverviewSection,
-	mediaShelfIcons,
-	MediaStatusMessage,
-} from "./primitives";
+import { MediaExternalLink, MediaOverviewSection, MediaStatusMessage } from "./primitives";
 import { mediaGalleryPreview, type MediaSummaryFields } from "./summary-state";
 import { mediaSyncCounts } from "./sync-counts";
 import {
@@ -105,11 +100,7 @@ export function MediaWatchProvidersSection(props: {
 						<p className="font-ui font-medium text-label text-text-subtle">
 							{text("watch.offer", { offer: group.offer })}
 						</p>
-						<Shelf
-							compact={props.compact}
-							icons={mediaShelfIcons}
-							label={text("watch.offer", { offer: group.offer })}
-						>
+						<Shelf compact={props.compact} label={text("watch.offer", { offer: group.offer })}>
 							{group.providers.map((provider) => (
 								<div
 									key={provider.name}
@@ -184,7 +175,7 @@ function MediaImageGallerySection(props: {
 		>
 			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
 				{preview.length > 0 && (
-					<Shelf compact={compact} icons={mediaShelfIcons} label={text("property.images")}>
+					<Shelf compact={compact} label={text("property.images")}>
 						{preview.map((asset) => (
 							<AssetArtWell
 								monogram={media.name}
@@ -413,7 +404,7 @@ export function MediaPeopleSection(props: {
 			sync={mediaSyncCounts(props.people, mediaPersonAsset)}
 			className={props.compact ? undefined : CREDIT_COLUMN_CLASS}
 		>
-			<Shelf label={props.title} compact={props.compact} icons={mediaShelfIcons}>
+			<Shelf label={props.title} compact={props.compact}>
 				{props.people.map((person) => {
 					const roles = mediaCreditRolesLabel({ text, formatters }, person);
 					const departments = mediaListLabel(formatters, person.departments ?? null);

@@ -7,6 +7,7 @@ import clsx from "clsx";
 import * as Effect from "effect/Effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
+import { AppIcon } from "../../icon";
 import { FieldMessage } from "../../text-field";
 import { FileDropZone } from "./drop-zone";
 import {
@@ -19,12 +20,6 @@ import {
 	type SchemaFileUpload,
 	unsupportedFileExtensionMessage,
 } from "./upload";
-
-export type SchemaFileIcons = {
-	readonly file: ReactNode;
-	readonly remove: ReactNode;
-	readonly upload: ReactNode;
-};
 
 type AttachedFile = {
 	readonly uploading: boolean;
@@ -71,7 +66,6 @@ const attachedFileDetail = (
 export function SchemaFileField(props: {
 	readonly label: Text;
 	readonly readyLabel?: string;
-	readonly icons: SchemaFileIcons;
 	readonly value: string | undefined;
 	readonly pickFile: SchemaFilePicker;
 	readonly uploadFile: SchemaFileUpload;
@@ -169,7 +163,7 @@ export function SchemaFileField(props: {
 						)}
 					>
 						<span aria-hidden="true" className="text-text-subtle">
-							{props.icons.upload}
+							<AppIcon name="upload" />
 						</span>
 						<span className="text-body font-medium text-text">
 							{t(kernelMessage("ui.file-field.choose"))}
@@ -180,7 +174,6 @@ export function SchemaFileField(props: {
 					</button>
 				) : (
 					<SchemaFileRow
-						icon={props.icons.file}
 						name={attached.name ?? t(kernelMessage("ui.file-field.attached"))}
 						detail={attachedFileDetail(
 							t,
@@ -204,7 +197,7 @@ export function SchemaFileField(props: {
 									aria-label={t(kernelMessage("ui.file-field.remove", { label: props.label }))}
 									className="flex min-h-11 min-w-11 items-center justify-center text-text-muted"
 								>
-									{props.icons.remove}
+									<AppIcon size="sm" name="trash-2" />
 								</button>
 							</div>
 						}
@@ -219,13 +212,12 @@ export function SchemaFileField(props: {
 function SchemaFileRow(props: {
 	readonly name: string;
 	readonly detail: string;
-	readonly icon: ReactNode;
 	readonly trailing: ReactNode;
 }) {
 	return (
 		<div className="flex flex-row items-center gap-2 rounded-lg border border-border bg-raised px-3 py-2.5">
 			<span aria-hidden="true" className="shrink-0 text-text-muted">
-				{props.icon}
+				<AppIcon name="file-text" />
 			</span>
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-body font-medium text-text">{props.name}</p>

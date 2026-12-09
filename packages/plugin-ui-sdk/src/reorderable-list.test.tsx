@@ -37,7 +37,6 @@ function Harness(props: {
 			onDrop={() => props.onDrop?.()}
 			itemLabel={(item) => item.name}
 			onPickUp={() => props.onPickUp?.()}
-			handleIcon={<span data-testid="grip" />}
 			renderItem={({ item, handle }) => (
 				<div>
 					{handle}

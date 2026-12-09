@@ -5,8 +5,6 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Select } from "@ryot-io/plugin-ui-sdk";
 
-import { selectIcons } from "#/modules/ui/select-icons";
-
 const writeAccessOptions = [
 	{
 		value: "none",
@@ -49,7 +47,6 @@ export function WriteAccessField(props: {
 			<Select
 				value={props.value}
 				disabled={props.disabled}
-				{...selectIcons}
 				label={t(kernelMessage("client.access.write-access.label"))}
 				choices={options.map(({ value, label }) => ({ value, label: t(label) }))}
 				onChange={(value) => {

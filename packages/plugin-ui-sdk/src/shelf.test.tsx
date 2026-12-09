@@ -6,11 +6,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { render } from "./i18n.test-support";
 import { Shelf } from "./shelf";
 
-const icons = { next: "›", previous: "‹" };
-
 const renderShelf = (compact: boolean) =>
 	render(
-		<Shelf icons={icons} compact={compact} label={testText("Continue")}>
+		<Shelf compact={compact} label={testText("Continue")}>
 			<a href="#one">One</a>
 			<a href="#two">Two</a>
 			<a href="#three">Three</a>

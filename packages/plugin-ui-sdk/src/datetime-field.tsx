@@ -2,7 +2,7 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { DateTime } from "effect";
-import { type ReactNode, type Ref, useState } from "react";
+import { type Ref, useState } from "react";
 
 import { resolveDateTimeInput, toDateTimeInput } from "./datetime";
 import { Select } from "./select";
@@ -29,8 +29,6 @@ export function DateTimeField(props: {
 	readonly label: Text;
 	readonly value: string;
 	readonly showError: boolean;
-	readonly checkIcon: ReactNode;
-	readonly chevronIcon: ReactNode;
 	readonly optional?: boolean | undefined;
 	readonly inputRef?: Ref<HTMLInputElement>;
 	readonly onChange: (value: string) => void;
@@ -58,8 +56,6 @@ export function DateTimeField(props: {
 			</Field>
 			{props.resolution.choices.length > 1 ? (
 				<Select
-					checkIcon={props.checkIcon}
-					chevronIcon={props.chevronIcon}
 					value={props.resolution.occurrence}
 					onChange={props.onOccurrenceChange}
 					placeholder={t(kernelMessage("ui.datetime.choose-occurrence"))}

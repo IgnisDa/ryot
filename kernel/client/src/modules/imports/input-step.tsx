@@ -8,7 +8,6 @@ import {
 	type SchemaFileUpload,
 	SchemaForm,
 	type SchemaFormApi,
-	schemaFormIcons,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { useState } from "react";
 
@@ -38,7 +37,6 @@ export function ImportInputStep(props: {
 			)}
 			<SchemaForm
 				form={props.form}
-				icons={schemaFormIcons}
 				onChange={() => undefined}
 				uploadFile={props.uploadFile}
 				uploadAsset={props.uploadAsset}

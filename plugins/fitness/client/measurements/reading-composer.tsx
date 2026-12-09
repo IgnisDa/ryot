@@ -121,10 +121,8 @@ export function MeasurementDialog(props: {
 						{...timestamp}
 						showError={submitted}
 						inputRef={occurredAtRef}
-						checkIcon={<AppIcon size="sm" name="check" />}
 						onChange={(value) => timestamp.onChange(value)}
 						label={text("client.measurements.composer.date-time")}
-						chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 						onOccurrenceChange={(value) => timestamp.onOccurrenceChange(value)}
 					/>
 					<ul
@@ -162,10 +160,7 @@ export function MeasurementDialog(props: {
 					{metrics.length === shownIds.size ? null : (
 						<Select
 							value=""
-							checkIcon={<AppIcon size="sm" name="check" />}
-							searchIcon={<AppIcon size="sm" name="search" />}
 							label={text("client.measurements.composer.add-value")}
-							chevronIcon={<AppIcon size="sm" name="chevron-down" />}
 							placeholder={text("client.measurements.composer.add-value")}
 							onChange={(metricId) => setEntries((current) => [...current, { metricId, text: "" }])}
 							choices={metrics

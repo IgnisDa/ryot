@@ -15,7 +15,7 @@ import {
 	type MediaSavedViewPresentationSubject,
 } from "./entity-presentation";
 import { MediaLibraryTitle } from "./library-title";
-import { MediaOverviewSection, mediaShelfIcons } from "./primitives";
+import { MediaOverviewSection } from "./primitives";
 import { type MediaSyncCounts, mediaSyncCounts } from "./sync-counts";
 
 export type MediaRailStatus =
@@ -39,7 +39,7 @@ export function MediaRailFrame(props: MediaSectionFrameProps) {
 		<MediaSectionFrame
 			{...props}
 			placeholder={
-				<Shelf label={props.title} compact={props.compact} icons={mediaShelfIcons}>
+				<Shelf label={props.title} compact={props.compact}>
 					{Array.from({ length: PENDING_TILE_COUNT }, (_, index) => (
 						<Skeleton
 							key={index}
@@ -52,7 +52,7 @@ export function MediaRailFrame(props: MediaSectionFrameProps) {
 				</Shelf>
 			}
 		>
-			<Shelf label={props.title} compact={props.compact} icons={mediaShelfIcons}>
+			<Shelf label={props.title} compact={props.compact}>
 				{props.children}
 			</Shelf>
 		</MediaSectionFrame>

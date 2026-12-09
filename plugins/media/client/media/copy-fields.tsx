@@ -1,5 +1,4 @@
 import { Field, Select } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ComponentProps } from "react";
 
 import type { MediaCopy, MediaText } from "../messages";
@@ -17,16 +16,5 @@ export const mediaCopyBooleanOptions = (text: MediaText) => [
 export function MediaCopySelectField(
 	props: Pick<ComponentProps<typeof Select>, "label" | "value" | "choices" | "onChange">,
 ) {
-	return (
-		<Field label={props.label}>
-			{({ id }) => (
-				<Select
-					{...props}
-					id={id}
-					checkIcon={<AppIcon name="check" />}
-					chevronIcon={<AppIcon name="chevron-down" />}
-				/>
-			)}
-		</Field>
-	);
+	return <Field label={props.label}>{({ id }) => <Select {...props} id={id} />}</Field>;
 }

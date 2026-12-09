@@ -727,11 +727,7 @@ describe("entity browser", () => {
 				const search = screen.getByRole("searchbox", { name: "Search All Items" });
 
 				fireEvent.change(search, { target: { value: "example" } });
-				const form = search.closest("form");
-				if (!form) {
-					throw new Error("Search input is not inside its form");
-				}
-				fireEvent.submit(form);
+				fireEvent.keyDown(search, { key: "Enter" });
 				const searched = yield* browserRequest(page, 1);
 				replyBrowser(page, searched.requestId, [browserRow("item-1", "Example")]);
 				fireEvent.click(screen.getByRole("button", { name: "Clear search" }));

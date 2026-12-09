@@ -33,7 +33,7 @@ export function DestructiveConfirmation(props: {
 	return (
 		<Dialog
 			kind="alert"
-			closeIcon={null}
+			closeButton={false}
 			title={props.title}
 			dismissible={!pending}
 			onClose={props.onClose}

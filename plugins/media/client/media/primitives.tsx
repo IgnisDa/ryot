@@ -24,6 +24,20 @@ export function MediaProgressBar(props: { readonly percent: number }) {
 	);
 }
 
+export function MediaMarkdown(props: { readonly text: string }) {
+	const { error, openLink } = useMediaOpenLink();
+	return (
+		<>
+			<MarkdownContent text={props.text} onOpenLink={openLink} />
+			{error === null ? null : (
+				<p role="alert" className="text-label text-text-muted">
+					{error}
+				</p>
+			)}
+		</>
+	);
+}
+
 export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unknown> }) {
 	const text = useMediaMessages();
 	if (props.result.status !== "error" || props.result.data === undefined) {
@@ -58,85 +72,6 @@ export function MediaLabeledRows(props: {
 				</div>
 			))}
 		</div>
-	);
-}
-
-export function MediaFactRow(props: {
-	readonly compact: boolean;
-	readonly facts: readonly MediaSummaryFact[];
-}) {
-	const { compact } = props;
-	return (
-		<div
-			className={clsx(
-				"flex flex-wrap items-center gap-y-4 pt-0.5",
-				!compact && "flex-nowrap gap-x-4",
-			)}
-		>
-			{props.facts.map((fact, index) => (
-				<div
-					key={fact.label}
-					className={clsx("flex items-center gap-3", compact ? "w-1/2" : "w-auto flex-none")}
-				>
-					{index === 0 || (compact && index % 2 === 0) ? null : (
-						<div className={clsx("flex", compact ? "mr-3" : "mr-4")}>
-							<MediaFactDivider />
-						</div>
-					)}
-					{compact && (
-						<div className="flex w-5 items-center">
-							<AppIcon
-								size="lg"
-								name={fact.icon}
-								className={fact.iconClass ?? "text-text-subtle"}
-							/>
-						</div>
-					)}
-					<MediaFact label={fact.label} value={fact.value} suffix={fact.suffix} />
-				</div>
-			))}
-		</div>
-	);
-}
-
-function MediaFactDivider() {
-	return <div className="h-9 w-px bg-border" />;
-}
-
-function MediaFact(props: {
-	readonly label: string;
-	readonly value: string;
-	readonly suffix?: string | undefined;
-}) {
-	return (
-		<div className="min-w-20">
-			<p className="text-body font-semibold text-text tabular-nums">
-				{props.value}
-				{props.suffix === undefined ? null : (
-					<span className="text-label font-normal text-text-muted">{props.suffix}</span>
-				)}
-			</p>
-			<p className="text-label text-text-muted">{props.label}</p>
-		</div>
-	);
-}
-
-export const mediaShelfIcons = {
-	next: <AppIcon name="chevron-right" />,
-	previous: <AppIcon name="chevron-left" />,
-};
-
-export function MediaMarkdown(props: { readonly text: string }) {
-	const { error, openLink } = useMediaOpenLink();
-	return (
-		<>
-			<MarkdownContent text={props.text} onOpenLink={openLink} />
-			{error === null ? null : (
-				<p role="alert" className="text-label text-text-muted">
-					{error}
-				</p>
-			)}
-		</>
 	);
 }
 
@@ -218,6 +153,48 @@ export function MediaOverviewSection(props: {
 	);
 }
 
+export function MediaFactRow(props: {
+	readonly compact: boolean;
+	readonly facts: readonly MediaSummaryFact[];
+}) {
+	const { compact } = props;
+	return (
+		<div
+			className={clsx(
+				"flex flex-wrap items-center gap-y-4 pt-0.5",
+				!compact && "flex-nowrap gap-x-4",
+			)}
+		>
+			{props.facts.map((fact, index) => (
+				<div
+					key={fact.label}
+					className={clsx("flex items-center gap-3", compact ? "w-1/2" : "w-auto flex-none")}
+				>
+					{index === 0 || (compact && index % 2 === 0) ? null : (
+						<div className={clsx("flex", compact ? "mr-3" : "mr-4")}>
+							<MediaFactDivider />
+						</div>
+					)}
+					{compact && (
+						<div className="flex w-5 items-center">
+							<AppIcon
+								size="lg"
+								name={fact.icon}
+								className={fact.iconClass ?? "text-text-subtle"}
+							/>
+						</div>
+					)}
+					<MediaFact label={fact.label} value={fact.value} suffix={fact.suffix} />
+				</div>
+			))}
+		</div>
+	);
+}
+
+function MediaFactDivider() {
+	return <div className="h-9 w-px bg-border" />;
+}
+
 function useMediaOpenLink() {
 	const client = useRyot();
 	const text = useMediaMessages();
@@ -231,4 +208,22 @@ function useMediaOpenLink() {
 			});
 		},
 	};
+}
+
+function MediaFact(props: {
+	readonly label: string;
+	readonly value: string;
+	readonly suffix?: string | undefined;
+}) {
+	return (
+		<div className="min-w-20">
+			<p className="text-body font-semibold text-text tabular-nums">
+				{props.value}
+				{props.suffix === undefined ? null : (
+					<span className="text-label font-normal text-text-muted">{props.suffix}</span>
+				)}
+			</p>
+			<p className="text-label text-text-muted">{props.label}</p>
+		</div>
+	);
 }

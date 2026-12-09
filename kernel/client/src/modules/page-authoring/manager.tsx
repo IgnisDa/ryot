@@ -609,8 +609,6 @@ function PageEditor(props: {
 										<SearchField
 											value={iconQuery}
 											onChange={setIconQuery}
-											icon={<AppIcon name="search" />}
-											clearIcon={<AppIcon name="x" size="sm" />}
 											label={t(kernelMessage("client.page-authoring.navigation.search-icons"))}
 											placeholder={t(
 												kernelMessage("client.page-authoring.navigation.search-icons"),

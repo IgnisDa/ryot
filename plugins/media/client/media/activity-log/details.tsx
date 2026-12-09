@@ -4,7 +4,6 @@ import {
 	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Button, ChipRadioGroup, DurationField, Field, TagInput } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useState } from "react";
 
 import {
@@ -82,7 +81,6 @@ export function ActivityDetailFields(props: {
 						{...control}
 						maxItems={1}
 						values={draft.platform}
-						removeIcon={<AppIcon name="x" size="sm" />}
 						placeholder={text("log.platform.placeholder")}
 						onChange={(platform) => props.onChange({ platform })}
 						suggestions={rememberedDetailSuggestions({
@@ -104,7 +102,6 @@ export function ActivityDetailFields(props: {
 					<TagInput
 						{...control}
 						values={draft.consumedOn}
-						removeIcon={<AppIcon name="x" size="sm" />}
 						onChange={(consumedOn) => props.onChange({ consumedOn })}
 						placeholder={
 							storefront ? text("log.storefront.placeholder") : text("log.source.placeholder")

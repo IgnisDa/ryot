@@ -5,14 +5,12 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { resolveDateTimeInput } from "../datetime";
 import { Select } from "../select";
 import { FieldMessage, TextField } from "../text-field";
-import type { SchemaFormIcons } from "./form";
 import type { SchemaFormValue } from "./state";
 
 export function DateTimeControl(props: {
 	readonly label: Text;
 	readonly value: string;
 	readonly timeZone: string;
-	readonly icons: SchemaFormIcons;
 	readonly original: string | undefined;
 	readonly onChange: (value: SchemaFormValue) => void;
 }) {
@@ -40,8 +38,6 @@ export function DateTimeControl(props: {
 			{resolution.choices.length > 1 ? (
 				<Select
 					value={resolution.occurrence}
-					checkIcon={props.icons.check}
-					chevronIcon={props.icons.chevron}
 					placeholder={t(kernelMessage("ui.datetime.choose-occurrence"))}
 					label={t(kernelMessage("ui.datetime.occurrence-field", { label: props.label }))}
 					choices={resolution.choices.map((choice) => ({ ...choice, label: t(choice.label) }))}

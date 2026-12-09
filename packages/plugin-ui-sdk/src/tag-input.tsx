@@ -1,15 +1,15 @@
 import { useT } from "@ryot-io/i18n/react";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 
 import { Chip, ChipButton } from "./chips";
+import { AppIcon } from "./icon";
 import { TextField } from "./text-field";
 
 const offeredSuggestions = 30;
 
 export function TagInput(props: {
-	readonly removeIcon: ReactNode;
 	readonly id?: string | undefined;
 	readonly values: readonly string[];
 	readonly invalid?: boolean | undefined;
@@ -81,7 +81,7 @@ export function TagInput(props: {
 								}
 								className="flex text-text-muted hover:text-text pointer-coarse:size-9 pointer-coarse:items-center pointer-coarse:justify-center"
 							>
-								{props.removeIcon}
+								<AppIcon name="x" size="sm" />
 							</button>
 						</li>
 					))}
