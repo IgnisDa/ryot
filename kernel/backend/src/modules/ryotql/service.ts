@@ -32,13 +32,13 @@ import {
 	defaultUserPreferences,
 	resolveWeekStart,
 } from "@ryot-io/contract/schema/user-preferences";
+import { collectionSubjectsDocument } from "@ryot-io/ryotql-recipes/collections";
 import {
 	compileControlFilter,
 	compileControlSort,
 	type ControlSchema,
 	describeFilterFields,
 	hasMembershipControls,
-	type MembershipSource,
 	resolveControl,
 } from "@ryot-io/ryotql-recipes/controls";
 import {
@@ -58,7 +58,7 @@ import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { type ExpandedRyotQLDocument, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Context, DateTime, Deferred, Effect, Layer, Match, Result, Schema } from "effect";
@@ -73,11 +73,13 @@ import { plugin, pluginInstallation } from "#schema/tables/core";
 
 import { bindRyotQLDocument, type PluginBinding, pluginIdentityReferences } from "./binding";
 import type { RyotQLAuthorityScope, RyotQLExecutionScope } from "./catalog";
-import { executeNamedQuery, executeSubjectSet } from "./executor";
-import { collectionSubjectDocument } from "./source-queries";
+import { compileSubjectSet, executeNamedQuery } from "./executor";
 import { RyotQLSources } from "./sources";
 
 const RYOTQL_STATEMENT_TIMEOUT_MS = 30_000;
+const collectionSubjects = Result.getOrThrow(
+	validateAuthoredDocument(collectionSubjectsDocument.document),
+);
 const PUBLICATION_STATEMENT_TIMEOUT_MS = 10_000;
 
 export const invalidQuery = (message: string) =>
@@ -479,14 +481,13 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					executionNow,
 					forbiddenSource,
 					authored: validatedSelection,
-					budget = { rows: 0, sources: 0, revisions: {}, identities: [] },
+					budget = { sources: 0, revisions: {}, identities: [] },
 				}: {
 					readonly executionNow?: Date;
 					readonly path?: readonly string[];
 					readonly authored?: ValidatedRyotQLDocument;
 					readonly forbiddenSource?: undefined | SavedViewReference;
 					readonly budget?: {
-						rows: number;
 						sources: number;
 						identities: string[];
 						revisions: Record<string, number>;
@@ -497,7 +498,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					readonly execution: QueryExecution;
 					readonly scope: RyotQLExecutionScope;
 					readonly document: ExpandedRyotQLDocument;
-					readonly membership: readonly MembershipSource[];
 				},
 				DbError | RyotQLBadRequest | DemoOperationProtected | EffectDrizzleQueryError
 			> {
@@ -552,11 +552,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 								.limit(1);
 				const weekStart = resolveWeekStart(owner?.preferences ?? defaultUserPreferences);
 				const schemas = yield* controlSchemas(scope);
-				const membership: MembershipSource[] = [];
-				const sourceEntities: Record<
-					string,
-					readonly { readonly rank: number; readonly entityId: string }[]
-				> = {};
+				const sourceSelections: Record<string, SQL> = {};
 				const references = new Set<string>();
 				const visit = (value: unknown): void => {
 					if (isUnknownArray(value)) {
@@ -609,15 +605,12 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					let subjectAlias: string;
 					let selectionScope = { ...scope, weekStart };
 					if (source.kind === "collection") {
-						budget.identities.push(
-							stableStringify({ collectionId: source.id, membership: source.membership }),
-						);
+						budget.identities.push(stableStringify({ collectionId: source.id }));
 						budget.revisions[`sourceEntity:${reference}`] = source.revision;
-						membership.push({ collectionId: source.id, propertiesSchema: source.membership });
-						subjectAlias = "subject";
+						subjectAlias = collectionSubjectsDocument.subjectAlias;
 						const collection = yield* Effect.fromResult(
 							bindAuthoredDocument(
-								collectionSubjectDocument,
+								collectionSubjects,
 								{ arguments: { collectionId: source.id } },
 								{ now, reportingTimeZone: owner?.preferences.reportingTimeZone ?? "UTC" },
 							),
@@ -636,7 +629,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							{ budget, forbiddenSource, executionNow: now, path: [...path, resolved.identity] },
 						);
 						selection = prepared.document;
-						membership.push(...prepared.membership);
 						if (prepared.scope.type !== "user") {
 							return yield* invalidQuery("Source saved views must run in a user scope");
 						}
@@ -659,26 +651,20 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					) {
 						return yield* invalidQuery(`Source '${reference}' must return entity rows`);
 					}
-					const rows = yield* executeSubjectSet(
+					sourceSelections[`sourceEntity:${reference}`] = compileSubjectSet(
 						selectionScope,
 						{ ...query, output: query.output },
 						subjectAlias,
-						10000 - budget.rows,
-						transaction,
 					);
-					budget.rows += rows.length;
-					if (budget.rows > 10000) {
-						return yield* new RyotQLBadRequest({
-							reason: { limit: 10000, code: "source-limit-exceeded" },
-						});
-					}
-					sourceEntities[`sourceEntity:${reference}`] = rows;
 				}
+				const memberships = hasMembershipControls(resolved.document)
+					? yield* sources.membershipSources(scope, resolved.document, argumentsResult.success)
+					: [];
 				const bound = bindAuthoredDocument(authored, values, {
 					now,
 					reportingTimeZone: owner?.preferences.reportingTimeZone ?? "UTC",
 					resolveSourceEntity: (reference, alias) =>
-						sourceEntities[`sourceEntity:${reference}`] === undefined
+						sourceSelections[`sourceEntity:${reference}`] === undefined
 							? Result.fail(new Error("Unresolved source"))
 							: Result.succeed({ alias, table: `sourceEntity:${reference}` }),
 					sort: (name, target, value) => {
@@ -687,7 +673,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							? Result.fail(new Error("Unknown query"))
 							: Result.flatMap(
 									resolveControl(target, query, schemas, resolved.document, {
-										memberships: membership,
+										memberships,
 										arguments: argumentsResult.success,
 									}),
 									(controls) => {
@@ -702,7 +688,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							? Result.fail(new Error("Unknown query"))
 							: Result.flatMap(
 									resolveControl(target, query, schemas, resolved.document, {
-										memberships: membership,
+										memberships,
 										arguments: argumentsResult.success,
 									}),
 									(controls) => {
@@ -718,7 +704,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				const executionScope = {
 					...scope,
 					weekStart,
-					sourceEntities,
+					sourceSelections,
 					sourceRevisions: { ...budget.revisions },
 					cursorIdentity: cursorBindingKey({
 						sort: values.sort,
@@ -749,7 +735,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					return yield* invalidQuery(validated.error);
 				}
 				return {
-					membership,
 					scope: executionScope,
 					document: validated.value,
 					execution: {
@@ -839,21 +824,16 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 			) {
 				const resolved = yield* sources.resolve(scope, source);
 				const { document, selectedQuery } = resolved;
-				const membership = hasMembershipControls(document)
-					? yield* sources.membershipAuthority(scope, resolved, argumentsValue)
-					: undefined;
-				const context =
-					membership === undefined
-						? undefined
-						: {
-								memberships: membership,
-								arguments: yield* Effect.fromResult(
-									bindArguments(document.parameters, {
-										...resolved.values.arguments,
-										...argumentsValue,
-									}),
-								).pipe(Effect.mapError((issues) => invalidQuery(argumentIssuesMessage(issues)))),
-							};
+				let context: undefined | Parameters<typeof resolveControl>[4];
+				if (hasMembershipControls(document)) {
+					const bound = yield* Effect.fromResult(
+						bindArguments(document.parameters, { ...resolved.values.arguments, ...argumentsValue }),
+					).pipe(Effect.mapError((issues) => invalidQuery(argumentIssuesMessage(issues))));
+					context = {
+						arguments: bound,
+						memberships: yield* sources.membershipSources(scope, document, bound),
+					};
+				}
 				const schemas = yield* controlSchemas(scope);
 				yield* Effect.fromResult(storedValidationBranches(document, schemas, scope)).pipe(
 					Effect.mapError((error) => invalidQuery(error.message)),

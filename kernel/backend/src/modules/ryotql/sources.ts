@@ -4,15 +4,14 @@ import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import type { ExecutionRequest, ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
-import { UserId } from "@ryot-io/contract/schema/brands";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
-import type { MembershipSource } from "@ryot-io/ryotql-recipes/controls";
+import { membershipCollectionIds, type MembershipSource } from "@ryot-io/ryotql-recipes/controls";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { collectionMembershipSchema } from "#modules/collections/fields";
 import { CollectionsRepository } from "#modules/collections/repository";
@@ -205,25 +204,14 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 					Effect.mapError(() => unavailable("savedView")),
 				);
 				if (source.kind === "collection") {
-					const collection = yield* collections.getCollectionById(
-						source.collectionId,
-						UserId.make(scope.userId),
-					);
 					const revision = yield* collections.getOrderRevision(
 						source.collectionId,
 						UserId.make(scope.userId),
 					);
-					if (!collection || revision === null) {
+					if (revision === null) {
 						return yield* unavailable("savedView");
 					}
-					const membership = yield* Effect.fromResult(
-						collectionMembershipSchema(
-							isObjectRecord(collection.properties)
-								? collection.properties["membershipFields"]
-								: undefined,
-						),
-					).pipe(Effect.mapError(() => unavailable("savedView")));
-					return { revision, membership, id: source.collectionId, kind: "collection" as const };
+					return { revision, id: source.collectionId, kind: "collection" as const };
 				}
 				const view = yield* savedViews.findByReference(UserId.make(scope.userId), source.reference);
 				if (
@@ -245,57 +233,35 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				};
 			});
 
-			const membershipAuthority = Effect.fn("RyotQLSources.membershipAuthority")(function* (
+			const membershipSources = Effect.fn("RyotQLSources.membershipSources")(function* (
 				scope: RyotQLAuthorityScope,
-				source: ResolvedSource,
-				argumentsValue?: ExecutionRequest["arguments"],
-				visited: readonly string[] = [],
-				budget = { sources: 0 },
-			): Effect.fn.Return<readonly MembershipSource[], DbError | RyotQLBadRequest> {
-				const parsed = yield* Effect.fromResult(
-					bindArguments(source.document.parameters, {
-						...source.values.arguments,
-						...argumentsValue,
-					}),
-				).pipe(Effect.mapError(() => unavailable("inline")));
-				const schemas: MembershipSource[] = [];
-				for (const [name, property] of Object.entries(source.document.parameters?.fields ?? {})) {
-					if (property.type !== "string" || property.reference?.kind !== "entity-source") {
+				document: Pick<RyotQLDocument, "queries" | "controls">,
+				argumentsValue: Readonly<Record<string, unknown>>,
+			): Effect.fn.Return<readonly MembershipSource[], DbError> {
+				if (scope.type !== "user") {
+					return [];
+				}
+				const sources: MembershipSource[] = [];
+				for (const collectionId of membershipCollectionIds(document, argumentsValue)) {
+					const collection = yield* collections.getCollectionById(
+						EntityId.make(collectionId),
+						UserId.make(scope.userId),
+					);
+					if (!collection) {
 						continue;
 					}
-					const reference = parsed[name];
-					if (typeof reference !== "string") {
-						continue;
-					}
-					if (visited.includes(reference) || visited.length >= 16 || ++budget.sources > 64) {
-						return yield* unavailable("savedView");
-					}
-					const selected = yield* entitySource(scope, reference);
-					if (selected.kind === "collection") {
-						schemas.push({ collectionId: selected.id, propertiesSchema: selected.membership });
-					} else {
-						const nested = yield* resolve(scope, {
-							kind: "savedView",
-							query: selected.query,
-							reference: selected.reference,
-						});
-						schemas.push(
-							...(yield* membershipAuthority(
-								scope,
-								nested,
-								undefined,
-								[...visited, reference],
-								budget,
-							)),
-						);
-					}
-					if (schemas.length > 64) {
-						return yield* unavailable("savedView");
+					const schema = collectionMembershipSchema(
+						isObjectRecord(collection.properties)
+							? collection.properties["membershipFields"]
+							: undefined,
+					);
+					if (Result.isSuccess(schema)) {
+						sources.push({ collectionId, propertiesSchema: schema.success });
 					}
 				}
-				return schemas;
+				return sources;
 			});
-			return { resolve, entitySource, membershipAuthority };
+			return { resolve, entitySource, membershipSources };
 		}),
 	},
 ) {

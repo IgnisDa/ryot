@@ -8,12 +8,13 @@ import { column, isNotNull, isNull, or, table } from "@ryot-io/ryotql";
 import {
 	collectionArguments,
 	collectionMembersAggregateRecipe,
+	collectionMembersCountRecipe,
 	collectionMembersRecipe,
 } from "@ryot-io/ryotql-recipes/collections";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -414,6 +415,68 @@ layer(database)((test) => {
 				orderRevision: first.orderRevision + 1,
 			});
 		}),
+	);
+
+	test.effect(
+		"counts and pages a collection with more members than fit in one statement parameter",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				yield* session.run((db) =>
+					Effect.gen(function* () {
+						yield* db
+							.insert(tables.entity)
+							.values({
+								id: "bulk",
+								name: "Bulk",
+								userId: "owner",
+								entitySchemaSlug: "collection",
+							});
+						yield* db.execute(
+							sql`insert into entity (id, name, user_id, entity_schema_slug)
+						select 'bulk-' || g, 'Member ' || g, 'owner', 'bulk-member' from generate_series(1, 10001) g`,
+						);
+						yield* db.execute(
+							sql`insert into relationship (id, user_id, source_entity_id, target_entity_id, relationship_schema_slug, properties)
+						select 'bulk-membership-' || g, 'owner', 'bulk-' || g, 'bulk', 'member-of', jsonb_build_object('rank', g)
+						from generate_series(1, 10001) g`,
+						);
+					}),
+				);
+				const service = yield* RyotQLService;
+				const count = collectionMembersCountRecipe();
+				const total = yield* service
+					.executeForUser("owner", null, "kernel", {
+						arguments: collectionArguments("bulk"),
+						source: { kind: "inline", query: count.query, document: count.document },
+					})
+					.pipe(
+						Effect.flatMap((response) => Effect.orDie(Effect.fromResult(count.decode(response)))),
+					);
+				expect(total).toBe(10_001);
+				const members = collectionMembersRecipe();
+				const page = (after?: string) =>
+					service
+						.executeForUser("owner", null, "kernel", {
+							arguments: collectionArguments("bulk"),
+							pages: { members: { limit: 2, ...(after === undefined ? {} : { after }) } },
+							source: { kind: "inline", query: members.query, document: members.document },
+						})
+						.pipe(
+							Effect.flatMap((response) =>
+								Effect.orDie(Effect.fromResult(members.decode(response))),
+							),
+						);
+				const first = yield* page();
+				expect(first.items.map(({ entityId }) => entityId)).toEqual(
+					[1, 2].map((index) => EntityId.make(`bulk-${index}`)),
+				);
+				assert(first.pageInfo.nextCursor);
+				const second = yield* page(first.pageInfo.nextCursor);
+				expect(second.items.map(({ entityId }) => entityId)).toEqual(
+					[3, 4].map((index) => EntityId.make(`bulk-${index}`)),
+				);
+			}),
 	);
 
 	test.effect(

@@ -907,11 +907,11 @@ const pluginVisibilityCondition = (
 
 const authorizedTable = (table: PhysicalCatalogTable, scope: RyotQLExecutionScope): SqlFragment => {
 	if (table.relation.startsWith("sourceEntity:")) {
-		const rows = scope.sourceEntities?.[table.relation];
-		if (rows === undefined) {
+		const selection = scope.sourceSelections?.[table.relation];
+		if (selection === undefined) {
 			throw deniedTable(table);
 		}
-		return sql`(SELECT * FROM jsonb_to_recordset(${JSON.stringify(rows.map(({ rank, entityId }) => ({ rank, entity_id: entityId })))}::jsonb) AS source_entity(entity_id text, rank integer))`;
+		return sql`(${selection})`;
 	}
 	if (!canAccessCatalogTable(table, scope)) {
 		throw deniedTable(table);
@@ -1982,7 +1982,7 @@ const reconstructAggregateItem = (
 const queryOwnerIdentity = (executionScope: RyotQLExecutionScope, query: ExpandedNamedQuery) =>
 	encodeJsonOrDie({
 		binding: executionScope.cursorIdentity ?? null,
-		scope: { ...executionScope, sourceEntities: undefined, sourceRevisions: undefined },
+		scope: { ...executionScope, sourceRevisions: undefined, sourceSelections: undefined },
 		references: pluginIdentityReferences({ queries: { query } })
 			.map((reference) => stableStringify(reference))
 			.sort(),
@@ -2206,17 +2206,11 @@ export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* 
 	return result;
 });
 
-/**
- * Lists the distinct subject entities of a validated rows query in its order, numbering them from 1.
- * At most `limit + 1` subjects are returned so callers can detect an oversized set.
- */
-export const executeSubjectSet = Effect.fn("executeRyotQLSubjectSet")(function* (
+export const compileSubjectSet = (
 	executionScope: Extract<RyotQLExecutionScope, { type: "user" }>,
 	bound: RowsQuery,
 	subjectAlias: string,
-	limit: number,
-	db: EffectPgDatabase,
-) {
+) => {
 	const query = foldRowsQuery(bound);
 	const plan = planQuery(query, executionScope);
 	const orders = appendPrimaryKeyOrders(query, plan, query.output.orderBy);
@@ -2226,12 +2220,5 @@ export const executeSubjectSet = Effect.fn("executeRyotQLSubjectSet")(function* 
 		plan,
 		sql`SELECT ${subject} AS entity_id, row_number() OVER (ORDER BY ${expressionOrderSql(orders, ctx)}) AS ordinal ${querySetSql(query, ctx)}`,
 	);
-	const rows = yield* executeSql(
-		executionScope,
-		sql`SELECT subject_rows.entity_id, min(subject_rows.ordinal) AS first_ordinal FROM (${ranked}) subject_rows GROUP BY subject_rows.entity_id ORDER BY first_ordinal LIMIT ${limit + 1}`,
-		"subjects",
-		db,
-		undefined,
-	);
-	return rows.map((row, index) => ({ rank: index + 1, entityId: String(row["entity_id"]) }));
-});
+	return sql`SELECT subject_rows.entity_id, (row_number() OVER (ORDER BY min(subject_rows.ordinal)))::integer AS rank FROM (${ranked}) subject_rows GROUP BY subject_rows.entity_id`;
+};

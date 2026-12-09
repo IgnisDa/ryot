@@ -44,6 +44,7 @@ import {
 	contains,
 	countAll,
 	defineRecipe,
+	document,
 	entitySchemaPredicate,
 	eq,
 	exists,
@@ -56,6 +57,7 @@ import {
 	jsonPath,
 	literal,
 	not,
+	rows,
 	selectedAggregate,
 	selectedField,
 	selectedMeasure,
@@ -74,6 +76,7 @@ import {
 	nameOutputField,
 } from "./browse";
 import { collectionMembershipPredicate } from "./collection-membership";
+import { membershipFieldPrefix } from "./controls";
 import { propertyFilterFields } from "./property-filter-fields";
 
 const MembershipProperties = Schema.Record(Schema.String, JsonValue);
@@ -127,7 +130,6 @@ export const collectionMemberTypeValue = (input: {
 	readonly ownerPluginId: null | string;
 }) => `${input.ownerPluginId ?? ""}/${input.entitySchemaSlug}`;
 
-const membershipFieldPrefix = "membership.";
 type CollectionMemberFields = {
 	readonly schemas: readonly BrowseSchema[];
 	readonly groups: CollectionMembersAggregateResult;
@@ -270,6 +272,47 @@ const collectionMemberCells = (
 		},
 	);
 };
+
+export const collectionSubjectsDocument = (() => {
+	const subjectParameters = parameters({
+		fields: {
+			collectionId: {
+				type: "string",
+				validation: { required: true },
+				reference: { kind: "entity-id" },
+				description: "Owned collection ID",
+				label: kernelMessage("recipe.parameter.collection"),
+			},
+		},
+	});
+	const subject = table("entity", "subject");
+	const membership = table("relationship", "membership");
+	return {
+		subjectAlias: subject.alias,
+		document: {
+			parameters: subjectParameters.schema,
+			...document({
+				subjects: rows(subject, {
+					fields: [],
+					orderBy: [
+						ascending(column(membership, "collectionRank")),
+						ascending(column(subject, "id")),
+					],
+					joins: [
+						join(
+							"inner",
+							membership,
+							collectionMembershipPredicate(membership, {
+								member: column(subject, "id"),
+								collection: subjectParameters.value("collectionId"),
+							}),
+						),
+					],
+				}),
+			}),
+		},
+	};
+})();
 
 export const allCollectionsRecipe = (() => {
 	const collection = table("entity", "collection");

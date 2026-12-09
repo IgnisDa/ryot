@@ -54,10 +54,9 @@ export type RyotQLAuthorityScope = (
 ) & {
 	readonly cursorIdentity?: string;
 	readonly sourceRevisions?: Readonly<Record<string, number>>;
+	/** Each source entity table's compiled subject selection, yielding `entity_id` and `rank`. */
+	readonly sourceSelections?: Readonly<Record<string, SqlFragment>>;
 	readonly presentationRevisions?: undefined | Readonly<Record<string, string>>;
-	readonly sourceEntities?: Readonly<
-		Record<string, readonly { readonly rank: number; readonly entityId: string }[]>
-	>;
 };
 
 type SqlFragment = ReturnType<typeof sql>;

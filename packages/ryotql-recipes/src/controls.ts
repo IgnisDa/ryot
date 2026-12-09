@@ -62,15 +62,16 @@ export type ControlSchema = {
 };
 type Target = NonNullable<Controls["filter"]>;
 type AtomicTarget = Exclude<Target, { kind: "composite" }>;
+export const membershipFieldPrefix = "membership.";
 type ControlContext = {
 	readonly memberships: readonly MembershipSource[];
 	readonly arguments: Readonly<Record<string, unknown>>;
 };
 
-const membershipCollection = (
+const membershipBinding = (
 	query: NamedQuery,
 	expression: ScalarExpression,
-	context: ControlContext,
+	argumentsValue: Readonly<Record<string, unknown>>,
 ) => {
 	let unwrapped = expression;
 	while (unwrapped.type === "cast") {
@@ -98,7 +99,7 @@ const membershipCollection = (
 			return node.value;
 		}
 		if (node.type === "parameter") {
-			return context.arguments[node.name];
+			return argumentsValue[node.name];
 		}
 		return undefined;
 	};
@@ -141,11 +142,62 @@ const membershipCollection = (
 			visit(join.on);
 		}
 	}
-	const [id] = ids;
-	const source = context.memberships.find(({ collectionId }) => collectionId === id);
-	return state.member && state.kernel && ids.size === 1 && source !== undefined
-		? Result.succeed({ source, path: unwrapped.path })
-		: fail("Membership projection must bind the authorized collection independently");
+	const [collectionId] = ids;
+	return state.member && state.kernel && ids.size === 1 && collectionId !== undefined
+		? Result.succeed({ collectionId, path: unwrapped.path })
+		: fail("Membership projection must bind one collection independently");
+};
+
+const membershipProjections = (
+	target: Extract<AtomicTarget, { kind: "outputs" }>,
+	projection: NamedQuery,
+	argumentsValue: Readonly<Record<string, unknown>>,
+) =>
+	target.fields.flatMap((field) => {
+		if (!field.key.startsWith(membershipFieldPrefix)) {
+			return [];
+		}
+		const selected =
+			projection.output.type === "rows"
+				? projection.output.fields.find(
+						(selection) => "key" in selection && selection.key === field.field,
+					)
+				: undefined;
+		return [
+			{
+				field,
+				binding:
+					selected === undefined || !("expr" in selected)
+						? fail("Membership field is not projected")
+						: membershipBinding(projection, selected.expr, argumentsValue),
+			},
+		];
+	});
+
+export const membershipCollectionIds = (
+	document: Pick<RyotQLDocument, "queries" | "controls">,
+	argumentsValue: Readonly<Record<string, unknown>>,
+) => {
+	const ids = new Set<string>();
+	for (const target of [document.controls?.filter, document.controls?.sort]) {
+		for (const part of target === undefined ? [] : controlTargets(target)) {
+			if (part.kind !== "outputs") {
+				continue;
+			}
+			const projections =
+				part.query === undefined
+					? Object.values(document.queries)
+					: [document.queries[part.query]].filter((query) => query !== undefined);
+			for (const projection of projections) {
+				for (const { binding } of membershipProjections(part, projection, argumentsValue)) {
+					if (Result.isSuccess(binding)) {
+						ids.add(binding.success.collectionId);
+					}
+				}
+			}
+		}
+	}
+	return [...ids];
 };
 
 type ResolvedControls = {
@@ -316,27 +368,32 @@ const resolveAtomicControl = (
 			return fail(`Control projection alias '${alias}' has incompatible table bindings`);
 		}
 	}
+	const memberships = new Map(
+		(context === undefined ? [] : membershipProjections(target, projection, context.arguments)).map(
+			({ field, binding }) => [field, binding] as const,
+		),
+	);
 	const fields: OutputControlField[] = [];
 	for (const field of target.fields) {
-		if (!field.key.startsWith("membership.") || context === undefined) {
+		const binding = memberships.get(field);
+		if (binding === undefined || context === undefined) {
 			fields.push(field);
 			continue;
 		}
-		const selected = projection.output.fields.find(
-			(selection) => "key" in selection && selection.key === field.field,
+		if (Result.isFailure(binding)) {
+			return Result.fail(binding.failure);
+		}
+		const source = context.memberships.find(
+			({ collectionId }) => collectionId === binding.success.collectionId,
 		);
-		if (!selected || !("expr" in selected)) {
-			return fail("Membership field is not projected");
+		if (source === undefined) {
+			return fail("Membership projection must bind an authorized collection");
 		}
-		const authority = membershipCollection(projection, selected.expr, context);
-		if (Result.isFailure(authority)) {
-			return Result.fail(authority.failure);
-		}
-		const property = field.key.slice("membership.".length);
-		if (authority.success.path.length !== 1 || authority.success.path[0] !== property) {
+		const property = field.key.slice(membershipFieldPrefix.length);
+		if (binding.success.path.length !== 1 || binding.success.path[0] !== property) {
 			return fail("Membership field must match its stored property");
 		}
-		const schema = authority.success.source.propertiesSchema;
+		const schema = source.propertiesSchema;
 		const resolved = propertyFilterFields(schema, [{ property, field: field.field }]);
 		if (Result.isFailure(resolved)) {
 			return Result.fail(resolved.failure);
@@ -502,12 +559,13 @@ export const compileControlSort = (
 			: column(table("entity", controls.subject.entityAlias), "id"),
 	);
 
-export const hasMembershipControls = (document: RyotQLDocument) =>
+export const hasMembershipControls = (document: Pick<RyotQLDocument, "controls">) =>
 	[document.controls?.filter, document.controls?.sort].some(
 		(target) =>
 			target !== undefined &&
 			controlTargets(target).some(
 				(part) =>
-					part.kind === "outputs" && part.fields.some(({ key }) => key.startsWith("membership.")),
+					part.kind === "outputs" &&
+					part.fields.some(({ key }) => key.startsWith(membershipFieldPrefix)),
 			),
 	);

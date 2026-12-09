@@ -9,7 +9,6 @@ import { RyotQLResponse } from "./language";
 import { DescribeRequest, DescribeResponse, ExecutionRequest } from "./request";
 
 const RyotQLBadRequestReason = Schema.Union([
-	Schema.Struct({ limit: Schema.Int, code: Schema.Literal("source-limit-exceeded") }),
 	Schema.Struct({
 		code: Schema.Literal("source-unavailable"),
 		kind: Schema.Literals(["inline", "savedView", "plugin", "page", "page-preview"]),

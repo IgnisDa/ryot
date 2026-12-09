@@ -49,19 +49,23 @@ any failure fails the request, with no partial results.
 
 `/ryotql/describe`, `/ryotql/plugin/describe` and `/instance-admin/ryotql/describe` take
 `{ source, arguments? }` and return parameter schemas, resolved filter fields and sort choices.
-Collection membership metadata requires source arguments so its schema can be loaded under authority.
+Collection membership metadata requires the arguments that bind its collection, so its schema can be
+loaded under authority.
 
 Controls may target browse schemas, an explicit named rows projection (`outputs.query`), or a flat,
 nonempty composite of those targets. Projection aliases must bind the same actual tables in each
 consuming query. Duplicate keys and sort IDs are refused. Browse subjects gain the platform Collections
 filter and name sort once. Membership output fields use `membership.<property>` and are checked
-against the source collection's persisted schema and its independently bound membership target ID.
+against the persisted schema of the collection the projection independently binds as its membership
+target, which the caller must own.
 
 An `entity-source` string is encoded exclusively by `EntitySourceReference` in
 `@ryot-io/contract/modules/ryotql/entity-source`: tagged JSON for a collection ID or saved-view
-reference. Raw IDs are not source references. Source materialization reads the owner's collection
-order or the saved view's stored arguments/filter/sort, with cycle detection, depth 16, at most 64
-source resolutions and 10,000 total materialized subjects. Only `entityId` and `rank` are exposed.
+reference. Raw IDs are not source references. A source compiles into the consuming statement as a
+subquery over the owner's collection order (`collectionSubjectsDocument`) or the saved view's stored
+arguments/filter/sort, under the source's own authority, with cycle detection, depth 16 and at most
+64 source resolutions. Sources load no rows into the server and have no subject limit. Only
+`entityId` and `rank` are exposed.
 Collection order revisions and recursive source identities participate in cursor identity.
 
 Cursors are HMAC-signed with a domain-separated payload. Their fence includes source identity and

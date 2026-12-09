@@ -93,7 +93,7 @@ ambiguous output-field mappings. Saved-view derived count/ID queries reuse targe
 original source selection, before changing its output.
 
 `resolveSourceEntity(reference, alias)` returns an executable table reference with the same alias.
-The backend owns loading, authority, cycle detection and materialization of that saved selection.
+The backend owns loading, authority, cycle detection and compilation of that saved selection.
 Collections preserve member order; saved-view sources use the saved arguments/filter/sort rather
 than the outer request's transient controls. The virtual source exposes only `entityId` and `rank`.
 Write-time `sourceEntity(parameter, alias)` returns a catalog validation table with those columns,

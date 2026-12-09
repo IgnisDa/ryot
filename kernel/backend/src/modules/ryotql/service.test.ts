@@ -123,7 +123,7 @@ const makeServiceLayer = (
 		Layer.provide(HmacSigner.layer.pipe(Layer.provide(makeAppConfigLayer()))),
 		Layer.provide(
 			Layer.mock(RyotQLSources)({
-				membershipAuthority: () => Effect.succeed([]),
+				membershipSources: () => Effect.succeed([]),
 				resolve: (_scope, source) =>
 					source.kind === "inline"
 						? Effect.succeed({
