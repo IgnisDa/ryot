@@ -114,7 +114,7 @@ export function Menu(props: {
 			<BaseMenu.Portal>
 				<ShortcutScopeContext value={overlay.scope}>
 					{props.shortcut !== undefined && props.focusSelected === true && (
-						<MenuShortcut activate={focusSelected} shortcut={props.shortcut} />
+						<MenuShortcut capture activate={focusSelected} shortcut={props.shortcut} />
 					)}
 					<BaseMenu.Positioner
 						sideOffset={4}
@@ -148,7 +148,12 @@ export function Menu(props: {
 	);
 }
 
-function MenuShortcut(props: { readonly activate: () => void; readonly shortcut: HotkeyChord }) {
-	useShortcut(props.shortcut, props.activate);
+function MenuShortcut(props: {
+	readonly capture?: boolean;
+	readonly activate: () => void;
+	readonly shortcut: HotkeyChord;
+}) {
+	// Inside the open menu the chord includes Space, which a focused item would otherwise activate.
+	useShortcut(props.shortcut, props.activate, { capture: props.capture === true });
 	return null;
 }

@@ -237,7 +237,8 @@ describe("workspace switcher", () => {
 				yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(fixture)));
 				fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
 				yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(otherItem)));
-				fireEvent.keyDown(document, { key: " ", ctrlKey: true, shiftKey: true });
+				fireEvent.keyDown(otherItem, { key: " ", ctrlKey: true, shiftKey: true });
+				fireEvent.keyUp(otherItem, { key: " ", ctrlKey: true, shiftKey: true });
 				yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(fixture)));
 				expect(screen.getByRole("menu", { name: "Workspaces" })).toBeTruthy();
 				expect(trigger.getAttribute("aria-keyshortcuts")).toBe("Mod+Shift+Space");

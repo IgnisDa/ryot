@@ -227,7 +227,8 @@ describe("GET /event-schemas", () => {
 							type: "number",
 							validation: { minimum: 0 },
 							label: { key: "property.time-spent" },
-							description: "Time spent consuming this media in minutes",
+							description:
+								"Total minutes spent on this run so far, not only since the previous record; empty is unknown",
 						},
 					},
 				});
@@ -277,17 +278,18 @@ describe("GET /event-schemas", () => {
 					),
 				).toMatchObject({
 					fields: {
-						timeSpent: {
-							type: "number",
-							validation: { minimum: 0 },
-							label: { key: "property.time-spent" },
-							description: "Time spent consuming this media in minutes",
-						},
 						progressPercent: {
 							type: "number",
 							label: { key: "property.progress-percent" },
 							validation: { maximum: 100, exclusiveMinimum: 0 },
 							description: "Percentage of the media completed so far (0 to 100)",
+						},
+						timeSpent: {
+							type: "number",
+							validation: { minimum: 0 },
+							label: { key: "property.time-spent" },
+							description:
+								"Total minutes spent on this run so far, not only since the previous record; empty is unknown",
 						},
 					},
 				});
@@ -301,17 +303,18 @@ describe("GET /event-schemas", () => {
 					),
 				).toMatchObject({
 					fields: {
-						timeSpent: {
-							type: "number",
-							validation: { minimum: 0 },
-							label: { key: "property.time-spent" },
-							description: "Time spent consuming this media in minutes",
-						},
 						progressPercent: {
 							type: "number",
 							label: { key: "property.progress-percent" },
 							validation: { maximum: 100, exclusiveMinimum: 0 },
 							description: "Percentage of the media completed so far (0 to 100)",
+						},
+						timeSpent: {
+							type: "number",
+							validation: { minimum: 0 },
+							label: { key: "property.time-spent" },
+							description:
+								"Total minutes spent on this run so far, not only since the previous record; empty is unknown",
 						},
 					},
 				});
@@ -487,7 +490,8 @@ describe("GET /event-schemas", () => {
 					type: "number",
 					validation: { minimum: 0 },
 					label: { key: "property.time-spent" },
-					description: "Time spent consuming this media in minutes",
+					description:
+						"Total minutes spent on this run so far, not only since the previous record; empty is unknown",
 				},
 			};
 

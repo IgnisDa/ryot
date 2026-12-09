@@ -66,7 +66,7 @@ export const dismissTopOverlay = () => {
 export function useShortcut(
 	key: RegisterableHotkey,
 	handler: () => void,
-	options?: { readonly enabled?: boolean },
+	options?: { readonly enabled?: boolean; readonly capture?: boolean },
 ) {
 	const scope = useContext(ShortcutScopeContext);
 	const isActive = useSyncExternalStore(subscribe, () => topScope() === scope);
@@ -74,6 +74,7 @@ export function useShortcut(
 	useHotkey(key, handler, {
 		stopPropagation: false,
 		conflictBehavior: "allow",
+		capture: options?.capture ?? false,
 		enabled: (options?.enabled ?? true) && isActive,
 	});
 }
