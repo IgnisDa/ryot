@@ -11,6 +11,7 @@ export const managedInstallation = (
 	icon: "puzzle",
 	isHidden: false,
 	version: "1.0.0",
+	needsUpdate: false,
 	isInitialized: true,
 	homeSavedView: null,
 	configuredSecrets: [],

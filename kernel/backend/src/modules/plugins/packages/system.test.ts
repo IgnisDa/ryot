@@ -53,7 +53,11 @@ const writeArchive = Effect.fn("writeArchive")(function* (
 	yield* fs.makeDirectory(`${root}/${publisher}`, { recursive: true });
 	yield* fs.writeFile(
 		`${root}/${publisher}/${name}.zip`,
-		writePluginArchive({ ...source, manifest: compiledManifest }),
+		writePluginArchive({
+			source: source.source.files,
+			ryotRelease: compiledManifest.ryotRelease,
+			cache: { ...source, manifest: compiledManifest },
+		}),
 	);
 });
 

@@ -1,3 +1,4 @@
+import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -17,6 +18,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { useEntitlement } from "#/modules/entitlements/context";
 import { PluginConfigForm } from "#/modules/plugins/management/config-form";
+import { PluginDiagnosticList } from "#/modules/plugins/management/diagnostic-list";
 import type {
 	ManagedPluginInstallation,
 	PluginManagementAction,
@@ -50,6 +52,7 @@ export type PluginManagementFeedback = {
 	readonly message: Text;
 	readonly tone: "error" | "success";
 	readonly installationId: string | undefined;
+	readonly diagnostics?: readonly PluginDiagnostic[];
 };
 
 type InstallationProps = {
@@ -117,20 +120,23 @@ export function PluginManagementPanel(props: {
 	);
 }
 
-function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
-	return props.feedback === undefined ? null : (
-		<StatusMessage className="text-body" tone={props.feedback.tone}>
-			{props.feedback.message}
-		</StatusMessage>
-	);
-}
-
 function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-2">
 			<h3 className="text-label font-semibold text-text-muted">{props.title}</h3>
 			{props.children}
 		</section>
+	);
+}
+
+function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
+	return props.feedback === undefined ? null : (
+		<div className="flex flex-col gap-2">
+			<StatusMessage className="text-body" tone={props.feedback.tone}>
+				{props.feedback.message}
+			</StatusMessage>
+			<PluginDiagnosticList diagnostics={props.feedback.diagnostics ?? []} />
+		</div>
 	);
 }
 

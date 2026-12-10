@@ -28,7 +28,7 @@ import { databaseLayer, type MockOverrides } from "#testing/effect";
 
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginInstallationRepository } from "../installations/repository";
-import { loadPluginSource, withCatalogs } from "../source.test-support";
+import { fixturePluginSource, loadPluginSource, withCatalogs } from "../source.test-support";
 import { fixturePackageRoot } from "../test-support";
 import { PluginIngestionRetirement } from "./ingestion-retirement";
 import { PluginIngestionService } from "./ingestion-service";
@@ -1322,7 +1322,11 @@ layer(makeLayer())((test) => {
 				Effect.gen(function* () {
 					const ingestion = yield* PluginIngestionService;
 					const exit = yield* Effect.exit(
-						ingestion.ingestSystemPlugin({ catalogs: {}, manifest: testCase.manifest }),
+						ingestion.ingestSystemPlugin({
+							catalogs: {},
+							manifest: testCase.manifest,
+							source: fixturePluginSource,
+						}),
 					);
 					const failure = failureOf(exit);
 					expect(failure).toEqual<unknown>(
@@ -1391,6 +1395,7 @@ layer(makeLayer())((test) => {
 					const exit = yield* Effect.exit(
 						ingestion.ingestSystemPlugin(
 							withCatalogs({
+								source: source.source,
 								manifest: { ...manifest, scripts: [{ ...script, entry: scriptEntry }] },
 								compiledScripts: source.compiledScripts.map((compiled) =>
 									Object.assign({}, compiled, { entry: scriptEntry }),

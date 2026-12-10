@@ -25,8 +25,8 @@ import { DefinitionCatalog, isReadyPackage } from "#modules/definitions/catalog"
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { ClientPluginCompiler } from "#modules/pages/compiler";
 import { pageQueryDocument } from "#modules/pages/query-document";
+import { ClientPluginCompiler } from "#modules/plugins/builds/client-compiler";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
 import { bindRyotQLDocument } from "#modules/ryotql/binding";
 import { DatabaseSession } from "#platform/db/session";
@@ -252,9 +252,9 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 					draftRevision: row.draftRevision,
 				};
 			});
-			const compile = (input: Parameters<typeof compiler.compile>[0]) =>
+			const compile = (input: Parameters<typeof compiler.compilePage>[0]) =>
 				compiler
-					.compile(input)
+					.compilePage(input)
 					.pipe(
 						Effect.mapError(
 							(error) =>

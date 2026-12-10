@@ -38,8 +38,11 @@ export const analyticsContributionPackage = Effect.fn(function* (
 ) {
 	const source: PluginPackageInput = {
 		files: encodePluginSourceFiles({
-			"client/failure.tsx": sectionSource("failure", true),
-			"client/activity.tsx": sectionSource(`activity-${input.revision ?? "initial"}`, false),
+			"client/entries/failure.tsx": sectionSource("failure", true),
+			"client/entries/activity.tsx": sectionSource(
+				`activity-${input.revision ?? "initial"}`,
+				false,
+			),
 		}),
 		manifest: testPluginManifest({
 			pluginSlug: `analytics-${yield* randomUuid}`,
@@ -49,18 +52,6 @@ export const analyticsContributionPackage = Effect.fn(function* (
 				: { dependencies: { required: { scope: "user", packageId: input.dependency } } }),
 			clientDefinition: {
 				homeView: null,
-				exports: {
-					failure: {
-						kind: "analytics-section",
-						entry: "client/failure.tsx",
-						automaticEntityPresentations: false,
-					},
-					activity: {
-						kind: "analytics-section",
-						entry: "client/activity.tsx",
-						automaticEntityPresentations: false,
-					},
-				},
 				analyticsSections: {
 					failure: {
 						icon: "box",
@@ -73,6 +64,18 @@ export const analyticsContributionPackage = Effect.fn(function* (
 						sortOrder: 0,
 						exportName: "activity",
 						name: manifestText("Fixture activity"),
+					},
+				},
+				exports: {
+					failure: {
+						kind: "analytics-section",
+						entry: "client/entries/failure.tsx",
+						automaticEntityPresentations: false,
+					},
+					activity: {
+						kind: "analytics-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/activity.tsx",
 					},
 				},
 			},

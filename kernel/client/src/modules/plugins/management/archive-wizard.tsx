@@ -1,5 +1,5 @@
 import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
-import type { PluginInspection } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginDiagnostic, PluginInspection } from "@ryot-io/contract/modules/plugins/schemas";
 import { registerCatalog } from "@ryot-io/i18n/catalog";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { I18nProvider, useT } from "@ryot-io/i18n/react";
@@ -13,8 +13,10 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { useI18nSnapshot } from "#/modules/i18n/provider";
 import { PluginConfigForm } from "#/modules/plugins/management/config-form";
+import { PluginDiagnosticList } from "#/modules/plugins/management/diagnostic-list";
 import {
 	errorDetail,
+	errorDiagnostics,
 	type ManagedPluginInstallation,
 	pluginArchiveInspectionMutation,
 	type PluginArchiveSubmission,
@@ -72,6 +74,7 @@ export function PluginArchiveWizard(props: {
 	readonly pending: boolean;
 	readonly onClose: () => void;
 	readonly failureDetail: string | undefined;
+	readonly failureDiagnostics: readonly PluginDiagnostic[];
 	readonly installation?: undefined | ManagedPluginInstallation;
 	readonly onSubmit: (submission: PluginArchiveSubmission) => void;
 }) {
@@ -102,7 +105,12 @@ export function PluginArchiveWizard(props: {
 		reviewActionLabel = pendingLabel;
 	}
 	const failure =
-		props.failureDetail === undefined ? null : <FieldMessage>{props.failureDetail}</FieldMessage>;
+		props.failureDetail === undefined ? null : (
+			<div className="flex flex-col gap-2">
+				<FieldMessage>{props.failureDetail}</FieldMessage>
+				<PluginDiagnosticList diagnostics={props.failureDiagnostics} />
+			</div>
+		);
 
 	const review = (token: string) =>
 		void Effect.runPromise(
@@ -143,7 +151,10 @@ export function PluginArchiveWizard(props: {
 					}}
 				/>
 				{inspect.error === null ? null : (
-					<FieldMessage>{errorDetail(t, inspect.error)}</FieldMessage>
+					<div className="flex flex-col gap-2">
+						<FieldMessage>{errorDetail(t, inspect.error)}</FieldMessage>
+						<PluginDiagnosticList diagnostics={errorDiagnostics(inspect.error)} />
+					</div>
 				)}
 				<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
 					<Button

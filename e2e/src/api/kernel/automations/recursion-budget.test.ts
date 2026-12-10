@@ -57,32 +57,28 @@ const automationScript = (
 	entry: `backend/scripts/${slug}.sandbox.ts`,
 });
 
-/** The installed manifest declares each hook; the source trigger only has to name a target of its kind. */
-const sourceTarget = ({ inputProjection }: AutomationScript) =>
-	inputProjection.signal === undefined
-		? {
-				resource: "event",
-				operation: "create",
-				eventSchemaSlug: "event",
-				entitySchemaSlug: "entity",
-			}
-		: { operation: "emit", resource: "signal", signalSchemaSlug: "recursion" };
+/** What starts an automation besides its input projection: its targets and causation sources. */
+type AutomationTrigger = {
+	readonly targets: ReadonlyArray<Record<string, string>>;
+	readonly causationSources?: ReadonlyArray<"api" | "automation">;
+};
 
-const definitionFields = (script: AutomationScript) =>
-	`name: ${JSON.stringify(script.name)}, slug: ${JSON.stringify(script.slug)}, trigger: ${JSON.stringify({ targets: [sourceTarget(script)], inputProjection: script.inputProjection })},`;
+const definitionFields = (script: AutomationScript, trigger: AutomationTrigger) =>
+	`name: ${JSON.stringify(script.name)}, slug: ${JSON.stringify(script.slug)}, trigger: ${JSON.stringify({ ...trigger, inputProjection: script.inputProjection })},`;
 
-const noOpAutomationSource = (script: AutomationScript) => `
+const noOpAutomationSource = (script: AutomationScript, trigger: AutomationTrigger) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
-  ${definitionFields(script)}
+  ${definitionFields(script, trigger)}
   run: () => Effect.succeed({}),
 });
 `;
 
 const recursionRootSource = (input: {
 	readonly script: AutomationScript;
+	readonly trigger: AutomationTrigger;
 	readonly childEventSchemaSlug: string;
 	readonly relationshipSchemaSlug: string;
 }) => `
@@ -92,7 +88,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 export default defineAutomation({
-  ${definitionFields(input.script)}
+  ${definitionFields(input.script, input.trigger)}
   run: ({ automation }) => Effect.gen(function* () {
     const payload = automation.payload;
     if (payload.resource !== "event" || payload.operation !== "create") return {};
@@ -131,12 +127,12 @@ export default defineAutomation({
 });
 `;
 
-const recursiveSignalSource = (script: AutomationScript) => `
+const recursiveSignalSource = (script: AutomationScript, trigger: AutomationTrigger) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
-  ${definitionFields(script)}
+  ${definitionFields(script, trigger)}
   run: ({ automation }) => Effect.gen(function* () {
     const payload = automation.payload;
     if (payload.resource !== "signal") return {};
@@ -160,6 +156,7 @@ export default defineAutomation({
 
 const fanoutRootSource = (input: {
 	readonly script: AutomationScript;
+	readonly trigger: AutomationTrigger;
 	readonly childEventSchemaSlug: string;
 }) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
@@ -168,7 +165,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 export default defineAutomation({
-  ${definitionFields(input.script)}
+  ${definitionFields(input.script, input.trigger)}
   run: ({ automation }) => Effect.sync(() => {
     const payload = automation.payload;
     if (payload.resource !== "event" || payload.operation !== "create") return {};
@@ -216,20 +213,16 @@ describe("automation recursion budgets", () => {
 			const formatterScript = automationScript(formatterHookSlug, "E2E recursion formatter", [], {
 				signal: { properties: [] },
 			});
+			const recursionSignal = {
+				operation: "emit",
+				resource: "signal",
+				signalSchemaSlug: "recursion",
+			};
 			const plugin = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					client,
 					pluginSlug,
 					scripts: [rootScript, recursiveScript, formatterScript],
-					files: {
-						[formatterScript.entry]: noOpAutomationSource(formatterScript),
-						[recursiveScript.entry]: recursiveSignalSource(recursiveScript),
-						[rootScript.entry]: recursionRootSource({
-							script: rootScript,
-							childEventSchemaSlug,
-							relationshipSchemaSlug,
-						}),
-					},
 					relationshipSchemas: [
 						{
 							slug: relationshipSchemaSlug,
@@ -267,44 +260,37 @@ describe("automation recursion budgets", () => {
 							}),
 						},
 					],
-					hooks: [
-						{
-							stage: "after",
-							slug: rootHookSlug,
-							causationSources: ["api"],
-							scriptSlug: rootScript.slug,
-							name: "E2E recursion root hook",
-							targets: [
-								{
-									entitySchemaSlug,
-									resource: "event",
-									operation: "create",
-									eventSchemaSlug: seedEventSchemaSlug,
-								},
-							],
-						},
-						{
-							stage: "after",
-							slug: recursiveHookSlug,
-							scriptSlug: recursiveScript.slug,
+					files: {
+						[formatterScript.entry]: noOpAutomationSource(formatterScript, {
+							targets: [recursionSignal],
+						}),
+						[recursiveScript.entry]: recursiveSignalSource(recursiveScript, {
+							targets: [recursionSignal],
 							causationSources: ["automation"],
-							name: "E2E recursive signal hook",
-							targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "recursion" }],
-						},
-						{
-							stage: "after",
-							slug: formatterHookSlug,
-							name: "E2E recursion formatter",
-							scriptSlug: formatterScript.slug,
-							targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "recursion" }],
-						},
-					],
+						}),
+						[rootScript.entry]: recursionRootSource({
+							script: rootScript,
+							childEventSchemaSlug,
+							relationshipSchemaSlug,
+							trigger: {
+								causationSources: ["api"],
+								targets: [
+									{
+										entitySchemaSlug,
+										resource: "event",
+										operation: "create",
+										eventSchemaSlug: seedEventSchemaSlug,
+									},
+								],
+							},
+						}),
+					},
 					entitySchemas: [
 						{
 							icon: "network",
 							slug: entitySchemaSlug,
 							propertiesSchema: schemaFields({}),
-							name: manifestText("E2E recursion entity"),
+							name: manifestText("E2E recursion item"),
 							eventSchemas: [
 								{
 									slug: seedEventSchemaSlug,
@@ -319,7 +305,7 @@ describe("automation recursion budgets", () => {
 										targetEntityId: {
 											type: "string",
 											validation: { required: true },
-											label: manifestText("Target entity ID"),
+											label: manifestText("Target item ID"),
 											description: "Relationship target entity ID",
 										},
 									}),
@@ -495,65 +481,63 @@ describe("automation recursion budgets", () => {
 			const seedEventSchemaSlug = EventSchemaSlug.make(`fanout-seed-${suffix}`);
 			const childEventSchemaSlug = EventSchemaSlug.make(`fanout-child-${suffix}`);
 			const rootHookSlug = AutomationHookSlug.make(`fanout-root-${suffix}`);
-			const noOpScriptSlug = `fanout-noop-${suffix}`;
 			const rootScript = automationScript(rootHookSlug, "E2E fanout root", [], {
-				event: { properties: [], compareProperties: [] },
-			});
-			const noOpScript = automationScript(noOpScriptSlug, "E2E fanout no-op", [], {
 				event: { properties: [], compareProperties: [] },
 			});
 			const fanoutHookSlugs = Array.from(
 				{ length: 51 },
 				(_, index) => `fanout-child-${index}-${suffix}`,
 			);
-			const hooks: PluginManifest["hooks"] = [
-				{
-					stage: "after",
-					slug: rootHookSlug,
-					causationSources: ["api"],
-					scriptSlug: rootScript.slug,
-					name: "E2E concurrent fanout root hook",
-					targets: [
-						{
-							entitySchemaSlug,
-							resource: "event",
-							operation: "create",
-							eventSchemaSlug: seedEventSchemaSlug,
-						},
-					],
-				},
-				...fanoutHookSlugs.map((hookSlug) => ({
-					slug: hookSlug,
-					stage: "after" as const,
-					scriptSlug: noOpScript.slug,
-					name: `E2E fanout child hook ${hookSlug}`,
-					causationSources: ["automation" as const],
-					targets: [
-						{
-							entitySchemaSlug,
-							resource: "event" as const,
-							operation: "create" as const,
-							eventSchemaSlug: childEventSchemaSlug,
-						},
-					],
-				})),
-			];
+			const childScripts = fanoutHookSlugs.map((hookSlug) =>
+				automationScript(hookSlug, `E2E fanout child hook ${hookSlug}`, [], {
+					event: { properties: [], compareProperties: [] },
+				}),
+			);
+			const childTrigger: AutomationTrigger = {
+				causationSources: ["automation"],
+				targets: [
+					{
+						entitySchemaSlug,
+						resource: "event",
+						operation: "create",
+						eventSchemaSlug: childEventSchemaSlug,
+					},
+				],
+			};
 			const plugin = yield* Effect.acquireRelease(
 				installTestPluginBundle({
-					hooks,
 					client,
 					pluginSlug,
-					scripts: [rootScript, noOpScript],
+					scripts: [rootScript, ...childScripts],
 					files: {
-						[noOpScript.entry]: noOpAutomationSource(noOpScript),
-						[rootScript.entry]: fanoutRootSource({ script: rootScript, childEventSchemaSlug }),
+						...Object.fromEntries(
+							childScripts.map((script) => [
+								script.entry,
+								noOpAutomationSource(script, childTrigger),
+							]),
+						),
+						[rootScript.entry]: fanoutRootSource({
+							script: rootScript,
+							childEventSchemaSlug,
+							trigger: {
+								causationSources: ["api"],
+								targets: [
+									{
+										entitySchemaSlug,
+										resource: "event",
+										operation: "create",
+										eventSchemaSlug: seedEventSchemaSlug,
+									},
+								],
+							},
+						}),
 					},
 					entitySchemas: [
 						{
 							icon: "git-fork",
 							slug: entitySchemaSlug,
 							propertiesSchema: schemaFields({}),
-							name: manifestText("E2E fanout entity"),
+							name: manifestText("E2E fanout item"),
 							eventSchemas: [
 								{
 									slug: seedEventSchemaSlug,

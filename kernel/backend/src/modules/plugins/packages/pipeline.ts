@@ -4,6 +4,7 @@ import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest"
 import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-text-issues";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
+	limitPluginDiagnostics,
 	type PluginConflictError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -13,14 +14,15 @@ import {
 	compiledScriptKey,
 	decodePluginCatalogs,
 	PLUGIN_ARCHIVE_LIMITS,
+	type PluginArchive,
 	type PluginArchiveCompiledScript,
-	type PluginArchiveError,
-	type PluginArchivePackage,
+	PluginArchiveError,
 	type PluginArchiveRyotUpgradeRequired,
 } from "@ryot-io/plugin-archive";
 import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import { declaredScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
 import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-io/plugin-backend-sdk/imports";
+import type { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
@@ -39,6 +41,7 @@ import type { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-wr
 
 import type { SchemaEvolutionError } from "./schema-evolution";
 import type {
+	BuiltPluginPackage,
 	NormalizedPlugin,
 	NormalizedPluginScript,
 	PluginScriptDescriptor,
@@ -67,8 +70,12 @@ export const toPluginScriptDescriptor = (
 	contentHash: script.contentHash,
 });
 
-/** Package identity covers the manifest as it was recorded, before the upgrade step. */
+/**
+ * Package identity covers the source tree and the manifest as it was recorded, before the upgrade
+ * step.
+ */
 export const pluginContentHash = (
+	sourceHash: string,
 	manifest: unknown,
 	catalogs: Readonly<Record<string, unknown>>,
 	scripts: ReadonlyArray<
@@ -79,6 +86,7 @@ export const pluginContentHash = (
 	digest(
 		stableStringify({
 			manifest,
+			sourceHash,
 			catalogs: Object.fromEntries(
 				Object.entries(catalogs).map(([locale, catalog]) => [
 					locale,
@@ -148,6 +156,7 @@ const catalogIssues = (manifest: PluginManifest, catalogs: Readonly<Record<strin
 
 type CheckedPluginSource = {
 	readonly manifest: unknown;
+	readonly sourceHash: string;
 	readonly catalogs: Readonly<Record<string, unknown>>;
 	readonly compiledClient?: undefined | PluginClientArtifact;
 	readonly compiledScripts?: undefined | ReadonlyArray<PluginArchiveCompiledScript>;
@@ -308,6 +317,7 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 		}
 	}
 	return pluginContentHash(
+		source.sourceHash,
 		source.manifest,
 		source.catalogs,
 		scripts.flatMap(({ declared, compiled }) => normalizedPluginScripts(declared, compiled)),
@@ -322,6 +332,7 @@ export const checkedPluginSource = (
 ) => ({
 	manifest,
 	contentHash,
+	source: source.source,
 	catalogs: source.catalogs,
 	recordedManifest: source.manifest,
 	compiledScripts: source.compiledScripts,
@@ -336,10 +347,25 @@ export const normalizePluginSource = Effect.fn("PluginPipeline.normalizePluginSo
 	manifest: PluginManifest,
 	source: PluginSource,
 ) {
-	return checkedPluginSource(manifest, source, yield* checkPluginSource(manifest, source));
+	return checkedPluginSource(
+		manifest,
+		source,
+		yield* checkPluginSource(manifest, { ...source, sourceHash: source.source.hash }),
+	);
 });
 
-export const archiveSource = (pluginPackage: PluginArchivePackage): PluginSource => ({
+/** An archive's cached build; an archive without one has no build to install. */
+export const cachedPluginPackage = (
+	archive: PluginArchive,
+): Effect.Effect<BuiltPluginPackage, PluginArchiveError> =>
+	archive.cache === undefined
+		? Effect.fail(new PluginArchiveError({ reason: "cache-invalid" }))
+		: Effect.succeed({
+				...archive.cache,
+				source: { files: archive.source, hash: archive.sourceHash },
+			});
+
+export const archiveSource = (pluginPackage: BuiltPluginPackage): PluginSource => ({
 	...pluginPackage,
 	manifest: pluginPackage.recordedManifest,
 });
@@ -385,6 +411,7 @@ export const normalizePluginPackage = (
 	input: Effect.Success<ReturnType<typeof normalizePluginSource>>,
 ) =>
 	({
+		source: input.source,
 		manifest: input.manifest,
 		catalogs: input.catalogs,
 		contentHash: input.contentHash,
@@ -396,12 +423,14 @@ export const normalizePluginPackage = (
 	}) satisfies NormalizedPlugin;
 
 export const validationDiagnostics = (error: PluginValidationError) =>
-	error.issues.map((message) => ({
-		message,
-		phase: "validate" as const,
-		severity: "error" as const,
-		code: "plugin-validation-error",
-	}));
+	limitPluginDiagnostics(
+		error.issues.map((message) => ({
+			message,
+			phase: "validate",
+			severity: "error",
+			code: "plugin-validation-error",
+		})),
+	);
 
 const schemaEvolutionCode = (code: SchemaEvolutionError["issues"][number]["code"]) =>
 	Match.value(code).pipe(
@@ -420,25 +449,33 @@ export type StructurablePluginFailure =
 	| BadRequest
 	| UploadBadRequest
 	| PluginArchiveError
+	| PluginBuildFailure
 	| PluginSurfaceError
 	| PluginRequestError
 	| PluginConflictError
 	| SchemaEvolutionError
 	| PluginValidationError
+	| PluginBuildUnavailable
 	| PluginPackageReservedError
 	| ManagedAssetReferenceRejected
 	| PluginRevisionIncompatibleError
 	| PluginArchiveRyotUpgradeRequired;
 
-const archiveFailure = (error: PluginArchiveError) =>
-	Effect.fail(
+const archiveFailure = (error: PluginArchiveError) => {
+	const { reason } = error;
+	// Only system archives, which never reach a request, are read with their cache.
+	if (reason === "cache-invalid") {
+		return Effect.die(error);
+	}
+	return Effect.fail(
 		new PluginRequestError({
 			reason:
-				error.reason === "rebuild-required"
-					? { code: error.reason }
-					: { issue: error.reason, code: "package-archive-invalid" },
+				reason === "rebuild-required"
+					? { code: reason }
+					: { issue: reason, code: "package-archive-invalid" },
 		}),
 	);
+};
 
 export const structurePluginFailure = <A, R>(
 	effect: Effect.Effect<A, StructurablePluginFailure, R>,
@@ -452,6 +489,8 @@ export const structurePluginFailure = <A, R>(
 				Effect.fail(new PluginRequestError({ reason: { code: "upload-unavailable" } })),
 			ManagedAssetReferenceRejected: () =>
 				Effect.fail(new PluginRequestError({ reason: { code: "asset-forbidden" } })),
+			PluginBuildFailure: ({ diagnostics }) =>
+				Effect.fail(new PluginRequestError({ reason: { diagnostics, code: "build-failed" } })),
 			PluginArchiveRyotUpgradeRequired: ({ release }) =>
 				Effect.fail(new PluginRequestError({ reason: { release, code: "ryot-upgrade-required" } })),
 			PluginRevisionIncompatibleError: (error: PluginRevisionIncompatibleError) =>
@@ -473,6 +512,13 @@ export const structurePluginFailure = <A, R>(
 					new PluginRequestError({
 						reason: { packageId: error.packageId, code: "reserved-system-identity" },
 					}),
+				),
+			PluginBuildUnavailable: ({ message }) =>
+				Effect.logWarning("plugin build unavailable").pipe(
+					Effect.annotateLogs({ message }),
+					Effect.andThen(
+						Effect.fail(new PluginRequestError({ reason: { code: "build-unavailable" } })),
+					),
 				),
 			SchemaEvolutionError: (error: SchemaEvolutionError) =>
 				Effect.fail(

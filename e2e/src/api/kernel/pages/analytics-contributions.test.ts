@@ -1,14 +1,15 @@
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
-import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Schema } from "effect";
-import { unzipSync, zipSync } from "fflate";
+import { Effect } from "effect";
 
 import {
 	analyticsContributionPackage,
 	installAnalyticsContribution,
 } from "~/fixtures/kernel/analytics-contributions";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
+import { sourceArchiveWithManifest } from "~/fixtures/kernel/compiled-package";
 import { checkClientPageFreshness, prepareClientPage } from "~/fixtures/kernel/pages";
 import { updatePluginState } from "~/fixtures/kernel/plugins";
 import {
@@ -148,23 +149,20 @@ describe("generic Analytics contributions", () => {
 					exports: { ...definition.exports, activity: { ...declaration, kind: "component" } },
 				},
 			]) {
-				const entries = unzipSync(writePluginArchive(compiled));
-				entries["manifest.json"] = new TextEncoder().encode(
-					yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
-						...compiled.manifest,
-						client: invalid,
-					}),
+				const uploadToken = yield* uploadTemporaryArchive(
+					client,
+					sourceArchiveWithManifest(compiled.source, { ...compiled.manifest, client: invalid }),
+					{ fileName: "invalid-analytics.zip" },
 				);
-				const uploadToken = yield* uploadTemporaryArchive(client, zipSync(entries), {
-					fileName: "invalid-analytics.zip",
-				});
 				const failure = yield* client
 					.call((contract) => contract.plugins.install({ payload: { config: {}, uploadToken } }))
 					.pipe(Effect.flip);
 				assertTaggedError(failure, "PluginRequestError");
-				expect(failure.reason).toEqual({
-					issue: "manifest-invalid",
-					code: "package-archive-invalid",
+				expect(failure.reason).toMatchObject({
+					code: "build-failed",
+					diagnostics: [
+						objectContaining({ code: "invalid-manifest", file: PLUGIN_SOURCE_MANIFEST_ENTRY }),
+					],
 				});
 			}
 			const page = yield* prepareClientPage(client, { kind: "kernel", slug: "analytics" });

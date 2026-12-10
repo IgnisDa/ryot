@@ -35,7 +35,7 @@ describe("OpenAPI documentation", () => {
 				spec.paths["/plugins/installations/{installationId}/state"]?.patch?.responses[status],
 			).toBeDefined();
 		}
-		expect(spec.paths["/plugins"]?.post?.description).toContain("precompiled plugin archive");
+		expect(spec.paths["/plugins"]?.post?.description).toContain("plugin source archive");
 		expect(
 			spec.paths["/plugins/installations/{installationId}/{activationId}"]?.delete?.responses[
 				"409"

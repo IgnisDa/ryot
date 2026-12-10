@@ -71,6 +71,10 @@ export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (inp
 					ownerId: input.ownerId ?? null,
 				});
 			yield* db
+				.insert(tables.pluginSource)
+				.values({ hash: input.revisionId })
+				.onConflictDoNothing();
+			yield* db
 				.insert(tables.pluginRevision)
 				.values({
 					...sections,
@@ -78,6 +82,7 @@ export const seedPluginRevision = Effect.fn("seedPluginRevision")(function* (inp
 					manifest: stored,
 					id: input.revisionId,
 					pluginId: input.pluginId,
+					sourceHash: input.revisionId,
 					contentHash: input.revisionId,
 					clientConfigSchema: { fields: {} },
 					sandboxAuthority: {

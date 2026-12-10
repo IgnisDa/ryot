@@ -228,7 +228,7 @@ const installLifecyclePlugin = () =>
 				icon: "box",
 				slug: slugs.entity,
 				propertiesSchema: markerSchema,
-				name: manifestText("E2E Lifecycle Entity"),
+				name: manifestText("E2E Lifecycle Item"),
 				eventSchemas: [
 					eventSchema(slugs.policyEvent, "Policy event"),
 					eventSchema(slugs.asyncEvent, "Async event"),

@@ -69,18 +69,6 @@ export const makePluginValidationWorker = Effect.fnUntraced(function* (
 	});
 	/** One worker serves every job of a session; it exits when the session's scope closes. */
 	const session = Effect.map(pool.lease, (worker) => ({
-		checkSource: Effect.fn("PluginValidationWorker.checkSource")(function* (source: PluginSource) {
-			const output = yield* worker.run(() =>
-				encodeCheckPluginSourceRequest({ ...source, _tag: "CheckPluginSource" }).pipe(Effect.orDie),
-			);
-			const response = yield* decodeCheckPluginSourceResponse(output).pipe(
-				Effect.mapError(() => invalidResult),
-			);
-			if (!response.valid) {
-				return yield* new PluginValidationError({ issues: response.issues });
-			}
-			return response.contentHash;
-		}),
 		validateDefinitionSet: Effect.fn("PluginValidationWorker.validateDefinitionSet")(function* (
 			baseline: DefinitionSource,
 			plugins: ReadonlyArray<DefinitionSetPlugin>,
@@ -96,6 +84,27 @@ export const makePluginValidationWorker = Effect.fnUntraced(function* (
 				return yield* new PluginValidationError({ issues: [response.issue] });
 			}
 			return yield* Effect.void;
+		}),
+		checkSource: Effect.fn("PluginValidationWorker.checkSource")(function* (source: PluginSource) {
+			const output = yield* worker.run(() =>
+				encodeCheckPluginSourceRequest({
+					_tag: "CheckPluginSource",
+					manifest: source.manifest,
+					catalogs: source.catalogs,
+					sourceHash: source.source.hash,
+					...(source.compiledClient === undefined ? {} : { compiledClient: source.compiledClient }),
+					...(source.compiledScripts === undefined
+						? {}
+						: { compiledScripts: source.compiledScripts }),
+				}).pipe(Effect.orDie),
+			);
+			const response = yield* decodeCheckPluginSourceResponse(output).pipe(
+				Effect.mapError(() => invalidResult),
+			);
+			if (!response.valid) {
+				return yield* new PluginValidationError({ issues: response.issues });
+			}
+			return response.contentHash;
 		}),
 	}));
 	return { session };

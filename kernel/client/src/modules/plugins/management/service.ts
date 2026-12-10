@@ -1,5 +1,6 @@
 import {
 	PluginConflictError,
+	PluginDiagnostic,
 	type PluginInspection,
 	PluginNotFoundError,
 	PluginRequestError,
@@ -57,7 +58,7 @@ type PluginArchiveInspectionRequest = {
 class PluginManagementError extends Schema.TaggedError<
 	PluginManagementError,
 	{ readonly brand: unique symbol }
->()("PluginManagementError", { detail: Message }) {}
+>()("PluginManagementError", { detail: Message, diagnostics: Schema.Array(PluginDiagnostic) }) {}
 
 const DeclaredPluginFailure = Schema.Union([
 	PluginConflictError,
@@ -69,16 +70,17 @@ const failureDetails: Record<
 	Exclude<(typeof DeclaredPluginFailure.Type)["reason"]["code"], "ryot-upgrade-required">,
 	Message
 > = {
+	"build-failed": kernelMessage("client.plugins.error.build-failed"),
 	"system-plugin": kernelMessage("client.plugins.error.system-plugin"),
 	"asset-forbidden": kernelMessage("client.plugins.error.asset-forbidden"),
 	"plugin-not-found": kernelMessage("client.plugins.error.plugin-not-found"),
 	"home-view-hidden": kernelMessage("client.plugins.error.home-view-hidden"),
 	"changes-conflict": kernelMessage("client.plugins.error.changes-conflict"),
 	"rebuild-required": kernelMessage("client.plugins.error.rebuild-required"),
+	"build-unavailable": kernelMessage("client.plugins.error.build-unavailable"),
 	"validation-failed": kernelMessage("client.plugins.error.validation-failed"),
 	"already-installed": kernelMessage("client.plugins.error.already-installed"),
 	"entity-referenced": kernelMessage("client.plugins.error.entity-referenced"),
-	"compilation-failed": kernelMessage("client.plugins.error.compilation-failed"),
 	"upload-unavailable": kernelMessage("client.plugins.error.upload-unavailable"),
 	"operation-not-found": kernelMessage("client.plugins.error.operation-not-found"),
 	"workflow-referenced": kernelMessage("client.plugins.error.workflow-referenced"),
@@ -115,25 +117,39 @@ const failureDetail = (failure: typeof DeclaredPluginFailure.Type) => {
 	if (reason.code !== "package-archive-invalid") {
 		return failureDetails[reason.code];
 	}
+	if (reason.issue === "source-invalid") {
+		return kernelMessage("client.plugins.error.archive-source-invalid");
+	}
 	return reason.issue.endsWith("-exceeded")
 		? kernelMessage("client.plugins.error.archive-too-large")
 		: failureDetails[reason.code];
 };
 
-const commandFailureDetail = (cause: unknown) => {
+const commandFailure = (cause: unknown) => {
 	if (isEntitlementRequiredError(cause)) {
-		return kernelMessage("client.plugins.error.pro-required");
+		return new PluginManagementError({
+			diagnostics: [],
+			detail: kernelMessage("client.plugins.error.pro-required"),
+		});
 	}
-	return cause instanceof AuthenticatedApiError && Schema.is(DeclaredPluginFailure)(cause.cause)
-		? failureDetail(cause.cause)
-		: kernelMessage("client.plugins.error.command-failed");
+	if (cause instanceof AuthenticatedApiError && Schema.is(DeclaredPluginFailure)(cause.cause)) {
+		const { reason } = cause.cause;
+		return new PluginManagementError({
+			detail: failureDetail(cause.cause),
+			diagnostics: "diagnostics" in reason ? reason.diagnostics : [],
+		});
+	}
+	return new PluginManagementError({
+		diagnostics: [],
+		detail: kernelMessage("client.plugins.error.command-failed"),
+	});
 };
-
-const commandFailure = (cause: unknown) =>
-	new PluginManagementError({ detail: commandFailureDetail(cause) });
 
 export const errorDetail = (t: (message: Message) => Text, error: null | Error) =>
 	error instanceof PluginManagementError ? t(error.detail) : error?.message;
+
+export const errorDiagnostics = (error: null | Error): readonly PluginDiagnostic[] =>
+	error instanceof PluginManagementError ? error.diagnostics : [];
 
 export class PluginManagementService extends Context.Service<PluginManagementService>()(
 	"@ryot-io/kernel-client/modules/plugins/management/service/PluginManagementService",
@@ -153,6 +169,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 					Effect.mapError(
 						() =>
 							new PluginManagementError({
+								diagnostics: [],
 								detail: kernelMessage("client.plugins.error.load-failed"),
 							}),
 					),

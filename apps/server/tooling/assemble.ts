@@ -49,7 +49,15 @@ export const assemble = Effect.gen(function* () {
 		const destination = path.join("plugins", `${plugin.packageId}.zip`);
 		yield* fs.makeDirectory(path.dirname(destination), { recursive: true });
 		yield* fs.copyFile(plugin.archive, destination);
-		const archive = yield* readPluginArchive(yield* fs.readFile(destination), WORKSPACE_VERSION);
+		const { cache: archive } = yield* readPluginArchive(
+			yield* fs.readFile(destination),
+			WORKSPACE_VERSION,
+		);
+		if (!archive) {
+			return yield* Effect.die(
+				new Error(`Shipped plugin ${plugin.packageId} has no prebuilt cache`),
+			);
+		}
 		if (archive.compiledClient) {
 			if (
 				clientArtifactMetadata(archive.manifest.metadata.packageId, archive.compiledClient.files, {

@@ -31,8 +31,8 @@ it.live("flushes large device drafts before navigation and restores scoped retur
 				exports: {
 					home: {
 						kind: "page",
-						entry: "client/home.tsx",
 						settingsSchema: { fields: {} },
+						entry: "client/entries/home.tsx",
 						automaticEntityPresentations: false,
 					},
 				},
@@ -46,7 +46,7 @@ it.live("flushes large device drafts before navigation and restores scoped retur
 				manifest,
 				catalogs: fixtureCatalogs(manifest, [resumeLabel]),
 				files: encodePluginSourceFiles({
-					"client/home.tsx": `
+					"client/entries/home.tsx": `
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { PluginPackageId } from "@ryot-io/plugin-kit/schema";

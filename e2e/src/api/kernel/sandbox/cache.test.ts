@@ -30,7 +30,7 @@ import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 export default defineProvider({
   slug: ${JSON.stringify(input.slug)},
   entitySchema: ${JSON.stringify(`${input.slug}-entity`)},
-  name: { key: "cache.provider" },
+  name: ${JSON.stringify(manifestText("Cache provider"))},
   information: { source: "e2e" },
   operations: {
     details: ({ externalId }, host) => Effect.gen(function* () {
@@ -58,20 +58,12 @@ const installCacheProviderScoped = (client: Client, key: string, value: string) 
 			client,
 			configSchema: { fields: {}, unknownKeys: "strict" },
 			files: { [entry]: providerCacheSource({ key, value, slug: providerSlug }) },
-			providers: [
-				{
-					slug: providerSlug,
-					information: { source: "e2e" },
-					name: manifestText("Cache provider"),
-					rootEntitySchemaSlug: entitySchemaSlug,
-				},
-			],
 			entitySchemas: [
 				{
 					icon: "box",
 					eventSchemas: [],
 					slug: entitySchemaSlug,
-					name: manifestText("Cache entity"),
+					name: manifestText("Cache item"),
 					propertiesSchema: { fields: {}, unknownKeys: "strict" },
 				},
 			],
@@ -212,7 +204,7 @@ describe("sandbox cache functions", () => {
 			const providerB = yield* installCacheProviderScoped(clientB, key, "other-provider-value");
 			const operationScriptId = (provider: typeof providerA, operation: "search" | "details") =>
 				provider.scriptIds[
-					providerOperationScriptSlug(provider.manifest.providers[0]?.slug ?? "", operation)
+					providerOperationScriptSlug(provider.manifest.scripts[0]?.slug ?? "", operation)
 				];
 			const scriptId = operationScriptId(providerA, "details");
 			const searchScriptId = operationScriptId(providerA, "search");

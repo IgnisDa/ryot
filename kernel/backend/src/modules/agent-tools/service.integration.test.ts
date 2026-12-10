@@ -48,6 +48,7 @@ import {
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin } from "#modules/plugins/packages/types";
+import { fixturePluginSource } from "#modules/plugins/source.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -361,6 +362,7 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	return {
 		manifest,
 		recordedManifest: manifest,
+		source: fixturePluginSource,
 		contentHash: `${name}-content`,
 		catalogs: manifestCatalogs(manifest, {
 			"test.fixture": "Fixture",

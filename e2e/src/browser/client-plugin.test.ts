@@ -608,15 +608,15 @@ it.live("opens an external link from a sandbox click through host authority", ()
 						exports: {
 							home: {
 								kind: "page",
-								entry: "client/home.tsx",
 								settingsSchema: { fields: {} },
+								entry: "client/entries/home.tsx",
 								automaticEntityPresentations: false,
 							},
 						},
 					},
 				}),
 				files: encodePluginSourceFiles({
-					"client/home.tsx": `
+					"client/entries/home.tsx": `
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";

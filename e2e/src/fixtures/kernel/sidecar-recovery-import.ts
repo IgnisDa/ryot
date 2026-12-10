@@ -21,7 +21,6 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 		const entitySchemaSlug = `sidecar-recovery-${suffix}`;
 		const providerSlug = `${entitySchemaSlug}.provider`;
 		const workflowSlug = `recovery-${suffix}`;
-		const workflowScriptSlug = `workflow.${workflowSlug}`;
 		const chunkSlug = `chunk.${workflowSlug}`;
 		const source = `sidecar_recovery_${suffix.replaceAll("-", "_")}`;
 		const committedName = `Committed ${suffix}`;
@@ -61,11 +60,20 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 			chunkSlug: encodeJson(chunkSlug),
 			checkpoint: encodeJson(checkpoint),
 			providerSlug: encodeJson(providerSlug),
+			workflowSlug: encodeJson(workflowSlug),
 			recoveredName: encodeJson(recoveredName),
 			entitySchemaSlug: encodeJson(entitySchemaSlug),
 			enterUrl: encodeJson(`${checkpointUrl}/enter`),
-			workflowScriptSlug: encodeJson(workflowScriptSlug),
 			checkpointUrl: encodeJson(`${checkpointUrl}/checkpoint`),
+			providerName: encodeJson(manifestText("Sidecar recovery provider")),
+			importSources: encodeJson([
+				{
+					slug: source,
+					name: manifestText("Sidecar recovery import"),
+					inputSchema: { fields: {}, unknownKeys: "strict" },
+					description: manifestText("Import with a provider checkpoint after a committed batch"),
+				},
+			]),
 		});
 		const workflowEntry = "backend/scripts/import.sandbox.ts";
 		const chunkEntry = "backend/scripts/chunks.sandbox.ts";
@@ -100,15 +108,6 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 			scope: "user",
 			httpOrigins: [new URL(checkpointUrl).origin],
 			pluginSlug: `sidecar-recovery-import-${suffix}`,
-			workflows: [{ slug: workflowSlug, scriptSlug: workflowScriptSlug }],
-			providers: [
-				{
-					slug: providerSlug,
-					information: { source: "e2e" },
-					rootEntitySchemaSlug: entitySchemaSlug,
-					name: manifestText("Sidecar recovery provider"),
-				},
-			],
 			entitySchemas: [
 				{
 					icon: "file",
@@ -118,21 +117,12 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 					propertiesSchema: { fields: {}, unknownKeys: "strict" },
 				},
 			],
-			importSources: [
-				{
-					slug: source,
-					workflowSlug,
-					name: manifestText("Sidecar recovery import"),
-					inputSchema: { fields: {}, unknownKeys: "strict" },
-					description: manifestText("Import with a provider checkpoint after a committed batch"),
-				},
-			],
 			scripts: [
 				{
 					kind: "workflow",
 					capabilities: [],
+					slug: workflowSlug,
 					entry: workflowEntry,
-					slug: workflowScriptSlug,
 					requiredPluginConfigKeys: [],
 					name: "Sidecar recovery import",
 				},
@@ -165,7 +155,7 @@ export default defineOperation({ name: "Sidecar recovery chunks", slug: ${litera
 				[providerEntry]: `
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
-export default defineProvider({ slug: ${literals.providerSlug}, entitySchema: ${literals.entitySchemaSlug}, name: { key: "sidecar.provider" }, information: { source: "e2e" }, operations: {
+export default defineProvider({ slug: ${literals.providerSlug}, entitySchema: ${literals.entitySchemaSlug}, name: ${literals.providerName}, information: { source: "e2e" }, operations: {
   resolve: () => Effect.succeed({ externalId: ${literals.suffix} }),
   details: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("POST", ${literals.enterUrl}, { body: JSON.stringify({ input, startedAt: execution.startedAt, scriptId: execution.sandboxScriptId }), headers: { "content-type": "application/json" } });
@@ -183,7 +173,7 @@ import {
 import { defineOperationReference, defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 const chunks = defineOperationReference({ operationSlug: ${literals.chunkSlug}, input: Schema.Struct({}), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
-export default defineWorkflow({ name: "Sidecar recovery import", slug: ${literals.workflowScriptSlug}, input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
+export default defineWorkflow({ name: "Sidecar recovery import", slug: ${literals.workflowSlug}, importSources: ${literals.importSources}, input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {
     const written = yield* replay.activity("chunks", chunks, {});
     const attribution = { runId: input.runId, command: input.command };

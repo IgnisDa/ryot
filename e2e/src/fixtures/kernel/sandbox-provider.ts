@@ -1,5 +1,8 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type {
+	AuthoredAppSchema,
+	ManifestText,
+} from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	PluginProviderOperation,
 	providerOperationScriptSlug,
@@ -166,9 +169,12 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 		operations.push({ operation: "translate", result: input.translations });
 	}
 	const entry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
+	const information = input.information ?? { source: "e2e" };
 	const spec = {
 		operations,
+		information,
 		slug: providerSlug,
+		name: manifestText(name),
 		entitySchema: input.rootEntitySchemaSlug,
 		...(input.searchOptionsSchema === undefined
 			? {}
@@ -182,10 +188,10 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 	const files = { [entry]: source };
 	const script = { ...providerSandboxScript(source), entry };
 	const provider = {
+		information,
+		name: spec.name,
 		slug: providerSlug,
-		name: manifestText(name),
 		rootEntitySchemaSlug: input.rootEntitySchemaSlug,
-		information: input.information ?? { source: "e2e" },
 	};
 	const httpOrigins = [
 		input.detailsHttpCalls,
@@ -228,13 +234,13 @@ export const installTestProviders = <Key extends string>(
 ) =>
 	Effect.gen(function* () {
 		const declarations = Record.map(input.providers, testProviderDeclaration);
+		const declaredProviders = Record.values(declarations).map(({ provider }) => provider);
 		const common = {
 			pluginSlug: input.pluginSlug,
 			savedViews: input.savedViews,
 			relationshipSchemas: input.relationshipSchemas,
 			httpOrigins: declaredHttpOrigins(Record.values(declarations)),
 			scripts: Record.values(declarations).flatMap(({ scripts }) => scripts),
-			providers: Record.values(declarations).map(({ provider }) => provider),
 			files: Object.fromEntries(
 				Record.values(declarations).flatMap(({ files }) => Object.entries(files)),
 			),
@@ -248,12 +254,14 @@ export const installTestProviders = <Key extends string>(
 		};
 		const installed = yield* installTestPluginBundle(
 			input.scope === "system"
-				? { scope: "system", target: input.client.target, ...common }
+				? { ...common, scope: "system", target: input.client.target, providers: declaredProviders }
 				: { client: input.client, ...common },
 		);
 		const providers = yield* resolveTestProviders(declarations, installed);
+		const manifest = { ...installed.manifest, providers: declaredProviders };
 		return Record.map(providers, (provider): InstalledTestProvider => ({
 			...installed,
+			manifest,
 			...provider,
 		}));
 	});
@@ -267,9 +275,13 @@ export const shippedPluginTestProviders = (
 			`../../../../plugins/${pluginPackageSegments(packageId).name}/dist/${packageId}.zip`,
 			import.meta.url,
 		);
-		const shipped = yield* readPluginArchive(
+		const shippedArchive = yield* readPluginArchive(
 			yield* Effect.promise(() => Bun.file(archiveUrl).bytes()),
 			WORKSPACE_VERSION,
+		);
+		const shipped = requirePresent(
+			shippedArchive.cache,
+			`Shipped plugin '${packageId}' has no prebuilt cache`,
 		);
 		const pluginId = requirePresent(
 			(yield* listAdminSystemPlugins(target)).find((plugin) => plugin.packageId === packageId),
@@ -304,6 +316,7 @@ export const shippedPluginTestProviders = (
 				target,
 				...shipped,
 				pluginId,
+				source: shippedArchive.source,
 				compiledScripts: [...shipped.compiledScripts, ...compiled.compiledScripts],
 				contentHash: requirePresent(current.contentHash, "Shipped plugin has no content hash"),
 				catalogs: { ...shipped.catalogs, en: { ...shipped.catalogs.en, ...compiled.catalogs.en } },
@@ -509,7 +522,9 @@ const operationSource = (spec: ProviderOperationSpec, index: number) => {
 /** One provider module that defines each operation from its fixture result, plus its manifest script. */
 export function providerSandboxSource(input: {
 	readonly slug: string;
+	readonly name?: ManifestText;
 	readonly entitySchema?: string;
+	readonly information?: PluginProviderInformation;
 	readonly searchOptionsSchema?: AuthoredAppSchema;
 	readonly operations: ReadonlyArray<ProviderOperationSpec>;
 	readonly assetInputs?: Readonly<Record<string, readonly string[]>>;
@@ -536,8 +551,8 @@ ${operations.map(({ declarations }) => declarations).join("\n")}
 
 export default defineProvider({
   slug: ${sourceLiteral(input.slug)},
-  name: { key: "e2e.provider" },
-  information: { source: "e2e" },
+  name: ${sourceLiteral(input.name ?? { key: "e2e.provider" })},
+  information: ${sourceLiteral(input.information ?? { source: "e2e" })},
   entitySchema: ${sourceLiteral(input.entitySchema ?? "e2e-entity")},
   ${optional}
   operations: {

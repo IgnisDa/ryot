@@ -1,4 +1,5 @@
 import { CompiledCatalog, NamespaceCatalog } from "@ryot-io/i18n/catalog";
+import { exceedsJsonBytes, jsonByteLength } from "@ryot-io/ts-utils/json";
 import { Schema } from "effect";
 
 import { contractErrorFields } from "../../errors";
@@ -6,7 +7,7 @@ import { PluginId, PluginPackageId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
-import { SandboxCompilationDiagnostic, SandboxExecutionError } from "../scripts/schemas";
+import { SandboxExecutionError } from "../scripts/schemas";
 import {
 	PluginAssistantStarters,
 	PluginClientEntities,
@@ -17,17 +18,47 @@ import {
 } from "./manifest";
 import { SavedViewReference } from "./references";
 
-const PluginValidationDiagnostic = Schema.Struct({
+const PLUGIN_DIAGNOSTIC_LIMITS = { count: 100, bytes: 256 * 1024 } as const;
+
+const diagnosticPosition = Schema.optional(Schema.Int.check(Schema.isGreaterThan(0)));
+
+export const PluginDiagnostic = Schema.Struct({
 	code: Schema.String,
 	message: Schema.String,
-	phase: Schema.Literal("validate"),
-	severity: Schema.Literal("error"),
+	line: diagnosticPosition,
+	column: diagnosticPosition,
+	file: Schema.optional(Schema.String),
+	severity: Schema.Literals(["error", "warning", "info"]),
+	phase: Schema.Literals(["source", "messages", "compile", "declare", "validate"]),
 });
 
-const PluginCompilerDiagnostic = Schema.Struct({
-	...SandboxCompilationDiagnostic.fields,
-	phase: Schema.Literal("compile"),
-});
+export type PluginDiagnostic = Schema.Schema.Type<typeof PluginDiagnostic>;
+
+const PluginDiagnostics = Schema.Array(PluginDiagnostic).check(
+	Schema.isMaxLength(PLUGIN_DIAGNOSTIC_LIMITS.count),
+	Schema.makeFilter(
+		(diagnostics) =>
+			!exceedsJsonBytes(diagnostics, PLUGIN_DIAGNOSTIC_LIMITS.bytes) ||
+			`Expected diagnostics of at most ${PLUGIN_DIAGNOSTIC_LIMITS.bytes} bytes as JSON`,
+	),
+);
+
+export const limitPluginDiagnostics = (diagnostics: readonly PluginDiagnostic[]) => {
+	const bounded: PluginDiagnostic[] = [];
+	let bytes = 2;
+	for (const diagnostic of diagnostics.slice(0, PLUGIN_DIAGNOSTIC_LIMITS.count)) {
+		const next =
+			bytes +
+			(bounded.length === 0 ? 0 : 1) +
+			(jsonByteLength(diagnostic) ?? Number.POSITIVE_INFINITY);
+		if (next > PLUGIN_DIAGNOSTIC_LIMITS.bytes) {
+			break;
+		}
+		bounded.push(diagnostic);
+		bytes = next;
+	}
+	return bounded;
+};
 
 const PluginRuntimeDiagnostic = Schema.Struct({
 	code: Schema.String,
@@ -100,14 +131,9 @@ const PluginRequestFailureReason = Schema.Union([
 	}),
 	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
 	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
-	Schema.Struct({
-		code: Schema.Literal("validation-failed"),
-		diagnostics: Schema.Array(PluginValidationDiagnostic),
-	}),
-	Schema.Struct({
-		code: Schema.Literal("compilation-failed"),
-		diagnostics: Schema.Array(PluginCompilerDiagnostic),
-	}),
+	Schema.Struct({ code: Schema.Literal("build-unavailable") }),
+	Schema.Struct({ diagnostics: PluginDiagnostics, code: Schema.Literal("build-failed") }),
+	Schema.Struct({ diagnostics: PluginDiagnostics, code: Schema.Literal("validation-failed") }),
 	Schema.Struct({
 		surfaces: Schema.Array(Schema.String),
 		code: Schema.Literal("unsupported-manifest-surface"),
@@ -148,8 +174,8 @@ const PluginConflictReason = Schema.Union([
 	}),
 	Schema.Struct({
 		pluginId: PluginId,
+		diagnostics: PluginDiagnostics,
 		code: Schema.Literal("definition-referenced"),
-		diagnostics: Schema.Array(PluginValidationDiagnostic),
 	}),
 	Schema.Struct({
 		pluginId: PluginId,

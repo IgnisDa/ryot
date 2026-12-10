@@ -7,12 +7,15 @@ and browser extension builds use too: after a release tag it reads as a develop 
 checkout without a release tag gets the bare commit, which counts as unversioned. `apps/server/dev.ts`
 runs the unbundled server as `WORKSPACE_VERSION` instead.
 
-`assemble.ts` copies the archives of the package IDs listed in `shipped-plugins.json` (resolved by `shipped-plugins.ts`), verifies their client artifact
+`assemble.ts` copies the archives of the package IDs listed in `shipped-plugins.json` (resolved by `shipped-plugins.ts`), requires each to carry its prebuilt cache, verifies their client artifact
 hashes, compiles the client runtime and kernel renderers, and writes `plugins/client-image.json`.
 It also copies the canonical native executable, launcher, and snapshots to `sandboxd/`.
 Run it with `bun run assemble` from `apps/server`; its output matches the `/home/ryot` image layout.
 `shipped-plugins.integration.test.ts` compiles every shipped plugin's declared sandbox scripts from
 source and loads them in the real sidecar.
+`shipped-plugin-builds.integration.test.ts` builds every shipped plugin's source with the kernel's
+`PluginSourceBuilder` and checks that it yields the archive `ryot plugin build --cache` wrote, byte
+for byte.
 
 `prepare-sandbox-runtime.ts` is bundled into `dist/prepare-sandbox-runtime.js`. CI runs it in the
 built release image with no network. It loads the precompiled fixtures and executes real definitions through the supervisor and host-call

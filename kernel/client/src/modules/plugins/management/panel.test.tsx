@@ -118,3 +118,43 @@ it("says whether an incompatible plugin needs a rebuild or a newer Ryot", () => 
 		),
 	).toBeDefined();
 });
+
+it("marks a plugin that couldn't be updated for this version of Ryot", () => {
+	const installations = [
+		managedInstallation({
+			health: "ready",
+			needsUpdate: true,
+			healthReason: null,
+			incompatibilityReason: null,
+		}),
+		managedInstallation({
+			health: "ready",
+			healthReason: null,
+			incompatibilityReason: null,
+			installationId: "current-installation",
+		}),
+	];
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			onAction={() => {}}
+			feedback={undefined}
+			onOpenArchive={() => {}}
+			installations={installations}
+		/>,
+		{ wrapper: wrapper },
+	);
+	for (const summary of view.container.querySelectorAll("summary")) {
+		fireEvent.click(summary);
+	}
+	const [stale, current] = view.container.querySelectorAll("details");
+	assert(stale);
+	assert(current);
+	expect(within(stale).getByText("Needs updating")).toBeDefined();
+	expect(
+		within(stale).getByText(
+			"This plugin couldn't be updated for this version of Ryot, so it keeps running as it was. Update it here with a version of the plugin that works with this version of Ryot.",
+		),
+	).toBeDefined();
+	expect(within(current).queryByText("Needs updating")).toBeNull();
+});

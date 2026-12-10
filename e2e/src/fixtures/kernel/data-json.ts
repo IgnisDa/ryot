@@ -35,7 +35,7 @@ export const createDataJsonSchemaGraph = (client: Client) =>
 					relatedEntity: {
 						type: "string",
 						reference: { kind: "entity-id" },
-						label: manifestText("Related entity"),
+						label: manifestText("Related item"),
 						description: "An entity referenced by this record",
 					},
 				},
@@ -67,7 +67,7 @@ export const createDataJsonSchemaGraph = (client: Client) =>
 								type: "string",
 								description: "Referenced entity",
 								reference: { kind: "entity-id" },
-								label: manifestText("Entity reference"),
+								label: manifestText("Item reference"),
 							},
 							relationshipReference: {
 								type: "string",

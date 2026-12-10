@@ -17,6 +17,7 @@ import { Effect, Schema } from "effect";
 
 import { loadPluginSource, normalizeInMemorySource, withCatalogs } from "../source.test-support";
 import { fixturePackageRoot } from "../test-support";
+import { cachedPluginPackage } from "./pipeline";
 
 const manifest = () => ({
 	...fixtureManifest(),
@@ -138,12 +139,18 @@ layer(compilerPlatformLayer)((test) => {
 					javascript: `\ufeff${script.javascript}`,
 				}));
 				const archive = writePluginArchive({
-					...source,
-					compiledScripts,
-					compiledClient: artifact,
-					manifest: compiledManifest,
+					source: source.source.files,
+					ryotRelease: compiledManifest.ryotRelease,
+					cache: {
+						...source,
+						compiledScripts,
+						compiledClient: artifact,
+						manifest: compiledManifest,
+					},
 				});
-				const decoded = yield* readPluginArchive(archive, WORKSPACE_VERSION);
+				const decoded = yield* cachedPluginPackage(
+					yield* readPluginArchive(archive, WORKSPACE_VERSION),
+				);
 				const normalized = yield* normalizeInMemorySource(decoded);
 				expect(normalized.compiledClient).toEqual(artifact);
 				expect(normalized.compiledScripts).toEqual(compiledScripts);

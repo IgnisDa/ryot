@@ -33,7 +33,11 @@ import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { PluginIngestionService } from "#modules/plugins/packages/ingestion-service";
 import type { PluginSource } from "#modules/plugins/packages/types";
-import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	fixtureClientArtifact,
+	fixturePluginSource,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { PluginCronService } from "#modules/scheduler/plugin-cron";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -203,6 +207,7 @@ layer(systemPluginIngestion.layer)((test) => {
 					withCatalogs({
 						compiledScripts,
 						manifest: systemPluginManifest,
+						source: fixturePluginSource.files,
 						compiledClient: yield* Schema.encodeUnknownEffect(PluginClientArtifactFromBase64)(
 							compiledClient,
 						),
@@ -214,6 +219,7 @@ layer(systemPluginIngestion.layer)((test) => {
 						input: withCatalogs({
 							compiledClient,
 							compiledScripts,
+							source: fixturePluginSource,
 							manifest: systemPluginManifest,
 						}),
 					},
@@ -250,6 +256,7 @@ layer(systemPluginIngestion.layer)((test) => {
 						contentHash,
 						compiledScripts,
 						manifest: systemPluginManifest,
+						source: fixturePluginSource.files,
 						compiledClient: yield* Schema.encodeUnknownEffect(PluginClientArtifactFromBase64)(
 							compiledClient,
 						),
@@ -263,6 +270,7 @@ layer(systemPluginIngestion.layer)((test) => {
 							contentHash,
 							compiledClient,
 							compiledScripts,
+							source: fixturePluginSource,
 							manifest: systemPluginManifest,
 						}),
 					},

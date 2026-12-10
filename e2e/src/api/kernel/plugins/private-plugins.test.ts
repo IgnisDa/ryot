@@ -1,3 +1,4 @@
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import { mediaPlugin } from "@ryot-io/media-plugin";
@@ -15,6 +16,7 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Schema } from "effect";
@@ -43,7 +45,7 @@ import {
 	uploadPrivatePluginPackage,
 	uploadTemporaryArchive,
 } from "~/fixtures/kernel";
-import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
+import { pluginSourceTree } from "~/fixtures/kernel/compiled-package";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -658,8 +660,10 @@ describe("private plugins", () => {
 	it.live("rejects a corrupt private plugin archive", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const validPackage = yield* compilePluginPackage(privatePluginPackage());
-			const validArchive = writePluginArchive(validPackage);
+			const validArchive = writePluginArchive({
+				ryotRelease: WORKSPACE_VERSION,
+				source: pluginSourceTree(privatePluginPackage()),
+			});
 			const uploadToken = yield* uploadTemporaryArchive(client, validArchive.slice(0, -1), {
 				fileName: "corrupt-plugin.zip",
 			});
@@ -670,6 +674,33 @@ describe("private plugins", () => {
 
 			assertTaggedError(failure, "PluginRequestError");
 			expect(failure.reason).toEqual({ issue: "malformed-zip", code: "package-archive-invalid" });
+		}),
+	);
+
+	it.live("lists the problems of a private plugin whose source does not build", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const plugin = privatePluginPackage();
+			const [entry] = Object.keys(plugin.files);
+			const uploadToken = yield* uploadPrivatePluginPackage(client, {
+				...plugin,
+				files: {
+					...plugin.files,
+					[requirePresent(entry, "Private plugin has no script")]: new TextEncoder().encode(
+						"export default 1 +;\n",
+					),
+				},
+			});
+
+			const failure = yield* Effect.flip(
+				client.call((c) => c.plugins.inspect({ payload: { uploadToken } })),
+			);
+
+			assertTaggedError(failure, "PluginRequestError");
+			expect(failure.reason).toMatchObject({
+				code: "build-failed",
+				diagnostics: arrayContaining([objectContaining({ file: entry, severity: "error" })]),
+			});
 		}),
 	);
 

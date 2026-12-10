@@ -107,6 +107,10 @@ import {
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
 import { PageWriteGuardLive } from "#modules/pages/write-authority";
+import {
+	PluginRevisionRebuildDispatcherLive,
+	PluginRevisionRebuildJobLive,
+} from "#modules/plugins/builds/rebuild-job";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import {
 	PluginMessageCatalogs,
@@ -366,6 +370,7 @@ const RuntimeSchedulersLive = Layer.mergeAll(
 	FrequentCronSchedulerLive,
 	PluginInstallationSweepDispatcherLive,
 	PageArtifactRebuildDispatcherLive,
+	PluginRevisionRebuildDispatcherLive,
 	PluginCronSchedulerProvidedLive,
 );
 
@@ -386,6 +391,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
 			PageArtifactRebuildJobLive,
+			PluginRevisionRebuildJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,

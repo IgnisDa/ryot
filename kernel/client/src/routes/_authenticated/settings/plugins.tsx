@@ -15,6 +15,7 @@ import {
 } from "#/modules/plugins/management/panel";
 import {
 	errorDetail,
+	errorDiagnostics,
 	type ManagedPluginInstallation,
 	type PluginManagementAction,
 	pluginManagementMutation,
@@ -66,7 +67,12 @@ function PluginManagement() {
 				Effect.catch((error) =>
 					Effect.sync(() => {
 						if (!isArchiveOpen) {
-							setFeedback({ tone: "error", installationId, message: t(error.detail) });
+							setFeedback({
+								tone: "error",
+								installationId,
+								message: t(error.detail),
+								diagnostics: error.diagnostics,
+							});
 						}
 					}),
 				),
@@ -130,6 +136,7 @@ function PluginManagement() {
 					installation={archive.installation}
 					onClose={() => setArchive(undefined)}
 					failureDetail={errorDetail(t, mutation.error)}
+					failureDiagnostics={errorDiagnostics(mutation.error)}
 					onSubmit={(submission) =>
 						run(
 							archive.installation === undefined

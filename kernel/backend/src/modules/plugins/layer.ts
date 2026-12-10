@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { PluginId } from "@ryot-io/contract/schema/brands";
+import { PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import { Effect, Layer } from "effect";
 
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
@@ -11,6 +12,7 @@ import { IntegrationsRepository } from "#modules/integrations/repository";
 import { SavedViewPluginReferencesProvidedLive } from "#modules/saved-views/layer";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 
+import { PluginSourceBuilder } from "./builds/builder";
 import {
 	PluginCatalogHub,
 	PluginCatalogInvalidator,
@@ -102,10 +104,22 @@ const installationRepositories = Layer.mergeAll(
 	SystemPlugins.layer,
 );
 
+// Migrations never install private plugins and run without the sandbox their builds need.
+const migrationPluginSourceBuilder = Layer.succeed(
+	PluginSourceBuilder,
+	PluginSourceBuilder.of({
+		build: () =>
+			Effect.fail(
+				new PluginBuildUnavailable({ message: "Plugins are not built while migrations run" }),
+			),
+	}),
+);
+
 export const PluginInstallationMigrationLive = PluginInstallationService.layerMigration.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			installationRepositories,
+			migrationPluginSourceBuilder,
 			pluginIngestionRetirement,
 			PluginCatalogInvalidator.layer,
 			PluginInstallationLifecycleDispatcher.layer,
@@ -120,6 +134,7 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 	Layer.provide(
 		Layer.mergeAll(
 			installationRepositories,
+			PluginSourceBuilder.layer,
 			pluginIngestionRetirement,
 			PluginInstallationLifecycleDispatcherLive,
 			UploadServicesLive,

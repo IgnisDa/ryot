@@ -1,18 +1,20 @@
 import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
 import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
-import type { PluginArchiveInput } from "@ryot-io/plugin-archive";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { sourceLiteral } from "~/support/source-literal";
 
 import type { Client } from "./auth";
-import type { PluginPackageInput } from "./compiled-package";
+import type { PluginPackageInput, PluginSourcePackage } from "./compiled-package";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
 import {
 	noChangesSandboxSource,
 	operationSandboxSource,
 	pluginConfigOperationSandboxSource,
+	pushProviderAutomationSandboxSource,
+	pushProviderAutomationScript,
 } from "./sandbox-source";
 import { uploadPrivatePluginPackage } from "./temporary-archive";
 import { testPluginManifest } from "./test-plugin";
@@ -68,15 +70,21 @@ export const privatePluginPackage = (
 ): PrivatePluginPackage => {
 	const name = "E2E Private Operation";
 	const entry = "backend/scripts/operation.sandbox.ts";
-	const scriptSlug = `e2e-private-operation-${crypto.randomUUID()}`;
 	const operationSlug = input.operationSlug ?? "read-config";
 	const configKey = input.configKey ?? PRIVATE_PLUGIN_CONFIG_KEY;
 	const pluginSlug = input.pluginSlug ?? `e2e-private-plugin-${crypto.randomUUID()}`;
 	const source = pluginConfigOperationSandboxSource({
 		name,
 		configKey,
-		slug: scriptSlug,
+		slug: operationSlug,
 		transform: input.transform,
+		public: {
+			auth: "user",
+			demoAccess: "allowed",
+			title: "Fixture operation",
+			hints: { readOnly: true, idempotent: true, destructive: false },
+			description: "Returns a value derived from the caller's own plugin config",
+		},
 	});
 	const manifest = testPluginManifest({
 		pluginSlug,
@@ -89,33 +97,10 @@ export const privatePluginPackage = (
 			{
 				name,
 				entry,
-				slug: scriptSlug,
 				kind: "operation",
+				slug: operationSlug,
 				capabilities: ["getPluginConfig"],
 				requiredPluginConfigKeys: [configKey],
-			},
-		],
-		operations: [
-			{
-				scriptSlug,
-				auth: "user",
-				slug: operationSlug,
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				description: "Returns a value derived from the caller's own plugin config",
-				output: {
-					type: "object",
-					required: ["label"],
-					additionalProperties: false,
-					properties: { label: { type: "string" } },
-				},
-				input: {
-					type: "object",
-					required: ["prefix"],
-					additionalProperties: false,
-					properties: { prefix: { type: "string" } },
-				},
 			},
 		],
 	});
@@ -141,7 +126,7 @@ export const settledPrivateInstallation = (
 export const installPrivatePluginPackage = (input: {
 	readonly client: Client;
 	readonly config: InstallPluginPayload["config"];
-	readonly pluginPackage: PluginPackageInput | PluginArchiveInput;
+	readonly pluginPackage: PluginPackageInput | PluginSourcePackage;
 }) =>
 	Effect.gen(function* () {
 		const uploadToken = yield* uploadPrivatePluginPackage(input.client, input.pluginPackage);
@@ -187,7 +172,6 @@ export const privateBootstrapPluginPackage = (): PrivateBootstrapPluginPackage =
 	const bootstrapEntry = "backend/scripts/bootstrap.sandbox.ts";
 	const operationEntry = "backend/scripts/operation.sandbox.ts";
 	const bootstrapScriptSlug = `e2e-private-bootstrap-${suffix}`;
-	const operationScriptSlug = `e2e-private-bootstrap-operation-${suffix}`;
 	const pluginSlug = `e2e-private-bootstrap-plugin-${suffix}`;
 	const bootstrapSource = noChangesSandboxSource({ name, slug: bootstrapScriptSlug });
 	const manifest = testPluginManifest({
@@ -206,32 +190,9 @@ export const privateBootstrapPluginPackage = (): PrivateBootstrapPluginPackage =
 				name,
 				capabilities: [],
 				kind: "operation",
-				entry: operationEntry,
-				slug: operationScriptSlug,
-				requiredPluginConfigKeys: [],
-			},
-		],
-		operations: [
-			{
-				auth: "user",
-				description: name,
 				slug: operationSlug,
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				scriptSlug: operationScriptSlug,
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				input: {
-					type: "object",
-					required: ["titles"],
-					additionalProperties: false,
-					properties: { titles: { type: "array", items: { type: "string" } } },
-				},
-				output: {
-					type: "object",
-					required: ["results"],
-					additionalProperties: false,
-					properties: { results: { type: "array", items: { type: "string" } } },
-				},
+				entry: operationEntry,
+				requiredPluginConfigKeys: [],
 			},
 		],
 	});
@@ -242,7 +203,19 @@ export const privateBootstrapPluginPackage = (): PrivateBootstrapPluginPackage =
 		bootstrapSlug,
 		files: {
 			[bootstrapEntry]: encoder.encode(bootstrapSource),
-			[operationEntry]: encoder.encode(operationSandboxSource({ name, slug: operationScriptSlug })),
+			[operationEntry]: encoder.encode(
+				operationSandboxSource({
+					name,
+					slug: operationSlug,
+					public: {
+						auth: "user",
+						description: name,
+						demoAccess: "allowed",
+						title: "Fixture operation",
+						hints: { readOnly: true, idempotent: true, destructive: false },
+					},
+				}),
+			),
 		},
 	};
 };
@@ -268,7 +241,7 @@ export const updatePrivatePlugin = (input: {
 	readonly client: Client;
 	readonly expectedContentHash: string;
 	readonly installationId: ContractPathParams<"plugins", "update">["installationId"];
-	readonly payload: (PluginPackageInput | PluginArchiveInput) &
+	readonly payload: (PluginPackageInput | PluginSourcePackage) &
 		Omit<UpdatePluginPayload, "uploadToken" | "contentHash">;
 }) =>
 	Effect.gen(function* () {
@@ -286,7 +259,10 @@ export const updatePrivatePlugin = (input: {
 		);
 	});
 
-const privateImportWorkflowSource = (scriptSlug: string) => `
+const privateImportWorkflowSource = (
+	scriptSlug: string,
+	importSource: Omit<PrivatePluginManifest["importSources"][number], "workflowSlug">,
+) => `
 import {
   genericImportSealReference,
   genericImportWorkflowInputSchema,
@@ -297,6 +273,7 @@ import { Effect, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
 export default defineWorkflow({
   name: "E2E private import",
   slug: ${JSON.stringify(scriptSlug)},
+  importSources: [${sourceLiteral(importSource)}],
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -318,6 +295,12 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 export default defineOperation({
   name: "E2E private integration operation",
   slug: ${JSON.stringify(scriptSlug)},
+  public: {
+    auth: "integration",
+    title: "Fixture operation",
+    hints: { readOnly: true, idempotent: true, destructive: false },
+    description: "Reads the integration that authenticated the call",
+  },
   input: Schema.Struct({ integrationId: Schema.String }),
   output: Schema.Struct({ integrationId: Schema.String }),
   run: (input) => Effect.succeed({ output: { integrationId: input.integrationId } }),
@@ -361,7 +344,6 @@ const privateImportPluginPackage = (
 	input: PrivateSurfaceInput & { readonly sourceSlug?: string } = {},
 ): PrivateImportPluginPackage => {
 	const suffix = crypto.randomUUID();
-	const workflowSlug = `private-import-${suffix}`;
 	const entry = "backend/scripts/private-import.sandbox.ts";
 	const name = input.name ?? "E2E private import source";
 	const scriptSlug = `workflow.e2e-private-import-${suffix}`;
@@ -370,7 +352,6 @@ const privateImportPluginPackage = (
 	const manifest = testPluginManifest({
 		pluginSlug,
 		packageId: input.packageId,
-		workflows: [{ scriptSlug, slug: workflowSlug }],
 		scripts: [
 			{
 				entry,
@@ -381,21 +362,21 @@ const privateImportPluginPackage = (
 				requiredPluginConfigKeys: [],
 			},
 		],
-		importSources: [
-			{
-				workflowSlug,
-				slug: sourceSlug,
-				name: manifestText(name),
-				description: manifestText(name),
-				inputSchema: { fields: {}, unknownKeys: "strict" },
-			},
-		],
 	});
 	return {
 		manifest,
 		sourceSlug,
 		pluginSlug,
-		files: { [entry]: encoder.encode(privateImportWorkflowSource(scriptSlug)) },
+		files: {
+			[entry]: encoder.encode(
+				privateImportWorkflowSource(scriptSlug, {
+					slug: sourceSlug,
+					name: manifestText(name),
+					description: manifestText(name),
+					inputSchema: { fields: {}, unknownKeys: "strict" },
+				}),
+			),
+		},
 	};
 };
 
@@ -405,8 +386,9 @@ const privateIntegrationPluginPackage = (
 	const suffix = crypto.randomUUID();
 	const operationSlug = "read-integration";
 	const entry = "backend/scripts/private-integration.sandbox.ts";
+	const pushEntry = "backend/automations/push.sandbox.ts";
+	const pushName = "E2E private integration push";
 	const name = input.name ?? "E2E private integration provider";
-	const scriptSlug = `integration.e2e-private-read-${suffix}`;
 	const providerSlug = input.providerSlug ?? `e2e-private-provider-${suffix}`;
 	const pluginSlug = input.pluginSlug ?? `e2e-private-integration-plugin-${suffix}`;
 	const manifest = testPluginManifest({
@@ -415,43 +397,13 @@ const privateIntegrationPluginPackage = (
 		scripts: [
 			{
 				entry,
-				slug: scriptSlug,
 				capabilities: [],
 				kind: "operation",
+				slug: operationSlug,
 				requiredPluginConfigKeys: [],
 				name: "E2E private integration operation",
 			},
-		],
-		integrationProviders: [
-			{
-				lot: "push",
-				slug: providerSlug,
-				name: manifestText(name),
-				description: manifestText(name),
-				settingsSchema: privateIntegrationSettingsSchema,
-			},
-		],
-		operations: [
-			{
-				scriptSlug,
-				slug: operationSlug,
-				auth: "integration",
-				title: "Fixture operation",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				description: "Reads the integration that authenticated the call",
-				input: {
-					type: "object",
-					required: ["integrationId"],
-					additionalProperties: false,
-					properties: { integrationId: { type: "string" } },
-				},
-				output: {
-					type: "object",
-					required: ["integrationId"],
-					additionalProperties: false,
-					properties: { integrationId: { type: "string" } },
-				},
-			},
+			{ ...pushProviderAutomationScript({ slug: "push", name: pushName }), entry: pushEntry },
 		],
 	});
 	return {
@@ -459,7 +411,21 @@ const privateIntegrationPluginPackage = (
 		pluginSlug,
 		providerSlug,
 		operationSlug,
-		files: { [entry]: encoder.encode(privateIntegrationOperationSource(scriptSlug)) },
+		files: {
+			[entry]: encoder.encode(privateIntegrationOperationSource(operationSlug)),
+			[pushEntry]: encoder.encode(
+				pushProviderAutomationSandboxSource({
+					slug: "push",
+					name: pushName,
+					provider: {
+						slug: providerSlug,
+						name: manifestText(name),
+						description: manifestText(name),
+						settingsSchema: privateIntegrationSettingsSchema,
+					},
+				}),
+			),
+		},
 	};
 };
 
@@ -549,7 +515,6 @@ export const releasePrivatePlugin = (
 	}).pipe(Effect.asVoid, Effect.orDie);
 
 export const installEchoOperationPlugin = (client: Client) => {
-	const scriptSlug = `e2e-operation-${crypto.randomUUID()}`;
 	const pluginSlug = `e2e-operations-${crypto.randomUUID()}`;
 	const entry = "backend/scripts/operation.sandbox.ts";
 	const manifest = testPluginManifest({
@@ -558,34 +523,11 @@ export const installEchoOperationPlugin = (client: Client) => {
 		scripts: [
 			{
 				entry,
+				slug: "echo",
 				capabilities: [],
-				slug: scriptSlug,
 				kind: "operation",
 				name: "E2E Echo Operation",
 				requiredPluginConfigKeys: [],
-			},
-		],
-		operations: [
-			{
-				scriptSlug,
-				auth: "user",
-				slug: "echo",
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				description: "Uppercases every requested title",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				input: {
-					type: "object",
-					required: ["titles"],
-					additionalProperties: false,
-					properties: { titles: { type: "array", items: { type: "string" } } },
-				},
-				output: {
-					type: "object",
-					required: ["results"],
-					additionalProperties: false,
-					properties: { results: { type: "array", items: { type: "string" } } },
-				},
 			},
 		],
 	});
@@ -598,7 +540,17 @@ export const installEchoOperationPlugin = (client: Client) => {
 					manifest,
 					files: {
 						[entry]: encoder.encode(
-							operationSandboxSource({ slug: scriptSlug, name: "E2E Echo Operation" }),
+							operationSandboxSource({
+								slug: "echo",
+								name: "E2E Echo Operation",
+								public: {
+									auth: "user",
+									demoAccess: "allowed",
+									title: "Fixture operation",
+									description: "Uppercases every requested title",
+									hints: { readOnly: true, idempotent: true, destructive: false },
+								},
+							}),
 						),
 					},
 				},

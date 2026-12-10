@@ -1,8 +1,20 @@
+import type {
+	PluginManifest,
+	PluginOperationPublic,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import type { JsonPrimitive, JsonValue } from "@ryot-io/contract/schema/json";
 
 import { sourceLiteral } from "~/support/source-literal";
 
-type SandboxSourceIdentity = { readonly name: string; readonly slug: string };
+type SandboxSourceIdentity = {
+	readonly name: string;
+	readonly slug: string;
+	readonly public?: PluginOperationPublic;
+};
+
+/** The `public` declaration of an operation definition, when it has one. */
+const publicDeclaration = (operation: Pick<SandboxSourceIdentity, "public">) =>
+	operation.public === undefined ? "" : `\n  public: ${sourceLiteral(operation.public)},`;
 
 type ScriptModuleSourceInput = SandboxSourceIdentity & {
 	readonly run: string;
@@ -51,7 +63,7 @@ const scriptRun: (
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},${input.definitionSpread === undefined ? "" : `\n  ...${input.definitionSpread},`}
+  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}${input.definitionSpread === undefined ? "" : `\n  ...${input.definitionSpread},`}
   input: scriptInput,
   output: scriptOutput,
   run: (input, host, execution) => Effect.map(scriptRun(input, host, execution), (output) => ({ output })),
@@ -191,7 +203,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
+  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
   input: Schema.Struct({ titles: Schema.Array(Schema.String) }),
   output: Schema.Struct({ results: Schema.Array(Schema.String) }),
   run: (input) => Effect.succeed({ output: { results: input.titles.map((title) => title.toUpperCase()) } }),
@@ -282,6 +294,35 @@ export default defineWorkflow({
 `;
 }
 
+/**
+ * An automation that does nothing on review events and declares a push integration provider, the
+ * only definition a push provider derives from.
+ */
+export function pushProviderAutomationSandboxSource(
+	input: Omit<SandboxSourceIdentity, "public"> & {
+		readonly provider: Omit<
+			Extract<PluginManifest["integrationProviders"][number], { readonly lot: "push" }>,
+			"lot"
+		>;
+	},
+) {
+	return `
+import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+export default defineAutomation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
+  trigger: {
+    targets: [{ resource: "event", operation: "create", owner: { kind: "kernel" }, entitySchemaSlug: "collection", eventSchemaSlug: "review" }],
+    inputProjection: { event: { properties: [], compareProperties: [] } },
+  },
+  run: () => Effect.succeed({}),
+  integrationProviders: [${sourceLiteral(input.provider)}],
+});
+`;
+}
+
 export function pluginConfigOperationSandboxSource(
 	input: SandboxSourceIdentity & { readonly configKey: string; readonly transform?: string },
 ) {
@@ -292,7 +333,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
+  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
   input: Schema.Struct({ prefix: Schema.String }),
   output: Schema.Struct({ label: Schema.String }),
   run: (input, host) => Effect.gen(function* () {
@@ -349,20 +390,31 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
+  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
   input: Schema.Struct({ integrationId: Schema.String }),
-  output: Schema.Struct({
-    current: integrationRecordSchema,
-    enabled: Schema.Array(integrationRecordSchema),
-  }),
+  output: Schema.Struct({ current: Schema.Unknown, enabled: Schema.Unknown }),
   run: (_input, host) => Effect.gen(function* () {
     const current = yield* host.getCurrentIntegration();
     const enabled = yield* host.listIntegrations({ provider: ${sourceLiteral(input.providerSlug)}, isDisabled: false });
-    return { output: { current, enabled: enabled.items } };
+    const integrations = Schema.Struct({ current: integrationRecordSchema, enabled: Schema.Array(integrationRecordSchema) });
+    return { output: yield* Schema.encodeEffect(integrations)({ current, enabled: enabled.items }) };
   }),
 });
 `;
 }
+
+/** The script entry of a push provider automation: what `pushProviderAutomationSandboxSource` compiles to. */
+export const pushProviderAutomationScript = (input: {
+	readonly name: string;
+	readonly slug: string;
+}) => ({
+	...input,
+	capabilities: [],
+	kind: "automation" as const,
+	requiredPluginConfigKeys: [],
+	automationType: "automation" as const,
+	inputProjection: { event: { properties: [], compareProperties: [] } },
+});
 
 export function entityRowsSandboxSource(input: SandboxSourceIdentity) {
 	return scriptModuleSource({

@@ -2,6 +2,7 @@ import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest"
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { AutomationHookSlug, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Duration, Effect } from "effect";
 
@@ -55,14 +56,15 @@ const automationScript = (
 	},
 });
 
-const claimedRetryableSource = (slug: string) => `
+const claimedRetryableSource = (slug: string, retry: RetryPolicy) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  trigger: {
+${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
+    causationSources: ["api"],
     targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
@@ -84,14 +86,15 @@ export default defineAutomation({
 });
 `;
 
-const alwaysRetryableFailureSource = (slug: string) => `
+const alwaysRetryableFailureSource = (slug: string, retry: RetryPolicy) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  trigger: {
+${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
+    causationSources: ["api"],
     targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
@@ -100,14 +103,15 @@ export default defineAutomation({
 });
 `;
 
-const terminalFailureSource = (slug: string) => `
+const terminalFailureSource = (slug: string, retry: RetryPolicy) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  trigger: {
+${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
+    causationSources: ["api"],
     targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
@@ -118,15 +122,14 @@ export default defineAutomation({
 const installRetryFixture = (
 	client: Client,
 	input: {
-		source: string;
 		retry: RetryPolicy;
+		source: (slug: string, retry: RetryPolicy) => string;
 		capabilities: ReadonlyArray<PluginScript["capabilities"][number]>;
 	},
 ) => {
 	const suffix = crypto.randomUUID();
 	const pluginSlug = `e2e-retry-${suffix}`;
 	const scriptSlug = `automation.e2e-retry-${suffix}`;
-	const hookSlug = AutomationHookSlug.make(`e2e-retry-hook-${suffix}`);
 	const entry = `backend/automations/${scriptSlug}.sandbox.ts`;
 	const script = automationScript(scriptSlug, entry, input.capabilities);
 	return installTestPluginBundle({
@@ -135,8 +138,8 @@ const installRetryFixture = (
 		scripts: [script],
 		config: { marker: "alpha" },
 		httpOrigins: [new URL(UNREACHABLE_URL).origin],
+		files: { [entry]: input.source(scriptSlug, input.retry) },
 		entitySchemas: [testPluginEntitySchema({ slug: RETRY_TARGET_SLUG })],
-		files: { [entry]: input.source.replaceAll("__SCRIPT_SLUG__", scriptSlug) },
 		configSchema: {
 			unknownKeys: "strict",
 			fields: {
@@ -148,18 +151,13 @@ const installRetryFixture = (
 				},
 			},
 		},
-		hooks: [
-			{
-				scriptSlug,
-				stage: "after",
-				slug: hookSlug,
-				retry: input.retry,
-				name: "E2E retry hook",
-				causationSources: ["api"],
-				targets: [{ resource: "entity", operation: "create", entitySchemaSlug: RETRY_TARGET_SLUG }],
-			},
-		],
-	}).pipe(Effect.map((installed) => ({ script, hookSlug, installed })));
+	}).pipe(
+		Effect.map((installed) => ({
+			script,
+			installed,
+			hookSlug: AutomationHookSlug.make(scriptSlug),
+		})),
+	);
 };
 
 const installRetryFixtureScoped = (
@@ -213,7 +211,7 @@ describe("automation retries", () => {
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			const fixture = yield* installRetryFixtureScoped(client, {
-				source: claimedRetryableSource("__SCRIPT_SLUG__"),
+				source: claimedRetryableSource,
 				capabilities: ["claimPersistentValue", "getPluginConfig", "httpCall"],
 				retry: {
 					maxAttempts: 2,
@@ -240,7 +238,7 @@ describe("automation retries", () => {
 			const { client } = yield* createAuthenticatedClient();
 			const fixture = yield* installRetryFixtureScoped(client, {
 				capabilities: [],
-				source: terminalFailureSource("__SCRIPT_SLUG__"),
+				source: terminalFailureSource,
 				retry: {
 					maxAttempts: 3,
 					maxDelayMs: 2_000,
@@ -270,7 +268,7 @@ describe("automation retries", () => {
 			const { client } = yield* createAuthenticatedClient();
 			const fixture = yield* installRetryFixtureScoped(client, {
 				capabilities: ["httpCall"],
-				source: alwaysRetryableFailureSource("__SCRIPT_SLUG__"),
+				source: alwaysRetryableFailureSource,
 				retry: {
 					maxAttempts: 2,
 					maxDelayMs: 2_000,
@@ -307,31 +305,24 @@ describe("automation retries", () => {
 					packageId,
 					pluginSlug,
 					httpOrigins: [new URL(UNREACHABLE_URL).origin],
-					files: { [entry]: alwaysRetryableFailureSource(scriptSlug) },
 					scripts: [automationScript(scriptSlug, entry, ["httpCall"])],
 					entitySchemas: [testPluginEntitySchema({ slug: RETRY_TARGET_SLUG })],
-					hooks: [
-						{
-							scriptSlug,
-							stage: "after",
-							name: "Unsafe HTTP retry",
-							slug: `unsafe-http-retry-${yield* randomUuid}`,
-							targets: [
-								{ resource: "entity", operation: "create", entitySchemaSlug: RETRY_TARGET_SLUG },
-							],
-							retry: {
-								maxAttempts: 2,
-								maxDelayMs: 2_000,
-								initialDelayMs: 1_000,
-								externalIdempotency: "none",
-							},
-						},
-					],
+					files: {
+						[entry]: alwaysRetryableFailureSource(scriptSlug, {
+							maxAttempts: 2,
+							maxDelayMs: 2_000,
+							initialDelayMs: 1_000,
+							externalIdempotency: "none",
+						}),
+					},
 				}),
 			);
 
-			assertTaggedError(failure, "PluginArchiveError");
-			expect(failure.reason).toBe("manifest-invalid");
+			assertTaggedError(failure, "PluginRequestError");
+			expect(failure.reason).toMatchObject({
+				code: "build-failed",
+				diagnostics: [objectContaining({ phase: "validate", code: "invalid-manifest" })],
+			});
 			expect(
 				(yield* collectRyotQLRecipeItems(
 					client,

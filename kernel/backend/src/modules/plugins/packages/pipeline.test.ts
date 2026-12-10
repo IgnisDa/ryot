@@ -14,7 +14,11 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
-import { normalizeInMemorySource, withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	fixturePluginSource,
+	normalizeInMemorySource,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 
 import { pluginContentHash, storedPluginScripts, structurePluginFailure } from "./pipeline";
 import type { PluginSource } from "./types";
@@ -73,15 +77,27 @@ it("hashes stored scripts in canonical slug order", () => {
 	const manifest = fixtureManifest();
 	const first = [storedScript("z"), storedScript("a")];
 
-	expect(pluginContentHash(manifest, manifestCatalogs(manifest), first)).toBe(
-		pluginContentHash(manifest, manifestCatalogs(manifest), first.toReversed()),
+	expect(
+		pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), first),
+	).toBe(
+		pluginContentHash(
+			fixturePluginSource.hash,
+			manifest,
+			manifestCatalogs(manifest),
+			first.toReversed(),
+		),
 	);
 });
 
 it("hashes the manifest and each stored script's slug, entry, JavaScript, and metadata into package identity", () => {
 	const manifest = fixtureManifest();
 	const script = storedScript("main");
-	const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), [script]);
+	const contentHash = pluginContentHash(
+		fixturePluginSource.hash,
+		manifest,
+		manifestCatalogs(manifest),
+		[script],
+	);
 
 	for (const changed of [
 		{ ...script, slug: "other" },
@@ -89,12 +105,13 @@ it("hashes the manifest and each stored script's slug, entry, JavaScript, and me
 		{ ...script, compiledCode: "export const value = 1;" },
 		{ ...script, metadata: { ...script.metadata, requiredPluginConfigKeys: ["token"] } },
 	]) {
-		expect(pluginContentHash(manifest, manifestCatalogs(manifest), [changed])).not.toBe(
-			contentHash,
-		);
+		expect(
+			pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), [changed]),
+		).not.toBe(contentHash);
 	}
 	expect(
 		pluginContentHash(
+			fixturePluginSource.hash,
 			{ ...manifest, metadata: { ...manifest.metadata, version: "changed" } },
 			manifestCatalogs(manifest),
 			[script],
@@ -124,16 +141,22 @@ it("hashes client artifact identity and file contents into package identity", ()
 			},
 		],
 	};
-	const packageHash = pluginContentHash(manifest, manifestCatalogs(manifest), [], artifact);
+	const packageHash = pluginContentHash(
+		fixturePluginSource.hash,
+		manifest,
+		manifestCatalogs(manifest),
+		[],
+		artifact,
+	);
 	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [], {
+		pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), [], {
 			...artifact,
 			files: artifact.files.toReversed(),
 		}),
 	).toBe(packageHash);
 
 	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [], {
+		pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), [], {
 			...artifact,
 			hash: "other-artifact",
 		}),
@@ -141,7 +164,7 @@ it("hashes client artifact identity and file contents into package identity", ()
 	const firstArtifactFile = artifact.files[0];
 	assert(firstArtifactFile);
 	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [], {
+		pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), [], {
 			...artifact,
 			files: artifact.files.map((file) =>
 				file.name === firstArtifactFile.name
@@ -151,7 +174,7 @@ it("hashes client artifact identity and file contents into package identity", ()
 		}),
 	).not.toBe(packageHash);
 	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [], {
+		pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest), [], {
 			...artifact,
 			files: artifact.files.map((file) =>
 				Object.assign({}, file, { contentType: "application/octet-stream" }),

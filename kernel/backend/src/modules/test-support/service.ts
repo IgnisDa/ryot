@@ -22,6 +22,7 @@ import {
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
@@ -150,6 +151,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 					manifest: input.manifest,
 					catalogs: input.catalogs,
 					compiledScripts: input.compiledScripts,
+					source: { files: input.source, hash: pluginSourceHash(input.source) },
 					...(compiledClient === undefined ? {} : { compiledClient }),
 				});
 				return yield* getPluginOperationResult({ pluginId: installed.pluginId });
@@ -165,6 +167,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 					catalogs: input.catalogs,
 					contentHash: input.contentHash,
 					compiledScripts: input.compiledScripts,
+					source: { files: input.source, hash: pluginSourceHash(input.source) },
 					...(compiledClient === undefined ? {} : { compiledClient }),
 				});
 				return yield* getPluginOperationResult({ pluginId: updated.pluginId });

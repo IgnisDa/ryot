@@ -66,6 +66,7 @@ const validateDefinitionSetRequest = ({
 
 const CheckPluginSourceRequest = Schema.TaggedStruct("CheckPluginSource", {
 	manifest: Schema.Unknown,
+	sourceHash: Schema.String,
 	catalogs: Schema.Record(Schema.String, Schema.Unknown),
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
 	compiledScripts: Schema.optional(

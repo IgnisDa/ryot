@@ -21,9 +21,25 @@ class Commands extends Context.Service<
 
 const inspectionFailures = {
 	"rebuild-required": { code: "rebuild-required" },
+	"build-unavailable": { code: "build-unavailable" },
 	"ryot-upgrade-required": { release: "11.3.0", code: "ryot-upgrade-required" },
+	"source-invalid": { issue: "source-invalid", code: "package-archive-invalid" },
 	"manifest-invalid": { issue: "manifest-invalid", code: "package-archive-invalid" },
 	"entry-count-exceeded": { issue: "entry-count-exceeded", code: "package-archive-invalid" },
+	"build-failed": {
+		code: "build-failed",
+		diagnostics: [
+			{
+				line: 3,
+				column: 7,
+				code: "TS2304",
+				phase: "compile",
+				severity: "error",
+				file: "backend/operations/search.ts",
+				message: "Cannot find name 'query'.",
+			},
+		],
+	},
 } as const;
 
 const dependencies = Layer.effectContext(
@@ -197,7 +213,7 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 	);
 
 	test.effect(
-		"explains refused archives by whether a rebuild, a newer Ryot, or another file is needed",
+		"explains refused archives by whether a rebuild, a newer Ryot, another file, a source fix, or a retry is needed",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PluginManagementService;
@@ -207,10 +223,28 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 				}
 				expect(details).toEqual([
 					kernelMessage("client.plugins.error.rebuild-required"),
+					kernelMessage("client.plugins.error.build-unavailable"),
 					kernelMessage("client.plugins.error.ryot-upgrade-required", { release: "11.3.0" }),
+					kernelMessage("client.plugins.error.archive-source-invalid"),
 					kernelMessage("client.plugins.error.package-archive-invalid"),
 					kernelMessage("client.plugins.error.archive-too-large"),
+					kernelMessage("client.plugins.error.build-failed"),
 				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps the build's diagnostics with a failed build",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginManagementService;
+				const failure = yield* Effect.flip(service.inspect(scope, { uploadToken: "build-failed" }));
+				expect(failure.diagnostics).toEqual(inspectionFailures["build-failed"].diagnostics);
+				expect(
+					(yield* Effect.flip(service.inspect(scope, { uploadToken: "build-unavailable" })))
+						.diagnostics,
+				).toEqual([]);
 			}),
 		testTimeout,
 	);

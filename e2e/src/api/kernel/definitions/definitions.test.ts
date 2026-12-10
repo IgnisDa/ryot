@@ -67,7 +67,7 @@ describe("Definitions E2E", () => {
 							eventSchemas: [],
 							slug: schemaSlug,
 							propertiesSchema: { fields: {} },
-							name: manifestText("Private entity"),
+							name: manifestText("Private item"),
 						},
 					],
 				}),

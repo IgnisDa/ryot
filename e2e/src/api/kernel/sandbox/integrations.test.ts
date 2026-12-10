@@ -8,8 +8,10 @@ import {
 	createIntegration,
 	deleteIntegration,
 	getApiClient,
-	installTestPlugin,
+	installTestPluginBundle,
 	integrationReadOperationSandboxSource,
+	pushProviderAutomationSandboxSource,
+	pushProviderAutomationScript,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -20,66 +22,58 @@ describe("sandbox integration reads", () => {
 	it.live("resolves current integration from trusted scope and filters integrations", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const slug = `integration-read-${yield* randomUuid}`;
 			const providerSlug = `integration-read-provider-${yield* randomUuid}`;
+			const operationEntry = "backend/scripts/integration-read.sandbox.ts";
+			const pushEntry = "backend/automations/push.sandbox.ts";
+			const pushScript = pushProviderAutomationScript({
+				slug: "push",
+				name: "Integration read push",
+			});
 			const plugin = yield* Effect.acquireRelease(
-				installTestPlugin({
+				installTestPluginBundle({
 					client,
-					source: integrationReadOperationSandboxSource({
-						slug,
-						providerSlug,
-						name: "Integration read",
-					}),
-					script: {
-						slug,
-						kind: "operation",
-						name: "Integration read",
-						requiredPluginConfigKeys: [],
-						capabilities: ["getCurrentIntegration", "listIntegrations"],
-					},
-					integrationProviders: [
+					scripts: [
 						{
-							lot: "push",
-							slug: providerSlug,
-							name: manifestText("Integration read provider"),
-							description: manifestText("Owns the integrations this operation reads"),
-							settingsSchema: {
-								unknownKeys: "strict",
-								fields: {
-									endpoint: {
-										type: "string",
-										description: "Provider URL",
-										label: manifestText("Endpoint"),
+							slug: "read",
+							kind: "operation",
+							entry: operationEntry,
+							name: "Integration read",
+							requiredPluginConfigKeys: [],
+							capabilities: ["getCurrentIntegration", "listIntegrations"],
+						},
+						{ ...pushScript, entry: pushEntry },
+					],
+					files: {
+						[operationEntry]: integrationReadOperationSandboxSource({
+							providerSlug,
+							slug: "read",
+							name: "Integration read",
+							public: {
+								auth: "integration",
+								title: "Fixture operation",
+								description: "Reads integration scope",
+								hints: { readOnly: true, idempotent: true, destructive: false },
+							},
+						}),
+						[pushEntry]: pushProviderAutomationSandboxSource({
+							...pushScript,
+							provider: {
+								slug: providerSlug,
+								name: manifestText("Integration read provider"),
+								description: manifestText("Owns the integrations this operation reads"),
+								settingsSchema: {
+									unknownKeys: "strict",
+									fields: {
+										endpoint: {
+											type: "string",
+											description: "Provider URL",
+											label: manifestText("Endpoint"),
+										},
 									},
 								},
 							},
-						},
-					],
-					operations: [
-						{
-							slug: "read",
-							scriptSlug: slug,
-							auth: "integration",
-							title: "Fixture operation",
-							description: "Reads integration scope",
-							hints: { readOnly: true, idempotent: true, destructive: false },
-							input: {
-								type: "object",
-								additionalProperties: false,
-								required: ["integrationId"],
-								properties: { integrationId: { type: "string" } },
-							},
-							output: {
-								type: "object",
-								additionalProperties: false,
-								required: ["current", "enabled"],
-								properties: {
-									current: { type: "object" },
-									enabled: { type: "array", items: { type: "object" } },
-								},
-							},
-						},
-					],
+						}),
+					},
 				}),
 				uninstallTestPlugin,
 			);

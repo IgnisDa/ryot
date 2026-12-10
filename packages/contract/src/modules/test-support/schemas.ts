@@ -61,6 +61,7 @@ export const TestSupportInstallSystemPluginBodyBase64 = Schema.Struct({
 	manifest: PluginManifest,
 	catalogs: PluginMessageCatalogs,
 	compiledScripts: Schema.Array(TestSupportPluginCompiledScript),
+	source: Schema.Record(Schema.String, Schema.Uint8ArrayFromBase64),
 	compiledClient: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 });
 

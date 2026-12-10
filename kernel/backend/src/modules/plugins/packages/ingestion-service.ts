@@ -108,7 +108,14 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 			// The worker is leased before the ingestion lock, so a lock holder never waits for it.
 			const withValidationWorker = <A, E, R>(
 				use: (worker: PluginValidationSession) => Effect.Effect<A, E, R>,
-			) => Effect.scoped(Effect.flatMap(validationWorker.session, use));
+			) =>
+				Effect.scoped(
+					validationWorker.session.pipe(
+						// The validation pool's queue is unbounded, so a lease never finds it full.
+						Effect.catchTag("CompilerWorkerUnavailable", Effect.die),
+						Effect.flatMap(use),
+					),
+				);
 			const validateActiveSystemPlugins = Effect.fn(
 				"PluginIngestionService.validateActiveSystemPlugins",
 			)(<E, R>(changes: Effect.Effect<void, E, R>) =>

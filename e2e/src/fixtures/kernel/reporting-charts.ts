@@ -151,8 +151,8 @@ export const reportingChartsPluginPackage = Effect.fn(function* () {
 			exports: {
 				home: {
 					kind: "page",
-					entry: "client/home.tsx",
 					settingsSchema: { fields: {} },
+					entry: "client/entries/home.tsx",
 					automaticEntityPresentations: false,
 				},
 			},
@@ -161,6 +161,6 @@ export const reportingChartsPluginPackage = Effect.fn(function* () {
 	return {
 		manifest,
 		catalogs: fixtureCatalogs(manifest, Object.values(labels)),
-		files: encodePluginSourceFiles({ "client/home.tsx": homeSource(packageId) }),
+		files: encodePluginSourceFiles({ "client/entries/home.tsx": homeSource(packageId) }),
 	};
 });

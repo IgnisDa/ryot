@@ -1,15 +1,15 @@
 import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
-import { Effect, Schema } from "effect";
-import { unzipSync, zipSync } from "fflate";
+import { Effect } from "effect";
 
 import { getUserSettings, setUserContentLanguage } from "~/fixtures/kernel/account";
 import type { Client } from "~/fixtures/kernel/auth";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
-import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
+import { pluginSourceTree, sourceArchiveWithManifest } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import {
 	installPreferencePrivatePlugin,
@@ -261,22 +261,25 @@ describe("plugin user settings", () => {
 					fields: { ...settingsSchema.fields, enabled: { ...enabled, secret: true } },
 				} satisfies PreferencePluginUserSettingsSchema,
 			};
-			const compiledPackage = yield* compilePluginPackage(pluginPackage);
-			const archiveEntries = unzipSync(writePluginArchive(compiledPackage));
-			const secretManifestJson = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
-				secretManifest,
+			const uploadToken = yield* uploadTemporaryArchive(
+				client,
+				sourceArchiveWithManifest(pluginSourceTree(pluginPackage), secretManifest),
+				{
+					fileName: `${pluginPackageSegments(pluginPackage.manifest.metadata.packageId).name}.zip`,
+				},
 			);
-			archiveEntries["manifest.json"] = new TextEncoder().encode(secretManifestJson);
-			const uploadToken = yield* uploadTemporaryArchive(client, zipSync(archiveEntries), {
-				fileName: `${pluginPackageSegments(pluginPackage.manifest.metadata.packageId).name}.zip`,
-			});
 			const failure = yield* Effect.flip(
 				client.call((contract) =>
 					contract.plugins.install({ payload: { config: {}, uploadToken } }),
 				),
 			);
 			assertTaggedError(failure, "PluginRequestError");
-			expect(failure.reason.code).toBe("package-archive-invalid");
+			expect(failure.reason).toMatchObject({
+				code: "build-failed",
+				diagnostics: [
+					objectContaining({ code: "invalid-manifest", file: PLUGIN_SOURCE_MANIFEST_ENTRY }),
+				],
+			});
 		}),
 	);
 });

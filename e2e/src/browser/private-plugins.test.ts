@@ -9,7 +9,7 @@ import {
 	pollUntil,
 	privatePluginPackage,
 } from "~/fixtures/kernel";
-import { compilePluginPackage, type PluginPackageInput } from "~/fixtures/kernel/compiled-package";
+import { type PluginPackageInput, pluginSourceTree } from "~/fixtures/kernel/compiled-package";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -18,7 +18,10 @@ const wizard = (page: Playwright.Page) => page.getByRole("dialog");
 
 const chooseArchive = (page: Playwright.Page, pluginPackage: PluginPackageInput) =>
 	Effect.gen(function* () {
-		const archive = writePluginArchive(yield* compilePluginPackage(pluginPackage));
+		const archive = writePluginArchive({
+			source: pluginSourceTree(pluginPackage),
+			ryotRelease: pluginPackage.manifest.ryotRelease,
+		});
 		const chooser = yield* page
 			.eventStream("filechooser")
 			.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));

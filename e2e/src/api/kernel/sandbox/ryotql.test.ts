@@ -197,7 +197,7 @@ describe("sandbox RyotQL reads", () => {
 							icon: "box",
 							eventSchemas: [],
 							slug: entitySchemaSlug,
-							name: manifestText("RyotQL system entity"),
+							name: manifestText("RyotQL system item"),
 							propertiesSchema: {
 								unknownKeys: "strict",
 								fields: {

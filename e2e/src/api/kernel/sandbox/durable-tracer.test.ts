@@ -96,7 +96,7 @@ describe("universal durable sandbox tracer", () => {
 					: Response.json({ tracer: true }),
 			);
 			const scriptSlug = `durable-tracer-${yield* randomUuid}`;
-			const childSlug = `durable-tracer-child-${yield* randomUuid}`;
+			const childSlug = "tracer-child";
 			const scriptEntry = "backend/scripts/durable-tracer.sandbox.ts";
 			const childEntry = "backend/scripts/durable-tracer-child.sandbox.ts";
 			const plugin = yield* Effect.acquireRelease(
@@ -105,7 +105,6 @@ describe("universal durable sandbox tracer", () => {
 					entitySchemas: [ratedItemEntitySchema],
 					httpOrigins: [new URL(http.url).origin],
 					pluginSlug: `e2e-durable-tracer-${yield* randomUuid}`,
-					workflows: [{ slug: "tracer-child", scriptSlug: childSlug }],
 					files: {
 						[scriptEntry]: scriptSource({ slug: scriptSlug, name: "Durable tracer" }),
 						[childEntry]: childSource({ slug: childSlug, name: "Durable tracer child" }),

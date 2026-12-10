@@ -28,10 +28,10 @@ import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service
 import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { ClientArtifactStore } from "#modules/pages/bundles/store";
-import { ClientPluginCompiler } from "#modules/pages/compiler";
 import { ClientPageCompositionService } from "#modules/pages/preparation/composition-service";
 import { PagesRepository } from "#modules/pages/preparation/repository";
 import { PagesService } from "#modules/pages/preparation/service";
+import { ClientPluginCompiler } from "#modules/plugins/builds/client-compiler";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { Broadcast, broadcastStatement } from "#platform/broadcast";
@@ -85,7 +85,8 @@ const unavailable = Ref.makeUnsafe<ReadonlySet<string>>(new Set());
 const compiler = Layer.succeed(
 	ClientPluginCompiler,
 	ClientPluginCompiler.of({
-		compile: (input) =>
+		compilePlugin: () => Effect.die("Page tests compile no plugins"),
+		compilePage: (input) =>
 			Effect.gen(function* () {
 				const source = new TextDecoder().decode(input.files["client/page.tsx"]);
 				yield* Ref.update(compiled, (sources) => [...sources, source]);

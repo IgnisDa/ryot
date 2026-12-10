@@ -6,6 +6,7 @@ executes their code.
 | Directory        | Owns                                                                          |
 | ---------------- | ----------------------------------------------------------------------------- |
 | `packages/`      | Archive validation, ingestion, system package sync, and immutable revisions   |
+| `builds/`        | Server builds of plugin source trees                                          |
 | `installations/` | Per-user installation lifecycle and availability                              |
 | `configuration/` | Encrypted execution configuration and its revisions                           |
 | `preferences/`   | Non-secret per-user settings                                                  |
@@ -135,18 +136,66 @@ identities and revisions: readers of those query the views. `SourceCatalog` (`ca
 reads both ingestion views into one entry type, a source with the capability it declares: `upload`
 for an import source, `webhook`, `sync` or `push` for a sink, yank or push integration provider.
 
+## Server builds
+
+`PluginSourceBuilder.build({ tree, ryotRelease, owner, lane })` (`builds/builder.ts`) runs the
+`@ryot-io/plugin-build` pipeline over a source tree and returns the `PluginArchivePackage` that
+the cache of an archive `ryot plugin build --cache` wrote from the same tree holds, byte for byte,
+with the build's warnings. It provides the pipeline's ports so no authored code runs in the server process:
+
+- `builds/backend-compiler.ts` compiles the backend and manifest modules in the plugin package
+  compiler worker pool (`makePluginPackageCompilerSupervisor`), whose waiting queue is bounded.
+- `builds/client-compiler.ts` owns `ClientPluginCompiler`, the client compiler worker pool page
+  authoring also uses, and compiles the plugin client on it.
+- `builds/declaration-runner.ts` declares `manifest/plugin.ts` and each script entry in its own
+  sequential sandbox run in declaration mode, as a `plugin-build` subject for the `owner` user on
+  `lane`. A failed script run becomes a `declare` diagnostic at the author's file, line and column;
+  the manifest module has no source map, so its diagnostic names only `manifest/plugin.ts`.
+
+A failing source fails with `PluginBuildFailure`, whose bounded diagnostics are the `build-failed`
+reason's. A compiler worker or sandbox that cannot run a step, including a platform failure, a
+timeout, or a full package compiler queue, fails with `PluginBuildUnavailable`.
+
+### Rebuilds after an upgrade
+
+Every start queues one keyed `plugin-revision-rebuild` job (`builds/rebuild-queue.ts`, handler and
+boot dispatcher in `builds/rebuild-job.ts`). Its handler runs
+`PluginInstallationService.rebuildStalePrivatePlugins`: `listStaleBuiltPrivatePlugins` pages through
+active private plugins whose `built_release` is not `ServerRelease` (NULL counts as stale) and whose
+`rebuild_failed_release` is not it either, skipping accounts being retired and turned-off
+(`incompatible`) installations. A plugin this release can't run (`ryot-upgrade-required`,
+`rebuild-required`) is left alone. Each other one is built from its active revision's stored source
+with `ServerRelease`, on the background lane as its owner, outside any transaction, and committed
+through the package update path fenced on the content hash read before the build, so a plugin that
+changed meanwhile answers `source-revision-stale` and is skipped.
+
+A build failure, or any refusal of the rebuilt package by the update path, is logged with its
+diagnostics or reason and recorded as `rebuild_failed_release` under the owner's ingestion lock; the
+plugin keeps its revision, and later starts of the same release don't retry it. Persisting any
+revision clears the column. `source-revision-stale`, a plugin that is gone, `PluginBuildUnavailable`
+and database failures are only logged, and the pass continues; when any plugin met an unavailable
+builder, the job fails once after the pass so the queue retries it. Turning a plugin back on and
+restoring a backup queue the job again when the plugin's `built_release` is not `ServerRelease`. The
+`plugin` catalog's computed `needsUpdate` field (`pluginNeedsUpdate`) is true while
+`rebuild_failed_release` is set and no rebuild job is queued or running, which the plugin settings
+panel shows.
+
 ## Plugin artifacts and revision identity
 
-System archives and private uploads contain a manifest, compiled backend JavaScript artifacts, and
-optional compiled client assets. Compiled backend metadata identifies each entry, format, and JavaScript
-hash. Archives contain no authoring source files or compiled `script.source`. Ingestion validates
-archive structure and artifact hashes without compiler workers or source-provenance proof; hashes
-establish internal consistency only.
+Archives contain the plugin's source tree and, optionally, the build cached from it: a manifest,
+compiled backend JavaScript artifacts, and optional compiled client assets. System plugin discovery
+requires the cache and rejects an archive without one as `cache-invalid`, so production boot needs
+no compiler workers; ingestion validates its structure and artifact hashes, which establish internal
+consistency only. Private plugins always build from source on the server (see Private
+installation), so their archives' caches are never used.
 
-Plugin revisions have no source file table. Their `contentHash` fingerprints the manifest, catalogs,
-every stored script's slug, entry, format, JavaScript, and stored metadata, and exact compiled client
-content, so ingestion that would store different script rows always creates a new revision. It
-identifies package content, not proof that the metadata was derived from authoring source.
+Each revision references its source tree by hash: `plugin_source` holds one row per hash and
+`plugin_source_file` its files, shared by every revision built from the same tree. A revision's
+`contentHash` fingerprints the source hash, the manifest, catalogs, every stored script's slug,
+entry, format, JavaScript, and stored metadata, and exact compiled client content, so ingestion that
+would store different script rows always creates a new revision. It identifies package content, not
+proof that the artifacts were built from that source. `plugin.built_release` records the release
+whose build the plugin's latest persisted revision holds (see Rebuilds after an upgrade).
 
 `metadata.packageId` is the immutable authored `publisher/name` ID. Persisted local plugin IDs identify scope and
 owner; installation IDs identify per-user lifecycle and settings. Display names are metadata and
@@ -156,12 +205,13 @@ hash, not their version label.
 System activation quarantines private installations claiming its exact package ID under the
 ingestion lock. Their records, configuration, references, and data remain intact. Quarantine records
 `package-identity-conflict`; removing the system package does not recover them automatically.
-Explicit re-enable validates the retained archive, configuration, declarations, and dependencies
-before clearing quarantine. Package updates validate the submitted archive and compatibility with
-the retained revision. Normal compatible upgrades do not drain admitted work.
+Explicit re-enable checks the retained revision from its stored artifacts and validates its
+configuration, declarations, and dependencies before clearing quarantine. Package updates validate the build of the submitted archive
+and its compatibility with the retained revision. Normal compatible upgrades do not drain admitted work.
 
-`ScriptGarbageCollector` removes unreferenced scripts, inactive plugins, and revision artifacts of
-uninstalled installations. Uninstalled installations use the automation retry window in elapsed
+`ScriptGarbageCollector` removes unreferenced scripts, inactive plugins, revision artifacts of
+uninstalled installations, and sources no revision references. Persisting a revision locks the
+source it reuses, and the collector skips locked sources. Uninstalled installations use the automation retry window in elapsed
 24-hour days, independent of the database session timezone. Live workflow references and retained
 automation artifacts still prevent removal.
 
@@ -220,11 +270,29 @@ or `admin`, nor the package ID of an active system plugin (`reserved-system-iden
 
 ## Private installation
 
-Private installs, package updates, retained recovery, and `POST /plugins/inspect` share one candidate
-validation: manifest policy, script entries, effective definitions, references, additive schema
-evolution against an update target, and executable scripts. Inspect also checks dependencies and
+Private installs, package updates, pushes, and `POST /plugins/inspect` build the package with
+`PluginSourceBuilder` on the interactive lane as the owner. Uploads read the archive with
+`ServerRelease` and `ignoreCache`, so its cache is never read, and `ryot-upgrade-required` and
+`rebuild-required` answer before any build, which uses that release. Retained recovery builds
+nothing: it re-checks the active revision from its stored artifacts
+(`listCompiledPackageArtifacts`) and answers `source-revision-stale` unless they reproduce the
+revision's content hash. A failing build answers `build-failed` with its diagnostics; a compiler worker or sandbox that cannot run
+answers `build-unavailable`. Migrations, which never install private plugins, compose a builder that
+always answers `build-unavailable`.
+
+The built packages share one candidate validation: manifest policy, script entries, effective
+definitions, references, additive schema evolution against an update target, and executable scripts. Inspect also checks dependencies and
 returns the manifest summary without persisting anything. It reads the temporary upload without
-claiming it, so the same token can then install or update; install and update claim and delete it.
+claiming it, so the same token can then install or update; install, update and push claim and delete it.
+
+`POST /plugins/push`, which `ryot plugin push` calls, reads the content hashes of the caller's private
+plugins, builds the upload once, and then takes the install path with an empty `config` when the
+caller has no active private plugin with the package's ID, or otherwise the update path fenced on
+that plugin's content hash from before the build, so a plugin changed meanwhile answers
+`source-revision-stale`. A new package whose
+configuration requires values therefore fails like such an install, with `validation-failed`; an
+update keeps the stored configuration. Pushing an unchanged source reuses its revision. The result
+names the installation, the plugin and the content hash of the revision it now runs.
 
 A submitted `config` replaces the stored configuration. Omitted secrets keep their stored values, and
 omitted non-secret fields fall back to schema defaults. Package updates without `config` revalidate

@@ -230,7 +230,7 @@ export default defineAutomation({
 						{
 							icon: "box",
 							slug: schemaSlug,
-							name: manifestText("Lifecycle Entity"),
+							name: manifestText("Lifecycle Item"),
 							propertiesSchema: {
 								unknownKeys: "strict",
 								fields: {
@@ -524,6 +524,7 @@ export default defineAutomation({
 						c.testSupport.installSystemPlugin({
 							payload: {
 								manifest,
+								source: {},
 								compiledScripts: [],
 								catalogs: manifestCatalogs(manifest, manifestEnglish),
 							},

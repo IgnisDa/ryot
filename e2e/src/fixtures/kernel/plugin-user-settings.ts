@@ -45,12 +45,22 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 export default defineOperation({
   name: ${JSON.stringify(input.name)},
   slug: ${JSON.stringify(input.slug)},
-  input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, JsonValue)) }),
-  output: Schema.Record(Schema.String, JsonValue),
+  public: {
+    auth: "user",
+    demoAccess: "allowed",
+    title: "Fixture operation",
+    hints: { readOnly: false, idempotent: false, destructive: false },
+    description: "Returns the caller's settings after applying a patch",
+  },
+  input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),
+  output: Schema.Record(Schema.String, Schema.Unknown),
   run: (input, host) =>
-    host.getUserSettings().pipe(
-      Effect.map((output) => ({ output, ...(input.patch ? { changes: { settings: input.patch } } : {}) })),
-    ),
+    Effect.gen(function* () {
+      const output = yield* host.getUserSettings();
+      if (input.patch === undefined) return { output };
+      const settings = yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(input.patch);
+      return { output, changes: { settings } };
+    }),
 });
 `;
 

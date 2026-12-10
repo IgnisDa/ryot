@@ -1,4 +1,4 @@
-import { BunCrypto, BunPath } from "@effect/platform-bun";
+import { BunChildProcessSpawner, BunCrypto, BunFileSystem, BunPath } from "@effect/platform-bun";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Config, Context, Effect, Exit, Layer, Option, Scope } from "effect";
 import { chromium, Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -64,6 +64,7 @@ const e2eLayer = Layer.mergeAll(
 	FetchHttpClient.layer,
 	spawnerLayer,
 	compilerPlatformLayer,
+	BunChildProcessSpawner.layer.pipe(Layer.provide(Layer.merge(BunFileSystem.layer, BunPath.layer))),
 );
 
 export type E2eServices = Layer.Success<typeof e2eLayer>;

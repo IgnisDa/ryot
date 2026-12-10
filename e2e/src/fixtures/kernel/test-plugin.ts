@@ -9,7 +9,6 @@ import {
 	PluginPackageId,
 	PluginRevisionId,
 } from "@ryot-io/contract/schema/brands";
-import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
 import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import {
 	ascending,
@@ -33,7 +32,11 @@ import { getSharedHarnessTarget, type HarnessTarget } from "~/support/harness-ta
 import { listAdminSandboxScripts } from "./admin-sandbox-scripts";
 import { listAdminSystemPlugins } from "./admin-system-plugins";
 import type { Client } from "./auth";
-import { compilePluginPackage, type PluginPackageInput } from "./compiled-package";
+import {
+	type CompiledPluginPackage,
+	compilePluginPackage,
+	type PluginPackageInput,
+} from "./compiled-package";
 import { getApiClient } from "./contract-client";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
@@ -55,18 +58,28 @@ export type TestPluginScript = PluginScript extends infer Script
 type PluginScript = TestPluginManifest["scripts"][number];
 type PluginProvider = TestPluginManifest["providers"][number];
 type InstallPluginPayload = ContractPayload<"plugins", "install">;
-type CompiledPackage = Omit<PluginArchivePackage, "recordedManifest">;
 type PluginOperationResult = ContractSuccess<"testSupport", "installSystemPlugin">;
 type TestPluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
-type TestPluginOwner =
-	| { client: Client; scope?: "user" }
-	| { scope: "system"; client?: undefined; target?: HarnessTarget };
-
 type GeneratedDependencyFields =
 	| "runtimeImports"
 	| "oauthConnectionFields"
 	| "executableDependencies"
 	| "optionalPluginConfigKeys";
+
+/**
+ * The server builds a user's plugin from its source, deriving these entries from its definitions,
+ * so only system plugins, installed prebuilt, list them.
+ */
+type TestPluginOwner =
+	| ({ client: Client; scope?: "user" } & { [Key in keyof DerivedEntries]?: never })
+	| (DerivedEntries & { scope: "system"; client?: undefined; target?: HarnessTarget });
+
+type DerivedEntries = Partial<
+	{ providers: ReadonlyArray<PluginProvider> } & Pick<
+		TestPluginManifest,
+		"hooks" | "workflows" | "operations" | "importSources" | "integrationProviders"
+	>
+>;
 
 type FixtureScript = PluginScript extends infer Script
 	? Script extends PluginScript
@@ -158,7 +171,7 @@ const systemPluginClient = (target?: HarnessTarget) => {
 };
 
 export const installTestSupportSystemPlugin = (
-	input: { target?: HarnessTarget } & (CompiledPackage | PluginPackageInput),
+	input: { target?: HarnessTarget } & (PluginPackageInput | CompiledPluginPackage),
 ) =>
 	Effect.gen(function* () {
 		const pluginPackage = "files" in input ? yield* compilePluginPackage(input) : input;
@@ -171,6 +184,7 @@ export const installTestSupportSystemPlugin = (
 		return yield* (yield* systemPluginClient(input.target)).adminCall((c) =>
 			c.testSupport.installSystemPlugin({
 				payload: {
+					source: pluginPackage.source,
 					manifest: pluginPackage.manifest,
 					catalogs: pluginPackage.catalogs,
 					compiledScripts: pluginPackage.compiledScripts,
@@ -181,7 +195,7 @@ export const installTestSupportSystemPlugin = (
 	});
 
 export const updateTestSupportSystemPlugin = (
-	input: (CompiledPackage | PluginPackageInput) & {
+	input: (PluginPackageInput | CompiledPluginPackage) & {
 		readonly pluginId: PluginId;
 		readonly contentHash: string;
 		readonly target?: HarnessTarget;
@@ -199,6 +213,7 @@ export const updateTestSupportSystemPlugin = (
 			contract.testSupport.updateSystemPlugin({
 				params: { pluginId: input.pluginId },
 				payload: {
+					source: pluginPackage.source,
 					contentHash: input.contentHash,
 					manifest: pluginPackage.manifest,
 					catalogs: pluginPackage.catalogs,
@@ -277,7 +292,7 @@ export const testPluginEntitySchema = (input: {
 	icon: "box",
 	slug: input.slug,
 	eventSchemas: [],
-	name: manifestText(input.name ?? "E2E Entity"),
+	name: manifestText(input.name ?? "E2E Item"),
 	propertiesSchema: input.propertiesSchema ?? {
 		fields: {
 			description: {

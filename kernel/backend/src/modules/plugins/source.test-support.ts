@@ -1,6 +1,7 @@
 import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
+import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import {
 	compiledPluginModules,
 	derivePluginSandboxScripts,
@@ -15,13 +16,23 @@ import { compilePluginCatalog } from "@ryot-io/plugin-kit/testing";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 
 import { normalizePluginSource } from "./packages/pipeline";
-import type { PluginSource } from "./packages/types";
+import type { PluginSource, PluginSourceFiles } from "./packages/types";
 import { decodePluginManifest } from "./packages/validation";
 
 export class PluginSourceError extends Schema.TaggedError<
 	PluginSourceError,
 	{ readonly brand: unique symbol }
 >()("PluginSourceError", { message: Schema.String }) {}
+
+const fixtureSourceFiles = {
+	"manifest/plugin.ts": new TextEncoder().encode("export default { fixture: true };\n"),
+};
+
+/** The source tree that test packages built in memory record: a manifest module only. */
+export const fixturePluginSource: PluginSourceFiles = {
+	files: fixtureSourceFiles,
+	hash: pluginSourceHash(fixtureSourceFiles),
+};
 
 export const withCatalogs = <Source extends { readonly manifest: PluginManifest }>(
 	source: Source,
@@ -111,6 +122,7 @@ export const loadPluginSource = (packageRoot: string, manifest: PluginManifest) 
 		});
 		return {
 			compiledScripts,
+			source: fixturePluginSource,
 			manifest: { ...manifest, scripts },
 			catalogs: manifestCatalogs(manifest),
 			...(manifest.client
@@ -120,7 +132,11 @@ export const loadPluginSource = (packageRoot: string, manifest: PluginManifest) 
 	});
 
 /** Decodes and normalizes a source built in memory, whose manifest is its own recorded form. */
-export const normalizeInMemorySource = (source: PluginSource) =>
+export const normalizeInMemorySource = (
+	source: Omit<PluginSource, "source"> & { readonly source?: PluginSourceFiles },
+) =>
 	decodePluginManifest(source.manifest).pipe(
-		Effect.flatMap((manifest) => normalizePluginSource(manifest, source)),
+		Effect.flatMap((manifest) =>
+			normalizePluginSource(manifest, { source: fixturePluginSource, ...source }),
+		),
 	);

@@ -1,10 +1,9 @@
 import { manifestCatalogs } from "@ryot-io/contract/testing";
-import { writePluginArchive } from "@ryot-io/plugin-archive";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { importSourcesRecipe } from "@ryot-io/ryotql-recipes/import-sources";
 import { integrationProvidersRecipe } from "@ryot-io/ryotql-recipes/integration-providers";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
-import { Effect, Schema } from "effect";
-import { unzipSync, zipSync } from "fflate";
+import { Effect } from "effect";
 
 import {
 	collectRyotQLRecipeItems,
@@ -23,7 +22,7 @@ import {
 	updateNamespacePackage,
 	uploadTemporaryArchive,
 } from "~/fixtures/kernel";
-import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
+import { pluginSourceTree, sourceArchiveWithManifest } from "~/fixtures/kernel/compiled-package";
 import { manifestEnglish, manifestText } from "~/fixtures/kernel/manifest-text";
 import { assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
@@ -59,39 +58,37 @@ describe("plugin namespaces", () => {
 			Effect.gen(function* () {
 				const { client } = yield* createAuthenticatedClient();
 				const { a } = pluginNamespacePackages();
-				const compiled = yield* compilePluginPackage(a);
+				const source = pluginSourceTree(a);
 				for (const packageId of [
 					undefined,
 					"invalid",
 					"00000000-0000-0000-0000-000000000000",
 					"550E8400-E29B-41D4-A716-446655440000",
 				]) {
-					const entries = unzipSync(writePluginArchive(compiled));
 					const metadata: {
-						-readonly [
-							Key in keyof typeof compiled.manifest.metadata
-						]?: (typeof compiled.manifest.metadata)[Key];
-					} = { ...compiled.manifest.metadata };
+						-readonly [Key in keyof typeof a.manifest.metadata]?: (typeof a.manifest.metadata)[Key];
+					} = { ...a.manifest.metadata };
 					delete metadata.packageId;
 					const invalid = {
-						...compiled.manifest,
+						...a.manifest,
 						metadata: { ...metadata, ...(packageId === undefined ? {} : { packageId }) },
 					};
-					entries["manifest.json"] = new TextEncoder().encode(
-						yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(invalid),
+					const uploadToken = yield* uploadTemporaryArchive(
+						client,
+						sourceArchiveWithManifest(source, invalid),
+						{ fileName: "invalid-identity.zip" },
 					);
-					const uploadToken = yield* uploadTemporaryArchive(client, zipSync(entries), {
-						fileName: "invalid-identity.zip",
-					});
 					const failure = yield* Effect.flip(
 						client.call((contract) =>
 							contract.plugins.install({ payload: { config: {}, uploadToken } }),
 						),
 					);
 					assertTaggedError(failure, "PluginRequestError");
-					expect(failure.reason).toEqual({
-						issue: "manifest-invalid",
-						code: "package-archive-invalid",
+					expect(failure.reason).toMatchObject({
+						code: "build-failed",
+						diagnostics: [
+							objectContaining({ code: "invalid-manifest", file: PLUGIN_SOURCE_MANIFEST_ENTRY }),
+						],
 					});
 				}
 				expect(

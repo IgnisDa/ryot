@@ -22,7 +22,7 @@ import { Context, Deferred, Effect, Fiber, Layer, Ref, Result } from "effect";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { ClientPluginCompiler } from "#modules/pages/compiler";
+import { ClientPluginCompiler } from "#modules/plugins/builds/client-compiler";
 import { RyotQLService } from "#modules/ryotql/service";
 import { RyotQLSources } from "#modules/ryotql/sources";
 import { DatabaseSession } from "#platform/db/session";
@@ -78,7 +78,8 @@ const compiler = Layer.effect(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		return {
-			compile: (input) =>
+			compilePlugin: () => Effect.die("Page tests compile no plugins"),
+			compilePage: (input) =>
 				Effect.gen(function* () {
 					expect(yield* session.isTransactionActive).toBe(false);
 					yield* yield* CompileGate;

@@ -40,6 +40,7 @@ import {
 	revisionScripts,
 } from "../packages/revision.test-support";
 import type { NormalizedPlugin } from "../packages/types";
+import { fixturePluginSource } from "../source.test-support";
 import { PluginRuntimeResolver } from "./runtime-resolver";
 
 const owner = UserId.make("owner");
@@ -128,6 +129,7 @@ const multiProviderPackage = (
 	return {
 		manifest,
 		recordedManifest: manifest,
+		source: fixturePluginSource,
 		contentHash: `multi-${version}`,
 		catalogs: manifestCatalogs(manifest),
 		scripts: revisionScripts(manifest, version),

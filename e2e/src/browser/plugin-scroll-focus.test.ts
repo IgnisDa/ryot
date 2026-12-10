@@ -34,7 +34,10 @@ it.live("opens new plugin content at the top with focus and restores the screen 
 				homeView: null,
 				notFoundPage: "app",
 				routes: { "/": "app", "/detail": "app", "/other": "other" },
-				exports: { app: pageExport("client/app.tsx"), other: pageExport("client/other.tsx") },
+				exports: {
+					app: pageExport("client/entries/app.tsx"),
+					other: pageExport("client/entries/other.tsx"),
+				},
 			},
 		});
 		const { id } = yield* installPrivatePluginPackage({
@@ -43,14 +46,14 @@ it.live("opens new plugin content at the top with focus and restores the screen 
 			pluginPackage: {
 				manifest,
 				files: encodePluginSourceFiles({
-					"client/other.tsx": `
+					"client/entries/other.tsx": `
 import { LongScreen } from "./long-screen";
 
 export default function Other() {
   return <LongScreen title="Scroll other" />;
 }
 `,
-					"client/app.tsx": `
+					"client/entries/app.tsx": `
 import { usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import { LongScreen } from "./long-screen";
 
@@ -59,7 +62,7 @@ export default function App() {
   return <LongScreen title={location.kind === "route" ? \`Scroll \${location.path}\` : "Scroll entity"} />;
 }
 `,
-					"client/long-screen.tsx": `
+					"client/entries/long-screen.tsx": `
 import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 

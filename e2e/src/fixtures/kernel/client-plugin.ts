@@ -2,12 +2,13 @@ import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
-import { isPluginSourceFile } from "@ryot-io/plugin-client-contract";
-import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { Effect, Schema } from "effect";
 
+import { requirePresent } from "~/support/assertions";
+
 import type { Client } from "./auth";
-import { compilePluginPackage } from "./compiled-package";
+import type { PluginSourcePackage } from "./compiled-package";
 import { findPluginInstallationByPackage } from "./plugins";
 import {
 	installPrivatePluginPackage,
@@ -28,10 +29,10 @@ const archiveUrl = new URL(
 	`../../../../plugins/fixture/dist/${fixturePlugin.metadata.packageId}.zip`,
 	import.meta.url,
 );
-const authoringUrl = new URL("../../../../plugins/fixture/", import.meta.url);
 const homeEntry = "client/entries/home.tsx";
 const homeRoot = '<div className="flex w-full flex-col items-center gap-4 text-text">';
 const pokemonPresentationEntry = "client/pokemon-presentation.tsx";
+const manifestVersion = 'version: "1.0.0",';
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 type FixtureClientPluginRevision = keyof typeof FIXTURE_CLIENT_REVISION_MARKERS;
@@ -48,31 +49,31 @@ export const fixtureClientPluginPackage = (
 				new Error(`Build @ryot-io/fixture-plugin before this suite: ${archiveUrl.pathname}`),
 			);
 		}
-		const archive = yield* Effect.promise(() => file.bytes());
-		const pluginPackage = yield* readPluginArchive(archive, WORKSPACE_VERSION);
+		const archive = yield* readPluginArchive(
+			yield* Effect.promise(() => file.bytes()),
+			WORKSPACE_VERSION,
+		);
+		const { manifest } = requirePresent(
+			archive.cache,
+			`Build @ryot-io/fixture-plugin with its cache before this suite: ${archiveUrl.pathname}`,
+		);
 		let packageId = fixturePackageIds.get(pluginSlug);
 		if (!packageId) {
 			packageId = testPluginPackageId();
 			fixturePackageIds.set(pluginSlug, packageId);
 		}
-		const files = Object.fromEntries(
-			yield* Effect.forEach(
-				[
-					...new Bun.Glob("{client,shared}/**/*").scanSync({
-						onlyFiles: true,
-						cwd: authoringUrl.pathname,
-					}),
-				].filter((path) => isPluginSourceFile(path) && path !== CATALOG_MESSAGES_MODULE),
-				(path) =>
-					Effect.promise(() => Bun.file(new URL(path, authoringUrl)).bytes()).pipe(
-						Effect.map((contents) => [path, contents] as const),
-					),
-			),
-		);
-		const homeBytes = files[homeEntry];
-		const home = homeBytes ? decoder.decode(homeBytes) : undefined;
+		const sourceText = (path: string) => {
+			const bytes = archive.source[path];
+			return bytes === undefined ? undefined : decoder.decode(bytes);
+		};
+		const home = sourceText(homeEntry);
 		if (!home?.includes(homeRoot)) {
 			throw new Error(`Fixture client source '${homeEntry}' has no revision marker target`);
+		}
+		const version = revision === "A" ? "1.0.0" : "2.0.0";
+		const manifestModule = sourceText(PLUGIN_SOURCE_MANIFEST_ENTRY);
+		if (!manifestModule?.includes(manifestVersion)) {
+			throw new Error("Fixture manifest has no version to revise");
 		}
 		const marker = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(
 			`${FIXTURE_CLIENT_REVISION_MARKERS[revision]}${variant}`,
@@ -90,36 +91,31 @@ export const fixtureClientPluginPackage = (
 							'<StatusMessage tone="success">Revision B is active.</StatusMessage>\n\t\t\t<img alt="" src={logo} className="plugin-logo" />',
 						)
 				: revisedHome;
-		const presentationBytes = files[pokemonPresentationEntry];
-		if (presentationEvaluationSignal && !presentationBytes) {
+		const presentation = sourceText(pokemonPresentationEntry);
+		if (presentationEvaluationSignal && presentation === undefined) {
 			throw new Error(`Fixture client source '${pokemonPresentationEntry}' is missing`);
 		}
-		return yield* compilePluginPackage({
-			catalogs: pluginPackage.catalogs,
-			compiledScripts: pluginPackage.compiledScripts,
-			manifest: {
-				...pluginPackage.manifest,
-				metadata: {
-					...pluginPackage.manifest.metadata,
-					packageId,
-					version: revision === "A" ? "1.0.0" : "2.0.0",
-				},
-			},
-			files: {
-				...files,
-				[homeEntry]: new TextEncoder().encode(revisionHome),
-				"shared/plugin-identity.ts": new TextEncoder().encode(
+		const encoder = new TextEncoder();
+		return {
+			manifest: { ...manifest, metadata: { ...manifest.metadata, version, packageId } },
+			source: {
+				...archive.source,
+				[homeEntry]: encoder.encode(revisionHome),
+				[PLUGIN_SOURCE_MANIFEST_ENTRY]: encoder.encode(
+					manifestModule.replace(manifestVersion, `version: "${version}",`),
+				),
+				"shared/plugin-identity.ts": encoder.encode(
 					`import { PluginPackageId } from "@ryot-io/plugin-kit/schema";\nexport const PLUGIN_PACKAGE_ID = PluginPackageId.make(${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(packageId)});`,
 				),
-				...(presentationEvaluationSignal && presentationBytes
+				...(presentationEvaluationSignal && presentation !== undefined
 					? {
-							[pokemonPresentationEntry]: new TextEncoder().encode(
-								`${decoder.decode(presentationBytes)}\ndocument.documentElement.dataset.e2ePokemonPresentationEvaluated = "true";\n`,
+							[pokemonPresentationEntry]: encoder.encode(
+								`${presentation}\ndocument.documentElement.dataset.e2ePokemonPresentationEvaluated = "true";\n`,
 							),
 						}
 					: {}),
 			},
-		});
+		} satisfies PluginSourcePackage;
 	});
 
 export const installFixtureClientPlugin = (

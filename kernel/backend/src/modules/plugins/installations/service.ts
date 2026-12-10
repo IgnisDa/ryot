@@ -23,7 +23,8 @@ import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-valu
 import { buildValidatedDefinitionSnapshot } from "@ryot-io/definitions/definition-set";
 import { definitionSourceFromSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import { type PluginArchivePackage, readPluginArchiveStream } from "@ryot-io/plugin-archive";
+import { readPluginArchiveStream } from "@ryot-io/plugin-archive";
+import { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
@@ -38,7 +39,10 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
+import { JobQueue } from "#platform/jobs/queue";
 
+import { PluginSourceBuilder } from "../builds/builder";
+import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
 import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { isPluginConfigTooLarge, pluginConfigTooLargeMessage } from "../configuration/revisions";
@@ -58,7 +62,13 @@ import {
 } from "../packages/pipeline";
 import { PluginRepository, type UnreadablePrivatePlugin } from "../packages/repository";
 import { validateAdditiveSchemaEvolution } from "../packages/schema-evolution";
-import type { NormalizedPlugin, StoredPlugin, StoredPluginIdentity } from "../packages/types";
+import type {
+	BuiltPluginPackage,
+	NormalizedPlugin,
+	PluginSourceFiles,
+	StoredPlugin,
+	StoredPluginIdentity,
+} from "../packages/types";
 import {
 	incompatibleRevisionConflict,
 	PluginValidationError,
@@ -72,7 +82,7 @@ import { PluginUserSettingsWriter } from "../preferences/user-settings-writer";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationRepository, type PluginInstallationRow } from "./repository";
 
-type PrivatePluginPackageInput = PluginArchivePackage | { readonly uploadToken: string };
+type PrivatePluginPackageInput = BuiltPluginPackage | { readonly uploadToken: string };
 
 type HomeSavedViewTarget = NonNullable<
 	Effect.Success<ReturnType<PluginInstallationRepository["Service"]["findHomeSavedView"]>>
@@ -83,7 +93,7 @@ type InstallPrivatePluginInput = PrivatePluginPackageInput & {
 	readonly config: Record<string, unknown>;
 };
 
-type DecodedInstallPrivatePluginInput = PluginArchivePackage & {
+type DecodedInstallPrivatePluginInput = BuiltPluginPackage & {
 	readonly userId: UserId;
 	readonly config: Record<string, unknown>;
 };
@@ -93,6 +103,18 @@ type UpdatePrivatePluginInput = PrivatePluginPackageInput &
 		readonly userId: UserId;
 		readonly installationId: string;
 	};
+
+const REBUILD_BATCH_SIZE = 100;
+
+// Every refusal means the source can't become a revision for this release, except a plugin that
+// changed or went away meanwhile, and a builder or database that could not run.
+const isRebuildFailure = (error: unknown) =>
+	!(
+		error instanceof DbError ||
+		error instanceof PluginNotFoundError ||
+		error instanceof PluginBuildUnavailable ||
+		(error instanceof PluginConflictError && error.reason.code === "source-revision-stale")
+	);
 
 const isUsableHomeSavedView = (
 	target: HomeSavedViewTarget,
@@ -185,6 +207,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const savedViewReferences = yield* PluginSavedViewReferences;
 			const lifecycleDispatcher = yield* PluginInstallationLifecycleDispatcher;
 			const entitlements = yield* EntitlementService;
+			const builder = yield* PluginSourceBuilder;
+			const jobs = yield* JobQueue;
 			const assertPackageAvailable = Effect.fn("PluginInstallationService.assertPackageAvailable")(
 				function* (manifest: PluginManifest, pluginId?: PluginId) {
 					const reserved = yield* ingestionLock.reservedSystemPackageIds();
@@ -276,16 +300,42 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				},
 			);
 
-			const openPluginArchive = (locator: Parameters<typeof objectStorage.openObject>[0]) =>
+			// Private plugins always build from their source; an archive's cache is never trusted.
+			const buildPrivatePackage = Effect.fn("PluginInstallationService.buildPrivatePackage")(
+				function* (userId: UserId, source: PluginSourceFiles, ryotRelease: string) {
+					const { pluginPackage } = yield* builder.build({
+						ryotRelease,
+						owner: userId,
+						tree: source.files,
+						lane: "interactive",
+					});
+					const built: BuiltPluginPackage = { ...pluginPackage, source };
+					return built;
+				},
+			);
+
+			const openPluginArchive = (
+				locator: Parameters<typeof objectStorage.openObject>[0],
+				userId: UserId,
+			) =>
 				Effect.flatMap(
 					Effect.zip(objectStorage.openObject(locator), ServerRelease),
-					([stream, release]) => readPluginArchiveStream(stream, release),
+					([stream, release]) =>
+						readPluginArchiveStream(stream, release, { ignoreCache: true }).pipe(
+							Effect.flatMap((archive) =>
+								buildPrivatePackage(
+									userId,
+									{ files: archive.source, hash: archive.sourceHash },
+									release,
+								),
+							),
+						),
 				);
 
 			const withPrivatePluginPackage = <A, E, R>(
 				input: PrivatePluginPackageInput,
 				userId: UserId,
-				consume: (pluginPackage: PluginArchivePackage) => Effect.Effect<A, E, R>,
+				consume: (pluginPackage: BuiltPluginPackage) => Effect.Effect<A, E, R>,
 			) => {
 				if (!("uploadToken" in input)) {
 					return consume(input);
@@ -298,7 +348,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					)
 					.pipe(
 						Effect.flatMap((claimed) =>
-							openPluginArchive(claimed.locator).pipe(
+							openPluginArchive(claimed.locator, userId).pipe(
 								Effect.flatMap(consume),
 								Effect.ensuring(
 									uploadIntents.deleteTemporaryUpload(claimed.intentId).pipe(Effect.ignore),
@@ -710,6 +760,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					yield* dispatchInstallationLifecycle(installed.state, installed.activationId);
 					return {
 						id: installed.state.id,
+						contentHash: normalized.contentHash,
 						activationId: installed.activationId,
 						pluginId: PluginId.make(installed.state.pluginId),
 					};
@@ -718,19 +769,20 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 
 			const installPrivatePlugin = Effect.fn("PluginInstallationService.installPrivatePlugin")(
 				(input: InstallPrivatePluginInput) =>
-					entitlements
-						.require("pro")
-						.pipe(
-							Effect.andThen(
-								withPrivatePluginPackage(input, input.userId, (pluginPackage) =>
-									installPrivateUnlocked({
-										...pluginPackage,
-										userId: input.userId,
-										config: input.config,
-									}),
-								).pipe(structurePluginFailure),
+					entitlements.require("pro").pipe(
+						Effect.andThen(
+							withPrivatePluginPackage(input, input.userId, (pluginPackage) =>
+								installPrivateUnlocked({
+									...pluginPackage,
+									userId: input.userId,
+									config: input.config,
+								}),
+							).pipe(
+								Effect.map(({ id, pluginId, activationId }) => ({ id, pluginId, activationId })),
+								structurePluginFailure,
 							),
 						),
+					),
 			);
 
 			const inspectPrivatePlugin = Effect.fn("PluginInstallationService.inspectPrivatePlugin")(
@@ -748,7 +800,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							input.uploadToken,
 							input.userId,
 						);
-						const pluginPackage = yield* openPluginArchive(upload.locator);
+						const pluginPackage = yield* openPluginArchive(upload.locator, input.userId);
 						const normalized = yield* validateCandidate(
 							input.userId,
 							yield* normalizePluginSource(pluginPackage.manifest, archiveSource(pluginPackage)),
@@ -902,7 +954,11 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							if ("lifecycle" in updated && updated.lifecycle) {
 								yield* dispatchRecoveryLifecycle(updated.lifecycle);
 							}
-							return { id: updated.id, pluginId: PluginId.make(plugin.id) };
+							return {
+								id: updated.id,
+								pluginId: PluginId.make(plugin.id),
+								contentHash: normalized.contentHash,
+							};
 						}),
 					);
 				},
@@ -910,10 +966,160 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 
 			const updatePrivatePlugin = Effect.fn("PluginInstallationService.updatePrivatePlugin")(
 				(input: UpdatePrivatePluginInput) =>
-					entitlements
-						.require("pro")
-						.pipe(Effect.andThen(updatePrivateUnlocked(input).pipe(structureOwnedPluginFailure))),
+					entitlements.require("pro").pipe(
+						Effect.andThen(
+							updatePrivateUnlocked(input).pipe(
+								Effect.map(({ id, pluginId }) => ({ id, pluginId })),
+								structureOwnedPluginFailure,
+							),
+						),
+					),
 			);
+
+			const pushPrivatePlugin = Effect.fn("PluginInstallationService.pushPrivatePlugin")(
+				(input: { readonly userId: UserId; readonly uploadToken: string }) =>
+					entitlements.require("pro").pipe(
+						Effect.andThen(
+							Effect.gen(function* () {
+								// The package ID is known only after the build, so the update fences on every
+								// plugin's content hash as it was before the build started.
+								const before = new Map(
+									(yield* repository.listPrivateContentHashesForUser(input.userId)).map(
+										(plugin) => [plugin.packageId, plugin],
+									),
+								);
+								return yield* withPrivatePluginPackage(input, input.userId, (pluginPackage) =>
+									Effect.gen(function* () {
+										const { packageId } = pluginPackage.manifest.metadata;
+										const claim = yield* repository.findPrivateByPackageIdForUser(
+											packageId,
+											input.userId,
+										);
+										const installation =
+											claim === null || claim.status === "inactive"
+												? null
+												: yield* installations.findByUserAndPlugin(input.userId, claim.id);
+										if (claim === null || installation === null) {
+											const { id, pluginId, contentHash } = yield* installPrivateUnlocked({
+												...pluginPackage,
+												config: {},
+												userId: input.userId,
+											});
+											return { id, pluginId, contentHash };
+										}
+										const fenced = before.get(packageId);
+										if (fenced?.id !== claim.id) {
+											return yield* new PluginConflictError({
+												reason: {
+													code: "source-revision-stale",
+													pluginId: PluginId.make(claim.id),
+												},
+											});
+										}
+										return yield* updatePrivateUnlocked({
+											...pluginPackage,
+											userId: input.userId,
+											contentHash: fenced.contentHash,
+											installationId: installation.id,
+										});
+									}),
+								);
+							}).pipe(structureOwnedPluginFailure),
+						),
+					),
+			);
+
+			const rebuildPrivatePlugin = Effect.fn("PluginInstallationService.rebuildPrivatePlugin")(
+				function* (
+					target: { readonly ownerId: string; readonly installationId: string },
+					release: string,
+				) {
+					const userId = UserId.make(target.ownerId);
+					const { plugin } = yield* findOwnedInstallation(userId, target.installationId);
+					if (pluginManifestCompatibility(plugin.manifest, release).code !== "compatible") {
+						return;
+					}
+					yield* Effect.gen(function* () {
+						const source = yield* repository.findActiveSource(plugin.id);
+						const { pluginPackage } = yield* builder.build({
+							owner: userId,
+							lane: "background",
+							tree: source.files,
+							ryotRelease: release,
+						});
+						yield* updatePrivateUnlocked({
+							...pluginPackage,
+							source,
+							userId,
+							contentHash: plugin.contentHash,
+							installationId: target.installationId,
+						});
+					}).pipe(
+						Effect.catchIf(isRebuildFailure, (failure) =>
+							Effect.logWarning("plugin could not be rebuilt for this release").pipe(
+								Effect.annotateLogs({
+									release,
+									pluginId: plugin.id,
+									...(failure instanceof PluginBuildFailure
+										? { diagnostics: failure.diagnostics }
+										: { failure }),
+								}),
+								Effect.andThen(
+									transaction(
+										userId,
+										repository
+											.lockIngestionForUser(userId)
+											.pipe(
+												Effect.andThen(
+													repository.recordRebuildFailure({
+														release,
+														pluginId: plugin.id,
+														contentHash: plugin.contentHash,
+													}),
+												),
+											),
+									),
+								),
+							),
+						),
+					);
+				},
+			);
+
+			// Each plugin's failure stays with it; an unavailable builder fails the pass once, after it.
+			const rebuildStalePrivatePlugins = Effect.fn(
+				"PluginInstallationService.rebuildStalePrivatePlugins",
+			)(function* () {
+				const release = yield* ServerRelease;
+				const unavailable: PluginBuildUnavailable[] = [];
+				let after: null | string = null;
+				let stale: Effect.Success<ReturnType<typeof repository.listStaleBuiltPrivatePlugins>>;
+				do {
+					stale = yield* repository.listStaleBuiltPrivatePlugins(
+						release,
+						after,
+						REBUILD_BATCH_SIZE,
+					);
+					for (const target of stale) {
+						const skipped = (failure: unknown) =>
+							Effect.logWarning("plugin rebuild skipped", failure).pipe(
+								Effect.annotateLogs({ release, pluginId: target.id }),
+							);
+						yield* rebuildPrivatePlugin(target, release).pipe(
+							Effect.catch((error) => {
+								if (error instanceof PluginBuildUnavailable) {
+									unavailable.push(error);
+								}
+								return skipped(error);
+							}),
+							Effect.catchDefect(skipped),
+						);
+					}
+					after = stale.at(-1)?.id ?? after;
+				} while (stale.length === REBUILD_BATCH_SIZE);
+				const [first] = unavailable;
+				return yield* first ?? Effect.void;
+			});
 
 			const updateInstallationUnlocked = Effect.fn(
 				"PluginInstallationService.updateInstallationUnlocked",
@@ -1022,11 +1228,19 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								ownerUserId: userId,
 								propertiesSchema: normalized.manifest.configSchema,
 							});
-							return yield* savePrivateInstallation(userId, current.plugin, current.installation, {
-								config,
-								isHidden: false,
-								sortOrder: payload.sortOrder ?? current.installation.sortOrder,
-							});
+							const saved = yield* savePrivateInstallation(
+								userId,
+								current.plugin,
+								current.installation,
+								{
+									config,
+									isHidden: false,
+									sortOrder: payload.sortOrder ?? current.installation.sortOrder,
+								},
+							);
+							// The active revision's recorded release is the plugin's built release.
+							yield* queueStaleBuildRebuild(jobs, [normalized.manifest.ryotRelease]);
+							return saved;
 						}),
 					),
 				);
@@ -1186,10 +1400,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			return {
 				uninstallPlugin,
 				saveUserSettings,
+				pushPrivatePlugin,
 				updateInstallation,
 				updatePrivatePlugin,
 				inspectPrivatePlugin,
 				installPrivatePlugin,
+				rebuildStalePrivatePlugins,
 				provisionSystemInstallations,
 				reconcileSystemInstallations,
 				dispatchPendingInstallationLifecycle,

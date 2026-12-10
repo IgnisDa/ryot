@@ -1,8 +1,8 @@
 # Server assembly
 
-The server composes kernel features and shipped plugin artifacts. Plugin installation uses compiled
-archives; user-authored pages and agent scripts compile on demand through their feature-owned
-compiler services.
+The server composes kernel features and shipped plugin artifacts. Shipped system plugins install
+from their archives' prebuilt caches, so boot compiles nothing; private plugins, user-authored pages
+and agent scripts compile on demand through their feature-owned compiler services and the sandbox.
 
 The production build emits client and backend compiler worker entry points beside the server bundle.
 Only the worker implementations stay external, so each process loads a single copy of Effect and the
@@ -11,7 +11,7 @@ implementations and SDK resolution. Workers type-check SDK sources from the imag
 install, so packages in that source closure declare the `@types/*` packages their source needs as
 dependencies. `tooling/smoke-compiler-workers.ts` validates the built client page artifact graph and
 compiles an agent SDK script through the backend worker, checking capability metadata and workspace
-cleanup. The Docker image runs both checks before startup.
+cleanup, and compiles a plugin package through the backend worker's package pool. The Docker image runs both checks before startup.
 
 The build also emits the kernel's `plugin-validation-worker.js` entry point, bundled like the server.
 Its compiled-script audits load the same `rolldown` parser binding as the server, from the image's

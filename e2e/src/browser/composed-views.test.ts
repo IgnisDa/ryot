@@ -461,7 +461,7 @@ it.live(
 		Effect.gen(function* () {
 			const { email, client, password } = yield* createAuthenticatedClient();
 			const schema = yield* createEntitySchema(client, {
-				name: manifestText("Results table entity"),
+				name: manifestText("Results table item"),
 				pluginSlug: `results-table-${yield* randomUuid}`,
 			});
 			const eventSchema = yield* createEventSchema(client, {

@@ -3,7 +3,7 @@ import { Layer } from "effect";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { ClientPluginCompiler } from "#modules/pages/compiler";
+import { ClientPluginCompiler } from "#modules/plugins/builds/client-compiler";
 
 import { PageAuthoringRepository } from "./repository";
 import { PageAuthoringService } from "./service";

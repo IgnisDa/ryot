@@ -1,13 +1,13 @@
 import { pluginPackageSegments } from "@ryot-io/contract/schema/brands";
-import {
-	PluginArchiveError,
-	type PluginArchiveInput,
-	writePluginArchive,
-} from "@ryot-io/plugin-archive";
+import { PluginArchiveError, writePluginArchive } from "@ryot-io/plugin-archive";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";
-import { compilePluginPackage, type PluginPackageInput } from "./compiled-package";
+import {
+	type PluginPackageInput,
+	type PluginSourcePackage,
+	pluginSourceTree,
+} from "./compiled-package";
 import { uploadTemporaryFile } from "./uploads";
 
 export const uploadTemporaryArchive = (
@@ -21,15 +21,16 @@ export const uploadTemporaryArchive = (
 		contentType: "application/zip",
 	});
 
+/** Uploads a package's source; the server builds private plugins from it. */
 export const uploadPrivatePluginPackage = (
 	client: Client,
-	pluginPackage: PluginPackageInput | PluginArchiveInput,
+	pluginPackage: PluginPackageInput | PluginSourcePackage,
 ) =>
 	Effect.gen(function* () {
-		const compiledPackage =
-			"files" in pluginPackage ? yield* compilePluginPackage(pluginPackage) : pluginPackage;
+		const source =
+			"files" in pluginPackage ? pluginSourceTree(pluginPackage) : pluginPackage.source;
 		const bytes = yield* Effect.try({
-			try: () => writePluginArchive(compiledPackage),
+			try: () => writePluginArchive({ source, ryotRelease: pluginPackage.manifest.ryotRelease }),
 			catch: (error) =>
 				error instanceof PluginArchiveError
 					? error

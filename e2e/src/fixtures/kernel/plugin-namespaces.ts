@@ -13,7 +13,6 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { Message } from "@ryot-io/i18n/message";
-import type { PluginArchiveInput } from "@ryot-io/plugin-archive";
 import {
 	and,
 	ascending,
@@ -31,9 +30,10 @@ import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestEnglish, manifestText } from "~/fixtures/kernel/manifest-text";
+import { sourceLiteral } from "~/support/source-literal";
 
 import type { Client } from "./auth";
-import type { PluginPackageInput } from "./compiled-package";
+import type { PluginPackageInput, PluginSourcePackage } from "./compiled-package";
 import { pollUntil } from "./polling";
 import { installPrivatePluginPackage } from "./private-plugin";
 import { executeRyotQLRecipe } from "./ryotql";
@@ -247,7 +247,6 @@ const operationSource = (label: string) => `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { createEventChange, deleteEventChange, existingEntity, updateEventChange, type ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { JsonValue } from "@ryot-io/plugin-kit/schema";
 import { genericImportSealReference } from "@ryot-io/plugin-backend-sdk/imports";
 import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
 const Input = Schema.Struct({
@@ -256,7 +255,7 @@ const Input = Schema.Struct({
   eventId: Schema.optional(Schema.String),
   targetEntityId: Schema.optional(Schema.String),
   externalId: Schema.optional(Schema.String),
-  kernelInput: Schema.optional(genericImportSealReference.input),
+  kernelInput: Schema.optional(Schema.Unknown),
 });
 const changesFor = (input: typeof Input.Type): ChangeSet | undefined => {
   if (input.action === "global") {
@@ -279,11 +278,13 @@ const changesFor = (input: typeof Input.Type): ChangeSet | undefined => {
 export default defineOperation({
   name: "Whiskey operation",
   slug: "inspect",
+  public: { auth: "user", demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { readOnly: false, idempotent: false, destructive: false } },
   input: Input,
-  output: JsonValue,
+  output: Schema.Unknown,
   run: (input, host) => Effect.gen(function* () {
     if (input.action === "kernel-child" && input.kernelInput) {
-      return { output: yield* (host.executeWorkflow?.(genericImportSealReference.workflowSlug, genericImportSealReference, input.kernelInput) ?? Effect.fail(new Error("Kernel workflow capability unavailable"))) };
+      const kernelInput = yield* Schema.decodeUnknownEffect(genericImportSealReference.input)(input.kernelInput);
+      return { output: yield* (host.executeWorkflow?.(genericImportSealReference.workflowSlug, genericImportSealReference, kernelInput) ?? Effect.fail(new Error("Kernel workflow capability unavailable"))) };
     }
     const changes = changesFor(input);
     return { output: { label: ${JSON.stringify(label)} }, ...(changes ? { changes } : {}) };
@@ -308,13 +309,43 @@ export default defineOperation({
 });
 `;
 
+const offlineImportSource = {
+	slug: "import",
+	name: manifestText("Import"),
+	description: manifestText("Offline import"),
+	inputSchema: { fields: {}, unknownKeys: "strict" },
+};
+
+const kernelWriteImportSource = {
+	slug: "kernel-write",
+	name: manifestText("Kernel writes"),
+	description: manifestText("Restricted kernel import children"),
+	inputSchema: {
+		unknownKeys: "strict",
+		fields: {
+			ownEntityId: {
+				type: "string",
+				validation: { required: true },
+				label: manifestText("Own bottle"),
+				description: "Own existing bottle",
+			},
+			foreignEntityId: {
+				type: "string",
+				validation: { required: true },
+				label: manifestText("Foreign bottle"),
+				description: "Foreign existing bottle",
+			},
+		},
+	},
+};
+
 const importSource = `
 import { genericImportSealReference, genericImportWorkflowInputSchema, genericImportWorkflowResultSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, defineWorkflow, defineOperationReference } from "@ryot-io/plugin-backend-sdk/workflow";
 const checkpoint = defineOperationReference({ operationSlug: "checkpoint", input: genericImportWorkflowInputSchema, output: genericImportSealReference.input });
 export default defineWorkflow({
   name: "Whiskey import",
-  slug: "import-workflow", input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
+  slug: "import", importSources: [${sourceLiteral(offlineImportSource)}], input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {
     yield* replay.activity("checkpoint", checkpoint, input);
     const sealed = yield* replay.child("seal", genericImportSealReference, { operation: { action: "seal" }, runId: input.runId, command: input.command });
@@ -342,7 +373,7 @@ export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint",
 const integrationSource = (label: string) => `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
+export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { readOnly: true, idempotent: true, destructive: false } }, input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
 `;
 
 const kernelWriteChunksSource = (label: string, strength: string | number) => `
@@ -374,7 +405,7 @@ import { genericImportApplyReference, genericImportCaptureReference, genericImpo
 import { Effect, defineOperationReference, defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 const chunks = defineOperationReference({ operationSlug: "kernel-write-chunks", input: Schema.Struct({ artifactHandle: Schema.String, occurredAt: Schema.String }), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
-export default defineWorkflow({ name: "Whiskey kernel write workflow", slug: "kernel-write-workflow", input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
+export default defineWorkflow({ name: "Whiskey kernel write workflow", slug: "kernel-write", importSources: [${sourceLiteral(kernelWriteImportSource)}], input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {
     const written = yield* replay.activity("chunks", chunks, { artifactHandle: input.sourcePayloadHandle, occurredAt: input.command.occurredAt });
     const attribution = { runId: input.runId, command: input.command };
@@ -408,10 +439,10 @@ export default defineOperation({
 const retainedWriterSource = (label: string, strength: string | number) => `
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { JsonValue } from "@ryot-io/plugin-kit/schema";
 export default defineOperation({
   name: "Retained Whiskey writer",
-  slug: "retained-writer", input: Schema.Struct({ gateUrl: Schema.String }), output: JsonValue,
+  slug: "retained-writer",
+  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { readOnly: false, idempotent: false, destructive: false } }, input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -426,7 +457,7 @@ export default defineOperation({
 const policySource = (label: string) => `
 import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
+export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { position: 0, targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
   const itemAutomation = { ...automation, payload };
   return {
     itemIdentity,
@@ -437,10 +468,22 @@ export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", 
 }) }) });
 `;
 
+const offlineIntegrationProvider = {
+	slug: "import",
+	name: manifestText("Import"),
+	description: manifestText("Offline namespaced integration"),
+	settingsSchema: {
+		unknownKeys: "strict",
+		fields: {
+			marker: { type: "string", label: manifestText("Marker"), description: "Fixture marker" },
+		},
+	},
+};
+
 const afterSource = (label: string) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-export default defineAutomation({ name: "Whiskey after hook", slug: "after", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
+export default defineAutomation({ name: "Whiskey after hook", slug: "after", integrationProviders: [${sourceLiteral(offlineIntegrationProvider)}], trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
   const payload = automation.payload;
   if (payload.resource !== "event" || payload.operation !== "create") return {};
   return { changes: { signals: [{ schemaSlug: "tasted", discriminator: payload.after.id, subjectEntityId: payload.after.entityId, properties: { label: ${JSON.stringify(label)} } }] } };
@@ -473,7 +516,7 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import { createRyotMutation, createRyotQuery, usePluginIdentity, usePluginStorage, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { PluginPackageId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
-import { contributorBottlesRecipe } from "../shared/query-recipes";
+import { contributorBottlesRecipe } from "../../shared/query-recipes";
 ${contributor ? 'import Contributor from "@ryot-io/plugins/whiskey/catalog";' : ""}
 const invoke = createRyotMutation<{ packageId: typeof PluginPackageId.Type }, { label: string }>(({ input, client }) => client.operations.invoke({ packageId: input.packageId, slug: "inspect", input: {}, inputSchema: Schema.Struct({}), output: Schema.Struct({ label: Schema.String }) }));
 const bottlesQuery = createRyotQuery<PluginIdentityReference, readonly string[]>(({ input, client }) => client.data.query(contributorBottlesRecipe(input), {}));
@@ -513,6 +556,8 @@ const namespacePackage = (input: {
 	const distillerySource = providerSandboxSource({
 		slug: "distillery",
 		entitySchema: "distillery",
+		name: manifestText("Distillery"),
+		information: { source: "offline" },
 		operations: [
 			{
 				operation: "details",
@@ -523,6 +568,8 @@ const namespacePackage = (input: {
 	const catalogSource = providerSandboxSource({
 		slug: "catalog",
 		entitySchema: "bottle",
+		name: manifestText("Catalog"),
+		information: { source: "offline" },
 		operations: [
 			{
 				operation: "details",
@@ -562,9 +609,11 @@ const namespacePackage = (input: {
 		pluginSlug: "whiskey",
 		packageId: input.packageId,
 		...(input.httpOrigins ? { httpOrigins: input.httpOrigins } : {}),
+		// Test support installs system plugins with this manifest as is; a private install derives
+		// these entries from the definitions instead.
 		workflows: [
-			{ slug: "import", scriptSlug: "import-workflow" },
-			{ slug: "kernel-write", scriptSlug: "kernel-write-workflow" },
+			{ slug: "import", scriptSlug: "import" },
+			{ slug: "kernel-write", scriptSlug: "kernel-write" },
 		],
 		userBootstrap:
 			input.bootstrap === false
@@ -671,26 +720,6 @@ const namespacePackage = (input: {
 				},
 			},
 		},
-		...(input.dependency
-			? { dependencies: { whiskey: { scope: "user" as const, packageId: input.dependency } } }
-			: {}),
-		clientDefinition: {
-			homeView: "all-bottles",
-			routes: { "/": "home" },
-			exports: {
-				catalog: {
-					kind: "component",
-					entry: "client/catalog.tsx",
-					automaticEntityPresentations: false,
-				},
-				home: {
-					kind: "page",
-					entry: "client/home.tsx",
-					settingsSchema: { fields: {} },
-					automaticEntityPresentations: false,
-				},
-			},
-		},
 		hooks: [
 			{
 				position: 0,
@@ -761,56 +790,6 @@ const namespacePackage = (input: {
 				inputSchema: { fields: {}, unknownKeys: "strict" },
 			},
 		],
-		entitySchemas: [
-			{
-				icon: "wine",
-				slug: "bottle",
-				name: manifestText("Bottle"),
-				eventSchemas: [
-					{
-						slug: "tasted",
-						name: manifestText("Tasted"),
-						propertiesSchema: {
-							fields: {
-								note: { type: "string", label: manifestText("Note"), description: "Tasting note" },
-							},
-						},
-					},
-				],
-				propertiesSchema: {
-					unknownKeys: "strict",
-					fields: {
-						opaque: {
-							type: "string",
-							label: manifestText("Opaque value"),
-							description: "An uninterpreted string",
-						},
-						strength: {
-							validation: { required: true },
-							label: manifestText("Strength"),
-							description: "Package-specific strength representation",
-							type: typeof input.strength === "string" ? "string" : "integer",
-						},
-						...(input.revision === 2
-							? {
-									finish: {
-										type: "string" as const,
-										label: manifestText("Finish"),
-										description: "Optional additive property",
-									},
-								}
-							: {}),
-					},
-				},
-			},
-			...["distillery", input.uniqueSchema].map((slug) => ({
-				slug,
-				icon: "wine",
-				eventSchemas: [],
-				name: manifestText(slug),
-				propertiesSchema: { fields: {}, unknownKeys: "strict" as const },
-			})),
-		],
 		operations: [
 			{
 				auth: "integration",
@@ -872,6 +851,76 @@ const namespacePackage = (input: {
 				},
 			},
 		],
+		...(input.dependency
+			? { dependencies: { whiskey: { scope: "user" as const, packageId: input.dependency } } }
+			: {}),
+		clientDefinition: {
+			homeView: "all-bottles",
+			routes: { "/": "home" },
+			exports: {
+				catalog: {
+					kind: "component",
+					entry: "client/entries/catalog.tsx",
+					automaticEntityPresentations: false,
+				},
+				home: {
+					kind: "page",
+					settingsSchema: { fields: {} },
+					entry: "client/entries/home.tsx",
+					automaticEntityPresentations: false,
+				},
+			},
+		},
+		entitySchemas: [
+			{
+				icon: "wine",
+				slug: "bottle",
+				name: manifestText("Bottle"),
+				eventSchemas: [
+					{
+						slug: "tasted",
+						name: manifestText("Tasted"),
+						propertiesSchema: {
+							fields: {
+								note: { type: "string", label: manifestText("Note"), description: "Tasting note" },
+							},
+						},
+					},
+				],
+				propertiesSchema: {
+					unknownKeys: "strict",
+					fields: {
+						opaque: {
+							type: "string",
+							label: manifestText("Opaque value"),
+							description: "An uninterpreted string",
+						},
+						strength: {
+							validation: { required: true },
+							label: manifestText("Strength"),
+							description: "Package-specific strength representation",
+							type: typeof input.strength === "string" ? "string" : "integer",
+						},
+						...(input.revision === 2
+							? {
+									finish: {
+										type: "string" as const,
+										label: manifestText("Finish"),
+										description: "Optional additive property",
+									},
+								}
+							: {}),
+					},
+				},
+			},
+			...["distillery", input.uniqueSchema].map((slug) => ({
+				slug,
+				icon: "wine",
+				eventSchemas: [],
+				name: manifestText(slug),
+				propertiesSchema: { fields: {}, unknownKeys: "strict" as const },
+			})),
+		],
 		scripts: [
 			{
 				capabilities: [],
@@ -884,8 +933,8 @@ const namespacePackage = (input: {
 			{
 				kind: "workflow",
 				capabilities: [],
+				slug: "kernel-write",
 				requiredPluginConfigKeys: [],
-				slug: "kernel-write-workflow",
 				name: "Whiskey kernel write workflow",
 				entry: "backend/scripts/kernel-write-workflow.sandbox.ts",
 			},
@@ -924,11 +973,11 @@ const namespacePackage = (input: {
 			{ ...providerSandboxScript(catalogSource), entry: providerEntry },
 			{ ...providerSandboxScript(distillerySource), entry: distilleryEntry },
 			{
+				slug: "import",
 				kind: "workflow",
 				capabilities: [],
 				entry: importEntry,
 				name: "Whiskey import",
-				slug: "import-workflow",
 				requiredPluginConfigKeys: [],
 			},
 			{
@@ -1000,23 +1049,23 @@ const namespacePackage = (input: {
 			"backend/scripts/checkpoint.sandbox.ts": checkpointSource,
 			"backend/automations/formatter.sandbox.ts": formatterSource,
 			"backend/automations/after.sandbox.ts": afterSource(input.label),
-			"client/home.tsx": 'export { Home as default } from "./catalog";',
 			"backend/automations/policy.sandbox.ts": policySource(input.label),
 			"backend/scripts/retained.sandbox.ts": retainedSource(input.label),
 			"backend/scripts/integration.sandbox.ts": integrationSource(input.label),
+			"client/entries/home.tsx": 'export { Home as default } from "./catalog";',
 			"backend/scripts/kernel-write-workflow.sandbox.ts": kernelWriteWorkflowSource,
 			"backend/scripts/retained-writer.sandbox.ts": retainedWriterSource(
 				input.label,
 				input.strength,
 			),
-			"client/catalog.tsx": clientSource(
-				input.label,
-				input.packageId,
-				input.dependency !== undefined,
-			),
 			"backend/scripts/kernel-write-chunks.sandbox.ts": kernelWriteChunksSource(
 				input.label,
 				input.strength,
+			),
+			"client/entries/catalog.tsx": clientSource(
+				input.label,
+				input.packageId,
+				input.dependency !== undefined,
 			),
 			[bootstrapEntry]: bootstrapSource(
 				input.revision === 2 ? "A1" : input.label,
@@ -1127,7 +1176,7 @@ export const updateNamespacePackage = (
 	installed: Pick<NamespaceInstallResult, "id"> & {
 		readonly installation: { readonly contentHash: string };
 	},
-	pluginPackage: PluginPackageInput | PluginArchiveInput,
+	pluginPackage: PluginPackageInput | PluginSourcePackage,
 	config?: ContractPayload<"plugins", "update">["config"],
 ) =>
 	Effect.gen(function* () {

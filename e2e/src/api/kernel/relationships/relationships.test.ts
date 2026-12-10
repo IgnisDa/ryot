@@ -20,7 +20,7 @@ const makeRelationshipFixture = (client: Client) =>
 		const pluginSlug = createPluginScope();
 		const { reference } = yield* createEntitySchema(client, {
 			pluginSlug,
-			name: manifestText("Relationship Test Entity"),
+			name: manifestText("Relationship Test Item"),
 		});
 		const source = yield* createEntity(client, {
 			name: "Source Entity",
