@@ -14,7 +14,8 @@ Each module is its own entry point, such as `@ryot-io/ts-utils/json`.
 | `lodash`          | The few lodash functions the codebase uses.                                   |
 | `metrics`         | Recording an Effect metric with attributes.                                   |
 | `order`           | Code-unit string ordering that does not depend on locale.                     |
-| `path`            | POSIX path normalization and canonical relative path checks.                  |
+| `path`            | Canonical relative path checks.                                               |
+| `posix-path`      | POSIX path operations; importing it builds Effect's `Path` service.           |
 | `predicates`      | Plain-object and array type guards.                                           |
 | `slug`            | Slug generation.                                                              |
 | `uuid`            | UUID generation.                                                              |

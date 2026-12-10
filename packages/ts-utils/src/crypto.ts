@@ -29,19 +29,26 @@ export const hmacDigest = (algorithm: HashAlgorithm, secret: HashInput, value: H
 export const hmacSha256Base64Url = (secret: HashInput, value: HashInput) =>
 	createHasher("sha256", secret).update(value).digest("base64url");
 
-export const canonicalFileSetHash = (
-	files: Iterable<{ readonly path: string; readonly contents: string }>,
+export const canonicalByteFileSetHash = (
+	files: Iterable<{ readonly path: string; readonly contents: Uint8Array }>,
 ) => {
-	const encoder = new TextEncoder();
 	const hasher = createSha256Hasher();
 	for (const { path, contents } of [...files].sort(({ path: left }, { path: right }) =>
 		compareCodeUnits(left, right),
 	)) {
-		const bytes = encoder.encode(contents);
-		hasher.update(`${path.length}:${path}:${bytes.byteLength}:`);
-		hasher.update(bytes);
+		hasher.update(`${path.length}:${path}:${contents.byteLength}:`);
+		hasher.update(contents);
 	}
 	return hasher.digest("hex");
+};
+
+export const canonicalFileSetHash = (
+	files: Iterable<{ readonly path: string; readonly contents: string }>,
+) => {
+	const encoder = new TextEncoder();
+	return canonicalByteFileSetHash(
+		Array.from(files, ({ path, contents }) => ({ path, contents: encoder.encode(contents) })),
+	);
 };
 
 export const canonicalFileRecordHash = (files: Readonly<Record<string, string>>) =>

@@ -14,13 +14,20 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 import { unzipSync, Zip, ZipDeflate, zipSync } from "fflate";
 
-import type { PluginArchiveErrorReason, PluginArchivePackage } from "./index";
+import type {
+	PluginArchiveErrorReason,
+	PluginArchiveInput,
+	PluginArchivePackage,
+	PluginArchivePackageInput,
+} from "./index";
 import {
 	PLUGIN_ARCHIVE_LIMITS,
+	PluginArchiveError,
 	PluginArchiveRyotUpgradeRequired,
 	readPluginArchive,
 	writePluginArchive,
 } from "./index";
+import { PLUGIN_SOURCE_LIMITS, pluginSourceHash } from "./source";
 
 type ArchiveInput = Omit<PluginArchivePackage, "recordedManifest">;
 
@@ -42,6 +49,12 @@ const catalogs = {
 } satisfies PluginArchivePackage["catalogs"];
 
 const serverRelease = "11.2.0";
+const release = "11.1.0";
+
+const manifestSource = "export default {};\n";
+const manifestSourceBytes = encoder.encode(manifestSource);
+const source = { "manifest/plugin.ts": manifestSourceBytes };
+const sourceHash = pluginSourceHash(source);
 
 const fixture = {
 	catalogs,
@@ -59,7 +72,7 @@ const fixture = {
 		signalSchemas: [],
 		entitySchemas: [],
 		httpRateLimits: [],
-		ryotRelease: "11.1.0",
+		ryotRelease: release,
 		relationshipSchemas: [],
 		integrationProviders: [],
 		configSchema: { fields: {}, unknownKeys: "strict" },
@@ -187,7 +200,7 @@ const scriptArchiveMetadata = encoder.encode(
 );
 
 const pathAtBytes = (bytes: number) =>
-	`compiled-client/files/${"a".repeat(bytes - encoder.encode("compiled-client/files/.svg").byteLength)}.svg`;
+	`compiled-client/files/${"a".repeat(bytes - encoder.encode("cache/compiled-client/files/.svg").byteLength)}.svg`;
 
 const metadataWithTotalBytes = (totalBytes: number) => {
 	const entries: Array<readonly [string, Uint8Array]> = [];
@@ -233,7 +246,8 @@ const writeArchiveInTimezone = (timezone: string) => {
 		manifest: scriptFixture.manifest,
 		compiledScripts: scriptFixture.compiledScripts,
 	});
-	const script = `import { writePluginArchive } from ${JSON.stringify(entry)}; process.stdout.write(writePluginArchive(${serialized}));`;
+	const sourceText = JSON.stringify(manifestSource);
+	const script = `import { writePluginArchive } from ${JSON.stringify(entry)}; process.stdout.write(writePluginArchive({ ryotRelease: ${JSON.stringify(release)}, source: { "manifest/plugin.ts": new TextEncoder().encode(${sourceText}) }, cache: ${serialized} }));`;
 	const result = Bun.spawnSync([process.execPath, "--eval", script], {
 		stderr: "pipe",
 		stdout: "pipe",
@@ -244,9 +258,9 @@ const writeArchiveInTimezone = (timezone: string) => {
 	return result.stdout;
 };
 
-const archive = (entries: ReadonlyArray<readonly [string, Uint8Array]>) => {
+const zip = (entries: ReadonlyArray<readonly [string, Uint8Array]>) => {
 	const chunks: Uint8Array[] = [];
-	const zip = new Zip((error, chunk) => {
+	const zipper = new Zip((error, chunk) => {
 		if (error !== null) {
 			throw new Error(error.message, { cause: error });
 		} else {
@@ -255,10 +269,10 @@ const archive = (entries: ReadonlyArray<readonly [string, Uint8Array]>) => {
 	});
 	for (const [path, bytes] of entries) {
 		const file = new ZipDeflate(path, { level: 6 });
-		zip.add(file);
+		zipper.add(file);
 		file.push(bytes, true);
 	}
-	zip.end();
+	zipper.end();
 	const size = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
 	const output = new Uint8Array(size);
 	let offset = 0;
@@ -269,8 +283,48 @@ const archive = (entries: ReadonlyArray<readonly [string, Uint8Array]>) => {
 	return output;
 };
 
-const builtBy = (manifest: unknown) =>
-	archive([["manifest.json", encoder.encode(JSON.stringify(manifest))], rawCatalog]);
+const record = (value: unknown) => encoder.encode(JSON.stringify(value));
+
+/** An archive of the fixture source whose cache holds `entries`, named relative to `cache/`. */
+const archive = (entries: ReadonlyArray<readonly [string, Uint8Array]>, ryotRelease = release) =>
+	zip([
+		["plugin.json", record({ ryotRelease })],
+		...Object.entries(source).map(([path, bytes]) => [`source/${path}`, bytes] as const),
+		["cache/source.json", record({ sourceHash })],
+		...entries.map(([path, bytes]) => [`cache/${path}`, bytes] as const),
+	]);
+
+const builtBy = (pluginRecord: unknown, manifest: unknown) =>
+	zip([
+		["plugin.json", record(pluginRecord)],
+		["source/manifest/plugin.ts", manifestSourceBytes],
+		["cache/source.json", record({ sourceHash })],
+		["cache/manifest.json", record(manifest)],
+		["cache/messages/en.json", rawCatalog[1]],
+	]);
+
+const cached = (cache: PluginArchivePackageInput): PluginArchiveInput => ({
+	cache,
+	source,
+	ryotRelease: cache.manifest.ryotRelease,
+});
+
+/** The cache entries of an archive, named relative to `cache/`, without its source record. */
+const cacheEntries = (bytes: Uint8Array) =>
+	Object.fromEntries(
+		Object.entries(unzipSync(bytes))
+			.filter(([path]) => path.startsWith("cache/") && path !== "cache/source.json")
+			.map(([path, contents]) => [path.slice("cache/".length), contents] as const),
+	);
+
+const readCache = (input: Uint8Array | AsyncIterable<Uint8Array>) =>
+	readPluginArchive(input, serverRelease).pipe(
+		Effect.flatMap(({ cache }) =>
+			cache === undefined
+				? Effect.die(new Error("The archive has no cache"))
+				: Effect.succeed(cache),
+		),
+	);
 
 const expectReason = (bytes: Uint8Array, reason: PluginArchiveErrorReason) =>
 	Effect.runPromise(
@@ -281,18 +335,18 @@ const expectReason = (bytes: Uint8Array, reason: PluginArchiveErrorReason) =>
 		),
 	);
 
-const expectWriteReason = (
-	pluginPackage: Parameters<typeof writePluginArchive>[0],
-	reason: PluginArchiveErrorReason,
-) => {
+const expectArchiveWriteReason = (input: PluginArchiveInput, reason: PluginArchiveErrorReason) => {
 	let error: unknown;
 	try {
-		writePluginArchive(pluginPackage);
+		writePluginArchive(input);
 	} catch (caught) {
 		error = caught;
 	}
 	expect(error).toMatchObject({ reason, _tag: "PluginArchiveError" });
 };
+
+const expectWriteReason = (cache: PluginArchivePackageInput, reason: PluginArchiveErrorReason) =>
+	expectArchiveWriteReason(cached(cache), reason);
 
 const mutateHeaders = (
 	input: Uint8Array,
@@ -395,11 +449,22 @@ describe("plugin archive", () => {
 		testTimeout,
 	);
 	it("writes byte-identical deterministic archives in canonical order", () => {
-		const first = writePluginArchive(fixture);
-		const second = writePluginArchive({ catalogs, manifest: fixture.manifest });
+		const first = writePluginArchive(cached(fixture));
+		const second = writePluginArchive(cached({ catalogs, manifest: fixture.manifest }));
 		expect(first).toEqual(second);
-		const files = unzipSync(first);
-		expect(Object.keys(files)).toEqual(["manifest.json", "messages/en.json"]);
+		const entries = unzipSync(first);
+		expect(Object.keys(entries)).toEqual([
+			"plugin.json",
+			"source/manifest/plugin.ts",
+			"cache/source.json",
+			"cache/manifest.json",
+			"cache/messages/en.json",
+		]);
+		expect(new TextDecoder().decode(entries["plugin.json"])).toBe(`{"ryotRelease":"${release}"}\n`);
+		expect(new TextDecoder().decode(entries["cache/source.json"])).toBe(
+			`{"sourceHash":"${sourceHash}"}\n`,
+		);
+		const files = cacheEntries(first);
 		expect(files["manifest.json"]?.byteLength).toBeLessThan(rawManifest.byteLength);
 		expect(new TextDecoder().decode(files["manifest.json"])).toBe(
 			`${JSON.stringify(fixture.manifest)}\n`,
@@ -410,14 +475,13 @@ describe("plugin archive", () => {
 		"round trips deterministic compiled sandbox scripts and canonical metadata",
 		() =>
 			Effect.gen(function* () {
-				const first = writePluginArchive(scriptFixture);
-				const second = writePluginArchive({
-					...scriptFixture,
-					compiledScripts: scriptFixture.compiledScripts.toReversed(),
-				});
+				const first = writePluginArchive(cached(scriptFixture));
+				const second = writePluginArchive(
+					cached({ ...scriptFixture, compiledScripts: scriptFixture.compiledScripts.toReversed() }),
+				);
 				expect(first).toEqual(second);
 
-				const entries = unzipSync(first);
+				const entries = cacheEntries(first);
 				expect(Object.keys(entries)).toEqual([
 					"manifest.json",
 					`compiled-backend/files/${scriptJavascriptHash}.js`,
@@ -434,7 +498,7 @@ describe("plugin archive", () => {
 					),
 				).toEqual({ scripts: [{ entry: scriptEntry, hash: scriptJavascriptHash }] });
 
-				const result = yield* readPluginArchive(first, serverRelease);
+				const result = yield* readCache(first);
 				expect(result.compiledScripts).toEqual(scriptFixture.compiledScripts);
 			}),
 		testTimeout,
@@ -446,14 +510,13 @@ describe("plugin archive", () => {
 			Effect.gen(function* () {
 				const javascript = `\ufeff${scriptJavascript}`;
 				const bytes = encoder.encode(javascript);
-				const result = writePluginArchive({
-					...scriptFixture,
-					compiledScripts: [{ ...compiledScriptFixture, javascript }],
-				});
-				expect(unzipSync(result)[`compiled-backend/files/${sha256Hex(bytes)}.js`]).toEqual(bytes);
-				expect(
-					(yield* readPluginArchive(result, serverRelease)).compiledScripts[0]?.javascript,
-				).toBe(javascript);
+				const result = writePluginArchive(
+					cached({ ...scriptFixture, compiledScripts: [{ ...compiledScriptFixture, javascript }] }),
+				);
+				expect(cacheEntries(result)[`compiled-backend/files/${sha256Hex(bytes)}.js`]).toEqual(
+					bytes,
+				);
+				expect((yield* readCache(result)).compiledScripts[0]?.javascript).toBe(javascript);
 			}),
 		testTimeout,
 	);
@@ -499,12 +562,11 @@ describe("plugin archive", () => {
 						file.name === "plugin.js" ? { ...file, contents } : file,
 					),
 				);
-				const bytes = writePluginArchive({ ...fixture, compiledClient });
-				expect(unzipSync(bytes)["compiled-client/files/plugin.js"]).toEqual(contents);
+				const bytes = writePluginArchive(cached({ ...fixture, compiledClient }));
+				expect(cacheEntries(bytes)["compiled-client/files/plugin.js"]).toEqual(contents);
 				expect(
 					artifactFile(
-						(yield* readPluginArchive(bytes, serverRelease)).compiledClient ??
-							compiledClientFixture,
+						(yield* readCache(bytes)).compiledClient ?? compiledClientFixture,
 						"plugin.js",
 					).contents,
 				).toEqual(contents);
@@ -529,24 +591,26 @@ describe("plugin archive", () => {
 						),
 					},
 				};
-				const bytes = writePluginArchive(pluginPackage);
+				const bytes = writePluginArchive(cached(pluginPackage));
 				expect(
-					writePluginArchive({
-						...pluginPackage,
-						compiledScripts: pluginPackage.compiledScripts.toReversed(),
-					}),
+					writePluginArchive(
+						cached({
+							...pluginPackage,
+							compiledScripts: pluginPackage.compiledScripts.toReversed(),
+						}),
+					),
 				).toEqual(bytes);
-				expect(Object.keys(unzipSync(bytes))).toEqual([
+				expect(Object.keys(cacheEntries(bytes))).toEqual([
 					"manifest.json",
 					`compiled-backend/files/${scriptJavascriptHash}.js`,
 					"compiled-backend/metadata.json",
 					"messages/en.json",
 				]);
-				expect(
-					(yield* readPluginArchive(bytes, serverRelease)).compiledScripts.map(
-						({ entry }) => entry,
-					),
-				).toEqual(["backend/B.sandbox.ts", "backend/a.sandbox.ts", "shared/main.sandbox.ts"]);
+				expect((yield* readCache(bytes)).compiledScripts.map(({ entry }) => entry)).toEqual([
+					"backend/B.sandbox.ts",
+					"backend/a.sandbox.ts",
+					"shared/main.sandbox.ts",
+				]);
 			}),
 		testTimeout,
 	);
@@ -651,7 +715,7 @@ describe("plugin archive", () => {
 						],
 					},
 				};
-				const read = yield* readPluginArchive(writePluginArchive(providerPackage), serverRelease);
+				const read = yield* readCache(writePluginArchive(cached(providerPackage)));
 				expect(read.compiledScripts.map(({ entry, operation }) => [entry, operation])).toEqual([
 					[scriptEntry, undefined],
 					[providerEntry, "details"],
@@ -716,14 +780,16 @@ describe("plugin archive", () => {
 		() =>
 			Effect.gen(function* () {
 				const compiledClient = { ...compiledClientFixture, files: compiledClientFixture.files };
-				const first = writePluginArchive({ ...fixture, compiledClient });
-				const second = writePluginArchive({
-					...fixture,
-					compiledClient: { ...compiledClient, files: compiledClient.files.toReversed() },
-				});
+				const first = writePluginArchive(cached({ ...fixture, compiledClient }));
+				const second = writePluginArchive(
+					cached({
+						...fixture,
+						compiledClient: { ...compiledClient, files: compiledClient.files.toReversed() },
+					}),
+				);
 				expect(first).toEqual(second);
 
-				const entries = unzipSync(first);
+				const entries = cacheEntries(first);
 				expect(Object.keys(entries)).toEqual([
 					"manifest.json",
 					"compiled-client/files/assets/icon.svg",
@@ -755,7 +821,7 @@ describe("plugin archive", () => {
 					new Uint8Array([0xff, 0x00, 0x7f]),
 				);
 
-				const result = yield* readPluginArchive(first, serverRelease);
+				const result = yield* readCache(first);
 				expect(result.compiledClient).toEqual({
 					...compiledClient,
 					files: compiledClient.files
@@ -774,9 +840,9 @@ describe("plugin archive", () => {
 				const audio = clientFixture([
 					{ contents, staticImports: [], contentType: "audio/mpeg", name: "assets/add-set.mp3" },
 				]);
-				const bytes = writePluginArchive({ ...fixture, compiledClient: audio });
-				const entries = unzipSync(bytes);
-				const result = yield* readPluginArchive(bytes, serverRelease);
+				const bytes = writePluginArchive(cached({ ...fixture, compiledClient: audio }));
+				const entries = cacheEntries(bytes);
+				const result = yield* readCache(bytes);
 
 				expect(entries["compiled-client/files/assets/add-set.mp3"]).toEqual(contents);
 				expect(result.compiledClient?.files).toEqual(audio.files);
@@ -789,8 +855,8 @@ describe("plugin archive", () => {
 			const utc = writeArchiveInTimezone("UTC");
 			expect(writeArchiveInTimezone("America/Los_Angeles")).toEqual(utc);
 			expect(writeArchiveInTimezone("Asia/Kolkata")).toEqual(utc);
-			expect(new Uint8Array(utc)).toEqual(writePluginArchive(scriptFixture));
-			const result = yield* readPluginArchive(utc, serverRelease);
+			expect(new Uint8Array(utc)).toEqual(writePluginArchive(cached(scriptFixture)));
+			const result = yield* readCache(utc);
 			expect(result.manifest).toEqual(scriptFixture.manifest);
 			expect(result.compiledScripts).toEqual(scriptFixture.compiledScripts);
 		}),
@@ -798,18 +864,20 @@ describe("plugin archive", () => {
 
 	it("orders compiled client paths by code units", () => {
 		const names = ["a.svg", "B.svg", "_x.svg", "index.html"];
-		const bytes = writePluginArchive({
-			...fixture,
-			compiledClient: clientFixture(
-				names.map((name) => ({
-					name,
-					staticImports: [],
-					contents: new Uint8Array(0),
-					contentType: name.endsWith(".html") ? "text/html; charset=utf-8" : "image/svg+xml",
-				})),
-			),
-		});
-		expect(Object.keys(unzipSync(bytes))).toEqual([
+		const bytes = writePluginArchive(
+			cached({
+				...fixture,
+				compiledClient: clientFixture(
+					names.map((name) => ({
+						name,
+						staticImports: [],
+						contents: new Uint8Array(0),
+						contentType: name.endsWith(".html") ? "text/html; charset=utf-8" : "image/svg+xml",
+					})),
+				),
+			}),
+		);
+		expect(Object.keys(cacheEntries(bytes))).toEqual([
 			"manifest.json",
 			"compiled-client/files/B.svg",
 			"compiled-client/files/_x.svg",
@@ -825,7 +893,7 @@ describe("plugin archive", () => {
 		() =>
 			Effect.gen(function* () {
 				const pluginPackage = { ...scriptFixture, compiledClient: compiledClientFixture };
-				const pluginBytes = writePluginArchive(pluginPackage);
+				const pluginBytes = writePluginArchive(cached(pluginPackage));
 				const chunks: AsyncIterable<Uint8Array> = {
 					[Symbol.asyncIterator]() {
 						let offset = 0;
@@ -843,7 +911,7 @@ describe("plugin archive", () => {
 						};
 					},
 				};
-				const result = yield* readPluginArchive(chunks, serverRelease);
+				const result = yield* readCache(chunks);
 				expect(result.manifest).toEqual(scriptFixture.manifest);
 				expect(result.compiledScripts).toEqual(scriptFixture.compiledScripts);
 				expect(result.compiledClient?.files).toEqual(
@@ -851,9 +919,9 @@ describe("plugin archive", () => {
 						.slice()
 						.sort((left, right) => compareNames(left.name, right.name)),
 				);
-				const rewrittenEntries = unzipSync(writePluginArchive(result));
+				const rewrittenEntries = unzipSync(writePluginArchive(cached(result)));
 				for (const [path, bytes] of Object.entries(unzipSync(pluginBytes))) {
-					if (path !== "manifest.json") {
+					if (path !== "cache/manifest.json") {
 						expect(rewrittenEntries[path]).toEqual(bytes);
 					}
 				}
@@ -891,19 +959,21 @@ describe("plugin archive", () => {
 			Effect.gen(function* () {
 				const path = pathAtBytes(PLUGIN_ARCHIVE_LIMITS.maxPathBytes);
 				const bytes = new Uint8Array(PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes);
-				const pluginBytes = writePluginArchive({
-					catalogs,
-					manifest: fixture.manifest,
-					compiledClient: clientFixture([
-						{
-							contents: bytes,
-							staticImports: [],
-							contentType: "image/svg+xml",
-							name: path.slice("compiled-client/files/".length),
-						},
-					]),
-				});
-				const result = yield* readPluginArchive(pluginBytes, serverRelease);
+				const pluginBytes = writePluginArchive(
+					cached({
+						catalogs,
+						manifest: fixture.manifest,
+						compiledClient: clientFixture([
+							{
+								contents: bytes,
+								staticImports: [],
+								contentType: "image/svg+xml",
+								name: path.slice("compiled-client/files/".length),
+							},
+						]),
+					}),
+				);
+				const result = yield* readCache(pluginBytes);
 
 				expect(sha256Hex(result.compiledClient?.files[0]?.contents ?? new Uint8Array(0))).toBe(
 					sha256Hex(bytes),
@@ -937,11 +1007,11 @@ describe("plugin archive", () => {
 	it.live("accepts and round trips a compact manifest exactly at the byte limit", () =>
 		Effect.gen(function* () {
 			const manifest = manifestWithBytes(PLUGIN_ARCHIVE_LIMITS.maxManifestBytes);
-			const bytes = writePluginArchive({ catalogs, manifest });
-			expect(unzipSync(bytes)["manifest.json"]?.byteLength).toBe(
+			const bytes = writePluginArchive(cached({ catalogs, manifest }));
+			expect(cacheEntries(bytes)["manifest.json"]?.byteLength).toBe(
 				PLUGIN_ARCHIVE_LIMITS.maxManifestBytes,
 			);
-			expect((yield* readPluginArchive(bytes, serverRelease)).manifest).toEqual(manifest);
+			expect((yield* readCache(bytes)).manifest).toEqual(manifest);
 		}),
 	);
 
@@ -951,7 +1021,7 @@ describe("plugin archive", () => {
 				["manifest.json", encoder.encode(` \r\n\t${new TextDecoder().decode(rawManifest)} \r\n`)],
 				rawCatalog,
 			]);
-			expect((yield* readPluginArchive(bytes, serverRelease)).manifest).toEqual(fixture.manifest);
+			expect((yield* readCache(bytes)).manifest).toEqual(fixture.manifest);
 		}),
 	);
 
@@ -960,9 +1030,10 @@ describe("plugin archive", () => {
 			Effect.gen(function* () {
 				for (const ryotRelease of ["11.0.0", "11.2.0", "11.2.0-beta.1"]) {
 					const manifest = { ...fixture.manifest, ryotRelease };
-					const read = yield* readPluginArchive(builtBy(manifest), serverRelease);
-					expect(read.manifest).toEqual(manifest);
-					expect(read.recordedManifest).toEqual(manifest);
+					const read = yield* readPluginArchive(builtBy({ ryotRelease }, manifest), serverRelease);
+					expect(read.ryotRelease).toBe(ryotRelease);
+					expect(read.cache?.manifest).toEqual(manifest);
+					expect(read.cache?.recordedManifest).toEqual(manifest);
 				}
 			}),
 		);
@@ -970,20 +1041,24 @@ describe("plugin archive", () => {
 		it.live("reads a checkout build only on a server running as a checkout", () =>
 			Effect.gen(function* () {
 				const manifest = { ...fixture.manifest, ryotRelease: WORKSPACE_VERSION };
-				expect((yield* readPluginArchive(builtBy(manifest), WORKSPACE_VERSION)).manifest).toEqual(
+				const bytes = builtBy({ ryotRelease: WORKSPACE_VERSION }, manifest);
+				expect((yield* readPluginArchive(bytes, WORKSPACE_VERSION)).cache?.manifest).toEqual(
 					manifest,
 				);
-				expect(
-					yield* Effect.flip(readPluginArchive(builtBy(manifest), serverRelease)),
-				).toMatchObject({ reason: "rebuild-required" });
+				expect(yield* Effect.flip(readPluginArchive(bytes, serverRelease))).toMatchObject({
+					reason: "rebuild-required",
+				});
 			}),
 		);
 
-		it.live("names the release a newer archive needs before reading its manifest", () =>
+		it.live("names the release a newer archive needs before reading the rest of it", () =>
 			Effect.gen(function* () {
 				const error = yield* Effect.flip(
 					readPluginArchive(
-						builtBy({ ...fixture.manifest, addedLater: true, ryotRelease: "11.3.0" }),
+						builtBy(
+							{ addedLater: true, ryotRelease: "11.3.0" },
+							{ ...fixture.manifest, addedLater: true, ryotRelease: "11.3.0" },
+						),
 						serverRelease,
 					),
 				);
@@ -993,13 +1068,17 @@ describe("plugin archive", () => {
 
 		it.live("asks for a rebuild of an earlier major or an archive that records no release", () =>
 			Effect.gen(function* () {
-				const { ryotRelease: _ryotRelease, ...unrecorded } = fixture.manifest;
-				for (const manifest of [{ ...fixture.manifest, ryotRelease: "10.6.3" }, unrecorded]) {
-					const error = yield* Effect.flip(readPluginArchive(builtBy(manifest), serverRelease));
+				for (const pluginRecord of [{ ryotRelease: "10.6.3" }, {}]) {
+					const error = yield* Effect.flip(
+						readPluginArchive(builtBy(pluginRecord, fixture.manifest), serverRelease),
+					);
 					expect(error).toMatchObject({ reason: "rebuild-required" });
 				}
 			}),
 		);
+
+		it("rejects a cache that a different release built", () =>
+			expectReason(builtBy({ ryotRelease: "11.0.0" }, fixture.manifest), "cache-invalid"));
 	});
 
 	it("rejects a writer manifest one byte over the limit", () =>
@@ -1362,9 +1441,11 @@ describe("plugin archive", () => {
 				["backend\\a.ts", new Uint8Array(0)],
 			],
 		],
-		["missing-manifest", []],
 		["manifest-invalid", [["manifest.json", encoder.encode('{"ryotRelease":"11.1.0"}')]]],
 	] as const)("rejects %s", (reason, entries) => expectReason(archive(entries), reason));
+
+	it("rejects an archive without its record", () =>
+		expectReason(zip([["source/manifest/plugin.ts", manifestSourceBytes]]), "missing-manifest"));
 
 	it("rejects duplicate compiled entries", () =>
 		expectReason(
@@ -1376,11 +1457,12 @@ describe("plugin archive", () => {
 			"duplicate-entry",
 		));
 
-	it("rejects duplicate manifests", () =>
+	it("rejects duplicate records", () =>
 		expectReason(
-			archive([
-				["manifest.json", rawManifest],
-				["manifest.json", rawManifest],
+			zip([
+				["plugin.json", record({ ryotRelease: release })],
+				["plugin.json", record({ ryotRelease: release })],
+				["source/manifest/plugin.ts", manifestSourceBytes],
 			]),
 			"duplicate-manifest",
 		));
@@ -1413,7 +1495,7 @@ describe("plugin archive", () => {
 	});
 
 	it("rejects malformed ZIP data", () =>
-		expectReason(zipSync({ "manifest.json": rawManifest }).subarray(0, 20), "malformed-zip"));
+		expectReason(zipSync({ "plugin.json": rawManifest }).subarray(0, 20), "malformed-zip"));
 });
 
 const french = {
@@ -1435,18 +1517,19 @@ const largeCatalog = (bytes: number): PluginArchivePackage["catalogs"][string] =
 describe("plugin archive message catalogs", () => {
 	it.live("round trips catalogs in locale order with deterministic bytes", () =>
 		Effect.gen(function* () {
-			const first = writePluginArchive({ ...fixture, catalogs: { fr: french, en: catalogs.en } });
-			const second = writePluginArchive({ ...fixture, catalogs: { fr: french, en: catalogs.en } });
+			const first = writePluginArchive(
+				cached({ ...fixture, catalogs: { fr: french, en: catalogs.en } }),
+			);
+			const second = writePluginArchive(
+				cached({ ...fixture, catalogs: { fr: french, en: catalogs.en } }),
+			);
 			expect(first).toEqual(second);
-			expect(Object.keys(unzipSync(first))).toEqual([
+			expect(Object.keys(cacheEntries(first))).toEqual([
 				"manifest.json",
 				"messages/en.json",
 				"messages/fr.json",
 			]);
-			expect((yield* readPluginArchive(first, serverRelease)).catalogs).toEqual({
-				fr: french,
-				en: catalogs.en,
-			});
+			expect((yield* readCache(first)).catalogs).toEqual({ fr: french, en: catalogs.en });
 		}),
 	);
 
@@ -1588,5 +1671,155 @@ describe("plugin archive message catalogs", () => {
 				);
 			}),
 		60_000,
+	);
+});
+
+const sourceArchive = (entries: ReadonlyArray<readonly [string, Uint8Array]>) =>
+	zip([["plugin.json", record({ ryotRelease: release })], ...entries]);
+
+describe("plugin archive sources", () => {
+	const tree = {
+		...source,
+		"backend/main.sandbox.ts": encoder.encode("export default 1;\n"),
+		"shared/messages/en.json": encoder.encode('{"test.fixture":"Fixture"}\n'),
+	};
+
+	it.live("writes and reads a source-only archive in canonical order", () =>
+		Effect.gen(function* () {
+			const bytes = writePluginArchive({ source: tree, ryotRelease: release });
+			expect(Object.keys(unzipSync(bytes))).toEqual([
+				"plugin.json",
+				"source/backend/main.sandbox.ts",
+				"source/manifest/plugin.ts",
+				"source/shared/messages/en.json",
+			]);
+			expect(yield* readPluginArchive(bytes, serverRelease)).toEqual({
+				source: tree,
+				ryotRelease: release,
+				sourceHash: pluginSourceHash(tree),
+			});
+		}),
+	);
+
+	it.live("reads the cache with the source it was built from", () =>
+		Effect.gen(function* () {
+			const read = yield* readPluginArchive(
+				writePluginArchive(cached(scriptFixture)),
+				serverRelease,
+			);
+			expect(read.source).toEqual(source);
+			expect(read.sourceHash).toBe(sourceHash);
+			expect(read.cache?.compiledScripts).toEqual(scriptFixture.compiledScripts);
+		}),
+	);
+
+	test.each(["backend/main.test.ts", "package.json", "shared/messages.generated.ts"])(
+		"rejects the source path %s",
+		(path) => {
+			expectArchiveWriteReason(
+				{ ryotRelease: release, source: { ...source, [path]: new Uint8Array(0) } },
+				"source-invalid",
+			);
+			return expectReason(
+				sourceArchive([
+					["source/manifest/plugin.ts", manifestSourceBytes],
+					[`source/${path}`, new Uint8Array(0)],
+				]),
+				"source-invalid",
+			);
+		},
+	);
+
+	it("rejects a source without its manifest entry", () => {
+		expectArchiveWriteReason(
+			{ ryotRelease: release, source: { "backend/main.sandbox.ts": new Uint8Array(0) } },
+			"source-invalid",
+		);
+		return expectReason(
+			sourceArchive([["source/backend/main.sandbox.ts", new Uint8Array(0)]]),
+			"source-invalid",
+		);
+	});
+
+	it("rejects a source file over its byte limit in the writer and reader", () => {
+		const oversized = new Uint8Array(PLUGIN_SOURCE_LIMITS.maxFileBytes + 1);
+		expectArchiveWriteReason(
+			{ ryotRelease: release, source: { ...source, "shared/large.ts": oversized } },
+			"source-bytes-exceeded",
+		);
+		return expectReason(
+			sourceArchive([
+				["source/manifest/plugin.ts", manifestSourceBytes],
+				["source/shared/large.ts", oversized],
+			]),
+			"source-bytes-exceeded",
+		);
+	});
+
+	it("rejects source files over the total byte limit while streaming", () => {
+		const fileBytes = PLUGIN_SOURCE_LIMITS.maxFileBytes;
+		const files = Array.from(
+			{ length: PLUGIN_SOURCE_LIMITS.maxTotalBytes / fileBytes + 1 },
+			(_, index) => [`source/shared/file-${index}.ts`, new Uint8Array(fileBytes)] as const,
+		);
+		return expectReason(
+			sourceArchive([["source/manifest/plugin.ts", manifestSourceBytes], ...files]),
+			"source-bytes-exceeded",
+		);
+	});
+
+	it("rejects a cache built from a different source", () =>
+		expectReason(
+			zip([
+				["plugin.json", record({ ryotRelease: release })],
+				["source/manifest/plugin.ts", encoder.encode("export default { changed: true };\n")],
+				["cache/source.json", record({ sourceHash })],
+				["cache/manifest.json", rawManifest],
+				["cache/messages/en.json", rawCatalog[1]],
+			]),
+			"cache-invalid",
+		));
+
+	test.each([
+		["without its source record", ["cache/manifest.json", "cache/messages/en.json"]],
+		["without its manifest", ["cache/source.json", "cache/messages/en.json"]],
+	] as const)("rejects a cache %s", (_, paths) => {
+		const cacheFiles: Record<string, Uint8Array> = {
+			"cache/manifest.json": rawManifest,
+			"cache/messages/en.json": rawCatalog[1],
+			"cache/source.json": record({ sourceHash }),
+		};
+		return expectReason(
+			sourceArchive([
+				["source/manifest/plugin.ts", manifestSourceBytes],
+				...paths.map((path) => [path, cacheFiles[path] ?? new Uint8Array(0)] as const),
+			]),
+			"cache-invalid",
+		);
+	});
+
+	it("rejects writing a cache that records a different release", () =>
+		expectArchiveWriteReason({ ...cached(fixture), ryotRelease: "11.0.0" }, "cache-invalid"));
+
+	it.live("skips every cache entry without checking it when reading with ignoreCache", () =>
+		Effect.gen(function* () {
+			const valid = writePluginArchive(cached(fixture));
+			const invalid = sourceArchive([
+				["source/manifest/plugin.ts", manifestSourceBytes],
+				["cache/source.json", record({ sourceHash: "0".repeat(64) })],
+				["cache/compiled-backend/files/not-a-hash.js", encoder.encode("{")],
+				["cache/unknown.bin", new Uint8Array([0xff])],
+			]);
+			for (const bytes of [valid, invalid]) {
+				expect(yield* readPluginArchive(bytes, serverRelease, { ignoreCache: true })).toEqual({
+					source,
+					sourceHash,
+					ryotRelease: release,
+				});
+			}
+			expect(yield* Effect.flip(readPluginArchive(invalid, serverRelease))).toBeInstanceOf(
+				PluginArchiveError,
+			);
+		}),
 	);
 });

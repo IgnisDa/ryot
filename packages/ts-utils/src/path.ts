@@ -1,5 +1,3 @@
-import { Context, Effect, Layer, Path } from "effect";
-
 export const canonicalRelativePosixPathIssue = (path: string) => {
 	if (path.length === 0) {
 		return "must not be empty";
@@ -15,8 +13,3 @@ export const canonicalRelativePosixPathIssue = (path: string) => {
 	}
 	return null;
 };
-
-export const posixPath = Context.get(
-	Effect.runSync(Effect.scoped(Layer.build(Path.layer))),
-	Path.Path,
-);

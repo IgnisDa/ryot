@@ -24,12 +24,23 @@ import { decodeExecutableText, encodeExecutableText } from "@ryot-io/ts-utils/ex
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
-import { Effect, Result, Schema, Stream } from "effect";
+import { Effect, Option, Result, Schema, Stream } from "effect";
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate } from "fflate";
 
+import {
+	PLUGIN_SOURCE_LIMITS,
+	PLUGIN_SOURCE_MANIFEST_ENTRY,
+	pluginSourceHash,
+	type PluginSourceIssueCode,
+	pluginSourcePathIssue,
+	type PluginSourceTree,
+	pluginSourceTreeIssues,
+} from "./source";
+
 export const PLUGIN_ARCHIVE_LIMITS = {
-	maxPathBytes: 256,
-	maxEntryCount: 1024,
+	maxPathBytes: 512,
+	maxEntryCount: 4096,
+	maxRecordBytes: 1024,
 	maxMessageCatalogs: 32,
 	maxCompiledClientFiles: 128,
 	maxManifestBytes: 4 * 1024 * 1024,
@@ -42,7 +53,12 @@ export const PLUGIN_ARCHIVE_LIMITS = {
 	maxCompiledBackendMetadataBytes: 256 * 1024,
 	maxCompiledBackendJavascriptBytes: 1024 * 1024,
 	maxTotalUncompressedBytes:
-		16 * 1024 * 1024 + 8 * 1024 * 1024 + 32 * 1024 * 1024 + 8 * 1024 * 1024 + 512 * 1024,
+		PLUGIN_SOURCE_LIMITS.maxTotalBytes +
+		16 * 1024 * 1024 +
+		8 * 1024 * 1024 +
+		32 * 1024 * 1024 +
+		8 * 1024 * 1024 +
+		512 * 1024,
 } as const;
 
 export const PluginArchiveErrorReason = Schema.Literals([
@@ -54,6 +70,7 @@ export const PluginArchiveErrorReason = Schema.Literals([
 	"compiled-script-bytes-exceeded",
 	"compiled-script-invalid",
 	"compiled-script-metadata-bytes-exceeded",
+	"cache-invalid",
 	"directory-entry",
 	"duplicate-entry",
 	"duplicate-manifest",
@@ -70,10 +87,15 @@ export const PluginArchiveErrorReason = Schema.Literals([
 	"path-non-utf8",
 	"path-noncanonical",
 	"rebuild-required",
+	"source-bytes-exceeded",
+	"source-invalid",
 	"total-uncompressed-bytes-exceeded",
 	"unexpected-entry",
 	"unsupported-compression",
 ]);
+
+/** With `ignoreCache`, the reader skips `cache/**` entries without inflating or checking them. */
+export type PluginArchiveReadOptions = { readonly ignoreCache?: boolean };
 
 export type PluginArchiveErrorReason = typeof PluginArchiveErrorReason.Type;
 
@@ -86,11 +108,27 @@ export type PluginArchiveCompiledScript = {
 	readonly operation?: PluginProviderOperation;
 };
 
-export type PluginArchiveInput = Omit<
+/** What `writePluginArchive` writes: a source tree, and optionally the build cached from it. */
+export type PluginArchiveInput = {
+	readonly ryotRelease: string;
+	readonly source: PluginSourceTree;
+	readonly cache?: PluginArchivePackageInput;
+};
+
+/** An archive as read: its source tree, that tree's hash, and the build cached from it, if any. */
+export type PluginArchive = {
+	readonly sourceHash: string;
+	readonly ryotRelease: string;
+	readonly source: PluginSourceTree;
+	readonly cache?: PluginArchivePackage;
+};
+
+export type PluginArchivePackageInput = Omit<
 	PluginArchivePackage,
 	"compiledScripts" | "recordedManifest"
 > & { readonly compiledScripts?: ReadonlyArray<PluginArchiveCompiledScript> };
 
+/** A compiled plugin package: the build cached in an archive. */
 export type PluginArchivePackage = {
 	readonly manifest: PluginManifest;
 	/** The manifest as the archive stores it, before the upgrade step: what servers persist and hash. */
@@ -111,12 +149,25 @@ export class PluginArchiveRyotUpgradeRequired extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginArchiveRyotUpgradeRequired", { release: Schema.String }) {}
 
-const compiledBackendMetadataPath = "compiled-backend/metadata.json";
-const compiledBackendFilePrefix = "compiled-backend/files/";
-const compiledClientMetadataPath = "compiled-client/metadata.json";
-const compiledClientFilePrefix = "compiled-client/files/";
-const messagesPrefix = "messages/";
+const recordPath = "plugin.json";
+const sourcePrefix = "source/";
+const cachePrefix = "cache/";
+const cacheSourcePath = "cache/source.json";
+const cacheManifestPath = "cache/manifest.json";
+const compiledBackendMetadataPath = "cache/compiled-backend/metadata.json";
+const compiledBackendFilePrefix = "cache/compiled-backend/files/";
+const compiledClientMetadataPath = "cache/compiled-client/metadata.json";
+const compiledClientFilePrefix = "cache/compiled-client/files/";
+const messagesPrefix = "cache/messages/";
 const messagesSuffix = ".json";
+
+const PluginArchiveRecord = strictStruct({ ryotRelease: PluginManifest.fields.ryotRelease });
+
+const PluginArchiveCacheSource = strictStruct({
+	sourceHash: Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
+});
+
+const RecordedRelease = Schema.Struct({ ryotRelease: Schema.String });
 
 const PluginArchiveCompiledScriptMetadataEntry = strictStruct({
 	hash: Schema.String,
@@ -158,17 +209,27 @@ const normalizeError = (error: unknown) =>
 		? error
 		: failure("malformed-zip");
 
-const ManifestJson = Schema.fromJsonString(Schema.Unknown);
+const JsonText = Schema.fromJsonString(Schema.Unknown);
 
-/** Reads an archive's manifest after checking that Ryot `release` runs the release that built it. */
-const readCompatibleManifest = (text: string, release: string) => {
-	const input = decodeOrFail(ManifestJson, text, "manifest-invalid");
+/** Reads the release that built an archive after checking that Ryot `release` runs it. */
+const readArchiveRelease = (text: string, release: string) => {
+	const input = decodeOrFail(JsonText, text, "manifest-invalid");
 	const compatibility = pluginManifestCompatibility(input, release);
 	if (compatibility.code === "ryot-upgrade-required") {
 		throw new PluginArchiveRyotUpgradeRequired({ release: compatibility.release });
 	}
 	if (compatibility.code === "rebuild-required") {
 		throw failure(compatibility.code);
+	}
+	return decodeOrFail(PluginArchiveRecord, input, "manifest-invalid").ryotRelease;
+};
+
+/** Reads a cached manifest, which the release that built the archive must have recorded. */
+const readCachedManifest = (text: string, ryotRelease: string) => {
+	const input = decodeOrFail(JsonText, text, "manifest-invalid");
+	const recorded = Schema.decodeUnknownOption(RecordedRelease)(input);
+	if (Option.isNone(recorded) || recorded.value.ryotRelease !== ryotRelease) {
+		throw failure("cache-invalid");
 	}
 	const upgraded = upgradePluginManifest(input);
 	if (Result.isFailure(upgraded)) {
@@ -195,6 +256,7 @@ const validatePathBytes = (bytes: number) => {
 	}
 };
 
+const isSourcePath = (path: string) => path.startsWith(sourcePrefix);
 const isCompiledClientFilePath = (path: string) => path.startsWith(compiledClientFilePrefix);
 const isMessagesPath = (path: string) => path.startsWith(messagesPrefix);
 const isLocaleTag = Schema.is(LocaleTag);
@@ -416,31 +478,48 @@ const validateCompiledClientArtifact = (
 	return artifact;
 };
 
-const validateEntryBytes = (path: string, entryBytes: number, totalBytes: number) => {
-	let entryLimit: number;
-	let entryLimitReason: PluginArchiveErrorReason;
-	if (path === "manifest.json") {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxManifestBytes;
-		entryLimitReason = "manifest-bytes-exceeded";
-	} else if (path === compiledBackendMetadataPath) {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendMetadataBytes;
-		entryLimitReason = "compiled-script-metadata-bytes-exceeded";
-	} else if (isCompiledBackendFilePath(path)) {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendJavascriptBytes;
-		entryLimitReason = "compiled-script-bytes-exceeded";
-	} else if (path === compiledClientMetadataPath) {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxCompiledClientMetadataBytes;
-		entryLimitReason = "compiled-client-metadata-bytes-exceeded";
-	} else if (isCompiledClientFilePath(path)) {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes;
-		entryLimitReason = "compiled-client-bytes-exceeded";
-	} else if (isMessagesPath(path)) {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxMessageCatalogBytes;
-		entryLimitReason = "messages-bytes-exceeded";
-	} else {
-		entryLimit = PLUGIN_ARCHIVE_LIMITS.maxTotalUncompressedBytes;
-		entryLimitReason = "total-uncompressed-bytes-exceeded";
+const entryByteLimit = (path: string): readonly [number, PluginArchiveErrorReason] => {
+	if (path === recordPath) {
+		return [PLUGIN_ARCHIVE_LIMITS.maxRecordBytes, "manifest-bytes-exceeded"];
 	}
+	if (isSourcePath(path)) {
+		return [PLUGIN_SOURCE_LIMITS.maxFileBytes, "source-bytes-exceeded"];
+	}
+	if (path === cacheSourcePath) {
+		return [PLUGIN_ARCHIVE_LIMITS.maxRecordBytes, "cache-invalid"];
+	}
+	if (path === cacheManifestPath) {
+		return [PLUGIN_ARCHIVE_LIMITS.maxManifestBytes, "manifest-bytes-exceeded"];
+	}
+	if (path === compiledBackendMetadataPath) {
+		return [
+			PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendMetadataBytes,
+			"compiled-script-metadata-bytes-exceeded",
+		];
+	}
+	if (isCompiledBackendFilePath(path)) {
+		return [
+			PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendJavascriptBytes,
+			"compiled-script-bytes-exceeded",
+		];
+	}
+	if (path === compiledClientMetadataPath) {
+		return [
+			PLUGIN_ARCHIVE_LIMITS.maxCompiledClientMetadataBytes,
+			"compiled-client-metadata-bytes-exceeded",
+		];
+	}
+	if (isCompiledClientFilePath(path)) {
+		return [PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes, "compiled-client-bytes-exceeded"];
+	}
+	if (isMessagesPath(path)) {
+		return [PLUGIN_ARCHIVE_LIMITS.maxMessageCatalogBytes, "messages-bytes-exceeded"];
+	}
+	return [PLUGIN_ARCHIVE_LIMITS.maxTotalUncompressedBytes, "total-uncompressed-bytes-exceeded"];
+};
+
+const validateEntryBytes = (path: string, entryBytes: number, totalBytes: number) => {
+	const [entryLimit, entryLimitReason] = entryByteLimit(path);
 	if (entryBytes > entryLimit) {
 		throw failure(entryLimitReason);
 	}
@@ -449,15 +528,65 @@ const validateEntryBytes = (path: string, entryBytes: number, totalBytes: number
 	}
 };
 
+/** Byte totals that span entries; each limit is checked as its group grows. */
+class GroupByteCounter {
+	#sourceBytes = 0;
+	#messagesBytes = 0;
+	#compiledClientBytes = 0;
+	#compiledBackendBytes = 0;
+
+	add(path: string, bytes: number) {
+		if (isSourcePath(path)) {
+			this.#sourceBytes += bytes;
+			if (this.#sourceBytes > PLUGIN_SOURCE_LIMITS.maxTotalBytes) {
+				throw failure("source-bytes-exceeded");
+			}
+		}
+		if (isCompiledBackendFilePath(path)) {
+			this.#compiledBackendBytes += bytes;
+			if (this.#compiledBackendBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendBytes) {
+				throw failure("compiled-script-bytes-exceeded");
+			}
+		}
+		if (isCompiledClientFilePath(path)) {
+			this.#compiledClientBytes += bytes;
+			if (this.#compiledClientBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes) {
+				throw failure("compiled-client-bytes-exceeded");
+			}
+		}
+		if (isMessagesPath(path)) {
+			this.#messagesBytes += bytes;
+			if (this.#messagesBytes > PLUGIN_ARCHIVE_LIMITS.maxMessageCatalogsBytes) {
+				throw failure("messages-bytes-exceeded");
+			}
+		}
+	}
+}
+
+const isCachePath = (path: string) =>
+	path === cacheSourcePath ||
+	path === cacheManifestPath ||
+	path === compiledBackendMetadataPath ||
+	isCompiledBackendFilePath(path) ||
+	path === compiledClientMetadataPath ||
+	isCompiledClientFilePath(path) ||
+	isMessagesPath(path);
+
 class ArchivePathValidator {
 	#entryCount = 0;
-	#manifestCount = 0;
+	#recordCount = 0;
+	#sourceFileCount = 0;
 	#messageCatalogCount = 0;
 	#compiledClientFileCount = 0;
+	readonly #ignoreCache: boolean;
 	readonly #paths = new Set<string>();
 
+	constructor(ignoreCache = false) {
+		this.#ignoreCache = ignoreCache;
+	}
+
 	finish() {
-		if (this.#manifestCount === 0) {
+		if (this.#recordCount === 0) {
 			throw failure("missing-manifest");
 		}
 		return this.#paths;
@@ -473,14 +602,19 @@ class ArchivePathValidator {
 		if (canonicalRelativePosixPathIssue(path) !== null) {
 			throw failure("path-noncanonical");
 		}
-		if (
-			path !== "manifest.json" &&
-			path !== compiledBackendMetadataPath &&
-			!isCompiledBackendFilePath(path) &&
-			path !== compiledClientMetadataPath &&
-			!isCompiledClientFilePath(path) &&
-			!isMessagesPath(path)
-		) {
+		if (this.#ignoreCache && path.startsWith(cachePrefix)) {
+			this.#addPath(path);
+			return;
+		}
+		if (isSourcePath(path)) {
+			if (pluginSourcePathIssue(path.slice(sourcePrefix.length)) !== null) {
+				throw failure("source-invalid");
+			}
+			this.#sourceFileCount += 1;
+			if (this.#sourceFileCount > PLUGIN_SOURCE_LIMITS.maxFiles) {
+				throw failure("entry-count-exceeded");
+			}
+		} else if (path !== recordPath && !isCachePath(path)) {
 			throw failure("unexpected-entry");
 		}
 		if (isMessagesPath(path)) {
@@ -505,12 +639,16 @@ class ArchivePathValidator {
 				throw failure("compiled-script-invalid");
 			}
 		}
+		this.#addPath(path);
+	}
+
+	#addPath(path: string) {
 		if (this.#paths.has(path)) {
-			throw failure(path === "manifest.json" ? "duplicate-manifest" : "duplicate-entry");
+			throw failure(path === recordPath ? "duplicate-manifest" : "duplicate-entry");
 		}
 		this.#paths.add(path);
-		if (path === "manifest.json") {
-			this.#manifestCount += 1;
+		if (path === recordPath) {
+			this.#recordCount += 1;
 		}
 	}
 }
@@ -552,10 +690,8 @@ const createPluginArchive = (entries: ReadonlyArray<readonly [string, Uint8Array
 
 const validateEntries = (entries: ReadonlyArray<readonly [string, Uint8Array]>) => {
 	const paths = new ArchivePathValidator();
+	const groups = new GroupByteCounter();
 	let totalBytes = 0;
-	let compiledBackendBytes = 0;
-	let compiledClientBytes = 0;
-	let messagesBytes = 0;
 	for (const [path, bytes] of entries) {
 		const encodedPath = encoder.encode(path);
 		if (decoder.decode(encodedPath) !== path) {
@@ -564,24 +700,7 @@ const validateEntries = (entries: ReadonlyArray<readonly [string, Uint8Array]>) 
 		paths.add(path, encodedPath.byteLength);
 		totalBytes += bytes.byteLength;
 		validateEntryBytes(path, bytes.byteLength, totalBytes);
-		if (isCompiledClientFilePath(path)) {
-			compiledClientBytes += bytes.byteLength;
-			if (compiledClientBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes) {
-				throw failure("compiled-client-bytes-exceeded");
-			}
-		}
-		if (isCompiledBackendFilePath(path)) {
-			compiledBackendBytes += bytes.byteLength;
-			if (compiledBackendBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendBytes) {
-				throw failure("compiled-script-bytes-exceeded");
-			}
-		}
-		if (isMessagesPath(path)) {
-			messagesBytes += bytes.byteLength;
-			if (messagesBytes > PLUGIN_ARCHIVE_LIMITS.maxMessageCatalogsBytes) {
-				throw failure("messages-bytes-exceeded");
-			}
-		}
+		groups.add(path, bytes.byteLength);
 	}
 	paths.finish();
 };
@@ -591,7 +710,7 @@ type ExtractedEntry = { bytes: number; readonly chunks: Uint8Array[] };
 const readUint16 = (view: DataView, offset: number) => view.getUint16(offset, true);
 const readUint32 = (view: DataView, offset: number) => view.getUint32(offset, true);
 
-const validateCentralDirectory = (bytes: Uint8Array) => {
+const validateCentralDirectory = (bytes: Uint8Array, ignoreCache: boolean) => {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	let eocd = bytes.byteLength - 22;
 	const earliest = Math.max(0, bytes.byteLength - 65_557);
@@ -615,7 +734,7 @@ const validateCentralDirectory = (bytes: Uint8Array) => {
 	if (centralOffset + centralSize !== eocd) {
 		throw failure("malformed-zip");
 	}
-	const pathValidator = new ArchivePathValidator();
+	const pathValidator = new ArchivePathValidator(ignoreCache);
 	let offset = centralOffset;
 	for (let index = 0; index < entryCount; index += 1) {
 		if (offset + 46 > eocd || readUint32(view, offset) !== 0x02014b50) {
@@ -685,13 +804,12 @@ class PluginArchiveReader {
 	#entryCount = 0;
 	#totalBytes = 0;
 	#archiveBytes = 0;
-	#messagesBytes = 0;
-	#compiledClientBytes = 0;
 	readonly #release: string;
-	#compiledBackendBytes = 0;
 	#compiledClientFileCount = 0;
 	#unzipFailure: unknown = null;
+	readonly #ignoreCache: boolean;
 	readonly #archive: Uint8Array[] = [];
+	readonly #groups = new GroupByteCounter();
 	readonly #entries = new Map<string, ExtractedEntry>();
 	#failure: null | PluginArchiveError | PluginArchiveRyotUpgradeRequired = null;
 	readonly #unzip = new Unzip((file) => {
@@ -700,6 +818,10 @@ class PluginArchiveReader {
 			validateEntryCount(this.#entryCount);
 		} catch (error) {
 			this.#failure = normalizeError(error);
+			return;
+		}
+		if (this.#ignoreCache && file.name.startsWith(cachePrefix)) {
+			this.#entries.set(file.name, { bytes: 0, chunks: [] });
 			return;
 		}
 		if (isCompiledClientFilePath(file.name)) {
@@ -721,31 +843,8 @@ class PluginArchiveReader {
 			}
 			entry.bytes += data.byteLength;
 			this.#totalBytes += data.byteLength;
-			if (isCompiledBackendFilePath(file.name)) {
-				this.#compiledBackendBytes += data.byteLength;
-				if (this.#compiledBackendBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendBytes) {
-					this.#failure = failure("compiled-script-bytes-exceeded");
-					file.terminate();
-					return;
-				}
-			}
-			if (isCompiledClientFilePath(file.name)) {
-				this.#compiledClientBytes += data.byteLength;
-				if (this.#compiledClientBytes > PLUGIN_ARCHIVE_LIMITS.maxCompiledClientBytes) {
-					this.#failure = failure("compiled-client-bytes-exceeded");
-					file.terminate();
-					return;
-				}
-			}
-			if (isMessagesPath(file.name)) {
-				this.#messagesBytes += data.byteLength;
-				if (this.#messagesBytes > PLUGIN_ARCHIVE_LIMITS.maxMessageCatalogsBytes) {
-					this.#failure = failure("messages-bytes-exceeded");
-					file.terminate();
-					return;
-				}
-			}
 			try {
+				this.#groups.add(file.name, data.byteLength);
 				validateEntryBytes(file.name, entry.bytes, this.#totalBytes);
 			} catch (validationError) {
 				this.#failure = normalizeError(validationError);
@@ -757,8 +856,9 @@ class PluginArchiveReader {
 		file.start();
 	});
 
-	constructor(release: string) {
+	constructor(release: string, options: PluginArchiveReadOptions) {
 		this.#release = release;
+		this.#ignoreCache = options.ignoreCache === true;
 		this.#unzip.register(UnzipPassThrough);
 		this.#unzip.register(UnzipInflate);
 	}
@@ -779,9 +879,9 @@ class PluginArchiveReader {
 		}
 	}
 
-	finish() {
+	finish(): PluginArchive {
 		const archive = concat(this.#archive, this.#archiveBytes);
-		const paths = validateCentralDirectory(archive);
+		const paths = validateCentralDirectory(archive, this.#ignoreCache);
 		if (this.#unzipFailure !== null) {
 			throw failure("malformed-zip");
 		}
@@ -792,55 +892,22 @@ class PluginArchiveReader {
 		) {
 			throw failure("malformed-zip");
 		}
-		const manifestEntry = this.#entries.get("manifest.json");
-		if (manifestEntry === undefined) {
-			throw failure("missing-manifest");
+		const ryotRelease = readArchiveRelease(
+			this.#entryText(recordPath, "manifest-invalid"),
+			this.#release,
+		);
+		const source: Record<string, Uint8Array> = {};
+		for (const [path, entry] of [...this.#entries]
+			.filter(([entryPath]) => isSourcePath(entryPath))
+			.sort(([left], [right]) => compareCodeUnits(left, right))) {
+			source[path.slice(sourcePrefix.length)] = concat(entry.chunks, entry.bytes);
 		}
-		let text: string;
-		try {
-			text = decoder.decode(concat(manifestEntry.chunks, manifestEntry.bytes));
-		} catch {
-			throw failure("manifest-invalid");
+		if (source[PLUGIN_SOURCE_MANIFEST_ENTRY] === undefined) {
+			throw failure("source-invalid");
 		}
-		const { manifest, recorded } = readCompatibleManifest(text, this.#release);
-		const compiledBackendFiles = new Map<string, Uint8Array>();
-		const compiledClientFiles = new Map<string, Uint8Array>();
-		const catalogs: Record<string, CompiledCatalog> = {};
-		for (const [path, entry] of this.#entries) {
-			if (path === "manifest.json") {
-				continue;
-			}
-			const bytes = concat(entry.chunks, entry.bytes);
-			if (path === compiledBackendMetadataPath) {
-				continue;
-			}
-			if (isCompiledBackendFilePath(path)) {
-				compiledBackendFiles.set(path, bytes);
-				continue;
-			}
-			if (path === compiledClientMetadataPath) {
-				continue;
-			}
-			if (isCompiledClientFilePath(path)) {
-				compiledClientFiles.set(path, bytes);
-				continue;
-			}
-			if (isMessagesPath(path)) {
-				catalogs[messagesLocale(path)] = this.#readCatalog(bytes);
-			}
-		}
-		const compiledScripts = this.#readCompiledScripts(compiledBackendFiles, manifest);
-		const compiledClient = this.#readCompiledClient(compiledClientFiles, manifest);
-		if (catalogs[SOURCE_LOCALE] === undefined) {
-			throw failure("messages-invalid");
-		}
-		return {
-			manifest,
-			catalogs,
-			compiledScripts,
-			recordedManifest: recorded,
-			...(compiledClient === undefined ? {} : { compiledClient }),
-		} satisfies PluginArchivePackage;
+		const sourceHash = pluginSourceHash(source);
+		const cache = this.#ignoreCache ? undefined : this.#readCache(ryotRelease, sourceHash);
+		return { source, sourceHash, ryotRelease, ...(cache === undefined ? {} : { cache }) };
 	}
 
 	#readCatalog(bytes: Uint8Array) {
@@ -852,6 +919,18 @@ class PluginArchiveReader {
 			);
 		} catch {
 			throw failure("messages-invalid");
+		}
+	}
+
+	#entryText(path: string, reason: PluginArchiveErrorReason) {
+		const entry = this.#entries.get(path);
+		if (entry === undefined) {
+			throw failure(reason);
+		}
+		try {
+			return decoder.decode(concat(entry.chunks, entry.bytes));
+		} catch {
+			throw failure(reason);
 		}
 	}
 
@@ -890,6 +969,48 @@ class PluginArchiveReader {
 			return { ...file, contents };
 		});
 		return validateCompiledClientArtifact({ ...metadata, files }, manifest);
+	}
+
+	#readCache(ryotRelease: string, sourceHash: string): undefined | PluginArchivePackage {
+		if (![...this.#entries.keys()].some(isCachePath)) {
+			return undefined;
+		}
+		const cachedSource = decodeOrFail(
+			Schema.fromJsonString(PluginArchiveCacheSource),
+			this.#entryText(cacheSourcePath, "cache-invalid"),
+			"cache-invalid",
+		);
+		if (cachedSource.sourceHash !== sourceHash) {
+			throw failure("cache-invalid");
+		}
+		const { manifest, recorded } = readCachedManifest(
+			this.#entryText(cacheManifestPath, "cache-invalid"),
+			ryotRelease,
+		);
+		const compiledBackendFiles = new Map<string, Uint8Array>();
+		const compiledClientFiles = new Map<string, Uint8Array>();
+		const catalogs: Record<string, CompiledCatalog> = {};
+		for (const [path, entry] of this.#entries) {
+			if (isCompiledBackendFilePath(path)) {
+				compiledBackendFiles.set(path, concat(entry.chunks, entry.bytes));
+			} else if (isCompiledClientFilePath(path)) {
+				compiledClientFiles.set(path, concat(entry.chunks, entry.bytes));
+			} else if (isMessagesPath(path)) {
+				catalogs[messagesLocale(path)] = this.#readCatalog(concat(entry.chunks, entry.bytes));
+			}
+		}
+		const compiledScripts = this.#readCompiledScripts(compiledBackendFiles, manifest);
+		const compiledClient = this.#readCompiledClient(compiledClientFiles, manifest);
+		if (catalogs[SOURCE_LOCALE] === undefined) {
+			throw failure("messages-invalid");
+		}
+		return {
+			manifest,
+			catalogs,
+			compiledScripts,
+			recordedManifest: recorded,
+			...(compiledClient === undefined ? {} : { compiledClient }),
+		};
 	}
 
 	#readCompiledScripts(
@@ -966,61 +1087,118 @@ class PluginArchiveReader {
 	}
 }
 
-const readPluginArchiveBytes = (bytes: Uint8Array, release: string) => {
-	const reader = new PluginArchiveReader(release);
+const readPluginArchiveBytes = (
+	bytes: Uint8Array,
+	release: string,
+	options: PluginArchiveReadOptions,
+) => {
+	const reader = new PluginArchiveReader(release, options);
 	reader.push(bytes, true);
 	return reader.finish();
 };
 
-export const writePluginArchive = (pluginPackage: PluginArchiveInput) => {
+const sourceIssueReasons: Readonly<Record<PluginSourceIssueCode, PluginArchiveErrorReason>> = {
+	"source-path-invalid": "source-invalid",
+	"source-bytes-exceeded": "source-bytes-exceeded",
+	"source-file-count-exceeded": "entry-count-exceeded",
+	"source-file-bytes-exceeded": "source-bytes-exceeded",
+};
+
+const sourceEntries = (source: PluginSourceTree) => {
+	const [issue] = pluginSourceTreeIssues(source);
+	if (issue !== undefined) {
+		throw failure(sourceIssueReasons[issue.code]);
+	}
+	if (source[PLUGIN_SOURCE_MANIFEST_ENTRY] === undefined) {
+		throw failure("source-invalid");
+	}
+	return Object.keys(source)
+		.sort(compareCodeUnits)
+		.flatMap((path) => {
+			const bytes = source[path];
+			return bytes === undefined ? [] : [[`${sourcePrefix}${path}`, bytes] as const];
+		});
+};
+
+const encodeRecord = (record: unknown) => encoder.encode(`${JSON.stringify(record)}\n`);
+
+const cacheEntries = (
+	pluginPackage: PluginArchivePackageInput,
+	ryotRelease: string,
+	sourceHash: string,
+) => {
+	let manifestBytes: Uint8Array;
 	try {
-		let manifestBytes: Uint8Array;
-		try {
-			manifestBytes = encoder.encode(`${JSON.stringify(pluginPackage.manifest)}\n`);
-		} catch {
-			throw failure("manifest-invalid");
+		manifestBytes = encodeRecord(pluginPackage.manifest);
+	} catch {
+		throw failure("manifest-invalid");
+	}
+	validateEntryBytes(cacheManifestPath, manifestBytes.byteLength, manifestBytes.byteLength);
+	const manifest = decodeOrFail(
+		Schema.fromJsonString(PluginManifest),
+		decoder.decode(manifestBytes),
+		"manifest-invalid",
+	);
+	if (manifest.ryotRelease !== ryotRelease) {
+		throw failure("cache-invalid");
+	}
+	const entries: Array<readonly [string, Uint8Array]> = [
+		[cacheSourcePath, encodeRecord({ sourceHash })],
+		[cacheManifestPath, manifestBytes],
+	];
+	const compiledScripts = validateCompiledScripts(manifest, pluginPackage.compiledScripts ?? []);
+	if (compiledScripts.scripts.length > 0) {
+		const metadata = { scripts: compiledScripts.scripts };
+		const compiledBackendEntries: Array<readonly [string, Uint8Array]> = [
+			[compiledBackendMetadataPath, encoder.encode(`${JSON.stringify(metadata, null, "\t")}\n`)],
+			...[...compiledScripts.compiledFiles].map(
+				([hash, bytes]) => [`${compiledBackendFilePrefix}${hash}.js`, bytes] as const,
+			),
+		];
+		compiledBackendEntries.sort(([left], [right]) => compareCodeUnits(left, right));
+		entries.push(...compiledBackendEntries);
+	}
+	if (pluginPackage.compiledClient !== undefined) {
+		const artifact = validateCompiledClientArtifact(pluginPackage.compiledClient, manifest);
+		const encodedMetadata = Schema.encodeResult(PluginClientArtifactArchiveMetadata)({
+			...artifact,
+			files: artifact.files
+				.map(({ contents: _contents, ...file }) => file)
+				.sort((left, right) => compareCodeUnits(left.name, right.name)),
+		});
+		if (Result.isFailure(encodedMetadata)) {
+			throw failure("compiled-client-invalid");
 		}
-		validateEntryBytes("manifest.json", manifestBytes.byteLength, manifestBytes.byteLength);
-		const manifest = decodeOrFail(
-			Schema.fromJsonString(PluginManifest),
-			decoder.decode(manifestBytes),
+		const metadata = encodedMetadata.success;
+		const compiledClientEntries: Array<readonly [string, Uint8Array]> = [
+			[compiledClientMetadataPath, encoder.encode(`${JSON.stringify(metadata, null, "\t")}\n`)],
+			...artifact.files.map(
+				({ name, contents }) => [`${compiledClientFilePrefix}${name}`, contents] as const,
+			),
+		];
+		compiledClientEntries.sort(([left], [right]) => compareCodeUnits(left, right));
+		entries.push(...compiledClientEntries);
+	}
+	entries.push(...validateCatalogs(pluginPackage.catalogs));
+	return entries;
+};
+
+export const writePluginArchive = (archive: PluginArchiveInput) => {
+	try {
+		const record = decodeOrFail(
+			PluginArchiveRecord,
+			{ ryotRelease: archive.ryotRelease },
 			"manifest-invalid",
 		);
-		const entries: Array<readonly [string, Uint8Array]> = [["manifest.json", manifestBytes]];
-		const compiledScripts = validateCompiledScripts(manifest, pluginPackage.compiledScripts ?? []);
-		if (compiledScripts.scripts.length > 0) {
-			const metadata = { scripts: compiledScripts.scripts };
-			const compiledBackendEntries: Array<readonly [string, Uint8Array]> = [
-				[compiledBackendMetadataPath, encoder.encode(`${JSON.stringify(metadata, null, "\t")}\n`)],
-				...[...compiledScripts.compiledFiles].map(
-					([hash, bytes]) => [`${compiledBackendFilePrefix}${hash}.js`, bytes] as const,
-				),
-			];
-			compiledBackendEntries.sort(([left], [right]) => compareCodeUnits(left, right));
-			entries.push(...compiledBackendEntries);
+		const entries: Array<readonly [string, Uint8Array]> = [
+			[recordPath, encodeRecord(record)],
+			...sourceEntries(archive.source),
+		];
+		if (archive.cache !== undefined) {
+			entries.push(
+				...cacheEntries(archive.cache, record.ryotRelease, pluginSourceHash(archive.source)),
+			);
 		}
-		if (pluginPackage.compiledClient !== undefined) {
-			const artifact = validateCompiledClientArtifact(pluginPackage.compiledClient, manifest);
-			const encodedMetadata = Schema.encodeResult(PluginClientArtifactArchiveMetadata)({
-				...artifact,
-				files: artifact.files
-					.map(({ contents: _contents, ...file }) => file)
-					.sort((left, right) => compareCodeUnits(left.name, right.name)),
-			});
-			if (Result.isFailure(encodedMetadata)) {
-				throw failure("compiled-client-invalid");
-			}
-			const metadata = encodedMetadata.success;
-			const compiledClientEntries: Array<readonly [string, Uint8Array]> = [
-				[compiledClientMetadataPath, encoder.encode(`${JSON.stringify(metadata, null, "\t")}\n`)],
-				...artifact.files.map(
-					({ name, contents }) => [`${compiledClientFilePrefix}${name}`, contents] as const,
-				),
-			];
-			compiledClientEntries.sort(([left], [right]) => compareCodeUnits(left, right));
-			entries.push(...compiledClientEntries);
-		}
-		entries.push(...validateCatalogs(pluginPackage.catalogs));
 		validateEntries(entries);
 		return createPluginArchive(entries);
 	} catch (error) {
@@ -1035,17 +1213,22 @@ export const writePluginArchive = (pluginPackage: PluginArchiveInput) => {
 export const readPluginArchive = (
 	input: Uint8Array | AsyncIterable<Uint8Array>,
 	release: string,
-): Effect.Effect<PluginArchivePackage, PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
+	options: PluginArchiveReadOptions = {},
+): Effect.Effect<PluginArchive, PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
 	input instanceof Uint8Array
-		? Effect.try({ catch: normalizeError, try: () => readPluginArchiveBytes(input, release) })
-		: readPluginArchiveStream(Stream.fromAsyncIterable(input, normalizeError), release);
+		? Effect.try({
+				catch: normalizeError,
+				try: () => readPluginArchiveBytes(input, release, options),
+			})
+		: readPluginArchiveStream(Stream.fromAsyncIterable(input, normalizeError), release, options);
 
 export const readPluginArchiveStream = <E>(
 	input: Stream.Stream<Uint8Array, E>,
 	release: string,
-): Effect.Effect<PluginArchivePackage, E | PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
+	options: PluginArchiveReadOptions = {},
+): Effect.Effect<PluginArchive, E | PluginArchiveError | PluginArchiveRyotUpgradeRequired> =>
 	Effect.gen(function* () {
-		const reader = new PluginArchiveReader(release);
+		const reader = new PluginArchiveReader(release, options);
 		yield* Stream.runForEach(input, (chunk) =>
 			Effect.try({ catch: normalizeError, try: () => reader.push(chunk, false) }),
 		);

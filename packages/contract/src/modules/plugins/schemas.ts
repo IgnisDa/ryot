@@ -78,6 +78,8 @@ const PluginPackageArchiveIssue = Schema.Literals([
 	"messages-bytes-exceeded",
 	"messages-count-exceeded",
 	"messages-invalid",
+	"source-invalid",
+	"source-bytes-exceeded",
 ]);
 
 const PluginRequestFailureReason = Schema.Union([
