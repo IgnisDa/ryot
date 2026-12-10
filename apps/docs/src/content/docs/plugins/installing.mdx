@@ -31,11 +31,11 @@ verify who published it. Install one only when you trust the person who made it.
 2. Choose the plugin's `.zip` archive, then choose **Continue**. Ryot builds the plugin from the
    source files in the archive and checks it before anything is installed.
 
-3. Review the plugin. Ryot shows its name, version, package ID and description, and lists every
-   action it can perform. Each action is marked **Read-only**, **Changes data** or
-   **Can delete data**. Under **Sites it contacts**, Ryot lists the sites the plugin's server-side
-   code can send requests to, and says so when it can also contact servers you enter in its
-   settings. Ryot refuses its server-side requests to any other site, and its screens can't make
+3. Review the plugin. Ryot shows its name, version, package ID and description. Under
+   **What it can do**, it lists the sites the plugin's server-side code can send your data to, the
+   servers you enter in its settings that it can contact, the actions that can change your data,
+   what runs on a schedule or when your data changes, the data types it adds, and the other plugins
+   it uses. Ryot refuses its server-side requests to any other site, and its screens can't make
    network requests themselves; they can still show images and videos from any address.
 
 4. Read the warnings and tick **I understand these risks and trust this plugin's publisher.**
@@ -76,13 +76,33 @@ server administrator manages system plugins.
 
 2. Choose the new archive. Its package ID must match the installed one.
 
-3. Review the plugin again. The version shows what you are updating from and to, and the sites
-   are those of the new version. Tick the acknowledgement and choose **Update plugin** (or
+3. Review the plugin again. The version shows what you are updating from and to. Under
+   **What's new in this version**, Ryot lists only what the new version can do that the installed
+   one couldn't, and under **Changes to your data**, how many of your items, events and other
+   records the update deletes or changes. Tick the acknowledgement and choose **Update plugin** (or
    **Continue** if it has settings to review).
 
 </Steps>
 
-Updating keeps your data and settings.
+Updating keeps your settings, and your data except what **Changes to your data** lists. If the
+plugin changed while you were reviewing it, Ryot shows the new changes and asks you to review them
+again.
+
+## Approve a plugin's changes
+
+Plugins can also arrive or change without the install wizard: when the author
+[pushes one to your server](/plugins/authoring/building-and-distributing#push-it-to-your-server)
+with an API key, or when Ryot rebuilds your private plugins after you upgrade it. A version that
+can do nothing new and doesn't change your data takes effect straight away. Any other version waits
+under **Waiting for approval** in **Settings → Plugins**, and Ryot sends you a notification. A newer
+version replaces the waiting one without another notification. Until you decide, the plugin keeps
+running its current version, and a new plugin isn't installed.
+
+Each waiting version shows the same review as the wizard; one marked
+**Rebuilt for this version of Ryot.** came from an upgrade. Choose **Approve** to switch to it, or
+**Decline** to keep the current version. A declined new plugin isn't installed. A declined rebuild
+shows the plugin as **Needs updating** until you update it. Only Ryot's own apps can approve or
+decline, not API keys or connected apps.
 
 ## Uninstall a plugin
 
@@ -136,8 +156,10 @@ package ID and rebuild.
 You already have a plugin with this package ID. Use **Update** on it instead.
 
 **"This update can't keep your existing data from this plugin."**
-The new version removes or changes data types that the installed version already uses. Plugins can
-only add to their data types over time, so the author needs to make the change additive.
+The new version changes its data types in a way Ryot can't apply to the data you already have, for
+example a new required field with no default value. The author needs to change the update. An update
+that removes data types or fields, or narrows the values a field accepts, can be applied: it waits
+for your approval, which shows how many of your items it changes.
 
 **"Your library still has items from this plugin."**
 Delete the items that belong to the plugin before you uninstall it. Similar messages name saved

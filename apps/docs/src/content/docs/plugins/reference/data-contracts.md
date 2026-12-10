@@ -59,8 +59,9 @@ the kernel renders under **Settings → Plugin preferences**.
   `validation.required` accepts an empty record after defaults while rejecting null choices.
 - Values belong to the exact user's installation, separate from `configSchema`, and are included in
   account backups. Reset removes stored choices.
-- Schema evolution is additive; incompatible changes are rejected. Property labels and descriptions
-  are display text and may change freely.
+- A system plugin's schema evolution is additive; incompatible changes are rejected. A private
+  plugin's approved update drops the stored choices its new schema no longer accepts. Property labels
+  and descriptions are display text and may change freely.
 
 ### Reading settings
 

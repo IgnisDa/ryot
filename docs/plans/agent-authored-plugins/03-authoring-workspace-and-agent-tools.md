@@ -54,6 +54,18 @@ Write tools stay hidden for `none` credentials and demo accounts, matching today
 - Draft screens render in the existing read-only preview frame: queries run read-only and write
   calls are refused, as page previews do today.
 
+## Device storage
+
+Plugin screens run in iframes sandboxed without `allow-same-origin`, so browser storage is
+unavailable to them; a beta tester's agent tried to cache results and remember filters on the
+device and silently lost both on mobile.
+
+- The client SDK gains `useDeviceStorage({ key, schema })`, bridged to the kernel client, which
+  stores values in its own origin namespaced by user and plugin.
+- It is for per-device conveniences and caches only: never synced, bounded per plugin, cleared on
+  sign-out, and allowed in previews without counting as a write. Synced state stays in plugin
+  storage and item types.
+
 ## Dry runs (D7)
 
 `plugin_try` runs an operation script of the draft revision through the normal operation path with
@@ -83,7 +95,8 @@ no in-app code editor.
 - `kernel/backend/src/modules/agent-tools` (tools, docs topics), `modules/mcp`, `modules/assistant`
 - `kernel/backend/src/modules/plugins/operations` (dry-run path), `modules/changes` (validate-only
   commit), `modules/scripts` (dry-run host restrictions)
-- `kernel/client/src/modules/plugins/management`
+- `kernel/client/src/modules/plugins/management`, the plugin iframe bridge (device storage)
+- `packages/plugin-client-contract` and `packages/plugin-client-sdk` (device storage)
 - `packages/contract/src/schema/agent-tool`
 
 ## Acceptance
@@ -94,6 +107,7 @@ no in-app code editor.
 - An edit racing another edit fails with a stale-revision error instead of overwriting.
 - `plugin_try` returns a change set summary and leaves no rows behind.
 - `ryot plugin push` followed by `plugin_edit` edits the pushed source.
+- A screen's device storage survives a reload in a mobile browser and is gone after sign-out.
 
 ## Out of scope
 

@@ -77,7 +77,9 @@ export default definePlugin({
 - All referenced scripts, workflows, providers and config keys must exist within the declaring
   package.
 - Local declaration names can repeat across packages.
-- Entity and relationship schema evolution is additive.
+- A system plugin's schema evolution is additive. A private plugin may also remove schemas and
+  properties, change property types and narrow values; once its owner approves, activation deletes
+  or rewrites the stored data those changes no longer fit.
 
 ## Relationship schemas
 

@@ -429,10 +429,11 @@ If something is wrong, the build stops and prints the file, line and reason.
 
 </Steps>
 
-<Aside type="caution" title="Data types can only grow">
-  Once a plugin is installed, an update can add item types, properties and history types, but it
-  cannot remove or change the ones that exist. Ryot refuses an update that does, with "This update
-  can't keep your existing data from this plugin."
+<Aside type="caution" title="Removing data types deletes data">
+  An update can add item types, properties and history types freely. One that removes or changes
+  them shows, before you approve it, how many of your items it deletes or changes. Ryot refuses
+  changes it can't apply to existing data, such as a new required property without a default, with
+  "This update can't keep your existing data from this plugin."
 </Aside>
 
 ## Troubleshooting

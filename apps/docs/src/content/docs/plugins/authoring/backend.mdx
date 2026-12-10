@@ -125,7 +125,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    and put `<WaterButton plantId={plant.id} />` next to each plant on the home screen.
 
 7. Raise the manifest `version`, run `bun run build`, and use **Update** in
-   **Settings → Plugins**. The review screen now lists **Water plant** marked **Changes data**.
+   **Settings → Plugins**. The review screen now lists **Water plant** as a new action that can
+   change your data.
 
 </Steps>
 
@@ -144,8 +145,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
   `@ryot-io/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
   your message, translated.
 - **`public` is what callers see.** `title` is what Ryo shows when it asks someone to approve the
-  action. `description` explains it to people and AI tools. `hints` drives the **Read-only**,
-  **Changes data** and **Can delete data** labels on the install screen, so keep it honest.
+  action. `description` explains it to people and AI tools. The review before installing or
+  updating lists the operations whose `hints` say they change data, so keep `hints` honest.
   `auth: "user"` means a signed-in person runs it. `demoAccess` (`allowed` or `protected`) decides
   whether a server's demo account may run it. An operation without `public` is internal: only
   workflows, crons and user bootstrap run it.

@@ -52,6 +52,11 @@ same checks on your computer first.
 A plugin pushed for the first time starts with empty settings, so if its `configSchema` requires a
 value, install it once from **Settings → Plugins** and push updates after that.
 
+A push takes effect straight away when it adds nothing the plugin can do, such as a new site,
+schedule, hook or data-changing operation, and changes none of your stored data. Otherwise the
+command prints `waiting for approval in Ryot`, and the new version waits under
+**Waiting for approval** in **Settings → Plugins** until you approve it there.
+
 ## Version it
 
 - **Package ID.** `metadata.packageId` is permanent. People update your plugin by uploading an
@@ -59,8 +64,11 @@ value, install it once from **Settings → Plugins** and push updates after that
   name.
 - **Version.** `metadata.version` is shown to people when they install or update, as in
   "v0.1.0 → v0.2.0". Raise it with every release so they can tell builds apart.
-- **Data types only grow.** An update may add entity types, properties, events and relationships,
-  but not remove or change existing ones. Ryot refuses an update that does.
+- **Data type changes need approval.** An update may add entity types, properties, events and
+  relationships freely. It may also remove them, change a property's type or narrow the values it
+  accepts: people then approve the update after seeing how many of their records it deletes or
+  changes. Ryot refuses changes it can't apply to stored data, such as a new required property
+  without a default or a change to a type's rules.
 
 ## Match the Ryot version
 
@@ -98,13 +106,14 @@ build also generates an `en-XA` pseudo-locale from your English catalog. See
 ## Share it
 
 Send people the `.zip` file, for example as a release download. Before they install it, Ryot shows
-them the plugin's name, version, package ID, description, every operation with its
-**Read-only**, **Changes data** or **Can delete data** label, and the sites it contacts, and warns
-them that the plugin can read and change all of their data and send it to those sites. Help them
-decide to trust you:
+them the plugin's name, version, package ID and description, and what it can do: the sites it can
+send data to, the operations that change data, its crons and hooks, the data types it adds, and the
+plugins it depends on. It warns them that the plugin can read and change all of their data and send
+it to those sites. Help them decide to trust you:
 
 - Publish the source code, so people can read it and build the archive themselves.
-- Write clear operation titles and descriptions, and keep the `hints` accurate.
+- Write clear operation titles and cron descriptions, which the review shows, and keep the `hints`
+  accurate.
 - Say which Ryot version each archive was built for.
 - List any settings the plugin asks for at install time, such as API keys.
 

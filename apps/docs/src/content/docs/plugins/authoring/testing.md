@@ -85,6 +85,7 @@ Nothing replaces installing the plugin and clicking through it. Two ways to do t
   from a copy of its source code. Installing private plugins still needs
   [Ryot Pro](/self-hosting/pro-key).
 
-Keep in mind that an installed plugin's data types can only grow. While you are still changing
-them, uninstall and reinstall instead of updating, after deleting the test items that block the
-uninstall.
+Keep in mind that an update that removes or changes data types deletes or changes your test data
+once you approve it, and Ryot refuses changes it can't apply, such as a new required property
+without a default. While you are still changing them, uninstall and reinstall instead of updating,
+after deleting the test items that block the uninstall.
