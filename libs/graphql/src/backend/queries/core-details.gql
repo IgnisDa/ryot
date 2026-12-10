@@ -58,6 +58,7 @@ query CoreDetails {
 			url
 			oidcButtonLabel
 			dashboardMessage
+			defaultWatchProviderCountry
 			umami {
 				scriptUrl
 				websiteId

@@ -359,6 +359,9 @@ pub struct FrontendConfig {
     pub oidc_button_label: String,
     /// A message to be displayed on the dashboard.
     pub dashboard_message: String,
+    /// Default ISO 3166-1 alpha-2 country for the Watch On tab.
+    #[serde(default)]
+    pub default_watch_provider_country: String,
     /// Settings related to Umami analytics.
     #[setting(nested)]
     pub umami: FrontendUmamiConfig,

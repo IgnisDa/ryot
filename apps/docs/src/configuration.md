@@ -19,6 +19,13 @@ Ryot serves the final configuration loaded at the `/backend/config` endpoint as 
 | `SERVER_IMPORTER_TRAKT_CLIENT_ID`    | The client ID issued by Trakt. **Required only** for Trakt username/public-list API imports, not ZIP exports. [More information](guides/trakt.md) |
 | `ANIME_AND_MANGA_MAL_CLIENT_ID`      | The client ID issued by MyAnimeList. **Required** to enable MyAnimeList import. [More information](guides/anime-and-manga.md)     |
 
+## Watch On country
+
+Set `FRONTEND_DEFAULT_WATCH_PROVIDER_COUNTRY` to a two-letter country code such as `DE`
+to set the installation default. If no country is configured, Watch On shows all countries.
+Users can choose their own country under **Settings → Preferences → General** and use
+**Show all countries** on the Watch On tab to see where else a title is available.
+
 ## Notification destinations
 
 Ryot sends web notifications to public HTTPS endpoints by default. The same rules apply to test

@@ -350,6 +350,7 @@ pub struct UserGeneralPreferences {
     pub review_scale: UserReviewScale,
     #[educe(Default = false)]
     pub disable_watch_providers: bool,
+    pub watch_provider_country: Option<String>,
     #[educe(Default = false)]
     pub disable_navigation_animation: bool,
     #[educe(Default(expression = vec![UserGeneralWatchProvider {

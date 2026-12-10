@@ -1,6 +1,5 @@
 import {
 	Alert,
-	Anchor,
 	Box,
 	Button,
 	Container,
@@ -83,10 +82,7 @@ import {
 	ToggleMediaMonitorMenuItem,
 	WebSearchMenuItem,
 } from "~/components/media/menu-items";
-import {
-	JUST_WATCH_URL,
-	METADATA_LOTS_WITH_GRANULAR_UPDATES,
-} from "~/components/routes/media-item/constants";
+import { METADATA_LOTS_WITH_GRANULAR_UPDATES } from "~/components/routes/media-item/constants";
 import { GenreItem } from "~/components/routes/media-item/displays/genre-item";
 import { HistoryItem } from "~/components/routes/media-item/displays/history-item";
 import { MetadataCreatorDisplay } from "~/components/routes/media-item/displays/metadata-creator";
@@ -94,6 +90,7 @@ import { DisplayPodcastEpisode } from "~/components/routes/media-item/displays/p
 import { DisplayShowSeason } from "~/components/routes/media-item/displays/show-season";
 import { VideoGameSpecificsDisplay } from "~/components/routes/media-item/displays/video-game-specifics";
 import { VideoIframe } from "~/components/routes/media-item/displays/video-iframe";
+import { WatchProvidersPanel } from "~/components/routes/media-item/displays/watch-providers-panel";
 import { MergeMetadataModal } from "~/components/routes/media-item/modals/merge-metadata-modal";
 import { DisplayShowSeasonEpisodesModal } from "~/components/routes/media-item/modals/show-season-episodes-modal";
 import { MEDIA_DETAILS_HEIGHT, reviewYellow } from "~/lib/shared/constants";
@@ -1108,50 +1105,10 @@ export default function Page() {
 								</Tabs.Panel>
 							) : null}
 							{!userPreferences.general.disableWatchProviders ? (
-								<Tabs.Panel value="watchProviders">
-									{metadataDetails.data.watchProviders.length > 0 ? (
-										<MediaScrollArea>
-											<Stack gap="sm">
-												<Text>
-													JustWatch makes it easy to find out where you can
-													legally watch your favorite movies & TV shows online.
-													Visit{" "}
-													<Anchor
-														target="_blank"
-														href={JUST_WATCH_URL}
-														rel="noopener noreferrer"
-													>
-														JustWatch
-													</Anchor>{" "}
-													for more information.
-												</Text>
-												<Text>
-													The following is a list of all available watch
-													providers for this media along with the countries they
-													are available in.
-												</Text>
-												{metadataDetails.data.watchProviders.map((provider) => (
-													<Flex key={provider.name} align="center" gap="md">
-														<Image
-															h={80}
-															w={80}
-															radius="md"
-															src={provider.image}
-														/>
-														<Text lineClamp={3}>
-															{provider.name}:{" "}
-															<Text size="xs" span>
-																{provider.languages.join(", ")}
-															</Text>
-														</Text>
-													</Flex>
-												))}
-											</Stack>
-										</MediaScrollArea>
-									) : (
-										<Text>No watch providers</Text>
-									)}
-								</Tabs.Panel>
+								<WatchProvidersPanel
+									key={loaderData.metadataId}
+									providers={metadataDetails.data.watchProviders}
+								/>
 							) : null}
 						</Tabs>
 					</MediaDetailsLayout>

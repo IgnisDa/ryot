@@ -69,6 +69,11 @@ import {
 } from "~/lib/shared/hooks";
 import { clientGqlService, queryClient } from "~/lib/shared/react-query";
 import { convertEnumToSelectData } from "~/lib/shared/ui-utils";
+import {
+	getDefaultWatchProviderCountry,
+	getWatchProviderCountryName,
+	watchProviderCountries,
+} from "~/lib/shared/watch-provider-countries";
 import { FitnessEntity } from "~/lib/types";
 import classes from "~/styles/preferences.module.css";
 import type { Route } from "./+types/_dashboard.settings.preferences";
@@ -184,6 +189,9 @@ const disabledNotificationContent = {
 export default function Page() {
 	const coreDetails = useCoreDetails();
 	const userPreferences = useUserPreferences();
+	const defaultWatchProviderCountry = getDefaultWatchProviderCountry(
+		coreDetails.frontend.defaultWatchProviderCountry,
+	);
 	const loaderData = useLoaderData<typeof loader>();
 	const [defaultTab, setDefaultTab] = useState(
 		loaderData.query.defaultTab || "dashboard",
@@ -401,6 +409,23 @@ export default function Page() {
 								</SimpleGrid>
 								<Stack gap="xs">
 									<Divider />
+									<Select
+										clearable
+										searchable
+										label="Watch On country"
+										data={watchProviderCountries}
+										disabled={!!isEditDisabled}
+										value={form.values.general.watchProviderCountry ?? null}
+										placeholder={
+											defaultWatchProviderCountry
+												? getWatchProviderCountryName(defaultWatchProviderCountry)
+												: "All countries"
+										}
+										description="Clear your selection to use the installation default."
+										onChange={(value) =>
+											form.setFieldValue("general.watchProviderCountry", value)
+										}
+									/>
 									<Group wrap="nowrap">
 										<Select
 											size="xs"

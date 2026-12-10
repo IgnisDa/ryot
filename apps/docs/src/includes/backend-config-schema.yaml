@@ -94,6 +94,10 @@ frontend:
   # @env FRONTEND_DASHBOARD_MESSAGE
   dashboard_message: ""
 
+  # Default ISO 3166-1 alpha-2 country for the Watch On tab.
+  # @env FRONTEND_DEFAULT_WATCH_PROVIDER_COUNTRY
+  default_watch_provider_country: ""
+
   # The button label for OIDC authentication.
   # @env FRONTEND_OIDC_BUTTON_LABEL
   oidc_button_label: "Continue with OpenID Connect"
