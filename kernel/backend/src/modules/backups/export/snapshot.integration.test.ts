@@ -54,7 +54,7 @@ import {
 } from "#modules/plugins/packages/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { PluginRevisionIncompatibleError } from "#modules/plugins/packages/validation";
-import { fixtureClientArtifact } from "#modules/plugins/source.test-support";
+import { fixtureClientArtifact, fixturePluginSource } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -486,6 +486,7 @@ const privateCompiledClient = {
 	files: privateCompiledFiles,
 };
 const privateSourceHash = pluginContentHash(
+	fixturePluginSource.hash,
 	privateManifest,
 	manifestCatalogs(privateManifest),
 	[],
@@ -814,6 +815,7 @@ const privateRecordsExportLayer = (
 						listCompiledPackageArtifacts: () =>
 							Effect.succeed({
 								compiledScripts: [],
+								source: fixturePluginSource,
 								recordedManifest: privateManifest,
 								compiledClient: privateCompiledClient,
 								catalogs: manifestCatalogs(privateManifest),
@@ -872,6 +874,7 @@ layer(privateRecordsExportLayer())((test) => {
 						key: privateKey,
 						compiledScripts: [],
 						contentHash: privateSourceHash,
+						source: fixturePluginSource.files,
 						compiledClient: privateCompiledClient,
 						packageId: privateManifest.metadata.packageId,
 					}),
@@ -1098,6 +1101,7 @@ const eventPagesManifest = {
 	],
 };
 const eventPagesSourceHash = pluginContentHash(
+	fixturePluginSource.hash,
 	eventPagesManifest,
 	manifestCatalogs(eventPagesManifest),
 );
@@ -1252,6 +1256,7 @@ const eventPagesExportLayer = withExportReads((reads) =>
 						Effect.succeed({
 							catalogs: {},
 							compiledScripts: [],
+							source: fixturePluginSource,
 							recordedManifest: eventPagesManifest,
 						}),
 					listPrivateForUser: () =>

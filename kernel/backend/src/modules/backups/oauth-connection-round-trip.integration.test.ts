@@ -142,6 +142,7 @@ const roundTripLayer = Layer.mergeAll(
 	Layer.provide(tokenEndpointLayer),
 	Layer.provideMerge(BackupStaging.layer),
 	Layer.provideMerge(infrastructure),
+	Layer.provideMerge(JobQueue.layer),
 	Layer.provideMerge(revisionDatabaseLayer),
 	Layer.provide(
 		Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),

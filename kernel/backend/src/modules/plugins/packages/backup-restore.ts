@@ -7,12 +7,19 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
+import {
+	PLUGIN_SOURCE_MANIFEST_ENTRY,
+	pluginSourceHash,
+	pluginSourceTreeIssues,
+} from "@ryot-io/plugin-archive/source";
 import { Context, Effect, Layer } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
 import type { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { JobQueue } from "#platform/jobs/queue";
 
+import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { checkedPluginSource, checkPluginSource, normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
 import type { NormalizedPlugin } from "./types";
@@ -34,6 +41,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 		make: Effect.gen(function* () {
 			const plugins = yield* PluginRepository;
 			const definitions = yield* DefinitionRepository;
+			const jobs = yield* JobQueue;
 
 			const prepare = Effect.fn("PluginBackupRestore.prepare")(function* (
 				packages: ReadonlyArray<ArchivePrivatePlugin>,
@@ -64,16 +72,24 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 							"Backup private plugin metadata is inconsistent",
 						);
 					}
+					if (
+						pluginSourceTreeIssues(item.source).length > 0 ||
+						item.source[PLUGIN_SOURCE_MANIFEST_ENTRY] === undefined
+					) {
+						return yield* archiveError("invalid_entry", "Backup private plugin source is invalid");
+					}
+					const sourceHash = pluginSourceHash(item.source);
 					const source = {
 						catalogs: item.catalogs,
 						manifest: item.recordedManifest,
 						compiledScripts: item.compiledScripts,
+						source: { hash: sourceHash, files: item.source },
 						...(item.compiledClient ? { compiledClient: item.compiledClient } : {}),
 					};
 					const normalizedSource = checkedPluginSource(
 						manifest,
 						source,
-						yield* asInvalidBackup(checkPluginSource(manifest, source)),
+						yield* asInvalidBackup(checkPluginSource(manifest, { ...source, sourceHash })),
 					);
 					if (normalizedSource.contentHash !== item.contentHash) {
 						return yield* archiveError(
@@ -108,6 +124,10 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 					});
 					pluginIdByKey.set(item.key, pluginId);
 				}
+				yield* queueStaleBuildRebuild(
+					jobs,
+					prepared.map(({ manifest }) => manifest.ryotRelease),
+				);
 				return pluginIdByKey;
 			});
 

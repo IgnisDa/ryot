@@ -1060,6 +1060,8 @@ CREATE TABLE "passkey" (
 );
 --> statement-breakpoint
 CREATE TABLE "plugin" (
+	"built_release" text,
+	"rebuild_failed_release" text,
 	"status" text NOT NULL,
 	"active_revision_id" text,
 	"environment_config_revision_id" text,
@@ -1151,6 +1153,7 @@ CREATE TABLE "plugin_revision" (
 	"sandbox_authority" jsonb NOT NULL,
 	"operations" jsonb NOT NULL,
 	"config_schema" jsonb NOT NULL,
+	"source_hash" text NOT NULL,
 	"signal_schemas" jsonb NOT NULL,
 	"entity_schemas" jsonb NOT NULL,
 	"user_bootstrap" jsonb NOT NULL,
@@ -1168,6 +1171,17 @@ CREATE TABLE "plugin_revision_catalog" (
 	"catalog" jsonb NOT NULL,
 	"plugin_revision_id" text,
 	CONSTRAINT "plugin_revision_catalog_pkey" PRIMARY KEY("plugin_revision_id","locale")
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_source" (
+	"hash" text PRIMARY KEY
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_source_file" (
+	"path" text,
+	"contents" bytea NOT NULL,
+	"source_hash" text,
+	CONSTRAINT "plugin_source_file_pkey" PRIMARY KEY("source_hash","path")
 );
 --> statement-breakpoint
 CREATE TABLE "provider_rate_limit" (
@@ -1812,9 +1826,11 @@ ALTER TABLE "plugin_config_revision" ADD CONSTRAINT "plugin_config_revision_bpJa
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_Y0qNbD8s1JVH_fkey" FOREIGN KEY ("active_config_revision_id") REFERENCES "plugin_config_revision"("id");--> statement-breakpoint
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_owner_package_fk" FOREIGN KEY ("plugin_id","package_id") REFERENCES "plugin"("id","package_id") ON DELETE CASCADE ON UPDATE RESTRICT;--> statement-breakpoint
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_client_artifact_package_fk" FOREIGN KEY ("client_artifact_hash","package_id") REFERENCES "client_artifact"("hash","package_id");--> statement-breakpoint
 ALTER TABLE "plugin_revision_catalog" ADD CONSTRAINT "plugin_revision_catalog_oVaviW9p9zpb_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_source_file" ADD CONSTRAINT "plugin_source_file_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_snapshot_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("snapshot_artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_page_owner_fk" FOREIGN KEY ("page_id","user_id") REFERENCES "page"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint

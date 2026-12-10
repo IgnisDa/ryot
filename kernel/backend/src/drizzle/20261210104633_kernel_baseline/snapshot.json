@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "4a85dc6c-b448-4c31-a61f-3408485b1156",
+	"id": "660c5d3a-a184-4b86-9fa3-8d118a5898cd",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1041,6 +1041,32 @@
 				"n|rel|public.plugin_revision_catalog",
 				"n|type|public.plugin_revision_catalog",
 				"n|rel|public.plugin_revision_catalog_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "plugin_source"],
+			"writes": [
+				"s|tbl|public.plugin_source",
+				"n|tbl|public.plugin_source",
+				"e|tbl|public.plugin_source",
+				"n|rel|public.plugin_source",
+				"n|type|public.plugin_source",
+				"n|rel|public.plugin_source_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "plugin_source_file"],
+			"writes": [
+				"s|tbl|public.plugin_source_file",
+				"n|tbl|public.plugin_source_file",
+				"e|tbl|public.plugin_source_file",
+				"n|rel|public.plugin_source_file",
+				"n|type|public.plugin_source_file",
+				"n|rel|public.plugin_source_file_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -6344,6 +6370,25 @@
 			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "plugin_revision"],
 			"writes": [
+				"s|fk|public.plugin_revision.plugin_revision_source_hash_plugin_source_hash_fkey",
+				"n|fk|public.plugin_revision.plugin_revision_source_hash_plugin_source_hash_fkey",
+				"e|fk|public.plugin_revision.plugin_revision_source_hash_plugin_source_hash_fkey",
+				"n|con|public.plugin_revision.plugin_revision_source_hash_plugin_source_hash_fkey"
+			],
+			"reads": [
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|tbl|public.plugin_source",
+				"n|sch|public",
+				"n|col|public.plugin_revision.source_hash",
+				"n|col|public.plugin_source.hash",
+				"e|uniqueness|public.plugin_source.hash"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_revision"],
+			"writes": [
 				"s|fk|public.plugin_revision.plugin_revision_owner_package_fk",
 				"n|fk|public.plugin_revision.plugin_revision_owner_package_fk",
 				"e|fk|public.plugin_revision.plugin_revision_owner_package_fk",
@@ -6399,6 +6444,25 @@
 				"n|col|public.plugin_revision_catalog.plugin_revision_id",
 				"n|col|public.plugin_revision.id",
 				"e|uniqueness|public.plugin_revision.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_source_file"],
+			"writes": [
+				"s|fk|public.plugin_source_file.plugin_source_file_source_hash_plugin_source_hash_fkey",
+				"n|fk|public.plugin_source_file.plugin_source_file_source_hash_plugin_source_hash_fkey",
+				"e|fk|public.plugin_source_file.plugin_source_file_source_hash_plugin_source_hash_fkey",
+				"n|con|public.plugin_source_file.plugin_source_file_source_hash_plugin_source_hash_fkey"
+			],
+			"reads": [
+				"n|tbl|public.plugin_source_file",
+				"n|sch|public",
+				"n|tbl|public.plugin_source",
+				"n|sch|public",
+				"n|col|public.plugin_source_file.source_hash",
+				"n|col|public.plugin_source.hash",
+				"e|uniqueness|public.plugin_source.hash"
 			]
 		},
 		{
@@ -7527,6 +7591,13 @@
 		{
 			"schema": "public",
 			"name": "plugin_revision_catalog",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{ "schema": "public", "name": "plugin_source", "isRlsEnabled": false, "entityType": "tables" },
+		{
+			"schema": "public",
+			"name": "plugin_source_file",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -17486,6 +17557,32 @@
 		{
 			"schema": "public",
 			"table": "plugin",
+			"name": "built_release",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin",
+			"name": "rebuild_failed_release",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin",
 			"name": "status",
 			"type": "text",
 			"typeSchema": null,
@@ -18344,6 +18441,19 @@
 		{
 			"schema": "public",
 			"table": "plugin_revision",
+			"name": "source_hash",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_revision",
 			"name": "signal_schemas",
 			"type": "jsonb",
 			"typeSchema": null,
@@ -18462,6 +18572,58 @@
 			"schema": "public",
 			"table": "plugin_revision_catalog",
 			"name": "plugin_revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source",
+			"name": "hash",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source_file",
+			"name": "path",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source_file",
+			"name": "contents",
+			"type": "bytea",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source_file",
+			"name": "source_hash",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -27215,6 +27377,19 @@
 		{
 			"schema": "public",
 			"table": "plugin_revision",
+			"name": "plugin_revision_source_hash_plugin_source_hash_fkey",
+			"nameExplicit": false,
+			"columns": ["source_hash"],
+			"schemaTo": "public",
+			"tableTo": "plugin_source",
+			"columnsTo": ["hash"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_revision",
 			"name": "plugin_revision_owner_package_fk",
 			"nameExplicit": true,
 			"columns": ["plugin_id", "package_id"],
@@ -27249,6 +27424,19 @@
 			"columnsTo": ["id"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source_file",
+			"name": "plugin_source_file_source_hash_plugin_source_hash_fkey",
+			"nameExplicit": false,
+			"columns": ["source_hash"],
+			"schemaTo": "public",
+			"tableTo": "plugin_source",
+			"columnsTo": ["hash"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
 			"entityType": "fks"
 		},
 		{
@@ -27954,6 +28142,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_source_file",
+			"name": "plugin_source_file_pkey",
+			"columns": ["source_hash", "path"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "signal_schedule_delivery",
 			"name": "signal_schedule_delivery_pkey",
 			"columns": ["user_id", "plugin_id", "schedule_slug", "occurrence_key"],
@@ -28413,6 +28609,14 @@
 			"table": "plugin_revision",
 			"name": "plugin_revision_pkey",
 			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_source",
+			"name": "plugin_source_pkey",
+			"columns": ["hash"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},

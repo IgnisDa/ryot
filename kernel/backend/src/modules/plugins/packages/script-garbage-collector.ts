@@ -50,7 +50,10 @@ export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollect
 							limit,
 						});
 						const removedPlugins = yield* repository.deleteInactiveUnreferencedPlugins(limit);
-						return { removedCount: removedScripts.length + removedPlugins.length };
+						const removedSources = yield* repository.deleteUnreferencedSources(limit);
+						return {
+							removedCount: removedScripts.length + removedPlugins.length + removedSources.length,
+						};
 					}),
 				);
 				if (result === undefined) {

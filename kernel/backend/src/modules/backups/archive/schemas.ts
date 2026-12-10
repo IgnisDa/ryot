@@ -245,6 +245,7 @@ export const ArchivePrivatePluginRecord = strictStruct({
 	catalogs: Schema.Record(Schema.String, CompiledCatalog),
 	compiledScripts: Schema.Array(ArchivePluginCompiledScript),
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
+	source: Schema.Record(Schema.String, Schema.Uint8ArrayFromBase64),
 });
 export type ArchivePrivatePluginRecord = typeof ArchivePrivatePluginRecord.Type;
 
@@ -262,6 +263,7 @@ export const recordedPrivatePlugin = (
 	plugin: ArchivePrivatePlugin,
 ): ArchivePrivatePluginRecord => ({
 	key: plugin.key,
+	source: plugin.source,
 	version: plugin.version,
 	catalogs: plugin.catalogs,
 	packageId: plugin.packageId,

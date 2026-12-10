@@ -28,7 +28,7 @@ import { seedPluginRevision } from "#testing/plugin-revision";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginInstallationRepository } from "../installations/repository";
-import { fixtureClientArtifact, withCatalogs } from "../source.test-support";
+import { fixtureClientArtifact, fixturePluginSource, withCatalogs } from "../source.test-support";
 import { pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
 import {
@@ -279,7 +279,9 @@ describe("plugin repository revisions", () => {
 						scripts,
 						manifest,
 						compiledClient,
+						source: fixturePluginSource,
 						contentHash: pluginContentHash(
+							fixturePluginSource.hash,
 							manifest,
 							manifestCatalogs(manifest),
 							scripts,
@@ -317,9 +319,11 @@ describe("plugin repository revisions", () => {
 					expect(yield* repository.listCompiledPackageArtifacts(pluginId)).toEqual({
 						compiledClient,
 						recordedManifest: manifest,
+						source: fixturePluginSource,
 						catalogs: manifestCatalogs(manifest),
 						compiledScripts: [{ entry, javascript }],
 					});
+					expect(yield* repository.findActiveSource(pluginId)).toEqual(fixturePluginSource);
 					const [revision] = yield* session.run((db) =>
 						db
 							.select({
@@ -710,8 +714,14 @@ describe("plugin repository revisions", () => {
 								: script,
 						),
 					};
-					const staleHash = pluginContentHash(stale.manifest, stale.catalogs, stale.scripts);
+					const staleHash = pluginContentHash(
+						stale.source.hash,
+						stale.manifest,
+						stale.catalogs,
+						stale.scripts,
+					);
 					const currentHash = pluginContentHash(
+						current.source.hash,
 						current.manifest,
 						current.catalogs,
 						current.scripts,

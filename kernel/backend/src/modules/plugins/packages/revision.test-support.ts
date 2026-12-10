@@ -24,7 +24,7 @@ import { PluginConfigEncryptionKey } from "../configuration/encryption-key";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginHomeSavedViewReferences } from "../installations/home-saved-view-references";
 import { PluginInstallationRepository } from "../installations/repository";
-import { recordedAsBuilt } from "../source.test-support";
+import { fixturePluginSource, recordedAsBuilt } from "../source.test-support";
 import { PluginIngestionFence } from "./ingestion-fence";
 import { pluginContentHash, storedPluginScripts } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -204,6 +204,7 @@ export const revisionPackage = (
 	return {
 		manifest,
 		recordedManifest: manifest,
+		source: fixturePluginSource,
 		contentHash: `${slug}-${version}`,
 		catalogs: manifestCatalogs(manifest),
 		scripts: revisionScripts(manifest, version),
@@ -348,6 +349,7 @@ export const oauthRevisionPackage = (
 		manifest,
 		catalogs: manifestCatalogs(manifest),
 		contentHash: pluginContentHash(
+			fixturePluginSource.hash,
 			manifest,
 			manifestCatalogs(manifest),
 			plugin.scripts,

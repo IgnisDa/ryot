@@ -77,6 +77,7 @@ import {
 import type { NormalizedPlugin, StoredPlugin } from "#modules/plugins/packages/types";
 import { pluginUserSettingsTooLargeMessage } from "#modules/plugins/preferences/user-settings-size";
 import {
+	fixturePluginSource,
 	normalizeInMemorySource,
 	recordedAsBuilt,
 	withCatalogs,
@@ -86,6 +87,7 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
+import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
@@ -988,6 +990,7 @@ it.effect(
 							compiledScripts: [],
 							contentHash: "a".repeat(64),
 							manifest: packageValue.manifest,
+							source: fixturePluginSource.files,
 						}),
 					),
 				],
@@ -1676,6 +1679,7 @@ describe("account backup restore in PostgreSQL", () => {
 						manifest,
 						recordedManifest: manifest,
 						contentHash: pluginContentHash(
+							fixturePluginSource.hash,
 							manifest,
 							manifestCatalogs(manifest),
 							basePackage.scripts,
@@ -1985,6 +1989,7 @@ describe("account backup restore in PostgreSQL", () => {
 				BackupExportSnapshot.layer,
 			).pipe(
 				Layer.provideMerge(restoreDependencies),
+				Layer.provideMerge(JobQueue.layer),
 				Layer.provideMerge(revisionDatabaseLayer),
 				Layer.provideMerge(BunFileSystem.layer),
 				Layer.provide(

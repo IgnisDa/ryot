@@ -662,7 +662,7 @@ describe("backup export and restore round trip", () => {
 							icon: "book",
 							slug: entitySchemaSlug,
 							propertiesSchema: entityPropertiesSchema,
-							name: manifestText("Backup Round Trip Entity"),
+							name: manifestText("Backup Round Trip Item"),
 							eventSchemas: [
 								{
 									slug: eventSchemaSlug,
@@ -948,7 +948,7 @@ describe("backup export and restore round trip", () => {
 			expect(restoredEntitySchema).toMatchObject({
 				slug: entitySchema.schemaId,
 				propertiesSchema: entityPropertiesSchema,
-				name: manifestText("Backup Round Trip Entity"),
+				name: manifestText("Backup Round Trip Item"),
 			});
 			const restoredEventSchema = requirePresent(
 				(yield* listEventSchemas(target.client, restoredEntitySchemaReference)).find(
@@ -1067,7 +1067,7 @@ describe("backup export and restore round trip", () => {
 							icon: "book",
 							eventSchemas: [],
 							slug: entitySchemaSlug,
-							name: manifestText("Backup Provider Entity"),
+							name: manifestText("Backup Provider Item"),
 							propertiesSchema: {
 								fields: {
 									description: {

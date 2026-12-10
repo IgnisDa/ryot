@@ -14,11 +14,18 @@ import { Context, Effect, Layer, Ref, Schema } from "effect";
 
 import { ArchivePrivatePluginRecord } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
+import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { databaseLayer } from "#testing/effect";
 
-import { fixtureClientArtifact, recordedAsBuilt, withCatalogs } from "../source.test-support";
+import {
+	fixtureClientArtifact,
+	fixturePluginSource,
+	recordedAsBuilt,
+	withCatalogs,
+} from "../source.test-support";
 import { PluginBackupRestore } from "./backup-restore";
 import { checkPluginSource, pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -73,9 +80,12 @@ const makeLayer = (input?: { readonly definitions?: DefinitionSnapshot }) => {
 	);
 	return PluginBackupRestore.layer.pipe(
 		Layer.provide(
-			Layer.mock(DefinitionRepository)({
-				getGlobalSnapshot: Effect.succeed(input?.definitions ?? snapshot.definitions),
-			}),
+			Layer.mergeAll(
+				Layer.mock(JobQueue)({ enqueue: () => Effect.succeed(true) }),
+				Layer.mock(DefinitionRepository)({
+					getGlobalSnapshot: Effect.succeed(input?.definitions ?? snapshot.definitions),
+				}),
+			),
 		),
 		Layer.provideMerge(fakesLayer),
 		Layer.provideMerge(databaseLayer),
@@ -117,6 +127,7 @@ layer(makeLayer())((test) => {
 				files,
 			};
 			const contentHash = pluginContentHash(
+				fixturePluginSource.hash,
 				manifest,
 				manifestCatalogs(manifest),
 				[],
@@ -130,6 +141,7 @@ layer(makeLayer())((test) => {
 						contentHash,
 						compiledClient,
 						compiledScripts: [],
+						source: fixturePluginSource.files,
 						version: manifest.metadata.version,
 						packageId: manifest.metadata.packageId,
 						key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
@@ -188,6 +200,7 @@ layer(makeLayer())((test) => {
 								manifest,
 								compiledScripts: [],
 								contentHash: "a".repeat(64),
+								source: fixturePluginSource.files,
 								version: manifest.metadata.version,
 								packageId: manifest.metadata.packageId,
 								key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
@@ -235,7 +248,11 @@ layer(
 					},
 				],
 			};
-			const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest));
+			const contentHash = pluginContentHash(
+				fixturePluginSource.hash,
+				manifest,
+				manifestCatalogs(manifest),
+			);
 			return Effect.gen(function* () {
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
@@ -244,6 +261,7 @@ layer(
 							manifest,
 							contentHash,
 							compiledScripts: [],
+							source: fixturePluginSource.files,
 							version: manifest.metadata.version,
 							packageId: manifest.metadata.packageId,
 							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
@@ -285,6 +303,7 @@ layer(makeLayer())((test) => {
 				const contentHash = yield* checkPluginSource(manifest, {
 					manifest,
 					compiledScripts,
+					sourceHash: fixturePluginSource.hash,
 					catalogs: manifestCatalogs(manifest),
 				});
 				const service = yield* PluginBackupRestore;
@@ -294,6 +313,7 @@ layer(makeLayer())((test) => {
 							manifest,
 							contentHash,
 							compiledScripts,
+							source: fixturePluginSource.files,
 							version: manifest.metadata.version,
 							packageId: manifest.metadata.packageId,
 							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
@@ -324,7 +344,11 @@ layer(makeLayer())((test) => {
 		"rejects duplicate scoped package identities before persistence",
 		() => {
 			const manifest = privateManifest();
-			const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest));
+			const contentHash = pluginContentHash(
+				fixturePluginSource.hash,
+				manifest,
+				manifestCatalogs(manifest),
+			);
 			return Effect.gen(function* () {
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
@@ -333,6 +357,7 @@ layer(makeLayer())((test) => {
 							manifest,
 							contentHash,
 							compiledScripts: [],
+							source: fixturePluginSource.files,
 							version: manifest.metadata.version,
 							packageId: manifest.metadata.packageId,
 							key: pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId }),
@@ -354,14 +379,20 @@ const packageAt = (version: string) => {
 	return {
 		manifest,
 		scripts: [],
-		contentHash: pluginContentHash(manifest, manifestCatalogs(manifest)),
+		source: fixturePluginSource,
+		contentHash: pluginContentHash(fixturePluginSource.hash, manifest, manifestCatalogs(manifest)),
 	};
 };
 
 describe("private package backup restore in PostgreSQL", () => {
-	layer(PluginBackupRestore.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
+	layer(
+		PluginBackupRestore.layer.pipe(
+			Layer.provideMerge(JobQueue.layer),
+			Layer.provideMerge(revisionDatabaseLayer),
+		),
+	)((test) => {
 		test.effect(
-			"restores only the current package as a fresh destination revision",
+			"restores only the current package as a fresh destination revision and queues its rebuild",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -393,15 +424,24 @@ describe("private package backup restore in PostgreSQL", () => {
 								key,
 								compiledScripts: [],
 								manifest: sourceV2.manifest,
+								source: fixturePluginSource.files,
 								contentHash: sourceV2.contentHash,
 								version: sourceV2.manifest.metadata.version,
 								packageId: sourceV2.manifest.metadata.packageId,
 							}),
 						),
 					]);
-					const destinationPluginId = (yield* session.transaction(
-						service.persist(UserId.make("recipient"), prepared),
-					)).get(key);
+					const destinationPluginId = (yield* session
+						.transaction(service.persist(UserId.make("recipient"), prepared))
+						.pipe(Effect.provideService(ServerRelease, "11.3.0"))).get(key);
+					expect(
+						yield* session.run((db) =>
+							db
+								.select({ status: tables.job.status })
+								.from(tables.job)
+								.where(eq(tables.job.kind, "plugin-revision-rebuild")),
+						),
+					).toEqual([{ status: "queued" }]);
 					expect(destinationPluginId).toBeDefined();
 					expect(destinationPluginId).not.toBe(sourcePluginId);
 					const [sourceRevisions, destinationRevisions] = yield* session.run((db) =>

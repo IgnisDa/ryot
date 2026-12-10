@@ -4,7 +4,7 @@ import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Context, Deferred, Effect, Fiber, Layer, Redacted } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -71,7 +71,83 @@ const installCollectorPackage = Effect.fn("test.installCollectorPackage")(functi
 	return { script, installed };
 });
 
+const orphanSource = { hash: "f".repeat(64), path: "manifest/plugin.ts" };
+
+const storedSourceHashes = Effect.gen(function* () {
+	const session = yield* DatabaseSession;
+	const sources = yield* session.run((db) =>
+		db.select({ hash: tables.pluginSource.hash }).from(tables.pluginSource),
+	);
+	const files = yield* session.run((db) =>
+		db
+			.select({ hash: tables.pluginSourceFile.sourceHash })
+			.from(tables.pluginSourceFile)
+			.where(inArray(tables.pluginSourceFile.sourceHash, [orphanSource.hash])),
+	);
+	return { files: files.map(({ hash }) => hash), sources: sources.map(({ hash }) => hash) };
+});
+
 layer(realCollectorLayer, { excludeTestServices: true })((test) => {
+	test.effect(
+		"deletes unreferenced plugin sources, skipping one a persist holds",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const collector = yield* ScriptGarbageCollector;
+				yield* installCollectorPackage("gc-source");
+				const [referenced] = (yield* storedSourceHashes).sources;
+				assert(referenced !== undefined);
+				yield* session.run((db) =>
+					db.insert(tables.pluginSource).values({ hash: orphanSource.hash }),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.pluginSourceFile)
+						.values({
+							path: orphanSource.path,
+							sourceHash: orphanSource.hash,
+							contents: Buffer.from("export default {};\n"),
+						}),
+				);
+				const { url } = yield* IsolatedDatabase;
+				const persist = Context.get(
+					yield* Layer.build(
+						DatabaseSession.layer.pipe(
+							Layer.provide(makeAppConfigLayer({ database: { url: Redacted.make(url) } })),
+							Layer.fresh,
+						),
+					),
+					DatabaseSession,
+				);
+				const held = yield* Deferred.make<void>();
+				const release = yield* Deferred.make<void>();
+				const holder = yield* Effect.forkChild(
+					persist.transaction(
+						Effect.gen(function* () {
+							yield* persist.run((db) =>
+								db
+									.select({ hash: tables.pluginSource.hash })
+									.from(tables.pluginSource)
+									.where(eq(tables.pluginSource.hash, orphanSource.hash))
+									.for("key share"),
+							);
+							yield* Deferred.succeed(held, undefined);
+							yield* Deferred.await(release);
+						}),
+					),
+				);
+				yield* Deferred.await(held);
+				yield* collector.collect().pipe(Effect.ensuring(Deferred.succeed(release, undefined)));
+				const retained = yield* storedSourceHashes;
+				expect(retained.files).toEqual([orphanSource.hash]);
+				expect(new Set(retained.sources)).toEqual(new Set([referenced, orphanSource.hash]));
+				yield* Fiber.join(holder);
+				yield* collector.collect();
+				expect(yield* storedSourceHashes).toEqual({ files: [], sources: [referenced] });
+			}).pipe(Effect.scoped),
+		testTimeout,
+	);
+
 	test.effect(
 		"collects inactive unreferenced rows in an idle scheduled collection",
 		() =>

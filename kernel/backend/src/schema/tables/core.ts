@@ -56,8 +56,10 @@ export const pluginConfigEncryptionKey = snakeCase.table(
 export const plugin = snakeCase.table(
 	"plugin",
 	{
+		builtRelease: text(),
 		status: text().notNull(),
 		activeRevisionId: text(),
+		rebuildFailedRelease: text(),
 		environmentConfigRevisionId: text(),
 		createdAt: timestamptz().defaultNow().notNull(),
 		packageId: text().$type<PluginPackageId>().notNull(),
@@ -102,6 +104,22 @@ export const plugin = snakeCase.table(
 	],
 );
 
+export const pluginSource = snakeCase.table("plugin_source", {
+	hash: text().notNull().primaryKey(),
+});
+
+export const pluginSourceFile = snakeCase.table(
+	"plugin_source_file",
+	{
+		path: text().notNull(),
+		contents: bytea().notNull(),
+		sourceHash: text()
+			.notNull()
+			.references(() => pluginSource.hash),
+	},
+	(table) => [primaryKey({ columns: [table.sourceHash, table.path] })],
+);
+
 export const pluginRevision = snakeCase.table(
 	"plugin_revision",
 	{
@@ -132,6 +150,9 @@ export const pluginRevision = snakeCase.table(
 		sandboxAuthority: jsonb().$type<PluginSandboxAuthority>().notNull(),
 		operations: jsonb().$type<PluginManifest["operations"]>().notNull(),
 		configSchema: jsonb().$type<PluginManifest["configSchema"]>().notNull(),
+		sourceHash: text()
+			.notNull()
+			.references(() => pluginSource.hash),
 		signalSchemas: jsonb().$type<PluginManifest["signalSchemas"]>().notNull(),
 		entitySchemas: jsonb().$type<PluginManifest["entitySchemas"]>().notNull(),
 		userBootstrap: jsonb().$type<PluginManifest["userBootstrap"]>().notNull(),

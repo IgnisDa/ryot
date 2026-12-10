@@ -1103,6 +1103,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								manifest: plugin.manifest,
 								contentHash: plugin.contentHash,
 								catalogs: compiledArtifacts.catalogs,
+								source: compiledArtifacts.source.files,
 								version: plugin.manifest.metadata.version,
 								packageId: plugin.manifest.metadata.packageId,
 								compiledScripts: compiledArtifacts.compiledScripts,

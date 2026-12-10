@@ -116,7 +116,7 @@ Export creates scoped temporary files and run-scoped staging, reads one repeatab
 spills record pages, commits, and only then streams the ZIP and assets to object storage. The snapshot
 transaction writes only backup staging, not account data.
 
-Restore validation spools all record sections and assets into the caller's scoped temp directory. It validates section order, counts, hashes, limits, declared ownership, typed references, required system packages, and private packages before account writes. Package keys encode scope and `publisher/name` package ID; names and slugs are metadata. Private packages include a manifest, compiled scripts, and the package-bound compiled-client artifact with its fingerprint; they include no authoring source. Assets are staged before the transaction so network work is outside it.
+Restore validation spools all record sections and assets into the caller's scoped temp directory. It validates section order, counts, hashes, limits, declared ownership, typed references, required system packages, and private packages before account writes. Package keys encode scope and `publisher/name` package ID; names and slugs are metadata. Private packages include their source tree, a manifest, compiled scripts, and the package-bound compiled-client artifact with its fingerprint; restore checks the source tree and persists it with the revision. Assets are staged before the transaction so network work is outside it.
 
 System requirements contain a definition contract derived from the manifest schemas. Restore binds only a matching destination system package. A compatible revision can satisfy the requirement after contract and restored-value validation. Missing or incompatible packages fail preflight. Account restore never installs system code or changes a system revision, environment configuration, or shared global entity that already exists. Private records cannot request global scope.
 
@@ -222,7 +222,7 @@ restored page identities.
 
 Client page compositions are derived from restored compiled artifacts and current runtime state. The archive contains custom views and only non-default built-in state overrides (or a selected built-in home), not copies of built-in content. Built-ins use exact owner plus local slug; custom views have their own namespace. Homes use tagged custom, kernel, or plugin references. The archive format version remains 1.
 
-Private plugin backups contain no authoring source. Manifest configuration, integration settings and the user assistant provider key may be redacted. Managed assets use content-addressed locators.
+Manifest configuration, integration settings and the user assistant provider key may be redacted. Managed assets use content-addressed locators.
 
 Account restore retains user-owned canonical data, relationships, event facts, and required snapshot
 dependencies. Enrichment requests, generated translations, resolved user plugins, and job and workflow state are not exported.

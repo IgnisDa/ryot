@@ -19,7 +19,11 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { ConfigProvider, Context, Effect, Layer, Redacted, Ref, Result } from "effect";
 
-import { recordedAsBuilt, withCatalogs } from "#modules/plugins/source.test-support";
+import {
+	fixturePluginSource,
+	recordedAsBuilt,
+	withCatalogs,
+} from "#modules/plugins/source.test-support";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -139,6 +143,7 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 									recordedAsBuilt(
 										withCatalogs({
 											contentHash: version,
+											source: fixturePluginSource,
 											scripts: revisionScripts(manifest, version, () => version),
 											manifest: { ...manifest, metadata: { ...manifest.metadata, version } },
 										}),

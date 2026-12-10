@@ -18,6 +18,7 @@ import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";
 import { checkPluginSource, pluginContentHash } from "#modules/plugins/packages/pipeline";
 import {
 	fixtureClientArtifact,
+	fixturePluginSource,
 	recordedAsBuilt,
 	withCatalogs,
 } from "#modules/plugins/source.test-support";
@@ -452,6 +453,7 @@ layer(BunFileSystem.layer)((test) => {
 					manifest,
 					compiledClient,
 					compiledScripts,
+					sourceHash: fixturePluginSource.hash,
 					catalogs: manifestCatalogs(manifest),
 				});
 				const privatePlugin = {
@@ -460,6 +462,7 @@ layer(BunFileSystem.layer)((test) => {
 					compiledClient,
 					compiledScripts,
 					recordedManifest: manifest,
+					source: fixturePluginSource.files,
 					version: manifest.metadata.version,
 					catalogs: manifestCatalogs(manifest),
 					packageId: manifest.metadata.packageId,
@@ -476,7 +479,7 @@ layer(BunFileSystem.layer)((test) => {
 				)(text);
 				expect(decoded).not.toHaveProperty("files");
 				expect(decoded.compiledScripts).toEqual(compiledScripts);
-				expect(text).not.toContain('"source":');
+				expect(decoded.source).toEqual(fixturePluginSource.files);
 				expect(text).toContain('"contents":"AP+AQQ=="');
 				const validated = yield* validateArchive(asChunks(archive));
 				expect(validated.records.privatePlugins).toEqual([privatePlugin]);
@@ -532,9 +535,15 @@ layer(BunFileSystem.layer)((test) => {
 							key: privateKey,
 							compiledScripts: [],
 							recordedManifest: manifest,
+							source: fixturePluginSource.files,
 							version: manifest.metadata.version,
 							catalogs: manifestCatalogs(manifest),
-							contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+							contentHash: pluginContentHash(
+								fixturePluginSource.hash,
+								manifest,
+								manifestCatalogs(manifest),
+								[],
+							),
 						},
 					],
 				};
@@ -638,6 +647,7 @@ layer(BunFileSystem.layer)((test) => {
 				const contentHash = yield* checkPluginSource(manifest, {
 					manifest,
 					compiledScripts,
+					sourceHash: fixturePluginSource.hash,
 					catalogs: manifestCatalogs(manifest),
 				});
 				const key = pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId });
@@ -662,6 +672,7 @@ layer(BunFileSystem.layer)((test) => {
 								contentHash,
 								compiledScripts,
 								recordedManifest: manifest,
+								source: fixturePluginSource.files,
 								version: manifest.metadata.version,
 								catalogs: manifestCatalogs(manifest),
 								packageId: manifest.metadata.packageId,
@@ -844,8 +855,14 @@ layer(BunFileSystem.layer)((test) => {
 											manifest,
 											packageId,
 											compiledScripts: [],
+											source: fixturePluginSource.files,
 											version: manifest.metadata.version,
-											contentHash: pluginContentHash(manifest, manifestCatalogs(manifest), []),
+											contentHash: pluginContentHash(
+												fixturePluginSource.hash,
+												manifest,
+												manifestCatalogs(manifest),
+												[],
+											),
 										}),
 									),
 								],

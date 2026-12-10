@@ -8,17 +8,21 @@ import {
 	SandboxScriptId,
 } from "@ryot-io/contract/schema/brands";
 import { revisionDefinitions } from "@ryot-io/definitions/source";
+import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { generateId } from "better-auth";
 import {
 	and,
 	asc,
 	eq,
 	exists,
+	gt,
 	inArray,
 	isNotNull,
 	isNull,
+	ne,
 	not,
 	notExists,
 	notInArray,
@@ -49,6 +53,7 @@ import type {
 	PluginPersistenceIdentity,
 	PluginRevision,
 	PluginScriptDescriptor,
+	PluginSourceFiles,
 	StoredPlugin,
 	StoredPluginIdentity,
 } from "./types";
@@ -920,6 +925,224 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				return Object.fromEntries(rows.map(({ locale, catalog }) => [locale, catalog]));
 			});
 
+			const loadSource = Effect.fn("PluginRepository.loadSource")(function* (hash: string) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							path: schema.pluginSourceFile.path,
+							contents: schema.pluginSourceFile.contents,
+						})
+						.from(schema.pluginSourceFile)
+						.where(eq(schema.pluginSourceFile.sourceHash, hash)),
+				);
+				const files = Object.fromEntries(
+					rows
+						.map(({ path, contents }) => [path, new Uint8Array(contents)] as const)
+						.sort(([left], [right]) => compareCodeUnits(left, right)),
+				);
+				if (pluginSourceHash(files) !== hash) {
+					return yield* new DbError({ message: `Plugin source ${hash} does not match its files` });
+				}
+				const source: PluginSourceFiles = { hash, files };
+				return source;
+			});
+
+			const persistSource = Effect.fn("PluginRepository.persistSource")(function* (
+				source: PluginSourceFiles,
+			) {
+				if (pluginSourceHash(source.files) !== source.hash) {
+					return yield* new DbError({ message: "Plugin source hash does not match its files" });
+				}
+				const insert = database.run((db) =>
+					db
+						.insert(schema.pluginSource)
+						.values({ hash: source.hash })
+						.onConflictDoNothing()
+						.returning({ hash: schema.pluginSource.hash }),
+				);
+				// Locking a reused source keeps the garbage collector from deleting it before the revision
+				// referencing it commits; one it deleted first is inserted again.
+				const reuse = database.run((db) =>
+					db
+						.select({ hash: schema.pluginSource.hash })
+						.from(schema.pluginSource)
+						.where(eq(schema.pluginSource.hash, source.hash))
+						.for("key share"),
+				);
+				const [inserted] = yield* insert;
+				const [reused] = inserted ? [] : yield* reuse;
+				const [reinserted] = inserted || reused ? [] : yield* insert;
+				if (!inserted && !reused && !reinserted) {
+					return yield* new DbError({
+						message: `Plugin source ${source.hash} could not be stored`,
+					});
+				}
+				const files = Object.entries(source.files);
+				if (reused || files.length === 0) {
+					return yield* Effect.void;
+				}
+				return yield* database
+					.run((db) =>
+						db
+							.insert(schema.pluginSourceFile)
+							.values(
+								files.map(([path, contents]) => ({
+									path,
+									sourceHash: source.hash,
+									contents: Buffer.from(contents),
+								})),
+							),
+					)
+					.pipe(Effect.asVoid);
+			});
+
+			/** The content hash of each of the user's active private plugins, by package ID. */
+			const listPrivateContentHashesForUser = Effect.fn(
+				"PluginRepository.listPrivateContentHashesForUser",
+			)(function* (userId: string) {
+				return yield* database.run((db) =>
+					db
+						.select({
+							id: schema.plugin.id,
+							packageId: schema.plugin.packageId,
+							contentHash: schema.pluginRevision.contentHash,
+						})
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(and(eq(schema.plugin.status, "active"), eq(schema.plugin.ownerId, userId))),
+				);
+			});
+
+			/** Deletes up to `limit` sources no revision references, skipping any a persist holds. */
+			const deleteUnreferencedSources = Effect.fn("PluginRepository.deleteUnreferencedSources")(
+				function* (limit: number) {
+					const unreferenced = yield* database.run((db) =>
+						db
+							.select({ hash: schema.pluginSource.hash })
+							.from(schema.pluginSource)
+							.where(
+								notExists(
+									db
+										.select({ id: schema.pluginRevision.id })
+										.from(schema.pluginRevision)
+										.where(eq(schema.pluginRevision.sourceHash, schema.pluginSource.hash)),
+								),
+							)
+							.orderBy(asc(schema.pluginSource.hash))
+							.limit(limit)
+							.for("update", { skipLocked: true }),
+					);
+					const hashes = unreferenced.map(({ hash }) => hash);
+					if (hashes.length === 0) {
+						return hashes;
+					}
+					yield* database.run((db) =>
+						db
+							.delete(schema.pluginSourceFile)
+							.where(inArray(schema.pluginSourceFile.sourceHash, hashes)),
+					);
+					yield* database.run((db) =>
+						db.delete(schema.pluginSource).where(inArray(schema.pluginSource.hash, hashes)),
+					);
+					return hashes;
+				},
+			);
+
+			const findActiveSource = Effect.fn("PluginRepository.findActiveSource")(function* (
+				pluginId: string,
+			) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({ sourceHash: schema.pluginRevision.sourceHash })
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(and(eq(schema.plugin.id, pluginId), eq(schema.plugin.status, "active")))
+						.limit(1),
+				);
+				if (!revision) {
+					return yield* new DbError({ message: `Plugin ${pluginId} has no active revision` });
+				}
+				return yield* loadSource(revision.sourceHash);
+			});
+
+			/**
+			 * Active private plugins of accounts not being retired whose latest build is not of
+			 * `release` and whose rebuild for it has not failed, leaving out turned-off installations.
+			 */
+			const listStaleBuiltPrivatePlugins = Effect.fn(
+				"PluginRepository.listStaleBuiltPrivatePlugins",
+			)(function* (release: string, after: null | string, limit: number) {
+				return yield* database.run((db) =>
+					db
+						.select({
+							id: schema.plugin.id,
+							ownerId: schema.user.id,
+							installationId: schema.pluginInstallation.id,
+						})
+						.from(schema.plugin)
+						.innerJoin(schema.user, eq(schema.user.id, schema.plugin.ownerId))
+						.innerJoin(
+							schema.pluginInstallation,
+							and(
+								eq(schema.pluginInstallation.pluginId, schema.plugin.id),
+								eq(schema.pluginInstallation.userId, schema.user.id),
+							),
+						)
+						.where(
+							and(
+								after === null ? undefined : gt(schema.plugin.id, after),
+								eq(schema.plugin.status, "active"),
+								isNull(schema.user.retiringAt),
+								isNull(schema.pluginInstallation.uninstalledAt),
+								ne(schema.pluginInstallation.health, "incompatible"),
+								sql`${schema.plugin.builtRelease} is distinct from ${release}`,
+								sql`${schema.plugin.rebuildFailedRelease} is distinct from ${release}`,
+							),
+						)
+						.orderBy(asc(schema.plugin.id))
+						.limit(limit),
+				);
+			});
+
+			/** Records that rebuilding the plugin's active revision under `release` failed. */
+			const recordRebuildFailure = Effect.fn("PluginRepository.recordRebuildFailure")(
+				function* (input: {
+					readonly release: string;
+					readonly pluginId: string;
+					readonly contentHash: string;
+				}) {
+					yield* database.run((db) =>
+						db
+							.update(schema.plugin)
+							.set({ rebuildFailedRelease: input.release })
+							.where(
+								and(
+									eq(schema.plugin.id, input.pluginId),
+									eq(schema.plugin.status, "active"),
+									inArray(
+										schema.plugin.activeRevisionId,
+										db
+											.select({ id: schema.pluginRevision.id })
+											.from(schema.pluginRevision)
+											.where(
+												and(
+													eq(schema.pluginRevision.pluginId, input.pluginId),
+													eq(schema.pluginRevision.contentHash, input.contentHash),
+												),
+											),
+									),
+								),
+							),
+					);
+				},
+			);
+
 			const listCompiledPackageArtifacts = Effect.fn(
 				"PluginRepository.listCompiledPackageArtifacts",
 			)(function* (pluginId: string) {
@@ -929,6 +1152,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							id: schema.pluginRevision.id,
 							packageId: schema.plugin.packageId,
 							manifest: schema.pluginRevision.manifest,
+							sourceHash: schema.pluginRevision.sourceHash,
 							contentHash: schema.pluginRevision.contentHash,
 							clientArtifactHash: schema.pluginRevision.clientArtifactHash,
 						})
@@ -987,8 +1211,10 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 
 				const catalogs = yield* listRevisionCatalogs(revision.id);
+				const source = yield* loadSource(revision.sourceHash);
 				const normalizeRetainedArtifacts = (compiledClient?: PluginClientArtifact) =>
 					normalizePluginSource(manifest, {
+						source,
 						catalogs,
 						compiledScripts,
 						manifest: revision.manifest,
@@ -1030,6 +1256,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				}
 				const recordedManifest: unknown = revision.manifest;
 				return {
+					source,
 					catalogs,
 					compiledScripts,
 					recordedManifest,
@@ -1184,7 +1411,11 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						});
 					}
 				}
-				const mutation = { status: "installing" } as const;
+				const mutation = {
+					status: "installing",
+					rebuildFailedRelease: null,
+					builtRelease: plugin.manifest.ryotRelease,
+				} as const;
 				const [inserted] = yield* database.run((db) =>
 					db
 						.insert(schema.plugin)
@@ -1259,6 +1490,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					}
 					yield* artifacts.persistClientArtifact(plugin.compiledClient);
 				}
+				if (!existingRevision) {
+					yield* persistSource(plugin.source);
+				}
 				const [insertedRevision] = existingRevision
 					? []
 					: yield* database.run((db) =>
@@ -1270,6 +1504,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 											...pluginRevisionSections(sql`source.manifest`),
 											id: sql`${generateId()}`.as("id"),
 											pluginId: sql`${pluginId}`.as("plugin_id"),
+											sourceHash: sql`${plugin.source.hash}`.as("source_hash"),
 											contentHash: sql`${plugin.contentHash}`.as("content_hash"),
 											clientArtifactHash: sql`${clientArtifactHash}`.as("client_artifact_hash"),
 											sandboxAuthority:
@@ -1688,11 +1923,13 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findKernelScript,
 				isActiveRevision,
 				tryLockIngestion,
+				findActiveSource,
 				findByContentHash,
 				listPrivateForUser,
 				findRevisionClient,
 				persistKernelScript,
 				hasEntityReferences,
+				recordRebuildFailure,
 				lockIngestionForUser,
 				listPrivatePluginIds,
 				resolveProviderBySlugs,
@@ -1704,6 +1941,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				resolveEnvironmentConfig,
 				listActiveHttpRateLimits,
 				hasIntegrationReferences,
+				deleteUnreferencedSources,
 				findUninstalledActivation,
 				deleteUnreferencedScripts,
 				hasLiveWorkflowReferences,
@@ -1712,11 +1950,13 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findActiveRetainedManifest,
 				findRevisionClientArtifact,
 				findClientArtifactForSource,
+				listStaleBuiltPrivatePlugins,
 				listUnreadablePrivateForUser,
 				listCompiledPackageArtifacts,
 				setEnvironmentConfigRevision,
 				findPrivateByPackageIdForUser,
 				findTestSupportOperationResult,
+				listPrivateContentHashesForUser,
 				findActiveSystemPluginByPackageId,
 				findReferencedRemovedDeclarations,
 				deleteInactiveUnreferencedPlugins,

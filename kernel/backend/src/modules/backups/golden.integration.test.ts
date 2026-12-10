@@ -29,9 +29,11 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
+import { fixturePluginSource } from "#modules/plugins/source.test-support";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
+import { JobQueue } from "#platform/jobs/queue";
 import { missingObject } from "#platform/storage/errors";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { LocalStorageService } from "#platform/storage/local-storage";
@@ -161,8 +163,9 @@ const seedGoldenAccount = Effect.gen(function* () {
 			catalogs,
 			scripts: [],
 			manifest: readingManifest,
+			source: fixturePluginSource,
 			recordedManifest: readingManifest,
-			contentHash: pluginContentHash(readingManifest, catalogs),
+			contentHash: pluginContentHash(fixturePluginSource.hash, readingManifest, catalogs),
 		},
 		owner,
 	);
@@ -371,7 +374,12 @@ const goldenLayer = Layer.mergeAll(
 ).pipe(
 	Layer.provideMerge(storageLayer),
 	Layer.provideMerge(
-		Layer.mergeAll(BackupsRepository.layer, BackupStaging.layer, AutomationsRepository.layer),
+		Layer.mergeAll(
+			JobQueue.layer,
+			BackupStaging.layer,
+			BackupsRepository.layer,
+			AutomationsRepository.layer,
+		),
 	),
 	Layer.provideMerge(
 		Layer.mergeAll(

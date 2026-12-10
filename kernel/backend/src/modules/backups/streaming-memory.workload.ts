@@ -30,6 +30,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { fixturePluginSource } from "#modules/plugins/source.test-support";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
@@ -139,7 +140,7 @@ const packageWithMemoryDefinitions = () => {
 		catalogs,
 		scripts: [],
 		recordedManifest: manifest,
-		contentHash: pluginContentHash(manifest, catalogs),
+		contentHash: pluginContentHash(fixturePluginSource.hash, manifest, catalogs),
 	};
 };
 
