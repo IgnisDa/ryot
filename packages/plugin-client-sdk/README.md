@@ -631,11 +631,13 @@ and has no query client. Missing or invalid data fails explicitly. An optional `
 selects a separate public renderer; without it, both scopes use the same prepare/component pair.
 Paginated results are prepared separately when their captured contexts differ.
 
-Draft previews always refuse operations. Published pages require write access; foreground and
-background calls fail with the displayable `page-write-access-required` reason when access is absent
-or stale. Background attempts retain the original page authority across retries. Direct entity saves,
-collection writes, enrichment, uploads, calendar visibility changes and mutation screens (including the provider entity picker) are refused
-in page frames. Plugin operations are the page's write capability.
+Draft previews always refuse writes. A published page writes only while its owner's grant is current:
+operations, collection writes, entity saves, uploads and enrichment all fail with the displayable
+`page-write-access-required` reason when access is absent or stale, and `formatError` renders it.
+The host sends the frame's constraint with each request and the server enforces it on every write
+endpoint, so a grant revoked elsewhere takes effect immediately. Background attempts retain the
+original page authority across retries. Kernel screens such as the entity picker and collection
+editors open only for published pages, where the person confirms each change.
 
 Publication frames always use projection-only entity presentations, including kernel publication
 pages. `EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`

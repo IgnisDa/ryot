@@ -168,6 +168,6 @@ Page renderers carry `PageFrameAuthority` for the entire iframe, including impor
 context and its page contributor. The host binds and checks sources against its prepared context;
 client-provided context never grants authority. Both execute and describe obey this restriction.
 
-`page-write-access-required` is a public client error, operation failure, background admission failure
-and background settlement failure. Direct write capabilities use `invalid-request`; mutation screens
-close without changing data. Draft frames are always read-only, regardless of their grant flag.
+`page-write-access-required` is a public client error and a failure reason for operations, background
+admission and settlement, uploads, collections, entity saves and enrichment. The server enforces it on
+every write from a page frame; draft frames are always read-only, regardless of their grant flag.

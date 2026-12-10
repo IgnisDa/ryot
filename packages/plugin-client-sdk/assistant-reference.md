@@ -41,7 +41,10 @@ Compile the saved draft, inspect diagnostics, repair its source and compile agai
 Draft preview identity consists of the compiled draft revision, definition hash and artifact hash;
 use the compile tool's returned identity unchanged. Editing invalidates that identity. Preview is
 read-only. Publishing is a separate owner-approved write; assistant edits clear page write access.
-Plugin operations on a published page need the owner's grant. Visitors cannot perform writes.
+Every write from a published page, including plugin operations, collection and entity changes,
+uploads and enrichment, needs the owner's write grant; without it the call fails with
+`page-write-access-required`. Render client errors with `formatError(t, error)`, which explains a
+missing grant. Visitors cannot perform writes.
 
 ### Declared aggregate query page
 

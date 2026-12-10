@@ -567,14 +567,18 @@ It rejects query and describe sources except the current page's named queries. D
 match the exact compiled revision, definition hash and artifact hash; the bridge binds execution to
 that prepared source. Page query values remain authored client inputs.
 
-Draft operation calls always fail with `page-write-access-required`. Published calls require the
-prepared grant and send only the host-derived `PageOperationAuthority` to the operation endpoint.
-Background reservations retain this authority on their target and resend it for every attempt,
-including tray retries. A server refusal settles the submission without offering a retry.
+The document host derives a `PageFrameConstraint` from the renderer (`runtime/page-frame.ts`):
+read-only for draft previews, the published `PageWriteAuthority` otherwise. Every request the frame's
+capabilities make carries it in the `ryot-page-frame` header through the frame's `ApiScope`, so the
+server enforces the grant on all writes, including operations, collection and entity writes, uploads
+and enrichment. The host makes no write decision of its own; a refusal arrives as
+`page-write-access-required`. Background reservations retain the constraint on their target and
+resend it for every attempt, including tray retries. A server refusal settles the submission without
+offering a retry.
 
-The session refuses direct entity/collection writes, enrichment, uploads and calendar visibility
-changes from page frames, and closes mutation screens without opening them. These rules apply to
-imported plugins too. Ordinary plugin frames retain their capabilities. The preview route
+Kernel screens such as the entity picker and collection editors open only for published pages, where
+the person confirms each change; drafts close them without opening. These rules apply to imported
+plugins too. Ordinary plugin frames retain their capabilities. The preview route
 `/_authenticated/page-preview/$pageId` uses the same document host and bridge lifecycle.
 
 ## Ryo
