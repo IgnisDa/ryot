@@ -175,6 +175,11 @@ function InstallationCard(props: InstallationProps) {
 						{t(health.label)}
 					</Badge>
 				)}
+				{installation.needsUpdate ? (
+					<Badge size="sm" variant="warning" className="shrink-0">
+						{t(kernelMessage("client.plugins.needs-update"))}
+					</Badge>
+				) : null}
 				<AppIcon
 					name="chevron-down"
 					className="shrink-0 text-text-subtle transition-transform group-open:rotate-180"
@@ -235,7 +240,9 @@ function InstallationDetails(props: InstallationProps) {
 	return (
 		<div className="flex flex-col gap-5 border-t border-border px-4 py-4">
 			<Feedback feedback={props.feedback} />
-			{installation.healthReason === null && installation.incompatibilityReason === null ? null : (
+			{installation.healthReason === null &&
+			installation.incompatibilityReason === null &&
+			!installation.needsUpdate ? null : (
 				<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
 					<div className="flex flex-col gap-1">
 						{installation.healthReason === null ? null : <p>{installation.healthReason}</p>}
@@ -244,6 +251,9 @@ function InstallationDetails(props: InstallationProps) {
 								{t(incompatibilityDetails[installation.incompatibilityReason])}
 							</p>
 						)}
+						{installation.needsUpdate ? (
+							<p>{t(kernelMessage("client.plugins.panel.needs-update"))}</p>
+						) : null}
 					</div>
 				</Notice>
 			)}

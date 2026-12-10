@@ -18,6 +18,7 @@ import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { applicableEnrichmentRequest } from "#modules/entities/enrichment/applicable-request";
 import { pageNeedsUpdate } from "#modules/pages/authoring/rebuild-queue";
+import { pluginNeedsUpdate } from "#modules/plugins/builds/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
 import type {
@@ -679,6 +680,9 @@ const plugin: TableBinding<"plugin"> = {
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),
 		clientCollectionPages: pluginActiveRevisionField("revision.client -> 'collectionPages'"),
+		needsUpdate: {
+			resolve: ({ sqlAlias }) => pluginNeedsUpdate(sql.raw(`${sqlAlias}.rebuild_failed_release`)),
+		},
 		scope: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`CASE WHEN ${sqlAlias}.owner_user_id IS NULL THEN 'system' ELSE 'user' END`),

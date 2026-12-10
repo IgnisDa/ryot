@@ -269,6 +269,7 @@ it("exposes only approved application-table fields", () => {
 			"ingestedAt",
 			"contentHash",
 			"description",
+			"needsUpdate",
 			"activationId",
 			"configSchema",
 			"activeRevisionId",

@@ -60,6 +60,7 @@ export const pluginInstallationsRecipe = defineRecipe({
 				contentHash: selectedField(column(plugin, "contentHash"), Schema.String),
 				installationId: selectedField(column(installation, "id"), Schema.String),
 				isHidden: selectedField(column(installation, "isHidden"), Schema.Boolean),
+				needsUpdate: selectedField(column(plugin, "needsUpdate"), Schema.Boolean),
 				sortOrder: selectedField(column(installation, "sortOrder"), Schema.Finite),
 				activationId: selectedField(column(plugin, "activationId"), Schema.String),
 				health: selectedField(column(installation, "health"), PluginInstallationHealth),

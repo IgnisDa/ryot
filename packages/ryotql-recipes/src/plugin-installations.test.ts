@@ -13,6 +13,7 @@ it("keeps quarantined ownership, workspace association, and initialization separ
 		icon: "puzzle",
 		isHidden: true,
 		version: "1.0.0",
+		needsUpdate: false,
 		isInitialized: false,
 		configuredSecrets: [],
 		health: "incompatible",
