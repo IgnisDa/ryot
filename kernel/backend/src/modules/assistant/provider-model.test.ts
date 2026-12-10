@@ -82,19 +82,21 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const requests: string[] = [];
-			const bodies: unknown[] = [];
+			const bodies: string[] = [];
 			const client = HttpClient.make((incoming) =>
 				Effect.sync(() => {
 					requests.push(`${incoming.method} ${incoming.url}`);
 					expect(incoming.headers["authorization"]).toBeUndefined();
-					bodies.push(incoming.body);
+					if (incoming.body._tag === "Uint8Array") {
+						bodies.push(new TextDecoder().decode(incoming.body.body));
+					}
 					return HttpClientResponse.fromWeb(incoming, response());
 				}),
 			);
 			const events = yield* collect(client, request);
 			expect(requests).toEqual(["POST http://127.0.0.1:11434/v1/chat/completions"]);
-			expect(stableStringify(bodies)).toContain("max_tokens");
-			expect(stableStringify(bodies)).toContain("4096");
+			expect(bodies.join("")).toContain('"max_tokens":4096');
+			expect(bodies.join("")).toContain('"strict":false');
 			expect(
 				events
 					.filter((event) => event.type === "text-delta")
@@ -247,32 +249,46 @@ it.effect("streams tool arguments of any size without a byte cap", () =>
 const failing = (status: number, body: string) =>
 	new Response(`{"error":{"message":"${body}"}}`, { status });
 
-it.effect("retries transient failures before output and reports the prompt's measured size", () =>
-	Effect.gen(function* () {
-		let transports = 0;
-		const client = HttpClient.make((incoming) =>
-			Effect.sync(() => {
-				transports += 1;
-				return HttpClientResponse.fromWeb(
-					incoming,
-					transports < 3
-						? failing(503, "overloaded")
-						: new Response(
-								sse({ content: "done" }) +
-									sse({}, "stop") +
-									`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", usage: { total_tokens: 1_235, prompt_tokens: 1_234, completion_tokens: 1 } })}\n\n` +
-									"data: [DONE]\n\n",
+it.effect(
+	"retries transient failures and empty streams before output and reports the prompt's measured size",
+	() =>
+		Effect.gen(function* () {
+			let transports = 0;
+			const client = HttpClient.make((incoming) =>
+				Effect.sync(() => {
+					transports += 1;
+					if (transports === 1) {
+						return HttpClientResponse.fromWeb(incoming, failing(503, "overloaded"));
+					}
+					if (transports === 2) {
+						return HttpClientResponse.fromWeb(
+							incoming,
+							new Response(
+								`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", error: { code: 502, message: "Provider returned an empty response" } })}\n\ndata: [DONE]\n\n`,
 								{ headers: { "content-type": "text/event-stream" } },
 							),
-				);
-			}),
-		);
-		const fiber = yield* collect(client, request).pipe(Effect.forkChild);
-		yield* TestClock.adjust("2 minutes");
-		const events = yield* Fiber.join(fiber);
-		expect(transports).toBe(3);
-		expect(events.at(-1)).toEqual({ type: "finish", reason: "stop", inputTokens: 1_234 });
-	}),
+						);
+					}
+					return HttpClientResponse.fromWeb(
+						incoming,
+						new Response(
+							sse({ content: "done" }) +
+								sse({}, "stop") +
+								`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", usage: { total_tokens: 1_235, prompt_tokens: 1_234, completion_tokens: 1 } })}\n\n` +
+								"data: [DONE]\n\n",
+							{ headers: { "content-type": "text/event-stream" } },
+						),
+					);
+				}),
+			);
+			const fiber = yield* collect(client, request).pipe(Effect.forkChild);
+			for (const _ of [1, 2]) {
+				yield* TestClock.adjust("1 minute");
+			}
+			const events = yield* Fiber.join(fiber);
+			expect(transports).toBe(3);
+			expect(events.at(-1)).toEqual({ type: "finish", reason: "stop", inputTokens: 1_234 });
+		}),
 );
 
 it.effect("reports a context overflow without retrying and gives up on persistent failures", () =>

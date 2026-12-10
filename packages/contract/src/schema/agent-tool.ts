@@ -1,3 +1,4 @@
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -72,14 +73,22 @@ export const PageReadInput = strictStruct({
 	),
 });
 export type PageReadInput = typeof PageReadInput.Type;
+// Some providers constrain tool arguments to the schema's property order, so edits list their
+// properties in the order models write them.
 const PageEditChange = Schema.Union([
 	strictStruct({
-		newText: Schema.String,
 		path: Schema.NonEmptyString,
+
 		oldText: Schema.NonEmptyString,
+
+		newText: Schema.String,
 		replaceAll: optionalInput(Schema.Boolean),
 	}),
-	strictStruct({ text: Schema.String, path: Schema.NonEmptyString }),
+	strictStruct({
+		path: Schema.NonEmptyString,
+
+		text: Schema.String,
+	}),
 	strictStruct({ path: Schema.NonEmptyString, delete: Schema.Literal(true) }),
 ]);
 const pageEditFields = {
@@ -97,10 +106,15 @@ export type PageEditInput = typeof PageEditInput.Type;
 export const PagePublishInput = PageDraftRevisionBody;
 
 // The full RyotQL grammar is too large and recursive for some providers' tool schemas, so models
-// see an open object and tool calls are still decoded with the inputs above.
-const ModelPageQueries = Schema.Record(Schema.String, Schema.Unknown).annotate({
+// see only the document's top level and tool calls are still decoded with the inputs above.
+const ModelOpenObject = Schema.Record(Schema.String, Schema.Unknown);
+const ModelPageQueries = strictStruct({
+	controls: Schema.optionalKey(ModelOpenObject),
+	parameters: Schema.optionalKey(ModelOpenObject),
+	queries: Schema.Record(Schema.String, ModelOpenObject),
+}).annotate({
 	description:
-		"A RyotQL document with named queries and optional parameters. Read the @ryot-io/plugin-kit/ryotql docs topic for its shape.",
+		"A RyotQL document of named queries with optional parameters and controls. Read the @ryot-io/plugin-kit/ryotql docs topic for their shape.",
 });
 const ModelPageWriteInput = strictStruct({
 	...pageWriteFields,
@@ -121,12 +135,55 @@ export const AgentToolDescriptor = strictStruct({
 });
 export type AgentToolDescriptor = typeof AgentToolDescriptor.Type;
 
+const isNeverSchema = (value: unknown) => {
+	if (!isObjectRecord(value)) {
+		return false;
+	}
+	const { not: negated, ...others } = value;
+	return (
+		Object.keys(others).length === 0 && isObjectRecord(negated) && Object.keys(negated).length === 0
+	);
+};
+
+// Strict structs reject excess keys through a `not` schema that providers refuse, so objects whose
+// additional properties can never match are closed with `additionalProperties: false` instead.
+const closeStrictObjects = (definitions: Record<string, unknown>, value: unknown): unknown => {
+	if (isUnknownArray(value)) {
+		return value.map((item) => closeStrictObjects(definitions, item));
+	}
+	if (!isObjectRecord(value)) {
+		return value;
+	}
+	const entries = Object.entries(value).map(([key, item]) => [
+		key,
+		closeStrictObjects(definitions, item),
+	]);
+	const { additionalProperties } = value;
+	const { $ref: reference } = isObjectRecord(additionalProperties) ? additionalProperties : {};
+	const closed =
+		typeof reference === "string" &&
+		reference.startsWith("#/$defs/") &&
+		isNeverSchema(definitions[decodeURIComponent(reference.slice("#/$defs/".length))]);
+	return closed
+		? {
+				...Object.fromEntries(entries.filter(([key]) => key !== "propertyNames")),
+				additionalProperties: false,
+			}
+		: Object.fromEntries(entries);
+};
+
 export const toAgentJsonSchema = (schema: Schema.Top) => {
-	const json = Schema.toJsonSchemaDocument(schema);
+	const json = Schema.toJsonSchemaDocument(schema, { onExcessProperty: "error" });
+	const root = closeStrictObjects(json.definitions, json.schema);
+	const definitions = Object.fromEntries(
+		Object.entries(json.definitions).flatMap(([name, definition]) =>
+			isNeverSchema(definition) ? [] : [[name, closeStrictObjects(json.definitions, definition)]],
+		),
+	);
 	return Result.getOrThrow(
 		Schema.decodeUnknownResult(PluginOperationJsonSchema)({
-			...json.schema,
-			...(Object.keys(json.definitions).length > 0 ? { $defs: json.definitions } : {}),
+			...(isObjectRecord(root) ? root : {}),
+			...(Object.keys(definitions).length > 0 ? { $defs: definitions } : {}),
 		}),
 	);
 };

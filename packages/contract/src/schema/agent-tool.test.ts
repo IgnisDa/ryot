@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { expect, test } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -39,11 +39,20 @@ it.effect(
 );
 
 it.effect(
-	"shows models open page queries while decoding them as RyotQL",
+	"shows models the top level of page queries while decoding them as RyotQL",
 	() =>
 		Effect.gen(function* () {
 			expect(agentTools.page_write.input).toMatchObject({
-				properties: { definition: { properties: { queries: { type: "object" } } } },
+				properties: {
+					definition: {
+						properties: {
+							queries: {
+								required: ["queries"],
+								properties: { queries: { additionalProperties: { type: "object" } } },
+							},
+						},
+					},
+				},
 			});
 			const edit = { edits: [], pageId: "page", expectedDraftRevision: 1 };
 			yield* Schema.decodeEffect(PageEditInput)({ ...edit, queries: { queries: {} } });
@@ -58,3 +67,10 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+test("describes tool inputs to models as closed objects without negated schemas", () => {
+	for (const tool of Object.values(agentTools)) {
+		expect(tool.input).toMatchObject({ type: "object", additionalProperties: false });
+		expect(JSON.stringify(tool.input)).not.toContain('"not"');
+	}
+});
