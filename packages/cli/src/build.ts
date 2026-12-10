@@ -1,9 +1,7 @@
 import {
 	AuthoredPluginManifest as AuthoredPluginManifestSchema,
-	PluginManifest as PluginManifestSchema,
+	type PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-text-issues";
-import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type DefinitionSetPlugin,
@@ -11,32 +9,23 @@ import {
 } from "@ryot-io/definitions/definition-set";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import {
-	catalogErrorCount,
-	hasCatalogErrors,
-	logCatalogDiagnostics,
-} from "@ryot-io/i18n/compiler/validate";
-import {
 	PluginArchiveError,
-	type PluginArchivePackage,
+	type PluginArchiveInput,
 	writePluginArchive,
 } from "@ryot-io/plugin-archive";
-import type { PluginBackendCompilerDiagnostic } from "@ryot-io/plugin-backend-compiler/diagnostics";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
+import { compilePluginPackage } from "@ryot-io/plugin-backend-compiler/plugin-manifest";
+import { buildPluginSource } from "@ryot-io/plugin-build/build";
+import type { DeclaredPluginManifest } from "@ryot-io/plugin-build/declarations";
+import { compilerPluginDiagnostics, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
 import {
-	compiledPluginModules,
-	derivePluginSandboxScripts,
-} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
+	PluginBackendCompiler,
+	PluginClientCompiler,
+	PluginDeclarer,
+} from "@ryot-io/plugin-build/ports";
 import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
-import {
-	clientDeclarationHash,
-	isPluginSourceFile,
-	type PluginClientArtifact,
-	pluginClientFileExtension,
-} from "@ryot-io/plugin-client-contract";
-import {
-	CATALOG_MESSAGES_DIRECTORY,
-	CATALOG_MESSAGES_MODULE,
-} from "@ryot-io/plugin-kit/messages-module";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { pluginClientFileExtension } from "@ryot-io/plugin-client-contract";
+import { CATALOG_MESSAGES_DIRECTORY } from "@ryot-io/plugin-kit/messages-module";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import {
 	Effect,
@@ -52,23 +41,29 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
-	type AuthoredPluginManifest,
 	BuildError,
-	declareDefinitions,
-	type DeclaredPluginManifest,
+	buildFailureError,
+	bunPluginDeclarer,
 	declarePluginPackage,
-	decodeManifestModule,
+	formatDiagnostics,
 	importModule,
-	loadManifest,
-	readPackageJson,
 } from "./declare";
-import { buildPluginMessages, type PluginMessages, PluginMessagesError } from "./messages";
-
-type PluginManifest = Schema.Schema.Type<typeof PluginManifestSchema>;
+import { writePluginMessages } from "./messages";
+import { collectPluginSourceTree } from "./source";
 
 type SourceFile = { readonly path: string; readonly contents: Uint8Array };
 
-type BuildOptions = { readonly cwd: string; readonly output: string | undefined };
+type BuildOptions = {
+	readonly cwd: string;
+	readonly cache: boolean;
+	readonly output: string | undefined;
+};
+
+type DependencyManifest = {
+	readonly manifest: DeclaredPluginManifest;
+	readonly scope: PluginPackageReference["scope"];
+};
+
 const isWithin = (path: Path.Path, root: string, candidate: string) => {
 	const relative = path.relative(root, candidate);
 	return (
@@ -102,10 +97,29 @@ const findInstalledPackage = Effect.fn("findInstalledPackage")(function* (
 
 const dependencyKey = ({ scope, packageId }: PluginPackageReference) => `${scope}:${packageId}`;
 
+const PackageDependencies = Schema.optional(Schema.Record(Schema.String, Schema.String));
+
+const PackageJson = Schema.Struct({
+	dependencies: PackageDependencies,
+	devDependencies: PackageDependencies,
+	peerDependencies: PackageDependencies,
+});
+
+const readPackageJson = Effect.fn("readPackageJson")(function* (directory: string) {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const source = yield* fs.readFileString(path.join(directory, "package.json"));
+	return yield* Schema.decodeEffect(Schema.fromJsonString(PackageJson))(source).pipe(
+		Effect.mapError(
+			(error) => new BuildError({ message: `Invalid package.json: ${String(error)}` }),
+		),
+	);
+});
+
 const CliPackageJson = Schema.Struct({ version: Schema.String });
 
 /** The Ryot release an archive records is the version of the installed CLI that built it. */
-const readCliRelease = Effect.fn("readCliRelease")(function* () {
+export const readCliRelease = Effect.fn("readCliRelease")(function* () {
 	const path = yield* Path.Path;
 	const fs = yield* FileSystem.FileSystem;
 	const source = yield* fs.readFileString(
@@ -121,22 +135,25 @@ const readCliRelease = Effect.fn("readCliRelease")(function* () {
 	return version;
 });
 
+/**
+ * Resolves each declared dependency to an installed npm dependency of its importer whose
+ * `manifest/plugin.ts` declares the dependency's package ID, and declares it from its sources.
+ */
 const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 	cwd: string,
-	manifest: AuthoredPluginManifest,
+	manifest: Pick<PluginManifest, "dependencies">,
 ) {
-	const resolved = new Map<
-		string,
-		{ readonly manifest: DeclaredPluginManifest; readonly scope: PluginPackageReference["scope"] }
-	>();
+	const resolved = new Map<string, DependencyManifest>();
 	const visit = Effect.fnUntraced(function* (
 		directory: string,
-		importer: AuthoredPluginManifest,
+		importer: Pick<PluginManifest, "dependencies">,
 	): Effect.fn.Return<
 		void,
 		BuildError | PlatformError.PlatformError,
 		Path.Path | FileSystem.FileSystem
 	> {
+		const path = yield* Path.Path;
+		const fs = yield* FileSystem.FileSystem;
 		const pending = Object.values(importer.dependencies ?? {}).filter(
 			(reference) => !resolved.has(dependencyKey(reference)),
 		);
@@ -145,10 +162,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 		}
 		const packageJson = yield* readPackageJson(directory);
 		const pendingIds = new Set(pending.map(({ packageId }) => packageId));
-		const installed = new Map<
-			string,
-			{ readonly directory: string; readonly manifest: AuthoredPluginManifest }
-		>();
+		const installed = new Map<string, { readonly name: string; readonly directory: string }>();
 		const unloadable: string[] = [];
 		for (const name of Object.keys({
 			...packageJson.peerDependencies,
@@ -160,14 +174,15 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 					(error) => new BuildError({ message: `Unable to locate ${name}: ${String(error)}` }),
 				),
 			);
-			if (Option.isNone(location)) {
+			if (
+				Option.isNone(location) ||
+				!(yield* fs.exists(path.join(location.value, PLUGIN_SOURCE_MANIFEST_ENTRY)))
+			) {
 				continue;
 			}
-			const entry = (yield* readPackageJson(location.value)).exports?.["."]?.default;
-			if (entry === undefined) {
-				continue;
-			}
-			const module = yield* importModule(location.value, entry).pipe(Effect.result);
+			const module = yield* importModule(location.value, PLUGIN_SOURCE_MANIFEST_ENTRY).pipe(
+				Effect.result,
+			);
 			if (Result.isFailure(module)) {
 				unloadable.push(`${name} (${module.failure.message})`);
 				continue;
@@ -176,10 +191,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 			if (Option.isNone(identity) || !pendingIds.has(identity.value.default.metadata.packageId)) {
 				continue;
 			}
-			installed.set(identity.value.default.metadata.packageId, {
-				directory: location.value,
-				manifest: yield* decodeManifestModule(module.success, ` in ${name}`),
-			});
+			installed.set(identity.value.default.metadata.packageId, { name, directory: location.value });
 		}
 		for (const reference of pending) {
 			const dependency = installed.get(reference.packageId);
@@ -188,11 +200,13 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 					message: `Dependency ${reference.scope} package '${reference.packageId}' is not an installed plugin package${unloadable.length === 0 ? "" : `; unable to load ${unloadable.join(", ")}`}`,
 				});
 			}
-			resolved.set(dependencyKey(reference), {
-				scope: reference.scope,
-				manifest: yield* declarePluginPackage(dependency.directory, dependency.manifest),
-			});
-			yield* visit(dependency.directory, dependency.manifest);
+			const declared = yield* declarePluginPackage(dependency.directory).pipe(
+				Effect.catchTag("PluginBuildFailure", (failure) =>
+					Effect.fail(buildFailureError(`Unable to declare ${dependency.name}`, failure)),
+				),
+			);
+			resolved.set(dependencyKey(reference), { manifest: declared, scope: reference.scope });
+			yield* visit(dependency.directory, declared);
 		}
 		return yield* Effect.void;
 	});
@@ -202,10 +216,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 
 const validateDefinitions = Effect.fn("validateDefinitions")(function* (
 	manifest: PluginManifest,
-	dependencies: ReadonlyArray<{
-		readonly manifest: DeclaredPluginManifest;
-		readonly scope: PluginPackageReference["scope"];
-	}>,
+	dependencies: ReadonlyArray<DependencyManifest>,
 ) {
 	// A plugin that depends on a private package can only be installed privately itself.
 	const scope = Object.values(manifest.dependencies ?? {}).some(
@@ -233,140 +244,47 @@ const validateDefinitions = Effect.fn("validateDefinitions")(function* (
 	});
 });
 
-const collectSources = Effect.fn("collectSources")(function* (cwd: string) {
-	const path = yield* Path.Path;
-	const fs = yield* FileSystem.FileSystem;
-	const backendPaths = yield* Stream.fromAsyncIterable(
-		new Bun.Glob("backend/**/*").scan({ cwd, onlyFiles: true }),
-		(error) => new BuildError({ message: `Unable to discover backend sources: ${String(error)}` }),
-	).pipe(
-		Stream.filter(isPluginSourceFile),
-		Stream.map((sourcePath) => path.normalize(sourcePath)),
-		Stream.runCollect,
-	);
-	const sharedPaths = yield* Stream.fromAsyncIterable(
-		new Bun.Glob("shared/**/*").scan({ cwd, onlyFiles: true }),
-		(error) => new BuildError({ message: `Unable to discover shared sources: ${String(error)}` }),
-	).pipe(
-		Stream.filter(isPluginSourceFile),
-		Stream.map((sourcePath) => path.normalize(sourcePath)),
-		Stream.filter((sourcePath) => sourcePath !== CATALOG_MESSAGES_MODULE),
-		Stream.runCollect,
-	);
-	const clientPaths = yield* Stream.fromAsyncIterable(
-		new Bun.Glob("client/**/*").scan({ cwd, onlyFiles: true }),
-		(error) => new BuildError({ message: `Unable to discover client sources: ${String(error)}` }),
-	).pipe(
-		Stream.filter(isPluginSourceFile),
-		Stream.map((sourcePath) => path.normalize(sourcePath)),
-		Stream.runCollect,
-	);
-	const paths = [...backendPaths, ...sharedPaths, ...clientPaths];
+const backendCompilerLayer = Layer.effect(
+	PluginBackendCompiler,
+	Effect.gen(function* () {
+		const context =
+			yield* Effect.context<Effect.Services<ReturnType<typeof compilePluginPackage>>>();
+		return PluginBackendCompiler.of({
+			compile: ({ files, catalog }) =>
+				compilePluginPackage(files, catalog).pipe(
+					Effect.catchTag("PluginBackendCompilerFailure", (failure) =>
+						Effect.fail(pluginBuildFailure(compilerPluginDiagnostics(failure))),
+					),
+					Effect.provide(context),
+				),
+		});
+	}),
+);
 
-	const sources = yield* Effect.forEach(paths, (sourcePath) =>
-		fs
-			.readFile(path.join(cwd, sourcePath))
-			.pipe(Effect.map((contents) => ({ contents, path: sourcePath }))),
-	);
-	return sources.sort((left, right) => compareCodeUnits(left.path, right.path));
-});
+const clientCompilerLayer = Layer.effect(
+	PluginClientCompiler,
+	Effect.gen(function* () {
+		const context =
+			yield* Effect.context<Effect.Services<ReturnType<typeof compileClientPluginModule>>>();
+		return PluginClientCompiler.of({
+			compile: (input) =>
+				compileClientPluginModule({ ...input, kind: "plugin" }).pipe(
+					Effect.map(({ artifact }) => artifact),
+					Effect.catchTag("PluginClientCompilerFailure", (failure) =>
+						Effect.fail(pluginBuildFailure(compilerPluginDiagnostics(failure))),
+					),
+					Effect.provide(context),
+				),
+		});
+	}),
+);
 
-const backendDecoder = new TextDecoder("utf-8", { fatal: true });
-
-const formatDiagnostic = (diagnostic: PluginBackendCompilerDiagnostic) =>
-	`  ${diagnostic.file}:${diagnostic.line}:${diagnostic.column} ${diagnostic.severity} ${diagnostic.code}: ${diagnostic.message}`;
-
-const deriveManifestScripts = Effect.fn("deriveManifestScripts")(function* (
-	sources: ReadonlyArray<SourceFile>,
-	messages: PluginMessages,
-) {
-	const files = yield* Effect.try({
-		catch: (error) =>
-			new BuildError({ message: `Backend source is not valid UTF-8: ${String(error)}` }),
-		try: () =>
-			Object.fromEntries(
-				sources
-					.filter(
-						({ path: sourcePath }) =>
-							sourcePath.startsWith("backend/") || sourcePath.startsWith("shared/"),
-					)
-					.map(({ contents, path: sourcePath }) => [sourcePath, backendDecoder.decode(contents)]),
-			),
-	});
-	const derived = yield* derivePluginSandboxScripts(files, messages.source).pipe(
-		Effect.catchTag(
-			"PluginBackendCompilerFailure",
-			(error) =>
-				new BuildError({
-					message: [`${error.message}:`, ...error.diagnostics.map(formatDiagnostic)].join("\n"),
-				}),
-		),
-	);
-	return {
-		scripts: derived.map(({ script }) => script),
-		compiledScripts: compiledPluginModules(derived),
-	};
-});
-
-const compileClientArtifact = Effect.fn("compileClientArtifact")(function* (
-	manifest: AuthoredPluginManifest,
-	sources: ReadonlyArray<SourceFile>,
-	messages: PluginMessages,
-) {
-	if (manifest.client === undefined) {
-		return undefined;
-	}
-	const files = Object.fromEntries(
-		sources
-			.filter(
-				({ path: sourcePath }) =>
-					sourcePath.startsWith("client/") || sourcePath.startsWith("shared/"),
-			)
-			.map(({ contents, path: sourcePath }) => [sourcePath, contents]),
-	);
-	return yield* compileClientPluginModule({
-		files,
-		kind: "plugin",
-		catalog: messages.source,
-		packageId: manifest.metadata.packageId,
-		pluginDependencies: manifest.dependencies ?? {},
-		clientDeclarationHash: clientDeclarationHash(manifest.client),
-		publicExports: Object.fromEntries(
-			Object.entries(manifest.client.exports ?? {}).map(([name, declaration]) => [
-				name,
-				{ kind: declaration.kind, entry: declaration.entry },
-			]),
-		),
-	}).pipe(
-		Effect.map(({ artifact }) => artifact),
-		Effect.catchTag(
-			"PluginClientCompilerFailure",
-			(error) =>
-				new BuildError({
-					message: [`${error.message}:`, ...error.diagnostics.map(formatDiagnostic)].join("\n"),
-				}),
-		),
-	);
-});
-
-const writeOutput = Effect.fn("writeOutput")(function* (
-	output: string,
-	manifest: PluginManifest,
-	messages: PluginMessages,
-	compiledScripts: PluginArchivePackage["compiledScripts"],
-	compiledClient: undefined | PluginClientArtifact,
-) {
+const writeOutput = Effect.fn("writeOutput")(function* (output: string, input: PluginArchiveInput) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const temporary = path.join(path.dirname(output), `.${path.basename(output)}.tmp`);
 	const archive = yield* Effect.try({
-		try: () =>
-			writePluginArchive({
-				manifest,
-				compiledScripts,
-				catalogs: messages.catalogs,
-				...(compiledClient === undefined ? {} : { compiledClient }),
-			}),
+		try: () => writePluginArchive(input),
 		catch: (error) =>
 			new BuildError({
 				message:
@@ -385,53 +303,39 @@ const writeOutput = Effect.fn("writeOutput")(function* (
 	);
 });
 
-const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOptions) {
+/** Builds and validates the package at `cwd`, writing only its generated messages module. */
+export const checkPlugin = Effect.fn("checkPlugin")(function* (cwd: string) {
 	const path = yield* Path.Path;
-	const messages = yield* buildPluginMessages(cwd);
-	const authored = yield* loadManifest(cwd);
-	const sources = yield* collectSources(cwd);
-	const { scripts, compiledScripts } = yield* deriveManifestScripts(sources, messages);
-	const declared = yield* declareDefinitions(
-		cwd,
-		authored,
-		scripts.map(({ slug, entry }) => ({ slug, entry })),
-	);
-	const diagnostics = manifestTextIssues({ ...declared, scripts }, messages.source);
-	yield* logCatalogDiagnostics(diagnostics);
-	if (hasCatalogErrors(diagnostics)) {
-		return yield* new PluginMessagesError({
-			message: `Plugin messages have ${catalogErrorCount(diagnostics)} errors`,
-		});
-	}
-	const misplacedEntry = Object.values(authored.client?.exports ?? {}).find(
-		({ entry }) => !entry.startsWith("client/entries/"),
-	);
-	if (misplacedEntry !== undefined) {
-		return yield* new BuildError({
-			message: `Client export entries must live under client/entries/: ${misplacedEntry.entry}`,
-		});
-	}
-	const compiledClient = yield* compileClientArtifact(authored, sources, messages);
-	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({
-		...declared,
-		scripts,
-		ryotRelease: yield* readCliRelease(),
-	}).pipe(
-		Effect.mapError(
-			(error) => new BuildError({ message: `Invalid plugin manifest: ${String(error)}` }),
+	const tree = yield* collectPluginSourceTree(cwd);
+	yield* writePluginMessages(cwd, tree);
+	const ryotRelease = yield* readCliRelease();
+	const { warnings, ...built } = yield* buildPluginSource({ tree, ryotRelease }).pipe(
+		Effect.provideService(PluginDeclarer, bunPluginDeclarer(cwd, path)),
+		Effect.catchTag("PluginBuildFailure", (failure) =>
+			Effect.fail(buildFailureError("Plugin build failed", failure)),
 		),
 	);
-	const duplicateScript = duplicateStoredScriptSlug(manifest.scripts);
-	if (duplicateScript !== undefined) {
-		return yield* new BuildError({ message: `Duplicate script slug: ${duplicateScript}` });
-	}
-	yield* validateDefinitions(manifest, yield* loadDependencyManifests(cwd, authored));
+	yield* Effect.forEach(formatDiagnostics(warnings), (line) => Effect.logWarning(line));
+	yield* validateDefinitions(built.manifest, yield* loadDependencyManifests(cwd, built.manifest));
+	return { tree, built, ryotRelease };
+});
+
+const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, cache, output }: BuildOptions) {
+	const path = yield* Path.Path;
+	const {
+		tree,
+		ryotRelease,
+		built: { compiledClient, ...built },
+	} = yield* checkPlugin(cwd);
 	return yield* writeOutput(
-		path.resolve(cwd, output ?? `dist/${manifest.metadata.packageId}.zip`),
-		manifest,
-		messages,
-		compiledScripts,
-		compiledClient,
+		path.resolve(cwd, output ?? `dist/${built.manifest.metadata.packageId}.zip`),
+		{
+			ryotRelease,
+			source: tree,
+			...(cache
+				? { cache: compiledClient === undefined ? built : { ...built, compiledClient } }
+				: {}),
+		},
 	);
 });
 
@@ -507,6 +411,7 @@ const runBuildChild = Effect.fn("runBuildChild")(function* (options: BuildOption
 				scriptPath,
 				"plugin",
 				"build",
+				...(options.cache ? ["--cache"] : []),
 				...(options.output === undefined ? [] : ["--output", options.output]),
 			],
 			{ cwd: options.cwd, stdin: "inherit", stderr: "inherit", stdout: "inherit" },
@@ -553,15 +458,18 @@ const watchPlugin = Effect.fn("watchPlugin")(function* (
 
 export const runPluginBuild = Effect.fn("runPluginBuild")(function* ({
 	cwd,
+	cache,
 	watch,
 	output,
 	skipInitial,
 }: BuildOptions & { readonly watch: boolean; readonly skipInitial: boolean }) {
-	const options = { cwd, output };
+	const options = { cwd, cache, output };
 	if (watch) {
 		return yield* watchPlugin(options, skipInitial);
 	}
 	return yield* buildPlugin(options);
 });
 
-export const pluginBuildLayer = Layer.mergeAll(compilerPlatformLayer);
+export const pluginBuildLayer = Layer.mergeAll(backendCompilerLayer, clientCompilerLayer).pipe(
+	Layer.provideMerge(compilerPlatformLayer),
+);

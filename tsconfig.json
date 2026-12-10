@@ -31,6 +31,7 @@
 		{ "path": "packages/vite-compiler" },
 		{ "path": "apps/browser-extension" },
 		{ "path": "packages/plugin-archive" },
+		{ "path": "packages/plugin-build" },
 		{ "path": "packages/ryotql-recipes" },
 		{ "path": "packages/email-templates" },
 		{ "path": "packages/kernel-renderers" },

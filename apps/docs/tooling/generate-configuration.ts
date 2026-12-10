@@ -21,6 +21,7 @@ await Effect.runPromise(
 			({ archive }) =>
 				Effect.promise(() => Bun.file(archive).bytes()).pipe(
 					Effect.flatMap((bytes) => readPluginArchive(bytes, WORKSPACE_VERSION)),
+					Effect.flatMap(({ cache }) => Effect.fromNullishOr(cache)),
 				),
 			{ concurrency: "unbounded" },
 		);

@@ -20,7 +20,8 @@ lazily, and warm-up has its own startup timeout so it never counts against a job
 worker serves later jobs ahead of an empty slot, so compilers pay process startup and dependency
 loading once instead of per compile, and only concurrent jobs start more workers.
 
-`run` serves one job from any free worker. `lease` reserves one worker slot for a scope, so a
+`run` serves one job from any free worker. Jobs wait for a busy pool; with `queueSize`, a job that
+finds that many already waiting fails with `CompilerWorkerUnavailable` instead. `lease` reserves one worker slot for a scope, so a
 caller's consecutive jobs share one process; the slot is released, and its idle timeout starts, when
 the scope closes.
 

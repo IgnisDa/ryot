@@ -1,10 +1,4 @@
 {
 	"name": "@ryot-io/cli-test-plugin",
-	"type": "module",
-	"exports": {
-		".": {
-			"types": "./manifest.ts",
-			"default": "./manifest.ts"
-		}
-	}
+	"type": "module"
 }

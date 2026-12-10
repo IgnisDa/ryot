@@ -102,6 +102,7 @@
         "@ryot-io/ryotql-recipes": "workspace:*",
         "@ryot-io/sandbox": "workspace:*",
         "@ryot-io/testing": "workspace:*",
+        "@ryot-io/ts-utils": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.5",
       },
@@ -185,6 +186,7 @@
         "@aws-sdk/client-s3": "3.1188.0",
         "@better-auth/api-key": "1.7.30",
         "@effect/platform-bun": "4.2.1",
+        "@ryot-io/cli": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/fitness-plugin": "workspace:*",
         "@ryot-io/fixture-plugin": "workspace:*",
@@ -244,6 +246,7 @@
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-backend-compiler": "workspace:*",
         "@ryot-io/plugin-backend-sdk": "workspace:*",
+        "@ryot-io/plugin-build": "workspace:*",
         "@ryot-io/plugin-client-compiler": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
@@ -264,6 +267,7 @@
         "tldts": "7.6.6",
       },
       "devDependencies": {
+        "@ryot-io/fixture-plugin": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@testcontainers/postgresql": "12.2.2",
         "@types/pg": "8.23.1",
@@ -352,6 +356,8 @@
         "effect": "4.2.1",
       },
       "devDependencies": {
+        "@ryot-io/plugin-archive": "workspace:*",
+        "@ryot-io/plugin-build": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.5",
@@ -367,9 +373,10 @@
         "@effect/platform-bun": "4.2.1",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/definitions": "workspace:*",
-        "@ryot-io/i18n": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-backend-compiler": "workspace:*",
+        "@ryot-io/plugin-backend-sdk": "workspace:*",
+        "@ryot-io/plugin-build": "workspace:*",
         "@ryot-io/plugin-client-compiler": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
@@ -378,7 +385,6 @@
         "effect": "4.2.1",
       },
       "devDependencies": {
-        "@ryot-io/plugin-backend-sdk": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.5",
@@ -544,6 +550,7 @@
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
+        "@ryot-io/plugin-kit": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "effect": "4.2.1",
         "fflate": "0.8.3",
@@ -562,6 +569,7 @@
         "@ryot-io/compiler-worker": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
+        "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-backend-sdk": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
@@ -607,6 +615,26 @@
         "youtubei.js": "18.3.0",
       },
       "devDependencies": {
+        "@ryot-io/testing": "workspace:*",
+        "@voila.dev/effect-bun-test": "4.0.4",
+        "bun-types": "1.4.5",
+      },
+    },
+    "packages/plugin-build": {
+      "name": "@ryot-io/plugin-build",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ryot-io/contract": "workspace:*",
+        "@ryot-io/definitions": "workspace:*",
+        "@ryot-io/i18n": "workspace:*",
+        "@ryot-io/plugin-archive": "workspace:*",
+        "@ryot-io/plugin-client-contract": "workspace:*",
+        "@ryot-io/plugin-kit": "workspace:*",
+        "@ryot-io/ts-utils": "workspace:*",
+        "effect": "4.2.1",
+      },
+      "devDependencies": {
+        "@ryot-io/plugin-backend-sdk": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.5",
@@ -1783,6 +1811,8 @@
     "@ryot-io/plugin-backend-compiler": ["@ryot-io/plugin-backend-compiler@workspace:packages/plugin-backend-compiler"],
 
     "@ryot-io/plugin-backend-sdk": ["@ryot-io/plugin-backend-sdk@workspace:packages/plugin-backend-sdk"],
+
+    "@ryot-io/plugin-build": ["@ryot-io/plugin-build@workspace:packages/plugin-build"],
 
     "@ryot-io/plugin-client-compiler": ["@ryot-io/plugin-client-compiler@workspace:packages/plugin-client-compiler"],
 

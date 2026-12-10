@@ -20,3 +20,19 @@ export const SANDBOX_COMPILER_LIMITS = {
 	goMemoryLimitBytes: 256 * MiB,
 	executionAnalysisSteps: 100_000,
 } as const;
+
+/** A plugin package job compiles every script and the manifest module of one package. */
+export const PLUGIN_PACKAGE_COMPILER_LIMITS = {
+	queueSize: 4,
+	concurrency: 1,
+	cpuTimeMs: 60_000,
+	timeoutMs: 180_000,
+	idleTimeoutMs: 60_000,
+	sourceBytes: 16 * MiB,
+	responseBytes: 64 * MiB,
+	memoryPollIntervalMs: 5,
+	startupTimeoutMs: 30_000,
+	memoryBytes: 3 * 1024 * MiB,
+	goMemoryLimitBytes: 1024 * MiB,
+	recycleMemoryBytes: 1536 * MiB,
+} as const;

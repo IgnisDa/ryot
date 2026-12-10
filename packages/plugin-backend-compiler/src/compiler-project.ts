@@ -51,6 +51,28 @@ class TypeScriptProjectError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("TypeScriptProjectError", { message: Schema.String }) {}
 
+const sandboxProjectOptions = (
+	sources: SandboxTypeScriptSources,
+	entries: ReadonlyArray<string>,
+	sdkEntries: Readonly<Record<string, string>>,
+	tsserverPath: string,
+) => ({
+	entries,
+	virtualRoot,
+	tsserverPath,
+	files: sources.files,
+	projectKind: "sandbox",
+	configuration: {
+		...sandboxTypeScriptProject,
+		compilerOptions: {
+			...sandboxTypeScriptProject.compilerOptions,
+			paths: Object.fromEntries(
+				Object.entries(sdkEntries).map(([specifier, entry]) => [specifier, [entry]]),
+			),
+		},
+	},
+});
+
 export const createTypeScriptSourcesProjectForEntries = (
 	sources: SandboxTypeScriptSources,
 	entries: ReadonlyArray<string>,
@@ -58,22 +80,7 @@ export const createTypeScriptSourcesProjectForEntries = (
 	tsserverPath: string,
 ) =>
 	withTypeScriptProject(
-		{
-			entries,
-			virtualRoot,
-			tsserverPath,
-			files: sources.files,
-			projectKind: "sandbox",
-			configuration: {
-				...sandboxTypeScriptProject,
-				compilerOptions: {
-					...sandboxTypeScriptProject.compilerOptions,
-					paths: Object.fromEntries(
-						Object.entries(sdkEntries).map(([specifier, entry]) => [specifier, [entry]]),
-					),
-				},
-			},
-		},
+		sandboxProjectOptions(sources, entries, sdkEntries, tsserverPath),
 		(project) =>
 			Effect.gen(function* () {
 				const analyzeSandboxExecution = createSandboxExecutionAnalyzer(project);
@@ -108,4 +115,15 @@ export const createTypeScriptSourcesProject = (
 				? Effect.succeed({ entry, diagnostics, sourceFiles })
 				: Effect.die(`TypeScript returned no analysis for ${sources.entry}`),
 		),
+	);
+
+/** A project for a module that is not a definition entry, so it skips execution analysis. */
+export const createTypeScriptModuleProject = (
+	sources: SandboxTypeScriptSources,
+	sdkEntries: Readonly<Record<string, string>>,
+	tsserverPath: string,
+) =>
+	withTypeScriptProject(
+		sandboxProjectOptions(sources, [sources.entry], sdkEntries, tsserverPath),
+		({ diagnostics, sourceFiles }) => Effect.succeed({ diagnostics, sourceFiles }),
 	);

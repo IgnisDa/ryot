@@ -20,12 +20,15 @@ import {
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
 import type { SandboxTypeScriptSources } from "./compiler-project";
+import { PLUGIN_MANIFEST_IMPORTS } from "./compiler-source";
 
 const outputFile = "sandbox.mjs";
 const externalDependencyImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
-const bundledSdkImports = [...SANDBOX_SDK_IMPORTS, SANDBOX_ASSISTANT_PROGRAM_IMPORT].filter(
-	(specifier) => !externalDependencyImports.has(specifier),
-);
+const bundledSdkImports = [
+	...SANDBOX_SDK_IMPORTS,
+	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
+	...PLUGIN_MANIFEST_IMPORTS,
+].filter((specifier) => !externalDependencyImports.has(specifier));
 
 const sandboxDiagnosticMessage = (message: string) =>
 	message
@@ -115,9 +118,11 @@ export const bundleSandboxPackage = (
 	sdkEntries: Readonly<Record<string, string>>,
 	concurrency: number,
 	workspaceOptions: CompilerWorkspaceOptions = {},
+	sourceMap = true,
 ) =>
 	buildSandboxEsmPackage({
 		entries,
+		sourceMap,
 		outputFile,
 		concurrency,
 		workspaceOptions,

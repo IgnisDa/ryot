@@ -28,6 +28,8 @@ export type CompilerWorkerPoolOptions<E> = {
 	readonly cpuTimeMs: number;
 	/** Per-job elapsed time, so an overloaded host reports unavailability instead of failing the source. */
 	readonly timeoutMs: number;
+	/** Jobs that may wait for a busy pool; a job beyond them fails as unavailable. Unbounded when absent. */
+	readonly queueSize?: number;
 	readonly memoryBytes: number;
 	readonly outputBytes: number;
 	readonly idleTimeoutMs: number;
@@ -338,6 +340,22 @@ export const makeCompilerWorkerPool = Effect.fnUntraced(function* <E>(
 		worker: undefined,
 	}));
 	let jobs = 0;
+	let admitted = 0;
+	const admit = Effect.acquireRelease(
+		Effect.suspend(() => {
+			if (options.queueSize !== undefined && admitted >= options.size + options.queueSize) {
+				return Effect.fail(
+					new CompilerWorkerUnavailable({ message: `The ${options.label} queue is full` }),
+				);
+			}
+			admitted += 1;
+			return Effect.void;
+		}),
+		() =>
+			Effect.sync(() => {
+				admitted -= 1;
+			}),
+	);
 	// Warm slots stay on top, so sequential jobs reuse one worker instead of starting another.
 	const free = [...slots];
 	const permits = yield* Semaphore.make(options.size);
@@ -450,7 +468,8 @@ export const makeCompilerWorkerPool = Effect.fnUntraced(function* <E>(
 			yield* Semaphore.release(permits, 1);
 		});
 
-	const lease = Effect.acquireRelease(acquire, release).pipe(
+	const lease = admit.pipe(
+		Effect.andThen(Effect.acquireRelease(acquire, release)),
 		Effect.map((slot) => ({
 			run: <E2>(encode: (job: CompilerWorkerJob) => Effect.Effect<string, E2>) =>
 				runJob(slot, encode),

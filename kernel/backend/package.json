@@ -34,6 +34,8 @@
 		"./modules/mutations/account-admission": "./src/modules/mutations/account-admission.ts",
 		"./modules/mutations/workflow-catalogue": "./src/modules/mutations/workflow-catalogue.ts",
 		"./modules/pages/bundles/image-artifacts": "./src/modules/pages/bundles/image-artifacts.ts",
+		"./modules/plugins/builds/builder": "./src/modules/plugins/builds/builder.ts",
+		"./modules/plugins/builds/builder.test-support": "./src/modules/plugins/builds/builder.test-support.ts",
 		"./modules/plugins/catalog/readiness-service": "./src/modules/plugins/catalog/readiness-service.ts",
 		"./modules/plugins/layer": "./src/modules/plugins/layer.ts",
 		"./modules/plugins/packages/plugin-validation-worker": "./src/modules/plugins/packages/plugin-validation-worker.ts",
@@ -99,6 +101,7 @@
 		"@ryot-io/plugin-archive": "workspace:*",
 		"@ryot-io/plugin-backend-compiler": "workspace:*",
 		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-build": "workspace:*",
 		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
@@ -119,6 +122,7 @@
 		"tldts": "7.6.6"
 	},
 	"devDependencies": {
+		"@ryot-io/fixture-plugin": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@testcontainers/postgresql": "12.2.2",
 		"@types/pg": "8.23.1",

@@ -3,7 +3,7 @@ import {
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
 } from "@ryot-io/compiler-worker/pool";
-import { PageClientArtifact } from "@ryot-io/plugin-client-contract";
+import { PageClientArtifact, PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sanitizeEnvironment } from "@ryot-io/vite-compiler/environment";
 import { Effect, Match, Path, Schema } from "effect";
 
@@ -38,7 +38,8 @@ const jobFailure = Match.type<CompilerJobFailure>().pipe(
 	Match.exhaustive,
 );
 
-const decodeArtifact = Schema.decodeUnknownEffect(PageClientArtifact);
+const decodePageArtifact = Schema.decodeUnknownEffect(PageClientArtifact);
+const decodePluginArtifact = Schema.decodeUnknownEffect(PluginClientArtifact);
 
 const invalidResult = new CompilerWorkerUnavailable({
 	message: "The client plugin compiler worker returned an invalid result",
@@ -80,7 +81,10 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 			: { verifyEnvironment: options.verifyEnvironment }),
 	});
 
-	const compile = (input: Extract<PluginClientCompilerPackageInput, { readonly kind: "page" }>) =>
+	const compile = <Artifact>(
+		input: PluginClientCompilerPackageInput,
+		decodeArtifact: (artifact: unknown) => Effect.Effect<Artifact, Schema.SchemaError>,
+	) =>
 		Effect.gen(function* () {
 			const output = yield* pool.run((job) =>
 				encodeClientCompilerWorkerRequest({
@@ -107,5 +111,11 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 			);
 		});
 
-	return { compile };
+	return {
+		compilePage: (input: Extract<PluginClientCompilerPackageInput, { readonly kind: "page" }>) =>
+			compile(input, decodePageArtifact),
+		compilePlugin: (
+			input: Extract<PluginClientCompilerPackageInput, { readonly kind: "plugin" }>,
+		) => compile(input, decodePluginArtifact),
+	};
 });

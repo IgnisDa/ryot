@@ -10,7 +10,7 @@ import {
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 } from "@ryot-io/plugin-backend-sdk/imports";
-import { posixPath } from "@ryot-io/ts-utils/path";
+import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import {
 	inspectTypeScriptReferences,
 	type TypeScriptReference,
@@ -25,12 +25,48 @@ import {
 } from "./compiler-diagnostics";
 
 const SHARED_SOURCE_ROOT = "shared/";
+const MANIFEST_SOURCE_ROOT = "manifest/";
+
+/** The entry points only `manifest/` sources may import, beyond those shared sources may. */
+export const PLUGIN_MANIFEST_IMPORTS = [
+	"@ryot-io/plugin-kit/manifest",
+	"@ryot-io/plugin-kit/config",
+] as const;
+
 const pluginAllowedImports = new Set<string>(SANDBOX_SDK_IMPORTS);
 const sourceAllowedImports = new Set<string>([
 	...SANDBOX_SDK_IMPORTS,
 	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 ]);
 const sharedAllowedImports = new Set<string>(PLUGIN_KIT_IMPORTS);
+const manifestAllowedImports = new Set<string>([...PLUGIN_KIT_IMPORTS, ...PLUGIN_MANIFEST_IMPORTS]);
+
+type SourceRegion = {
+	readonly importIssue: string;
+	readonly allowedImports: ReadonlySet<string>;
+	readonly relativeRoots: ReadonlyArray<string>;
+};
+
+const sharedRegion: SourceRegion = {
+	relativeRoots: [SHARED_SOURCE_ROOT],
+	allowedImports: sharedAllowedImports,
+	importIssue:
+		"plugin shared sources may only import an approved @ryot-io/plugin-kit entry point or another shared source",
+};
+
+const manifestRegion: SourceRegion = {
+	allowedImports: manifestAllowedImports,
+	relativeRoots: [MANIFEST_SOURCE_ROOT, SHARED_SOURCE_ROOT],
+	importIssue:
+		"plugin manifest sources may only import an approved @ryot-io/plugin-kit entry point, another manifest source or a shared source",
+};
+
+const sourceRegion = (sourcePath: string | undefined) => {
+	if (sourcePath?.startsWith(SHARED_SOURCE_ROOT)) {
+		return sharedRegion;
+	}
+	return sourcePath?.startsWith(MANIFEST_SOURCE_ROOT) ? manifestRegion : undefined;
+};
 
 const definitionHelpers = {
 	defineProvider: { kind: "provider", module: SANDBOX_SDK_PROVIDER_IMPORT },
@@ -270,7 +306,7 @@ const inspectImports = (
 	allowRelativeImports: boolean,
 	sourcePath?: string,
 ) => {
-	const shared = sourcePath?.startsWith(SHARED_SOURCE_ROOT) === true;
+	const region = sourceRegion(sourcePath);
 	const allowedImports = allowRelativeImports ? pluginAllowedImports : sourceAllowedImports;
 	const helpers = new Map<string, DefinitionHelper>();
 	const diagnostics: PluginBackendCompilerDiagnostic[] = [];
@@ -297,22 +333,25 @@ const inspectImports = (
 		if (reference.kind === "import-declaration" || reference.kind === "export-declaration") {
 			const { node, specifier } = reference;
 			const relative = specifier?.startsWith(".") === true;
-			const escapesSharedRoot =
-				shared &&
+			const escapesRegion =
+				region !== undefined &&
+				sourcePath !== undefined &&
 				relative &&
-				!resolveRelativeModulePath(sourcePath, specifier).startsWith(SHARED_SOURCE_ROOT);
-			const isAllowedRelativeImport = allowRelativeImports && relative && !escapesSharedRoot;
+				!region.relativeRoots.some((root) =>
+					resolveRelativeModulePath(sourcePath, specifier).startsWith(root),
+				);
+			const isAllowedRelativeImport = allowRelativeImports && relative && !escapesRegion;
 			if (
 				specifier !== null &&
-				!(shared ? sharedAllowedImports : allowedImports).has(specifier) &&
+				!(region?.allowedImports ?? allowedImports).has(specifier) &&
 				!isAllowedRelativeImport
 			) {
 				diagnostics.push(
 					diagnosticAt(
 						node.moduleSpecifier ?? node,
 						"RYOT_IMPORT",
-						shared
-							? `Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-io/plugin-kit entry point or another shared source`
+						region
+							? `Import "${specifier}" is not allowed; ${region.importIssue}`
 							: `Import "${specifier}" is not allowed; use an approved ${SANDBOX_SDK_ROOT_IMPORT} entry point`,
 					),
 				);

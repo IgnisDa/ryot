@@ -122,7 +122,7 @@
 		}
 	},
 	"scripts": {
-		"build": "ryot plugin build",
+		"build": "ryot plugin build --cache",
 		"messages": "ryot plugin messages",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",

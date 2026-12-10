@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { BunServices } from "@effect/platform-bun";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, FileSystem, Path } from "effect";
+import { Effect, Exit, Fiber, FileSystem, Path, Scope } from "effect";
 
 import { type CompilerWorkerPoolOptions, makeCompilerWorkerPool } from "./pool";
 
@@ -80,6 +80,28 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 				const failure = yield* pool.run(request("exit")).pipe(Effect.flip);
 				expect(failure).toMatchObject({ _tag: "CompilerWorkerUnavailable" });
 				expect(yield* pool.run(request("pid"))).toMatch(/^\d+$/);
+			}).pipe(Effect.scoped),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails a job that finds the wait queue full as unavailable and serves the queued job",
+		() =>
+			Effect.gen(function* () {
+				const pool = yield* makePool({ queueSize: 1 });
+				const held = yield* Scope.make();
+				yield* pool.lease.pipe(Scope.provide(held));
+				const queued = yield* pool
+					.run(request("pid"))
+					.pipe(Effect.forkChild({ startImmediately: true }));
+
+				const failure = yield* pool.run(request("pid")).pipe(Effect.flip);
+				expect(failure).toMatchObject({
+					_tag: "CompilerWorkerUnavailable",
+					message: "The test-compiler queue is full",
+				});
+				yield* Scope.close(held, Exit.void);
+				expect(yield* Fiber.join(queued)).toMatch(/^\d+$/);
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);

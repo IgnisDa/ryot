@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { posixPath } from "@ryot-io/ts-utils/path";
+import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import { inspectJavaScriptReferences } from "@ryot-io/typescript-compiler/javascript-references";
 import { acquireCompilerWorkspace, buildWithVite } from "@ryot-io/vite-compiler";
 import tailwindcss from "@tailwindcss/vite";

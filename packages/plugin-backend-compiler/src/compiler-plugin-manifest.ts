@@ -1,15 +1,37 @@
 import { type PluginManifest, PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { stableStringify } from "@ryot-io/ts-utils/json";
+import { posixPath } from "@ryot-io/ts-utils/posix-path";
+import type { CompilerWorkspaceOptions } from "@ryot-io/vite-compiler";
 import { Effect, Schema } from "effect";
 
-import { pluginBackendCompilerDiagnostic, sandboxCompilationFailure } from "./compiler-diagnostics";
+import { prepareSandboxPackageSources } from "./compiler-builtins";
+import { bundleSandboxPackage } from "./compiler-bundle";
+import {
+	asSandboxCompilationFailure,
+	pluginBackendCompilerDiagnostic,
+	sandboxCompilationFailure,
+} from "./compiler-diagnostics";
 import {
 	type CompiledPluginSandboxEntry,
 	compilePluginSandboxEntryPaths,
 } from "./compiler-plugins";
-import type { SandboxTypeScriptSources } from "./compiler-project";
-import type { CompiledSandboxModule } from "./compiler-protocol";
+import {
+	createTypeScriptModuleProject,
+	sandboxSourcePath,
+	type SandboxTypeScriptSources,
+} from "./compiler-project";
+import {
+	type CompiledPluginManifestModule,
+	type CompiledPluginPackage,
+	type CompiledSandboxModule,
+	SANDBOX_COMPILED_FORMAT,
+} from "./compiler-protocol";
+import { inspectSandboxModuleImports } from "./compiler-source";
+import { validateSandboxProjectDiagnostics } from "./compiler-validation";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 export class PluginScriptCompileMismatch extends Schema.TaggedError<
 	PluginScriptCompileMismatch,
@@ -88,6 +110,7 @@ const modulesByEntry = (compiled: ReadonlyArray<CompiledPluginSandboxEntry>) => 
 export const derivePluginSandboxScripts = Effect.fn("derivePluginSandboxScripts")(function* (
 	files: SandboxTypeScriptSources["files"],
 	catalog: CompiledCatalog,
+	workspaceOptions?: CompilerWorkspaceOptions,
 ) {
 	const entries = modulesByEntry(
 		yield* compilePluginSandboxEntryPaths(
@@ -95,6 +118,7 @@ export const derivePluginSandboxScripts = Effect.fn("derivePluginSandboxScripts"
 			pluginSandboxEntryPaths(files),
 			new Map(),
 			catalog,
+			workspaceOptions,
 		),
 	);
 	const kinds = new Map(
@@ -168,4 +192,101 @@ export const compilePluginManifestScripts = Effect.fn("compilePluginManifestScri
 		}
 		return Effect.succeed({ script, source: output.source, modules: output.modules });
 	});
+});
+
+/**
+ * Compiles `manifest/plugin.ts` into one sandbox module, under the `manifest/` import policy. The
+ * module is not a definition, so it has no definition shape or execution metadata.
+ */
+export const compilePluginManifestModule = Effect.fn("compilePluginManifestModule")(function* (
+	files: SandboxTypeScriptSources["files"],
+	catalog: CompiledCatalog,
+	workspaceOptions?: CompilerWorkspaceOptions,
+) {
+	const { sources, dependencies } = yield* prepareSandboxPackageSources(
+		{ files, entry: PLUGIN_SOURCE_MANIFEST_ENTRY },
+		[PLUGIN_SOURCE_MANIFEST_ENTRY],
+		catalog,
+	);
+	const project = yield* createTypeScriptModuleProject(
+		sources,
+		dependencies.sdkEntries,
+		dependencies.tsserverPath,
+	).pipe(Effect.mapError(asSandboxCompilationFailure));
+	const importDiagnostics = project.sourceFiles.flatMap((file) =>
+		inspectSandboxModuleImports(file, sandboxSourcePath(file.fileName)),
+	);
+	if (importDiagnostics.length > 0) {
+		return yield* sandboxCompilationFailure(importDiagnostics);
+	}
+	yield* validateSandboxProjectDiagnostics(project);
+	const [output] = yield* bundleSandboxPackage(
+		sources.files,
+		[{ path: PLUGIN_SOURCE_MANIFEST_ENTRY }],
+		dependencies.sdkEntries,
+		1,
+		workspaceOptions,
+		false,
+	);
+	if (output === undefined) {
+		return yield* sandboxCompilationFailure([
+			pluginBackendCompilerDiagnostic(
+				"RYOT_BUNDLE",
+				`Compiler returned no output for ${PLUGIN_SOURCE_MANIFEST_ENTRY}`,
+			),
+		]);
+	}
+	if (utf8ByteLength(output.javascript) > SANDBOX_COMPILER_LIMITS.javascriptBytes) {
+		return yield* sandboxCompilationFailure([
+			{
+				...pluginBackendCompilerDiagnostic(
+					"RYOT_COMPILED_SIZE",
+					`Compiled sandbox module exceeds ${SANDBOX_COMPILER_LIMITS.javascriptBytes} UTF-8 bytes`,
+				),
+				file: PLUGIN_SOURCE_MANIFEST_ENTRY,
+			},
+		]);
+	}
+	return {
+		javascript: output.javascript,
+		format: SANDBOX_COMPILED_FORMAT,
+		runtimeImports: output.runtimeImports,
+	} satisfies CompiledPluginManifestModule;
+});
+
+const regionFiles = (files: SandboxTypeScriptSources["files"], roots: ReadonlyArray<string>) =>
+	Object.fromEntries(
+		Object.entries(files).filter(([path]) => roots.some((root) => path.startsWith(root))),
+	);
+
+/** Each compile of a package job stages its own workspace beneath the job's. */
+const regionWorkspace = (options: undefined | CompilerWorkspaceOptions, region: string) =>
+	options?.jobId === undefined || options.parentPath === undefined
+		? options
+		: { jobId: region, parentPath: posixPath.join(options.parentPath, options.jobId) };
+
+/**
+ * Compiles a plugin package: its scripts from `backend/` and `shared/`, and its manifest module from
+ * `manifest/` and `shared/`. Other sources are ignored.
+ */
+export const compilePluginPackage = Effect.fn("compilePluginPackage")(function* (
+	files: SandboxTypeScriptSources["files"],
+	catalog: CompiledCatalog,
+	workspaceOptions?: CompilerWorkspaceOptions,
+) {
+	const derived = yield* derivePluginSandboxScripts(
+		regionFiles(files, ["backend/", "shared/"]),
+		catalog,
+		regionWorkspace(workspaceOptions, "scripts"),
+	);
+	const manifestModule = yield* compilePluginManifestModule(
+		regionFiles(files, ["manifest/", "shared/"]),
+		catalog,
+		regionWorkspace(workspaceOptions, "manifest"),
+	);
+	return {
+		manifestModule,
+		scripts: derived.map(({ script }) => script),
+		compiledScripts: compiledPluginModules(derived),
+	} satisfies CompiledPluginPackage;
 });

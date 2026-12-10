@@ -6,7 +6,10 @@ import {
 	makePluginValidationWorker,
 	PLUGIN_VALIDATION_WORKER_LIMITS,
 } from "@ryot-io/kernel-backend/modules/plugins/packages/validation-worker";
-import { makeSandboxCompilerSupervisor } from "@ryot-io/plugin-backend-compiler/supervisor";
+import {
+	makePluginPackageCompilerSupervisor,
+	makeSandboxCompilerSupervisor,
+} from "@ryot-io/plugin-backend-compiler/supervisor";
 import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-backend-compiler/warm-up";
 import { makeClientCompilerSupervisor } from "@ryot-io/plugin-client-compiler/supervisor";
 import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-client-compiler/warm-up";
@@ -30,7 +33,7 @@ const program = Effect.gen(function* () {
 				"plugin-client-compiler-worker.js",
 			)),
 	});
-	const artifact = yield* client.compile(CLIENT_COMPILER_WARM_UP_INPUT);
+	const artifact = yield* client.compilePage(CLIENT_COMPILER_WARM_UP_INPUT);
 	const text = (name: string) =>
 		new TextDecoder().decode(artifact.files.find((file) => file.name === name)?.contents);
 	const svg = artifact.files.find(({ name }) => name.endsWith(".svg"));
@@ -46,12 +49,13 @@ const program = Effect.gen(function* () {
 	}
 	yield* Effect.log("Client compiler worker smoke passed");
 
+	const backendWorkerPath = yield* packagedWorkerPath(
+		"@ryot-io/plugin-backend-compiler/worker",
+		"plugin-backend-compiler-worker.js",
+	);
 	const backend = yield* makeSandboxCompilerSupervisor({
 		verifyEnvironment: true,
-		workerPath: yield* packagedWorkerPath(
-			"@ryot-io/plugin-backend-compiler/worker",
-			"plugin-backend-compiler-worker.js",
-		),
+		workerPath: backendWorkerPath,
 	});
 	const compiled = yield* backend.compile(SANDBOX_COMPILER_WARM_UP_SOURCE);
 	if (
@@ -62,6 +66,31 @@ const program = Effect.gen(function* () {
 		return yield* Effect.die(new Error("Backend compiler emitted incomplete agent metadata"));
 	}
 	yield* Effect.log("Backend compiler worker smoke passed");
+
+	const pluginPackage = yield* makePluginPackageCompilerSupervisor({
+		verifyEnvironment: true,
+		workerPath: backendWorkerPath,
+	});
+	const compiledPackage = yield* pluginPackage.compile({
+		catalog: {},
+		files: {
+			"manifest/plugin.ts": `import { definePluginConfig } from "@ryot-io/plugin-kit/config";
+import { stringField } from "@ryot-io/plugin-kit/manifest";
+export default { definePluginConfig, stringField };`,
+			"backend/smoke.sandbox.ts": `import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+export default defineOperation({ slug: "smoke", name: "Smoke", input: Schema.Struct({}), output: Schema.Unknown,
+ run: () => Effect.succeed({ output: null }) });`,
+		},
+	});
+	if (
+		compiledPackage.scripts.length !== 1 ||
+		compiledPackage.compiledScripts.length !== 1 ||
+		!compiledPackage.manifestModule.runtimeImports.includes("effect")
+	) {
+		return yield* Effect.die(new Error("Plugin package compiler emitted an incomplete package"));
+	}
+	yield* Effect.log("Plugin package compiler worker smoke passed");
 
 	const validation = yield* makePluginValidationWorker(PLUGIN_VALIDATION_WORKER_LIMITS);
 	const worker = yield* validation.session;

@@ -26,13 +26,13 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					'export default function Page() { return <p className="bg-accent">Page</p>; }',
 				);
 
-				const artifact = yield* compiler.compile(valid);
+				const artifact = yield* compiler.compilePage(valid);
 				expect(artifact.kind).toBe("page");
 				const names = artifact.files.map(({ name }) => name);
 				expect(names).toContain("module.js");
 				expect(names).toContain("module.css");
 				const failure = yield* compiler
-					.compile(
+					.compilePage(
 						page("const count: number = 'one';\nexport default function Page() { return null; }"),
 					)
 					.pipe(Effect.flip);
@@ -40,7 +40,7 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					_tag: "PluginClientCompilerFailure",
 					diagnostics: [objectContaining({ line: 1, code: "TS2322", file: "client/index.tsx" })],
 				});
-				expect((yield* compiler.compile(valid)).hash).toBe(artifact.hash);
+				expect((yield* compiler.compilePage(valid)).hash).toBe(artifact.hash);
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);
@@ -54,7 +54,7 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					verifyEnvironment: true,
 				});
 
-				expect((yield* compiler.compile(CLIENT_COMPILER_WARM_UP_INPUT)).kind).toBe("page");
+				expect((yield* compiler.compilePage(CLIENT_COMPILER_WARM_UP_INPUT)).kind).toBe("page");
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);

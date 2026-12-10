@@ -1,6 +1,6 @@
 import { encodeExecutableText } from "@ryot-io/ts-utils/executable-text";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { posixPath } from "@ryot-io/ts-utils/path";
+import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import { Predicate, Result } from "effect";
 
 import { viteCompilerError } from "./error";

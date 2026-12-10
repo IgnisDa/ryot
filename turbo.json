@@ -37,6 +37,7 @@
 				"$TURBO_DEFAULT$",
 				"!shared/messages.generated.ts",
 				"$TURBO_ROOT$/packages/cli/src/**",
+				"$TURBO_ROOT$/packages/plugin-build/src/**",
 				"$TURBO_ROOT$/packages/i18n/src/**"
 			]
 		}

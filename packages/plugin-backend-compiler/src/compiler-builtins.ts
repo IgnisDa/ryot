@@ -5,6 +5,7 @@ import {
 	catalogMessagesModule,
 } from "@ryot-io/plugin-kit/messages-module";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import type { CompilerWorkspaceOptions } from "@ryot-io/vite-compiler";
 import { Effect, Result } from "effect";
 
 import { bundleSandboxPackage } from "./compiler-bundle";
@@ -87,7 +88,8 @@ const generatedSources = (catalog: undefined | CompiledCatalog) => {
 			);
 };
 
-const createSandboxPackageProject = (
+/** Checks a package's authored sources and adds the message builder generated from `catalog`. */
+export const prepareSandboxPackageSources = (
 	authored: SandboxTypeScriptSources,
 	entries: ReadonlyArray<string>,
 	catalog: undefined | CompiledCatalog,
@@ -127,8 +129,20 @@ const createSandboxPackageProject = (
 			...authored,
 			files: { ...authored.files, ...(yield* generatedSources(catalog)) },
 		};
+		return { sources, dependencies: yield* resolveSandboxCompilerDependencies };
+	});
 
-		const dependencies = yield* resolveSandboxCompilerDependencies;
+const createSandboxPackageProject = (
+	authored: SandboxTypeScriptSources,
+	entries: ReadonlyArray<string>,
+	catalog: undefined | CompiledCatalog,
+) =>
+	Effect.gen(function* () {
+		const { sources, dependencies } = yield* prepareSandboxPackageSources(
+			authored,
+			entries,
+			catalog,
+		);
 		const project = yield* createTypeScriptSourcesProjectForEntries(
 			sources,
 			entries,
@@ -190,6 +204,7 @@ const compileValidatedSandboxEntries = (
 	sources: SandboxTypeScriptSources,
 	entries: ReadonlyArray<ValidatedSandboxEntry>,
 	dependencies: SandboxCompilerDependencies,
+	workspaceOptions: CompilerWorkspaceOptions,
 ) =>
 	Effect.gen(function* () {
 		const modules = entries.flatMap((validated): ReadonlyArray<PackageModule> => {
@@ -211,6 +226,7 @@ const compileValidatedSandboxEntries = (
 			),
 			dependencies.sdkEntries,
 			SANDBOX_COMPILER_LIMITS.concurrency,
+			workspaceOptions,
 		);
 		return yield* Effect.forEach(modules, ({ manifest, validated, operation }, index) => {
 			const output = bundled[index];
@@ -247,6 +263,7 @@ export const compileSandboxPackageEntries = (
 	entries: ReadonlyArray<string>,
 	declarations: ReadonlyMap<string, SandboxEntryDeclaration> = new Map(),
 	catalog?: CompiledCatalog,
+	workspaceOptions: CompilerWorkspaceOptions = {},
 ) =>
 	Effect.gen(function* () {
 		if (entries.length === 0) {
@@ -264,5 +281,10 @@ export const compileSandboxPackageEntries = (
 			project,
 			declarations,
 		);
-		return yield* compileValidatedSandboxEntries(sources, validatedEntries, dependencies);
+		return yield* compileValidatedSandboxEntries(
+			sources,
+			validatedEntries,
+			dependencies,
+			workspaceOptions,
+		);
 	});

@@ -152,8 +152,9 @@ The source worker runs its exported `runClientCompilerWorker` entry when execute
 packaged server worker imports and calls the same entry.
 
 `./supervisor` exports `makeClientCompilerSupervisor`, which runs the worker in a supervised pool. Its
-`compile` accepts the page variant of `PluginClientCompilerPackageInput` and returns
-`Effect<PageClientArtifact, PluginClientCompilerFailure | CompilerWorkerUnavailable>`. CPU-time
+`compilePage` and `compilePlugin` accept the page and plugin variants of
+`PluginClientCompilerPackageInput` and return a `PageClientArtifact` or `PluginClientArtifact`, failing
+with `PluginClientCompilerFailure | CompilerWorkerUnavailable`. CPU-time
 overruns, memory overruns, and oversized responses fail the job with `RYOT_CLIENT_COMPILER_TIMEOUT`,
 `RYOT_CLIENT_COMPILER_MEMORY`, or `RYOT_CLIENT_COMPILER_PROCESS` diagnostics; a worker that cannot
 start, exits, outlasts the elapsed-time limit, returns an invalid result, or loses memory supervision
@@ -165,10 +166,11 @@ elapsed per job, a 60-second
 warm-up timeout, a 5-minute idle timeout, 1 GiB sampled Linux process-tree memory with recycling above
 768 MiB, and a 384 MiB `GOMEMLIMIT` for the native TypeScript server.
 
-`kernel/backend/src/modules/pages/compiler.ts` owns `ClientPluginCompiler.layer`, which resolves the
-source or packaged worker path for the supervisor. Page lifecycle code provides this Layer, reports
-`CompilerWorkerUnavailable` as the `compiler-unavailable` authoring reason, and persists the returned
-artifact; compilation itself has no database or publication effects.
+`kernel/backend/src/modules/plugins/builds/client-compiler.ts` owns `ClientPluginCompiler.layer`, which
+resolves the source or packaged worker path for the supervisor, so page authoring and server plugin
+builds share one pool. Page lifecycle code reports `CompilerWorkerUnavailable` as the
+`compiler-unavailable` authoring reason and persists the returned artifact; compilation itself has no
+database or publication effects.
 
 Server builds emit `plugin-client-compiler-worker.js` and `smoke-compiler-workers.js` alongside the
 server bundle. The runtime image installs only the production dependency closure of the two compiler

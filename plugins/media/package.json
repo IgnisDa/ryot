@@ -204,7 +204,7 @@
 		}
 	},
 	"scripts": {
-		"build": "ryot plugin build",
+		"build": "ryot plugin build --cache",
 		"messages": "ryot plugin messages",
 		"fix": "bun fmt . --write && oxlint . --fix",
 		"test": "ryot-test --parallel=4 --timeout=120000",

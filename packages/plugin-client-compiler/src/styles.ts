@@ -1,5 +1,6 @@
 import { pluginClientAssetMimeType } from "@ryot-io/plugin-client-contract";
-import { canonicalRelativePosixPathIssue, posixPath } from "@ryot-io/ts-utils/path";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
+import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import { inspectTypeScriptReferences } from "@ryot-io/typescript-compiler/typescript-references";
 import { Schema } from "effect";
 import { parse } from "postcss";

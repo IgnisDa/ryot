@@ -1,4 +1,5 @@
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import type { CompilerWorkspaceOptions } from "@ryot-io/vite-compiler";
 import { Effect, FileSystem } from "effect";
 
 import {
@@ -21,6 +22,7 @@ export const compilePluginSandboxEntryPaths = (
 	entries: ReadonlyArray<string>,
 	declarations: ReadonlyMap<string, SandboxEntryDeclaration> = new Map(),
 	catalog?: CompiledCatalog,
+	workspaceOptions?: CompilerWorkspaceOptions,
 ) => {
 	if (new Set(entries).size !== entries.length) {
 		return sandboxCompilationFailure([
@@ -32,6 +34,7 @@ export const compilePluginSandboxEntryPaths = (
 		entries,
 		declarations,
 		catalog,
+		workspaceOptions,
 	);
 };
 

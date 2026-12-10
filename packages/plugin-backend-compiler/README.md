@@ -6,17 +6,17 @@ uses `@ryot-io/vite-compiler` for the complete Sandbox ESM build profile and sco
 
 ## Public Entrypoints And Callers
 
-| Entrypoint                                | Public surface                                                                             | Main callers                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `./worker`                                | Long-lived compiler worker that warms up and then serves one JSON request per line         | The supervisor, as the source or packaged worker path           |
-| `./supervisor`                            | `makeSandboxCompilerSupervisor`                                                            | The kernel `SandboxCompiler` and the packaged-worker smoke test |
-| `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs   | The worker and the packaged-worker smoke test                   |
-| `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                            | Built-in compiler tests and backend tooling                     |
-| `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers | Kernel source-zero generation and sandbox runner tests          |
-| `./plugin-manifest`                       | `derivePluginSandboxScripts`, `compilePluginManifestScripts`, and `compiledPluginModules`  | Local `ryot plugin build` and compiler tests                    |
-| `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script       | Kernel plugin ingestion                                         |
-| `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                          | Kernel supervisors, runtime services, and CLI code              |
-| `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                  | Kernel build and server runtime-image verification              |
+| Entrypoint                                | Public surface                                                                                                                                   | Main callers                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `./worker`                                | Long-lived compiler worker that warms up and then serves one JSON request per line                                                               | The supervisor, as the source or packaged worker path           |
+| `./supervisor`                            | `makeSandboxCompilerSupervisor` and `makePluginPackageCompilerSupervisor`                                                                        | The kernel `SandboxCompiler` and the packaged-worker smoke test |
+| `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs                                                         | The worker and the packaged-worker smoke test                   |
+| `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                                                                                  | Built-in compiler tests and backend tooling                     |
+| `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers                                                       | Kernel source-zero generation and sandbox runner tests          |
+| `./plugin-manifest`                       | `compilePluginPackage`, `compilePluginManifestModule`, `derivePluginSandboxScripts`, `compilePluginManifestScripts`, and `compiledPluginModules` | Local `ryot plugin build` and compiler tests                    |
+| `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script                                                             | Kernel plugin ingestion                                         |
+| `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                                                                                | Kernel supervisors, runtime services, and CLI code              |
+| `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                                                                        | Kernel build and server runtime-image verification              |
 
 Compile functions require `FileSystem`, `ViteBuildService`, and `TypeScriptSession`; callers provide
 `compilerPlatformLayer` from `@ryot-io/vite-compiler/platform` at their entrypoint, so every compile in that scope shares one
@@ -30,6 +30,22 @@ generation passes the kernel catalog. Package compiles reject an authored `share
 catalog, the compiler generates the typed `catalogMessage` builder there from
 `@ryot-io/plugin-kit/messages-module`. The builder is bounded by the catalog limits rather than the
 per-file source limit, and a catalog over those limits fails with `RYOT_PLUGIN_MESSAGES`.
+
+## Plugin Packages
+
+`compilePluginPackage` compiles a whole plugin package from its source files: the scripts, which
+`derivePluginSandboxScripts` derives from the `backend/` and `shared/` sources, and the manifest
+module, which `compilePluginManifestModule` compiles from the `manifest/` and `shared/` sources.
+Sources of other regions are ignored. The manifest module is `manifest/plugin.ts` as one sandbox
+module with the runtime modules it imports; it is not a definition, so it has no definition shape,
+execution metadata or workflow checks, but it shares the compiled-size limit of scripts. It carries
+no source map: it only declares the manifest, and a large manifest's map would take much of that limit.
+
+Each region has its own import policy. Backend sources may import the approved SDK entry points and
+any relative source. Shared sources may import only the Plugin Kit entry points in `PLUGIN_KIT_IMPORTS`
+and other shared sources. Manifest sources may import what shared sources may, plus
+`@ryot-io/plugin-kit/manifest` and `@ryot-io/plugin-kit/config`, and relative sources in `manifest/` or
+`shared/`. A violation fails with `RYOT_IMPORT`.
 
 ## Build Pipeline
 
@@ -96,8 +112,9 @@ imports, and the archive stores one module per operation.
 
 The [Sandbox ESM profile](../vite-compiler/README.md) owns single-module ES2022 emission and output
 auditing. Plugin source maps retain relative authored paths/line mappings without `sourcesContent`;
-runtime frames resolve against the compiled module. Archives contain compiled artifacts, not source,
-and installation never invokes this compiler or proves source provenance.
+runtime frames resolve against the compiled module. Servers build private plugins from their
+archived source with this compiler in supervised workers; shipped system plugins install from their
+archive's cache without it.
 
 The sandbox's `tooling/runtime.ts` assembles the trusted runner and runtime payload; the backend's `tooling/kernel-scripts.ts` generates kernel script files.
 `src/runtime-build/` owns the generic registry and deterministic payload construction, bounded source
@@ -130,7 +147,10 @@ compiled sandbox module executes in a fresh V8 isolate inside `ryot-sandboxd`.
 Worker dependencies resolve from the installed plugin-backend-compiler package, including when the worker
 is bundled into a different directory.
 
-`makeSandboxCompilerSupervisor` runs `./worker` in a `@ryot-io/compiler-worker` pool. Each worker
+`makeSandboxCompilerSupervisor` runs `./worker` in a `@ryot-io/compiler-worker` pool for standalone
+scripts, and `makePluginPackageCompilerSupervisor` runs it in a separate pool for plugin packages. A
+worker request is either a script `{ source }` or a package `{ files, catalog }`, whose response holds
+the derived scripts, their compiled modules and the manifest module. Each worker
 compiles `SANDBOX_COMPILER_WARM_UP_SOURCE` before it accepts jobs and then stays warm, so a job type
 checks only its own source against already-loaded SDK declarations. The pool passes each job a
 workspace address and removes that workspace after success, failure, cancellation, timeout, or forced
@@ -144,13 +164,21 @@ Runtime jobs trust the SDK and its dependencies. The server image build runs the
 workers verify the full environment with `--verify-environment`; SDK type errors then fail the build
 with `RYOT_COMPILER_ENVIRONMENT` instead of reaching runtime compiles.
 
-Compiler limits are two concurrent workers, 5 seconds of CPU time and 20 seconds elapsed per job (below
+Script compiler limits are two concurrent workers, 5 seconds of CPU time and 20 seconds elapsed per job (below
 the 30-second sandbox execution timeout), a 30-second warm-up timeout, a
 5-minute idle timeout, 768 MiB sampled Linux process-tree memory with recycling above 512 MiB, an
 8 MiB response, 256 KiB source, 1 MiB compiled JavaScript, 100 diagnostics, and 256 KiB diagnostic
 output. The native TypeScript server's `GOMEMLIMIT` is 256 MiB: lower budgets sit below its working
 heap and make the Go collector dominate warm compiles. This is a soft Go GC budget; the pool still
 kills the worker when the full process tree exceeds the hard memory limit.
+
+`PLUGIN_PACKAGE_COMPILER_LIMITS` size the package pool for the largest first-party package, Media,
+whose compile takes about 22 seconds of process-tree CPU, a 1.9 GiB process-tree peak and a 27 MB
+response, with its warm worker otherwise idle. The pool runs one worker with 60 seconds of CPU time
+and 3 minutes elapsed per job, 3 GiB hard memory with recycling above 1.5 GiB, a 64 MiB response,
+16 MiB of total source and a 1-minute idle timeout. At most four jobs wait for it; another job fails
+at once with `CompilerWorkerUnavailable`. Its `GOMEMLIMIT` is 1 GiB: at 512 MiB the native
+TypeScript server's collector raises Media's compile to over 4 minutes of CPU.
 
 The assistant's `@ryot-io/plugin-backend-sdk/agent` entry point is importable only by standalone
 sources, never by plugin packages. Its `defineAssistantProgram` uses the same direct-definition
