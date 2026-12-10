@@ -30,6 +30,7 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
+import { AutomationsRepository } from "./repository";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 export type EmitSignalInput = {
@@ -52,6 +53,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 			const entities = yield* EntitiesRepository;
 			const relationships = yield* RelationshipsRepository;
 			const definitions = yield* DefinitionRepository;
+			const subscriptions = yield* AutomationsRepository.make;
 
 			const planSignal = Effect.fn("SignalEmissionService.planSignal")(function* (
 				input: EmitSignalInput,
@@ -190,7 +192,20 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 				}
 				return plan;
 			});
-			return { planSignal };
+			/** Retires one plugin signal schema: deletes every user's subscriptions to it. */
+			const retireSchema = Effect.fn("SignalEmissionService.retireSchema")(function* (target: {
+				readonly slug: string;
+				readonly pluginId: string;
+			}) {
+				yield* session.requireTransaction.pipe(
+					Effect.mapError(
+						() => new DbError({ message: "Signal retirements require an active transaction" }),
+					),
+				);
+				return yield* subscriptions.deleteSignalSchemaSubscriptions(target);
+			});
+
+			return { planSignal, retireSchema };
 		}),
 	},
 ) {

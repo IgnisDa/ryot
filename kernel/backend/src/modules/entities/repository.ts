@@ -26,6 +26,7 @@ import {
 import { kernelMembership } from "#platform/db/collection-order";
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
+import { type PropertyRetirement, retireProperty } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteScope, WriteTransaction } from "#platform/db/write-transaction";
 import { slugSql } from "#platform/slug";
@@ -87,6 +88,15 @@ type InsertEntityInputBase = {
 	  }
 );
 export const STATEMENT_CHUNK_SIZE = 1_000;
+
+/** A plugin entity schema whose stored entities a schema change retires. */
+export type RetiredEntitySchema = { readonly slug: string; readonly pluginId: string };
+
+const retiredEntitySchemaWhere = (target: RetiredEntitySchema) =>
+	and(
+		eq(schema.entity.entitySchemaPluginId, target.pluginId),
+		eq(schema.entity.entitySchemaSlug, target.slug),
+	);
 
 export type MutationEntity = { entity: StoredEntity; userId: null | UserId };
 
@@ -1078,6 +1088,46 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				return rows.flat().length;
 			});
 
+			/** The IDs of every user's entities of one plugin schema, in ID order. */
+			const listSchemaEntityIds = Effect.fn("EntitiesRepository.listSchemaEntityIds")(function* (
+				target: RetiredEntitySchema,
+			) {
+				const rows = yield* session.run((db) =>
+					db
+						.select({ id: schema.entity.id })
+						.from(schema.entity)
+						.where(retiredEntitySchemaWhere(target))
+						.orderBy(sql`${schema.entity.id} collate "C"`),
+				);
+				return rows.map(({ id }) => EntityId.make(id));
+			});
+
+			/** Rewrites one property of every user's entities of one plugin schema, answering how many. */
+			const retireSchemaProperty = Effect.fn("EntitiesRepository.retireSchemaProperty")(function* (
+				target: RetiredEntitySchema,
+				retirement: PropertyRetirement,
+			) {
+				const rewritten = yield* retireProperty(
+					session,
+					{
+						table: schema.entity,
+						id: schema.entity.id,
+						properties: schema.entity.properties,
+						where: retiredEntitySchemaWhere(target),
+					},
+					retirement,
+					(properties, where) =>
+						session.run((db) =>
+							db
+								.update(schema.entity)
+								.set({ properties })
+								.where(where)
+								.returning({ id: schema.entity.id }),
+						),
+				);
+				return rewritten.length;
+			});
+
 			const lockMutationKeys = Effect.fn("EntitiesRepository.lockMutationKeys")(function* (
 				keys: ReadonlyArray<string>,
 			) {
@@ -1142,9 +1192,11 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				lockMutationKeys,
 				getMutationEntity,
 				lockSchemaCatalog,
+				listSchemaEntityIds,
 				reserveGlobalEntity,
 				replaceGlobalEntity,
 				getMutationEntities,
+				retireSchemaProperty,
 				findPopulationTarget,
 				findGlobalEntityById,
 				stampRelatedPopulated,

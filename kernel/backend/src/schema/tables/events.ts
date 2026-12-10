@@ -33,7 +33,11 @@ export const event = snakeCase.table(
 	},
 	(table) => [
 		index("event_entity_id_idx").on(table.entityId),
-		index("event_event_schema_plugin_id_idx").on(table.eventSchemaPluginId),
+		index("event_schema_plugin_slug_id_idx").on(
+			table.eventSchemaPluginId,
+			table.eventSchemaSlug,
+			table.id,
+		),
 		index("event_session_entity_id_idx").on(table.sessionEntityId),
 		index("event_properties_idx").using("gin", table.properties),
 		index("event_user_entity_schema_order_idx").on(

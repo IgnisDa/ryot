@@ -216,10 +216,29 @@ export class AutomationsRepository extends Context.Service<AutomationsRepository
 				return row ? { id: NotificationSubscriptionId.make(row.id) } : null;
 			});
 
+			/** Deletes every user's subscriptions to one plugin signal schema, answering how many. */
+			const deleteSignalSchemaSubscriptions = Effect.fn(
+				"AutomationsRepository.deleteSignalSchemaSubscriptions",
+			)(function* (target: { readonly slug: string; readonly pluginId: string }) {
+				const rows = yield* session.run((db) =>
+					db
+						.delete(schema.notificationSubscription)
+						.where(
+							and(
+								eq(schema.notificationSubscription.signalSchemaPluginId, target.pluginId),
+								eq(schema.notificationSubscription.signalSchemaSlug, target.slug),
+							),
+						)
+						.returning({ id: schema.notificationSubscription.id }),
+				);
+				return rows.length;
+			});
+
 			return {
 				findNotificationSubscription,
 				insertNotificationSubscription,
 				deleteNotificationSubscription,
+				deleteSignalSchemaSubscriptions,
 				replaceNotificationSubscription,
 				setNotificationSubscriptionActive,
 				listActiveNotificationSubscriptions,

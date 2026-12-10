@@ -28,6 +28,7 @@ import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { slugify } from "@ryot-io/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { chunksOf } from "effect/Array";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import {
@@ -48,6 +49,7 @@ import { AccountAdmission, mutationUserIds } from "#modules/mutations/account-ad
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { catalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
 import { principalOwner } from "#modules/scripts/authorization/principal";
+import type { PropertyRetirement } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import { runRootTransaction } from "#platform/db/transaction";
 import {
@@ -72,6 +74,8 @@ import {
 	EntitiesRepository,
 	type MutationEntity,
 	providerEntityMutationLockKey,
+	type RetiredEntitySchema,
+	STATEMENT_CHUNK_SIZE,
 } from "./repository";
 import {
 	assertStableUnder,
@@ -1537,6 +1541,35 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					yield* repository.stampRelatedPopulated(entityId, at);
 				}
 			});
+			/**
+			 * Retires every user's entities of one plugin schema: deletes them, set-based with their events
+			 * and relationships, or rewrites one property. Records no policies or triggers; answers how many
+			 * entities it deleted or rewrote.
+			 */
+			const writeRetirement = Effect.fn("EntitiesService.writeRetirement")(
+				function* (
+					transaction: WriteTransaction,
+					target: RetiredEntitySchema,
+					retirement: PropertyRetirement | { readonly kind: "type-removed" },
+				) {
+					yield* assertActiveTransaction;
+					if (retirement.kind !== "type-removed") {
+						return yield* repository.retireSchemaProperty(target, retirement);
+					}
+					let deleted = 0;
+					for (const ids of chunksOf(
+						yield* repository.listSchemaEntityIds(target),
+						STATEMENT_CHUNK_SIZE,
+					)) {
+						yield* requests.cancelForEntities(ids);
+						yield* attachments.removeEntities(ids);
+						yield* eventsRepository.releaseEntityEventReferences(transaction, ids);
+						deleted += yield* repository.deleteByIds(ids);
+					}
+					return deleted;
+				},
+				(effect) => effect.pipe(Effect.catchTag("LifecyclePersistenceError", Effect.die)),
+			);
 			return {
 				writeSaves,
 				prepareSave,
@@ -1545,6 +1578,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				writeEnsures,
 				prepareDeletes,
 				prepareEnsures,
+				writeRetirement,
 				planEntityBatch,
 				persistPopulation,
 				persistPlannedProviderUpserts,

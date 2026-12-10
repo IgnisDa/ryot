@@ -24,6 +24,7 @@ import {
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { PluginRepository } from "../packages/repository";
+import { retainedUserSettings } from "./retained-settings";
 import {
 	isPluginUserSettingsTooLarge,
 	pluginUserSettingsTooLargeMessage,
@@ -215,7 +216,33 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 				return saved;
 			});
 
-			return { save, patchWithin, lockForPatch };
+			/**
+			 * Drops, inside the caller's transaction, the stored settings of a plugin's installations, those
+			 * uninstalled included, that `next` no longer retains after `base`; answers how many it dropped.
+			 */
+			const retireWithin = Effect.fn("PluginUserSettingsWriter.retireWithin")(function* (
+				pluginId: string,
+				base: undefined | AppSchema<unknown>,
+				next: undefined | AppSchema<unknown>,
+			) {
+				yield* database.requireTransaction.pipe(
+					Effect.mapError(
+						() => new DbError({ message: "Settings retirements require an active transaction" }),
+					),
+				);
+				let dropped = 0;
+				for (const row of yield* installations.listPluginUserSettings(pluginId)) {
+					const retained = retainedUserSettings(row.userSettings, base, next);
+					const removed = Object.keys(row.userSettings).length - Object.keys(retained).length;
+					if (removed > 0) {
+						yield* installations.saveUserSettings(row.userId, row.id, retained);
+						dropped += removed;
+					}
+				}
+				return dropped;
+			});
+
+			return { save, patchWithin, lockForPatch, retireWithin };
 		}),
 	},
 ) {

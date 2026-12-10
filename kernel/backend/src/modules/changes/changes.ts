@@ -10,6 +10,7 @@ import type {
 } from "@ryot-io/contract/modules/changes/references";
 import type { EventCreate } from "@ryot-io/contract/modules/events/mutations";
 import type { CreateEventItem } from "@ryot-io/contract/modules/events/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type EntityId,
@@ -23,6 +24,7 @@ import { Effect } from "effect";
 
 import type { EntityMatch } from "#modules/entities/service";
 import type { EventMutation } from "#modules/events/mutations";
+import type { SchemaDataImpact } from "#modules/plugins/packages/schema-evolution";
 import type {
 	ReconcileGlobalRelationshipGroup,
 	RelationshipWriteResult,
@@ -104,6 +106,16 @@ export type Changes = {
 		readonly scopeUserId: null | UserId;
 		readonly change: AutomationChangePayload;
 	}>;
+	/**
+	 * Kernel writers only, naming a plugin owner: what activating `manifest` in place of `base` does
+	 * to the owner's stored rows of every user, deleting each removed type's rows, rewriting properties
+	 * and dropping user settings, with no policies or triggers.
+	 */
+	readonly retirements?: {
+		readonly base: PluginManifest;
+		readonly manifest: PluginManifest;
+		readonly impacts: ReadonlyArray<SchemaDataImpact>;
+	};
 	/**
 	 * Related-population bookkeeping on existing provider entities, at the command's time (kernel
 	 * writers only): `claims` start each entity's related population under `generation`, and
@@ -486,6 +498,7 @@ export const changesParts: ReadonlyArray<ChangesPart> = [
 		}),
 	},
 	{ part: "triggers", present: ({ triggers }) => nonEmpty(triggers) },
+	{ part: "retirements", present: ({ retirements }) => nonEmpty(retirements?.impacts) },
 	{
 		part: "population",
 		present: ({ population }) =>

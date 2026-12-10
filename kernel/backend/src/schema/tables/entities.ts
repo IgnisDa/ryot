@@ -39,7 +39,11 @@ export const entity = snakeCase.table(
 		index("entity_provider_id_idx").on(table.providerId),
 		index("entity_entity_schema_slug_idx").on(table.entitySchemaSlug),
 		index("entity_schema_occurs_at_idx").on(table.entitySchemaSlug, table.occursAt),
-		index("entity_entity_schema_plugin_id_idx").on(table.entitySchemaPluginId),
+		index("entity_schema_plugin_slug_id_idx").on(
+			table.entitySchemaPluginId,
+			table.entitySchemaSlug,
+			table.id,
+		),
 		index("entity_properties_idx").using("gin", table.properties),
 		index("entity_check_after_idx")
 			.on(table.checkAfter)
@@ -90,7 +94,11 @@ export const relationship = snakeCase.table(
 			"relationship_collection_rank_valid",
 			sql`${table.relationshipSchemaSlug} <> 'member-of' or ${table.relationshipSchemaPluginId} is not null or coalesce((${table.userId} is not null and jsonb_typeof(${table.properties} -> 'rank') = 'number' and (${table.properties} ->> 'rank')::numeric = trunc((${table.properties} ->> 'rank')::numeric) and abs((${table.properties} ->> 'rank')::numeric) < 4503599627370496), false)`,
 		),
-		index("relationship_schema_plugin_id_idx").on(table.relationshipSchemaPluginId),
+		index("relationship_schema_plugin_slug_id_idx").on(
+			table.relationshipSchemaPluginId,
+			table.relationshipSchemaSlug,
+			table.id,
+		),
 		index("relationship_user_schema_idx").on(
 			table.userId,
 			table.relationshipSchemaPluginId,
