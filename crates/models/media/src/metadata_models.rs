@@ -57,6 +57,12 @@ pub struct WatchProvider {
     pub name: String,
     pub image: Option<String>,
     pub languages: BTreeSet<String>,
+    #[serde(default)]
+    pub flatrate_countries: BTreeSet<String>,
+    #[serde(default)]
+    pub rent_countries: BTreeSet<String>,
+    #[serde(default)]
+    pub buy_countries: BTreeSet<String>,
 }
 
 #[derive(

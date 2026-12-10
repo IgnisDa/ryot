@@ -9,6 +9,13 @@ import {
 } from "~/lib/shared/watch-provider-countries";
 import { JUST_WATCH_URL } from "../constants";
 
+function formatCountries(countries: string[]) {
+	return countries
+		.map(getWatchProviderCountryName)
+		.sort((a, b) => a.localeCompare(b, "en"))
+		.join(" · ");
+}
+
 export function WatchProvidersPanel(props: { providers: WatchProvider[] }) {
 	const coreDetails = useCoreDetails();
 	const userPreferences = useUserPreferences();
@@ -55,22 +62,49 @@ export function WatchProvidersPanel(props: { providers: WatchProvider[] }) {
 							</Text>
 						</>
 					)}
-					{providers.map((provider) => (
-						<Flex key={provider.name} gap="md" align="center">
-							<Image h={80} w={80} radius="md" src={provider.image} />
-							<Stack gap={0}>
-								<Text>{provider.name}</Text>
-								{!filteredCountry && (
-									<Text size="xs">
-										{provider.languages
-											.map(getWatchProviderCountryName)
-											.sort((a, b) => a.localeCompare(b, "en"))
-											.join(" · ")}
+					{providers.map((provider) => {
+						const offers = [
+							{ label: "Flatrate", countries: provider.flatrateCountries },
+							{ label: "Rent", countries: provider.rentCountries },
+							{ label: "Buy", countries: provider.buyCountries },
+						].filter(({ countries }) =>
+							filteredCountry
+								? countries.includes(filteredCountry)
+								: countries.length > 0,
+						);
+						const offerLabels = offers.map(({ label }) => label).join(" · ");
+
+						return (
+							<Flex key={provider.name} gap="sm" align="center">
+								<Image h={40} w={40} radius="sm" src={provider.image} />
+								<Stack gap={0}>
+									<Text fw={500} size="sm">
+										{provider.name}
 									</Text>
-								)}
-							</Stack>
-						</Flex>
-					))}
+									{!filteredCountry && offers.length > 0 ? (
+										<Text c="dimmed" size="xs" component="details">
+											<summary
+												aria-label={`Countries for ${provider.name}: ${offerLabels}`}
+											>
+												{offerLabels}
+											</summary>
+											{offers.map(({ label, countries }) => (
+												<div key={label}>
+													<Text span>{label}:</Text> {formatCountries(countries)}
+												</div>
+											))}
+										</Text>
+									) : (
+										<Text size="xs" c="dimmed">
+											{offerLabels || "Offer type unavailable"}
+											{!filteredCountry &&
+												` · ${formatCountries(provider.languages)}`}
+										</Text>
+									)}
+								</Stack>
+							</Flex>
+						);
+					})}
 					{providers.length === 0 && (
 						<Text>
 							{props.providers.length > 0 && countryName

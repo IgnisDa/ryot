@@ -155,48 +155,41 @@ impl TmdbService {
             .await?;
         let mut watch_providers = Vec::<WatchProvider>::new();
         for (country, lang_providers) in watch_providers_with_langs.results {
-            self.append_to_watch_provider(
-                &mut watch_providers,
-                lang_providers.rent,
-                country.clone(),
-            );
-            self.append_to_watch_provider(
-                &mut watch_providers,
-                lang_providers.buy,
-                country.clone(),
-            );
-            self.append_to_watch_provider(
-                &mut watch_providers,
-                lang_providers.flatrate,
-                country.clone(),
-            );
-        }
-        watch_providers.sort_unstable_by(|a, b| a.name.cmp(&b.name));
-        Ok(watch_providers)
-    }
-
-    fn append_to_watch_provider(
-        &self,
-        watch_providers: &mut Vec<WatchProvider>,
-        maybe_provider: Option<Vec<TmdbWatchProviderDetails>>,
-        country: String,
-    ) {
-        if let Some(provider) = maybe_provider {
-            for provider in provider {
-                let maybe_position = watch_providers
-                    .iter()
-                    .position(|p| p.name == provider.provider_name);
-                if let Some(position) = maybe_position {
-                    watch_providers[position].languages.insert(country.clone());
-                } else {
-                    watch_providers.push(WatchProvider {
-                        name: provider.provider_name,
-                        languages: BTreeSet::from_iter(vec![country.clone()]),
-                        image: provider.logo_path.map(|i| self.get_image_url(i)),
-                    });
+            let offers_by_type: [(
+                Option<Vec<TmdbWatchProviderDetails>>,
+                fn(&mut WatchProvider) -> &mut BTreeSet<String>,
+            ); 3] = [
+                (lang_providers.flatrate, |provider: &mut WatchProvider| {
+                    &mut provider.flatrate_countries
+                }),
+                (lang_providers.rent, |provider: &mut WatchProvider| {
+                    &mut provider.rent_countries
+                }),
+                (lang_providers.buy, |provider: &mut WatchProvider| {
+                    &mut provider.buy_countries
+                }),
+            ];
+            for (offers, countries) in offers_by_type {
+                for offer in offers.into_iter().flatten() {
+                    let position = watch_providers
+                        .iter()
+                        .position(|provider| provider.name == offer.provider_name)
+                        .unwrap_or_else(|| {
+                            watch_providers.push(WatchProvider {
+                                name: offer.provider_name,
+                                image: offer.logo_path.map(|path| self.get_image_url(path)),
+                                ..Default::default()
+                            });
+                            watch_providers.len() - 1
+                        });
+                    let provider = &mut watch_providers[position];
+                    provider.languages.insert(country.clone());
+                    countries(provider).insert(country.clone());
                 }
             }
         }
+        watch_providers.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+        Ok(watch_providers)
     }
 
     pub async fn get_external_identifiers(

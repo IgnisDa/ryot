@@ -38,6 +38,9 @@ query MetadataDetails($metadataId: String!) {
 				name
 				image
 				languages
+				flatrateCountries
+				rentCountries
+				buyCountries
 			}
 			bookSpecifics {
 				pages
