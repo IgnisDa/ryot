@@ -127,5 +127,9 @@ export const runPluginPush = Effect.fn("runPluginPush")(function* ({
 		const uploadToken = yield* uploadArchive(apiUrl, client, archive);
 		return yield* client.plugins.push({ payload: { uploadToken } });
 	}).pipe(Effect.mapError(pushFailure));
-	yield* Console.log(`Pushed plugin ${pushed.pluginId} at revision ${pushed.contentHash}`);
+	yield* Console.log(
+		pushed.status === "pending"
+			? `Pushed plugin ${pushed.pluginId} at revision ${pushed.contentHash}, waiting for approval in Ryot`
+			: `Pushed plugin ${pushed.pluginId} at revision ${pushed.contentHash}`,
+	);
 });

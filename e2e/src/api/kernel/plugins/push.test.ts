@@ -1,4 +1,6 @@
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
+import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
+import { assert } from "@ryot-io/testing/assert";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -12,6 +14,7 @@ import {
 } from "~/fixtures/kernel";
 import { pluginSourceTree } from "~/fixtures/kernel/compiled-package";
 import { privatePluginPackage } from "~/fixtures/kernel/private-plugin";
+import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { operationSandboxSource } from "~/fixtures/kernel/sandbox-source";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -168,6 +171,66 @@ describe("ryot plugin push", () => {
 				expect(failed.output).toContain(entry);
 				expect((yield* userInstallation(client, packageId))?.contentHash).toBe(next?.contentHash);
 			}),
+	);
+
+	it.live("waits for approval in Ryot before activating a push that reaches a new site", () =>
+		Effect.gen(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const { client } = yield* createAuthenticatedClient();
+			const { key } = yield* client.call((c) =>
+				c.account.createApiKey({
+					payload: { name: "Push", expiresInDays: null, writeAccess: "unattended" },
+				}),
+			);
+			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-e2e-push-" });
+			const manifest = echoManifest();
+			const packageId = manifest.metadata.packageId;
+			yield* Effect.addFinalizer(() =>
+				userInstallation(client, packageId).pipe(
+					Effect.flatMap((installation) =>
+						installation ? releasePrivatePlugin(client, installation.installationId) : Effect.void,
+					),
+					Effect.ignore,
+				),
+			);
+			yield* writeSource(directory, echoSource(manifest, "Uppercases every requested title"));
+			expect((yield* push(client, key, directory)).exitCode).toBe<unknown>(0);
+			const installed = yield* userInstallation(client, packageId);
+			assert(installed);
+			const ready = yield* settledPrivateInstallation(client, installed.installationId);
+
+			yield* writeSource(
+				directory,
+				echoSource(
+					{ ...manifest, httpOrigins: ["https://api.example.com"] },
+					"Uppercases every requested title",
+				),
+			);
+			const pushed = yield* push(client, key, directory);
+			expect(pushed.exitCode, pushed.output).toBe<unknown>(0);
+			expect(pushed.output).toContain("waiting for approval in Ryot");
+			expect((yield* userInstallation(client, packageId))?.contentHash).toBe(ready.contentHash);
+			const [pending] = (yield* executeRyotQLRecipe(client, pluginPendingActivationsRecipe, {}))
+				.items;
+			assert(pending);
+			expect(pending.pluginId).toBe(ready.pluginId);
+			expect(pending.source).toBe("push");
+			expect(pending.review.changes).toEqual([{ kind: "site", origin: "https://api.example.com" }]);
+
+			const approved = yield* client.call((c) =>
+				c.plugins.approveActivation({
+					params: { pendingActivationId: pending.id },
+					payload: { reviewRevision: pending.reviewRevision },
+				}),
+			);
+			expect(approved).toEqual({ id: ready.installationId, pluginId: ready.pluginId });
+			const active = yield* userInstallation(client, packageId);
+			expect(active?.installationId).toBe(ready.installationId);
+			expect(active?.contentHash).not.toBe(ready.contentHash);
+			expect(
+				(yield* executeRyotQLRecipe(client, pluginPendingActivationsRecipe, {})).items,
+			).toEqual([]);
+		}),
 	);
 
 	it.live("refuses a new pushed plugin whose configuration requires values", () =>

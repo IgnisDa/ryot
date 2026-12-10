@@ -32,6 +32,9 @@ uploads the bytes to the intent's URL, then calls `POST /plugins/push` with the 
 server builds the source and installs it as the caller's private plugin, or updates the caller's
 private plugin with the same package ID (see
 [Private installation](../../kernel/backend/src/modules/plugins/README.md#private-installation)).
+A candidate that grows the plugin's authority or affects stored rows waits for approval in Ryot (see
+[Activation approval](../../kernel/backend/src/modules/plugins/README.md#activation-approval)), and
+the CLI says so after the plugin ID and content hash it prints.
 The server address comes from `--server` or `RYOT_SERVER_URL` and the API key, sent as `x-api-key`,
 from `RYOT_API_KEY`. `--check` first runs the `ryot plugin build` steps locally without writing an
 archive and stops on their diagnostics. A failed push prints the server's `build-failed` or

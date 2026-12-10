@@ -17,26 +17,23 @@ import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
-import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 
-import { PluginCatalogInvalidator } from "../catalog/events";
-import { PluginSavedViewReferences } from "../catalog/saved-view-references";
-import { PluginInstallationLifecycleDispatcher } from "../installations/job";
 import type { PluginInstallationRepository } from "../installations/repository";
 import { PluginInstallationService } from "../installations/service";
-import { PluginIngestionLock } from "../packages/ingestion-lock";
-import { PluginIngestionRetirement } from "../packages/ingestion-retirement";
+import { privatePluginServiceLayer } from "../installations/service.test-support";
 import { archiveSource, normalizePluginPackage, normalizePluginSource } from "../packages/pipeline";
 import type { PluginRepository } from "../packages/repository";
-import { PluginRevisionActivation } from "../packages/revision-activation";
-import { installRevisionPackage, revisionDatabaseLayer } from "../packages/revision.test-support";
-import { SystemPlugins } from "../packages/system";
+import { installRevisionPackage } from "../packages/revision.test-support";
 import type { BuiltPluginPackage } from "../packages/types";
 import { recordedAsBuilt, withCatalogs } from "../source.test-support";
 import { PluginSourceBuilder } from "./builder";
-import { pluginNeedsUpdate, queuePluginRevisionRebuild } from "./rebuild-queue";
+import {
+	pluginNeedsUpdate,
+	PluginRevisionRebuildJob,
+	queuePluginRevisionRebuild,
+} from "./rebuild-queue";
 
 const owner = UserId.make("owner");
 const builtRelease = "2.1.0";
@@ -46,6 +43,7 @@ const rebuilt = PluginPackageId.make("test/rebuilt");
 const broken = PluginPackageId.make("test/broken");
 const concurrent = PluginPackageId.make("test/concurrent");
 const evolving = PluginPackageId.make("test/evolving");
+const growing = PluginPackageId.make("test/growing");
 const unavailable = PluginPackageId.make("test/unavailable");
 
 const manifestFor = (
@@ -127,50 +125,54 @@ const builderLayer = Layer.effect(
 							Effect.orDie,
 						);
 					}
-					return { warnings: [], pluginPackage: builtPackage(packageId, input.ryotRelease) };
+					const overrides: Partial<Record<string, Partial<PluginManifest>>> = {
+						[growing]: { httpOrigins: ["https://feeds.example.test"] },
+						// A required setting with no default is a schema change no activation can apply.
+						[evolving]: {
+							userSettingsSchema: {
+								fields: {
+									theme: {
+										type: "string",
+										description: "Theme",
+										label: { key: "test.theme" },
+										validation: { required: true },
+									},
+								},
+							},
+						},
+					};
+					return {
+						warnings: [],
+						pluginPackage: builtPackage(packageId, input.ryotRelease, "", overrides[packageId]),
+					};
 				}),
 		});
 	}),
 );
 
-const serviceLayer = PluginInstallationService.layer.pipe(
-	Layer.provide(
-		PluginIngestionLock.layer.pipe(
-			Layer.provide(Layer.succeed(PluginRevisionActivation, { activated: () => Effect.void })),
-		),
-	),
-	Layer.provide(
-		Layer.mergeAll(
-			builderLayer,
-			entitlementsLayer(["pro"]),
-			PluginCatalogInvalidator.layer,
-			Layer.effect(PluginSavedViewReferences, PluginSavedViewReferences.make),
-			JobQueue.layer,
-			Layer.mock(UploadIntentsService)({
-				deleteTemporaryUpload: () => Effect.void,
-				claimTemporaryUpload: () =>
-					Effect.succeed({
-						fileName: "plugin.zip",
-						intentId: "push-intent",
-						resolvedPath: "/tmp/plugin.zip",
-						leaseExpiresAt: "2026-08-27T00:00:00.000Z",
-						locator: { key: "push-upload", type: "local" as const },
-					}),
-			}),
-			Layer.mock(ObjectStorageService)({
-				openObject: () =>
-					Effect.succeed(
-						Stream.make(
-							writePluginArchive({ ryotRelease: serverRelease, source: sourceFiles(concurrent) }),
-						),
+const serviceLayer = privatePluginServiceLayer(
+	Layer.mergeAll(
+		builderLayer,
+		Layer.mock(UploadIntentsService)({
+			deleteTemporaryUpload: () => Effect.void,
+			claimTemporaryUpload: () =>
+				Effect.succeed({
+					fileName: "plugin.zip",
+					intentId: "push-intent",
+					resolvedPath: "/tmp/plugin.zip",
+					leaseExpiresAt: "2026-08-27T00:00:00.000Z",
+					locator: { key: "push-upload", type: "local" as const },
+				}),
+		}),
+		Layer.mock(ObjectStorageService)({
+			openObject: () =>
+				Effect.succeed(
+					Stream.make(
+						writePluginArchive({ ryotRelease: serverRelease, source: sourceFiles(concurrent) }),
 					),
-			}),
-			PluginInstallationLifecycleDispatcher.layer,
-			Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
-			Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),
-		),
+				),
+		}),
 	),
-	Layer.provideMerge(revisionDatabaseLayer),
 );
 
 const activeRevisions = Effect.gen(function* () {
@@ -262,6 +264,108 @@ layer(serviceLayer)("plugin revision rebuild refusals", (it) => {
 				assert(before);
 				yield* rebuildUnder(serverRelease);
 				expect(yield* activeRevisions).toEqual([{ ...before, needsUpdate: true }]);
+			}),
+		testTimeout,
+	);
+});
+
+const pendingActivations = Effect.flatMap(DatabaseSession, (session) =>
+	session.run((db) =>
+		db
+			.select({
+				id: tables.pluginPendingActivation.id,
+				source: tables.pluginPendingActivation.source,
+				reviewRevision: tables.pluginPendingActivation.reviewRevision,
+			})
+			.from(tables.pluginPendingActivation),
+	),
+);
+
+const queuedRebuilds = Effect.flatMap(DatabaseSession, (session) =>
+	session.run((db) =>
+		db
+			.select({ status: tables.job.status })
+			.from(tables.job)
+			.where(eq(tables.job.kind, PluginRevisionRebuildJob.name)),
+	),
+);
+
+/** Rebuilds the growing plugin, whose rebuild reaches a new site, into a pending activation. */
+const stageGrowingRebuild = Effect.gen(function* () {
+	yield* installBuilt(builtPackage(growing, builtRelease));
+	const [before] = yield* activeRevisions;
+	assert(before);
+	yield* rebuildUnder(serverRelease);
+	const [pending] = yield* pendingActivations;
+	assert(pending);
+	return { before, pending };
+});
+
+const decide = (
+	decision: "approvePendingActivation" | "declinePendingActivation",
+	pending: { readonly id: string; readonly reviewRevision: number },
+	release: string,
+) =>
+	Effect.flatMap(PluginInstallationService, (service) =>
+		service[decision]({
+			userId: owner,
+			firstParty: true,
+			pendingActivationId: pending.id,
+			reviewRevision: pending.reviewRevision,
+		}).pipe(Effect.provideService(ServerRelease, release)),
+	);
+
+layer(serviceLayer)("plugin revision rebuild that needs approval", (it) => {
+	it.effect(
+		"leaves a rebuild that grows authority pending without recording a failure or retrying it",
+		() =>
+			Effect.gen(function* () {
+				const { before, pending } = yield* stageGrowingRebuild;
+				expect(pending).toMatchObject({ source: "rebuild", reviewRevision: 0 });
+				expect(yield* activeRevisions).toEqual([before]);
+
+				yield* Ref.set(builds, {});
+				yield* rebuildUnder(serverRelease);
+				expect(yield* Ref.get(builds)).toEqual({});
+				expect(yield* pendingActivations).toEqual([pending]);
+				expect(yield* activeRevisions).toEqual([before]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(serviceLayer)("plugin revision rebuild declined", (it) => {
+	it.effect(
+		"records a declined rebuild as this release's failed rebuild",
+		() =>
+			Effect.gen(function* () {
+				const { before, pending } = yield* stageGrowingRebuild;
+				yield* decide("declinePendingActivation", pending, serverRelease);
+				expect(yield* pendingActivations).toEqual([]);
+				expect(yield* activeRevisions).toEqual([{ ...before, needsUpdate: true }]);
+				expect(yield* queuedRebuilds).toEqual([]);
+
+				yield* Ref.set(builds, {});
+				yield* rebuildUnder(serverRelease);
+				expect(yield* Ref.get(builds)).toEqual({});
+				expect(yield* pendingActivations).toEqual([]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(serviceLayer)("plugin revision rebuild approved after another upgrade", (it) => {
+	it.effect(
+		"queues the rebuild when the approved revision was built for an earlier release",
+		() =>
+			Effect.gen(function* () {
+				const { pending } = yield* stageGrowingRebuild;
+				yield* decide("approvePendingActivation", pending, "2.3.0");
+				expect(yield* pendingActivations).toEqual([]);
+				expect(yield* activeRevisions).toMatchObject([
+					{ packageId: growing, needsUpdate: false, builtRelease: serverRelease },
+				]);
+				expect(yield* queuedRebuilds).toEqual([{ status: "queued" }]);
 			}),
 		testTimeout,
 	);

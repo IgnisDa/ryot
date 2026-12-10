@@ -13,7 +13,12 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 const apiKey = "push-api-key";
 const uploadToken = "push-upload-token";
 const uploadPath = "/api/uploads/intents/push-intent";
-const pushed = { id: "installation-id", pluginId: "plugin-id", contentHash: "content-hash" };
+const pushed = {
+	status: "active",
+	id: "installation-id",
+	pluginId: "plugin-id",
+	contentHash: "content-hash",
+};
 const buildDiagnostic = {
 	line: 3,
 	column: 5,
@@ -119,8 +124,7 @@ it.layer(BunServices.layer)("ryot plugin push", (test) => {
 				const server = yield* startServer(() => Response.json(pushed));
 				const result = yield* push(plugin, ["--server", server.url], { RYOT_API_KEY: apiKey });
 				expect(result.exitCode, result.output).toBe<unknown>(0);
-				expect(result.output).toContain("plugin-id");
-				expect(result.output).toContain("content-hash");
+				expect(result.output).toContain("Pushed plugin plugin-id at revision content-hash\n");
 				expect(
 					server.requests.map(({ path, body, headers }) => ({
 						path,
@@ -145,6 +149,23 @@ it.layer(BunServices.layer)("ryot plugin push", (test) => {
 				expect(archive?.cache).toBeUndefined();
 				expect(Object.keys(archive?.source ?? {})).toContain("manifest/plugin.ts");
 				expect(Object.keys(archive?.source ?? {})).not.toContain("backend/ignored.test.ts");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"says a push that needs approval waits for it in Ryot",
+		() =>
+			Effect.gen(function* () {
+				const plugin = yield* createPlugin({ installed: false });
+				const server = yield* startServer(() =>
+					Response.json({ status: "pending", pluginId: "plugin-id", contentHash: "content-hash" }),
+				);
+				const result = yield* push(plugin, ["--server", server.url], { RYOT_API_KEY: apiKey });
+				expect(result.exitCode, result.output).toBe<unknown>(0);
+				expect(result.output).toContain(
+					"Pushed plugin plugin-id at revision content-hash, waiting for approval in Ryot",
+				);
 			}),
 		testTimeout,
 	);
