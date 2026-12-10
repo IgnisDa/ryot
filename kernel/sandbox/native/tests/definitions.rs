@@ -21,8 +21,9 @@ fn read_archive_entry(archive: &mut zip::ZipArchive<std::fs::File>, path: &str) 
 /// metadata the kernel persists for it.
 fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Value) {
     let mut archive = support::fixture_archive();
-    let manifest: Value = serde_json::from_str(&read_archive_entry(&mut archive, "manifest.json"))
-        .expect("plugin manifest");
+    let manifest: Value =
+        serde_json::from_str(&read_archive_entry(&mut archive, "cache/manifest.json"))
+            .expect("plugin manifest");
     let script = manifest["scripts"]
         .as_array()
         .and_then(|scripts| scripts.iter().find(|script| script["slug"] == slug))
@@ -30,7 +31,7 @@ fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Valu
     let entry = script["entry"].as_str().expect("script entry");
     let compiled: Value = serde_json::from_str(&read_archive_entry(
         &mut archive,
-        "compiled-backend/metadata.json",
+        "cache/compiled-backend/metadata.json",
     ))
     .expect("compiled backend metadata");
     let hash = compiled["scripts"]
@@ -44,7 +45,10 @@ fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Valu
                 .and_then(|script| script["hash"].as_str())
         })
         .unwrap_or_else(|| panic!("plugin archive has no compiled entry {entry}"));
-    let source = read_archive_entry(&mut archive, &format!("compiled-backend/files/{hash}.js"));
+    let source = read_archive_entry(
+        &mut archive,
+        &format!("cache/compiled-backend/files/{hash}.js"),
+    );
     let metadata_fields = [
         "automationType",
         "capabilities",

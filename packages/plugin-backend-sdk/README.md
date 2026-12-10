@@ -11,6 +11,11 @@ targets, options and `inputProjection`, from which `ryot plugin build` derives t
 `providerOperationContracts`; `defineProviderOperation(operation, run)` types a `run` written in
 another module. The kernel calls a provider with `{ operation, input }`.
 
+`declarationFragment(defaultExport)` from `/declaration` is the build's view of a module: the
+authored manifest, or what a definition contributes to the manifest, as plain JSON. A public
+operation's schemas leave as JSON Schema documents. It binds no host API, so a build can run it
+wherever the module runs. Plugin sources cannot import it.
+
 Definitions retain the failure type returned by `run`. Declare expected plugin failures as typed
 values (for example, tagged errors), and map external-library failures where they enter the script. The host methods
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its

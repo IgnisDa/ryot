@@ -42,6 +42,11 @@ export type SandboxRunInput = {
 	readonly startedAt: string;
 	readonly lane: ExecutionLane;
 	readonly executionId: string;
+	/**
+	 * `declaration` evaluates the module with no host API and returns what its default export
+	 * declares, for a `plugin-build` subject only; absent runs the module's definition.
+	 */
+	readonly mode?: "declaration";
 	/** The property of the completed result whose value names the scratch files to harvest; the result itself when absent. */
 	readonly harvestRoot?: string;
 	readonly compiledCode: string;

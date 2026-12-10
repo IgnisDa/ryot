@@ -47,6 +47,13 @@ describe("requireSandboxCapabilityInput", () => {
 		}
 	});
 
+	it("gives plugin builds no capabilities", () => {
+		const input = makeSubjectRunInput({ type: "plugin-build", userId: UserId.make("build-owner") });
+		for (const capability of SANDBOX_HOST_CAPABILITIES) {
+			expect(isSandboxCapabilityAllowed(input, capability)).toBe(false);
+		}
+	});
+
 	it("limits projection processors to declared read-only capabilities", () => {
 		const userId = UserId.make("user_1");
 		const subject = { userId, type: "projection" as const };

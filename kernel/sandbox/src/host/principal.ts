@@ -18,7 +18,10 @@ export type SandboxPrincipal = {
 
 export const sandboxUserIsolationIdentity = (principal: SandboxPrincipal) => {
 	const revision = principal.pluginRevision;
-	if (revision === null && principal.subject.type === "agent") {
+	if (
+		revision === null &&
+		(principal.subject.type === "agent" || principal.subject.type === "plugin-build")
+	) {
 		return { ownerId: principal.subject.userId, contentHash: principal.contentHash };
 	}
 	return revision?.scope === "user" && revision.ownerId !== null

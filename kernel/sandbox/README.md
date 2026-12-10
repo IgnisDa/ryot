@@ -22,8 +22,8 @@ product eligibility, or implements product capabilities; the backend provides th
 The Rust sidecar runs each invocation in a fresh isolate. The sidecar and backend use a duplex inherited socket with framed messages. An execution-scoped host-call gate validates each operation, and sealed SDK bindings expose only the approved host surface.
 
 Processes are keyed by trust and snapshot tier, and user-trust processes also by owner. System-trust
-processes are shared by every user. A user-trust run (a private plugin or model-written `execute`
-code) goes to a process dedicated to its owner, the user its isolation identity names, so code a
+processes are shared by every user. A user-trust run (a private plugin, its build, or model-written
+`execute` code) goes to a process dedicated to its owner, the user its isolation identity names, so code a
 user installed never shares an address space with another user's runs. Each connection addresses
 only the runs admitted to its own generation: frames naming any other handle are dropped before they
 reach a host-call gate, so a compromised process cannot issue host calls for runs placed elsewhere.
@@ -71,7 +71,7 @@ priority of its own, and the sidecar only orders CPU.
   ten seconds, idle lifetime to 60 seconds; recycling occurs at 10,000 executions or the assigned RSS
   limit.
 
-Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
+Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. A plugin build declares on the lane its caller passes to `PluginSourceBuilder`. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
 
 On Linux, the launcher path is fixed at `/usr/local/libexec/ryot-sandbox-launcher`. The launcher, executable, and snapshots are fixed and root-owned; runtime UIDs are 1001/1002, with isolates running as UID 1002. Isolates are non-dumpable, have core dumps disabled and no environment, and inherit only the socket. Landlock and seccomp enforce deny-all policies. The launcher verifies pidfd identity and attestation before terminating a child; there is no fallback when a required control fails. On non-Linux systems, the sidecar runs from `dist/` and execution is explicitly unconfined.
 
@@ -108,8 +108,8 @@ on either key block every run carrying it for one hour, after which those runs a
 that run exclusively. Quarantine never crosses owners, even for identical content. System recovery
 state has a separate namespace. User-store failures fail closed.
 User-tier isolation identifies pinned plugin code by owner and executable-set digest, and user-owned
-agent code by its execution user and compiled-content hash. Agent code requires no plugin revision;
-crash quarantine uses this isolation identity.
+agent code and plugin builds by their user and compiled-content hash. Neither requires a plugin
+revision; crash quarantine uses this isolation identity.
 
 ## Limits
 
@@ -120,7 +120,7 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Source / manifest / compiled JavaScript                             |                   256 KiB / 16 KiB / 1 MiB |
 | Compiler concurrency / CPU time / sampled Linux process-tree memory |                    2 / 5 seconds / 768 MiB |
 | Compiler diagnostics                                                |                      100 entries / 256 KiB |
-| Local replay timeout / default context / final result               |                30 seconds / 64 KiB / 4 MiB |
+| Local replay timeout / default context / final result / declaration |        30 seconds / 64 KiB / 4 MiB / 5 MiB |
 | Runner request                                                      |                                      2 MiB |
 | Admission waiters / background wait before it precedes interactive  |                            64 / 30 seconds |
 | Host calls / HTTP subset / in-flight calls                          |                             1,000 / 50 / 4 |
@@ -234,13 +234,25 @@ than 64 KiB travel as base64 `part` frames, and the sidecar writes one part per 
 The sidecar stops reading while a lane queue is full, so the backend must keep each lane's
 outstanding runs within its threads plus queue: a blocked reader also holds back host results.
 
+A run frame's input is the trusted runner's invocation, in one of two modes. A `definition`
+invocation runs the module's default-export definition with the context, journal, filesystem hints
+and the host functions the backend bound for it. A `declaration` invocation carries only the
+execution ID and compiled format: the runner imports the module with code generation disabled and
+ambient time and randomness failing (`Date.now()` included), gives approved dependencies a fixed
+clock and random seed so a source always declares the same manifest, binds no host API and no
+filesystem, and returns what `declarationFragment` from `@ryot-io/plugin-backend-sdk/declaration`
+reads from the default export: the authored manifest or a definition's contribution to it, as plain
+JSON. `SandboxRunInput.mode` selects it; the executor runs declarations only for a `plugin-build`
+subject and that subject only as declarations.
+
 `bun run protocol:fixtures` regenerates `protocol-fixtures/` from the schema; `check` fails when they
 are stale, and both the Rust and TypeScript tests decode and re-encode every fixture.
 
 ## Build
 
 `bun turbo build --filter=@ryot-io/sandbox` runs `tooling/runtime.ts`, which bundles the trusted
-guest runner from `src/guest` and `src/protocol` and the runtime modules into `native/payload/`. The
+guest runner from `src/guest`, `src/protocol` and the declaration extractor, and the runtime modules,
+into `native/payload/`. The
 crate's build script builds the `core`, `data`, and `full` snapshots from it, checks the registered
 ops against `native/ops.inventory`, and writes the digest manifest. The isolate surface is `native/js/bootstrap.js`,
 plus `native/js/full.js` on the `full` tier.

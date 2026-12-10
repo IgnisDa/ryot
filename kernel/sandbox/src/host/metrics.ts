@@ -5,6 +5,7 @@ import { Effect, Metric } from "effect";
 
 import { SIDECAR_INTERNAL_HOST_CALLS, type SidecarTier } from "../protocol/messages";
 import type { SandboxTrust } from "./authority";
+import type { SandboxPrincipal } from "./principal";
 
 // Effect metrics carry no dedicated unit field; `OtlpMetrics` reads the OTLP unit from a `unit`
 // attribute, so every declaration below states its unit exactly once and inherits it on export.
@@ -27,6 +28,7 @@ const SANDBOX_METRIC_KINDS = [
 	"provider",
 	"fold",
 	"assistant-program",
+	"declaration",
 	"unknown",
 ] as const;
 
@@ -36,11 +38,13 @@ export type SandboxExecutionOutcome = "success" | "failure" | "timeout";
 
 type SandboxHostCallOutcome = "success" | "failure";
 
-export const sandboxMetricKind = (metadata: unknown): SandboxMetricKind => {
-	const kind =
-		typeof metadata === "object" && metadata !== null && "kind" in metadata
-			? metadata.kind
-			: undefined;
+export const sandboxMetricKind = (
+	principal: Pick<SandboxPrincipal, "subject" | "metadata">,
+): SandboxMetricKind => {
+	if (principal.subject.type === "plugin-build") {
+		return "declaration";
+	}
+	const kind = principal.metadata.kind;
 	return SANDBOX_METRIC_KINDS.find((candidate) => candidate === kind) ?? "unknown";
 };
 

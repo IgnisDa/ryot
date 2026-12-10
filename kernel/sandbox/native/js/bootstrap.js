@@ -971,7 +971,7 @@
 		} catch (error) {
 			return `x${describe(error)}`;
 		}
-		if (parsedInput?.mode === "definition") {
+		if (parsedInput?.mode === "definition" || parsedInput?.mode === "declaration") {
 			if (typeof definitionRunner !== "function") {
 				return "eTrusted sandbox definition runner is unavailable";
 			}

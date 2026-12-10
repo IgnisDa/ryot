@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
 
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Metric } from "effect";
@@ -25,10 +26,18 @@ const findSnapshot = (id: string, attributes: Record<string, string>) =>
 	);
 
 describe("sandbox runtime metrics", () => {
-	it("collapses unknown manifest kinds and unregistered host functions", () => {
-		expect(sandboxMetricKind({ kind: "provider" })).toBe("provider");
-		expect(sandboxMetricKind({ kind: "something-new" })).toBe("unknown");
-		expect(sandboxMetricKind(null)).toBe("unknown");
+	it("names declarations and collapses missing kinds and unregistered host functions", () => {
+		const subject = { type: "system" } as const;
+		expect(sandboxMetricKind({ subject, metadata: { kind: "provider", runtimeImports: [] } })).toBe(
+			"provider",
+		);
+		expect(sandboxMetricKind({ subject, metadata: { runtimeImports: [] } })).toBe("unknown");
+		expect(
+			sandboxMetricKind({
+				metadata: { runtimeImports: [] },
+				subject: { type: "plugin-build", userId: UserId.make("owner") },
+			}),
+		).toBe("declaration");
 		expect(sandboxMetricHostFunction("httpCall")).toBe("httpCall");
 		expect(sandboxMetricHostFunction("replayJournal")).toBe("unknown");
 		expect(sandboxMetricHostFunction("/../etc/passwd")).toBe("unknown");

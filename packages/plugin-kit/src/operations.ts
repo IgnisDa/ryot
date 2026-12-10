@@ -1,6 +1,5 @@
-import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { Effect, Result, Schema, type SchemaRepresentation } from "effect";
+import { Effect, Schema, type SchemaRepresentation } from "effect";
 
 export interface OperationRecipe<Input, InputEncoded, Output, OutputEncoded> {
 	readonly operationSlug: string;
@@ -29,7 +28,11 @@ export const invokeOperationRecipe = <Input, InputEncoded, Output, OutputEncoded
 		Effect.flatMap(Schema.decodeUnknownEffect(recipe.output)),
 	);
 
-export const operationJsonSchema = (schema: Schema.Constraint): PluginOperationJsonSchema => {
+/**
+ * The draft 2020-12 JSON Schema document describing `schema`'s encoded wire values. Throws when the
+ * schema has no JSON representation; hosts decode the document as `PluginOperationJsonSchema`.
+ */
+export const operationJsonSchemaDocument = (schema: Schema.Constraint) => {
 	const document = Schema.toRepresentation(schema);
 	const visited = {
 		required: new Set<SchemaRepresentation.Representation>(),
@@ -59,8 +62,8 @@ export const operationJsonSchema = (schema: Schema.Constraint): PluginOperationJ
 				throw new Error(`Operation schema has no JSON representation: ${node._tag}`);
 			case "Declaration":
 				if (
-					typeof node.annotations?.toCodecJson !== "function" &&
-					typeof node.annotations?.toCodec !== "function"
+					typeof node.annotations?.["toCodecJson"] !== "function" &&
+					typeof node.annotations?.["toCodec"] !== "function"
 				) {
 					throw new Error("Operation schema has no JSON representation: Declaration");
 				}
@@ -118,11 +121,9 @@ export const operationJsonSchema = (schema: Schema.Constraint): PluginOperationJ
 	};
 	visit(document.representation);
 	const json = Schema.toJsonSchemaDocument(schema);
-	return Result.getOrThrow(
-		Schema.decodeUnknownResult(PluginOperationJsonSchema)({
-			$schema: "https://json-schema.org/draft/2020-12/schema",
-			...json.schema,
-			...(Object.keys(json.definitions).length === 0 ? {} : { $defs: json.definitions }),
-		}),
-	);
+	return {
+		$schema: "https://json-schema.org/draft/2020-12/schema",
+		...json.schema,
+		...(Object.keys(json.definitions).length === 0 ? {} : { $defs: json.definitions }),
+	};
 };

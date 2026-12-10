@@ -650,11 +650,11 @@ fn plugin_archive_modules_evaluate_on_their_covering_tier() {
         .collect();
     let mut archive = support::fixture_archive();
     let manifest: Value =
-        serde_json::from_reader(archive.by_name("manifest.json").expect("manifest"))
+        serde_json::from_reader(archive.by_name("cache/manifest.json").expect("manifest"))
             .expect("manifest JSON");
     let metadata: Value = serde_json::from_reader(
         archive
-            .by_name("compiled-backend/metadata.json")
+            .by_name("cache/compiled-backend/metadata.json")
             .expect("backend metadata"),
     )
     .expect("backend metadata JSON");
@@ -674,7 +674,7 @@ fn plugin_archive_modules_evaluate_on_their_covering_tier() {
             .map(|specifier| specifier.as_str().expect("runtime import"))
             .collect();
         let hash = script["hash"].as_str().expect("compiled hash");
-        let name = format!("compiled-backend/files/{hash}.js");
+        let name = format!("cache/compiled-backend/files/{hash}.js");
         let mut entry = archive.by_name(&name).expect("compiled module");
         let mut source = String::new();
         entry.read_to_string(&mut source).expect("utf-8 module");

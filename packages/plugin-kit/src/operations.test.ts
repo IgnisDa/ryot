@@ -3,7 +3,11 @@ import { describe, expect, it } from "bun:test";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
-import { defineOperationRecipe, invokeOperationRecipe, operationJsonSchema } from "./operations";
+import {
+	defineOperationRecipe,
+	invokeOperationRecipe,
+	operationJsonSchemaDocument,
+} from "./operations";
 
 const recipe = defineOperationRecipe({
 	operationSlug: "resolve-subparts",
@@ -51,13 +55,13 @@ describe("invokeOperationRecipe", () => {
 	});
 });
 
-describe("operationJsonSchema", () => {
+describe("operationJsonSchemaDocument", () => {
 	it("publishes structural constraints while runtime checks remain authoritative", () => {
 		const input = Schema.Struct({
 			end: Schema.Int,
 			start: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 		}).check(Schema.makeFilter((value) => value.end >= value.start));
-		expect(operationJsonSchema(input)).toMatchObject({
+		expect(operationJsonSchemaDocument(input)).toMatchObject({
 			type: "object",
 			required: ["end", "start"],
 			$schema: "https://json-schema.org/draft/2020-12/schema",
@@ -68,34 +72,34 @@ describe("operationJsonSchema", () => {
 
 	it("rejects opaque nested schemas instead of silently publishing an unconstrained input", () => {
 		const opaque = Schema.declare<Date>((value) => value instanceof Date);
-		expect(() => operationJsonSchema(Schema.Struct({ callback: opaque }))).toThrow(
+		expect(() => operationJsonSchemaDocument(Schema.Struct({ callback: opaque }))).toThrow(
 			"Operation schema has no JSON representation: Declaration",
 		);
-		expect(() => operationJsonSchema(Schema.Struct({ count: Schema.BigInt }))).toThrow(
+		expect(() => operationJsonSchemaDocument(Schema.Struct({ count: Schema.BigInt }))).toThrow(
 			"Operation schema has no JSON representation: BigInt",
 		);
-		expect(() => operationJsonSchema(Schema.Struct({ value: Schema.Literal(1n) }))).toThrow(
+		expect(() => operationJsonSchemaDocument(Schema.Struct({ value: Schema.Literal(1n) }))).toThrow(
 			"Operation schema has a non-JSON literal",
 		);
 	});
 
 	it("supports JSON values and omitted optional values but rejects required undefined values", () => {
-		expect(operationJsonSchema(Schema.Record(Schema.String, Schema.Json))).toMatchObject({
+		expect(operationJsonSchemaDocument(Schema.Record(Schema.String, Schema.Json))).toMatchObject({
 			type: "object",
 		});
 		expect(() =>
-			operationJsonSchema(
+			operationJsonSchemaDocument(
 				Schema.Struct({ value: Schema.optional(Schema.UndefinedOr(Schema.String)) }),
 			),
 		).not.toThrow();
-		expect(() => operationJsonSchema(Schema.Struct({ value: Schema.Undefined }))).toThrow(
+		expect(() => operationJsonSchemaDocument(Schema.Struct({ value: Schema.Undefined }))).toThrow(
 			"Operation schema has no JSON representation: Undefined",
 		);
 	});
 
 	it("describes the wire side of a transformed schema and retains referenced definitions", () => {
 		const count = Schema.FiniteFromString.annotate({ identifier: "Count" });
-		expect(operationJsonSchema(Schema.Struct({ count }))).toMatchObject({
+		expect(operationJsonSchemaDocument(Schema.Struct({ count }))).toMatchObject({
 			type: "object",
 			$defs: { CountEncoded: { type: "string" } },
 			properties: { count: { $ref: "#/$defs/CountEncoded" } },

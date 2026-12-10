@@ -88,7 +88,7 @@ const filesystemHintsSchema = Schema.Struct({
 	namedArtifacts: Schema.Array(Schema.String),
 });
 
-export const SandboxInvocationSchema = Schema.Struct({
+export const SandboxDefinitionInvocationSchema = Schema.Struct({
 	context: JsonValue,
 	scriptId: Schema.String,
 	startedAt: Schema.String,
@@ -112,7 +112,19 @@ export const SandboxInvocationSchema = Schema.Struct({
 		),
 	),
 );
-export type SandboxInvocation = Schema.Schema.Type<typeof SandboxInvocationSchema>;
+export type SandboxDefinitionInvocation = typeof SandboxDefinitionInvocationSchema.Type;
+
+const SandboxDeclarationInvocationSchema = Schema.Struct({
+	executionId: Schema.String,
+	compiledFormat: Schema.Literal(1),
+	mode: Schema.Literal("declaration"),
+});
+
+export const SandboxInvocationSchema = Schema.Union([
+	SandboxDefinitionInvocationSchema,
+	SandboxDeclarationInvocationSchema,
+]);
+export type SandboxInvocation = typeof SandboxInvocationSchema.Type;
 
 export const journalReadArgsSchema = Schema.Struct({
 	length: rangeLength,

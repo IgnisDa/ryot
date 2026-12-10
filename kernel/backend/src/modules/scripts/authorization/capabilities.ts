@@ -167,6 +167,9 @@ const sandboxCapabilityError = (
 ) => {
 	const requirement = sandboxCapabilityRequirement(capability);
 	const subject = input.principal.subject;
+	if (subject.type === "plugin-build") {
+		return `${capability} is not available to plugin builds`;
+	}
 	if (
 		subject.type === "projection" &&
 		!POLICY_SAFE_SANDBOX_CAPABILITIES.some((safe) => safe === capability)
@@ -196,7 +199,7 @@ const sandboxCapabilityError = (
 		) {
 			return `${capability} is not available to this system execution`;
 		}
-	} else if (!requirement.subjects.includes(input.principal.subject.type)) {
+	} else if (!requirement.subjects.includes(subject.type)) {
 		if (requirement.subjects.length === 1 && requirement.subjects[0] === "user") {
 			return `${capability} is available only to user executions`;
 		}

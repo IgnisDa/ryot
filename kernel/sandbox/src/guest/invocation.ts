@@ -8,6 +8,7 @@ import {
 	sandboxManifestSchema,
 	type SandboxWorkflowReference,
 } from "@ryot-io/plugin-backend-sdk/core";
+import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import {
 	configureSandboxFilesystem,
 	type SandboxFilesystemBinding,
@@ -38,6 +39,7 @@ import {
 	InlineBatchSchema,
 	isBase64,
 	journalReadResultSchema,
+	type SandboxDefinitionInvocation,
 	type SandboxInvocation,
 	type SandboxInvocationResponse,
 	SandboxInvocationResponseSchema,
@@ -47,6 +49,7 @@ import {
 import {
 	approvedDependencyRuntime,
 	disableCodeGeneration,
+	installDeclarationDeterminismGuard,
 	installWorkflowDeterminismGuard,
 } from "./bootstrap";
 import {
@@ -358,7 +361,7 @@ const phaseFailureKinds: Record<SandboxRunnerPhase, SandboxExecutionError["kind"
 	execute: "script-failure",
 };
 
-const manifestsMatch = (left: unknown, right: SandboxInvocation["metadata"]) => {
+const manifestsMatch = (left: unknown, right: SandboxDefinitionInvocation["metadata"]) => {
 	if (
 		!isRecord(left) ||
 		hasOwn(left, "capabilities") ||
@@ -432,7 +435,7 @@ const importCompiledModule = (specifier: string) => {
 };
 
 const createLazyJournalReader = (
-	invocation: SandboxInvocation,
+	invocation: SandboxDefinitionInvocation,
 	bridge: SandboxInvocationBridge,
 ): undefined | WorkflowReplayJournal => {
 	const journal = invocation.journal;
@@ -557,7 +560,7 @@ const createLazyJournalReader = (
 	return { read, length: journal.length };
 };
 
-const canonicalExecutionMetadata = (metadata: SandboxInvocation["metadata"]) =>
+const canonicalExecutionMetadata = (metadata: SandboxDefinitionInvocation["metadata"]) =>
 	decodeExecutionMetadata({
 		capabilities: metadata.capabilities,
 		runtimeImports: metadata.runtimeImports,
@@ -568,7 +571,7 @@ const canonicalExecutionMetadata = (metadata: SandboxInvocation["metadata"]) =>
 	});
 
 const createFilesystemBinding = (
-	invocation: SandboxInvocation,
+	invocation: SandboxDefinitionInvocation,
 	bridge: SandboxInvocationBridge,
 ) => {
 	const grants = invocation.filesystem;
@@ -763,7 +766,7 @@ const sendInlineBatch = <E>(
 	});
 
 const createHost = (
-	invocation: SandboxInvocation,
+	invocation: SandboxDefinitionInvocation,
 	bridge: SandboxInvocationBridge,
 	journal: undefined | WorkflowReplayJournal,
 ) => {
@@ -832,7 +835,7 @@ type DurableCall = {
 };
 
 const createDurableHost = (
-	invocation: SandboxInvocation,
+	invocation: SandboxDefinitionInvocation,
 	executionMetadata: Schema.Schema.Type<typeof SandboxExecutionMetadata>,
 	bridge: SandboxInvocationBridge,
 	journal: WorkflowReplayJournal,
@@ -1069,7 +1072,7 @@ const isDurableWorkflowReference = (value: unknown): value is DurableWorkflowRef
 
 const executeDefinition = Effect.fnUntraced(function* (
 	definitionValue: unknown,
-	invocation: SandboxInvocation,
+	invocation: SandboxDefinitionInvocation,
 	metadata: Schema.Schema.Type<typeof SandboxExecutionMetadata>,
 	bridge: SandboxInvocationBridge,
 	journal: undefined | WorkflowReplayJournal,
@@ -1282,7 +1285,7 @@ type InvocationState = {
 	logs: SandboxLogCollector;
 	readonly startedAt: number;
 	invocation?: SandboxInvocation;
-	restoreWorkflowGlobals?: () => void;
+	restoreGuardedGlobals?: () => void;
 	readonly previousConsole: ConsoleMethods;
 };
 
@@ -1339,6 +1342,66 @@ const failureResponse = (error: unknown, state: InvocationState, specifier: stri
 	);
 };
 
+const completedResponse = Effect.fnUntraced(function* (
+	state: InvocationState,
+	value: unknown,
+	label: string,
+	limitBytes: number,
+) {
+	const jsonValue = yield* decodeJsonValue(value ?? null).pipe(
+		Effect.mapError((error) => ({ error, phase: "output" }) satisfies RunnerPhaseFailure),
+	);
+	const serializedValue = jsonStringify(jsonValue);
+	if (typeof serializedValue !== "string") {
+		return yield* Effect.fail({
+			phase: "output",
+			error: "Sandbox " + label + " result is not JSON-serializable",
+		} satisfies RunnerPhaseFailure);
+	}
+	if (bytesOf(serializedValue) > limitBytes) {
+		return yield* Effect.fail({
+			phase: "output",
+			error: "Sandbox " + label + " result exceeds " + limitBytes + " UTF-8 bytes",
+		} satisfies RunnerPhaseFailure);
+	}
+	return yield* serializeResponse({
+		success: true,
+		value: jsonValue,
+		logs: state.logs.logs,
+		timing: { executionMs: performanceNow() - state.startedAt },
+	});
+});
+
+/** Evaluates a module with no host API and returns what its default export declares. */
+const runDeclaration = Effect.fnUntraced(function* (
+	state: InvocationState,
+	specifier: string,
+	invocation: SandboxInvocation,
+) {
+	disableCodeGeneration();
+	state.phase = "load";
+	approvedDependencyRuntime.configure(invocation);
+	state.restoreGuardedGlobals = installDeclarationDeterminismGuard();
+	const module = yield* importCompiledModule(specifier);
+	const defaultExport =
+		typeof module === "object" && module !== null && "default" in module
+			? module.default
+			: undefined;
+	state.phase = "execute";
+	const fragment = yield* Effect.try({
+		try: () => declarationFragment(defaultExport),
+		catch: (error) => ({ error, phase: "execute" }) satisfies RunnerPhaseFailure,
+	});
+	state.restoreGuardedGlobals();
+	state.phase = "output";
+	return yield* completedResponse(
+		state,
+		fragment,
+		"declaration",
+		SANDBOX_LIMITS.execution.declarationResultBytes,
+	);
+});
+
 const runInvocation = Effect.fnUntraced(function* (
 	state: InvocationState,
 	specifier: string,
@@ -1357,6 +1420,9 @@ const runInvocation = Effect.fnUntraced(function* (
 	state.invocation = invocation;
 	state.logs = createLogCollector();
 	installConsole(state.logs.console);
+	if (invocation.mode === "declaration") {
+		return yield* runDeclaration(state, specifier, invocation);
+	}
 	filesystemBinding = createFilesystemBinding(invocation, bridge);
 	disableCodeGeneration();
 	state.phase = "load";
@@ -1366,7 +1432,7 @@ const runInvocation = Effect.fnUntraced(function* (
 	);
 	const journal = createLazyJournalReader(invocation, bridge);
 	if (invocation.workflowExecutionId !== undefined || invocation.metadata.kind === "workflow") {
-		state.restoreWorkflowGlobals = installWorkflowDeterminismGuard();
+		state.restoreGuardedGlobals = installWorkflowDeterminismGuard();
 	}
 	const module = yield* importCompiledModule(specifier);
 	const value = yield* executeDefinition(
@@ -1382,31 +1448,7 @@ const runInvocation = Effect.fnUntraced(function* (
 		},
 	);
 	state.phase = "output";
-	const jsonValue = yield* decodeJsonValue(value ?? null).pipe(
-		Effect.mapError((error) => ({ error, phase: "output" }) satisfies RunnerPhaseFailure),
-	);
-	const serializedValue = jsonStringify(jsonValue);
-	if (typeof serializedValue !== "string") {
-		return yield* Effect.fail({
-			phase: "output",
-			error: "Sandbox definition result is not JSON-serializable",
-		} satisfies RunnerPhaseFailure);
-	}
-	if (bytesOf(serializedValue) > SANDBOX_LIMITS.execution.resultBytes) {
-		return yield* Effect.fail({
-			phase: "output",
-			error:
-				"Sandbox definition result exceeds " +
-				SANDBOX_LIMITS.execution.resultBytes +
-				" UTF-8 bytes",
-		} satisfies RunnerPhaseFailure);
-	}
-	return yield* serializeResponse({
-		success: true,
-		value: jsonValue,
-		logs: state.logs.logs,
-		timing: { executionMs: performanceNow() - state.startedAt },
-	});
+	return yield* completedResponse(state, value, "definition", SANDBOX_LIMITS.execution.resultBytes);
 });
 
 // oxlint-disable-next-line effecttsgo/async-function -- The native isolate entrypoint returns a Promise by contract.
@@ -1440,7 +1482,7 @@ const executeSandboxInvocation = async (
 		return await Effect.runPromise(failureResponse(error, state, specifier));
 	} finally {
 		filesystemBinding = undefined;
-		state.restoreWorkflowGlobals?.();
+		state.restoreGuardedGlobals?.();
 		installConsole(state.previousConsole);
 	}
 };

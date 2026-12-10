@@ -94,10 +94,10 @@ export const ScriptExecutionPrincipal = Schema.Struct({
 		Schema.makeFilter((principal) => {
 			const { subject, pluginRevision } = principal;
 			if (
-				subject.type === "agent" &&
+				(subject.type === "agent" || subject.type === "plugin-build") &&
 				(pluginRevision !== null || principal.kernelScript || principal.providerId !== null)
 			) {
-				return "Agent executions cannot own plugin or kernel authority";
+				return "Agent and plugin build executions cannot own plugin or kernel authority";
 			}
 			if (
 				principal.initialization &&

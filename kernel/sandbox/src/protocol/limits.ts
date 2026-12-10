@@ -31,6 +31,7 @@ export const SANDBOX_LIMITS = {
 		resultBytes: 4 * MiB,
 		requestBytes: 2 * MiB,
 		contextBytes: 64 * KiB,
+		declarationResultBytes: 5 * MiB,
 	},
 	http: {
 		timeoutMs: 8_000,

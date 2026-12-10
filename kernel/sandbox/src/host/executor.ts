@@ -87,7 +87,8 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 			const hostFunctions = yield* SandboxHostFunctions;
 			const run = Effect.fn("SandboxExecutor.run")(function* (input: SandboxRunInput) {
 				const executionStartedAt = yield* Clock.currentTimeMillis;
-				const kind = sandboxMetricKind(input.principal.metadata);
+				const kind = sandboxMetricKind(input.principal);
+				const declaration = input.mode === "declaration";
 				let terminal:
 					| undefined
 					| {
@@ -97,6 +98,12 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 					  };
 				return yield* Effect.scoped(
 					Effect.gen(function* () {
+						if (declaration !== (input.principal.subject.type === "plugin-build")) {
+							return yield* new SandboxRunError({
+								kind: "invalid-input",
+								message: "Sandbox declarations run only for a plugin build",
+							});
+						}
 						const existingLease = yield* Effect.serviceOption(SandboxAdmissionLease);
 						const lease = Option.isSome(existingLease)
 							? existingLease.value
@@ -118,16 +125,18 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 						}
 						const parentSpan = yield* Effect.currentSpan;
 						const collector = makeSandboxObservabilityCollector();
-						const selected = selectSandboxHostFunctions(
-							{
-								...(yield* hostFunctions.bind(input)),
-								...bindObservabilityHostFunctions(
-									makeObservabilitySandboxApiFunctions(collector),
+						const selected = declaration
+							? {}
+							: selectSandboxHostFunctions(
+									{
+										...(yield* hostFunctions.bind(input)),
+										...bindObservabilityHostFunctions(
+											makeObservabilitySandboxApiFunctions(collector),
+											input,
+										),
+									},
 									input,
-								),
-							},
-							input,
-						);
+								);
 						const result = yield* supervisor.run({
 							lease,
 							lane: input.lane,
@@ -164,27 +173,37 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 										);
 									const invocation = yield* Schema.decodeUnknownEffect(SandboxInvocationSchema, {
 										onExcessProperty: "error",
-									})({
-										context,
-										...(input.checkpoint === undefined ? {} : { checkpoint: input.checkpoint }),
-										mode: "definition",
-										startedAt: input.startedAt,
-										executionId: input.executionId,
-										metadata: input.principal.metadata,
-										scriptId: input.principal.scriptId,
-										apiFunctions: Object.keys(selected),
-										compiledFormat: SANDBOX_COMPILED_FORMAT,
-										...(registration.journal === undefined
-											? {}
-											: { journal: registration.journal }),
-										...(input.workflowExecutionId === undefined
-											? {}
-											: { workflowExecutionId: input.workflowExecutionId }),
-										...(input.inlineDurableHost === undefined
-											? {}
-											: { inlineDurableCapabilities: input.inlineDurableHost.capabilities }),
-										filesystem: access.filesystem,
-									}).pipe(
+									})(
+										declaration
+											? {
+													mode: "declaration",
+													executionId: input.executionId,
+													compiledFormat: SANDBOX_COMPILED_FORMAT,
+												}
+											: {
+													context,
+													...(input.checkpoint === undefined
+														? {}
+														: { checkpoint: input.checkpoint }),
+													mode: "definition",
+													startedAt: input.startedAt,
+													executionId: input.executionId,
+													metadata: input.principal.metadata,
+													scriptId: input.principal.scriptId,
+													apiFunctions: Object.keys(selected),
+													compiledFormat: SANDBOX_COMPILED_FORMAT,
+													...(registration.journal === undefined
+														? {}
+														: { journal: registration.journal }),
+													...(input.workflowExecutionId === undefined
+														? {}
+														: { workflowExecutionId: input.workflowExecutionId }),
+													...(input.inlineDurableHost === undefined
+														? {}
+														: { inlineDurableCapabilities: input.inlineDurableHost.capabilities }),
+													filesystem: access.filesystem,
+												},
+									).pipe(
 										Effect.mapError(
 											() =>
 												new SandboxRunError({

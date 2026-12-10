@@ -835,7 +835,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 							trust: key.trust,
 							lane: options.lane,
 							outcome: result.done.outcome.status,
-							kind: sandboxMetricKind(options.principal.metadata),
+							kind: sandboxMetricKind(options.principal),
 						};
 						yield* recordSandboxExecutionUsage(usage);
 						yield* Effect.annotateCurrentSpan({

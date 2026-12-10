@@ -39,6 +39,10 @@
 			"types": "./src/cheerio.ts",
 			"default": "./src/cheerio.ts"
 		},
+		"./declaration": {
+			"types": "./src/declaration.ts",
+			"default": "./src/declaration.ts"
+		},
 		"./csv": {
 			"types": "./src/csv.ts",
 			"default": "./src/csv.ts"

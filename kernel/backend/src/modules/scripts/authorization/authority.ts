@@ -51,6 +51,10 @@ export const SandboxExecutionAuthorityLive = Layer.effect(
 					.pipe(Effect.mapError(invalidPin));
 				return running ? "user" : yield* invalidPin();
 			}
+			// A build runs the owner's uploaded source before any revision stores it, so it has no pin.
+			if (validated.subject.type === "plugin-build") {
+				return "user";
+			}
 			if (validated.subject.type === "user" && validated.subject.pageAuthority !== undefined) {
 				const allowed = yield* pageAuthorization
 					.current(validated.subject.userId, validated.subject.pageAuthority)

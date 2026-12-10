@@ -947,7 +947,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 		return { status: "failed" as const, outcome: runOutcome(null, error) };
 	};
 
-	const replayKind = sandboxMetricKind(pin.principal.metadata);
+	const replayKind = sandboxMetricKind(pin.principal);
 	const originalInstance = yield* WorkflowInstance;
 	const checkpointStore =
 		pin.principal.metadata.kind === "workflow" ? yield* WorkflowCheckpoint : undefined;

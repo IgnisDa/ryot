@@ -24,7 +24,7 @@ import {
 	base64DecodedLength,
 	InlineBatchSchema,
 	journalReadArgsSchema,
-	type SandboxInvocationSchema,
+	type SandboxDefinitionInvocation,
 	scratchWriteArgsSchema,
 	type SidecarHostCallFrame,
 	type SidecarHostResultFrame,
@@ -191,7 +191,7 @@ export const decodeFrameArgs = (encoded: string) => {
 
 type SidecarHostCallFrameType = typeof SidecarHostCallFrame.Type;
 type SidecarHostResultFrameType = typeof SidecarHostResultFrame.Type;
-type SandboxInvocationJournal = (typeof SandboxInvocationSchema.Type)["journal"];
+type SandboxInvocationJournal = SandboxDefinitionInvocation["journal"];
 const scriptBudgetSchema = Schema.Struct({ settledMs: Schema.Finite, remainingMs: Schema.Finite });
 
 // Takes ownership of `released`, which must run once the reply is written or will never be.

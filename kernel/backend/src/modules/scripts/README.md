@@ -7,9 +7,9 @@ wait or process interruption can resume safely in a fresh isolate.
 
 ## Build And Execution
 
-Plugin ingestion validates precompiled JavaScript and hashes without compiler workers or
-source-provenance proof. Authoring builds compile `.sandbox.ts`; `tooling/kernel-scripts.ts`
-generates source-zero kernel scripts. Root scripts pin before execution; children resolve from the
+Private plugin ingestion builds `.sandbox.ts` sources in the server's compiler workers; shipped
+system plugins install their archive's precompiled JavaScript after checking its hashes, without
+compiler workers. `tooling/kernel-scripts.ts` generates source-zero kernel scripts. Root scripts pin before execution; children resolve from the
 exact pinned plugin revision when first observed and retain that target for their durable step.
 
 Kernel scripts are one sandbox package rooted at `src/modules/definitions/kernel-scripts`, with
@@ -337,6 +337,14 @@ keys each call.
 The bounded JSON envelope is defined once in the client-safe
 `@ryot-io/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
 conversation tool-result parts share this schema; byte budgeting remains in `platform/tool-result`.
+
+## Plugin builds
+
+A plugin build declares its manifest by running each compiled module in the sandbox's declaration
+mode, which binds no host API. Its principal is a `plugin-build` subject with the plugin's owner,
+the execution ID as its script ID, metadata carrying only the module's runtime imports, and no plugin
+revision, provider or kernel identity. The code is not stored yet, so it has no pin: authority trusts
+it as its owner (`user`), and every host capability is unavailable to it.
 
 ## Module Surface
 

@@ -26,39 +26,57 @@ const reflectConstruct: (
 	newTarget?: Function,
 ) => object = Reflect.construct;
 const reflectGet: (target: object, key: PropertyKey, receiver?: unknown) => unknown = Reflect.get;
+const reflectApply: (target: Function, thisArgument: unknown, args: ArrayLike<unknown>) => unknown =
+	Reflect.apply;
 const objectDefineProperty = Object.defineProperty;
 const objectSetPrototypeOf = Object.setPrototypeOf;
 const objectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
 const reflectDeleteProperty = Reflect.deleteProperty;
+const nativeDateTimeFormat = reflectGet(Intl, "DateTimeFormat");
+const nativeDateTimeFormatPrototype: unknown =
+	typeof nativeDateTimeFormat === "function" ? nativeDateTimeFormat.prototype : undefined;
+const nativeDateTimeFormatDescriptor = isRecord(nativeDateTimeFormatPrototype)
+	? objectGetOwnPropertyDescriptor(nativeDateTimeFormatPrototype, "format")
+	: undefined;
+const nativeDateTimeFormatGetFormat: unknown =
+	nativeDateTimeFormatDescriptor === undefined
+		? undefined
+		: reflectGet(nativeDateTimeFormatDescriptor, "get");
+const nativeDateTimeFormatToParts: unknown = isRecord(nativeDateTimeFormatPrototype)
+	? objectGetOwnPropertyDescriptor(nativeDateTimeFormatPrototype, "formatToParts")?.value
+	: undefined;
 const generatorFunction = function* () {}.constructor;
 
-const blockedWorkflowNondeterminism = (name: string) => () => {
-	throw new nativeError("Workflow code cannot use ambient nondeterminism: " + name);
+const blockedNondeterminism = (code: string, name: string) => () => {
+	throw new nativeError(code + " cannot use ambient nondeterminism: " + name);
 };
 
 const makeGlobalReplacements = () => {
 	const restores: Array<() => void> = [];
+	const define = (target: object, name: PropertyKey, replacement: PropertyDescriptor) => {
+		const descriptor = objectGetOwnPropertyDescriptor(target, name);
+		objectDefineProperty(target, name, {
+			...replacement,
+			configurable: true,
+			enumerable: descriptor?.enumerable ?? false,
+		});
+		restores[restores.length] = () => {
+			if (descriptor) {
+				objectDefineProperty(target, name, descriptor);
+			} else {
+				reflectDeleteProperty(target, name);
+			}
+		};
+	};
 	return {
+		replace: (target: object, name: PropertyKey, value: unknown) => define(target, name, { value }),
+		replaceGetter: (target: object, name: PropertyKey, get: () => unknown) =>
+			define(target, name, { get }),
 		restore: () => {
 			for (let index = restores.length - 1; index >= 0; index -= 1) {
 				restores[index]?.();
 			}
 			restores.length = 0;
-		},
-		replace: (target: object, name: PropertyKey, value: unknown) => {
-			const descriptor = objectGetOwnPropertyDescriptor(target, name);
-			objectDefineProperty(target, name, {
-				value,
-				configurable: true,
-				enumerable: descriptor?.enumerable ?? false,
-			});
-			restores[restores.length] = () => {
-				if (descriptor) {
-					objectDefineProperty(target, name, descriptor);
-				} else {
-					reflectDeleteProperty(target, name);
-				}
-			};
 		},
 	};
 };
@@ -88,18 +106,25 @@ type ApprovedDependencyRuntime = {
 };
 
 const makeApprovedDependencyRuntime = (): ApprovedDependencyRuntime => {
-	let startedAt = "1970-01-01T00:00:00.000Z";
+	const epoch = "1970-01-01T00:00:00.000Z";
+	let startedAt = epoch;
 	let randomState = 2_166_136_261;
 	let active = 0;
 	let enabled = false;
 	let globals: undefined | ReturnType<typeof makeGlobalReplacements>;
 
 	const configure = (invocation: SandboxInvocation) => {
-		enabled =
-			invocation.workflowExecutionId !== undefined || invocation.metadata.kind === "workflow";
-		startedAt = invocation.startedAt;
 		randomState = 2_166_136_261;
-		const seed = invocation.workflowExecutionId ?? invocation.executionId;
+		// A build declares the same manifest from the same source, so a declaration has fixed inputs.
+		if (invocation.mode === "declaration") {
+			enabled = true;
+			startedAt = epoch;
+			return;
+		}
+		const workflowExecutionId = invocation.workflowExecutionId;
+		enabled = workflowExecutionId !== undefined || invocation.metadata.kind === "workflow";
+		startedAt = invocation.startedAt;
+		const seed = workflowExecutionId ?? invocation.executionId;
 		for (let index = 0; index < seed.length; index += 1) {
 			randomState = mathImul(randomState ^ seed.charCodeAt(index), 16_777_619) >>> 0;
 		}
@@ -193,46 +218,76 @@ export const disableCodeGeneration = () => {
 	// The isolate-level string-codegen policy also blocks the async-generator constructor.
 };
 
-export const installWorkflowDeterminismGuard = () => {
+const installDeterminismGuard = (code: string, now: () => number) => {
 	const globals = makeGlobalReplacements();
-	const workflowDate = makeDateProxy(
+	const guardedDate = makeDateProxy(
 		() => {
-			throw new nativeError("Workflow code cannot call ambient Date()");
+			throw new nativeError(code + " cannot call ambient Date()");
 		},
 		(_target, args, newTarget) => {
 			if (args.length === 0) {
-				throw new nativeError(
-					"Workflow code cannot construct an ambient current date with new Date()",
-				);
+				throw new nativeError(code + " cannot construct an ambient current date with new Date()");
 			}
 			return reflectConstruct(nativeDate, args, newTarget);
 		},
-		() => 0,
+		now,
 	);
 
 	try {
-		globals.replace(globalThis, "Date", workflowDate);
-		globals.replace(nativeMath, "random", blockedWorkflowNondeterminism("Math.random"));
-		globals.replace(nativeCrypto, "randomUUID", blockedWorkflowNondeterminism("crypto.randomUUID"));
+		globals.replace(globalThis, "Date", guardedDate);
+		globals.replace(nativeDate.prototype, "constructor", guardedDate);
+		globals.replace(nativeMath, "random", blockedNondeterminism(code, "Math.random"));
+		globals.replace(nativeCrypto, "randomUUID", blockedNondeterminism(code, "crypto.randomUUID"));
 		globals.replace(
 			nativeCrypto,
 			"getRandomValues",
-			blockedWorkflowNondeterminism("crypto.getRandomValues"),
+			blockedNondeterminism(code, "crypto.getRandomValues"),
 		);
-		globals.replace(nativePerformance, "now", blockedWorkflowNondeterminism("performance.now"));
+		globals.replace(nativePerformance, "now", blockedNondeterminism(code, "performance.now"));
+		// Formatting without a date formats the current time.
+		if (isRecord(nativeDateTimeFormatPrototype)) {
+			const getFormat = nativeDateTimeFormatGetFormat;
+			if (typeof getFormat === "function") {
+				const blockedFormat = blockedNondeterminism(code, "Intl.DateTimeFormat#format()");
+				globals.replaceGetter(nativeDateTimeFormatPrototype, "format", function (this: unknown) {
+					const format = reflectApply(getFormat, this, []);
+					if (typeof format !== "function") {
+						return format;
+					}
+					return (date?: unknown) =>
+						date === undefined ? blockedFormat() : reflectApply(format, undefined, [date]);
+				});
+			}
+			const formatToParts = nativeDateTimeFormatToParts;
+			if (typeof formatToParts === "function") {
+				const blockedFormatToParts = blockedNondeterminism(
+					code,
+					"Intl.DateTimeFormat#formatToParts()",
+				);
+				globals.replace(
+					nativeDateTimeFormatPrototype,
+					"formatToParts",
+					function (this: unknown, date?: unknown) {
+						return date === undefined
+							? blockedFormatToParts()
+							: reflectApply(formatToParts, this, [date]);
+					},
+				);
+			}
+		}
 
 		const temporal = reflectGet(globalThis, "Temporal");
 		if (isRecord(temporal)) {
 			const temporalNow = reflectGet(temporal, "Now");
 			if (isRecord(temporalNow)) {
-				const blockedTemporalNow = blockedWorkflowNondeterminism("Temporal.Now");
-				const workflowTemporalNow = new nativeProxy(temporalNow, {
+				const blockedTemporalNow = blockedNondeterminism(code, "Temporal.Now");
+				const guardedTemporalNow = new nativeProxy(temporalNow, {
 					get: (target, name, receiver) => {
 						const value = reflectGet(target, name, receiver);
 						return typeof value === "function" ? blockedTemporalNow : value;
 					},
 				});
-				globals.replace(temporal, "Now", workflowTemporalNow);
+				globals.replace(temporal, "Now", guardedTemporalNow);
 			}
 		}
 	} catch (error) {
@@ -242,3 +297,13 @@ export const installWorkflowDeterminismGuard = () => {
 
 	return globals.restore;
 };
+
+export const installWorkflowDeterminismGuard = () =>
+	installDeterminismGuard("Workflow code", () => 0);
+
+/** A declaration has no clock of its own, so `Date.now()` fails as well. */
+export const installDeclarationDeterminismGuard = () =>
+	installDeterminismGuard(
+		"Declaration code",
+		blockedNondeterminism("Declaration code", "Date.now"),
+	);
