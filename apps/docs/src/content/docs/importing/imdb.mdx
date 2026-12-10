@@ -1,0 +1,47 @@
+---
+title: IMDb
+description: Import your IMDb watchlist or ratings list into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over an IMDb watchlist or your IMDb ratings. Titles you rated (or that have a rated date) are
+marked as watched, with your rating; everything else goes to your backlog. IMDb does not export
+when you watched something, so watches come across without a date. Only movies, videos, TV series
+and mini-series are imported; episodes and other title types are skipped.
+
+## Before you start
+
+- You need a CSV export of your IMDb watchlist or ratings. Import them one at a time.
+- Your Ryot server needs a TMDB access token, because Ryot looks each title up by its IMDb ID. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import a list
+
+<Steps>
+
+1. On [IMDb](https://www.imdb.com), open your watchlist or your ratings.
+2. Use IMDb's export option for that list and download the `.csv` file.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **IMDb**.
+4. Upload the file under **IMDb export**, select **Continue**, then **Start import**.
+5. Repeat for the other list if you want both.
+
+</Steps>
+
+## What gets imported
+
+| In IMDb                             | In Ryot                       |
+| ----------------------------------- | ----------------------------- |
+| A title with a rating or rated date | Watched, with an unknown date |
+| Your rating (1 to 10)               | A review; a 10 becomes 100    |
+| A title with neither                | Backlog                       |
+
+## Troubleshooting
+
+**"… is not a supported type."** The row is an episode, a video game or another type Ryot does not
+import from IMDb.
+
+**"Couldn't read the Your Rating value." or "Couldn't read the Date Rated value."** The file was
+edited and a value is no longer in IMDb's format. Download a fresh export.

@@ -1,0 +1,204 @@
+---
+title: Imports and ingestion
+description: Retry-safe submissions, import sources and their inputs, configuration and integration access from scripts, ingestion setup readiness and run reports.
+sidebar:
+  order: 7
+---
+
+Imports and integrations bring outside data into Ryot through plugin workflows.
+
+## Submissions
+
+Retry-safe operation inputs spread `SubmissionEnvelope.fields` from `@ryot-io/plugin-kit/schema`.
+
+| Field           | Rule                            |
+| --------------- | ------------------------------- |
+| Submission time | An `IsoTimestamp`               |
+| Submission ID   | Nonblank, at most 96 characters |
+
+```ts title="shared/log-operations.ts"
+import { NonBlankString, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
+
+export const LogEntryInput = Schema.Struct({ ...SubmissionEnvelope.fields, note: NonBlankString });
+```
+
+`NonBlankString` rejects whitespace-only text.
+
+## Import sources
+
+Import sources map strict input schemas to workflows. A workflow lists the sources that start it in
+its definition's `importSources`, and `ryot plugin build` derives the manifest's `importSources`
+from them. Each declares a `slug`, `name`, `description`, an `inputSchema`, and optionally
+`exportHelp` and a `plan`.
+
+| Input kind   | How it is declared                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Upload       | Top-level string fields with the upload format. The kernel validates each file and exposes it by field name for `readNamedArtifact(key)`. |
+| Payload only | Ordinary fields                                                                                                                           |
+
+- Input schemas are strict, use static choices only, and allow uploads only as top-level string
+  fields.
+- `exportHelp` declares a `docsUrl`, `steps`, or both. Steps are manifest text.
+
+### Input schema helpers
+
+Build input schemas with `@ryot-io/plugin-kit/import-inputs`:
+
+| Helper                      | Declares                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `uploadInputSchema`         | The upload field, with plugin-owned label, hint, description and allowed file extensions |
+| `timezoneUploadInputSchema` | The upload field plus a required timezone field with plugin-owned label and hint         |
+
+Export documentation links stay plugin-owned.
+
+```ts title="backend/imports/import.sandbox.ts"
+import { timezoneUploadInputSchema } from "@ryot-io/plugin-kit/import-inputs";
+
+importSources: [
+  {
+    slug: "hevy",
+    exportHelp: { docsUrl: "https://docs.ryot.io/importing/hevy" },
+    name: catalogMessage("import-source.hevy.name"),
+    description: catalogMessage("import-source.hevy.description"),
+    inputSchema: timezoneUploadInputSchema(
+      {
+        allowedFileExtensions: ["csv"],
+        description: "Hevy workout export CSV",
+        label: catalogMessage("property.hevy-export"),
+        hint: catalogMessage("property.hevy-export-hint"),
+      },
+      { label: catalogMessage("property.timezone"), hint: catalogMessage("property.timezone-hint") },
+    ),
+  },
+],
+```
+
+### Plans
+
+An import source (or a yank or sink integration provider) can declare `plan.selections`.
+
+- Each selection has a fixed `value`, or a top-level settings `field` and finite `cases` mapping
+  setting values to alternative keys.
+- Selections are validated against compiled dependencies.
+- Plan selection is pure and returns an ingestion operation and selection map. It performs no source
+  requests or writes.
+
+Alternatives are declared with `defineExecutableAlternatives`; see
+[Executable references](/plugins/reference/execution#executable-references).
+
+### Import writes
+
+A chunk's items name their entities by `alias`, local to the item. An entity or relationship intent
+may also declare a `runKey`. Every entity reference (`entityAlias`, `sessionEntityAlias`,
+`sourceAlias`, `targetAlias`, `subjectEntityAlias`) accepts `{ runKey }` instead of an alias, which
+names the entity an earlier item of the same run committed under that key, in this chunk or an
+earlier one. A property's entity or relationship reference field may hold `{ runKey }` too; it is
+replaced by the ID of the entity or relationship that key names before the item commits.
+
+```ts title="An event-only item"
+{
+  recordId: "reading-2",
+  entities: [],
+  relationships: [],
+  subjectEntityAlias: { runKey: "metric:weight" },
+  events: [{ operationId: "reading-2", entityAlias: { runKey: "metric:weight" }, ... }],
+}
+```
+
+- A run key that no earlier item committed fails the intents that name it with
+  `input-transformation-failed`; the rest of the item still commits, unless its events form an event
+  group, which then fails whole.
+- An event group needs a subject alias within the item; a `{ runKey }` subject only identifies the
+  record.
+- An item declaring a run key another item of the run already committed, or an entity whose
+  properties name a key no earlier item committed, fails with `input-transformation-failed`.
+- An `existingOnly` entity intent with a `providerResolution` fails its item with
+  `provider-resolution-failed` when the provider finds no entity.
+- An item may name `owner`, the owner of the definitions it writes; a plugin's items may only name
+  the plugin itself. A failure may name the `recordId` its issue is attributed to.
+- Consecutive items that only create events, none coalesced, about entities earlier items committed
+  commit together as one change set. Each event keeps its own outcome and issues, as it would in its
+  own item, except that a failure of the whole change set, such as a policy execution error, fails
+  every event in it.
+- Import writes use immutable captures, stable batch identities and kernel receipts.
+- Save the next cursor only after applying the batch and its required confirmation.
+- Cancellation preserves committed records; ambiguous external deliveries keep their existing retry
+  policy.
+
+See [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows) for how steps commit.
+
+## Configuration access
+
+`getPluginConfig({ required: ["token"], optional: ["threshold"] })` reads only the requested keys
+from the pinned configuration revision.
+
+- The compiler derives required and optional keys from the used calls, including calls reached
+  through local helpers. Keys must be literals or finite typed values.
+- Values keep their exact `JsonValue` shape, so declared defaults such as `false` and `0` are
+  returned rather than treated as missing.
+- Missing required values fail with `missing-required-config` in SDK error `data`. Unavailable
+  optional values are omitted.
+- Unrequested keys are not available to the script.
+- The compiler records key metadata, not generated files for the full configuration schema. Scripts
+  do not author per-script key lists.
+- Configuration is never copied into automation input or history. A stored configuration may be at
+  most 64 KiB; larger saves and restores are rejected.
+- Configuration and executable SDK methods must be called directly; method aliases are unsupported.
+
+The schema itself is described in
+[Configuration schema](/plugins/reference/data-contracts#configuration-schema).
+
+## Integration access
+
+`listIntegrations({ provider?, isDisabled?, cursor? })` returns one page of at most 20 of the
+execution user's integrations as `{ items, pageInfo }`, the page shape RyotQL rows use.
+
+```ts title="Reading every page"
+import { readAllPages } from "@ryot-io/plugin-backend-sdk/core";
+
+const integrations =
+  yield * readAllPages((cursor) => host.listIntegrations({ ...options, cursor }));
+```
+
+- An integration's name, provider and settings may be at most 16 KiB together; larger saves and
+  restores are rejected.
+- Notification subscriptions remain portable user configuration. Triggers, runs, attempts, retry
+  state, logs, idempotency keys and encryption keys are not account-backup data.
+
+## Ingestion setup
+
+The kernel's ingestion setup loads the import-source and integration-provider catalogs and
+evaluates the selected item's readiness against the user's settings (and, for an integration
+provider, its integration).
+
+- The structured `readiness` contains `ready`, the selected `plan` and `blockReasons`.
+- Installation metadata scopes configuration to the exact system or private plugin.
+- Picker readiness covers unconditional requirements. Selected settings refine branch and account
+  connection requirements, and backend admission rechecks them.
+- Refresh the catalog after OAuth success or configuration changes.
+- Presence does not validate remote credentials.
+
+Integration providers have a `lot` of `push`, `sink` or `yank`. A workflow declares the sink and
+yank providers it runs in its definition's `integrationProviders`, and they may declare a
+[plan](#plans). An after hook declares the push providers it pushes to in its own
+`integrationProviders`, without a `lot`. `ryot plugin build` derives the manifest's
+`integrationProviders` from both.
+
+Each webhook delivery to a sink creates one run. A delivery may send an `Idempotency-Key` header: a
+repeat with the same key and body answers the first delivery's run without importing again, and a
+different body under the same key is refused with `submission-key-conflict`. A delivery without the
+header always creates a run.
+
+## Run reports
+
+Run reports follow the kernel's ingestion report schema.
+
+- Each activity has its own ID, real unit, completed count, optional exact total, last advancement
+  and wait.
+- Batch outcomes count committed records, never transport partitions or provider preparation.
+- Issues keep structured reasons and source/operation attribution without credentials, capture
+  locators, raw bodies or execution pins.
+- Run and issue recipes expose these reports and setup blocking directly.
+
+See [imports](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/imports/README.md)
+for capture, expiry, cancellation and recovery lifetimes.

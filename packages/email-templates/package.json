@@ -1,0 +1,18 @@
+{
+	"name": "@ryot-io/email-templates",
+	"private": true,
+	"scripts": {
+		"dev": "email dev --port 6200",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/i18n": "workspace:*",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"react-email": "6.11.19"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.3"
+	}
+}

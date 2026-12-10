@@ -1,0 +1,337 @@
+import type { AuthoredSchemaText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type * as Authored from "@ryot-io/contract/modules/ryotql/authored";
+import type {
+	Join,
+	NamedQuery,
+	Predicate,
+	RowsOutput,
+	RowsResult,
+	RyotQLDocument,
+	ScalarExpression,
+} from "@ryot-io/contract/modules/ryotql/language";
+import {
+	type ExecutionRequest,
+	type PluginExecutionRequest,
+	QueryPage,
+} from "@ryot-io/contract/modules/ryotql/request";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
+import type { Recipe } from "@ryot-io/ryotql";
+import {
+	bindDocument,
+	type BindingContext,
+	validateAuthoredDocument,
+} from "@ryot-io/ryotql/binding";
+import { Effect, Result, Schema } from "effect";
+
+export const rowsResult = (items: readonly unknown[], pageInfo: RowsResult["pageInfo"]) => ({
+	items,
+	pageInfo,
+	type: "rows" as const,
+});
+
+export const rowsResponse = (
+	queryName: string,
+	items: readonly unknown[],
+	pageInfo: RowsResult["pageInfo"],
+) => ({ data: { [queryName]: rowsResult(items, pageInfo) } });
+
+type TestText = DisplayText | AuthoredSchemaText;
+type TestDocument = Omit<Authored.RyotQLDocument, "parameters"> & {
+	readonly parameters?: undefined | AppSchema<TestText>;
+};
+export function requireRowsQuery(
+	query: undefined | Authored.NamedQuery,
+): Authored.NamedQuery & { readonly output: Authored.RowsOutput };
+export function requireRowsQuery(
+	query: undefined | NamedQuery,
+): NamedQuery & { readonly output: RowsOutput };
+export function requireRowsQuery(query: undefined | NamedQuery | Authored.NamedQuery) {
+	if (query?.output.type !== "rows") {
+		throw new Error("Expected rows query");
+	}
+	return { ...query, output: query.output };
+}
+
+/** Stamps plugin-authored parameter text with a test namespace, as the receiving side would. */
+const stampTestDocument = ({ parameters, ...document }: TestDocument): Authored.RyotQLDocument =>
+	parameters === undefined
+		? document
+		: {
+				...document,
+				parameters: mapAppSchemaText(parameters, (text) =>
+					typeof text === "string" || "namespace" in text ? text : stampNamespace("testing", text),
+				),
+			};
+
+export const bindRecipe = <Success, Parameters extends AppSchema<TestText>>(
+	recipe: Recipe<Success, Parameters>,
+	input: Readonly<Record<string, unknown>> = {},
+	context: BindingContext = {
+		reportingTimeZone: "UTC",
+		now: new Date("2026-01-01T00:00:00Z"),
+		resolveSourceEntity: (_reference, alias) =>
+			Result.succeed({ alias, table: "sourceEntity:testing" }),
+	},
+	requestValues: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
+) => {
+	const argumentsValue = Result.getOrThrow(
+		Schema.decodeUnknownResult(Schema.Record(Schema.String, JsonValue))(
+			Object.fromEntries(
+				Object.entries(input).filter(
+					([key, value]) => value !== undefined && key in recipe.parameters.fields,
+				),
+			),
+		),
+	);
+	const page = Result.getOrThrow(
+		Schema.decodeResult(QueryPage)(
+			Object.fromEntries(
+				Object.entries(input).filter(
+					([key, value]) => value !== undefined && (key === "limit" || key === "after"),
+				),
+			),
+		),
+	);
+	const pages = Object.fromEntries(
+		Object.entries(recipe.document.queries).flatMap(([key, query]) =>
+			query.output.type === "rows" || query.output.groupBy !== undefined ? [[key, page]] : [],
+		),
+	);
+	const bound = Result.getOrThrow(
+		Result.flatMap(validateAuthoredDocument(stampTestDocument(recipe.document)), (validated) =>
+			bindDocument(validated, { pages, ...requestValues, arguments: argumentsValue }, context),
+		),
+	);
+	return { ...recipe, document: bound.document };
+};
+
+export const requireInlineDocument = (
+	request: Pick<ExecutionRequest | PluginExecutionRequest, "source">,
+) => {
+	if (request.source.kind !== "inline") {
+		throw new Error("Expected an inline query source");
+	}
+	return request.source.document;
+};
+
+export const bindTestRequest = (
+	request: undefined | ExecutionRequest | PluginExecutionRequest,
+	context: BindingContext = {
+		reportingTimeZone: "UTC",
+		now: new Date("2026-01-01T00:00:00Z"),
+		resolveSourceEntity: (_reference, alias) =>
+			Result.succeed({ alias, table: "sourceEntity:testing" }),
+	},
+) => {
+	if (request === undefined) {
+		throw new Error("Expected an execution request");
+	}
+	return Result.getOrThrow(
+		Result.flatMap(
+			validateAuthoredDocument(stampTestDocument(requireInlineDocument(request))),
+			(validated) => bindDocument(validated, request, context),
+		),
+	).document;
+};
+
+export const recipeResponse = (
+	recipe: { readonly document: Pick<RyotQLDocument | Authored.RyotQLDocument, "queries"> },
+	overrides: Readonly<Record<string, unknown>> = {},
+) => {
+	const data: Record<string, unknown> = {};
+	const queries: Readonly<Record<string, NamedQuery | Authored.NamedQuery>> =
+		recipe.document.queries;
+	for (const [name, query] of Object.entries(queries)) {
+		if (Object.hasOwn(overrides, name)) {
+			data[name] = overrides[name];
+		} else if (query.output.type === "rows") {
+			data[name] = rowsResult([], {
+				hasMore: false,
+				nextCursor: null,
+				limit: query.output.pagination.limit,
+			});
+		} else if (query.output.groupBy !== undefined && query.output.groupBy.length > 0) {
+			data[name] = {
+				items: [],
+				type: "aggregate",
+				pageInfo: { hasMore: false, nextCursor: null, limit: query.output.limit ?? 20 },
+			};
+		} else {
+			throw new Error(`Supply an explicit aggregate result for '${name}'`);
+		}
+	}
+	return { data: Object.assign(data, overrides) };
+};
+
+export type StoredTables = Readonly<Record<string, readonly StoredRow[]>>;
+type StoredRow = Readonly<Record<string, unknown>>;
+type JoinedRows = Readonly<Record<string, StoredRow>>;
+
+type Store = { readonly pluginId: string; readonly tables: StoredTables };
+
+const aliasesOf = (node: unknown, aliases = new Set<string>()): ReadonlySet<string> => {
+	if (Array.isArray(node)) {
+		for (const item of node) {
+			aliasesOf(item, aliases);
+		}
+	} else if (typeof node === "object" && node !== null) {
+		if ("type" in node && node.type === "column" && "tableAlias" in node) {
+			aliases.add(String(node.tableAlias));
+		}
+		for (const value of Object.values(node)) {
+			aliasesOf(value, aliases);
+		}
+	}
+	return aliases;
+};
+
+const conjunctsOf = (predicate: Predicate): ReadonlyArray<Predicate> =>
+	predicate.type === "and" ? predicate.predicates.flatMap(conjunctsOf) : [predicate];
+
+/**
+ * The rows of a query set within `outer`. Each conjunct of `where` filters as soon as the tables it
+ * reads are joined, so a correlated set narrows before its later joins.
+ */
+const correlatedMatches = (
+	query: {
+		readonly where?: Predicate | undefined;
+		readonly joins?: undefined | ReadonlyArray<Join>;
+		readonly from: { readonly table: string; readonly alias: string };
+	},
+	outer: JoinedRows,
+	store: Store,
+) => {
+	const bound = new Set([...Object.keys(outer), query.from.alias]);
+	let pending = (query.where === undefined ? [] : conjunctsOf(query.where)).map((predicate) => ({
+		predicate,
+		aliases: aliasesOf(predicate),
+	}));
+	const narrow = (rows: ReadonlyArray<JoinedRows>) => {
+		const ready = pending.filter(({ aliases }) => [...aliases].every((alias) => bound.has(alias)));
+		pending = pending.filter((conjunct) => !ready.includes(conjunct));
+		return rows.filter((row) =>
+			ready.every(({ predicate }) => evaluate(predicate, row, store) === true),
+		);
+	};
+	let rows = narrow(
+		(store.tables[query.from.table] ?? []).map((row) =>
+			Object.assign({ [query.from.alias]: row }, outer),
+		),
+	);
+	for (const joined of query.joins ?? []) {
+		if (joined.type !== "inner") {
+			throw new Error(`Unsupported RyotQL join '${joined.type}'`);
+		}
+		bound.add(joined.table.alias);
+		rows = narrow(
+			rows.flatMap((row) =>
+				(store.tables[joined.table.table] ?? [])
+					.map((candidate) => Object.assign({ [joined.table.alias]: candidate }, row))
+					.filter((candidate) => evaluate(joined.on, candidate, store) === true),
+			),
+		);
+	}
+	return rows.filter((row) =>
+		pending.every(({ predicate }) => evaluate(predicate, row, store) === true),
+	);
+};
+
+const evaluate = (
+	expression: Predicate | ScalarExpression,
+	rows: JoinedRows,
+	store: Store,
+): unknown => {
+	if (expression.type === "literal") {
+		return expression.value;
+	}
+	if (expression.type === "pluginId") {
+		if (expression.reference.kind === "package") {
+			throw new Error("Unsupported package plugin reference");
+		}
+		return expression.reference.kind === "local" ? expression.reference.pluginId : store.pluginId;
+	}
+	if (expression.type === "cast") {
+		return evaluate(expression.expr, rows, store);
+	}
+	if (expression.type === "jsonPath") {
+		let value = evaluate(expression.expr, rows, store);
+		for (const key of expression.path) {
+			if (typeof value !== "object" || value === null) {
+				throw new Error("Expected a JSON object along the path");
+			}
+			value = Object.entries(value).find(([name]) => name === String(key))?.[1];
+		}
+		return value;
+	}
+	if (expression.type === "aggregate") {
+		return correlatedMatches(expression.query, rows, store).length;
+	}
+	if (expression.type === "exists") {
+		return correlatedMatches(expression.query, rows, store).length > 0;
+	}
+	if (expression.type === "column") {
+		return rows[expression.tableAlias]?.[expression.field];
+	}
+	if (expression.type === "isNotNull") {
+		return evaluate(expression.expr, rows, store) != null;
+	}
+	if (expression.type === "and") {
+		return expression.predicates.every((predicate) => evaluate(predicate, rows, store) === true);
+	}
+	if (expression.type === "or") {
+		return expression.predicates.some((predicate) => evaluate(predicate, rows, store) === true);
+	}
+	if (expression.type === "in") {
+		const value = evaluate(expression.expr, rows, store);
+		return expression.values.some((candidate) => evaluate(candidate, rows, store) === value);
+	}
+	if (expression.type === "comparison" && expression.operator === "eq") {
+		return evaluate(expression.left, rows, store) === evaluate(expression.right, rows, store);
+	}
+	throw new Error(`Unsupported RyotQL expression '${expression.type}'`);
+};
+
+/**
+ * Answers a request's single rows query from `tables`, keyed by catalog table name, with `pluginId`
+ * as the requesting plugin. It evaluates inner joins, equality, `in`, `and`, `or`, null checks, JSON
+ * paths, casts, `exists` and counting aggregates, and pages by row `id`; anything else throws.
+ */
+export const inMemoryRyotql = (store: Store) => (request: PluginExecutionRequest) =>
+	Effect.sync(() => {
+		const [[key, query] = []] = Object.entries(bindTestRequest(request).queries);
+		if (key === undefined || query?.output.type !== "rows") {
+			throw new Error("Expected a single rows query");
+		}
+		const { output } = query;
+		const matches = correlatedMatches(query, {}, store).map((row) =>
+			Object.fromEntries(
+				output.fields.map((selection) => {
+					if (!("key" in selection)) {
+						throw new Error("Unsupported RyotQL selection");
+					}
+					return [selection.key, evaluate(selection.expr, row, store)];
+				}),
+			),
+		);
+		const offset =
+			output.pagination.after === undefined
+				? 0
+				: matches.findIndex(({ id }) => id === output.pagination.after) + 1;
+		const items = matches.slice(offset, offset + output.pagination.limit);
+		const hasMore = offset + items.length < matches.length;
+		return {
+			data: {
+				[key]: {
+					items,
+					type: "rows",
+					pageInfo: {
+						hasMore,
+						limit: output.pagination.limit,
+						nextCursor: hasMore ? items.at(-1)?.id : null,
+					},
+				},
+			},
+		};
+	});

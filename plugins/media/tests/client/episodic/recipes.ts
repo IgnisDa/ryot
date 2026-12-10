@@ -1,0 +1,48 @@
+import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+
+import {
+	episodicEpisodesRecipe,
+	episodicParentCoverageQuery,
+	mediaEpisodicRecipes,
+} from "../../../shared/episodic-recipes";
+import { podcastEpisodicKindConfig } from "../../../shared/lifecycle-expressions";
+
+const EPISODE_RELATIONSHIP = "podcast-to-podcast-episode";
+
+export const episodicFixtureRecipes = mediaEpisodicRecipes({
+	slug: "podcast",
+	alias: "fixture",
+	orderProperties: [],
+	summaryFields: () => ({}),
+	episodeFields: () => ({}),
+	presentationFields: () => ({}),
+	extraOverviewQueries: () => ({}),
+	config: podcastEpisodicKindConfig,
+	activityEpisode: (row) => ({
+		id: row.episodeId,
+		name: row.episodeName,
+		runtime: row.episodeRuntime,
+		episodeNumber: row.episodeNumber,
+	}),
+	coverageQuery: episodicParentCoverageQuery({
+		slug: "podcast",
+		alias: "fixture",
+		episodeSchemaSlug: "podcast-episode",
+		relationshipSlug: EPISODE_RELATIONSHIP,
+	}),
+});
+
+export const episodicFixtureEpisodesRecipe = episodicEpisodesRecipe({
+	order: "desc",
+	alias: "fixtureEpisode",
+	extraFields: () => ({}),
+	episodeSchemaSlug: "podcast-episode",
+	relationshipSlug: EPISODE_RELATIONSHIP,
+});
+
+export type EpisodicFixtureActivityResult = Recipe.Success<
+	ReturnType<typeof episodicFixtureRecipes.activityRecipe>
+>;
+export type EpisodicFixtureEpisode = Recipe.Success<
+	ReturnType<typeof episodicFixtureEpisodesRecipe>
+>["items"][number];

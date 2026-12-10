@@ -1,0 +1,37 @@
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import {
+	MediaMonitoringOutput,
+	MediaMonitoringStatusInput,
+} from "../../shared/media-monitoring-operations";
+import {
+	alignedMediaMonitoringResults,
+	queryMediaMonitoringTargets,
+} from "./media-monitoring-shared";
+
+export default defineOperation({
+	output: MediaMonitoringOutput,
+	name: "Media monitoring status",
+	slug: "media-monitoring-status",
+	input: MediaMonitoringStatusInput,
+	public: {
+		auth: "user",
+		demoAccess: "allowed",
+		title: "Read monitoring status",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+		description:
+			"Read library membership and monitoring status for visible provider-backed titles without changing user data.",
+	},
+	run: (input, host) =>
+		queryMediaMonitoringTargets(input.entityIds, host.executeRyotql).pipe(
+			Effect.map((targets) => ({
+				results: alignedMediaMonitoringResults(
+					input.entityIds,
+					targets,
+					(target) => target.monitoringLibraryId !== null,
+				),
+			})),
+			Effect.map((output) => ({ output })),
+		),
+});

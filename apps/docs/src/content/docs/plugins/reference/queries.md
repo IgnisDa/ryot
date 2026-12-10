@@ -1,0 +1,182 @@
+---
+title: Queries and recipes
+description: Declared queries, RyotQL recipe helpers, operation recipes and entity presentation sources.
+sidebar:
+  order: 4
+---
+
+Plugins read data with RyotQL documents built from shared recipes. For the query language itself,
+see the
+[RyotQL API](https://github.com/IgnisDa/ryot/blob/main/packages/ryotql/README.md).
+
+## Declared queries
+
+Optional `queries` maps names to `{ title, description, document, entitlement? }`.
+
+| Field         | Meaning                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `title`       | A short capitalized phrase, such as "Read journal", that assistants and approval screens show to people |
+| `description` | What the query reads and how to call it                                                                 |
+| `document`    | A static `PluginRyotQLDocument` built from shared recipes                                               |
+| `entitlement` | Optional entitlement required to run it                                                                 |
+
+```ts title="manifest/queries.ts"
+const reference = { kind: "self" } as const;
+
+export const declaredQueries = {
+  "workout-detail": {
+    title: "Read workout",
+    document: workoutDetailRecipe({ reference }).document,
+    description:
+      "Read one workout by entityId, including its recorded start and end times, notes, energy, and linked workout template.",
+  },
+};
+```
+
+- Build each static authored document from shared recipes. Declare runtime inputs as parameters and
+  send paging through request `pages`.
+- Ingestion validates all authored branches and control targets against effective definitions.
+- Runtime execution reads the persisted revision's query section and resolves parameter values and
+  source authority on the server.
+- User calls identify the scoped package and declaration name. Pinned system scripts resolve their
+  own declarations at their retained revision.
+- Every `package` reference in a document must name a declared
+  [dependency](/plugins/reference/package-layout#dependencies).
+- Parameter labels follow the [RyotQL parameter label](/plugins/reference/data-contracts#ryotql-parameter-labels)
+  rules.
+
+## Recipe helpers
+
+Shared recipes import their builders from `@ryot-io/plugin-kit/ryotql`. It exports query
+builders and helpers, not application recipes.
+
+| Helper                                                                              | Purpose                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query builders, `defineRecipe`                                                      | Everything `@ryot-io/ryotql` exports                                                                                                                                                                                                                                                   |
+| `IsoDateString`                                                                     | Date codec                                                                                                                                                                                                                                                                             |
+| `RowOwnership`                                                                      | Codec for the [`ownership`](#ownership) of an entity, relationship or event                                                                                                                                                                                                            |
+| Event expressions                                                                   | `eventIsAfter`, `latestEventField`, `eventOrderAscending`, `eventOrderDescending`                                                                                                                                                                                                      |
+| `withinPeriod`                                                                      | A half-open reporting-period predicate that is empty for all time                                                                                                                                                                                                                      |
+| `countAll`, `sumOf`, `countIf`, `NullableNumber`                                    | Common aggregate measures and their codec                                                                                                                                                                                                                                              |
+| `foldedEvents`, `foldedEvent`                                                       | A read's fold coverage: the events it aggregates, or one event row. Given the plugin's fold declarations (`FoldRouting`), each event belongs to its session's fold when the session's schema folds the event's schema, and otherwise to its own entity's fold, as the kernel routes it |
+| `foldBacklogPredicate`, `foldStatusMeasures`, `projectionProcessingState`           | Derive one `ProjectionProcessing` (`"ready" \| "pending" \| "failed"`) from an aggregate over the `foldBacklog` rows a coverage waits on                                                                                                                                               |
+| `projectionProcessing`                                                              | The same value for row selections, over the events a row reads                                                                                                                                                                                                                         |
+| `eventProcessing`                                                                   | The same value for one event row                                                                                                                                                                                                                                                       |
+| `projectionProcessingMeasures`                                                      | Failed and pending counts of the rows an aggregate reads, for per-bucket processing                                                                                                                                                                                                    |
+| `foldSubjectEventPredicate`, `foldEventImageSelection`, `foldEventSubjectSelection` | Read fold history; see [Folds](/plugins/reference/execution#folds)                                                                                                                                                                                                                     |
+| `rollupSource`                                                                      | Read a fold's declared rollup rows from the `rollup` table; see [Rollups](/plugins/reference/execution#rollups)                                                                                                                                                                        |
+| Reporting helpers                                                                   | `reportingParameterFields`, `reportingPeriodPredicate` and related builders                                                                                                                                                                                                            |
+
+### Recipe rules
+
+- `defineRecipe` omits a query whose value is `undefined` from the document and maps it as
+  `undefined`. Use that for disabled comparisons instead of always-false predicates.
+- Derive processing from fold coverage rather than from `event.projectionStatus`. An aggregate
+  rooted at `foldBacklog` with `foldBacklogPredicate` visits only the unsettled subjects and the
+  plugin's unfinished rebuild. `projectionProcessing`, `eventProcessing` and
+  `projectionProcessingMeasures` check the backlog once per event or aggregated row, so they cost a
+  lookup per row. Either way an event whose subject has settled counts as ready even if its fold
+  wrote it no projection.
+- Read fold progress from the `foldBacklog` table: one `pending` or `failed` row per `entityId` whose
+  fold has not settled, keyed with its `pluginId`, and one row with a null `entityId` while a rebuild of
+  that plugin's folds has not reached every entity. That row is `failed` once the rebuild has given up,
+  and stays until the next rebuild of the plugin.
+- Shared reporting recipes import the neutral helpers from `@ryot-io/plugin-kit/schema` and take the
+  `ResolvedReportingSelection` that the client query resolved with the supplied clock during
+  execution.
+- Colocate result schemas, decoders and types with their recipes. Consumers never parse generic row
+  values.
+- Use `selectedRow` and `selectedOptionalRow` only when the query's filter pins one row: an ID, a
+  unique key, or an entity the kernel keeps one of per user. Use `selectedRows` when the row count
+  depends on data a provider or person can repeat, such as the groups a title belongs to. A
+  single-row query that finds a second row fails the whole recipe, naming the query.
+
+## Ownership
+
+Entities, relationships and events have an `ownership` field instead of the ID of the user who owns
+them. Its value is relative to the person the query runs for:
+
+| Value    | Meaning                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| `global` | Belongs to no one, such as data a provider supplies                                                         |
+| `own`    | Belongs to the person the query runs for                                                                    |
+| `user`   | Belongs to some user. Only system plugin scripts, which run for no one, see it, on events and relationships |
+
+A query reads the person's own rows and global rows, and that will not change: if Ryot later lets
+people share data, shared rows will only come from new sources that a query must name, and they will
+carry a new `ownership` value. Treat `own` as "this person's data". Don't treat "not global" as
+"mine", and decode `ownership` with `RowOwnership` rather than a narrower list of values.
+
+```ts title="shared/library-recipes.ts"
+const library = table("entity", "library");
+
+selectedRow(library, {
+  orderBy: [ascending(column(library, "id"))],
+  selection: {
+    entityId: selectedField(column(library, "id"), EntityId),
+    ownership: selectedField(column(library, "ownership"), RowOwnership),
+  },
+  where: and(
+    entitySchemaPredicate(library, "library", { kind: "self" }),
+    eq(column(library, "ownership"), literal("own")),
+  ),
+});
+```
+
+## Operation recipes
+
+`@ryot-io/plugin-kit/operations` provides an Effect-based typed operation invoker.
+
+- `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
+- `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.
+
+```ts title="backend/contracts/operation-recipes.ts"
+import { defineOperationRecipe } from "@ryot-io/plugin-kit/operations";
+
+export const deleteNoteRecipe = defineOperationRecipe({
+  packageId: PLUGIN_PACKAGE_ID,
+  operationSlug: "exercise-note-delete",
+  input: ExerciseNoteDeleteInput,
+  output: ExerciseNoteOutput,
+});
+```
+
+## Entity presentation sources
+
+Each `client.entities[slug]` registration with a grid or list presentation declares
+`presentation: { entity, owner, ownerIncludes?, settings? }`.
+
+| Field           | Rule                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `entity`        | RyotQL field selections rooted at `table("entity", "entity")`. Reads only public subject columns, without correlated queries, parameters, relationships or events. |
+| `owner`         | Field selections rooted at the same table. May use owner-scoped reads and nested includes.                                                                         |
+| `ownerIncludes` | Optional nested includes for the owner source                                                                                                                      |
+| `settings`      | `true` captures normalized plugin user settings, for owner scope only. Requires a `userSettingsSchema`.                                                            |
+
+```ts title="manifest/plugin.ts"
+entities: {
+  exercise: {
+    detailPage: "exercise-detail",
+    listPresentation: "entity-row",
+    gridPresentation: "entity-card",
+    presentation: {
+      owner: presentationSource("exercise").fields,
+      entity: entityPresentationSource("exercise").fields,
+    },
+  },
+},
+```
+
+- Reuse a shared selected source for its fields and client decoder.
+- Definition-set validation checks complete projections during build and ingestion; no fields are
+  silently removed.
+
+### Presentation exports
+
+Presentation exports use `defineEntityPresentation({ prepare, component, entity? })` from the client
+SDK.
+
+- The optional `entity` pair renders the public source when it differs from the owner source.
+- Preparation is pure. It receives references, selected data and captured context.
+- Share UI components between variants.
+- Saved views declare table fields and selection controls; they do not embed card projections.

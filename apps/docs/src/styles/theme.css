@@ -1,0 +1,154 @@
+@import "@fontsource/sofia-sans/400.css";
+@import "@fontsource/sofia-sans/500.css";
+@import "@fontsource/sofia-sans/600.css";
+@import "@fontsource/sofia-sans/700.css";
+@import "@fontsource/sofia-sans-condensed/700.css";
+@import "@fontsource/sofia-sans-condensed/800.css";
+
+:root {
+	--ryot-green: #23493a;
+	--ryot-green-deep: #1d3d31;
+	--ryot-on-green: #f6f3ea;
+	--ryot-green-muted: #bdd0c3;
+	--ryot-green-rule: rgba(246, 243, 234, 0.16);
+	--ryot-accent: #fd7e14;
+	--ryot-accent-ink: #2a1606;
+	--ryot-cond: "Sofia Sans Condensed", "Sofia Sans", system-ui, sans-serif;
+
+	--sl-font: "Sofia Sans";
+	--sl-text-body: 1.0625rem;
+	--sl-line-height: 1.65;
+	--sl-content-width: 46rem;
+
+	--sl-color-white: #f3f1ea;
+	--sl-color-gray-1: #dcdad2;
+	--sl-color-gray-2: #b9bbc5;
+	--sl-color-gray-3: #8d909c;
+	--sl-color-gray-4: #5d6171;
+	--sl-color-gray-5: #2f3343;
+	--sl-color-gray-6: #1d2130;
+	--sl-color-black: #161925;
+
+	--sl-color-accent-low: #1d3d31;
+	--sl-color-accent: #5f9c7f;
+	--sl-color-accent-high: #bdd8c7;
+
+	--sl-color-orange-low: #4a2c12;
+	--sl-color-orange: #ff8a2b;
+	--sl-color-orange-high: #ffd2a8;
+
+	--sl-color-blue-low: #1c2a3d;
+	--sl-color-blue: #7fa7d4;
+	--sl-color-blue-high: #cfe0f2;
+
+	--sl-badge-default-border: var(--sl-color-gray-4);
+	--sl-badge-default-bg: var(--sl-color-gray-6);
+	--sl-badge-default-text: var(--sl-color-gray-1);
+}
+
+:root[data-theme="light"] {
+	--sl-color-white: #1f2333;
+	--sl-color-gray-1: #2b2f3f;
+	--sl-color-gray-2: #3e4252;
+	--sl-color-gray-3: #585d6d;
+	--sl-color-gray-4: #8a8d99;
+	--sl-color-gray-5: #cfd0d5;
+	--sl-color-gray-6: #e8e7e2;
+	--sl-color-gray-7: #f5f4ef;
+	--sl-color-black: #fcfbf7;
+
+	--sl-color-accent-low: #dce8df;
+	--sl-color-accent: #23493a;
+	--sl-color-accent-high: #1a382c;
+
+	--sl-color-orange-low: #ffe6cf;
+	--sl-color-orange: #e46e12;
+	--sl-color-orange-high: #8a3e06;
+
+	--sl-color-blue-low: #e3edf8;
+	--sl-color-blue: #3a6ea5;
+	--sl-color-blue-high: #1f4670;
+
+	--sl-badge-default-bg: var(--sl-color-gray-6);
+}
+
+.page > .header {
+	background: var(--ryot-green);
+	border-bottom-color: var(--ryot-green-deep);
+	color: var(--ryot-on-green);
+	--sl-color-text-accent: var(--ryot-on-green);
+	--sl-color-gray-1: var(--ryot-on-green);
+	--sl-color-gray-2: var(--ryot-green-muted);
+	--sl-color-gray-5: var(--ryot-green-rule);
+}
+
+.page > .header site-search button[data-open-modal] {
+	background: rgba(0, 0, 0, 0.18);
+	border-color: var(--ryot-green-rule);
+	color: var(--ryot-green-muted);
+}
+
+.page > .header site-search button[data-open-modal]:hover {
+	border-color: var(--ryot-green-muted);
+	color: var(--ryot-on-green);
+}
+
+.page > .header site-search kbd {
+	background: transparent;
+}
+
+.page > .header starlight-theme-select select,
+.page > .header starlight-theme-select svg,
+.page > .header .social-icons a {
+	color: var(--ryot-green-muted);
+}
+
+.page > .header .social-icons a:hover {
+	color: var(--ryot-on-green);
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1#_top {
+	font-family: var(--ryot-cond);
+	font-weight: 800;
+	letter-spacing: 0.002em;
+}
+
+h1#_top {
+	font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.25rem);
+	line-height: 1.05;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	text-decoration-thickness: 2px;
+}
+
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent-high);
+	font-weight: 700;
+}
+
+:root[data-theme="light"] .sidebar-content a[aria-current="page"] {
+	color: var(--sl-color-accent);
+}
+
+.starlight-aside {
+	border-radius: 6px;
+}
+
+/* Splash pages get a full-bleed hero, so drop the default content padding above it. */
+[data-has-hero] .main-pane .content-panel:first-of-type {
+	padding-top: 0;
+}

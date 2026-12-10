@@ -1,0 +1,8 @@
+@import "@fontsource-variable/geist";
+@import "tailwindcss";
+@import "@ryot-io/plugin-ui-sdk/theme.css";
+@import "@ryot-io/plugin-ui-sdk/palette.css";
+@import "./base.css";
+@import "./components.css";
+
+@source "../../node_modules/@ryot-io/plugin-ui-sdk/src";

@@ -1,0 +1,107 @@
+{
+	"name": "@ryot-io/plugin-ui-sdk",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-ui-sdk"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"type": "module",
+	"exports": {
+		"./markdown": {
+			"types": "./src/markdown.tsx",
+			"default": "./src/markdown.tsx"
+		},
+		"./theme.css": "./src/theme.css",
+		"./palette.css": "./src/palette.css",
+		"./form": {
+			"types": "./src/form.tsx",
+			"default": "./src/form.tsx"
+		},
+		"./schema-form": {
+			"types": "./src/schema-form/index.tsx",
+			"default": "./src/schema-form/index.tsx"
+		},
+		"./charts": {
+			"types": "./src/charts.tsx",
+			"default": "./src/charts.tsx"
+		},
+		"./table": {
+			"types": "./src/table.tsx",
+			"default": "./src/table.tsx"
+		},
+		"./icon": {
+			"types": "./src/icon.tsx",
+			"default": "./src/icon.tsx"
+		},
+		"./sync": {
+			"types": "./src/sync.tsx",
+			"default": "./src/sync.tsx"
+		},
+		"./tint": {
+			"types": "./src/tint.tsx",
+			"default": "./src/tint.tsx"
+		},
+		"./datetime": {
+			"types": "./src/datetime.ts",
+			"default": "./src/datetime.ts"
+		},
+		".": {
+			"types": "./src/index.tsx",
+			"default": "./src/index.tsx"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@base-ui/react": "1.9.0",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@tanstack/charts": "1.5.0",
+		"@tanstack/react-form": "2.0.0-alpha.3",
+		"@tanstack/react-hotkeys": "0.35.0",
+		"@types/mdast": "4.0.4",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"clsx": "2.1.1",
+		"effect": "4.2.1",
+		"lucide-react": "1.89.0",
+		"mdast-util-directive": "3.2.1",
+		"mdast-util-from-markdown": "2.1.0",
+		"micromark-extension-directive": "4.0.0",
+		"motion": "15.0.2",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"react-markdown": "10.1.0",
+		"remark-directive": "4.0.0",
+		"remark-gfm": "4.0.1"
+	},
+	"devDependencies": {
+		"bun-types": "1.4.5",
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/react": "16.3.3",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"axe-core": "4.14.1",
+		"jsdom": "31.0.1"
+	}
+}

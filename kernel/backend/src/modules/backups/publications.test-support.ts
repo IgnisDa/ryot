@@ -1,0 +1,29 @@
+import {
+	encodeEntitySourceReference,
+	EntitySourceReference,
+} from "@ryot-io/contract/modules/ryotql/entity-source";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
+import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
+import { Result, Schema } from "effect";
+
+import { kernelPublicationDocument } from "./publications";
+
+const publicationDocument = kernelPublicationDocument(
+	buildDefinitionSnapshot(kernelDefinitionSource()),
+) ?? { queries: {} };
+export const publicationDefinition = (source: unknown) => ({
+	mode: "live" as const,
+	visitorParameters: kernelPublicationVisitorParameters("live"),
+	page: { kind: "kernel" as const, name: "publication" as const },
+	arguments: {
+		source: encodeEntitySourceReference(
+			Result.getOrThrow(Schema.decodeUnknownResult(EntitySourceReference)(source)),
+		),
+	},
+});
+export const publicationFields = (source: unknown) => ({
+	snapshot: null,
+	document: publicationDocument,
+	definition: publicationDefinition(source),
+});

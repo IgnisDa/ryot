@@ -1,0 +1,78 @@
+---
+import { LinkButton } from "@astrojs/starlight/components";
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { tagline, actions = [], title = data.title } = data.hero ?? {};
+---
+
+<section class="ryot-hero not-content">
+	<div class="inner">
+		<h1 id="_top" data-page-title set:html={title} />
+		{tagline && <p class="tagline" set:html={tagline} />}
+		{
+			actions.length > 0 && (
+				<div class="actions">
+					{actions.map(({ link, text, variant, icon }) => (
+						<LinkButton href={link} variant={variant} icon={icon?.name}>
+							{text}
+						</LinkButton>
+					))}
+				</div>
+			)
+		}
+	</div>
+</section>
+
+<style>
+	.ryot-hero {
+		margin-inline: calc(50% - 50vw);
+		margin-top: calc(-1 * var(--sl-content-pad-x));
+		padding: clamp(2.5rem, 6vw, 5rem) max(5vw, 1rem) clamp(3rem, 7vw, 5rem);
+		background: var(--ryot-green);
+		color: var(--ryot-on-green);
+	}
+
+	.inner {
+		display: grid;
+		gap: 1.25rem;
+		max-width: var(--sl-content-width);
+		margin-inline: auto;
+	}
+
+	h1 {
+		margin: 0;
+		font: 800 clamp(2.5rem, 1.5rem + 3.5vw, 4.25rem) / 1 var(--ryot-cond);
+		color: var(--ryot-on-green);
+	}
+
+	.tagline {
+		margin: 0;
+		max-width: 34em;
+		font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+		line-height: 1.5;
+		color: var(--ryot-green-muted);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.actions :global(.sl-link-button) {
+		margin: 0;
+	}
+
+	.actions :global(.sl-link-button.primary) {
+		background: var(--ryot-accent);
+		border-color: var(--ryot-accent);
+		color: var(--ryot-accent-ink);
+	}
+
+	.actions :global(.sl-link-button.secondary),
+	.actions :global(.sl-link-button.minimal) {
+		border-color: var(--ryot-green-muted);
+		color: var(--ryot-on-green);
+	}
+</style>

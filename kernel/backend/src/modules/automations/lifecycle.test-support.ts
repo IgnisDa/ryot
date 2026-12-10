@@ -1,0 +1,237 @@
+import {
+	AutomationPolicyBatchInput,
+	type AutomationPolicyOutput,
+	AutomationTrigger,
+} from "@ryot-io/contract/modules/automations/lifecycle";
+import {
+	AutomationExecutionId,
+	AutomationTriggerId,
+	ImportRunId,
+	IntegrationId,
+	PluginConfigRevisionId,
+	PluginId,
+	PluginRevisionId,
+	SandboxScriptId,
+	SignalSchemaSlug,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { Effect, Layer, Schema } from "effect";
+
+import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";
+import {
+	type LifecyclePlanner,
+	type LifecyclePlanningResult,
+	LifecycleWork,
+} from "#modules/automations/lifecycle/planning";
+import {
+	AutomationPolicyExecutionError,
+	LifecyclePolicies,
+	type LifecyclePolicy,
+	type PolicyRequest,
+} from "#modules/automations/lifecycle/policies";
+import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
+
+import { LifecyclePoliciesServiceLive } from "./layer";
+import { AutomationTriggerPayloads } from "./trigger-payloads";
+import { AutomationTriggerRepository } from "./trigger-repository";
+
+export const automationTriggersLayer = Layer.merge(
+	AutomationTriggerRepository.layer,
+	AutomationTriggerPayloads.layer,
+);
+
+export const automationTriggerInsert = Effect.map(
+	AutomationTriggerRepository,
+	(triggers) => triggers.insert,
+);
+
+export const noLifecycleWorkLayer = Layer.succeed(LifecycleWork, {
+	derive: () => Effect.succeed([]),
+});
+
+export const noHooksFixture = (): Extract<LifecyclePlanningResult, { _tag: "NoHooks" }> => ({
+	runs: [],
+	trigger: null,
+	_tag: "NoHooks",
+	wasCreated: false,
+});
+
+export const withLifecycleBatchPlanning = (
+	planner: Pick<LifecyclePlanner["Service"], "plan">,
+	maxItems = 200,
+	hasCandidates = true,
+): LifecyclePlanner["Service"] => {
+	const changes: Array<{
+		scopeUserId: AutomationTrigger["scopeUserId"];
+		executionId: AutomationTrigger["causation"]["executionId"];
+		payload: Parameters<typeof lifecycleBatchTriggers>[2][number]["payload"];
+	}> = [];
+	const sealed = new Set<string>();
+	const recordPlan = (input: Parameters<LifecyclePlanner["Service"]["plan"]>[0]) =>
+		planner.plan(input).pipe(
+			Effect.tap((result) => {
+				const payload = input.trigger.payload;
+				if (
+					result.trigger !== null &&
+					payload?.category === "change" &&
+					payload.operation !== "batch" &&
+					payload.resource !== "provider-entity-import"
+				) {
+					changes.push({
+						payload,
+						scopeUserId: input.trigger.scopeUserId,
+						executionId: input.trigger.causation.executionId,
+					});
+				}
+				return Effect.void;
+			}),
+		);
+	return {
+		plan: recordPlan,
+		lockCatalog: () => Effect.void,
+		recordBatchChange: () => Effect.void,
+		planChange: (input, transaction) => Effect.asVoid(recordPlan({ ...input, transaction })),
+		planChanges: (triggers, transaction) =>
+			Effect.forEach(triggers, (trigger) => recordPlan({ trigger, transaction }), {
+				discard: true,
+			}),
+		prepareBatch: (_transaction, input) =>
+			Effect.succeed({
+				hasCandidates,
+				id: stableStringify([input.command.itemIdentity, ...input.identity]),
+			}),
+		planBatch: (transaction, input) =>
+			Effect.gen(function* () {
+				const identity = stableStringify([
+					input.command.causation.executionId,
+					input.command.itemIdentity,
+					input.resource,
+					input.identity,
+				]);
+				if (sealed.has(identity)) {
+					return;
+				}
+				const relevant = changes
+					.splice(0)
+					.filter(({ executionId }) => executionId === input.command.causation.executionId);
+				yield* Effect.forEach(
+					yield* lifecycleBatchTriggers(input, maxItems, relevant),
+					(trigger) => planner.plan({ trigger, transaction }),
+					{ discard: true },
+				);
+				sealed.add(identity);
+			}),
+	};
+};
+
+export const noPoliciesLayer = Layer.succeed(LifecyclePolicies, {
+	match: () => Effect.succeed([]),
+	run: () => Effect.die("Unexpected policy"),
+});
+
+export const policyFixture = (
+	index: number,
+	targets: LifecyclePolicy["hook"]["targets"],
+	executionUserId: null | UserId = null,
+): LifecyclePolicy => ({
+	position: index,
+	executionUserId,
+	pluginId: PluginId.make("policy-plugin"),
+	hook: { targets, name: "Policy", stage: "before", scriptSlug: "policy", slug: `policy-${index}` },
+	script: { slug: "policy", contentHash: "policy-hash", id: SandboxScriptId.make("policy-script") },
+	plugin: {
+		revisionId: PluginRevisionId.make("policy-revision"),
+		configRevisionId: PluginConfigRevisionId.make("policy-config"),
+	},
+});
+
+export const decidingPolicies = <E>(
+	match: LifecyclePolicies["Service"]["match"],
+	decide: (
+		item: PolicyRequest["items"][number],
+		policy: LifecyclePolicy,
+	) => Effect.Effect<AutomationPolicyOutput, E>,
+): LifecyclePolicies["Service"] =>
+	LifecyclePolicies.of({
+		match,
+		run: ({ policy, request }) =>
+			Effect.forEach(request.items, (item) =>
+				Effect.map(decide(item, policy), (decision) => ({
+					decision,
+					itemIdentity: item.itemIdentity,
+				})),
+			).pipe(
+				Effect.mapBoth({
+					onSuccess: (decided) => ({ items: decided }),
+					onFailure: () => new AutomationPolicyExecutionError({ kind: "script-failure" }),
+				}),
+			),
+	});
+
+export const decidedPoliciesLayer = (
+	decide: (
+		item: AutomationPolicyBatchInput["items"][number],
+		input: AutomationPolicyBatchInput,
+	) => Effect.Effect<AutomationPolicyOutput> = () => Effect.succeed({ action: "allow" }),
+) =>
+	LifecyclePoliciesServiceLive.pipe(
+		Layer.provide(
+			scriptCallsLayer((call) =>
+				Effect.gen(function* () {
+					const input = yield* Schema.decodeUnknownEffect(AutomationPolicyBatchInput)(
+						call.input,
+					).pipe(Effect.orDie);
+					const items = yield* Effect.forEach(input.items, (item) =>
+						Effect.map(decide(item, input), (decision) => ({
+							decision,
+							itemIdentity: item.itemIdentity,
+						})),
+					);
+					return scriptCallResult({ items });
+				}),
+			),
+		),
+	);
+
+export const policyRequestFixture = (
+	resource: PolicyRequest["resource"],
+	items: PolicyRequest["items"],
+	scopeUserId: null | UserId = UserId.make("owner"),
+): PolicyRequest => {
+	const { causation, occurredAt } = triggerFixture();
+	return { items, resource, causation, occurredAt, scopeUserId, references: {} };
+};
+
+export const triggerFixture = (id = "trigger-test", signalSchemaPluginId: null | PluginId = null) =>
+	AutomationTrigger.make({
+		scopeUserId: null,
+		blockedReason: null,
+		payloadPrunedAt: null,
+		id: AutomationTriggerId.make(id),
+		createdAt: "2026-09-15T00:00:00.000Z",
+		occurredAt: "2026-09-15T00:00:00.000Z",
+		kind: { operation: "emit", category: "signal", resource: "signal" },
+		payload: {
+			operation: "emit",
+			category: "signal",
+			resource: "signal",
+			signalSchemaPluginId,
+			actorUserId: UserId.make("owner"),
+			properties: { nested: { a: 1, b: 2 } },
+			signalSchemaSlug: SignalSchemaSlug.make("fixture.signal"),
+		},
+		causation: {
+			depth: 0,
+			source: "api",
+			parentRunId: null,
+			lane: "interactive",
+			parentTriggerId: null,
+			importRunId: ImportRunId.make("import"),
+			integrationId: IntegrationId.make("integration"),
+			executionId: AutomationExecutionId.make("command"),
+			initiator: { kind: "user", id: UserId.make("owner") },
+			rootExecutionId: AutomationExecutionId.make("command"),
+			providerExecutionId: AutomationExecutionId.make("provider"),
+		},
+	});

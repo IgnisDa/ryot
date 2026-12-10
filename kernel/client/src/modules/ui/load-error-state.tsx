@@ -1,0 +1,29 @@
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+
+import { StatusState } from "#/modules/ui/status-state";
+
+export function LoadErrorState(props: {
+	readonly title: Text;
+	readonly detail: Text;
+	readonly onRetry: undefined | (() => void);
+}) {
+	const t = useT();
+	return (
+		<StatusState
+			className="py-10"
+			detailTone="danger"
+			title={props.title}
+			detail={props.detail}
+			action={
+				props.onRetry === undefined ? undefined : (
+					<Button type="button" variant="secondary" onClick={props.onRetry}>
+						{t(kernelMessage("common.action.try-again"))}
+					</Button>
+				)
+			}
+		/>
+	);
+}

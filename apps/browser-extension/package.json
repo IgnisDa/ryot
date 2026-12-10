@@ -1,33 +1,35 @@
 {
+	"name": "@ryot-io/browser-extension",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"version": "0.1.0",
-	"name": "@ryot/browser-extension",
 	"scripts": {
-		"typecheck": "tsc",
-		"lint": "biome check .",
-		"build-chrome": "wxt zip -b chrome",
-		"build-firefox": "wxt zip -b firefox",
-		"build": "yarn run build-chrome && yarn run build-firefox"
-	},
-	"devDependencies": {
-		"@types/react": "19.2.14",
-		"@types/react-dom": "19.2.3",
-		"@wxt-dev/auto-icons": "1.1.0",
-		"@wxt-dev/module-react": "1.1.5",
-		"vite-tsconfig-paths": "6.1.1",
-		"wxt": "0.20.17"
+		"postinstall": "wxt prepare",
+		"build-chrome": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b chrome",
+		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
+		"build": "bun run build-chrome && bun run build-firefox",
+		"check": "wxt prepare && bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
-		"@ryot/generated": "workspace:*",
-		"@ryot/ts-utils": "workspace:*",
-		"@tailwindcss/vite": "4.1.18",
-		"graphql": "16.12.0",
-		"graphql-request": "7.4.0",
-		"lucide-react": "0.563.0",
-		"react": "19.2.4",
-		"react-dom": "19.2.4",
-		"tailwindcss": "4.1.18",
-		"ts-pattern": "5.9.0"
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/media-plugin": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@tailwindcss/vite": "4.3.5",
+		"effect": "4.2.1",
+		"lucide-react": "1.89.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"tailwindcss": "4.3.5",
+		"ts-pattern": "5.9.2"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@wxt-dev/auto-icons": "2.0.0",
+		"@wxt-dev/module-react": "1.2.2",
+		"vite-tsconfig-paths": "6.1.1",
+		"wxt": "0.21.5"
 	}
 }

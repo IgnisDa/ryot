@@ -1,0 +1,84 @@
+---
+title: Mobile apps
+description: The iPhone and Android apps are coming soon. Use the web app on your phone until then.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+The iPhone and Android apps are coming soon and are not in the app stores yet. Until then, use the
+web app in your phone's browser.
+
+The apps will run on iPhone (iOS 15 or later) and Android. They work like the web app, with a few
+extras for your phone, and connect to Ryot Cloud or to your own server.
+
+## Connect the app
+
+<Steps>
+
+1. Open the app. Under **Choose a server**, pick one:
+   - **Ryot Cloud** if you use [app.ryot.io](https://app.ryot.io).
+   - **Self-hosted** if you run your own server. Enter its **Server URL**, for example
+     `https://ryot.example.com`.
+2. Select **Continue**. The app checks the server and shows **Server connected. Continuing…**.
+3. Select **Continue to sign in**. Your phone's browser opens Ryot's sign-in page.
+4. Sign in with your email and password, or your server's single sign-on button. You are taken back
+   to the app.
+
+</Steps>
+
+You only do this once. The app keeps you signed in.
+
+<Aside type="caution" title="Your server needs HTTPS">
+  iPhone and Android block plain `http://` connections, so the app cannot connect to a server that
+  is only available over HTTP, such as `http://192.168.1.20:8000`. Put your server behind HTTPS
+  first. See [Deployment](/self-hosting/deployment).
+</Aside>
+
+## Switch to another server
+
+The app is connected to one server at a time.
+
+1. Open **Settings → Account** and select **Sign out**.
+2. On the sign-in screen, select **Change server** and connect to the new one.
+
+To check which server you are on, open **Settings → Administration**. The **Server** section shows
+the address.
+
+## Extras on your phone
+
+- **Workout timers**: when you use rest or exercise timers in a Fitness workout, your phone alerts
+  you when a timer ends, even if Ryot is in the background. Allow notifications when your phone
+  asks. On Android, you can adjust the **Timer alerts** and **Silent timer alerts** notification
+  categories in your phone's settings.
+- **Live Activity on iPhone**: while you log a workout, its progress stays on your Lock Screen.
+- **Haptics**: you feel a light tap when you pick up and drop items while reordering.
+
+## Troubleshooting
+
+**"Couldn't connect to Ryot at this address. Check the address and try again."**
+Check the address, including `https://`. Open the same address in your phone's browser. If it does
+not load there, the problem is with the server or your network, not the app.
+
+**"Enter a valid URL, including http:// or https://."**
+Type the full address, starting with `https://`.
+
+**"Couldn't open sign-in"**
+The app could not open your browser. Select **Try again**, or **Change server** to start over.
+
+**"App update needed"**
+Your server runs a newer major version of Ryot than this app supports. Update Ryot from the App Store
+or Google Play.
+
+**"Server update needed"**
+The app is newer than your server and names the Ryot version it needs. Upgrade the server to that
+version or later (see [Upgrading](/self-hosting/upgrading)), then select **Try again**. To use another
+server, select **Change server**.
+
+**"This server is configured for … Open that address to sign in."**
+The address you entered is different from the server's `FRONTEND_URL`. Use the address shown in the
+message.
+
+**Timer alerts arrive late.**
+When your phone does not let Ryot schedule exact alarms, Ryot shows "Timer alerts may arrive late
+on this device." Your rest still ends on time inside the app. On Android, check whether your phone
+lets Ryot use alarms and reminders.

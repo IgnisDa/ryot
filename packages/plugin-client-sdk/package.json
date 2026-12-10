@@ -1,0 +1,102 @@
+{
+	"name": "@ryot-io/plugin-client-sdk",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-client-sdk"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./bootstrap": {
+			"types": "./src/bootstrap/composition.ts",
+			"default": "./src/bootstrap/composition.ts"
+		},
+		"./browser": {
+			"types": "./src/browser.tsx",
+			"default": "./src/browser.tsx"
+		},
+		"./entity-editor": {
+			"types": "./src/entity-editor/entity-editor.tsx",
+			"default": "./src/entity-editor/entity-editor.tsx"
+		},
+		"./entity-editor/request": {
+			"types": "./src/entity-editor/request.ts",
+			"default": "./src/entity-editor/request.ts"
+		},
+		"./filters": {
+			"types": "./src/filters.tsx",
+			"default": "./src/filters.tsx"
+		},
+		"./plugin": {
+			"types": "./src/plugin.tsx",
+			"default": "./src/plugin.tsx"
+		},
+		"./react": {
+			"types": "./src/react.tsx",
+			"default": "./src/react.tsx"
+		},
+		"./runtime": {
+			"types": "./src/runtime/runtime.ts",
+			"default": "./src/runtime/runtime.ts"
+		},
+		"./schedule": {
+			"types": "./src/schedule.ts",
+			"default": "./src/schedule.ts"
+		},
+		"./screen": {
+			"types": "./src/plugin-screen.tsx",
+			"default": "./src/plugin-screen.tsx"
+		},
+		"./testing": {
+			"types": "./src/testing.tsx",
+			"default": "./src/testing.tsx"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@effect/atom-react": "4.2.1",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"effect": "4.2.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/dom": "10.4.2",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5",
+		"jsdom": "31.0.1"
+	}
+}

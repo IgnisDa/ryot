@@ -1,0 +1,43 @@
+{
+	"name": "@ryot-io/instance-contract",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/instance-contract"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		"./account-admin": "./src/account-admin.ts",
+		"./admin-auth": "./src/admin-auth.ts",
+		"./client": "./src/client.ts",
+		"./pro-key": "./src/pro-key.ts",
+		"./user": "./src/user.ts"
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	}
+}

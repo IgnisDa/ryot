@@ -1,0 +1,61 @@
+---
+title: Ryot documentation
+description: Learn how to use, self-host and extend Ryot.
+template: splash
+hero:
+  tagline: Track what you watch, read, play and lift. Guides for using Ryot every day, running it on your own server and building plugins.
+  actions:
+    - text: Get started
+      link: /getting-started/introduction
+      icon: right-arrow
+      variant: primary
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+import PathGrid from "../../components/PathGrid.astro";
+
+<PathGrid
+  paths={[
+    {
+      title: "Use Ryot",
+      description: "Learn how Ryot is organized, then log what you watch, read, play and lift.",
+      links: [
+        { text: "How Ryot works", href: "/concepts/how-ryot-works" },
+        { text: "Track media progress", href: "/media/tracking" },
+        { text: "Log a workout", href: "/fitness/workouts" },
+        { text: "Import from another app", href: "/importing/overview" },
+      ],
+    },
+    {
+      title: "Self-host Ryot",
+      description: "Install it with Docker, configure providers and keep your data safe.",
+      links: [
+        { text: "Install Ryot", href: "/getting-started/installation" },
+        { text: "Set up metadata providers", href: "/self-hosting/providers" },
+        { text: "Connect your media server", href: "/integrations/overview" },
+        { text: "Back up your server", href: "/self-hosting/backups" },
+      ],
+    },
+    {
+      title: "Extend Ryot",
+      description: "Build custom pages, install plugins or write your own plugin.",
+      links: [
+        { text: "What are plugins?", href: "/plugins/overview" },
+        { text: "Build custom pages", href: "/concepts/pages" },
+        { text: "Build your first plugin", href: "/plugins/authoring/quick-start" },
+        { text: "Plugin reference", href: "/plugins/reference" },
+      ],
+    },
+  ]}
+/>
+
+<Aside type="caution" title="Coming from Ryot v10?">
+  Version 11 is a rewrite. Your data is converted automatically, but the upgrade needs a few extra
+  steps. Read the [upgrade guide](/self-hosting/upgrading) before you change your image tag.
+</Aside>
+
+## Help and contributing
+
+Ask questions on Discord or report a bug on GitHub; see [Get help](/community). To send a change,
+read the [contributing guide](/community/contributing).

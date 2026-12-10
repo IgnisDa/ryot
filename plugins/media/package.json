@@ -1,0 +1,247 @@
+{
+	"name": "@ryot-io/media-plugin",
+	"private": true,
+	"version": "0.0.0",
+	"license": "Elastic-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "plugins/media"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"backend",
+		"client",
+		"manifest",
+		"shared",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		"./shared/analytics-recipes": {
+			"types": "./shared/analytics-recipes.ts",
+			"default": "./shared/analytics-recipes.ts"
+		},
+		"./shared/credit-roles": {
+			"types": "./shared/credit-roles.ts",
+			"default": "./shared/credit-roles.ts"
+		},
+		"./shared/remembered-lists": {
+			"types": "./shared/remembered-lists.ts",
+			"default": "./shared/remembered-lists.ts"
+		},
+		"./shared/consumption-recipes": {
+			"types": "./shared/consumption-recipes.ts",
+			"default": "./shared/consumption-recipes.ts"
+		},
+		"./shared/consumption": {
+			"types": "./shared/consumption.ts",
+			"default": "./shared/consumption.ts"
+		},
+		"./shared/media-copy-recipes": {
+			"types": "./shared/media-copy-recipes.ts",
+			"default": "./shared/media-copy-recipes.ts"
+		},
+		"./shared/media-image": "./shared/media-image.ts",
+		"./backend/lib/vendors/tmdb-artwork": "./backend/lib/vendors/tmdb-artwork.ts",
+		"./shared/media-genres": {
+			"types": "./shared/media-genres.ts",
+			"default": "./shared/media-genres.ts"
+		},
+		"./shared/media-history": {
+			"types": "./shared/media-history.ts",
+			"default": "./shared/media-history.ts"
+		},
+		"./backend/lib/anilist-description": {
+			"types": "./backend/lib/anilist-description.ts",
+			"default": "./backend/lib/anilist-description.ts"
+		},
+		"./backend/lib/plain-description": {
+			"types": "./backend/lib/plain-description.ts",
+			"default": "./backend/lib/plain-description.ts"
+		},
+		"./backend/lib/rich-description": {
+			"types": "./backend/lib/rich-description.ts",
+			"default": "./backend/lib/rich-description.ts"
+		},
+		"./backend/lib/vndb-description": {
+			"types": "./backend/lib/vndb-description.ts",
+			"default": "./backend/lib/vndb-description.ts"
+		},
+		".": {
+			"types": "./manifest/plugin.ts",
+			"default": "./manifest/plugin.ts"
+		},
+		"./shared/anime-recipes": {
+			"types": "./shared/anime-recipes.ts",
+			"default": "./shared/anime-recipes.ts"
+		},
+		"./shared/audiobook-recipes": {
+			"types": "./shared/audiobook-recipes.ts",
+			"default": "./shared/audiobook-recipes.ts"
+		},
+		"./shared/comic-book-recipes": {
+			"types": "./shared/comic-book-recipes.ts",
+			"default": "./shared/comic-book-recipes.ts"
+		},
+		"./shared/visual-novel-recipes": {
+			"types": "./shared/visual-novel-recipes.ts",
+			"default": "./shared/visual-novel-recipes.ts"
+		},
+		"./shared/show-recipes": {
+			"types": "./shared/show-recipes.ts",
+			"default": "./shared/show-recipes.ts"
+		},
+		"./shared/podcast-recipes": {
+			"types": "./shared/podcast-recipes.ts",
+			"default": "./shared/podcast-recipes.ts"
+		},
+		"./shared/episodic-recipes": {
+			"types": "./shared/episodic-recipes.ts",
+			"default": "./shared/episodic-recipes.ts"
+		},
+		"./shared/library-summary": {
+			"types": "./shared/library-summary.ts",
+			"default": "./shared/library-summary.ts"
+		},
+		"./shared/lifecycle-expressions": {
+			"types": "./shared/lifecycle-expressions.ts",
+			"default": "./shared/lifecycle-expressions.ts"
+		},
+		"./shared/lifecycle-list-recipes": {
+			"types": "./shared/lifecycle-list-recipes.ts",
+			"default": "./shared/lifecycle-list-recipes.ts"
+		},
+		"./shared/list-state": {
+			"types": "./shared/list-state.ts",
+			"default": "./shared/list-state.ts"
+		},
+		"./shared/list-state-recipes": {
+			"types": "./shared/list-state-recipes.ts",
+			"default": "./shared/list-state-recipes.ts"
+		},
+		"./shared/discovery-recipes": {
+			"types": "./shared/discovery-recipes.ts",
+			"default": "./shared/discovery-recipes.ts"
+		},
+		"./shared/upcoming-recipes": {
+			"types": "./shared/upcoming-recipes.ts",
+			"default": "./shared/upcoming-recipes.ts"
+		},
+		"./shared/activity-log-recipes": {
+			"types": "./shared/activity-log-recipes.ts",
+			"default": "./shared/activity-log-recipes.ts"
+		},
+		"./shared/media-activity-operations": {
+			"types": "./shared/media-activity-operations.ts",
+			"default": "./shared/media-activity-operations.ts"
+		},
+		"./shared/media-review-operations": {
+			"types": "./shared/media-review-operations.ts",
+			"default": "./shared/media-review-operations.ts"
+		},
+		"./shared/activity-recipes": {
+			"types": "./shared/activity-recipes.ts",
+			"default": "./shared/activity-recipes.ts"
+		},
+		"./shared/movie-recipes": {
+			"types": "./shared/movie-recipes.ts",
+			"default": "./shared/movie-recipes.ts"
+		},
+		"./shared/music-recipes": {
+			"types": "./shared/music-recipes.ts",
+			"default": "./shared/music-recipes.ts"
+		},
+		"./shared/book-recipes": {
+			"types": "./shared/book-recipes.ts",
+			"default": "./shared/book-recipes.ts"
+		},
+		"./shared/manga-recipes": {
+			"types": "./shared/manga-recipes.ts",
+			"default": "./shared/manga-recipes.ts"
+		},
+		"./shared/video-game-recipes": {
+			"types": "./shared/video-game-recipes.ts",
+			"default": "./shared/video-game-recipes.ts"
+		},
+		"./shared/creator-recipes": {
+			"types": "./shared/creator-recipes.ts",
+			"default": "./shared/creator-recipes.ts"
+		},
+		"./shared/person-recipes": {
+			"types": "./shared/person-recipes.ts",
+			"default": "./shared/person-recipes.ts"
+		},
+		"./shared/company-recipes": {
+			"types": "./shared/company-recipes.ts",
+			"default": "./shared/company-recipes.ts"
+		},
+		"./shared/game-platforms": {
+			"types": "./shared/game-platforms.ts",
+			"default": "./shared/game-platforms.ts"
+		},
+		"./shared/plugin-identity": {
+			"types": "./shared/plugin-identity.ts",
+			"default": "./shared/plugin-identity.ts"
+		},
+		"./contracts/workflows": {
+			"types": "./backend/contracts/workflows.ts",
+			"default": "./backend/contracts/workflows.ts"
+		},
+		"./contracts/operations": {
+			"types": "./shared/integration-operations.ts",
+			"default": "./shared/integration-operations.ts"
+		},
+		"./contracts/operation-recipes": {
+			"types": "./backend/contracts/operation-recipes.ts",
+			"default": "./backend/contracts/operation-recipes.ts"
+		}
+	},
+	"scripts": {
+		"build": "ryot plugin build",
+		"messages": "ryot plugin messages",
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"test": "ryot-test --parallel=4 --timeout=120000",
+		"graphql-schemas": "bun tooling/graphql-schemas.ts && bun fmt backend/lib/vendors --write",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"test:integration": "ryot-database-test --timeout=120000"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/cli": "workspace:*",
+		"@ryot-io/definitions": "workspace:*",
+		"@ryot-io/fitness-plugin": "workspace:*",
+		"@ryot-io/fixture-plugin": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-backend": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/dom": "10.4.2",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5",
+		"clsx": "2.1.1",
+		"jsdom": "31.0.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	}
+}

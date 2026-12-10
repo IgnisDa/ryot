@@ -1,0 +1,13 @@
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+
+import { catalogMessage } from "../../../../shared/messages.generated";
+import { withProviderArtwork } from "../../../lib/provider-artwork";
+import { details, related, search } from "./shared";
+
+export default defineProvider({
+	slug: "person.spotify",
+	entitySchema: "person",
+	information: { source: "spotify" },
+	name: catalogMessage("provider.spotify.name"),
+	operations: { search, related, details: withProviderArtwork(details) },
+});

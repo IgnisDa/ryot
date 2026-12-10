@@ -1,0 +1,505 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "094ba239-2840-42c3-a3f7-36b653d91dd5",
+	"prevIds": ["3b1186cd-5497-44b3-88f1-a6833e5aef40"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ticket_message_author"],
+			"writes": [
+				"s|enum|public.ticket_message_author",
+				"n|enum|public.ticket_message_author",
+				"e|enum|public.ticket_message_author",
+				"n|type|public.ticket_message_author"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ticket_status"],
+			"writes": [
+				"s|enum|public.ticket_status",
+				"n|enum|public.ticket_status",
+				"e|enum|public.ticket_status",
+				"n|type|public.ticket_status"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "ticket_message"],
+			"writes": [
+				"s|tbl|public.ticket_message",
+				"n|tbl|public.ticket_message",
+				"e|tbl|public.ticket_message",
+				"n|rel|public.ticket_message",
+				"n|type|public.ticket_message",
+				"n|rel|public.ticket_message_pkey"
+			],
+			"reads": ["n|sch|public", "n|enum|public.ticket_message_author"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "ticket"],
+			"writes": [
+				"s|tbl|public.ticket",
+				"n|tbl|public.ticket",
+				"e|tbl|public.ticket",
+				"n|rel|public.ticket",
+				"n|type|public.ticket",
+				"n|rel|public.ticket_pkey",
+				"n|rel|public.ticket_ticket_number_unique"
+			],
+			"reads": ["n|sch|public", "n|enum|public.ticket_status"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "ticket_message", "ticket_message_ticket_id_idx"],
+			"writes": [
+				"s|idx|public.ticket_message_ticket_id_idx",
+				"n|idx|public.ticket_message_ticket_id_idx",
+				"e|idx|public.ticket_message_ticket_id_idx",
+				"n|rel|public.ticket_message_ticket_id_idx"
+			],
+			"reads": [
+				"n|tbl|public.ticket_message",
+				"n|sch|public",
+				"n|col|public.ticket_message.ticket_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "ticket", "ticket_customer_id_idx"],
+			"writes": [
+				"s|idx|public.ticket_customer_id_idx",
+				"n|idx|public.ticket_customer_id_idx",
+				"e|idx|public.ticket_customer_id_idx",
+				"n|rel|public.ticket_customer_id_idx"
+			],
+			"reads": ["n|tbl|public.ticket", "n|sch|public", "n|col|public.ticket.customer_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "ticket", "ticket_status_updated_on_idx"],
+			"writes": [
+				"s|idx|public.ticket_status_updated_on_idx",
+				"n|idx|public.ticket_status_updated_on_idx",
+				"e|idx|public.ticket_status_updated_on_idx",
+				"n|rel|public.ticket_status_updated_on_idx"
+			],
+			"reads": [
+				"n|tbl|public.ticket",
+				"n|sch|public",
+				"n|col|public.ticket.status",
+				"n|col|public.ticket.updated_on"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "ticket_message"],
+			"writes": [
+				"s|fk|public.ticket_message.ticket_message_ticket_id_ticket_id_fk",
+				"n|fk|public.ticket_message.ticket_message_ticket_id_ticket_id_fk",
+				"e|fk|public.ticket_message.ticket_message_ticket_id_ticket_id_fk",
+				"n|con|public.ticket_message.ticket_message_ticket_id_ticket_id_fk"
+			],
+			"reads": [
+				"n|tbl|public.ticket_message",
+				"n|sch|public",
+				"n|tbl|public.ticket",
+				"n|sch|public",
+				"n|col|public.ticket_message.ticket_id",
+				"n|col|public.ticket.id",
+				"e|uniqueness|public.ticket.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "ticket"],
+			"writes": [
+				"s|fk|public.ticket.ticket_customer_id_customer_id_fk",
+				"n|fk|public.ticket.ticket_customer_id_customer_id_fk",
+				"e|fk|public.ticket.ticket_customer_id_customer_id_fk",
+				"n|con|public.ticket.ticket_customer_id_customer_id_fk"
+			],
+			"reads": [
+				"n|tbl|public.ticket",
+				"n|sch|public",
+				"n|tbl|public.customer",
+				"n|sch|public",
+				"n|col|public.ticket.customer_id",
+				"n|col|public.customer.id",
+				"e|uniqueness|public.customer.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_message",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": { "schema": "public", "name": "ticket", "isRlsEnabled": false, "entityType": "tables" }
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_message_author",
+				"values": ["customer", "support"],
+				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_status",
+				"values": ["awaiting_support", "awaiting_customer", "closed"],
+				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "body",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "author",
+				"type": "ticket_message_author",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "ticket_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "subject",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "status",
+				"type": "ticket_status",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'awaiting_support'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "customer_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_number",
+				"type": "bigint",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "nextval('ticket_number_seq')",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "updated_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "ticket_message_ticket_id_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "ticket_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_customer_id_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "customer_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_status_updated_on_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "status",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "updated_on",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "ticket_message_ticket_id_ticket_id_fk",
+				"nameExplicit": false,
+				"columns": ["ticket_id"],
+				"schemaTo": "public",
+				"tableTo": "ticket",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_customer_id_customer_id_fk",
+				"nameExplicit": false,
+				"columns": ["customer_id"],
+				"schemaTo": "public",
+				"tableTo": "customer",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket_message",
+				"name": "ticket_message_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "ticket_ticket_number_unique",
+				"nameExplicit": false,
+				"columns": ["ticket_number"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		}
+	]
+}

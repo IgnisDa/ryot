@@ -1,0 +1,131 @@
+import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	PreferencesGate,
+	useFormatters,
+	useRyot,
+	useRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
+import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import clsx from "clsx";
+import { useMemo } from "react";
+
+import { fitnessRoute } from "../../../shared/workout-editor-routes";
+import { useActiveEditorDraft } from "../../exercise/active-draft";
+import { FirstRun } from "../../home/first-run";
+import { MusclesSection, PersonalBestsSection } from "../../home/insights";
+import { LastWorkoutCard, ResumeBanner, WeekGoalSection } from "../../home/launchpad";
+import { MeasurementsCard } from "../../home/measurements-card";
+import { formatHomeDate, lastWorkoutPhrase } from "../../home/model";
+import { latestWorkoutQuery } from "../../home/queries";
+import { QueryBody } from "../../home/section";
+import { TemplatesSection } from "../../home/templates";
+import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
+import { usePageNow } from "../../use-page-now";
+import { workoutEditorContextQuery } from "../../workout-editor/context-query";
+import { WorkoutProcessing } from "../../workout-processing";
+import { buildWorkoutCards } from "../../workouts/model";
+
+export default function FitnessHomePage() {
+	return (
+		<PreferencesGate>
+			{({ timeZone, weekStart }) => <FitnessHomeBody timeZone={timeZone} weekStart={weekStart} />}
+		</PreferencesGate>
+	);
+}
+
+function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
+	const text = useFitnessMessages();
+	const message = useFitnessMessageBuilder();
+	const formatters = useFormatters();
+	const client = useRyot();
+	const { compact } = useRyotViewport();
+	const draft = useActiveEditorDraft();
+	const latest = useRyotQuery(latestWorkoutQuery);
+	const context = useRyotQuery(workoutEditorContextQuery);
+	const now = usePageNow();
+	const imperial = context.data?.settings.unitSystem === "imperial";
+	const cards = useMemo(
+		() =>
+			latest.data === undefined
+				? undefined
+				: buildWorkoutCards(formatters, { ...latest.data, now, imperial, timeZone, weekStart }),
+		[formatters, latest.data, now, imperial, timeZone, weekStart],
+	);
+	const phrase = lastWorkoutPhrase(
+		formatters,
+		text,
+		latest.data?.items[0]?.startedAt ?? null,
+		now,
+		timeZone,
+	);
+	const controls = (
+		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
+			{draft === undefined ? (
+				<Button onClick={() => client.navigation.push(fitnessRoute("/workouts/new"))}>
+					<AppIcon name="plus" />
+					{text("client.home.start-empty")}
+				</Button>
+			) : null}
+			<PluginLink
+				className={buttonClassName("secondary")}
+				to={{ kind: "saved-view", reference: { kind: "kernel", slug: "analytics" } }}
+			>
+				{text("client.home.analytics")}
+			</PluginLink>
+		</div>
+	);
+	return (
+		<WorkoutProcessing>
+			<PluginScreenFrame
+				titleIcon="home"
+				title={message("client.home.title")}
+				actions={compact ? undefined : controls}
+				meta={
+					<p className="pb-2 text-label text-text-muted">
+						{phrase === null
+							? formatHomeDate(formatters, now, timeZone)
+							: text("client.home.date-meta", {
+									phrase,
+									date: formatHomeDate(formatters, now, timeZone),
+								})}
+					</p>
+				}
+			>
+				{compact ? controls : null}
+				<div className="flex min-w-0 flex-col gap-6 font-ui">
+					{draft === undefined ? null : (
+						<ResumeBanner now={now} draft={draft} timeZone={timeZone} />
+					)}
+					<QueryBody result={latest} noun="your_workouts">
+						{() =>
+							cards?.[0] === undefined ? (
+								<FirstRun goalSet={(context.data?.settings.weeklyWorkoutGoal ?? null) !== null} />
+							) : (
+								<>
+									<div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-4">
+										<WeekGoalSection
+											now={now}
+											timeZone={timeZone}
+											weekStart={weekStart}
+											hasLiveDraft={draft?.mode.kind === "live"}
+										/>
+										<LastWorkoutCard card={cards[0]} />
+										<MeasurementsCard now={now} timeZone={timeZone} />
+									</div>
+									<TemplatesSection now={now} timeZone={timeZone} />
+									<div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-6">
+										<MusclesSection now={now} timeZone={timeZone} />
+										<PersonalBestsSection now={now} timeZone={timeZone} imperial={imperial} />
+									</div>
+								</>
+							)
+						}
+					</QueryBody>
+				</div>
+			</PluginScreenFrame>
+		</WorkoutProcessing>
+	);
+}

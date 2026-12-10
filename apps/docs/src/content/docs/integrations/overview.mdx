@@ -1,0 +1,152 @@
+---
+title: Integrations
+description: Keep Ryot in step with the apps and servers you already use, automatically, with webhook, scheduled and push integrations.
+sidebar:
+  order: 1
+  label: Overview
+---
+
+import { Aside, Badge, Steps } from "@astrojs/starlight/components";
+
+An integration keeps Ryot up to date from another app: what you watch in Plex, read in Komga or play
+on Spotify is recorded automatically. Integrations run on your Ryot server, either when the other
+app sends something or on a schedule.
+
+To bring over your past history in one go, use an [import](/importing/overview) instead. Many people
+do both: import their history once, then add an integration for everything after that.
+
+Every integration works in one of three ways, shown next to it in Ryot:
+
+- [Webhook](#webhook): the other app sends each play to Ryot as it happens.
+- [Scheduled](#scheduled): Ryot checks the other app regularly and brings across what is new.
+- [Push](#push): Ryot sends changes out to the other app.
+
+## Connect a service
+
+<Steps>
+
+1. Open **Settings → Integrations** and select **Connect a service**.
+2. Under **Choose a service**, pick the app. Services that need something set up on your server
+   first say so in the list.
+3. Under **Provide the details**, fill in what the app needs, such as its address and an API key.
+   Below that, **How Ryot syncs it** holds the [common settings](#common-settings).
+4. Select **Continue**, check the summary under **Review and connect**, then select **Connect**.
+5. For a webhook integration, open it from the list under **Connected** and copy its **Webhook
+   URL** into the other app. The page for each service explains where.
+
+</Steps>
+
+Each service's page below has the exact steps and what it needs.
+
+### Common settings
+
+Every integration has these settings under **How Ryot syncs it**:
+
+| Setting                         | What it does                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Paused**                      | Pauses this integration. It keeps its settings but stops processing.                                        |
+| **Name**                        | An optional name, handy when you have two of the same kind.                                                 |
+| **Pause after repeated errors** | Pauses the integration by itself after it keeps failing. See [When things go wrong](#when-things-go-wrong). |
+| **Minimum progress**            | Progress below this percentage is ignored. Default 2.                                                       |
+| **Maximum progress**            | Progress above this percentage counts as finished. Default 95.                                              |
+
+The progress settings let you ignore an accidental few seconds of playback, and treat a movie as
+watched when you skip the end credits. Push integrations and the Data webhook do not have them.
+
+## Manage your integrations
+
+- **Sync now:** select **Sync all** above your integrations to run every active scheduled
+  integration right away. Webhook and push integrations already react as things happen.
+- **Pause one integration:** open it, turn on **Paused** and select **Save changes**.
+- **Pause everything:** turn on **Pause integrations** at the top of the page. This stops all
+  integration processing for your account until you turn it off again.
+- **See what it did:** open an integration to see its **Recent runs**. Each run opens a report like an
+  [import report](/importing/overview#read-the-import-report), with what was added and anything that
+  failed.
+- **Delete:** open the integration, select **Integration actions** and then **Delete integration**.
+  It stops syncing and its settings are removed. Anything it already added stays in your library.
+
+## When things go wrong
+
+A run fails when Ryot cannot finish it, for example because the other app is unreachable or a token
+has expired. Single records that could not be matched do not fail the run; they show up as issues
+in its report.
+
+With **Pause after repeated errors** turned on (it is off by default), Ryot pauses the integration
+by itself after its last five runs have all failed, and sends you a notification. Set up a
+[notification channel](/concepts/notifications) to receive it. Fix the cause, then turn off
+**Paused** to start again. Cancelled runs do not count as failures.
+
+While an integration, or all integrations, are paused, webhooks that arrive are recorded as failed
+runs ("Integration paused") and their data is not added.
+
+## Webhook
+
+The other app sends data to Ryot at a private address (a webhook URL) that looks like this:
+
+```txt
+https://<your-ryot-address>/_i/<secret-token>
+```
+
+<Aside type="caution" title="Keep webhook URLs private">
+  The random token at the end of the address is the only thing that protects it. Anyone with the URL
+  can add data to your account. If one leaks, delete the integration and create a new one.
+</Aside>
+
+- Ryot accepts webhook bodies sent as `application/json` or `multipart/form-data`, and rejects other
+  content types.
+- If an integration still needs setup on the server when a webhook arrives, Ryot holds the delivery
+  for up to seven days and processes it once setup is complete. Its report shows **Waiting for
+  setup** and what is missing. After seven days the delivery expires; fix the setup and send it
+  again. Held deliveries do not count as failures.
+
+| Service                                                                             | What it does                                        |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Plex playback](/integrations/plex-playback)                                        | Records what you play in Plex as you watch it.      |
+| [Jellyfin playback](/integrations/jellyfin-playback)                                | Records what you play in Jellyfin as you watch it.  |
+| [Emby playback](/integrations/emby-playback)                                        | Records what you play in Emby as you watch it.      |
+| [Kodi](/integrations/kodi)                                                          | Records movies and episodes you play in Kodi.       |
+| [Ryot browser extension](/integrations/ryot-browser-extension) <Badge text="Pro" /> | Records what you watch on streaming sites.          |
+| [Data webhook](/importing/data-json#send-a-webhook)                                 | Sends Ryot's general JSON format from your scripts. |
+
+## Scheduled
+
+Ryot checks each active scheduled integration every five minutes by default. Your server
+administrator can change this with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE` (see
+[Configuration](/self-hosting/configuration)). A scheduled check skips an integration until its
+setup is complete.
+
+| Service                                                           | What it does                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Plex library](/integrations/plex-library)                        | Imports watched titles and owned copies from Plex.         |
+| [Jellyfin library](/integrations/jellyfin-library)                | Imports the movies and episodes you own on Jellyfin.       |
+| [Emby library](/integrations/emby-library)                        | Imports the movies and episodes you own on Emby.           |
+| [Audiobookshelf](/integrations/audiobookshelf)                    | Keeps in-progress audiobooks, ebooks and podcasts in step. |
+| [Komga](/integrations/komga)                                      | Keeps in-progress comics, manga and books in step.         |
+| [AniList](/integrations/anilist) <Badge text="Pro" />             | Follows your AniList anime and manga list.                 |
+| [Spotify](/integrations/spotify) <Badge text="Pro" />             | Records songs you finish on Spotify.                       |
+| [YouTube Music](/integrations/youtube-music) <Badge text="Pro" /> | Records songs from your YouTube Music history.             |
+
+## Push
+
+Push integrations act when something changes in your Ryot library. They have no run history; if the
+other app cannot be reached, the change is not sent again.
+
+| Service                                                                               | What it does                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Radarr](/integrations/radarr)                                                        | Sends movies you add to chosen collections to Radarr.          |
+| [Sonarr](/integrations/sonarr)                                                        | Sends shows you add to chosen collections to Sonarr.           |
+| [Jellyfin watched status](/integrations/jellyfin-watched-status) <Badge text="Pro" /> | Marks titles watched in Jellyfin when you finish them in Ryot. |
+
+## Troubleshooting
+
+**A service says "Set … on your server."** The integration needs a key or token that only the
+server administrator can set. The page for that service names it; see
+[Configuration](/self-hosting/configuration) for how to set it. Then select **Check setup again**.
+
+**Nothing arrives from a webhook integration.** Open the integration and check **Recent runs**. If
+there are no runs at all, the other app is not reaching Ryot: check the webhook URL and that the
+other app can reach your Ryot address. If runs show issues, open them to see why.
+
+**A scheduled integration shows "Never synced".** Select **Sync all**, then open the integration and
+check its latest run.

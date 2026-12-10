@@ -1,0 +1,39 @@
+{
+	"name": "@ryot-io/fixture-plugin",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./manifest/plugin.ts",
+			"default": "./manifest/plugin.ts"
+		}
+	},
+	"scripts": {
+		"build": "ryot plugin build",
+		"messages": "ryot plugin messages",
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*"
+	},
+	"devDependencies": {
+		"bun-types": "1.4.5",
+		"@ryot-io/cli": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/dom": "10.4.2",
+		"@types/react": "19.3.3",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"clsx": "2.1.1",
+		"effect": "4.2.1",
+		"jsdom": "31.0.1",
+		"react": "19.3.1"
+	}
+}

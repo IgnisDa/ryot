@@ -1,0 +1,62 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "60e58e36-ce0b-46ea-be3d-02b8b9cc5f8d",
+	"prevIds": ["606551ca-2277-4f7c-a916-7be8a145bc9f"],
+	"footprints": [
+		{
+			"statementType": "create_sequence",
+			"statementTarget": ["sequence", "public", "ticket_number_seq"],
+			"writes": [
+				"s|seq|public.ticket_number_seq",
+				"n|seq|public.ticket_number_seq",
+				"e|seq|public.ticket_number_seq",
+				"n|rel|public.ticket_number_seq"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "contact_submission", "ticket_number"],
+			"writes": [
+				"s|col|public.contact_submission.ticket_number",
+				"n|col|public.contact_submission.ticket_number",
+				"e|col|public.contact_submission.ticket_number"
+			],
+			"reads": ["n|tbl|public.contact_submission", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "contact_submission",
+				"name": "ticket_number",
+				"type": "bigint",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_number_seq",
+				"incrementBy": "1",
+				"minValue": "1",
+				"maxValue": "9223372036854775807",
+				"startWith": "1",
+				"cacheSize": 1,
+				"cycle": false,
+				"entityType": "sequences"
+			}
+		}
+	]
+}

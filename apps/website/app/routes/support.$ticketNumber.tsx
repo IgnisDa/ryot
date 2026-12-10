@@ -1,40 +1,25 @@
 import { useActionData } from "react-router";
 import { $path } from "safe-routes";
-import { TicketConversation } from "~/lib/components/support/TicketConversation";
-import {
-	getTicketThread,
-	handleTicketThreadAction,
-	parseTicketNumber,
-	requireCustomer,
-	TICKET_BODY_MAX_LENGTH,
-} from "~/lib/tickets.server";
-import type { Route } from "./+types/support.$ticketNumber";
 
-const getCustomerThread = async (request: Request, ticketNumber: string) => {
-	const customer = await requireCustomer(request);
-	return await getTicketThread({
-		customerId: customer.id,
-		ticketNumber: parseTicketNumber(ticketNumber),
-	});
-};
+import { TicketConversation } from "~/features/support/TicketConversation";
+import {
+	loadTicketThread,
+	recoverTicketInput,
+	updateTicketThread,
+} from "~/features/support/tickets.server";
+import { runPromise } from "~/server/runtime.server";
+
+import type { Route } from "./+types/support.$ticketNumber";
 
 export const meta = (props: Route.MetaArgs) => [
 	{ title: `Ticket #${props.params.ticketNumber} | Ryot` },
 ];
 
-export const loader = async ({ request, params }: Route.LoaderArgs) => {
-	const thread = await getCustomerThread(request, params.ticketNumber);
-	return { ...thread, bodyMaxLength: TICKET_BODY_MAX_LENGTH };
-};
+export const loader = ({ params, request }: Route.LoaderArgs) =>
+	runPromise(loadTicketThread(request, params.ticketNumber, "customer"));
 
-export const action = async ({ request, params }: Route.ActionArgs) => {
-	const { ticket } = await getCustomerThread(request, params.ticketNumber);
-	return await handleTicketThreadAction({
-		ticket,
-		request,
-		author: "customer",
-	});
-};
+export const action = ({ params, request }: Route.ActionArgs) =>
+	runPromise(recoverTicketInput(updateTicketThread(request, params.ticketNumber, "customer")));
 
 export default function Page(props: Route.ComponentProps) {
 	const actionData = useActionData<typeof action>();
@@ -43,11 +28,9 @@ export default function Page(props: Route.ComponentProps) {
 		<TicketConversation
 			viewer="customer"
 			error={actionData?.error}
-			backLabel="All tickets"
 			backHref={$path("/support")}
 			ticket={props.loaderData.ticket}
 			messages={props.loaderData.messages}
-			bodyMaxLength={props.loaderData.bodyMaxLength}
 		/>
 	);
 }

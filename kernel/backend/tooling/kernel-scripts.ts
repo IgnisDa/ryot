@@ -1,0 +1,84 @@
+#!/usr/bin/env bun
+
+import { BunRuntime, BunServices } from "@effect/platform-bun";
+import { catalog } from "@ryot-io/kernel-messages/locales/en";
+import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-backend-compiler/plugins";
+import { walkSourceFiles } from "@ryot-io/plugin-backend-compiler/runtime-build/source-tree";
+import { canonicalFileRecordHash } from "@ryot-io/ts-utils/crypto";
+import { encodeJsonString, encodeUnknownJson } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
+import { Effect, FileSystem, Layer, Path, Ref } from "effect";
+
+import { kernelScripts } from "../src/modules/definitions/builtin-scripts";
+
+const sandboxSource = (file: string) => file.endsWith(".sandbox.ts");
+
+const readKernelScripts = (scriptsDirectory: string) =>
+	walkSourceFiles(scriptsDirectory, scriptsDirectory, sandboxSource);
+
+const embedKernelScripts = (kernelDirectory: string, scripts: Readonly<Record<string, string>>) =>
+	Effect.gen(function* () {
+		const fs = yield* FileSystem.FileSystem;
+		const path = yield* Path.Path;
+		const registryDirectory = path.join(kernelDirectory, "src/modules/definitions");
+		const entries = Object.entries(scripts)
+			.sort(([left], [right]) => compareCodeUnits(left, right))
+			.map(([entry, source]) => `\t${encodeJsonString(entry)}: ${encodeJsonString(source)},`)
+			.join("\n");
+		yield* fs.writeFileString(
+			path.join(registryDirectory, "kernel-scripts.generated.ts"),
+			`export const kernelScriptSources = {\n${entries}\n} as const;\n`,
+		);
+		const compiled = yield* compilePluginSandboxSourceEntries(scripts, kernelScripts, catalog);
+		const outputs = kernelScripts.map((script) => {
+			const output = compiled.find(({ entry }) => entry === script.entry);
+			if (!output) {
+				throw new Error(`Kernel script compiler returned no output for ${script.entry}`);
+			}
+			return {
+				entry: script.entry,
+				source: output.source,
+				format: output.compiled.format,
+				manifest: output.compiled.manifest,
+				javascript: output.compiled.javascript,
+			};
+		});
+		yield* fs.writeFileString(
+			path.join(registryDirectory, "kernel-scripts.compiled.generated.ts"),
+			`export const kernelScriptCompiledOutputs = ${yield* encodeUnknownJson(outputs)} as const;\n`,
+		);
+		yield* Effect.logInfo("Embedded kernel sandbox scripts");
+	});
+
+const program = Effect.gen(function* () {
+	const path = yield* Path.Path;
+	const scriptPath = yield* path.fromFileUrl(new URL(import.meta.url));
+	const kernelDirectory = path.resolve(path.dirname(scriptPath), "..");
+	const scriptsDirectory = path.join(kernelDirectory, "src/modules/definitions/kernel-scripts");
+	const scripts = yield* readKernelScripts(scriptsDirectory);
+	if (!process.argv.includes("--skip-initial")) {
+		yield* embedKernelScripts(kernelDirectory, scripts);
+	}
+	if (!process.argv.includes("--watch")) {
+		return yield* Effect.void;
+	}
+	const currentFingerprint = yield* Ref.make(canonicalFileRecordHash(scripts));
+	return yield* Effect.gen(function* () {
+		yield* Effect.sleep("250 millis");
+		const nextScripts = yield* readKernelScripts(scriptsDirectory);
+		const nextFingerprint = canonicalFileRecordHash(nextScripts);
+		if (nextFingerprint !== (yield* Ref.get(currentFingerprint))) {
+			const embedded = yield* Effect.result(embedKernelScripts(kernelDirectory, nextScripts));
+			if (embedded._tag === "Success") {
+				yield* Ref.set(currentFingerprint, nextFingerprint);
+			} else {
+				yield* Effect.sleep("2 seconds");
+			}
+		}
+	}).pipe(Effect.forever);
+}).pipe(Effect.tapError((error) => Effect.logError(JSON.stringify(error, null, 2))));
+
+BunRuntime.runMain(
+	program.pipe(Effect.provide(Layer.merge(BunServices.layer, compilerPlatformLayer))),
+);

@@ -1,0 +1,54 @@
+{
+	"name": "@ryot-io/i18n",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/i18n"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		},
+		"./react": {
+			"types": "./src/react.tsx",
+			"default": "./src/react.tsx"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@formatjs/icu-messageformat-parser": "3.5.23",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@types/react": "19.3.3",
+		"effect": "4.2.1",
+		"intl-messageformat": "12.2.1",
+		"react": "19.3.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/react": "16.3.3",
+		"@types/react-dom": "19.3.0",
+		"bun-types": "1.4.5",
+		"jsdom": "31.0.1",
+		"react-dom": "19.3.1"
+	}
+}

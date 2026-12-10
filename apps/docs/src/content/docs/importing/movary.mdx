@@ -1,0 +1,44 @@
+---
+title: Movary
+description: Import your Movary movie history, comments, ratings and watchlist into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your [Movary](https://movary.org) movie history: each watch with its date and comment,
+your ratings and your watchlist.
+
+## Before you start
+
+- You need three exports from Movary: `history.csv`, `ratings.csv` and `watchlist.csv`. Ryot needs
+  all three, even if one of them is empty.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your movies
+
+<Steps>
+
+1. Sign in to Movary and open **Settings → Account → Personal data**.
+2. Export `history.csv`, `ratings.csv` and `watchlist.csv`.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Movary**.
+4. Upload each file in its field: **History export**, **Ratings export** and **Watchlist export**.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Movary                  | In Ryot                        |
+| -------------------------- | ------------------------------ |
+| Each history entry         | A completed watch on that date |
+| Comment on a history entry | A review                       |
+| Rating (out of 10)         | A review; a 10 becomes 100     |
+| Watchlist                  | Backlog                        |
+
+## Troubleshooting
+
+**"The row has no tmdb_id value." or "Couldn't read the tmdb_id value."** A row is missing its TMDB
+ID. Movary needs to have matched the movie before you export.

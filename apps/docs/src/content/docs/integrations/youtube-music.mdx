@@ -1,0 +1,60 @@
+---
+title: YouTube Music
+description: Have Ryot record the songs in your YouTube Music listening history each day.
+sidebar:
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+The YouTube Music integration has Ryot read your YouTube Music
+[history](https://music.youtube.com/history) for today on every check and record the songs you
+played. This integration needs [Ryot Pro](/self-hosting/pro-key).
+
+YouTube Music has no official way for other apps to read this history, so Ryot signs in with your
+browser cookies. If YouTube changes its pages, the integration can stop working without warning.
+
+## Before you start
+
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- You need a browser extension that can export cookies, such as
+  [Cookie-Editor](https://cookie-editor.com), allowed to run in private windows.
+
+<Aside type="caution" title="Treat cookies like a password">
+  Your cookies give access to your Google account. Do not share them, and paste them only into Ryot.
+</Aside>
+
+## Set it up
+
+<Steps>
+
+1. Open a private (incognito) browser window and sign in to
+   [YouTube Music](https://music.youtube.com).
+2. Use Cookie-Editor to export the cookies for that page as a **Header String**.
+3. Close the private window straight away, without signing out, so the cookies stay valid.
+4. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+   **YouTube Music**.
+5. Pick your **Time zone** and paste the cookies under **Authentication cookie**.
+6. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What gets synced
+
+YouTube Music does not say when you played a song or how many times, so Ryot works by day:
+
+- The first time a song appears in today's history, Ryot records it as 35% played. On the next check
+  it is recorded as finished. After that, it is ignored for the rest of the day.
+- A song that first appears in the last ten minutes of the day is recorded as finished straight away.
+- Each song is recorded at most once a day. "Today" follows the **Time zone** you picked.
+
+## Troubleshooting
+
+**Checks fail after working for a while.** Your cookies have expired, or Google signed that session
+out. Export fresh cookies as described above, open the integration and paste them into
+**Authentication cookie**, then select **Save changes**.
+
+**Checks fail straight away.** The cookies were exported from a window that later signed out, or not
+as a **Header String**. Export them again.

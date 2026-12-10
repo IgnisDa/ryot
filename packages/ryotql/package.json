@@ -1,0 +1,50 @@
+{
+	"name": "@ryot-io/ryotql",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/ryotql"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4"
+	},
+	"peerDependencies": {
+		"@ryot-io/contract": "workspace:*"
+	}
+}

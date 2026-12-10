@@ -1,0 +1,83 @@
+---
+title: First steps
+description: What to do after you sign in to Ryot for the first time.
+sidebar:
+  order: 3
+---
+
+## Find your way around
+
+Everything starts from the sidebar on the left. On a phone, open it with the menu button at the top
+of the screen.
+
+- **Workspace switcher** (at the top): each plugin, such as **Media** or **Fitness**, has its own
+  workspace. Pick one to switch to it.
+- **Search**: opens the [command center](/concepts/search), where you can find anything in your
+  library or jump to any page.
+- **Ask Ryo**: opens [Ryo](/concepts/ryo), the built-in assistant.
+- **Views**: **Home** and the views of the current workspace, such as **All movies** or
+  **All workouts**.
+- **Saved views**: views that are not tied to one plugin, such as **Calendar** and **Analytics**.
+- **Collections**: your [collections](/concepts/collections), with a **+** button to create one.
+
+Your name is at the bottom of the sidebar. Select it to open **Settings**. A small sparkle icon on your
+avatar means Pro features are available on your server. Read
+[Workspaces and the sidebar](/concepts/sidebar) to learn more, including how to reorder and hide
+items.
+
+## Set your preferences
+
+Open **Settings → Preferences** and check these before you start logging:
+
+- **Reporting time zone**: decides which day an activity counts towards in reports and the
+  calendar.
+- **Rating scale**: how you give ratings, for example **Out of 10** or **5 stars**.
+- **Interface language** and **Content language**: the language of the app and of titles and
+  descriptions.
+
+See [Preferences](/concepts/preferences) for every option.
+
+## Add your first items
+
+Most items come from **providers**: online databases such as TMDB for movies and shows or
+OpenLibrary for books. Ryot copies the details, artwork and release dates for you. In **Media**,
+select **Add a title** on the home page, pick a type and search. [Add items](/concepts/adding-items)
+walks through every way to add things, including items that no provider knows about.
+
+Some providers work without any setup. Others, such as TMDB, need a free API key that the person
+running the server adds; see [Metadata providers](/self-hosting/providers).
+
+In **Fitness**, the home page shows a **Get set up** checklist; see [Fitness](/fitness).
+
+## Bring in your history
+
+If you tracked things somewhere else before, you can import that history.
+
+- Open **Settings → Import data** to import from services such as Trakt, Goodreads or Hevy, or
+  from Ryot's own [Data import (JSON)](/importing/data-json) format. See
+  [Importing](/importing/overview).
+- Open **Settings → Integrations** to keep Ryot updated automatically from apps such as Plex,
+  Jellyfin or Audiobookshelf. See [Integrations](/integrations/overview).
+
+Import each file once; [running an import twice](/importing/overview) can create duplicates.
+
+## Use Ryot on your phone
+
+Open your Ryot address in your phone's browser and sign in with the same account. Apps for iPhone
+and Android are coming soon; see [Mobile apps](/concepts/mobile-apps).
+
+## Add family members
+
+Everyone who uses your server gets their own account and their own private library. There is no
+invitation step: send them your Ryot address and ask them to select **Sign up** on the sign-in
+page.
+
+When everyone has an account, you can stop new sign-ups by setting
+`USERS_ALLOW_REGISTRATION=false` on the server. See
+[Configuration](/self-hosting/configuration).
+
+To manage the accounts on your server, open **Settings → Administration → Instance Admin** and
+enter your admin access token. There you can disable or delete accounts and create password reset
+links for people who forgot their password.
+
+Next, read [How Ryot works](/concepts/how-ryot-works).

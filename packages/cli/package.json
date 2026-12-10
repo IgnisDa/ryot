@@ -1,0 +1,58 @@
+{
+	"name": "@ryot-io/cli",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/cli"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"bin": {
+		"ryot": "./src/index.ts"
+	},
+	"type": "module",
+	"exports": {
+		"./declare": "./src/declare.ts"
+	},
+	"scripts": {
+		"test": "ryot-test --timeout=60000 ./src",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/definitions": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/plugin-backend-compiler": "workspace:*",
+		"@ryot-io/plugin-client-compiler": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	},
+	"engines": {
+		"bun": ">=1.4.4"
+	}
+}

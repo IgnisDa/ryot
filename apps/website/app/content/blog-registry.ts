@@ -1,16 +1,13 @@
 import type { ComponentType } from "react";
 
-type BlogFrontmatter = {
-	title: string;
-	description: string;
-	publishedAt: string;
-	properties: { labels: string[] };
-};
+type BlogTableOfContentsItem = { id: string; depth: 2 | 3; label: string };
 
-export type BlogTableOfContentsItem = {
-	id: string;
-	depth: 2 | 3;
-	label: string;
+type BlogFrontmatter = { title: string; description: string; publishedAt: string };
+
+type BlogPost = {
+	content: ComponentType;
+	frontmatter: BlogFrontmatter;
+	tableOfContents?: readonly BlogTableOfContentsItem[];
 };
 
 type BlogPostModule = {
@@ -19,16 +16,7 @@ type BlogPostModule = {
 	tableOfContents?: readonly BlogTableOfContentsItem[];
 };
 
-export type BlogPost = {
-	content: ComponentType;
-	frontmatter: BlogFrontmatter;
-	tableOfContents?: readonly BlogTableOfContentsItem[];
-};
-
-const modules = import.meta.glob("./blog/**/*.mdx", { eager: true }) as Record<
-	string,
-	BlogPostModule
->;
+const modules = import.meta.glob<BlogPostModule>("./blog/**/*.mdx", { eager: true });
 
 const posts: Record<string, BlogPost> = Object.fromEntries(
 	Object.entries(modules).map(([path, module]) => [

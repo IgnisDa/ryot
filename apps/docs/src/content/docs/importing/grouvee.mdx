@@ -1,0 +1,48 @@
+---
+title: Grouvee
+description: Import your Grouvee games, play dates, status updates, ratings, reviews and shelves into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your [Grouvee](https://www.grouvee.com) collection: each game's shelves, the dates you
+started and finished it, your status updates, your rating and your review. Playtime is not imported.
+
+## Before you start
+
+- You need the CSV export of your Grouvee collection.
+- Your Ryot server needs a Giant Bomb API key, because Grouvee identifies games by their Giant Bomb
+  ID. See [Video games](/self-hosting/providers/video-games).
+- Your Ryot server also needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your collection
+
+<Steps>
+
+1. Sign in to Grouvee and open your settings.
+2. Select **Export your collection to a CSV file** and wait for it to finish.
+3. Download the `.csv` file.
+4. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Grouvee**.
+5. Upload the file under **Grouvee export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Grouvee                     | In Ryot                                           |
+| ------------------------------ | ------------------------------------------------- |
+| Each finished play-through     | A completion with its start and finish dates      |
+| **Played** shelf with no dates | Completed, with an unknown date                   |
+| **Playing** shelf              | In progress                                       |
+| **Wish List** shelf            | Backlog                                           |
+| Other shelves                  | Collections with the same name, created if needed |
+| Status updates                 | Reviews on their dates                            |
+| Rating and review              | A review; 5 stars become 100                      |
+
+## Troubleshooting
+
+**"The row has no giantbomb_id value."** Grouvee has no Giant Bomb match for that game. Add it in
+Ryot by hand.

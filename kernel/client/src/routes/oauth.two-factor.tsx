@@ -1,0 +1,169 @@
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { type ReactNode, useState } from "react";
+
+import { deriveAuthMethods } from "#/modules/auth/config";
+import type { TwoFactorMethod } from "#/modules/auth/flow";
+import type { CredentialsValues } from "#/modules/auth/form-values";
+import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
+import { useHostedManagementFinish } from "#/modules/auth/hosted-management";
+import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
+import { TwoFactorManagement } from "#/modules/auth/two-factor-management";
+import { usePageTitle } from "#/modules/navigation/page-title";
+import { mainContentProps } from "#/modules/navigation/skip-link";
+
+export const Route = createFileRoute("/oauth/two-factor")({
+	component: OAuthTwoFactor,
+	...hostedOAuthRoute,
+	validateSearch: (search) => ({
+		from: search.from === "settings" ? ("settings" as const) : undefined,
+	}),
+});
+
+type Step =
+	| { readonly kind: "sign-in" }
+	| { readonly kind: "finished" }
+	| { readonly kind: "manage"; readonly enabled: boolean; readonly password: string }
+	| {
+			readonly password: string;
+			readonly kind: "challenge";
+			readonly methods: readonly TwoFactorMethod[];
+	  };
+
+function OAuthTwoFactorFrame(props: { readonly children: ReactNode }) {
+	const t = useT();
+	usePageTitle(t(kernelMessage("client.settings.account.two-factor.title")));
+	return (
+		<main {...mainContentProps} className="ui-page">
+			{props.children}
+		</main>
+	);
+}
+
+function OAuthTwoFactor() {
+	const t = useT();
+	const config = Route.useLoaderData();
+	const { from } = Route.useSearch();
+	const { server, runtime, hostedOAuthQuery } = Route.useRouteContext();
+	const auth = runtime.runSync(HostedAuthService);
+	const [step, setStep] = useState<Step>({ kind: "sign-in" });
+	const finish = useHostedManagementFinish(runtime, from, () => setStep({ kind: "finished" }));
+	const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>("totp");
+
+	const openManagement = (password: string) =>
+		auth.twoFactorSession.pipe(
+			Effect.match({
+				onFailure: (error) => error.reason,
+				onSuccess: (session) => {
+					setStep({ password, kind: "manage", enabled: session.twoFactorEnabled });
+					return undefined;
+				},
+			}),
+		);
+
+	function submitCredentials(values: CredentialsValues) {
+		return auth.submitCredentials({ values, mode: "login", oauthQuery: hostedOAuthQuery() }).pipe(
+			Effect.matchEffect({
+				onFailure: (error) => Effect.succeed(error.reason),
+				onSuccess: (result) => {
+					if (result._tag === "TwoFactor") {
+						setTwoFactorMethod(result.methods[0]);
+						setStep({ kind: "challenge", methods: result.methods, password: values.password });
+						return Effect.undefined;
+					}
+					return openManagement(values.password);
+				},
+			}),
+		);
+	}
+
+	function submitTwoFactor(password: string, code: string) {
+		return auth
+			.verifyTwoFactor(twoFactorMethod, code, hostedOAuthQuery())
+			.pipe(
+				Effect.matchEffect({
+					onSuccess: () => openManagement(password),
+					onFailure: (error) => Effect.succeed(error.reason),
+				}),
+			);
+	}
+
+	if (config.frontendOrigin !== server) {
+		return (
+			<AuthStatus
+				title={t(kernelMessage("client.route.oauth-shared.config-mismatch-title"))}
+				message={t(
+					kernelMessage("client.route.oauth-two-factor.mismatch-detail", {
+						origin: config.frontendOrigin,
+					}),
+				)}
+			/>
+		);
+	}
+
+	if (!deriveAuthMethods(config).emailSignIn) {
+		return (
+			<AuthStatus
+				title={t(kernelMessage("client.route.oauth-two-factor.unavailable-title"))}
+				message={t(kernelMessage("client.route.oauth-two-factor.unavailable-detail"))}
+			/>
+		);
+	}
+
+	if (step.kind === "finished") {
+		return (
+			<AuthStatus
+				title={t(kernelMessage("client.settings.account.two-factor.title"))}
+				message={t(kernelMessage("client.route.oauth-two-factor.finished-detail"))}
+			/>
+		);
+	}
+
+	return (
+		<OAuthTwoFactorFrame>
+			<section
+				aria-labelledby="auth-title"
+				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
+			>
+				{step.kind === "manage" && (
+					<TwoFactorManagement
+						actions={auth}
+						onDone={finish}
+						enabled={step.enabled}
+						password={step.password}
+					/>
+				)}
+				{step.kind === "challenge" && (
+					<TwoFactorForm
+						methods={step.methods}
+						method={twoFactorMethod}
+						onMethodChange={setTwoFactorMethod}
+						onBack={() => setStep({ kind: "sign-in" })}
+						onSubmit={(code) => submitTwoFactor(step.password, code)}
+					/>
+				)}
+				{step.kind === "sign-in" && (
+					<>
+						<CredentialsForm
+							mode="login"
+							disabled={false}
+							signupAllowed={false}
+							onSubmit={submitCredentials}
+							onModeChange={() => undefined}
+						/>
+						<p className="text-center text-label text-text-subtle">
+							{t(
+								kernelMessage("client.route.oauth-two-factor.sign-in-again", {
+									hostname: new URL(server).hostname,
+								}),
+							)}
+						</p>
+					</>
+				)}
+			</section>
+		</OAuthTwoFactorFrame>
+	);
+}

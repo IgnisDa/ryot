@@ -1,0 +1,52 @@
+---
+title: StoryGraph
+description: Import your StoryGraph books, read dates, ratings, reviews and tags into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your StoryGraph library: read status, how many times you read each book, the last date
+you read it, your star rating, your review and your tags. Only books with a valid ISBN come across.
+
+## Before you start
+
+- You need the library export file from StoryGraph (a `.csv` file).
+- Your Ryot server needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- Ryot finds each book by its ISBN using your server's book providers. See
+  [Books](/self-hosting/providers/books).
+
+## Import your library
+
+<Steps>
+
+1. Sign in to [StoryGraph](https://thestorygraph.com) and open **Manage Account**.
+2. Select **Export StoryGraph Library**, then **Generate export**.
+3. When StoryGraph emails you that the export is ready, refresh the page and download the `.csv`
+   file.
+4. Optional: open the file and fill in any missing values in the **ISBN/UID** column.
+5. In Ryot, open **Settings → Import data**, select **Start an import** and choose **StoryGraph**.
+6. Upload the file under **StoryGraph export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In StoryGraph                     | In Ryot                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| Read count and **Last Date Read** | One completed read per read count; the last one gets the last-read date |
+| **read** with no read count       | Completed                                                               |
+| **currently-reading**             | In progress                                                             |
+| **to-read**                       | Backlog                                                                 |
+| **did-not-finish**                | Dropped                                                                 |
+| **paused**                        | On hold                                                                 |
+| Tags                              | Collections with the same name, created if needed                       |
+| Star rating and review            | A review; 5 stars become 100                                            |
+
+## Troubleshooting
+
+**"The row has no ISBN/UID value." or "Couldn't read the ISBN/UID value."** StoryGraph stores its
+own ID instead of an ISBN for some books. Add the ISBN to the CSV and import that row again, or add
+the book in Ryot by hand.

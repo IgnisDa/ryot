@@ -1,0 +1,140 @@
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
+import { joinMetadata } from "@ryot-io/plugin-client-sdk/react";
+import { Menu, type MenuItem, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
+import type {
+	PluginClientCatalog,
+	PluginClientCatalogEntry,
+} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+
+import { visibleWorkspaces, type WorkspaceTarget } from "#/modules/navigation/workspace-state";
+
+type WorkspaceSwitcherProps = {
+	readonly open: boolean;
+	readonly summary: Message;
+	readonly navigation: NavigationData;
+	readonly catalog: PluginClientCatalog;
+	readonly showShortcut?: boolean | undefined;
+	readonly onOpenChange: (open: boolean) => void;
+	readonly onCustomize?: undefined | (() => void);
+	readonly current: null | PluginClientCatalogEntry;
+	readonly onSelect: (workspace: WorkspaceTarget) => void | Promise<void>;
+};
+
+export function workspacePickerSummary(
+	data: NavigationData,
+	installationId: string,
+	t: (message: Message) => Text,
+) {
+	const views = data.savedViews
+		.filter((item) => item.pluginInstallationId === installationId && !item.isHidden)
+		.sort((a, b) => a.sortOrder - b.sortOrder);
+	if (views.length === 0) {
+		return t(kernelMessage("client.navigation.workspace-switcher.empty"));
+	}
+
+	const names = views.slice(0, 3).map((item) => formatDisplayText(t, item.name));
+	const remaining = views.length - names.length;
+	const list = joinMetadata(t, names);
+	return remaining > 0
+		? t(kernelMessage("client.navigation.workspace-switcher.more", { remaining, names: list }))
+		: list;
+}
+
+export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
+	const t = useT();
+	const workspaces = visibleWorkspaces(props.catalog);
+
+	const items: MenuItem[] = workspaces.map((workspace) => {
+		const current = workspace.pluginId === props.current?.pluginId;
+		const label = t(workspace.name);
+		return {
+			label,
+			checked: current,
+			key: workspace.installationId,
+			onSelect: () => {
+				if (!current) {
+					void props.onSelect(workspace);
+				}
+			},
+			accessibleLabel: t(
+				kernelMessage("client.navigation.workspace-switcher.switch", { name: label }),
+			),
+			content: (
+				<>
+					<AppIcon name={workspace.icon} className="shrink-0 text-text-muted" />
+					<span className="min-w-0 flex-1">
+						<span className="block truncate text-body text-text">{label}</span>
+						<span className="block truncate text-label text-text-muted">
+							{workspacePickerSummary(props.navigation, workspace.installationId, t)}
+						</span>
+					</span>
+					{current && <AppIcon name="check" className="shrink-0 text-accent-text" />}
+				</>
+			),
+		};
+	});
+	if (props.onCustomize !== undefined) {
+		items.push({
+			key: "customize",
+			icon: "sliders-horizontal",
+			onSelect: props.onCustomize,
+			accessibleLabel: t(kernelMessage("client.shell.customize.title")),
+			label: t(kernelMessage("client.navigation.workspace-switcher.customize")),
+		});
+	}
+
+	return (
+		<Menu
+			items={items}
+			align="start"
+			focusSelected
+			onSelectAfterClose
+			{...(props.showShortcut === true &&
+				workspaces.length > 0 && { shortcut: KERNEL_SHORTCUTS.workspaceSwitcher })}
+			open={props.open}
+			matchTriggerWidth
+			onOpenChange={props.onOpenChange}
+			label={t(kernelMessage("client.shell.section.workspaces"))}
+			trigger={
+				<button
+					type="button"
+					disabled={workspaces.length === 0}
+					aria-keyshortcuts={
+						props.showShortcut === true ? KERNEL_SHORTCUTS.workspaceSwitcher : undefined
+					}
+					className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-surface px-2.5 py-2 text-left shadow-sm"
+					aria-label={
+						props.current === null
+							? t(kernelMessage("client.navigation.workspace-switcher.none"))
+							: t(
+									kernelMessage("client.navigation.workspace-switcher.current", {
+										name: t(props.current.name),
+									}),
+								)
+					}
+				>
+					<AppIcon className="shrink-0 text-text-muted" name={props.current?.icon ?? "puzzle"} />
+					<span className="min-w-0 flex-1">
+						<span className="block truncate text-body font-medium text-text">
+							{props.current === null
+								? t(kernelMessage("client.navigation.workspace-switcher.none"))
+								: t(props.current.name)}
+						</span>
+						<span className="block truncate text-label text-text-muted">{t(props.summary)}</span>
+					</span>
+					{props.showShortcut === true && (
+						<ShortcutHint shortcut={KERNEL_SHORTCUTS.workspaceSwitcher} />
+					)}
+					<AppIcon name="chevron-down" className="shrink-0 text-text-subtle" />
+				</button>
+			}
+		/>
+	);
+}

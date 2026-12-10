@@ -1,12 +1,14 @@
-import { cn } from "@ryot/ts-utils";
+import { Effect } from "effect";
 import { Form, Link } from "react-router";
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 import { z } from "zod";
-import { requireAdmin } from "~/lib/admin.server";
-import { TicketList } from "~/lib/components/support/TicketList";
-import { Button } from "~/lib/components/ui/button";
-import { listTickets } from "~/lib/tickets.server";
+
+import { requireAdmin } from "~/features/support/admin-session.server";
+import { TicketList } from "~/features/support/TicketList";
+import { listTickets } from "~/features/support/tickets.server";
+import { runPromise } from "~/server/runtime.server";
+
 import type { Route } from "./+types/admin.tickets._index";
 
 const filters = [
@@ -18,58 +20,53 @@ const filters = [
 const filterSchema = z.enum(["open", "closed", "all"]).catch("open");
 
 export const meta = () => [
-	{ title: "Support tickets | Ryot Admin" },
+	{ title: "Support tickets | Ryot admin" },
 	{ name: "robots", content: "noindex" },
 ];
 
-export const loader = async ({ request }: Route.LoaderArgs) => {
-	await requireAdmin(request);
-	const url = new URL(request.url);
-	const filter = filterSchema.parse(url.searchParams.get("filter"));
-	const tickets = await listTickets({ filter });
-	return { filter, tickets };
-};
+export const loader = ({ request }: Route.LoaderArgs) =>
+	runPromise(
+		Effect.gen(function* () {
+			yield* requireAdmin(request, $path("/admin/tickets"));
+			const filter = filterSchema.parse(new URL(request.url).searchParams.get("filter"));
+			const tickets = yield* listTickets({ filter });
+			return { filter, tickets };
+		}),
+	);
 
 export default function Page(props: Route.ComponentProps) {
 	return (
-		<div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h1 className="text-3xl font-bold text-foreground">Support tickets</h1>
-				<Form
-					method="POST"
-					action={withQuery($path("/admin"), { index: "", intent: "logout" })}
-				>
-					<Button variant="outline" size="sm" type="submit">
-						Sign out
-					</Button>
-				</Form>
+		<section className="page">
+			<div className="wrap">
+				<div className="page-head">
+					<h1 className="page-title">Support tickets</h1>
+					<p className="lede">Tickets that need a reply from you come first.</p>
+				</div>
+				<div className="toolbar">
+					<nav className="seg" aria-label="Filter tickets">
+						{filters.map((filter) => (
+							<Link
+								key={filter.value}
+								to={withQuery(".", { filter: filter.value })}
+								aria-current={props.loaderData.filter === filter.value ? "true" : undefined}
+							>
+								{filter.label}
+							</Link>
+						))}
+					</nav>
+					<Form method="POST" action={withQuery($path("/admin"), { index: "", intent: "logout" })}>
+						<button type="submit" className="btn btn-line">
+							Sign out
+						</button>
+					</Form>
+				</div>
+				<TicketList
+					viewer="support"
+					tickets={props.loaderData.tickets}
+					emptyMessage="No tickets match this filter."
+					getHref={(ticketNumber) => $path("/admin/tickets/:ticketNumber", { ticketNumber })}
+				/>
 			</div>
-			<div className="flex gap-2">
-				{filters.map((filter) => (
-					<Link
-						key={filter.value}
-						to={withQuery(".", { filter: filter.value })}
-						className={cn(
-							"rounded-md border px-3 py-1.5 text-sm transition-colors",
-							props.loaderData.filter === filter.value
-								? "border-primary bg-primary text-primary-foreground"
-								: "border-border text-muted-foreground hover:text-foreground",
-						)}
-					>
-						{filter.label}
-					</Link>
-				))}
-			</div>
-			<TicketList
-				viewer="support"
-				tickets={props.loaderData.tickets}
-				emptyMessage="No tickets match this filter."
-				getHref={(ticketNumber) =>
-					$path("/admin/tickets/:ticketNumber", {
-						ticketNumber: String(ticketNumber),
-					})
-				}
-			/>
-		</div>
+		</section>
 	);
 }

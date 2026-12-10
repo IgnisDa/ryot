@@ -1,0 +1,41 @@
+---
+title: Watcharr
+description: Import your Watcharr movies and shows, episode history, ratings, thoughts and pinned items into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your [Watcharr](https://github.com/sbondCo/Watcharr) library: movies and shows with
+their status, the episodes you watched and when, your ratings, your thoughts and your pinned titles.
+
+## Before you start
+
+- You need the JSON export from your Watcharr profile.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your library
+
+<Steps>
+
+1. Sign in to Watcharr and open your **Profile**.
+2. At the bottom of the page, select **Export** and save the `.json` file.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Watcharr**.
+4. Upload the file under **Watcharr export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Watcharr                     | In Ryot                                               |
+| ------------------------------- | ----------------------------------------------------- |
+| Watched episodes                | Those episodes marked watched, with their watch dates |
+| Movie watch dates               | A completed watch for each date                       |
+| **Finished** movie with no date | Completed, with an unknown date                       |
+| **Watching**                    | In progress                                           |
+| **Planned**                     | Backlog                                               |
+| **Dropped**                     | Dropped                                               |
+| Rating (out of 10) and thoughts | A review; a 10 becomes 100                            |
+| Pinned                          | A **Pinned** collection                               |

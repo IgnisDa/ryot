@@ -1,0 +1,44 @@
+name: Release Tag
+
+on:
+  pull_request:
+    paths: ["releases/**"]
+  push:
+    branches: [main, "release/v*"]
+    paths: ["releases/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag-${{ github.ref }}
+
+jobs:
+  release-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Find the release waiting for its tag
+        id: release
+        run: bun ci/release/untagged.ts >> "$GITHUB_OUTPUT"
+      - name: Check the release notes
+        if: steps.release.outputs.tag != ''
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: bun ci/release/notes.ts "$TAG"
+      - name: Tag the release commit
+        if: steps.release.outputs.tag != '' && github.event_name == 'push' && github.ref_protected
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"

@@ -1,0 +1,163 @@
+{
+	"name": "@ryot-io/fitness-plugin",
+	"private": true,
+	"version": "0.0.0",
+	"license": "Elastic-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "plugins/fitness"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"backend",
+		"client",
+		"manifest",
+		"shared",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		"./workout-taxonomy": {
+			"types": "./shared/workout-taxonomy.ts",
+			"default": "./shared/workout-taxonomy.ts"
+		},
+		"./workout-taxonomy-recipes": {
+			"types": "./shared/workout-taxonomy-recipes.ts",
+			"default": "./shared/workout-taxonomy-recipes.ts"
+		},
+		"./analytics-recipes": {
+			"types": "./shared/analytics-recipes.ts",
+			"default": "./shared/analytics-recipes.ts"
+		},
+		".": {
+			"types": "./manifest/plugin.ts",
+			"default": "./manifest/plugin.ts"
+		},
+		"./workout-editor-recipes": {
+			"types": "./shared/workout-editor-recipes.ts",
+			"default": "./shared/workout-editor-recipes.ts"
+		},
+		"./workout-editor-operations": {
+			"types": "./shared/workout-editor-operations.ts",
+			"default": "./shared/workout-editor-operations.ts"
+		},
+		"./workout-exercise-recipes": {
+			"types": "./shared/workout-exercise-recipes.ts",
+			"default": "./shared/workout-exercise-recipes.ts"
+		},
+		"./workout-history-recipes": {
+			"types": "./shared/workout-history-recipes.ts",
+			"default": "./shared/workout-history-recipes.ts"
+		},
+		"./query-recipes": {
+			"types": "./shared/query-recipes.ts",
+			"default": "./shared/query-recipes.ts"
+		},
+		"./taxonomy": {
+			"types": "./shared/taxonomy.ts",
+			"default": "./shared/taxonomy.ts"
+		},
+		"./taxonomy-recipes": {
+			"types": "./shared/taxonomy-recipes.ts",
+			"default": "./shared/taxonomy-recipes.ts"
+		},
+		"./workout-records": {
+			"types": "./shared/workout-records.ts",
+			"default": "./shared/workout-records.ts"
+		},
+		"./workout-set": {
+			"types": "./shared/workout-set.ts",
+			"default": "./shared/workout-set.ts"
+		},
+		"./workout-units": {
+			"types": "./shared/workout-units.ts",
+			"default": "./shared/workout-units.ts"
+		},
+		"./workout-details-recipes": {
+			"types": "./shared/workout-details-recipes.ts",
+			"default": "./shared/workout-details-recipes.ts"
+		},
+		"./workout-list-recipes": {
+			"types": "./shared/workout-list-recipes.ts",
+			"default": "./shared/workout-list-recipes.ts"
+		},
+		"./home-recipes": {
+			"types": "./shared/home-recipes.ts",
+			"default": "./shared/home-recipes.ts"
+		},
+		"./exercise-details-recipes": {
+			"types": "./shared/exercise-details-recipes.ts",
+			"default": "./shared/exercise-details-recipes.ts"
+		},
+		"./exercise-kinds": {
+			"types": "./shared/exercise-kinds.ts",
+			"default": "./shared/exercise-kinds.ts"
+		},
+		"./import-sources": {
+			"types": "./manifest/import-sources.ts",
+			"default": "./manifest/import-sources.ts"
+		},
+		"./exercise-note-operations": {
+			"types": "./shared/exercise-note-operations.ts",
+			"default": "./shared/exercise-note-operations.ts"
+		},
+		"./measurement-recipes": {
+			"types": "./shared/measurement-recipes.ts",
+			"default": "./shared/measurement-recipes.ts"
+		},
+		"./shared/plugin-identity": {
+			"types": "./shared/plugin-identity.ts",
+			"default": "./shared/plugin-identity.ts"
+		},
+		"./contracts/operation-recipes": {
+			"types": "./backend/contracts/operation-recipes.ts",
+			"default": "./backend/contracts/operation-recipes.ts"
+		}
+	},
+	"scripts": {
+		"build": "ryot plugin build",
+		"messages": "ryot plugin messages",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"test": "ryot-test --timeout=120000"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/cli": "workspace:*",
+		"@ryot-io/definitions": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-compiler": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/sandbox": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/typescript-compiler": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
+		"@testing-library/dom": "10.4.2",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5",
+		"clsx": "2.1.1",
+		"jsdom": "31.0.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	}
+}

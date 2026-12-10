@@ -1,0 +1,272 @@
+name: Build and Validate
+
+on:
+  workflow_call:
+    inputs:
+      full-validation:
+        type: boolean
+        default: false
+    outputs:
+      relevant:
+        value: ${{ jobs.plan.outputs.relevant }}
+      run-packages:
+        value: ${{ jobs.plan.outputs.run-packages }}
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      relevant: ${{ steps.plan.outputs.relevant }}
+      affected: ${{ steps.plan.outputs.affected }}
+      build-version: ${{ steps.plan.outputs.build-version }}
+      integration-filters: ${{ steps.plan.outputs.integration-filters }}
+      run-e2e: ${{ steps.plan.outputs.run-e2e }}
+      run-website: ${{ steps.plan.outputs.run-website }}
+      run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
+      run-docs: ${{ steps.plan.outputs.run-docs }}
+      run-packages: ${{ steps.plan.outputs.run-packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache: false
+      - name: Plan validation from the affected workspaces
+        id: plan
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+        with:
+          script: |
+            const { execFileSync } = require("node:child_process");
+            const { planValidation } = require("./ci/validation-plan.cjs");
+            const run = (command, args) => execFileSync(command, args, { encoding: "utf8" });
+            const plan = planValidation({
+              eventName: context.eventName,
+              ref: context.ref,
+              payload: context.payload,
+              fullValidation: process.env.FULL_VALIDATION === "true",
+              affected: (filter) =>
+                JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
+                  ({ name, path }) => {
+                    const manifest = require(`./${path}/package.json`);
+                    return {
+                      name,
+                      published: manifest.publishConfig !== undefined,
+                      integration: typeof manifest.scripts?.["test:integration"] === "string",
+                    };
+                  },
+                ),
+              changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
+            });
+            if (plan.warning) {
+              core.warning(plan.warning);
+            }
+            for (const [name, value] of Object.entries(plan.outputs)) {
+              core.setOutput(name, value);
+            }
+            if (plan.outputs.relevant) {
+              core.setOutput(
+                "build-version",
+                context.ref.startsWith("refs/tags/")
+                  ? run("git", ["describe", "--tags", "--exact-match", "--match", "v[0-9]*"]).trim()
+                  : /^version=(.+)$/m.exec(run("bun", ["ci/packages/version.ts", "develop"]))[1],
+              );
+            }
+
+  check-workspaces:
+    needs: plan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run check:tooling
+        env:
+          FALLOW_FORMAT: github-annotations
+      - name: Check the affected workspaces
+        env:
+          AFFECTED: ${{ needs.plan.outputs.affected }}
+        run: bun turbo run check check:references --filter="$AFFECTED"
+
+  test-workspaces:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Test the affected workspaces
+        env:
+          AFFECTED: ${{ needs.plan.outputs.affected }}
+          RYOT_TEST_SHARD: ${{ matrix.shard }}/3
+        run: bun turbo run test --concurrency=100% --filter="$AFFECTED"
+
+  validate-chart:
+    needs: plan
+    if: needs.plan.outputs.relevant == 'true'
+    uses: ./.github/workflows/helm-ci.yml
+
+  validate-website:
+    needs: [plan, toolchain]
+    if: needs.plan.outputs.run-website == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-container
+      - run: bash ci/images/run.sh bun turbo --filter=@ryot-io/website test:e2e
+
+  validate-docs:
+    needs: plan
+    if: needs.plan.outputs.run-docs == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: bun turbo --filter=@ryot-io/docs build
+
+  validate-packages:
+    needs: plan
+    if: needs.plan.outputs.run-packages == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Start a throwaway npm registry
+        run: bash ci/packages/registry.sh "$RUNNER_TEMP/npmrc"
+      - name: Choose the develop version for this commit
+        id: version
+        run: bun ci/packages/version.ts develop >> "$GITHUB_OUTPUT"
+      - name: Pack the published packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bun ci/packages/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
+      - name: Publish them to the throwaway registry
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          NPM_CONFIG_REGISTRY=http://localhost:4873/ NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc" \
+            bun ci/packages/publish.ts "$RUNNER_TEMP/packages" "$TAG"
+      - name: Build the documented plugin from the published packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bun ci/packages/smoke.ts http://localhost:4873/ "$VERSION"
+
+  toolchain:
+    needs: plan
+    if: needs.plan.outputs.relevant == 'true' || needs.plan.outputs.run-website == 'true'
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the CI toolchain image unless it is published
+        uses: ./.github/actions/ci-image
+        with:
+          load: false
+          cache: true
+
+  image-candidates:
+    needs: [plan, toolchain, validate-chart, check-workspaces, test-workspaces]
+    if: needs.plan.outputs.relevant == 'true'
+    uses: ./.github/workflows/image-candidate.yml
+    with:
+      build-version: ${{ needs.plan.outputs.build-version }}
+
+  validate-images:
+    needs: [plan, image-candidates]
+    if: >-
+      needs.plan.outputs.relevant == 'true' &&
+      (needs.plan.outputs.integration-filters != '' || needs.plan.outputs.run-e2e == 'true')
+    uses: ./.github/workflows/image-validation.yml
+    with:
+      build-version: ${{ needs.plan.outputs.build-version }}
+      integration-filters: ${{ needs.plan.outputs.integration-filters }}
+      run-e2e: ${{ needs.plan.outputs.run-e2e == 'true' }}
+
+  validate-kubernetes:
+    needs: [plan, image-candidates]
+    if: needs.plan.outputs.run-kubernetes == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the tested amd64 image
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ryot-image-${{ github.sha }}-amd64.tar
+          path: ${{ runner.temp }}/candidate
+          skip-decompress: true
+      - name: Load the tested image
+        run: bash ci/images/load.sh "$RUNNER_TEMP/candidate/ryot-image-$GITHUB_SHA-amd64.tar"
+      - name: Set up Helm
+        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        with:
+          version: v3.21.2
+      - name: Create kind cluster
+        uses: helm/kind-action@06c1ae10762d3b9c1644e7fe69596ae519e015a2 # v1.15.0
+        with:
+          cluster_name: ryot-ci
+      - name: Validate the candidate under Kubernetes
+        run: bash ci/helm/acceptance.sh
+      - name: Kubernetes diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods,pvc -n ryot -o wide || true
+          kubectl describe pods -n ryot || true
+          kubectl logs -n ryot -l app.kubernetes.io/name=ryot --tail=200 --all-containers || true
+      - name: Remove the acceptance cluster
+        if: always()
+        run: kind delete cluster --name ryot-ci
+
+  result:
+    name: Validation result
+    needs:
+      - plan
+      - check-workspaces
+      - test-workspaces
+      - toolchain
+      - validate-chart
+      - validate-website
+      - validate-docs
+      - validate-packages
+      - image-candidates
+      - validate-images
+      - validate-kubernetes
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every needed validation job to succeed or be skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

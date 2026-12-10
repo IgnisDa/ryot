@@ -1,0 +1,57 @@
+---
+title: Sonarr
+description: Send shows to Sonarr automatically when you add them to chosen Ryot collections.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+The Sonarr integration sends a show to [Sonarr](https://sonarr.tv) whenever you add it to one of
+the Ryot collections you choose. Sonarr adds the show as monitored and starts searching for missing
+episodes straight away.
+
+<Aside type="caution" title="Only TVDB shows">
+  Sonarr works with TVDB, so Ryot only sends shows that came from TVDB. Shows added from TMDB are
+  not sent. To use this integration, your server needs TVDB set up (see [Movies and
+  shows](/self-hosting/providers/movies-and-shows)) and you need to add shows from TVDB.
+</Aside>
+
+## Before you start
+
+You need these values from Sonarr:
+
+- **API key:** in Sonarr, open **Settings → General**.
+- **Profile ID**, **Root folder path** and optional **Tag IDs**: find them the same way as for
+  [Radarr](/integrations/radarr#before-you-start), on the matching Sonarr pages.
+
+You also need the ID of each Ryot collection that should send shows to Sonarr. Open the collection
+in Ryot: its ID is the last part of the page address, after `/e/`.
+
+<PrivateServerAccess server="Sonarr" />
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Sonarr**.
+2. Enter Sonarr's address under **Base URL**, then the **API key**, **Profile ID** and
+   **Root folder path**.
+3. Under **Collections**, select **Add item** and paste a collection ID. Repeat for each collection.
+4. Optional: add your **Tag IDs** the same way.
+5. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What gets synced
+
+- Only shows from TVDB are sent. Adding any other kind of item to the collection does nothing.
+- Shows that were already in the collection before you set this up are not sent. Only new additions
+  are.
+- Removing a show from the collection does not remove it from Sonarr.
+
+## Troubleshooting
+
+**A show did not appear in Sonarr.** Check that you added it to one of the listed collections and
+that it came from TVDB, not TMDB. Ryot tries each show once; if Sonarr could not be reached at that
+moment, add the show in Sonarr by hand.

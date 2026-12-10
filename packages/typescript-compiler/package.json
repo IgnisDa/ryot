@@ -1,0 +1,55 @@
+{
+	"name": "@ryot-io/typescript-compiler",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/typescript-compiler"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./javascript-references": {
+			"types": "./src/javascript-references.ts",
+			"default": "./src/javascript-references.ts"
+		},
+		"./typescript-references": {
+			"types": "./src/typescript-references.ts",
+			"default": "./src/typescript-references.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@oxc-project/types": "0.161.0",
+		"effect": "4.2.1",
+		"rolldown": "1.4.0",
+		"typescript": "7.0.2"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	}
+}

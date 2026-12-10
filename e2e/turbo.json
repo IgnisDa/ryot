@@ -1,0 +1,10 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"test:e2e": {
+			"env": ["RYOT_VERSION", "RYOT_TEST_SHARD"],
+			"passThroughEnv": ["TMPDIR", "E2E_TRACE_DIRECTORY"],
+			"dependsOn": ["^transit"]
+		}
+	}
+}

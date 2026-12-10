@@ -1,0 +1,84 @@
+---
+title: Notifications
+description: Choose where Ryot sends notifications, what it notifies you about, and how to check delivery.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Ryot can tell you when something you care about happens, like a show you follow getting a new
+episode or a reminder coming due. Notifications go to **channels**: services such as Discord,
+Telegram, ntfy or email that you connect in your settings.
+
+## Add a channel
+
+<Steps>
+
+1. Open **Settings → Notification channels** and choose **Add a channel**.
+2. Pick a service. You can search the list.
+3. Fill in its details. Each field has a short hint about where to find the value.
+4. Choose **Add channel**.
+
+</Steps>
+
+Ryot starts using a channel as soon as you add it. Saved passwords and tokens are never shown again,
+so if you need to change them, delete the channel and add it again.
+
+### Available channels
+
+| Group         | Services                                          |
+| ------------- | ------------------------------------------------- |
+| Chat          | Discord (webhook), Telegram (your own bot)        |
+| Push services | ntfy, Gotify, Pushover, Pushbullet, Pushsafer     |
+| Email         | Email, through your server's SMTP settings        |
+| Relays        | Apprise, which can forward to many other services |
+
+**Email** only works if the server administrator has configured SMTP. If it has not, Email shows
+**Email isn't set up on this server.** in the list and cannot be added.
+
+## Send a test
+
+Choose **Send test notification**. Ryot sends a test message to every channel that is not paused and
+then shows the result:
+
+| Result                                                    | What it means                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Test notification sent.**                               | Every channel's service accepted the message. It does not prove you read it. |
+| **Couldn't send the test notification to some channels.** | At least one channel did not accept it.                                      |
+| **Couldn't send the test notification to any channel.**   | The services rejected the message.                                           |
+| **It may have been sent. Ryot won't send it again.**      | The message may have reached a service, but Ryot could not confirm it.       |
+| **Not sent.**                                             | Every channel is paused, or the server has notifications turned off.         |
+
+## Pause or delete a channel
+
+Use the switch next to a channel to pause it. A paused channel receives nothing until you resume it. To remove a channel and its settings, choose **Delete channel**.
+
+A notification goes to the channels that were active when it was created. Adding a channel later
+does not send old notifications to it. Pausing or deleting a channel stops anything not yet sent
+there, but cannot recall a message already on its way.
+
+## What Ryot notifies you about
+
+- **Reminders** you set on titles, episodes, exercises or workouts. See [Reminders](/concepts/reminders).
+- **Integrations** that Ryot paused after too many errors, so you know to fix them. See
+  [Integrations](/integrations/overview).
+- **Your plugins.** Plugins can send their own notifications. For example, Media tells you when a
+  title, person or company you monitor has news: a release today, newly found episodes, a changed
+  release date or status, or a new credit. See [Monitoring](/media/monitoring).
+
+## Troubleshooting
+
+**"Couldn't send the test notification to any channel." or "It may have been sent."**
+Open the channel's service and check the details you entered, such as the webhook URL, token or
+topic. Then delete the channel, add it again with the right values and send another test.
+
+**My self-hosted Gotify, ntfy or Apprise server never receives anything.**
+By default Ryot only sends to public internet addresses. To reach a server on your home network, the
+server administrator must allow its address with `SERVER_EGRESS_ALLOWED_NETWORKS`. See
+[Configuration](/self-hosting/configuration).
+
+**Every test says "Not sent. Notifications are unavailable right now."**
+The server administrator has turned off all notifications with `SERVER_DISABLE_NOTIFICATIONS`.
+
+**I see "The test notification couldn't be sent. Try again."**
+Ryot couldn't reach your server to send the test. Check your connection and choose
+**Send test notification** again.

@@ -1,0 +1,332 @@
+import {
+	AssetArtWell,
+	type Text,
+	useFormatters,
+	useHostScreen,
+	useRyot,
+	useT,
+} from "@ryot-io/plugin-client-sdk/react";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { Badge, Button, Card, DetailHeader, RadioGroup } from "@ryot-io/plugin-ui-sdk";
+import clsx from "clsx";
+import { useState } from "react";
+
+import { WorkoutExerciseOverridesSchema } from "../../shared/workout-editor-preferences";
+import { fitnessRoute } from "../../shared/workout-editor-routes";
+import { HeaderActionsMenu } from "../header-actions-menu";
+import { useExerciseLabels, useFitnessMessages } from "../messages";
+import { ExerciseDefaultsSheet } from "../workout-editor/preferences";
+import { joinMeta } from "../workout/format";
+import { type ActiveEditorDraft, addToDraftLabel } from "./active-draft";
+import {
+	exerciseFacts,
+	type ExerciseRecord,
+	groupTargets,
+	isCustomExercise,
+} from "./details-model";
+import { ExerciseMergeFlow, mergeBlockedReason, MergeFailureMessage } from "./merge";
+import { cardHeadingClass, sectionHeadingClass } from "./styles";
+
+export function ExerciseOverview(props: {
+	readonly compact: boolean;
+	readonly exercise: ExerciseRecord;
+}) {
+	const text = useFitnessMessages();
+	return (
+		<section
+			aria-label={text("client.exercise.overview.label")}
+			className={clsx(
+				"grid gap-5",
+				!props.compact && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start",
+			)}
+		>
+			<ExerciseImages compact={props.compact} exercise={props.exercise} />
+			<MusclesCard exercise={props.exercise} />
+		</section>
+	);
+}
+
+export function ExerciseHeader(props: {
+	readonly compact: boolean;
+	readonly onPostReview: () => void;
+	readonly exercise: ExerciseRecord;
+	readonly draft: undefined | ActiveEditorDraft;
+}) {
+	const text = useFitnessMessages();
+	const labels = useExerciseLabels();
+	const t = useT();
+	const { compact, exercise } = props;
+	const meta = joinMeta(t, [
+		exercise.kind === null ? null : labels.kind(exercise.kind),
+		exercise.mechanic === null ? null : labels.mechanic(exercise.mechanic),
+		exercise.force === null ? null : labels.force(exercise.force),
+		exercise.level === null ? null : labels.level(exercise.level),
+		...exercise.equipment.items.map((item) => item.name),
+		isCustomExercise(exercise) ? text("client.exercise.created-by-you") : null,
+	]);
+	return (
+		<DetailHeader
+			compact={compact}
+			className="font-ui"
+			title={exercise.name}
+			meta={meta === "" ? undefined : <span>{meta}</span>}
+			actions={
+				<ExerciseActions
+					compact={compact}
+					draft={props.draft}
+					exercise={exercise}
+					onPostReview={props.onPostReview}
+				/>
+			}
+		/>
+	);
+}
+
+export function Instructions(props: { readonly exercise: ExerciseRecord }) {
+	const text = useFitnessMessages();
+	const steps = props.exercise.instructions ?? [];
+	if (steps.length === 0 && !isCustomExercise(props.exercise)) {
+		return null;
+	}
+	return (
+		<Card padding="lg">
+			<section
+				className="flex min-w-0 flex-col gap-3 font-ui"
+				aria-label={text("client.exercise.instructions.title")}
+			>
+				<h2 className={sectionHeadingClass}>{text("client.exercise.instructions.title")}</h2>
+				{steps.length === 0 ? (
+					<p className="text-body text-text-muted">{text("client.exercise.instructions.empty")}</p>
+				) : (
+					<ol className="flex flex-col gap-3">
+						{steps.map((step, index) => (
+							<li key={step} className="flex gap-3 text-body text-text">
+								<span
+									aria-hidden="true"
+									className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-label font-semibold text-accent-text"
+								>
+									{index + 1}
+								</span>
+								<p>{step}</p>
+							</li>
+						))}
+					</ol>
+				)}
+			</section>
+		</Card>
+	);
+}
+
+function ExerciseImages(props: { readonly compact: boolean; readonly exercise: ExerciseRecord }) {
+	const text = useFitnessMessages();
+	const { compact, exercise } = props;
+	const images = exercise.images ?? [];
+	const [selected, setSelected] = useState(0);
+	return (
+		<div className="flex min-w-0 flex-col gap-3">
+			<AssetArtWell
+				fit="contain"
+				monogram={exercise.name}
+				asset={images[selected]}
+				className={clsx("w-full", compact ? "aspect-4/3" : "aspect-16/10")}
+			/>
+			{images.length > 1 ? (
+				<RadioGroup
+					className="flex gap-2"
+					value={String(selected)}
+					label={text("client.exercise.images")}
+					onChange={(value) => setSelected(Number(value))}
+					options={images.map((asset, index) => ({
+						asset,
+						value: String(index),
+						label: text("client.exercise.show-image", { index: index + 1, total: images.length }),
+					}))}
+					renderOption={(option, checked) => ({
+						className: clsx(
+							"overflow-hidden rounded-lg border-2",
+							checked ? "border-accent" : "border-border",
+						),
+						content: (
+							<AssetArtWell
+								fit="contain"
+								className="size-16"
+								asset={option.asset}
+								monogram={exercise.name}
+							/>
+						),
+					})}
+				/>
+			) : null}
+		</div>
+	);
+}
+
+function MusclesCard(props: { readonly exercise: ExerciseRecord }) {
+	const text = useFitnessMessages();
+	const labels = useExerciseLabels();
+	const formatters = useFormatters();
+	const { exercise } = props;
+	const groups = groupTargets(text, exercise.targets.items);
+	const facts = exerciseFacts(formatters, text, labels, exercise);
+	const custom = isCustomExercise(exercise);
+	if (groups.length === 0 && facts.length === 0 && !custom) {
+		return null;
+	}
+	return (
+		<Card padding="lg">
+			<aside
+				aria-label={text("client.editor.details")}
+				className="flex min-w-0 flex-col gap-3 font-ui"
+			>
+				{groups.length === 0 && !custom ? null : (
+					<h2 className={cardHeadingClass}>{text("client.exercise.muscles-worked")}</h2>
+				)}
+				{groups.length === 0 && custom ? (
+					<p className="text-body text-text-muted">{text("client.exercise.no-muscles")}</p>
+				) : null}
+				{groups.map((group) => (
+					<div key={group.label ?? "all"} className="flex flex-col gap-2">
+						{group.label === null ? null : (
+							<span className="text-label font-semibold text-text-muted">{group.label}</span>
+						)}
+						<ul className="flex flex-wrap gap-2">
+							{group.names.map((name) => (
+								<li key={name}>
+									<Badge variant={group.primary ? "accent" : "neutral"}>{name}</Badge>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+				{facts.length === 0 ? null : (
+					<dl className="grid gap-2 border-t border-border pt-3 text-body">
+						{facts.map((fact) => (
+							<div key={fact.label} className="flex justify-between gap-4">
+								<dt className="text-text-muted">{fact.label}</dt>
+								<dd className="text-right text-text">{fact.value}</dd>
+							</div>
+						))}
+					</dl>
+				)}
+			</aside>
+		</Card>
+	);
+}
+
+function ExerciseActions(props: {
+	readonly compact: boolean;
+	readonly onPostReview: () => void;
+	readonly exercise: ExerciseRecord;
+	readonly draft: undefined | ActiveEditorDraft;
+}) {
+	const text = useFitnessMessages();
+	const { draft, exercise } = props;
+	const client = useRyot();
+	const [action, setAction] = useState<"merge" | "preferences">();
+	const openScreen = useHostScreen();
+	const [mergeFailure, setMergeFailure] = useState<Text>();
+	const overrides = Schema.decodeResult(WorkoutExerciseOverridesSchema)(
+		exercise.membershipProperties ?? {},
+	);
+	const exerciseKind = exercise.kind;
+	const inDraft = draft?.exerciseIds.includes(exercise.id) === true;
+	const mergeItem =
+		exerciseKind !== null
+			? [
+					{
+						key: "merge",
+						disabled: inDraft,
+						onSelect: () => setAction("merge"),
+						label: inDraft
+							? text("client.exercise.merge-blocked-item", {
+									reason: mergeBlockedReason(
+										text,
+										draft.mode.kind.startsWith("template") ? "template" : "workout",
+									),
+								})
+							: text("client.exercise.merge-item"),
+					},
+				]
+			: [];
+	return (
+		<div className={clsx("flex flex-wrap gap-2", props.compact && "w-full")}>
+			{draft === undefined ? null : (
+				<Button
+					className={clsx(props.compact && "flex-1")}
+					onClick={() =>
+						client.navigation.push({
+							...fitnessRoute("/workout-editor"),
+							search: { add: exercise.id },
+						})
+					}
+				>
+					{addToDraftLabel(text, draft.mode)}
+				</Button>
+			)}
+			{isCustomExercise(exercise) ? (
+				<Button
+					variant="secondary"
+					onClick={() =>
+						client.navigation.push(
+							fitnessRoute(`/exercises/${encodeURIComponent(exercise.id)}/edit`),
+						)
+					}
+				>
+					{text("common.action.edit")}
+				</Button>
+			) : null}
+			<Button
+				variant="secondary"
+				onClick={() => openScreen(client.screens.addToCollection({ entityId: exercise.id }))}
+			>
+				{text("client.exercise.add-to-collection")}
+			</Button>
+			<HeaderActionsMenu
+				entityId={exercise.id}
+				label={text("client.exercise.more-actions")}
+				items={[
+					{
+						key: "preferences",
+						onSelect: () => setAction("preferences"),
+						label: text("client.exercise.preferences"),
+						disabled: exerciseKind === null || overrides._tag === "Failure",
+					},
+					{
+						key: "review",
+						onSelect: props.onPostReview,
+						label: text("client.exercise.post-review"),
+					},
+					{
+						key: "duplicate",
+						label: text("client.exercise.duplicate"),
+						onSelect: () =>
+							client.navigation.push({
+								...fitnessRoute("/exercises/new"),
+								search: { duplicate: exercise.id },
+							}),
+					},
+					...mergeItem,
+				]}
+			/>
+			{mergeFailure === undefined ? null : <MergeFailureMessage message={mergeFailure} />}
+			{action === "merge" && exerciseKind !== null ? (
+				<ExerciseMergeFlow
+					kind={exerciseKind}
+					name={exercise.name}
+					exerciseId={exercise.id}
+					onFailed={setMergeFailure}
+					onClose={() => setAction(undefined)}
+				/>
+			) : null}
+			{action === "preferences" && exerciseKind !== null && overrides._tag === "Success" ? (
+				<ExerciseDefaultsSheet
+					exerciseId={exercise.id}
+					exerciseKind={exerciseKind}
+					exerciseName={exercise.name}
+					overrides={overrides.success}
+					onClose={() => setAction(undefined)}
+				/>
+			) : null}
+		</div>
+	);
+}

@@ -1,0 +1,63 @@
+---
+title: Netflix
+description: Import your Netflix viewing activity, ratings and My List into Ryot from your Netflix data download.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over everything you watched on Netflix, with the date and time of each viewing, plus your
+thumbs or star ratings and the titles on My List. Netflix only gives titles, not IDs, so Ryot
+matches each one by name with TMDB. Trailers, clips, autoplayed previews and other extras are left
+out.
+
+<Aside type="caution" title="Beta">
+  This importer is new, and matching by name is not perfect. Check the import report afterwards and
+  [tell us on GitHub](https://github.com/ignisda/ryot/issues) about titles that matched wrongly.
+</Aside>
+
+## Before you start
+
+- You need your personal data download from Netflix (a `.zip` file).
+- Set your Netflix account language to **English** before you request the download. Ryot reads the
+  English titles and column names.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your history
+
+<Steps>
+
+1. While signed in to the profile you want, open Netflix's
+   [Get My Info](https://www.netflix.com/account/getmyinfo) page.
+2. Under **Download your personal information**, request a new download. Netflix emails you when it
+   is ready, which can take a few hours.
+3. Download the ZIP. Do not unzip, rename or change it.
+4. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Netflix**.
+5. Upload the ZIP under **Netflix export**.
+6. Optional: enter a **Profile name** to import only that profile. It must match the profile name
+   exactly. Leave it empty to import every profile in the download.
+7. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+Ryot reads three files from the download: `ViewingActivity.csv`, `Ratings.csv` and `MyList.csv`.
+
+| In Netflix                      | In Ryot                                      |
+| ------------------------------- | -------------------------------------------- |
+| Viewing activity for a film     | A completed watch at the time you started it |
+| Viewing activity for an episode | That episode marked watched                  |
+| Star rating                     | A review; 5 stars become 100                 |
+| Thumbs down / up / two up       | A review of 33, 67 or 100                    |
+| My List                         | Backlog                                      |
+
+## Troubleshooting
+
+**"The archive is missing the required files …".** The ZIP is missing one of the three
+files, or it was unzipped and zipped again. Upload the original download.
+
+**A title matched the wrong movie or show.** Remove it in Ryot and add the right one by hand. Titles
+that Netflix shares with other productions are the most likely to mismatch.

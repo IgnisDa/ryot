@@ -1,0 +1,79 @@
+---
+title: Media
+description: Track movies, shows, books, comics, anime, manga, audiobooks, podcasts, video games, music and visual novels in one place.
+sidebar:
+  label: Overview
+  order: 1
+---
+
+The Media plugin keeps a record of everything you watch, read, play and listen to. Add a title once,
+log each time you finish it or make progress, rate it, and Ryot builds your history, stats and a
+list of what is coming up next.
+
+Media ships with Ryot. Open it from the workspace switcher at the top of the sidebar.
+
+## What you can track
+
+Each kind of title has its own view in the sidebar, such as **All movies** or **All podcasts**, and
+its own way of logging progress.
+
+| Type         | Search providers                     | Log progress as           | Grouped into      |
+| ------------ | ------------------------------------ | ------------------------- | ----------------- |
+| Movie        | TMDB, TVDB                           | Minutes or percent        | Movie series      |
+| Show         | TMDB, TVDB                           | Episodes                  | –                 |
+| Book         | OpenLibrary, Google Books, Hardcover | Pages or percent          | Book series       |
+| Comic book   | Metron                               | Percent                   | Comic book series |
+| Anime        | AniList, MyAnimeList                 | Episodes                  | –                 |
+| Manga        | AniList, MyAnimeList, MangaUpdates   | Chapters or volumes       | –                 |
+| Audiobook    | Audible                              | Minutes or percent        | Audiobook series  |
+| Podcast      | iTunes, Listen Notes                 | Episodes                  | –                 |
+| Video game   | IGDB, GiantBomb                      | Percent, plus time played | Game franchises   |
+| Music        | MusicBrainz, Spotify, YouTube Music  | Percent                   | Music albums      |
+| Visual novel | VNDB                                 | Percent                   | –                 |
+
+Media also keeps pages for the **people** and **companies** credited on your titles, such as
+actors, authors, studios and publishers. See [People, companies and groups](/media/people-and-groups).
+
+## Where the details come from
+
+Titles come from online databases called **providers**. When you add a title, Ryot copies its
+description, artwork, cast, genres, episodes and recommendations so you do not have to type them.
+Shows also get episode air times from [TVmaze](https://www.tvmaze.com), and movies and shows list
+where you can stream or buy them, using data from JustWatch.
+
+Some providers work without setup. Others need a key that the person running your server adds; see
+[Metadata providers](/self-hosting/providers).
+
+If no provider has what you want, you can [create a custom title](/media/custom-media).
+
+## The Media home page
+
+The Media home page collects what matters right now:
+
+- **Continue**: titles you are part-way through, with the next episode or your current progress.
+- **Upcoming**: new episodes and releases for titles you are watching or following.
+- **From your backlog**: titles you saved for later.
+- **Because you finished**: suggestions based on the last title you completed. This needs
+  [Pro](/self-hosting/pro-key).
+- **Trending movies & shows**: movies and shows trending on TMDB, refreshed once a day.
+- **Your activity**: your streak, hours and a year-long activity chart, with a link to
+  [Analytics](/concepts/analytics).
+
+Use **Add a title** at the top to search for something new.
+
+## Bring your history
+
+Ryot can [import](/importing/overview) your history from
+services such as Trakt, IMDb, Goodreads, MyAnimeList and Netflix, and
+[integrations](/integrations/overview) such as Plex, Jellyfin and Audiobookshelf keep logging for
+you as you watch and listen.
+
+## Learn more
+
+- [Track progress](/media/tracking): add titles, mark them finished, log progress and episodes.
+- [Fix your history](/media/history-correction): edit or delete activity records.
+- [Rate and review](/media/reviews): rate and review titles, seasons and episodes.
+- [Your library](/media/library): statuses, owned copies, removing titles and Media settings.
+- [People and groups](/media/people-and-groups): cast and crew, studios and series.
+- [Releases and monitoring](/media/monitoring): hear about new episodes, releases and credits.
+- [Custom media](/media/custom-media): create titles that no provider has.

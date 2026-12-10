@@ -1,7 +1,6 @@
-import { cn } from "@ryot/ts-utils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	isRouteErrorResponse,
 	Link,
@@ -12,99 +11,71 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
-	useLocation,
-	useNavigation,
+	useRouteLoaderData,
 } from "react-router";
 import { $path } from "safe-routes";
 import { withFragment } from "ufo";
+
 import type { Route } from "./+types/root";
-import { Button } from "./lib/components/ui/button";
-import { Toaster } from "./lib/components/ui/sonner";
 import {
-	configQueryKey,
-	logoUrl,
+	demoUrl,
+	discordUrl,
+	docsUrl,
+	githubUrl,
+	installGuideUrl,
 	queryClient,
 	startUrl,
 	useConfigData,
 } from "./lib/general";
-import "./tailwind.css";
 
-function HeaderActions() {
-	const navigation = useNavigation();
-	const { data: configData } = useConfigData();
-	const previousNavigationState = useRef(navigation.state);
+import stylesheet from "./app.css?url";
 
-	useEffect(() => {
-		const wasSubmitting = previousNavigationState.current === "submitting";
-		previousNavigationState.current = navigation.state;
-		if (wasSubmitting && navigation.state !== "submitting")
-			queryClient.invalidateQueries({ queryKey: configQueryKey });
-	}, [navigation.state]);
+const productSections = [
+	{ id: "media", label: "Media" },
+	{ id: "fitness", label: "Fitness" },
+	{ id: "plugins", label: "Plugins" },
+	{ id: "ryo", label: "Ryo" },
+	{ id: "pricing", label: "Pricing" },
+];
 
-	return (
-		<div className="flex items-center space-x-4">
-			{configData?.isLoggedIn ? (
-				<Link to={$path("/me")}>
-					<Button variant="ghost" size="sm">
-						Dashboard
-					</Button>
-				</Link>
-			) : (
-				<Link to={startUrl}>
-					<Button size="sm">Get Started</Button>
-				</Link>
-			)}
-		</div>
-	);
-}
+const homeFragment = (id: string) => withFragment($path("/"), id);
 
 export const meta: MetaFunction = () => {
 	return [
-		{ title: "Ryot - The Only Self-Hosted Tracker You Will Ever Need" },
+		{ title: "Ryot | Track everything you watch, read, play and lift" },
 		{
 			name: "description",
 			content:
-				"Self-hosted platform for tracking your media, fitness, and personal data. Complete privacy and control over your digital life.",
+				"Ryot keeps your movies, shows, books, games, music and workouts in one library. Plugins add anything else you want to keep. Run it on your own server, or let us host it.",
 		},
 	];
 };
 
 export const links: LinksFunction = () => {
 	return [
+		{ href: stylesheet, rel: "stylesheet" },
+		{ rel: "preconnect", href: "https://fonts.googleapis.com" },
+		{ rel: "preconnect", crossOrigin: "anonymous", href: "https://fonts.gstatic.com" },
 		{
 			rel: "stylesheet",
-			href: "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap",
+			href: "https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap",
 		},
-		{
-			rel: "icon",
-			sizes: "16x16",
-			type: "image/png",
-			href: "https://raw.githubusercontent.com/IgnisDa/ryot/main/libs/assets/favicon-16x16.png",
-		},
-		{
-			rel: "icon",
-			sizes: "32x32",
-			type: "image/png",
-			href: "https://raw.githubusercontent.com/IgnisDa/ryot/main/libs/assets/favicon-32x32.png",
-		},
+		{ rel: "icon", sizes: "16x16", type: "image/png", href: "/favicon-16x16.png" },
+		{ rel: "icon", sizes: "32x32", type: "image/png", href: "/favicon-32x32.png" },
 	];
 };
 
+export const loader = () => ({ copyrightYear: new Date().getFullYear() });
+
 export default function App() {
-	const location = useLocation();
+	return <Outlet />;
+}
 
-	const isActivePage = (path: string) => {
-		if (path === "/") return location.pathname === "/" && location.hash === "";
-		return location.pathname.startsWith(path);
-	};
-
-	const isActiveFragment = (fragment: string) => {
-		if (location.pathname !== "/") return false;
-		return location.hash === `#${fragment}`;
-	};
+export function Layout(props: { children: ReactNode }) {
+	const rootData = useRouteLoaderData<typeof loader>("root");
 
 	return (
-		<html lang="en" className="scroll-smooth">
+		<html lang="en">
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -117,160 +88,16 @@ export default function App() {
 					data-website-id="65cf9bb3-381b-4ea4-b87d-b40a23a0204f"
 				/>
 			</head>
-			<QueryClientProvider client={queryClient}>
-				<body className="font-body">
-					<Toaster />
-					<div className="flex flex-col min-h-dvh">
-						<header className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
-							<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-								<div className="flex items-center justify-between h-16">
-									<div className="flex items-center space-x-3">
-										<Link
-											to={$path("/")}
-											className="flex items-center space-x-3"
-										>
-											<img
-												alt="Ryot"
-												src={logoUrl}
-												className="w-8 h-8 object-contain"
-											/>
-											<span className="text-xl font-semibold text-foreground">
-												Ryot
-											</span>
-										</Link>
-									</div>
-
-									<nav className="hidden md:flex items-center space-x-8">
-										<Link
-											to={$path("/")}
-											className={cn(
-												"transition-colors",
-												isActivePage("/")
-													? "text-primary font-medium"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											Home
-										</Link>
-										<Link
-											to={$path("/features")}
-											className={cn(
-												"transition-colors",
-												isActivePage("/features")
-													? "text-primary font-medium"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											Features
-										</Link>
-										<Link
-											to={withFragment($path("/"), "pricing")}
-											className={cn(
-												"transition-colors",
-												isActiveFragment("pricing")
-													? "text-primary font-medium"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											Pricing
-										</Link>
-										<Link
-											to={withFragment($path("/"), "contact")}
-											className={cn(
-												"transition-colors",
-												isActiveFragment("contact")
-													? "text-primary font-medium"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											Contact
-										</Link>
-										<a
-											target="_blank"
-											rel="noopener noreferrer"
-											href="https://docs.ryot.io"
-											className="text-muted-foreground hover:text-foreground transition-colors"
-										>
-											Docs
-										</a>
-									</nav>
-
-									<HeaderActions />
-								</div>
-							</div>
-						</header>
-						<main className="flex-1">
-							<Outlet />
-							<ReactQueryDevtools buttonPosition="bottom-right" />
-						</main>
-						<footer className="border-t border-border/50 py-12 bg-muted/20">
-							<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-								<div className="flex flex-col md:flex-row justify-between items-center">
-									<div className="flex items-center space-x-3 mb-4 md:mb-0">
-										<img
-											src={logoUrl}
-											alt="Ryot Logo"
-											className="w-8 h-8 object-contain"
-										/>
-										<span className="text-xl font-semibold text-foreground">
-											Ryot
-										</span>
-									</div>
-									<div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-muted-foreground">
-										<Link
-											to={$path("/features")}
-											className="hover:text-foreground transition-colors"
-										>
-											Features
-										</Link>
-										<Link
-											to={$path("/support")}
-											className="hover:text-foreground transition-colors"
-										>
-											Support
-										</Link>
-										<Link
-											to={$path("/pricing-promise")}
-											className="hover:text-foreground transition-colors"
-										>
-											Pricing Promise
-										</Link>
-										<Link
-											to={$path("/terms")}
-											className="hover:text-foreground transition-colors"
-										>
-											Terms
-										</Link>
-										<a
-											target="_blank"
-											rel="noopener noreferrer"
-											href="https://docs.ryot.io"
-											className="hover:text-foreground transition-colors"
-										>
-											Docs
-										</a>
-										<a
-											target="_blank"
-											rel="noopener noreferrer"
-											href="https://github.com/IgnisDa/ryot"
-											className="hover:text-foreground transition-colors"
-										>
-											GitHub
-										</a>
-									</div>
-								</div>
-								<div className="border-t border-border/50 mt-8 pt-8 text-center text-muted-foreground">
-									<p>
-										&copy; {new Date().getFullYear()} Ryot. All Rights Reserved.
-									</p>
-								</div>
-							</div>
-						</footer>
-					</div>
-					<ScrollRestoration />
-					<Scripts />
-				</body>
-			</QueryClientProvider>
+			<body>
+				<QueryClientProvider client={queryClient}>
+					<SiteHeader />
+					<main>{props.children}</main>
+					<SiteFooter copyrightYear={rootData?.copyrightYear} />
+					<ReactQueryDevtools buttonPosition="bottom-right" />
+				</QueryClientProvider>
+				<ScrollRestoration />
+				<Scripts />
+			</body>
 		</html>
 	);
 }
@@ -278,35 +105,149 @@ export default function App() {
 export function ErrorBoundary(props: Route.ErrorBoundaryProps) {
 	if (isRouteErrorResponse(props.error) && props.error.status === 404) {
 		return (
-			<div className="flex min-h-dvh items-center justify-center px-4">
-				<div className="max-w-lg text-center">
-					<p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">
-						404
+			<section className="page">
+				<div className="wrap page-head">
+					<h1 className="page-title">Page not found</h1>
+					<p className="lede">
+						There's nothing at this address. The link may be mistyped, or the page may have moved.
 					</p>
-					<h1 className="mb-4 text-4xl font-bold text-foreground sm:text-5xl">
-						Page not found
-					</h1>
-					<p className="mb-8 text-muted-foreground">
-						The page you are looking for does not exist or has moved.
-					</p>
-					<Link to={$path("/")}>
-						<Button>Return to Ryot</Button>
-					</Link>
+					<div className="ctas">
+						<Link to={$path("/")} className="btn btn-ink">
+							Go to the homepage
+						</Link>
+						<a href={docsUrl}>Read the docs</a>
+					</div>
 				</div>
-			</div>
+			</section>
 		);
 	}
 
-	const message =
-		props.error instanceof Error
-			? props.error.message
-			: "An unexpected error occurred.";
+	return (
+		<section className="page">
+			<div className="wrap page-head">
+				<h1 className="page-title">Something went wrong</h1>
+				<p className="lede">
+					The problem is on our side. Reload the page, or open a support ticket if it keeps
+					happening.
+				</p>
+				<div className="ctas">
+					<Link to={$path("/")} className="btn btn-ink">
+						Go to the homepage
+					</Link>
+					<Link to={$path("/support")}>Open a support ticket</Link>
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function SiteFooter(props: { copyrightYear?: number }) {
+	return (
+		<footer className="site-footer">
+			<div className="wrap">
+				<div className="fgrid">
+					<div>
+						<Link to={$path("/")} className="brand">
+							<span className="mark" aria-hidden="true" />
+							Ryot
+						</Link>
+						<p className="small">Ryot stands for Roll Your Own Tracker, and is said like riot.</p>
+					</div>
+					<div>
+						<h2>Product</h2>
+						{productSections.map((section) => (
+							<Link key={section.id} to={homeFragment(section.id)}>
+								{section.label}
+							</Link>
+						))}
+					</div>
+					<div>
+						<h2>Run it</h2>
+						<a href={docsUrl}>Documentation</a>
+						<a href={installGuideUrl}>Install guide</a>
+						<a href={demoUrl}>Demo</a>
+					</div>
+					<div>
+						<h2>Ryot</h2>
+						<Link to={$path("/pricing-promise")}>Pricing promise</Link>
+						<Link to={$path("/terms")}>Terms</Link>
+						<Link to={$path("/support")}>Support</Link>
+					</div>
+					<div>
+						<h2>Community</h2>
+						<a href={discordUrl}>Discord</a>
+						<a href={githubUrl}>GitHub</a>
+					</div>
+				</div>
+				<p className="fine-print">&copy; {props.copyrightYear} Ryot</p>
+			</div>
+		</footer>
+	);
+}
+
+function SiteHeader() {
+	const { data: configData } = useConfigData();
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const closeMenu = () => setIsMenuOpen(false);
 
 	return (
-		<div className="flex min-h-dvh items-center justify-center px-4">
-			<p className="text-center text-muted-foreground">
-				We encountered an error: {message}
-			</p>
-		</div>
+		<header className="masthead">
+			<div className="wrap">
+				<nav className="nav" aria-label="Main">
+					<Link to={$path("/")} className="brand">
+						<span className="mark" aria-hidden="true" />
+						Ryot
+					</Link>
+					<div className="links">
+						{productSections.map((section) => (
+							<Link key={section.id} to={homeFragment(section.id)}>
+								{section.label}
+							</Link>
+						))}
+						<a href={docsUrl}>Docs</a>
+					</div>
+					<div className="nav-end">
+						{configData?.isLoggedIn ? (
+							<Link to={$path("/me")} className="btn btn-primary">
+								Your account
+							</Link>
+						) : (
+							<>
+								<Link to={startUrl}>Sign in</Link>
+								<Link to={startUrl} className="btn btn-primary">
+									Start free trial
+								</Link>
+							</>
+						)}
+						<button
+							type="button"
+							className="menu-btn"
+							aria-controls="site-menu"
+							aria-expanded={isMenuOpen}
+							onClick={() => setIsMenuOpen(!isMenuOpen)}
+						>
+							Menu
+						</button>
+					</div>
+				</nav>
+				<div id="site-menu" className="menu" hidden={!isMenuOpen}>
+					{productSections.map((section) => (
+						<Link key={section.id} onClick={closeMenu} to={homeFragment(section.id)}>
+							{section.label}
+						</Link>
+					))}
+					<a href={docsUrl}>Docs</a>
+					{configData?.isLoggedIn ? (
+						<Link to={$path("/me")} onClick={closeMenu}>
+							Your account
+						</Link>
+					) : (
+						<Link to={startUrl} onClick={closeMenu}>
+							Sign in or start a trial
+						</Link>
+					)}
+				</div>
+			</div>
+		</header>
 	);
 }

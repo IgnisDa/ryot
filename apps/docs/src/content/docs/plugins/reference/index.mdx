@@ -1,0 +1,42 @@
+---
+title: Plugin authoring reference
+description: The complete rules, limits and contracts for building Ryot plugins, organized by topic.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+This reference is the canonical specification for plugin authors and for the tools and agents that
+build plugins. Each page lists the rules, limits and contracts for one area. If you are new to
+plugins, start with the [quick start](/plugins/authoring/quick-start) and come back here when you
+need the exact rules.
+
+Throughout the reference, the **kernel** is Ryot's core: the server and client code that hosts
+plugins, stores their data and enforces their rules, independent of any one plugin.
+
+| Page                                                              | Covers                                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [Package layout](/plugins/reference/package-layout)               | Package identity, source roots, provider scripts, script discovery and shared sources.                            |
+| [Manifest](/plugins/reference/manifest)                           | Every manifest section, relationship schemas, client entry, browse fields, calendar sources and signal schedules. |
+| [Data contracts](/plugins/reference/data-contracts)               | Configuration and user settings, property schemas, operations, change sets and review content.                    |
+| [Queries and recipes](/plugins/reference/queries)                 | Declared queries, recipe helpers, operation recipes and entity presentation sources.                              |
+| [Execution and authority](/plugins/reference/execution)           | Execution subjects, user bootstrap, memberships, folds, HTTP rate limits and checkpoint workflows.                |
+| [Lifecycle hooks](/plugins/reference/lifecycle-hooks)             | Before-policies and after-hooks, input projections, retries, causation and installation.                          |
+| [Imports and ingestion](/plugins/reference/imports-and-ingestion) | Submissions, import sources, configuration and integration access, setup readiness and run reports.               |
+| [Messages and languages](/plugins/reference/messages)             | Message catalogs, keys, the generated builder, manifest text and client rendering.                                |
+| [CLI](/plugins/reference/cli)                                     | `ryot plugin build` and `ryot plugin messages`: flags, validation steps and archive output.                       |
+
+## Packages
+
+Plugins are written against these packages:
+
+| Package                       | Provides                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `@ryot-io/plugin-kit`         | Environment-neutral code: Effect, RyotQL, schemas, messages and `definePlugin` (`/manifest`) |
+| `@ryot-io/plugin-backend-sdk` | Sandbox script definitions, host contracts, change-set helpers                               |
+| `@ryot-io/plugin-client-sdk`  | Client bridge, hooks, presentations and messages                                             |
+| `@ryot-io/plugin-ui-sdk`      | Shared UI components                                                                         |
+| `@ryot-io/cli`                | The `ryot` command                                                                           |
+
+The SDK packages document their own APIs in their READMEs in the
+[Ryot repository](https://github.com/IgnisDa/ryot/tree/main/packages).

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
@@ -6,6 +6,7 @@ import {
 	pgEnum,
 	pgSequence,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	uuid,
@@ -18,12 +19,7 @@ export const ProductTypes = z.enum(productTypes.enumValues);
 
 export type TProductTypes = z.infer<typeof ProductTypes>;
 
-export const planTypes = pgEnum("plan_type", [
-	"free",
-	"monthly",
-	"yearly",
-	"lifetime",
-]);
+export const planTypes = pgEnum("plan_type", ["free", "monthly", "yearly", "lifetime"]);
 
 export const PlanTypes = z.enum(planTypes.enumValues);
 
@@ -35,28 +31,23 @@ export const PaymentProviders = z.enum(paymentProviders.enumValues);
 
 export type TPaymentProviders = z.infer<typeof PaymentProviders>;
 
-export const customers = pgTable("customer", {
+export const customer = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
 	ryotUserId: text("ryot_user_id"),
 	email: text("email").notNull().unique(),
+	proKeyHash: text("pro_key_hash").unique(),
 	oidcIssuerId: text("oidc_issuer_id").unique(),
+	polarCustomerId: text("polar_customer_id").unique(),
 	id: uuid("id").notNull().primaryKey().defaultRandom(),
 	paddleCustomerId: text("paddle_customer_id").unique(),
-	polarCustomerId: text("polar_customer_id").unique(),
-	paymentProvider: paymentProviders("payment_provider")
-		.notNull()
-		.default("paddle"),
-	createdOn: timestamp("created_on", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
+	proKeyVerifiedOn: timestamp("pro_key_verified_on", { withTimezone: true }),
+	paymentProvider: paymentProviders("payment_provider").notNull().default("paddle"),
+	createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const ticketNumberSequence = pgSequence("ticket_number_seq", {
-	startWith: 1,
-	increment: 1,
-});
+export const ticketNumberSequence = pgSequence("ticket_number_seq", { startWith: 1, increment: 1 });
 
-export const contactSubmissions = pgTable("contact_submission", {
+export const contactSubmission = pgTable("contact_submission", {
 	isSpam: boolean("is_spam"),
 	email: text("email").notNull(),
 	message: text("message").notNull(),
@@ -76,15 +67,11 @@ export const ticketStatuses = pgEnum("ticket_status", [
 
 export type TTicketStatuses = (typeof ticketStatuses.enumValues)[number];
 
-export const ticketMessageAuthors = pgEnum("ticket_message_author", [
-	"customer",
-	"support",
-]);
+export const ticketMessageAuthors = pgEnum("ticket_message_author", ["customer", "support"]);
 
-export type TTicketMessageAuthors =
-	(typeof ticketMessageAuthors.enumValues)[number];
+export type TTicketMessageAuthors = (typeof ticketMessageAuthors.enumValues)[number];
 
-export const tickets = pgTable(
+export const ticket = pgTable(
 	"ticket",
 	{
 		subject: text("subject").notNull(),
@@ -92,46 +79,35 @@ export const tickets = pgTable(
 		status: ticketStatuses("status").notNull().default("awaiting_support"),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
 		ticketNumber: bigint("ticket_number", { mode: "number" })
 			.notNull()
 			.unique()
 			.default(sql`nextval('ticket_number_seq')`),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedOn: timestamp("updated_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
 	},
-	(table) => ({
-		customerIdIdx: index("ticket_customer_id_idx").on(table.customerId),
-		statusUpdatedOnIdx: index("ticket_status_updated_on_idx").on(
-			table.status,
-			table.updatedOn,
-		),
-	}),
+	(table) => [
+		index("ticket_customer_id_idx").on(table.customerId),
+		index("ticket_status_updated_on_idx").on(table.status, table.updatedOn),
+	],
 );
 
-export const ticketMessages = pgTable(
+export const ticketMessage = pgTable(
 	"ticket_message",
 	{
 		body: text("body").notNull(),
-		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		author: ticketMessageAuthors("author").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 		ticketId: uuid("ticket_id")
 			.notNull()
-			.references(() => tickets.id, { onDelete: "cascade" }),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+			.references(() => ticket.id, { onDelete: "cascade" }),
 	},
-	(table) => ({
-		ticketIdIdx: index("ticket_message_ticket_id_idx").on(table.ticketId),
-	}),
+	(table) => [index("ticket_message_ticket_id_idx").on(table.ticketId)],
 );
 
-export const customerPurchases = pgTable(
+export const customerPurchase = pgTable(
 	"customer_purchase",
 	{
 		planType: planTypes("plan_type").notNull(),
@@ -144,23 +120,38 @@ export const customerPurchases = pgTable(
 		cancelledOn: timestamp("cancelled_on", { withTimezone: true }),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedOn: timestamp("updated_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
 	},
-	(table) => ({
-		customerIdIdx: index("customer_purchase_customer_id_idx").on(
-			table.customerId,
-		),
-		providerLookupIdx: index("customer_purchase_provider_lookup_idx").on(
+	(table) => [
+		index("customer_purchase_customer_id_idx").on(table.customerId),
+		index("customer_purchase_provider_lookup_idx").on(
 			table.paymentProvider,
 			table.providerPriceId,
 			table.providerProductId,
 			table.cancelledOn,
 		),
-	}),
+	],
+);
+
+export const billingEvent = pgTable(
+	"billing_event",
+	{
+		notice: text("notice"),
+		id: text("id").notNull(),
+		provider: paymentProviders("provider").notNull(),
+		notifiedOn: timestamp("notified_on", { withTimezone: true }),
+		completedOn: timestamp("completed_on", { withTimezone: true }),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.provider, table.id] }),
+		index("billing_event_pending_customer_idx")
+			.on(table.customerId)
+			.where(isNull(table.completedOn)),
+	],
 );

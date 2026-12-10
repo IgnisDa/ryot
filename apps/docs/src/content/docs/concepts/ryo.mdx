@@ -1,0 +1,124 @@
+---
+title: Ryo, your assistant
+description: Ask Ryo about your data, let it make changes with your approval, or have it build a custom page.
+sidebar:
+  label: Ryo
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryo is the little flame that lives in Ryot. Ask it questions about your data ("Which books did I finish
+this year?"), have it make changes for you, or let it build a custom page. Ryo never changes anything
+without asking you first.
+
+Sending messages to Ryo needs [Ryot Pro](/self-hosting/pro-key). Without Pro you can still read your
+existing conversations.
+
+## Open Ryo
+
+- Choose **Ask Ryo** in the sidebar, or press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd>
+  on a Mac).
+- Or open the command center with <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac),
+  type your question and choose **Ask Ryo**.
+
+Ryo opens beside the page you are on (as a sheet on phones), so you never lose your place. Its face
+shows what it is doing: ready, thinking, working, done, or something went wrong.
+
+## Connect an AI provider
+
+Ryo runs on an AI model from a provider you choose. If your server administrator has set up a default
+provider, you can start chatting straight away. Otherwise, or to use your own:
+
+<Steps>
+
+1. Open **Settings → Ryo**.
+2. Enter your provider's **Base URL**, **Model** name and **API key**. Any OpenAI-compatible provider
+   works, including a model running on your own computer.
+3. Optionally set the model's **Context window (tokens)** and **Maximum output (tokens)**.
+4. Choose **Save provider**.
+
+</Steps>
+
+Your own provider replaces the server default. Your provider may charge you for usage.
+
+- To keep your saved key while changing other settings, leave **API key** empty.
+- To go back to the server default, choose **Remove my provider**. This deletes your provider and
+  its key.
+- To use your own provider without a key, remove it and add it again without one.
+- API keys are never shown again after you save them.
+
+Administrators can set up the server default with the `SERVER_ASSISTANT_*` settings in
+[Configuration](/self-hosting/configuration).
+
+## Chat with Ryo
+
+<Steps>
+
+1. Choose **New chat**, then type what you want or pick one of the suggestions from your installed
+   plugins.
+2. Press <kbd>Enter</kbd> to send. Use <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line.
+3. Watch Ryo work. Each reply shows the steps it took; select the list to see every step again.
+4. Choose **Stop** to end a reply early.
+
+</Steps>
+
+You can keep typing while Ryo works. Your message is sent when it finishes the current step.
+
+Sometimes Ryo needs more information and asks you a question. Pick an answer, or type your own, then
+choose **Send answers**.
+
+Your first message names the conversation. Use the conversation's menu to **Rename** or delete it.
+Choose **All conversations** to browse them full screen, where you can see which ones are working,
+need your approval or failed. Deleting a conversation does not delete pages it made.
+
+## Approve changes
+
+Before Ryo changes your data or publishes a page, it stops and asks. The request says what it wants to
+do, which plugin will do it, and the values it will use. It also warns you when a change may remove
+data. Choose **Show raw input** to see the exact request.
+
+Choose **Approve** to go ahead or **Decline** to refuse. While Ryo is waiting, the message box is
+replaced by a reminder, and a notice appears if you are elsewhere in Ryot. A change to your data that
+you have not answered after 24 hours is declined for you.
+
+## Build a page with Ryo
+
+Ryo can build you a custom [page](/concepts/pages), such as a dashboard of your recent activity.
+
+<Steps>
+
+1. Ask Ryo to build a page and describe what it should show.
+2. Ryo writes a private draft without asking. Choose **Open preview** to try it, or switch to
+   **Source** to read its files.
+3. Ask for changes until you are happy.
+4. Check the **Page name** and **Page address**, then choose **Save page**. The page now appears in
+   your saved views.
+5. Choose **Open page** to use it, or **Share** to [share it with a link](/concepts/sharing).
+
+</Steps>
+
+Saved pages start without permission to change your data. If the page needs to make changes, grant
+it write access in **Settings → Pages**. See [Pages](/concepts/pages#let-a-page-change-your-data).
+
+## Troubleshooting
+
+**Ryo says to set up a provider.**
+No provider is configured for you or the server. Add one in **Settings → Ryo**.
+
+**"Your provider is unavailable."**
+Check the base URL, model name and API key in **Settings → Ryo**. For a model running on your own
+network, the server administrator must allow its address with `SERVER_EGRESS_ALLOWED_NETWORKS`.
+
+**"This conversation is too long to continue."**
+Start a new chat. Ryo summarizes older messages as a conversation grows, but every conversation has a
+limit.
+
+**A request changed before I could decide.**
+Refresh the conversation, then approve or decline again.
+
+<Aside>
+  In the shared demo, you can chat with Ryo, but you cannot approve changes, save pages or change
+  provider settings.
+</Aside>

@@ -1,0 +1,117 @@
+{
+	"name": "@ryot-io/testing",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"ryot-test": "./src/run-package-tests.ts"
+	},
+	"exports": {
+		"./test-timeout": {
+			"types": "./src/test-timeout.ts",
+			"default": "./src/test-timeout.ts"
+		},
+		"./assert": {
+			"types": "./src/assert.ts",
+			"default": "./src/assert.ts"
+		},
+		"./runner": {
+			"types": "./src/runner.ts",
+			"default": "./src/runner.ts"
+		},
+		"./integration-test": {
+			"types": "./src/integration-test.ts",
+			"default": "./src/integration-test.ts"
+		},
+		"./postgres-container": {
+			"types": "./src/postgres-container.ts",
+			"default": "./src/postgres-container.ts"
+		},
+		"./effect-assertions": {
+			"types": "./src/effect-assertions.ts",
+			"default": "./src/effect-assertions.ts"
+		},
+		"./fakes": {
+			"types": "./src/fakes.ts",
+			"default": "./src/fakes.ts"
+		},
+		"./matchers": {
+			"types": "./src/matchers.ts",
+			"default": "./src/matchers.ts"
+		},
+		"./menus": {
+			"types": "./src/menus.ts",
+			"default": "./src/menus.ts"
+		},
+		"./recording-tracer": {
+			"types": "./src/recording-tracer.ts",
+			"default": "./src/recording-tracer.ts"
+		},
+		"./random": {
+			"types": "./src/random.ts",
+			"default": "./src/random.ts"
+		},
+		"./run-package-tests": {
+			"types": "./src/run-package-tests.ts",
+			"default": "./src/run-package-tests.ts"
+		},
+		"./process": {
+			"types": "./src/process.ts",
+			"default": "./src/process.ts"
+		},
+		"./process-memory": {
+			"types": "./src/process-memory.ts",
+			"default": "./src/process-memory.ts"
+		},
+		"./fake-http-server": {
+			"types": "./src/fake-http-server.ts",
+			"default": "./src/fake-http-server.ts"
+		},
+		"./resource-scope": {
+			"types": "./src/resource-scope.ts",
+			"default": "./src/resource-scope.ts"
+		},
+		"./process-readiness": {
+			"types": "./src/process-readiness.ts",
+			"default": "./src/process-readiness.ts"
+		},
+		"./web-request": {
+			"types": "./src/web-request.ts",
+			"default": "./src/web-request.ts"
+		},
+		"./ports": {
+			"types": "./src/ports.ts",
+			"default": "./src/ports.ts"
+		}
+	},
+	"scripts": {
+		"test": "bun ./src/run-package-tests.ts --timeout=20000",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@testing-library/react": "16.3.3",
+		"@types/jsdom": "30.0.0",
+		"effect": "4.2.1",
+		"get-port": "7.2.0",
+		"jsdom": "31.0.1"
+	},
+	"devDependencies": {
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"@testcontainers/postgresql": "12.2.2",
+		"bun-types": "1.4.5",
+		"testcontainers": "12.2.2"
+	},
+	"peerDependencies": {
+		"@testcontainers/postgresql": "12.2.2",
+		"testcontainers": "12.2.2"
+	},
+	"peerDependenciesMeta": {
+		"@testcontainers/postgresql": {
+			"optional": true
+		},
+		"testcontainers": {
+			"optional": true
+		}
+	}
+}

@@ -1,0 +1,82 @@
+---
+interface Props {
+	readonly paths: ReadonlyArray<{
+		readonly title: string;
+		readonly description: string;
+		readonly links: ReadonlyArray<{ readonly text: string; readonly href: string }>;
+	}>;
+}
+
+const { paths } = Astro.props;
+---
+
+<div class="paths not-content">
+	{
+		paths.map((path) => (
+			<section class="path">
+				<h2>{path.title}</h2>
+				<p class="description">{path.description}</p>
+				<ul>
+					{path.links.map((link) => (
+						<li>
+							<a href={link.href}>{link.text}</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	}
+</div>
+
+<style>
+	.paths {
+		display: grid;
+		gap: 1rem;
+		margin-block: 2.5rem 1rem;
+	}
+
+	.path {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		padding: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 6px;
+	}
+
+	h2 {
+		margin: 0;
+		font: 800 1.75rem/1.1 var(--ryot-cond);
+		color: var(--sl-color-white);
+	}
+
+	.description {
+		margin: 0;
+		color: var(--sl-color-gray-2);
+	}
+
+	ul {
+		display: grid;
+		gap: 0.375rem;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li a {
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	li a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+	}
+
+	@media (min-width: 50rem) {
+		.paths {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

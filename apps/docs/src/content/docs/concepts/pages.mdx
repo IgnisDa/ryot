@@ -1,0 +1,136 @@
+---
+title: Pages
+description: Build your own screens in Ryot, with Ryo's help or by uploading your own code.
+sidebar:
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+A page is a custom screen you add to Ryot, such as a dashboard of this month's workouts or a wall of
+every book you rated five stars. Pages read your data live, can sit in your sidebar like any other
+view, and can be [shared with a link](/concepts/sharing).
+
+Creating and publishing pages needs [Ryot Pro](/self-hosting/pro-key).
+
+<Aside type="tip" title="Want more than one screen?">
+  A page is a single screen. To add new kinds of data, imports, settings or several screens, build a
+  [plugin](/plugins/overview) instead.
+</Aside>
+
+## Ask Ryo
+
+You do not need to write any code. Open [Ryo](/concepts/ryo), describe the page you want ("a page that
+summarizes my recent activity"), preview the draft it writes, ask for changes, then choose
+**Save page**. Ryo's page appears in your saved views and in **Settings → Pages**, where you can
+manage it like any other page.
+
+## Build a page yourself
+
+If you write React code, you can upload a page directly. Open **Settings → Pages** and follow these
+steps.
+
+<Steps>
+
+1. **Create it.** Choose **New page**, then enter a **Page name** and a **Page address** (the unique
+   part of its URL).
+
+2. **Add files.** Under **Source files and assets**, enter a **File path** under `client/` or
+   `shared/`, then choose **Upload file**, or paste code into **Paste source** and choose
+   **Add pasted file**. Adding a file at a path that already exists replaces it. Images and other
+   assets are kept exactly as uploaded.
+
+3. **Fill in the definition.** The defaults work for a simple page:
+
+   - **Entry file**: the file that exports the page, `client/page.tsx` by default.
+   - **Plugin dependencies (JSON)**: the plugins your code imports from. Use `{}` for none.
+   - **Declared queries (JSON)**: the data queries the page may run. Use `{"queries": {}}` for none.
+   - **Plugin queries (JSON)**: queries borrowed from a dependency. Use `{}` for none.
+
+4. **Save.** Choose **Create draft** (or **Save draft** for later changes).
+
+5. **Compile.** Choose **Compile draft**. If something is wrong, Ryot lists each problem with its
+   file and line. Fix those files, save, and compile again.
+
+6. **Preview.** Choose **Preview compiled draft** to try the page. Previews never change your data.
+
+7. **Publish.** Choose **Publish** when you are happy.
+
+8. **Add it to the sidebar.** Under **Navigation**, pick an icon and choose **Create view and open**.
+
+</Steps>
+
+A minimal `client/page.tsx` looks like this:
+
+```tsx title="client/page.tsx"
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+
+export default function Page() {
+  return (
+    <PluginScreenFrame title="My page">
+      <p>Hello!</p>
+    </PluginScreenFrame>
+  );
+}
+```
+
+Pages use the same building blocks as plugin screens. See the [plugin docs](/plugins/overview) and
+[Queries](/plugins/reference/queries) to read your data.
+
+## Change a page
+
+Edit files and save the draft as often as you like. Visitors and your sidebar keep showing the
+published version until you choose **Publish** again. The page header shows the current draft and
+published revisions.
+
+When an upgrade changes how pages are built, Ryot rebuilds your pages from their files shortly
+after it starts. If a page's code no longer works with the new version, **Settings → Pages** marks it
+**Needs updating**: open it, choose **Compile draft** to see what to fix, then publish it again. Until
+then it keeps its previous version, and it can't be shared as a snapshot.
+
+Your page's code decides its own filters, sorting and paging. Saved views of a page have no separate
+settings.
+
+## Let a page change your data
+
+Pages start **read-only**. If a page changes your data, such as marking an item done or adding it to
+a collection, you must allow it:
+
+- Choose **Grant write access** in the page's **Write access** section.
+- Choose **Revoke write access** to take it back at any time.
+
+Write access applies only to the published page. Previews are always read-only. Whenever Ryo edits a
+page, its write access is revoked, so you can review the change before granting it again.
+
+## Delete a page
+
+First remove any saved views and [shared pages](/concepts/sharing) that use the page. Then open the
+page in **Settings → Pages** and choose **Delete page**. The draft and the published page are both
+deleted permanently.
+
+## Troubleshooting
+
+**"This draft changed elsewhere."**
+The page was saved from another tab, device or by Ryo. Copy any local changes you want to keep, then
+choose **Reload latest draft (discard local changes)**.
+
+**"Preview unavailable."**
+The draft changed after it was compiled. Return to **Settings → Pages**, reload the draft, compile it
+again and open a new preview.
+
+**"A declared plugin dependency is unavailable."**
+A plugin listed in **Plugin dependencies (JSON)** is not installed or not ready. Check its package and
+scope in [Settings → Plugins](/plugins/installing).
+
+**"The page compiler is temporarily unavailable."**
+Wait a moment and choose **Compile draft** again.
+
+**"A saved view or shared page uses this page. Remove those first, then delete it."**
+Remove the shared pages and saved views that use it, then delete the page.
+
+**A button on my page says "This page needs permission to make changes."**
+Grant the page write access, as described above.
+
+**I am using the demo.**
+Page changes are unavailable in demo sessions.

@@ -1,0 +1,227 @@
+import type { Message } from "@ryot-io/i18n/message";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { ProgressBar, Spinner } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
+
+import { formatDateTime } from "#/modules/ui/date-time";
+import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
+
+import {
+	importRunFailureNotice,
+	ingestionActivityProgressText,
+	ingestionBlockReasonMessage,
+} from "./run-presentation";
+
+const outcomes = ["created", "updated", "unchanged", "skipped", "unsuccessful"] as const;
+
+export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSummary }) {
+	const t = useT();
+	const formatters = useFormatters();
+	const { activities, failureReason } = props.run;
+	if (activities.length === 0 && failureReason === null) {
+		return null;
+	}
+	return (
+		<details className="rounded-xl border border-border px-4 text-body">
+			<summary className="cursor-pointer py-3 font-medium text-text">
+				{t(kernelMessage("client.imports.report.technical-details"))}
+			</summary>
+			<div className="grid gap-3 pb-4 text-text-muted">
+				{failureReason === null ? null : (
+					<p className="break-all font-mono text-label">{failureReason.code}</p>
+				)}
+				<ol className="grid gap-3">
+					{activities.map((activity) => (
+						<li key={activity.id} className="grid gap-1 border-t border-border pt-3">
+							<p className="font-medium text-text">
+								{t(
+									kernelMessage("client.imports.report.activity", {
+										kind: activity.kind,
+										state: activity.state,
+									}),
+								)}
+							</p>
+							<p>{ingestionActivityProgressText(t, activity)}</p>
+							<time className="text-label" dateTime={activity.lastAdvancedAt}>
+								{t(
+									kernelMessage("client.imports.report.last-advancement", {
+										time: formatDateTime(formatters, activity.lastAdvancedAt),
+									}),
+								)}
+							</time>
+							{activity.wait === null ? null : (
+								<p className="text-label">
+									{t(
+										activity.wait.key === null
+											? kernelMessage("client.imports.report.waiting", { code: activity.wait.code })
+											: kernelMessage("client.imports.report.waiting-with-key", {
+													key: activity.wait.key,
+													code: activity.wait.code,
+												}),
+									)}
+								</p>
+							)}
+						</li>
+					))}
+				</ol>
+			</div>
+		</details>
+	);
+}
+
+export function IngestionRunReport(props: {
+	readonly hasIssues?: boolean;
+	readonly run: ImportRunSummary;
+	readonly failureDetail?: Message | undefined;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const { run } = props;
+	const { status } = run;
+	const terminal = isTerminalRunStatus(status);
+	const completedWithIssues =
+		status === "completed" &&
+		(props.hasIssues === true || run.summary.some(({ counts }) => counts.unsuccessful > 0));
+	const activity =
+		status === "running"
+			? run.activities.reduce<undefined | ImportRunSummary["activities"][number]>(
+					(latest, item) => {
+						if (item.state !== "running" && item.state !== "waiting") {
+							return latest;
+						}
+						if (!latest || (item.state === "running" && latest.state === "waiting")) {
+							return item;
+						}
+						return item.state === latest.state && item.lastAdvancedAt > latest.lastAdvancedAt
+							? item
+							: latest;
+					},
+					undefined,
+				)
+			: undefined;
+	const working = activity?.state === "running";
+	const progress = activity === undefined ? undefined : ingestionActivityProgressText(t, activity);
+	const total = activity?.exactTotal ?? 0;
+	const showBar = working && total > 0 && progress !== undefined;
+	const statusMessage = completedWithIssues
+		? kernelMessage("client.imports.report.completed-with-issues")
+		: kernelMessage("client.ui.run.status", { status });
+	let title = statusMessage;
+	if (status === "blocked") {
+		title = kernelMessage("client.imports.waiting-for-setup");
+	} else if (activity?.state === "running") {
+		title = kernelMessage("client.imports.report.current-step", { kind: activity.kind });
+	} else if (activity?.state === "waiting") {
+		title = kernelMessage("client.imports.report.waiting-title");
+	}
+	const notice = status === "failed" ? importRunFailureNotice(run.failureReason) : undefined;
+	const failed = status === "failed";
+	const showSpinner = status === "running" && activity?.state !== "waiting" && !showBar;
+	const saved = run.summary.some(({ counts }) => counts.created > 0 || counts.updated > 0);
+	const results = run.summary.filter(({ counts }) =>
+		outcomes.some((outcome) => counts[outcome] > 0),
+	);
+	return (
+		<section className="grid gap-4">
+			<div role="status" className="grid gap-2">
+				<h2 className="flex items-center gap-2 text-body font-semibold text-text">
+					{(failed || completedWithIssues) && (
+						<AppIcon
+							size="lg"
+							name="circle-alert"
+							className={failed ? "shrink-0 text-danger" : "shrink-0 text-warning"}
+						/>
+					)}
+					{status === "completed" && !completedWithIssues && (
+						<AppIcon size="lg" name="circle-check" className="shrink-0 text-success" />
+					)}
+					{showSpinner && <Spinner className="text-accent" />}
+					{t(title)}
+				</h2>
+				{notice ? (
+					<div className="grid gap-1">
+						<p className="text-body font-medium text-text">
+							{t(props.failureDetail ?? notice.label)}
+						</p>
+						{props.failureDetail === undefined ? (
+							<p className="text-body text-text-muted">{t(notice.detail)}</p>
+						) : null}
+					</div>
+				) : null}
+				{status === "blocked" ? (
+					<>
+						<ul className="grid gap-1 text-body text-text">
+							{run.blockReasons.map((reason) => (
+								<li key={`${reason.code}:${reason.key}`}>
+									{t(ingestionBlockReasonMessage(reason))}
+								</li>
+							))}
+						</ul>
+						<p className="text-body text-text-muted">
+							{t(kernelMessage("client.imports.report.resumes"))}
+						</p>
+						{run.blockDeadline === null ? null : (
+							<time dateTime={run.blockDeadline} className="text-label text-text-muted">
+								{t(
+									kernelMessage("client.imports.report.deadline", {
+										deadline: formatDateTime(formatters, run.blockDeadline),
+									}),
+								)}
+							</time>
+						)}
+					</>
+				) : null}
+				{status === "expired" ? (
+					<p className="text-body text-text-muted">
+						{t(kernelMessage("client.imports.report.expired"))}
+					</p>
+				) : null}
+				{progress === undefined ? null : (
+					<p className="text-body tabular-nums text-text-muted">{progress}</p>
+				)}
+				{showBar ? (
+					<ProgressBar
+						max={total}
+						tone="accent"
+						label={t(title)}
+						valueText={progress}
+						value={activity.completed}
+					/>
+				) : null}
+			</div>
+			{terminal && !saved ? (
+				<p className="text-body text-text-muted">
+					{t(kernelMessage("client.imports.report.nothing-saved"))}
+				</p>
+			) : null}
+			{results.length === 0 ? null : (
+				<dl className="grid gap-3 border-t border-border pt-4">
+					{results.map(({ unit, counts, recordKind }) => (
+						<div key={`${recordKind}:${unit}`} className="flex flex-col gap-1">
+							<dt className="text-label font-medium text-text-muted">{unit}</dt>
+							<dd className="flex flex-wrap gap-x-4 gap-y-1 text-body tabular-nums text-text">
+								{outcomes
+									.filter((outcome) => counts[outcome] > 0)
+									.map((outcome) => (
+										<span
+											key={outcome}
+											className={outcome === "unsuccessful" ? "text-danger" : undefined}
+										>
+											{t(
+												kernelMessage("client.imports.report.outcome", {
+													outcome,
+													count: counts[outcome],
+												}),
+											)}
+										</span>
+									))}
+							</dd>
+						</div>
+					))}
+				</dl>
+			)}
+		</section>
+	);
+}

@@ -1,0 +1,92 @@
+{
+	"name": "@ryot-io/plugin-client-compiler",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-client-compiler"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./diagnostics": {
+			"types": "./src/diagnostics.ts",
+			"default": "./src/diagnostics.ts"
+		},
+		"./limits": {
+			"types": "./src/limits.ts",
+			"default": "./src/limits.ts"
+		},
+		"./worker": {
+			"types": "./src/worker.ts",
+			"default": "./src/worker.ts"
+		},
+		"./supervisor": {
+			"types": "./src/supervisor.ts",
+			"default": "./src/supervisor.ts"
+		},
+		"./warm-up": {
+			"types": "./src/warm-up.ts",
+			"default": "./src/warm-up.ts"
+		},
+		"./sdk-reference": {
+			"types": "./src/sdk-reference.ts",
+			"default": "./src/sdk-reference.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test --timeout=60000",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@fontsource-variable/geist": "5.3.1",
+		"@ryot-io/compiler-worker": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@ryot-io/typescript-compiler": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"clsx": "2.1.1",
+		"effect": "4.2.1",
+		"postcss": "8.5.34",
+		"postcss-value-parser": "4.2.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"tailwindcss": "4.3.5",
+		"typescript": "7.0.2",
+		"vite": "8.4.2"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	}
+}

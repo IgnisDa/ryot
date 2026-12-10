@@ -1,0 +1,45 @@
+{
+	"name": "@ryot-io/server",
+	"private": true,
+	"exports": {
+		"./tooling/shipped-plugins": "./tooling/shipped-plugins.ts"
+	},
+	"scripts": {
+		"dev": "bun run dev.ts",
+		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
+		"build": "bun run tooling/build.ts",
+		"assemble": "bun run tooling/assemble.ts",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@effect/sql-pg": "4.2.1",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/definitions": "workspace:*",
+		"@ryot-io/fitness-plugin": "workspace:*",
+		"@ryot-io/kernel-backend": "workspace:*",
+		"@ryot-io/languages": "workspace:*",
+		"@ryot-io/media-plugin": "workspace:*",
+		"@ryot-io/plugin-backend-compiler": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-client-compiler": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/vite-compiler": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@ryot-io/kernel-renderers": "workspace:*",
+		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/sandbox": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	}
+}

@@ -1,0 +1,65 @@
+---
+title: Templates
+description: Plan workouts you can start in one tap, with planned sets, rest and notes.
+sidebar:
+  order: 4
+---
+
+import { Badge, Steps } from "@astrojs/starlight/components";
+
+A template is a planned workout, such as "Push day" or "5×5 A". Starting one fills in its exercises
+and planned sets, so you only need to tick them off.
+
+Anyone can start and delete templates. Creating and editing them needs
+[Ryot Pro](/self-hosting/pro-key).
+
+## Create a template <Badge text="Pro" />
+
+Start from scratch, or turn a workout you already did into a template:
+
+- **From scratch:** select **New template** in the **Start from a template** section of the Fitness
+  home page.
+- **From your last workout:** select **Save as template** on the **Last workout** card on the home
+  page.
+- **From any workout:** open it and choose **Create template** from **More workout actions**.
+
+<Steps>
+
+1. Add exercises and the sets you plan to do. You can fill in target numbers, set types, RPE and
+   rest, or leave them empty.
+2. Optionally group exercises into supersets.
+3. Select **Save template**. Under **Template details**, give it a name and, if you like, a
+   **Template comment**, such as who it is for or how to progress.
+4. Confirm to save.
+
+</Steps>
+
+Completely empty set rows are dropped when you save; partly filled sets are kept.
+
+## Start a workout from a template
+
+- On the Fitness home page, select **Start** next to a template in **Start from a template**. The
+  templates you have not done for the longest are listed first.
+- Or open the template from **All workout templates** and select **Start workout**.
+
+The workout opens with the template's exercises and planned sets. Change anything you like; the
+template itself stays the same. Next time you use the template, its workouts are compared with your
+previous session from the same template.
+
+## Edit or delete a template
+
+Open the template:
+
+- **Edit template** <Badge text="Pro" /> opens it in the editor. Select **Save
+  template** when you are done.
+- **Delete template**, from the template's more actions menu, deletes it permanently. Workouts you
+  started from it, and their exercises, are kept.
+
+## Troubleshooting
+
+**"Templates require Ryot Pro" or "Creating templates requires Ryot Pro."**
+Creating and editing templates needs Pro. You can still start and delete the templates you already
+have.
+
+**"This template contains unavailable exercises or invalid data."**
+An exercise in the template is no longer available. Restore it, or recreate the template.

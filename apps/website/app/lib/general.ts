@@ -2,18 +2,30 @@ import { initializePaddle } from "@paddle/paddle-js";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { $path } from "safe-routes";
 import { withFragment, withQuery } from "ufo";
-import type { TPrices } from "./config.server";
+
+import { configDataSchema } from "./config";
 
 export const contactEmail = "ignisda2001@gmail.com";
 export const startUrl = withFragment($path("/"), "start-here");
-export const logoUrl = "/icon.png";
+export const docsUrl = "https://docs.ryot.io";
+export const installGuideUrl = `${docsUrl}/getting-started/installation.html`;
+export const demoUrl = "https://demo.ryot.io/demo";
+export const discordUrl = "https://discord.gg/D9XTg2a7R8";
+export const githubUrl = "https://github.com/IgnisDa/ryot";
+
+export const formatLongDate = (naiveDate: string) =>
+	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(
+		new Date(`${naiveDate}T00:00:00Z`),
+	);
 
 export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
-	if (typeof value !== "string") return undefined;
-	if (!value.startsWith(prefix) || value.startsWith("//")) return undefined;
-	if (value.includes("\\")) return undefined;
-	if (/[\t\n\r]/.test(value)) return undefined;
-	return value;
+	if (typeof value !== "string") {
+		return undefined;
+	}
+	if (!value.startsWith(prefix) || value.startsWith("//") || value.includes("\\")) {
+		return undefined;
+	}
+	return /[\t\n\r]/.test(value) ? undefined : value;
 };
 
 export const getLoginUrl = (redirectTo: string) =>
@@ -22,32 +34,27 @@ export const getLoginUrl = (redirectTo: string) =>
 export const initializePaddleForApplication = (
 	clientToken: string,
 	isSandbox: boolean,
-	paddleCustomerId?: string | null,
+	paddleCustomerId?: null | string,
 ) =>
 	initializePaddle({
 		token: clientToken,
 		environment: isSandbox ? "sandbox" : undefined,
-		pwCustomer: { id: paddleCustomerId || undefined },
+		pwCustomer: { id: paddleCustomerId ?? undefined },
 	});
 
 export const queryClient = new QueryClient({
 	defaultOptions: { queries: { placeholderData: (prev: unknown) => prev } },
 });
 
-export const configQueryKey = ["websiteConfig"];
-
 export const useConfigData = () =>
 	useQuery({
-		queryKey: configQueryKey,
+		queryKey: ["websiteConfig"],
+		// oxlint-disable-next-line effecttsgo/async-function -- TanStack Query owns the Promise-returning queryFn contract.
 		queryFn: async () => {
 			const response = await fetch("/api/config");
-			if (!response.ok) throw new Error("Failed to fetch config");
-			return response.json() as Promise<{
-				prices: TPrices;
-				isSandbox: boolean;
-				clientToken: string;
-				isLoggedIn: boolean;
-				turnstileSiteKey: string;
-			}>;
+			if (!response.ok) {
+				throw new Error("Failed to fetch config");
+			}
+			return configDataSchema.parse(await response.json());
 		},
 	});

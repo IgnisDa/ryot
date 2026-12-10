@@ -1,0 +1,84 @@
+---
+title: Custom media
+description: Create titles, people, companies and series that no provider has, and edit them later.
+sidebar:
+  order: 8
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+When no provider knows about something, such as a local theater play, a fan translation or a home
+video, create it yourself. Custom titles work like any other: you can log activity, rate them, add
+them to collections and see them in your stats.
+
+## Create a custom title
+
+<Steps>
+
+1. Start adding a title as usual, for example with **Add a title** on the Media home page or **Add**
+   in a view such as **All movies**.
+2. At the bottom of the search window, under **Can't find it?**, select **Create custom**.
+3. Enter a **Name** and any other details you know, such as a description, publish date or cover
+   image.
+4. Optionally link related items, such as genres, credited people and companies, or for a group,
+   its members. Use the **Add …** button for each kind of link to pick an existing item or create a
+   new one.
+5. Select **Save**.
+
+</Steps>
+
+The new title is added to your library. Custom people, companies and series (such as a book series
+or movie series) are created the same way from their own views, for example **All people**.
+
+Custom items are private to you.
+
+## Edit a custom item
+
+<Steps>
+
+1. Open the item and select **Edit**.
+2. Change its name, details, images or links.
+3. Select **Save** to keep your changes, or **Cancel** to leave without saving.
+
+</Steps>
+
+Only items you created have **Edit**. Details that come from a provider cannot be changed; to fix
+them, correct them at the provider and select **Refresh details** on the item.
+
+A few things to know:
+
+- Fields and images you do not touch are kept as they are.
+- If you enter a full publish date and leave the year empty, Ryot fills in the year for you. If a
+  year is already set, changing the date does not change it, so update the year yourself if needed.
+- Credits are edited on the title or series, not on the person or company. A series' members are
+  edited on the series.
+- There is no duplicate option.
+
+## Seasons and episodes
+
+Custom shows and podcasts have their own episodes. Open the **Episodes** tab:
+
+- **Add season** or **Add episode** creates a new one. The number starts at the next free number,
+  and you can change it before saving.
+- **Edit season** (above a season's episodes) or **Edit episode** (in an episode's details) changes
+  an existing one.
+
+A season's number cannot be changed after it is created, and a season or episode always stays with
+the show, season or podcast it was created in.
+
+To delete a season or episode, open its editor and select **Delete**. You can only delete an
+episode that has no history, and a season that has no episodes. Delete the history or the episodes
+first.
+
+## Troubleshooting
+
+**"This changed elsewhere. Reload and try again."**
+The item was changed in another tab or by an import while you were editing. Reopen the editor to
+load the latest version, then make your change again.
+
+**"Remove this item's history before deleting it."**
+The episode has watches logged. Delete them from the **Activity** tab first.
+
+**I want to edit a title that came from a provider.**
+You cannot edit provider titles. If the details are wrong, report it to the provider and refresh the
+title later, or create a custom title with the details you want.

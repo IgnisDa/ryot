@@ -1,0 +1,110 @@
+import { expect } from "bun:test";
+
+import { hasValidExecutableDependencies } from "@ryot-io/contract/modules/plugins/execution";
+import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { loadPluginSandboxScripts } from "@ryot-io/kernel-backend/modules/plugins/source.test-support";
+import { pluginLoadLayer } from "@ryot-io/kernel-backend/modules/scripts/plugin-load.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { layer } from "@voila.dev/effect-bun-test";
+import { Effect } from "effect";
+
+import { declaredManifest } from "../tests/declared-manifest";
+
+layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
+	test.effect(
+		"keeps source and integration executable closures and accepted plans separate",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
+				const scripts = compiled.map(({ script }) => script);
+				const manifest = { ...declaredManifest, scripts };
+				expect(hasValidExecutableDependencies(manifest)).toBe(true);
+				const bySlug = new Map(scripts.map((script) => [script.slug, script]));
+				const workflows = new Map<string, string>(
+					declaredManifest.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
+				);
+				const closure = (root: string) => {
+					const visited = new Set<string>();
+					const pending = [root];
+					const selectors = new Set<string>();
+					while (pending.length) {
+						const slug = pending.pop();
+						assert(slug);
+						if (visited.has(slug)) {
+							continue;
+						}
+						visited.add(slug);
+						const script = bySlug.get(slug);
+						assert(script);
+						for (const dependency of script.executableDependencies) {
+							if (dependency.selection?.stage === "settings") {
+								selectors.add(dependency.selection.id);
+							}
+							if (dependency.kind === "operation") {
+								pending.push(dependency.slug);
+							} else if (!dependency.slug.startsWith("kernel:")) {
+								const target = workflows.get(dependency.slug);
+								assert(target);
+								pending.push(target);
+							}
+						}
+					}
+					return { scripts: [...visited], selectors: [...selectors].sort() };
+				};
+				const manual = closure("import");
+				const integration = closure("integration");
+				expect(manual.selectors).toEqual(["source-parser"]);
+				expect(manual.scripts.filter((slug) => slug.startsWith("integration."))).toEqual([]);
+				expect(integration.selectors).toEqual(["integration-adapter"]);
+				for (const collector of [
+					"import.spotify",
+					"import.netflix",
+					"import.trakt",
+					"import.trakt-export",
+					"import.media-history",
+				]) {
+					expect(integration.scripts).not.toContain(collector);
+				}
+				for (const provider of declaredManifest.integrationProviders) {
+					if (provider.lot === "push") {
+						continue;
+					}
+					const selection = provider.plan?.selections["integration-adapter"];
+					assert(selection && "value" in selection);
+					expect(integration.scripts).toContain(selection.value);
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"gates Media history imports only on the configuration every Media import needs",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
+				for (const slug of ["watcharr", "media-history"]) {
+					const source = declaredManifest.importSources.find(
+						(candidate) => candidate.slug === slug,
+					);
+					assert(source);
+					expect(
+						evaluateIngestionReadiness({
+							kind: "workflow",
+							sourcePlan: source.plan,
+							settingsSchema: { fields: {} },
+							operation: source.workflowSlug,
+							settings: { uploadToken: "upload" },
+							metadata: {
+								oauthProviders: [],
+								availableConfigKeys: [],
+								workflows: declaredManifest.workflows,
+								scripts: compiled.map(({ script }) => script),
+							},
+						}).blockReasons,
+					).toEqual([{ key: "tmdbAccessToken", code: "configuration-required" }]);
+				}
+			}),
+		testTimeout,
+	);
+});
