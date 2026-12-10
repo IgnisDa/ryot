@@ -46,7 +46,9 @@ fn v8_platform_pool_is_capped() {
 #[test]
 fn the_cpu_active_cap_queues_excess_runs_but_not_parked_ones() {
     let mut capped = support::spawn(Tier::Core, &["--max-active", "1"]);
-    capped.start("busy", BUSY);
+    capped.start("busy", BUSY_AFTER_START);
+    let started = parked_host_call(&mut capped, "busy");
+    capped.reply("busy", started, Value::Null);
     std::thread::sleep(Duration::from_millis(100));
     capped.start("starts", STARTS);
     match capped.recv() {
