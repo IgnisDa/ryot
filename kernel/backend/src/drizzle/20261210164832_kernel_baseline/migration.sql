@@ -1061,9 +1061,9 @@ CREATE TABLE "passkey" (
 --> statement-breakpoint
 CREATE TABLE "plugin" (
 	"built_release" text,
-	"rebuild_failed_release" text,
 	"status" text NOT NULL,
 	"active_revision_id" text,
+	"rebuild_failed_release" text,
 	"environment_config_revision_id" text,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"package_id" text NOT NULL,
@@ -1125,6 +1125,19 @@ CREATE TABLE "plugin_installation" (
 	CONSTRAINT "plugin_installation_user_plugin_unique" UNIQUE("user_id","plugin_id"),
 	CONSTRAINT "plugin_installation_id_user_id_unique" UNIQUE("id","user_id"),
 	CONSTRAINT "plugin_installation_incompatibility_reason_check" CHECK ("incompatibility_reason" is null or ("incompatibility_reason" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and "health" = 'incompatible'))
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_pending_activation" (
+	"base_revision_id" text,
+	"revision_id" text NOT NULL,
+	"review_revision" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"source" text NOT NULL,
+	"review" jsonb NOT NULL,
+	"owner_user_id" text NOT NULL,
+	"id" text PRIMARY KEY,
+	"plugin_id" text NOT NULL UNIQUE,
+	CONSTRAINT "plugin_pending_activation_source_check" CHECK ("source" in ('push', 'install', 'update', 'rebuild'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision" (
@@ -1583,7 +1596,7 @@ CREATE INDEX "entity_external_id_idx" ON "entity" ("external_id");--> statement-
 CREATE INDEX "entity_provider_id_idx" ON "entity" ("provider_id");--> statement-breakpoint
 CREATE INDEX "entity_entity_schema_slug_idx" ON "entity" ("entity_schema_slug");--> statement-breakpoint
 CREATE INDEX "entity_schema_occurs_at_idx" ON "entity" ("entity_schema_slug","occurs_at");--> statement-breakpoint
-CREATE INDEX "entity_entity_schema_plugin_id_idx" ON "entity" ("entity_schema_plugin_id");--> statement-breakpoint
+CREATE INDEX "entity_schema_plugin_slug_id_idx" ON "entity" ("entity_schema_plugin_id","entity_schema_slug","id");--> statement-breakpoint
 CREATE INDEX "entity_properties_idx" ON "entity" USING gin ("properties");--> statement-breakpoint
 CREATE INDEX "entity_check_after_idx" ON "entity" ("check_after") WHERE "provider_id" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "entity_collection_name_unique" ON "entity" ("user_id","name") WHERE "entity_schema_slug" = 'collection' and "entity_schema_plugin_id" is null;--> statement-breakpoint
@@ -1599,7 +1612,7 @@ CREATE INDEX "entity_provider_asset_purpose_idx" ON "entity_provider_asset" ("en
 CREATE INDEX "entity_provider_asset_pending_idx" ON "entity_provider_asset_sync" ("entity_id") WHERE "request_id" is null;--> statement-breakpoint
 CREATE INDEX "entity_translation_entity_id_idx" ON "entity_translation" ("entity_id");--> statement-breakpoint
 CREATE INDEX "event_entity_id_idx" ON "event" ("entity_id");--> statement-breakpoint
-CREATE INDEX "event_event_schema_plugin_id_idx" ON "event" ("event_schema_plugin_id");--> statement-breakpoint
+CREATE INDEX "event_schema_plugin_slug_id_idx" ON "event" ("event_schema_plugin_id","event_schema_slug","id");--> statement-breakpoint
 CREATE INDEX "event_session_entity_id_idx" ON "event" ("session_entity_id");--> statement-breakpoint
 CREATE INDEX "event_properties_idx" ON "event" USING gin ("properties");--> statement-breakpoint
 CREATE INDEX "event_user_entity_schema_order_idx" ON "event" ("user_id","entity_id","event_schema_slug","occurred_at","created_at","id" collate "C");--> statement-breakpoint
@@ -1666,10 +1679,11 @@ CREATE INDEX "plugin_config_revision_owner_idx" ON "plugin_config_revision" ("ow
 CREATE INDEX "plugin_config_revision_package_idx" ON "plugin_config_revision" ("plugin_revision_id");--> statement-breakpoint
 CREATE INDEX "plugin_installation_user_id_idx" ON "plugin_installation" ("user_id");--> statement-breakpoint
 CREATE INDEX "plugin_installation_plugin_id_idx" ON "plugin_installation" ("plugin_id");--> statement-breakpoint
+CREATE INDEX "plugin_pending_activation_owner_user_id_idx" ON "plugin_pending_activation" ("owner_user_id");--> statement-breakpoint
 CREATE INDEX "publication_user_id_idx" ON "publication" ("user_id");--> statement-breakpoint
 CREATE INDEX "publication_link_publication_id_idx" ON "publication_link" ("publication_id");--> statement-breakpoint
 CREATE INDEX "relationship_schema_slug_idx" ON "relationship" ("relationship_schema_slug");--> statement-breakpoint
-CREATE INDEX "relationship_schema_plugin_id_idx" ON "relationship" ("relationship_schema_plugin_id");--> statement-breakpoint
+CREATE INDEX "relationship_schema_plugin_slug_id_idx" ON "relationship" ("relationship_schema_plugin_id","relationship_schema_slug","id");--> statement-breakpoint
 CREATE INDEX "relationship_user_schema_idx" ON "relationship" ("user_id","relationship_schema_plugin_id","relationship_schema_slug");--> statement-breakpoint
 CREATE INDEX "relationship_source_schema_idx" ON "relationship" ("source_entity_id","relationship_schema_slug");--> statement-breakpoint
 CREATE INDEX "relationship_target_entity_id_idx" ON "relationship" ("target_entity_id");--> statement-breakpoint
@@ -1826,6 +1840,10 @@ ALTER TABLE "plugin_config_revision" ADD CONSTRAINT "plugin_config_revision_bpJa
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_Y0qNbD8s1JVH_fkey" FOREIGN KEY ("active_config_revision_id") REFERENCES "plugin_config_revision"("id");--> statement-breakpoint
 ALTER TABLE "plugin_installation" ADD CONSTRAINT "plugin_installation_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_pending_activation" ADD CONSTRAINT "plugin_pending_activation_owner_user_id_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_pending_activation" ADD CONSTRAINT "plugin_pending_activation_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_pending_activation" ADD CONSTRAINT "plugin_pending_activation_revision_fk" FOREIGN KEY ("revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_pending_activation" ADD CONSTRAINT "plugin_pending_activation_base_revision_fk" FOREIGN KEY ("base_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_owner_package_fk" FOREIGN KEY ("plugin_id","package_id") REFERENCES "plugin"("id","package_id") ON DELETE CASCADE ON UPDATE RESTRICT;--> statement-breakpoint
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_client_artifact_package_fk" FOREIGN KEY ("client_artifact_hash","package_id") REFERENCES "client_artifact"("hash","package_id");--> statement-breakpoint

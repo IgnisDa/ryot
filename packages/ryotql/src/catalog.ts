@@ -153,6 +153,18 @@ export const catalogTables = {
 			isDisabled: { kind: "boolean", nullable: false },
 		},
 	},
+	pluginPendingActivation: {
+		primaryKey: ["id"],
+		visibility: { user: { pluginReadable: false } },
+		fields: {
+			id: { kind: "text", nullable: false },
+			source: { kind: "text", nullable: false },
+			review: { kind: "json", nullable: false },
+			pluginId: { kind: "text", nullable: false },
+			createdAt: { kind: "date", nullable: false },
+			reviewRevision: { kind: "number", nullable: false },
+		},
+	},
 	notification: {
 		primaryKey: ["id"],
 		visibility: { user: { pluginReadable: false } },

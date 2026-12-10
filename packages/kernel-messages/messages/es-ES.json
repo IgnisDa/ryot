@@ -1830,6 +1830,7 @@
 	"notification.email.preview": "Mensaje de Ryot",
 	"notification.email.subject": "Notificación de Ryot",
 	"notification.integration-disabled": "{provider} se ha pausado tras demasiados errores.",
+	"notification.plugin-activation-pending": "{plugin} está esperando tu aprobación.",
 	"notification.reminder-due": "{entityTitle}: {message}\nProgramado para el {dueAt, date, zoned-medium} a las {dueAt, time, zoned-short} ({timeZone})",
 	"notification.test": "Esta es una notificación de prueba enviada mediante {channel, select, ntfy {ntfy} email {correo electrónico} gotify {Gotify} apprise {Apprise} discord {Discord} push_over {Pushover} push_bullet {Pushbullet} push_safer {Pushsafer} telegram {Telegram} other {este canal}}.",
 	"notification.title": "Ryot",

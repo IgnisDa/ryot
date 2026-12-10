@@ -2640,6 +2640,10 @@
 		"message": "{provider} was paused after too many errors.",
 		"description": "Notification body. {provider} is the name of the integration provider."
 	},
+	"notification.plugin-activation-pending": {
+		"message": "{plugin} is waiting for your approval.",
+		"description": "Notification body sent when a new version of a plugin needs the person's approval in Ryot before it runs. {plugin} is the plugin's name."
+	},
 	"notification.reminder-due": {
 		"message": "{entityTitle}: {message}\nScheduled for {dueAt, date, zoned-medium} at {dueAt, time, zoned-short} ({timeZone})",
 		"description": "Notification body for a due reminder. {entityTitle} is the title of the item the reminder is about, {message} is the reminder text the user wrote, {dueAt} is the scheduled date and time, shown in the reminder's time zone, and {timeZone} is that zone's IANA name, such as Europe/Berlin."

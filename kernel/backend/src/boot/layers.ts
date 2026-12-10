@@ -447,7 +447,9 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	IntegrationsRepository.layer,
 ).pipe(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
-	Layer.provideMerge(ReminderEntityLifecycleLive),
+	Layer.provideMerge(
+		Layer.merge(ReminderNotificationSourcePolicyLive, ReminderEntityLifecycleLive),
+	),
 	Layer.provideMerge(AdmittedWorkflowCatalogueLive),
 	Layer.provideMerge(WorkflowEngineLive),
 	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),

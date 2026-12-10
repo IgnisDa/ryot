@@ -28,7 +28,7 @@ export class PluginIngestionLock extends Context.Service<PluginIngestionLock>()(
 				},
 			);
 
-			const persistUserPlugin = Effect.fn("PluginIngestionLock.persistUserPlugin")(function* (
+			const stageUserPlugin = Effect.fn("PluginIngestionLock.stageUserPlugin")(function* (
 				plugin: NormalizedPlugin,
 				identity: UserPluginPersistenceIdentity,
 			) {
@@ -37,13 +37,21 @@ export class PluginIngestionLock extends Context.Service<PluginIngestionLock>()(
 					scope: "user",
 					systemPackageIds: yield* reservedSystemPackageIds(),
 				});
-				const pluginId = yield* repository.persist(plugin, identity);
-				yield* installations.refreshClientConfigsForPlugin(pluginId);
-				yield* activation.activated(pluginId);
-				return pluginId;
+				return yield* repository.persistRevision(plugin, identity);
 			});
 
-			return { persistUserPlugin, reservedSystemPackageIds };
+			const activateUserPlugin = Effect.fn("PluginIngestionLock.activateUserPlugin")(function* (
+				ownerId: string,
+				staged: { readonly pluginId: string; readonly pluginRevisionId: string },
+			) {
+				yield* repository.lockIngestionForUser(ownerId);
+				yield* repository.activateRevision(staged);
+				yield* installations.refreshClientConfigsForPlugin(staged.pluginId);
+				yield* activation.activated(staged.pluginId);
+				return staged.pluginId;
+			});
+
+			return { stageUserPlugin, activateUserPlugin, reservedSystemPackageIds };
 		}),
 	},
 ) {

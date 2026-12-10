@@ -25,9 +25,13 @@ export const userPluginIngestionLayer = PluginIngestionLock.layer.pipe(
 	Layer.provide(PluginRevisionActivationLive),
 );
 
-export const persistUserPlugin = (
-	...input: Parameters<PluginIngestionLock["Service"]["persistUserPlugin"]>
-) => Effect.flatMap(PluginIngestionLock, (ingestion) => ingestion.persistUserPlugin(...input));
+export const persistUserPlugin = Effect.fn(function* (
+	...input: Parameters<PluginIngestionLock["Service"]["stageUserPlugin"]>
+) {
+	const ingestion = yield* PluginIngestionLock;
+	const staged = yield* ingestion.stageUserPlugin(...input);
+	return yield* ingestion.activateUserPlugin(input[1].ownerId, staged);
+});
 
 export const persistPluginPackage = Effect.fn(function* (
 	plugin: Parameters<Plugins["persist"]>[0],

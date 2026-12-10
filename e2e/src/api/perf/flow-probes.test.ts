@@ -10,6 +10,7 @@ import { createCollection } from "~/fixtures/kernel/collections";
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
 import { getApiClient } from "~/fixtures/kernel/contract-client";
 import { invokeOperation } from "~/fixtures/kernel/operations";
+import { installWithApproval, reviewedApproval } from "~/fixtures/kernel/plugin-approval";
 import {
 	namespaceInstallation,
 	pluginNamespacePackages,
@@ -348,17 +349,17 @@ describe.skipIf(!RUN_FLOW_PROBES)("flow probes", () => {
 						"plugin-upload-private",
 						uploadPrivatePluginPackage(client, privatePluginPackage({})),
 					);
+					const approved = yield* client.call((c) => reviewedApproval(c, { uploadToken }));
 					yield* probe(
 						"plugin-install-private",
 						client
 							.call((c) =>
-								c.plugins.install({
-									payload: {
-										uploadToken,
-										config: {
-											[PRIVATE_PLUGIN_CONFIG_KEY]: "alpha",
-											[PRIVATE_PLUGIN_SECRET_KEY]: "token",
-										},
+								installWithApproval(c, {
+									approved,
+									uploadToken,
+									config: {
+										[PRIVATE_PLUGIN_CONFIG_KEY]: "alpha",
+										[PRIVATE_PLUGIN_SECRET_KEY]: "token",
 									},
 								}),
 							)

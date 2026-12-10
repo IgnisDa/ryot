@@ -1874,12 +1874,6 @@ export const pluginNetworkAccess = (
 	},
 });
 
-/** Whether people enter servers the plugin's scripts may call. */
-export const contactsEnteredServers = ({ serverUrlFields }: PluginNetworkAccess) =>
-	serverUrlFields.config.length > 0 ||
-	Object.keys(serverUrlFields.importSources).length > 0 ||
-	Object.keys(serverUrlFields.integrationProviders).length > 0;
-
 export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 	manifest: Manifest & Record<Exclude<keyof Manifest, keyof AuthoredPluginManifest>, never>,
 ) => manifest;

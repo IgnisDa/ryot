@@ -9,12 +9,15 @@ import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
 import { SandboxExecutionError } from "../scripts/schemas";
 import {
+	PLUGIN_ACTIVATION_REVIEW_LIMITS,
+	PluginAuthorityChange,
+	PluginDataImpact,
+} from "./authority";
+import {
 	PluginAssistantStarters,
 	PluginClientEntities,
 	PluginConfigSchema,
 	PluginMetadata,
-	PluginOperationAuth,
-	PluginOperationHints,
 } from "./manifest";
 import { SavedViewReference } from "./references";
 
@@ -130,6 +133,9 @@ const PluginRequestFailureReason = Schema.Union([
 		code: Schema.Literal("package-archive-invalid"),
 	}),
 	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
+	Schema.Struct({ code: Schema.Literal("data-impact-too-large") }),
+	Schema.Struct({ code: Schema.Literal("data-used-by-other-plugins") }),
+	Schema.Struct({ code: Schema.Literal("activation-review-too-large") }),
 	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 	Schema.Struct({ code: Schema.Literal("build-unavailable") }),
 	Schema.Struct({ diagnostics: PluginDiagnostics, code: Schema.Literal("build-failed") }),
@@ -159,6 +165,7 @@ const PluginConflictReason = Schema.Union([
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("entity-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("workflow-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("source-revision-stale") }),
+	Schema.Struct({ code: Schema.Literal("activation-review-stale") }),
 	Schema.Struct({ conflict: CommitConflictCode, code: Schema.Literal("changes-conflict") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("saved-view-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("integration-referenced") }),
@@ -197,6 +204,7 @@ const PluginNotFoundReason = Schema.Union([
 		operationSlug: Schema.String,
 		code: Schema.Literal("operation-scope-not-found"),
 	}),
+	Schema.Struct({ code: Schema.Literal("pending-activation-not-found") }),
 ]);
 
 const PluginInvocationFailureReason = Schema.Union([
@@ -231,12 +239,13 @@ export class PluginInvocationError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginInvocationError", { reason: PluginInvocationFailureReason }) {}
 
-export const InstallPluginBody = Schema.Struct({
-	uploadToken: Schema.String,
-	config: Schema.Record(Schema.String, JsonValue),
-});
-
-export type InstallPluginBody = Schema.Schema.Type<typeof InstallPluginBody>;
+/** Activating the plugin's new authority needs a person's approval in Ryot, which this caller can't give. */
+export class PluginApprovalRequired extends Schema.TaggedError<
+	PluginApprovalRequired,
+	{ readonly brand: unique symbol }
+>()("PluginApprovalRequired", {
+	reason: Schema.Struct({ code: Schema.Literal("approval-in-ryot-required") }),
+}) {}
 
 export const InspectPluginBody = strictStruct({
 	uploadToken: Schema.String,
@@ -262,21 +271,44 @@ export const PluginRevisionClient = strictStruct({
 });
 export type PluginRevisionClient = typeof PluginRevisionClient.Type;
 
-export const PluginInspection = Schema.Struct({
+/**
+ * What activating a candidate revision would change, and the catalogs that render its text. Impact
+ * text naming a removed type or property resolves in `baseCatalogs`, the active revision's catalogs;
+ * all other text resolves in `catalogs`, the candidate's.
+ */
+export const PluginActivationReview = Schema.Struct({
 	metadata: PluginMetadata,
 	catalogs: PluginMessageCatalogs,
-	configSchema: PluginConfigSchema,
-	/** The origins the plugin's scripts call, and whether they may also call servers people enter. */
-	network: Schema.Struct({ enteredServers: Schema.Boolean, origins: Schema.Array(Schema.String) }),
-	operations: Schema.Array(
-		Schema.Struct({
-			slug: Schema.String,
-			title: Schema.String,
-			auth: PluginOperationAuth,
-			description: Schema.String,
-			hints: PluginOperationHints,
-		}),
+	baseCatalogs: PluginMessageCatalogs,
+	impact: Schema.Array(PluginDataImpact).check(
+		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.impact),
 	),
+	changes: Schema.Array(PluginAuthorityChange).check(
+		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.changes),
+	),
+});
+
+export type PluginActivationReview = typeof PluginActivationReview.Type;
+
+/** The changes and data impact of the review a person approved, echoed back unchanged. */
+export const PluginActivationApproval = strictStruct({
+	impact: PluginActivationReview.fields.impact,
+	changes: PluginActivationReview.fields.changes,
+});
+
+export type PluginActivationApproval = typeof PluginActivationApproval.Type;
+
+export const InstallPluginBody = Schema.Struct({
+	uploadToken: Schema.String,
+	config: Schema.Record(Schema.String, JsonValue),
+	approved: Schema.optional(PluginActivationApproval),
+});
+
+export type InstallPluginBody = Schema.Schema.Type<typeof InstallPluginBody>;
+
+export const PluginInspection = Schema.Struct({
+	review: PluginActivationReview,
+	configSchema: PluginConfigSchema,
 });
 
 export type PluginInspection = typeof PluginInspection.Type;
@@ -284,6 +316,7 @@ export type PluginInspection = typeof PluginInspection.Type;
 export const UpdatePrivatePluginBody = strictStruct({
 	contentHash: Schema.String,
 	uploadToken: Schema.String,
+	approved: Schema.optional(PluginActivationApproval),
 	config: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 });
 
@@ -328,20 +361,46 @@ export const PluginInstallationWriteResult = Schema.Struct({
 	pluginId: PluginId,
 });
 
-export const PluginInstallResult = Schema.Struct({
-	...PluginInstallationWriteResult.fields,
-	activationId: Schema.String,
+/** A candidate revision that waits for approval in Ryot; the plugin keeps running its active one. */
+const PluginPendingActivationResult = Schema.Struct({
+	pluginId: PluginId,
+	status: Schema.Literal("pending"),
+});
+
+export const PluginInstallResult = Schema.Union([
+	Schema.Struct({
+		...PluginInstallationWriteResult.fields,
+		activationId: Schema.String,
+		status: Schema.Literal("active"),
+	}),
+	PluginPendingActivationResult,
+]);
+
+export const PluginPackageUpdateResult = Schema.Union([
+	Schema.Struct({ ...PluginInstallationWriteResult.fields, status: Schema.Literal("active") }),
+	PluginPendingActivationResult,
+]);
+
+/** The review revision of the pending activation a person approved or declined. */
+export const PluginPendingActivationRevision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+export const ApprovePluginActivationBody = strictStruct({
+	reviewRevision: PluginPendingActivationRevision,
 });
 
 export const PushPluginBody = strictStruct({ uploadToken: Schema.String });
 
 export type PushPluginBody = typeof PushPluginBody.Type;
 
-/** The pushed plugin's installation and the content hash of the revision it now runs. */
-export const PluginPushResult = Schema.Struct({
-	...PluginInstallationWriteResult.fields,
-	contentHash: Schema.String,
-});
+/** The pushed revision's content hash, with the installation that runs it once it is active. */
+export const PluginPushResult = Schema.Union([
+	Schema.Struct({
+		...PluginInstallationWriteResult.fields,
+		contentHash: Schema.String,
+		status: Schema.Literal("active"),
+	}),
+	Schema.Struct({ ...PluginPendingActivationResult.fields, contentHash: Schema.String }),
+]);
 
 export const PluginInvokeBody = Schema.Struct({
 	payload: JsonValue,

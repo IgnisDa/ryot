@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
+import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
@@ -20,6 +20,7 @@ import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { databaseLayer } from "#testing/effect";
 
+import { PluginPendingActivationRepository } from "../activations/repository";
 import {
 	fixtureClientArtifact,
 	fixturePluginSource,
@@ -373,9 +374,9 @@ layer(makeLayer())((test) => {
 	);
 });
 
-const packageAt = (version: string) => {
+const packageAt = (version: string, packageId = privateManifest().metadata.packageId) => {
 	const base = privateManifest();
-	const manifest = { ...base, metadata: { ...base.metadata, version } };
+	const manifest = { ...base, metadata: { ...base.metadata, version, packageId } };
 	return {
 		manifest,
 		scripts: [],
@@ -387,7 +388,7 @@ const packageAt = (version: string) => {
 describe("private package backup restore in PostgreSQL", () => {
 	layer(
 		PluginBackupRestore.layer.pipe(
-			Layer.provideMerge(JobQueue.layer),
+			Layer.provideMerge(Layer.merge(JobQueue.layer, PluginPendingActivationRepository.layer)),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
@@ -468,6 +469,68 @@ describe("private package backup restore in PostgreSQL", () => {
 					expect(destinationRevisions[0]?.plugin_revision.id).not.toBe(
 						sourceRevisions.find(({ contentHash }) => contentHash === sourceV2.contentHash)?.id,
 					);
+				}),
+			testTimeout,
+		);
+
+		test.effect(
+			"discards an activation pending over a restored package",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const plugins = yield* PluginRepository;
+					const pendingActivations = yield* PluginPendingActivationRepository;
+					const packageId = testPluginPackageId();
+					const restored = packageAt("2.0.0", packageId);
+					const { manifest } = restored;
+					const staged = yield* session.transaction(
+						plugins.persistRevision(recordedAsBuilt(withCatalogs(packageAt("1.0.0", packageId))), {
+							scope: "user",
+							ownerId: "recipient",
+						}),
+					);
+					yield* pendingActivations.upsert({
+						source: "push",
+						baseRevisionId: null,
+						ownerUserId: "recipient",
+						pluginId: staged.pluginId,
+						revisionId: staged.pluginRevisionId,
+						review: {
+							impact: [],
+							catalogs: {},
+							baseCatalogs: {},
+							metadata: manifest.metadata,
+							changes: [{ kind: "site", origin: "https://api.example.test" }],
+						},
+					});
+					const service = yield* PluginBackupRestore;
+					const key = pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId });
+					const prepared = yield* service.prepare([
+						recordedAsBuilt(
+							withCatalogs({
+								key,
+								manifest,
+								compiledScripts: [],
+								source: fixturePluginSource.files,
+								contentHash: restored.contentHash,
+								version: manifest.metadata.version,
+								packageId: manifest.metadata.packageId,
+							}),
+						),
+					]);
+					const pluginIds = yield* session
+						.transaction(service.persist(UserId.make("recipient"), prepared))
+						.pipe(Effect.provideService(ServerRelease, "11.3.0"));
+
+					expect(pluginIds.get(key)).toBe(staged.pluginId);
+					expect(
+						yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.pluginPendingActivation)
+								.where(eq(tables.pluginPendingActivation.pluginId, staged.pluginId)),
+						),
+					).toEqual([]);
 				}),
 			testTimeout,
 		);

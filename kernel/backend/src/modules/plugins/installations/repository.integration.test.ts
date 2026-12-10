@@ -577,12 +577,19 @@ describe("installation revision persistence", () => {
 						configuredSecretPaths: ["token"],
 						clientConfig: { endpoint: "https://notes.test" },
 					});
-					const pluginId = yield* session.transaction(
-						(yield* PluginIngestionLock).persistUserPlugin(
-							recordedAsBuilt(configuredPackage("v2", true)),
-							{ scope: "user", ownerId: owner },
-						),
+					const ingestion = yield* PluginIngestionLock;
+					const staged = yield* session.transaction(
+						ingestion.stageUserPlugin(recordedAsBuilt(configuredPackage("v2", true)), {
+							scope: "user",
+							ownerId: owner,
+						}),
 					);
+					expect(yield* (yield* RecordedActivations).activated).toEqual([]);
+					expect(yield* clientProjection(installed.installation.id)).toEqual({
+						configuredSecretPaths: ["token"],
+						clientConfig: { endpoint: "https://notes.test" },
+					});
+					const pluginId = yield* session.transaction(ingestion.activateUserPlugin(owner, staged));
 					expect(yield* (yield* RecordedActivations).activated).toEqual([pluginId]);
 					expect(yield* clientProjection(installed.installation.id)).toEqual({
 						clientConfig: {},

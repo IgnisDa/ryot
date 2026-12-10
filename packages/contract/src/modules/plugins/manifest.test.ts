@@ -11,7 +11,6 @@ import { emptySandboxExecutionMetadata } from "../../testing";
 import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
 	collectionPagePath,
-	contactsEnteredServers,
 	definePlugin,
 	manifestTexts,
 	PluginEntityFold,
@@ -1191,8 +1190,6 @@ describe("definePlugin", () => {
 						integrationProviders: { "integration.yank": ["baseUrl"] },
 					},
 				});
-				expect(contactsEnteredServers(pluginNetworkAccess(decoded))).toBe(true);
-				expect(contactsEnteredServers(pluginNetworkAccess(manifest))).toBe(false);
 				const preset = "Server URL string properties cannot define a default value or suggestions";
 				const elsewhere =
 					"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas";

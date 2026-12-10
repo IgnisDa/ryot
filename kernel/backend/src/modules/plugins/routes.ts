@@ -1,6 +1,7 @@
-import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
 import { AppContract } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
+import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -65,12 +66,15 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 		.handle("install", ({ payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
 				const service = yield* PluginInstallationService;
 				return yield* service
 					.installPrivatePlugin({
 						userId: user.id,
 						config: payload.config,
+						approved: payload.approved,
 						uploadToken: payload.uploadToken,
+						firstParty: isFirstPartyCredential(authorization.credential),
 					})
 					.pipe(dieOnDbError);
 			}),
@@ -78,14 +82,17 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 		.handle("update", ({ params, payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
 				const service = yield* PluginInstallationService;
 				return yield* service
 					.updatePrivatePlugin({
 						userId: user.id,
 						config: payload.config,
+						approved: payload.approved,
 						contentHash: payload.contentHash,
 						uploadToken: payload.uploadToken,
 						installationId: params.installationId,
+						firstParty: isFirstPartyCredential(authorization.credential),
 					})
 					.pipe(dieOnDbError);
 			}),
@@ -96,6 +103,36 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 				const service = yield* PluginInstallationService;
 				return yield* service
 					.pushPrivatePlugin({ userId: user.id, uploadToken: payload.uploadToken })
+					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("approveActivation", ({ params, payload }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const service = yield* PluginInstallationService;
+				return yield* service
+					.approvePendingActivation({
+						userId: user.id,
+						reviewRevision: payload.reviewRevision,
+						pendingActivationId: params.pendingActivationId,
+						firstParty: isFirstPartyCredential(authorization.credential),
+					})
+					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("declineActivation", ({ params }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const service = yield* PluginInstallationService;
+				yield* service
+					.declinePendingActivation({
+						userId: user.id,
+						reviewRevision: params.reviewRevision,
+						pendingActivationId: params.pendingActivationId,
+						firstParty: isFirstPartyCredential(authorization.credential),
+					})
 					.pipe(dieOnDbError);
 			}),
 		)

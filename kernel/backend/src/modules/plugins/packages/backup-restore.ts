@@ -19,6 +19,7 @@ import type { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { JobQueue } from "#platform/jobs/queue";
 
+import { PluginPendingActivationRepository } from "../activations/repository";
 import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { checkedPluginSource, checkPluginSource, normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -40,6 +41,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 	{
 		make: Effect.gen(function* () {
 			const plugins = yield* PluginRepository;
+			const pendingActivations = yield* PluginPendingActivationRepository;
 			const definitions = yield* DefinitionRepository;
 			const jobs = yield* JobQueue;
 
@@ -111,6 +113,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				return prepared;
 			});
 
+			/** Restores each package as its plugin's active revision, discarding any activation pending over it. */
 			const persist = Effect.fn("PluginBackupRestore.persist")(function* (
 				userId: UserId,
 				prepared: ReadonlyArray<PreparedBackupPrivatePlugin>,
@@ -122,6 +125,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 						scope: "user",
 						ownerId: userId,
 					});
+					yield* pendingActivations.deleteForPlugin(pluginId);
 					pluginIdByKey.set(item.key, pluginId);
 				}
 				yield* queueStaleBuildRebuild(
@@ -163,5 +167,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make);
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(PluginPendingActivationRepository.layer),
+	);
 }

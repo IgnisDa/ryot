@@ -6,6 +6,7 @@ executes their code.
 | Directory        | Owns                                                                          |
 | ---------------- | ----------------------------------------------------------------------------- |
 | `packages/`      | Archive validation, ingestion, system package sync, and immutable revisions   |
+| `authority/`     | What a revision may do, and what a candidate adds to the active revision      |
 | `builds/`        | Server builds of plugin source trees                                          |
 | `installations/` | Per-user installation lifecycle and availability                              |
 | `configuration/` | Encrypted execution configuration and its revisions                           |
@@ -59,8 +60,8 @@ stamped the same way; revision-level schemas (configuration, user settings, prov
 keep their manifest text and are stamped by the recipes and resolver that serve them.
 
 `GET /plugins/messages/:locale` returns exactly that locale's catalogs for the caller's listed plugins
-at the active revisions of one catalog snapshot, without fallbacks. Inspection returns the archive's
-catalogs limited to manifest text keys. `PluginMessageCatalogSourceLive` implements the platform
+at the active revisions of one catalog snapshot, without fallbacks. An inspection's review returns the
+archive's catalogs limited to manifest text keys. `PluginMessageCatalogSourceLive` implements the platform
 `MessageCatalogSource`, so `MessageRegistry` renders plugin messages from the active revision's
 catalogs: in English for models, and in the recipient's locale for notifications. Messages of
 inactive or removed plugins render `message.unavailable`.
@@ -162,20 +163,25 @@ Every start queues one keyed `plugin-revision-rebuild` job (`builds/rebuild-queu
 boot dispatcher in `builds/rebuild-job.ts`). Its handler runs
 `PluginInstallationService.rebuildStalePrivatePlugins`: `listStaleBuiltPrivatePlugins` pages through
 active private plugins whose `built_release` is not `ServerRelease` (NULL counts as stale) and whose
-`rebuild_failed_release` is not it either, skipping accounts being retired and turned-off
-(`incompatible`) installations. A plugin this release can't run (`ryot-upgrade-required`,
-`rebuild-required`) is left alone. Each other one is built from its active revision's stored source
-with `ServerRelease`, on the background lane as its owner, outside any transaction, and committed
-through the package update path fenced on the content hash read before the build, so a plugin that
-changed meanwhile answers `source-revision-stale` and is skipped.
+`rebuild_failed_release` is not it either, skipping accounts being retired, turned-off
+(`incompatible`) installations, and plugins with a pending activation. A plugin this release can't
+run (`ryot-upgrade-required`, `rebuild-required`) is left alone. Each other one is built from its
+active revision's stored source with `ServerRelease`, on the background lane as its owner, outside
+any transaction, and committed through the package update path fenced on the content hash read
+before the build, so a plugin that changed meanwhile answers `source-revision-stale` and is skipped.
+The update reviews the rebuilt candidate as an unattended `rebuild` activation (see
+[Activation approval](#activation-approval)): one that grows the plugin's authority or affects stored
+rows waits as a pending activation, which is not a failure, and the plugin keeps its revision.
 
 A build failure, or any refusal of the rebuilt package by the update path, is logged with its
 diagnostics or reason and recorded as `rebuild_failed_release` under the owner's ingestion lock; the
-plugin keeps its revision, and later starts of the same release don't retry it. Persisting any
-revision clears the column. `source-revision-stale`, a plugin that is gone, `PluginBuildUnavailable`
-and database failures are only logged, and the pass continues; when any plugin met an unavailable
-builder, the job fails once after the pass so the queue retries it. Turning a plugin back on and
-restoring a backup queue the job again when the plugin's `built_release` is not `ServerRelease`. The
+plugin keeps its revision, and later starts of the same release don't retry it. Declining a pending
+`rebuild` activation records it the same way. Activating any revision clears the column.
+`source-revision-stale`, a plugin that is gone, `PluginBuildUnavailable` and database failures are
+only logged, and the pass continues; when any plugin met an unavailable builder, the job fails once
+after the pass so the queue retries it. Turning a plugin back on, restoring a backup, approving a
+pending activation, and declining one that is not a rebuild queue the job again when the plugin's
+`built_release` is then not `ServerRelease`. The
 `plugin` catalog's computed `needsUpdate` field (`pluginNeedsUpdate`) is true while
 `rebuild_failed_release` is set and no rebuild job is queued or running, which the plugin settings
 panel shows.
@@ -195,7 +201,23 @@ Each revision references its source tree by hash: `plugin_source` holds one row 
 entry, format, JavaScript, and stored metadata, and exact compiled client content, so ingestion that
 would store different script rows always creates a new revision. It identifies package content, not
 proof that the artifacts were built from that source. `plugin.built_release` records the release
-whose build the plugin's latest persisted revision holds (see Rebuilds after an upgrade).
+whose build the plugin's active revision holds (see Rebuilds after an upgrade).
+
+Storing a revision and activating it are separate steps. `persistRevision` stores the revision, its
+scripts, definitions, catalogs and source, and rows for provider slugs the plugin has not declared
+before; a plugin it creates is `pending`, with no active revision, so it lists, resolves and runs
+nothing. `activateRevision` points the plugin at the revision, marks it `active`, records its
+`built_release`, clears `rebuild_failed_release`, rotates the activation token of an inactive
+plugin, keeps the environment configuration only when the revision is unchanged, and applies the
+revision's provider names and information. Definitions, scripts and providers take effect only
+through the active revision. `PluginIngestionLock` pairs them as `stageUserPlugin` and
+`activateUserPlugin`; installs, package updates, pushes and rebuilds stage and then activate or
+leave the revision pending (see [Activation approval](#activation-approval)). System ingestion and
+backup restore use `persist`, which does both.
+
+`plugin_pending_activation` holds at most one candidate revision per plugin waiting to be activated,
+with the revision it was reviewed against and the review; replacing it increments
+`reviewRevision`. Uninstalling deletes it, and backups do not carry it.
 
 `metadata.packageId` is the immutable authored `publisher/name` ID. Persisted local plugin IDs identify scope and
 owner; installation IDs identify per-user lifecycle and settings. Display names are metadata and
@@ -210,7 +232,8 @@ configuration, declarations, and dependencies before clearing quarantine. Packag
 and its compatibility with the retained revision. Normal compatible upgrades do not drain admitted work.
 
 `ScriptGarbageCollector` removes unreferenced scripts, inactive plugins, revision artifacts of
-uninstalled installations, and sources no revision references. Persisting a revision locks the
+uninstalled installations, and sources no revision references. A pending activation keeps its
+plugin and its revision's scripts. Persisting a revision locks the
 source it reuses, and the collector skips locked sources. Uninstalled installations use the automation retry window in elapsed
 24-hour days, independent of the database session timezone. Live workflow references and retained
 automation artifacts still prevent removal.
@@ -262,11 +285,53 @@ configuration, integration provider settings and import inputs name the servers 
 every rate-limited origin and OAuth token endpoint to be listed, so the list is the plugin's whole
 outbound surface. Reference validation refuses a `*.` entry whose remaining domain is a public
 suffix (by the public suffix list, private domains included); enforcement is described in the
-[scripts README](../scripts/README.md#http-origins). Inspection returns the listed origins and
-whether the plugin contacts servers people enter, which the install and update review shows.
+[scripts README](../scripts/README.md#http-origins). The install and update review lists new
+origins and entered-server fields as authority changes (see [Authority](#authority)).
 
 Private plugins may not use the publishers `ryot`, `ryot-io`, `official`, `system`, `kernel`, `core`
 or `admin`, nor the package ID of an active system plugin (`reserved-system-identity`).
+
+## Authority
+
+`pluginAuthority` projects a revision's manifest, its scripts' capabilities and its client
+artifact's imports into canonical sorted sets: outbound origins, entered-server fields and OAuth
+providers; schedules; reactions (hook stages and targets, fold inputs); operations and membership
+joins with their target entity schema; entity, event, relationship and signal schema slugs; providers, import sources, integration
+providers with their lot, and bootstrap entries; dependencies and imported exports; and host
+capabilities. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
+candidate has that the base lacks. A base wildcard origin covers the concrete origins it allows. A
+read-only operation, a schema property, a hook slug, or screens, queries and saved views never
+count. The base is recomputed from the active revision with the current code, so nothing is stored;
+a first installation or an active revision this release cannot read is an empty base.
+
+`diffSchemaEvolution` classifies how a candidate changes the active revision's schemas. It refuses
+what no activation can apply: a changed package ID, schema rules or unknown-key policy, merge
+identity, relationship endpoints or provider root; a required property without a default, whether
+added, made required, or changed so that stored values would be removed, leaving rows that fail
+validation; a nested required property; and a change to a property with dynamic choices, whose
+stored values can't be checked. The other changes become impacts on stored rows: a
+removed entity, event or relationship schema deletes its rows (an event schema leaves with its
+entity schema), a removed signal schema its subscriptions; a removed property is stripped; a changed
+type, narrowed enum or other changed property removes the values that no longer validate; a new
+required property with a default, or a required property with a default whose values are removed,
+is backfilled; and a user settings change drops the stored values of changed or removed settings
+that no longer validate, keeping unchanged settings as stored. Signal properties have no stored rows. System ingestion and
+restores keep `validateAdditiveSchemaEvolution`, which refuses every non-additive change.
+
+`PluginRepository.countDataImpact` counts the owner's affected rows: removals and stripped
+properties in SQL, changed values by decoding each stored value against the candidate's property,
+and backfills as rows without a value plus the values removed from that property. Counting stops
+once the total passes `PLUGIN_DATA_IMPACT_LIMIT` (50,000); a larger impact, or more impact entries
+than a review holds, answers `data-impact-too-large`. Impacts that affect no row are left out.
+Removing a type also counts the rows that leave or change with its rows: events logged on its items,
+links from other types, collection memberships, and event references that are cleared. When any of
+those belongs to another plugin, or to the kernel other than a collection membership, the candidate
+answers `data-used-by-other-plugins`.
+
+Inspection's `review` holds the candidate's metadata, catalogs, changes against the active revision
+of the selected installation, and data impact. Reinstalling over an uninstalled plugin is
+reviewed against that plugin's last revision, as an update. A removed type or property is named with the active
+revision's manifest text, which `baseCatalogs` carries limited to those keys.
 
 ## Private installation
 
@@ -278,11 +343,13 @@ nothing: it re-checks the active revision from its stored artifacts
 (`listCompiledPackageArtifacts`) and answers `source-revision-stale` unless they reproduce the
 revision's content hash. A failing build answers `build-failed` with its diagnostics; a compiler worker or sandbox that cannot run
 answers `build-unavailable`. Migrations, which never install private plugins, compose a builder that
-always answers `build-unavailable`.
+always answers `build-unavailable` and activation retirements that always fail.
 
 The built packages share one candidate validation: manifest policy, script entries, effective
-definitions, references, additive schema evolution against an update target, and executable scripts. Inspect also checks dependencies and
-returns the manifest summary without persisting anything. It reads the temporary upload without
+definitions, references, schema evolution against an update target (refusing only what
+`diffSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
+evolution check against the active revision inside their transaction. Inspect also checks dependencies and
+returns the manifest summary and an activation review (see [Authority](#authority)) without persisting anything. It reads the temporary upload without
 claiming it, so the same token can then install or update; install, update and push claim and delete it.
 
 `POST /plugins/push`, which `ryot plugin push` calls, reads the content hashes of the caller's private
@@ -292,7 +359,11 @@ that plugin's content hash from before the build, so a plugin changed meanwhile 
 `source-revision-stale`. A new package whose
 configuration requires values therefore fails like such an install, with `validation-failed`; an
 update keeps the stored configuration. Pushing an unchanged source reuses its revision. The result
-names the installation, the plugin and the content hash of the revision it now runs.
+names the plugin and the content hash of the candidate, and either the installation it now runs as
+or that it waits for approval.
+
+Each install, package update and push activates its candidate or leaves it pending as
+[Activation approval](#activation-approval) describes.
 
 A submitted `config` replaces the stored configuration. Omitted secrets keep their stored values, and
 omitted non-secret fields fall back to schema defaults. Package updates without `config` revalidate
@@ -309,6 +380,50 @@ dispatcher to the entity service; boot binds the port for job handlers. It ensur
 the entities with kernel authority, under an execution ID keyed by the installation and entry, dated
 at the installation's creation so a retry derives the same entities. The after-hook runs its writes
 plan are queued as jobs in the same transaction.
+
+## Activation approval
+
+Each install, package update, push and rebuild stages its candidate as an inactive revision, reviews
+it against the active revision as inspection does, and activates it when the review lists no changes
+and no impact. Otherwise only a first-party caller (approval in Ryot) whose `approved` changes and
+impacts cover the review activates it; a first-party caller without that answers
+`activation-review-stale`, so the person reviews again. Any other caller, and every push and
+rebuild, leaves the revision in `plugin_pending_activation` with its review and source (`install`,
+`update`, `push` or `rebuild`), replacing an earlier pending candidate with a new `reviewRevision`.
+Creating the row admits one notification keyed `plugin-activation:<pendingId>`; a candidate that
+replaces it updates the row silently. A first install then has a `pending` plugin and no
+installation. The pending revision runs nothing until it is approved, and backups don't carry it;
+restoring a package discards any activation pending over its plugin. A review with more changes than
+`PLUGIN_ACTIVATION_REVIEW_LIMITS` allows answers `activation-review-too-large`, as inspection does. Supplying `config` without such approval answers
+`approval-in-ryot-required` (403), so configuration is only entered in Ryot. Activating deletes the
+pending row.
+
+An approved activation with data impact applies it through the `PluginActivationRetirements` port:
+one `ChangeSets` commit of a `retirements` part by a kernel writer naming the plugin, so the stored
+rows and the active revision change together or not at all. Its precondition's `lock` takes the
+owner's ingestion lock, the plugin's `plugin-config:` lock exclusively and the user's write lock
+before the commit's catalog lock; `check` re-checks the activation as approval does and recounts the
+impact; and `written` activates the revision. A recount beyond the approved counts answers
+`activation-review-stale`, after a pending activation records it in its review with a new
+`reviewRevision`. A recount that finds no affected rows activates without the commit. A first-party
+update whose approval covers an impact stages its revision, then commits once its staging
+transaction has.
+
+`POST /plugins/pending-activations/:id/approve` and `DELETE /plugins/pending-activations/:id/:reviewRevision`
+take a person's decision on a pending activation. Only a first-party credential may decide; any other
+answers `approval-in-ryot-required`. Both are fenced on the `reviewRevision` the person saw, and
+approval also on the active revision the candidate was reviewed against, so a replaced candidate, or
+for approval a moved active revision, answers `activation-review-stale`, and a decided one
+`pending-activation-not-found`. Approving re-checks package availability, the effective definitions
+with the owner's other plugins and the system's, dependencies, references to removed declarations,
+and the installation's configuration, then activates the revision as a covered install or update does; a
+plugin that was only pending gets its installation with an empty configuration. Declining deletes the
+row: the plugin keeps its active revision, and one without an active revision becomes `inactive`. A
+declined `rebuild` whose base is still active is recorded as the release's failed rebuild (see
+[Rebuilds after an upgrade](#rebuilds-after-an-upgrade)). Every
+pending write invalidates the owner's plugin catalog. The owner-scoped RyotQL table
+`pluginPendingActivation` and the `plugin-pending-activations` recipe list pending activations with
+their reviews.
 
 ## System plugin synchronization
 

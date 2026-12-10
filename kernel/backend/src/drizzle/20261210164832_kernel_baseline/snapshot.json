@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "660c5d3a-a184-4b86-9fa3-8d118a5898cd",
+	"id": "53cb9a75-413e-43fa-bd74-f5fece9847f4",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1018,6 +1018,20 @@
 		},
 		{
 			"statementType": "create_table",
+			"statementTarget": ["table", "public", "plugin_pending_activation"],
+			"writes": [
+				"s|tbl|public.plugin_pending_activation",
+				"n|tbl|public.plugin_pending_activation",
+				"e|tbl|public.plugin_pending_activation",
+				"n|rel|public.plugin_pending_activation",
+				"n|type|public.plugin_pending_activation",
+				"n|rel|public.plugin_pending_activation_pkey",
+				"n|rel|public.plugin_pending_activation_plugin_id_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
 			"statementTarget": ["table", "public", "plugin_revision"],
 			"writes": [
 				"s|tbl|public.plugin_revision",
@@ -2021,17 +2035,19 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "entity", "entity_entity_schema_plugin_id_idx"],
+			"statementTarget": ["index", "public", "entity", "entity_schema_plugin_slug_id_idx"],
 			"writes": [
-				"s|idx|public.entity_entity_schema_plugin_id_idx",
-				"n|idx|public.entity_entity_schema_plugin_id_idx",
-				"e|idx|public.entity_entity_schema_plugin_id_idx",
-				"n|rel|public.entity_entity_schema_plugin_id_idx"
+				"s|idx|public.entity_schema_plugin_slug_id_idx",
+				"n|idx|public.entity_schema_plugin_slug_id_idx",
+				"e|idx|public.entity_schema_plugin_slug_id_idx",
+				"n|rel|public.entity_schema_plugin_slug_id_idx"
 			],
 			"reads": [
 				"n|tbl|public.entity",
 				"n|sch|public",
-				"n|col|public.entity.entity_schema_plugin_id"
+				"n|col|public.entity.entity_schema_plugin_id",
+				"n|col|public.entity.entity_schema_slug",
+				"n|col|public.entity.id"
 			]
 		},
 		{
@@ -2311,14 +2327,20 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "event", "event_event_schema_plugin_id_idx"],
+			"statementTarget": ["index", "public", "event", "event_schema_plugin_slug_id_idx"],
 			"writes": [
-				"s|idx|public.event_event_schema_plugin_id_idx",
-				"n|idx|public.event_event_schema_plugin_id_idx",
-				"e|idx|public.event_event_schema_plugin_id_idx",
-				"n|rel|public.event_event_schema_plugin_id_idx"
+				"s|idx|public.event_schema_plugin_slug_id_idx",
+				"n|idx|public.event_schema_plugin_slug_id_idx",
+				"e|idx|public.event_schema_plugin_slug_id_idx",
+				"n|rel|public.event_schema_plugin_slug_id_idx"
 			],
-			"reads": ["n|tbl|public.event", "n|sch|public", "n|col|public.event.event_schema_plugin_id"]
+			"reads": [
+				"n|tbl|public.event",
+				"n|sch|public",
+				"n|col|public.event.event_schema_plugin_id",
+				"n|col|public.event.event_schema_slug",
+				"n|col|public.event.id"
+			]
 		},
 		{
 			"statementType": "create_index",
@@ -3446,6 +3468,26 @@
 		},
 		{
 			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"plugin_pending_activation",
+				"plugin_pending_activation_owner_user_id_idx"
+			],
+			"writes": [
+				"s|idx|public.plugin_pending_activation_owner_user_id_idx",
+				"n|idx|public.plugin_pending_activation_owner_user_id_idx",
+				"e|idx|public.plugin_pending_activation_owner_user_id_idx",
+				"n|rel|public.plugin_pending_activation_owner_user_id_idx"
+			],
+			"reads": [
+				"n|tbl|public.plugin_pending_activation",
+				"n|sch|public",
+				"n|col|public.plugin_pending_activation.owner_user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
 			"statementTarget": ["index", "public", "publication", "publication_user_id_idx"],
 			"writes": [
 				"s|idx|public.publication_user_id_idx",
@@ -3492,17 +3534,24 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "relationship", "relationship_schema_plugin_id_idx"],
+			"statementTarget": [
+				"index",
+				"public",
+				"relationship",
+				"relationship_schema_plugin_slug_id_idx"
+			],
 			"writes": [
-				"s|idx|public.relationship_schema_plugin_id_idx",
-				"n|idx|public.relationship_schema_plugin_id_idx",
-				"e|idx|public.relationship_schema_plugin_id_idx",
-				"n|rel|public.relationship_schema_plugin_id_idx"
+				"s|idx|public.relationship_schema_plugin_slug_id_idx",
+				"n|idx|public.relationship_schema_plugin_slug_id_idx",
+				"e|idx|public.relationship_schema_plugin_slug_id_idx",
+				"n|rel|public.relationship_schema_plugin_slug_id_idx"
 			],
 			"reads": [
 				"n|tbl|public.relationship",
 				"n|sch|public",
-				"n|col|public.relationship.relationship_schema_plugin_id"
+				"n|col|public.relationship.relationship_schema_plugin_id",
+				"n|col|public.relationship.relationship_schema_slug",
+				"n|col|public.relationship.id"
 			]
 		},
 		{
@@ -6368,6 +6417,86 @@
 		},
 		{
 			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_pending_activation"],
+			"writes": [
+				"s|fk|public.plugin_pending_activation.plugin_pending_activation_owner_user_id_user_id_fkey",
+				"n|fk|public.plugin_pending_activation.plugin_pending_activation_owner_user_id_user_id_fkey",
+				"e|fk|public.plugin_pending_activation.plugin_pending_activation_owner_user_id_user_id_fkey",
+				"n|con|public.plugin_pending_activation.plugin_pending_activation_owner_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.plugin_pending_activation",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.plugin_pending_activation.owner_user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_pending_activation"],
+			"writes": [
+				"s|fk|public.plugin_pending_activation.plugin_pending_activation_plugin_id_plugin_id_fkey",
+				"n|fk|public.plugin_pending_activation.plugin_pending_activation_plugin_id_plugin_id_fkey",
+				"e|fk|public.plugin_pending_activation.plugin_pending_activation_plugin_id_plugin_id_fkey",
+				"n|con|public.plugin_pending_activation.plugin_pending_activation_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.plugin_pending_activation",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.plugin_pending_activation.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_pending_activation"],
+			"writes": [
+				"s|fk|public.plugin_pending_activation.plugin_pending_activation_revision_fk",
+				"n|fk|public.plugin_pending_activation.plugin_pending_activation_revision_fk",
+				"e|fk|public.plugin_pending_activation.plugin_pending_activation_revision_fk",
+				"n|con|public.plugin_pending_activation.plugin_pending_activation_revision_fk"
+			],
+			"reads": [
+				"n|tbl|public.plugin_pending_activation",
+				"n|sch|public",
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|col|public.plugin_pending_activation.revision_id",
+				"n|col|public.plugin_pending_activation.plugin_id",
+				"n|col|public.plugin_revision.id",
+				"n|col|public.plugin_revision.plugin_id",
+				"e|uniqueness|public.plugin_revision.id.plugin_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_pending_activation"],
+			"writes": [
+				"s|fk|public.plugin_pending_activation.plugin_pending_activation_base_revision_fk",
+				"n|fk|public.plugin_pending_activation.plugin_pending_activation_base_revision_fk",
+				"e|fk|public.plugin_pending_activation.plugin_pending_activation_base_revision_fk",
+				"n|con|public.plugin_pending_activation.plugin_pending_activation_base_revision_fk"
+			],
+			"reads": [
+				"n|tbl|public.plugin_pending_activation",
+				"n|sch|public",
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|col|public.plugin_pending_activation.base_revision_id",
+				"n|col|public.plugin_pending_activation.plugin_id",
+				"n|col|public.plugin_revision.id",
+				"n|col|public.plugin_revision.plugin_id",
+				"e|uniqueness|public.plugin_revision.id.plugin_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "plugin_revision"],
 			"writes": [
 				"s|fk|public.plugin_revision.plugin_revision_source_hash_plugin_source_hash_fkey",
@@ -7579,6 +7708,12 @@
 		{
 			"schema": "public",
 			"name": "plugin_installation",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "plugin_pending_activation",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -17570,19 +17705,6 @@
 		{
 			"schema": "public",
 			"table": "plugin",
-			"name": "rebuild_failed_release",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "plugin",
 			"name": "status",
 			"type": "text",
 			"typeSchema": null,
@@ -17597,6 +17719,19 @@
 			"schema": "public",
 			"table": "plugin",
 			"name": "active_revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin",
+			"name": "rebuild_failed_release",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
@@ -18109,6 +18244,123 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "'ready'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "base_revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "review_revision",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "0",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "created_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "source",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "review",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "owner_user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -22663,7 +22915,7 @@
 		{
 			"schema": "public",
 			"table": "entity",
-			"name": "entity_entity_schema_plugin_id_idx",
+			"name": "entity_schema_plugin_slug_id_idx",
 			"nameExplicit": true,
 			"columns": [
 				{
@@ -22672,7 +22924,15 @@
 					"asc": true,
 					"nullsFirst": false,
 					"opclass": null
-				}
+				},
+				{
+					"value": "entity_schema_slug",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{ "value": "id", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -23088,7 +23348,7 @@
 		{
 			"schema": "public",
 			"table": "event",
-			"name": "event_event_schema_plugin_id_idx",
+			"name": "event_schema_plugin_slug_id_idx",
 			"nameExplicit": true,
 			"columns": [
 				{
@@ -23097,7 +23357,15 @@
 					"asc": true,
 					"nullsFirst": false,
 					"opclass": null
-				}
+				},
+				{
+					"value": "event_schema_slug",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{ "value": "id", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -24711,6 +24979,26 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_owner_user_id_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "owner_user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "publication",
 			"name": "publication_user_id_idx",
 			"nameExplicit": true,
@@ -24772,7 +25060,7 @@
 		{
 			"schema": "public",
 			"table": "relationship",
-			"name": "relationship_schema_plugin_id_idx",
+			"name": "relationship_schema_plugin_slug_id_idx",
 			"nameExplicit": true,
 			"columns": [
 				{
@@ -24781,7 +25069,15 @@
 					"asc": true,
 					"nullsFirst": false,
 					"opclass": null
-				}
+				},
+				{
+					"value": "relationship_schema_slug",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{ "value": "id", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -27376,6 +27672,58 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_owner_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["owner_user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_plugin_id_plugin_id_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_revision_fk",
+			"nameExplicit": true,
+			"columns": ["revision_id", "plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin_revision",
+			"columnsTo": ["id", "plugin_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_base_revision_fk",
+			"nameExplicit": true,
+			"columns": ["base_revision_id", "plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin_revision",
+			"columnsTo": ["id", "plugin_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "plugin_revision",
 			"name": "plugin_revision_source_hash_plugin_source_hash_fkey",
 			"nameExplicit": false,
@@ -28606,6 +28954,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "plugin_revision",
 			"name": "plugin_revision_pkey",
 			"columns": ["id"],
@@ -29171,6 +29527,15 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_plugin_id_key",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
 			"table": "publication_link",
 			"name": "publication_link_token_hash_key",
 			"nameExplicit": false,
@@ -29560,6 +29925,13 @@
 			"table": "plugin_installation",
 			"name": "plugin_installation_incompatibility_reason_check",
 			"value": "\"incompatibility_reason\" is null or (\"incompatibility_reason\" in ('package-identity-conflict', 'rebuild-required', 'ryot-upgrade-required') and \"health\" = 'incompatible')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_pending_activation",
+			"name": "plugin_pending_activation_source_check",
+			"value": "\"source\" in ('push', 'install', 'update', 'rebuild')",
 			"entityType": "checks"
 		},
 		{

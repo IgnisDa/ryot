@@ -1,21 +1,24 @@
 import { DbError } from "@ryot-io/contract/errors";
 import {
-	contactsEnteredServers,
-	manifestTexts,
-	type PluginManifest,
-	pluginNetworkAccess,
-} from "@ryot-io/contract/modules/plugins/manifest";
+	PLUGIN_ACTIVATION_REVIEW_LIMITS,
+	type PluginActivationSource,
+} from "@ryot-io/contract/modules/plugins/authority";
+import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
+	type PluginActivationApproval,
+	type PluginActivationReview,
+	PluginApprovalRequired,
 	PluginConflictError,
 	type PluginHomeViewSelection,
+	type PluginMessageCatalogs,
 	PluginNotFoundError,
 	PluginRequestError,
 	type UpdatePluginInstallationBody,
 	type UpdatePrivatePluginBody,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import { KernelSavedViewRendererName } from "@ryot-io/contract/modules/saved-views/schemas";
-import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
@@ -23,10 +26,17 @@ import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-valu
 import { buildValidatedDefinitionSnapshot } from "@ryot-io/definitions/definition-set";
 import { definitionSourceFromSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
+import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
+import { formatForModel } from "@ryot-io/i18n/format";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-io/i18n/message";
+import { loadKernelCatalog } from "@ryot-io/kernel-messages/catalog";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { readPluginArchiveStream } from "@ryot-io/plugin-archive";
 import { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
+import type { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { Context, Effect, Layer, Result, Schema } from "effect";
+import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import {
 	ManagedAssetReferenceLocker,
@@ -36,11 +46,18 @@ import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { NotificationAdmissions } from "#modules/notifications/admission";
 import { ServerRelease } from "#platform/build-info";
-import { DatabaseSession } from "#platform/db/session";
+import { DatabaseSession, dieOnSessionState } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue } from "#platform/jobs/queue";
 
+import { PluginPendingActivationRepository } from "../activations/repository";
+import { PluginActivationRetirements } from "../activations/retirements";
+import { approvalCovers, needsApproval } from "../authority/approval";
+import { PLUGIN_DATA_IMPACT_LIMIT, pluginDataImpact } from "../authority/data-impact";
+import { authorityGrowth } from "../authority/growth";
+import { pluginAuthority } from "../authority/projection";
 import { PluginSourceBuilder } from "../builds/builder";
 import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
@@ -61,7 +78,7 @@ import {
 	structurePluginFailure,
 } from "../packages/pipeline";
 import { PluginRepository, type UnreadablePrivatePlugin } from "../packages/repository";
-import { validateAdditiveSchemaEvolution } from "../packages/schema-evolution";
+import { diffSchemaEvolution, SchemaEvolutionError } from "../packages/schema-evolution";
 import type {
 	BuiltPluginPackage,
 	NormalizedPlugin,
@@ -84,25 +101,76 @@ import { PluginInstallationRepository, type PluginInstallationRow } from "./repo
 
 type PrivatePluginPackageInput = BuiltPluginPackage | { readonly uploadToken: string };
 
+/** What submitted a candidate revision, and the review its caller approved if it can approve. */
+type ActivationInitiator = ActivationRequest & { readonly source: PluginActivationSource };
+
+type UpdatePrivatePluginInput = UpdatePrivatePluginTarget & {
+	readonly initiator: ActivationInitiator;
+};
+
+/** A request's caller: only a first-party app approves activation in the request itself. */
+type ActivationRequest = {
+	readonly firstParty: boolean;
+	readonly approved?: undefined | PluginActivationApproval;
+};
+
 type HomeSavedViewTarget = NonNullable<
 	Effect.Success<ReturnType<PluginInstallationRepository["Service"]["findHomeSavedView"]>>
 >;
 
-type InstallPrivatePluginInput = PrivatePluginPackageInput & {
+/** What activating a revision depends on beyond its own plugin. */
+type ActivationCandidate = Pick<NormalizedPlugin, "manifest"> & {
+	readonly compiledClient?: undefined | Pick<PluginClientArtifact, "imports">;
+};
+
+type InstallPrivatePluginInput = ActivationRequest &
+	PrivatePluginPackageInput & { readonly userId: UserId; readonly config: Record<string, unknown> };
+
+/** A person's decision in Ryot on a pending activation, as reviewed at `reviewRevision`. */
+type PendingActivationDecision = {
 	readonly userId: UserId;
-	readonly config: Record<string, unknown>;
+	readonly firstParty: boolean;
+	readonly reviewRevision: number;
+	readonly pendingActivationId: string;
 };
 
 type DecodedInstallPrivatePluginInput = BuiltPluginPackage & {
 	readonly userId: UserId;
+	readonly initiator: ActivationInitiator;
 	readonly config: Record<string, unknown>;
 };
 
-type UpdatePrivatePluginInput = PrivatePluginPackageInput &
-	Omit<UpdatePrivatePluginBody, "uploadToken"> & {
+type UpdatePrivatePluginTarget = PrivatePluginPackageInput &
+	Omit<UpdatePrivatePluginBody, "approved" | "uploadToken"> & {
 		readonly userId: UserId;
 		readonly installationId: string;
 	};
+
+/**
+ * A staged revision activating as a person approved it. `fence` re-checks, under the activation's
+ * locks, that it is still the activation they reviewed, and `stale` records a recounted data impact
+ * their approval no longer covers.
+ */
+type ReviewedActivation = {
+	readonly userId: UserId;
+	readonly baseRevisionId: null | string;
+	readonly approvedImpact: PluginActivationReview["impact"];
+	readonly config: undefined | Readonly<Record<string, unknown>>;
+	readonly staged: { readonly pluginId: string; readonly pluginRevisionId: string };
+	readonly fence: Effect.Effect<void, DbError | PluginConflictError | PluginNotFoundError>;
+	readonly stale: (
+		recounted: Pick<PluginActivationReview, "impact" | "baseCatalogs">,
+	) => Effect.Effect<void, DbError>;
+};
+
+const requireApprovalInRyot = (input: { readonly firstParty: boolean }) =>
+	input.firstParty
+		? Effect.void
+		: Effect.fail(new PluginApprovalRequired({ reason: { code: "approval-in-ryot-required" } }));
+
+const unattendedPush: ActivationInitiator = { source: "push", firstParty: false };
+
+const staleReview = () => new PluginConflictError({ reason: { code: "activation-review-stale" } });
 
 const REBUILD_BATCH_SIZE = 100;
 
@@ -136,6 +204,17 @@ const isUsableHomeSavedView = (
 	);
 };
 
+const catalogsLimitedTo = (
+	catalogs: PluginMessageCatalogs,
+	keys: ReadonlySet<string>,
+): PluginMessageCatalogs =>
+	Object.fromEntries(
+		Object.entries(catalogs).map(([locale, catalog]) => [
+			locale,
+			Object.fromEntries(Object.entries(catalog).filter(([key]) => keys.has(key))),
+		]),
+	);
+
 const structureOwnedPluginFailure = <A, R>(
 	effect: Effect.Effect<A, PluginNotFoundError | StructurablePluginFailure, R>,
 ) =>
@@ -148,6 +227,29 @@ const structureOwnedPluginFailure = <A, R>(
 		Effect.flatMap((result) =>
 			result.found ? Effect.succeed(result.value) : Effect.fail(result.error),
 		),
+	);
+
+// Failure structuring knows only plugin failures, so an approval refusal is held out of it.
+const holdApprovalRefusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+	effect.pipe(
+		Effect.map((value) => ({ value, refused: false as const })),
+		Effect.catchIf(
+			(error): error is Extract<E, PluginApprovalRequired> =>
+				error instanceof PluginApprovalRequired,
+			(refusal) => Effect.succeed({ refusal, refused: true as const }),
+		),
+	);
+
+const releaseApprovalRefusal = <A, E, R>(
+	effect: Effect.Effect<
+		| { readonly value: A; readonly refused: false }
+		| { readonly refused: true; readonly refusal: PluginApprovalRequired },
+		E,
+		R
+	>,
+) =>
+	Effect.flatMap(effect, (result) =>
+		result.refused ? Effect.fail(result.refusal) : Effect.succeed(result.value),
 	);
 
 const buildEffectiveDefinitions = (
@@ -197,6 +299,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const repository = yield* PluginRepository;
 			const definitions = yield* DefinitionRepository;
 			const ingestionLock = yield* PluginIngestionLock;
+			const pendingActivations = yield* PluginPendingActivationRepository;
+			const retirements = yield* PluginActivationRetirements;
 			const ingestionRetirement = yield* PluginIngestionRetirement;
 			const uploadIntents = yield* UploadIntentsService;
 			const objectStorage = yield* ObjectStorageService;
@@ -209,6 +313,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const entitlements = yield* EntitlementService;
 			const builder = yield* PluginSourceBuilder;
 			const jobs = yield* JobQueue;
+			const notifications = yield* NotificationAdmissions;
+			const kernelSourceCatalog = yield* loadKernelCatalog(SOURCE_LOCALE);
 			const assertPackageAvailable = Effect.fn("PluginInstallationService.assertPackageAvailable")(
 				function* (manifest: PluginManifest, pluginId?: PluginId) {
 					const reserved = yield* ingestionLock.reservedSystemPackageIds();
@@ -261,7 +367,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				},
 			);
 			const validateDependencies = Effect.fn("PluginInstallationService.validateDependencies")(
-				function* (plugin: NormalizedPlugin, userId: UserId) {
+				function* (plugin: ActivationCandidate, userId: UserId) {
 					const references = Object.values(plugin.manifest.dependencies ?? {});
 					if (references.length === 0) {
 						return yield* Effect.void;
@@ -420,9 +526,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					lifecycle: installation.isInitialized ? null : { activationId, installationId: state.id },
 				};
 			});
-			const dispatchRecoveryLifecycle = Effect.fn(
-				"PluginInstallationService.dispatchRecoveryLifecycle",
-			)(
+			const dispatchLifecycle = Effect.fn("PluginInstallationService.dispatchLifecycle")(
 				(
 					input: NonNullable<
 						Effect.Success<ReturnType<typeof savePrivateInstallation>>["lifecycle"]
@@ -432,10 +536,127 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						.dispatch(input)
 						.pipe(
 							Effect.catchCause((cause) =>
-								Effect.logError("plugin initialization recovery dispatch failed", cause),
+								Effect.logError("plugin installation lifecycle dispatch failed", cause).pipe(
+									Effect.annotateLogs({ installationId: input.installationId }),
+								),
 							),
 						),
 			);
+			/**
+			 * Checks that the owner's installation can take a revision and resolves the configuration it
+			 * would run with: a first installation's must be valid, while an existing installation whose
+			 * stored configuration no longer fits needs configuration.
+			 */
+			const prepareActivation = Effect.fn("PluginInstallationService.prepareActivation")(
+				function* (input: {
+					readonly contentHash: string;
+					readonly manifest: PluginManifest;
+					readonly installation: null | PluginInstallationRow;
+					readonly config: undefined | Readonly<Record<string, unknown>>;
+				}) {
+					const { installation } = input;
+					if (installation === null) {
+						return { installation, config: yield* resolveConfig(input.manifest, {}, input.config) };
+					}
+					if (
+						installation.health === "incompatible" &&
+						!installation.isInitialized &&
+						!(yield* repository.isActiveRevision({
+							contentHash: input.contentHash,
+							pluginId: installation.pluginId,
+						}))
+					) {
+						return yield* new PluginValidationError({
+							issues: ["Initialization recovery must use the retained package revision"],
+						});
+					}
+					const config = yield* Effect.result(
+						resolveConfig(input.manifest, installation.config, input.config),
+					);
+					if (installation.incompatibilityReason !== null && Result.isFailure(config)) {
+						return yield* config.failure;
+					}
+					return { config, installation };
+				},
+			);
+			/**
+			 * Makes a stored revision its plugin's active one and brings the owner's installation to it,
+			 * creating a first installation. It runs inside the owner's ingestion transaction.
+			 */
+			const activateStaged = Effect.fn("PluginInstallationService.activateStaged")(
+				function* (input: {
+					readonly userId: UserId;
+					readonly manifest: PluginManifest;
+					readonly prepared: Effect.Success<ReturnType<typeof prepareActivation>>;
+					readonly staged: { readonly pluginId: string; readonly pluginRevisionId: string };
+				}) {
+					const { userId, staged, prepared } = input;
+					yield* ingestionLock.activateUserPlugin(userId, staged);
+					yield* pendingActivations.deleteForPlugin(staged.pluginId);
+					const plugin = yield* repository.findPrivateTargetForUser(staged.pluginId, userId);
+					if (!plugin) {
+						return yield* new DbError({ message: "Activated plugin is not active" });
+					}
+					const propertiesSchema = input.manifest.configSchema;
+					if (prepared.installation === null) {
+						yield* lockSettingsAssetReferences({
+							propertiesSchema,
+							ownerUserId: userId,
+							properties: prepared.config,
+						});
+						const systemPlugins = yield* repository.listActiveSystemPlugins();
+						const current = yield* installations.listForUser(userId);
+						const state = yield* installations.upsertState({
+							userId,
+							isHidden: false,
+							health: "installing",
+							config: prepared.config,
+							pluginId: staged.pluginId,
+							sortOrder:
+								Math.max(systemPlugins.length - 1, ...current.map(({ sortOrder }) => sortOrder)) +
+								1,
+						});
+						if (!state) {
+							return yield* new DbError({ message: "Plugin installation upsert returned no row" });
+						}
+						const lifecycle = { installationId: state.id, activationId: plugin.activationId };
+						return { lifecycle, id: state.id, activationId: plugin.activationId };
+					}
+					const { config, installation } = prepared;
+					if (Result.isFailure(config)) {
+						yield* installations.updateHealth({
+							id: installation.id,
+							health: "needs-configuration",
+							healthReason: "Configuration does not match the active package revision",
+						});
+						return { lifecycle: null, id: installation.id, activationId: plugin.activationId };
+					}
+					yield* lockSettingsAssetReferences({
+						propertiesSchema,
+						ownerUserId: userId,
+						properties: config.success,
+					});
+					const saved = yield* savePrivateInstallation(userId, plugin, installation, {
+						config: config.success,
+						isHidden: installation.isHidden,
+						sortOrder: installation.sortOrder,
+					});
+					return { ...saved, activationId: saved.lifecycle?.activationId ?? plugin.activationId };
+				},
+			);
+			/** Checks a candidate's definitions together with the owner's other plugins and the system's. */
+			const validateEffectiveDefinitions = Effect.fn(
+				"PluginInstallationService.validateEffectiveDefinitions",
+			)(function* (userId: UserId, manifest: PluginManifest, pluginId: string | undefined) {
+				yield* buildEffectiveDefinitions(
+					yield* definitions.getGlobalSnapshot,
+					(yield* repository.listPrivateForUser(userId)).filter(
+						(candidate) => candidate.id !== pluginId,
+					),
+					{ manifest, id: pluginId ?? "private-plugin-candidate" },
+					yield* repository.listActiveSystemPlugins(),
+				);
+			});
 			const validateCandidate = Effect.fn("PluginInstallationService.validateCandidate")(function* (
 				userId: UserId,
 				source: Effect.Success<ReturnType<typeof normalizePluginSource>>,
@@ -467,21 +688,440 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						});
 					}
 				}
-				yield* buildEffectiveDefinitions(
-					yield* definitions.getGlobalSnapshot,
-					(yield* repository.listPrivateForUser(userId)).filter(
-						(candidate) => candidate.id !== target?.id,
-					),
-					{ manifest, id: target?.id ?? "private-plugin-candidate" },
-					yield* repository.listActiveSystemPlugins(),
-				);
+				yield* validateEffectiveDefinitions(userId, manifest, target?.id);
 				yield* validatePluginManifestReferences(manifest);
 				if (target !== undefined && "manifest" in target) {
-					yield* validateAdditiveSchemaEvolution(target.manifest, manifest);
+					const { refused } = diffSchemaEvolution(target.manifest, manifest);
+					if (refused.length > 0) {
+						return yield* new SchemaEvolutionError({ issues: refused });
+					}
 				}
 				const normalized = normalizePluginPackage(source);
 				yield* validatePluginExecutableScripts(normalized);
 				return normalized;
+			});
+			const reviewDataImpact = Effect.fn("PluginInstallationService.reviewDataImpact")(function* (
+				target: StoredPlugin,
+				next: PluginManifest,
+			) {
+				const result = yield* repository.countDataImpact(
+					target.id,
+					diffSchemaEvolution(target.manifest, next).impacts,
+					{ next, base: target.manifest },
+					PLUGIN_DATA_IMPACT_LIMIT,
+				);
+				if (result.shared) {
+					return yield* new PluginRequestError({ reason: { code: "data-used-by-other-plugins" } });
+				}
+				const { counted } = result;
+				if (
+					counted.length > PLUGIN_ACTIVATION_REVIEW_LIMITS.impact ||
+					counted.reduce((total, { count }) => total + count, 0) > PLUGIN_DATA_IMPACT_LIMIT
+				) {
+					return yield* new PluginRequestError({ reason: { code: "data-impact-too-large" } });
+				}
+				const { impact, baseTextKeys } = yield* pluginDataImpact(target.manifest, next, counted);
+				return {
+					impact,
+					baseCatalogs:
+						baseTextKeys.length === 0
+							? {}
+							: catalogsLimitedTo(
+									yield* repository.findActiveCatalogs(target.id),
+									new Set(baseTextKeys),
+								),
+				};
+			});
+			const reviewCandidate = Effect.fn("PluginInstallationService.reviewCandidate")(function* (
+				normalized: NormalizedPlugin,
+				target?: StoredPlugin | UnreadablePrivatePlugin,
+			) {
+				const base = target === undefined || "unreadable" in target ? undefined : target;
+				const textKeys = new Set(manifestTexts(normalized.manifest).map(({ text }) => text.key));
+				const review: PluginActivationReview = {
+					...(base === undefined
+						? { impact: [], baseCatalogs: {} }
+						: yield* reviewDataImpact(base, normalized.manifest)),
+					metadata: normalized.manifest.metadata,
+					catalogs: catalogsLimitedTo(normalized.catalogs, textKeys),
+					changes: authorityGrowth(
+						base === undefined
+							? null
+							: pluginAuthority(
+									base.manifest,
+									base.scripts,
+									yield* repository.findActiveClientImports(base.id),
+								),
+						pluginAuthority(
+							normalized.manifest,
+							normalized.scripts,
+							normalized.compiledClient?.imports ?? [],
+						),
+					),
+				};
+				if (review.changes.length > PLUGIN_ACTIVATION_REVIEW_LIMITS.changes) {
+					return yield* new PluginRequestError({ reason: { code: "activation-review-too-large" } });
+				}
+				return review;
+			});
+			// The plugin's name renders now: its catalogs stay inactive until the activation is approved.
+			const pendingActivationMessage = (pluginId: string, plugin: NormalizedPlugin) => {
+				const kernel = registerCatalog(
+					emptyCatalogRegistry,
+					KERNEL_NAMESPACE,
+					SOURCE_LOCALE,
+					kernelSourceCatalog,
+				);
+				const catalog = plugin.catalogs[SOURCE_LOCALE];
+				return kernelMessage("notification.plugin-activation-pending", {
+					plugin: formatForModel(
+						catalog === undefined
+							? kernel
+							: registerCatalog(kernel, pluginId, SOURCE_LOCALE, catalog),
+						stampNamespace(pluginId, plugin.manifest.metadata.name),
+					),
+				});
+			};
+			/**
+			 * Stores a candidate revision under the owner's ingestion lock, then activates it when it needs
+			 * no approval or its first-party caller approved its review. An approved revision that rewrites
+			 * stored rows is left `retiring`, for `settleActivation` once this transaction commits.
+			 * Otherwise it waits as the plugin's pending activation, superseding any earlier one.
+			 */
+			const activateOrStage = Effect.fn("PluginInstallationService.activateOrStage")(
+				function* (input: {
+					readonly userId: UserId;
+					readonly normalized: NormalizedPlugin;
+					readonly initiator: ActivationInitiator;
+					readonly installation: null | PluginInstallationRow;
+					readonly target?: StoredPlugin | UnreadablePrivatePlugin;
+					readonly config: undefined | Readonly<Record<string, unknown>>;
+				}) {
+					const { userId, target, initiator, normalized } = input;
+					const prepared = yield* prepareActivation({
+						config: input.config,
+						manifest: normalized.manifest,
+						installation: input.installation,
+						contentHash: normalized.contentHash,
+					});
+					const review = yield* reviewCandidate(normalized, target);
+					const approved =
+						!needsApproval(review) ||
+						(initiator.firstParty &&
+							initiator.approved !== undefined &&
+							approvalCovers(initiator.approved, review));
+					if (!approved && initiator.firstParty) {
+						return yield* staleReview();
+					}
+					// Pending activations never hold configuration, which may carry secrets.
+					if (!approved && input.config !== undefined) {
+						return yield* new PluginApprovalRequired({
+							reason: { code: "approval-in-ryot-required" },
+						});
+					}
+					const staged = yield* ingestionLock.stageUserPlugin(
+						normalized,
+						target === undefined
+							? { scope: "user", ownerId: userId }
+							: { scope: "user", ownerId: userId, pluginId: target.id },
+					);
+					if (target !== undefined && staged.pluginId !== target.id) {
+						return yield* new PluginValidationError({
+							issues: ["Plugin update did not retain its stable identity"],
+						});
+					}
+					if (approved && review.impact.length > 0 && target !== undefined) {
+						const baseRevisionId = yield* repository.findActiveRevisionId(target.id);
+						const reviewed: ReviewedActivation = {
+							userId,
+							staged,
+							baseRevisionId,
+							config: input.config,
+							stale: () => Effect.void,
+							approvedImpact: initiator.approved?.impact ?? [],
+							fence: Effect.flatMap(repository.findActiveRevisionId(target.id), (active) =>
+								active === baseRevisionId ? Effect.void : Effect.fail(staleReview()),
+							),
+						};
+						return { reviewed, pluginId: staged.pluginId, status: "retiring" as const };
+					}
+					if (approved) {
+						const activated = yield* activateStaged({
+							userId,
+							staged,
+							prepared,
+							manifest: normalized.manifest,
+						});
+						return { ...activated, status: "active" as const, pluginId: staged.pluginId };
+					}
+					const pending = yield* pendingActivations.upsert({
+						review,
+						ownerUserId: userId,
+						source: initiator.source,
+						pluginId: staged.pluginId,
+						revisionId: staged.pluginRevisionId,
+						baseRevisionId:
+							target === undefined ? null : yield* repository.findActiveRevisionId(target.id),
+					});
+					// A superseding candidate updates the row silently: its notice was admitted when it was created.
+					if (pending.reviewRevision === 0) {
+						yield* notifications
+							.admitWithin({
+								userId,
+								sourceRunId: null,
+								accountUserId: userId,
+								sourceSubmittedAt: null,
+								sourceKey: `plugin-activation:${pending.id}`,
+								request: {
+									kind: "message",
+									message: pendingActivationMessage(staged.pluginId, normalized),
+								},
+							})
+							.pipe(
+								Effect.catchTags({
+									NotificationAdmissionConflictError: (error) =>
+										new DbError({
+											message: `Pending activation notice refused: ${error.reason.code}`,
+										}),
+									NotificationAdmissionUnavailableError: (error) =>
+										new DbError({
+											message: `Pending activation notice refused: ${error.reason.code}`,
+										}),
+								}),
+							);
+					}
+					return { pluginId: staged.pluginId, status: "pending" as const };
+				},
+			);
+			const assertRemovedDeclarationsUnreferenced = Effect.fn(
+				"PluginInstallationService.assertRemovedDeclarationsUnreferenced",
+			)(function* (current: StoredPlugin | UnreadablePrivatePlugin, next: PluginManifest) {
+				if (!("manifest" in current)) {
+					return yield* Effect.void;
+				}
+				const declarations = yield* repository.findReferencedRemovedDeclarations(current, next);
+				if (declarations.length > 0) {
+					return yield* new PluginConflictError({
+						reason: {
+							declarations,
+							pluginId: PluginId.make(current.id),
+							code: "referenced-definition-incompatible",
+						},
+					});
+				}
+				return yield* Effect.void;
+			});
+			/** An uninstalled plugin's last revision, which reinstalling it is reviewed as an update of. */
+			const findReinstallTarget = Effect.fn("PluginInstallationService.findReinstallTarget")(
+				function* (userId: UserId, packageId: PluginPackageId) {
+					const claim = yield* repository.findPrivateByPackageIdForUser(packageId, userId);
+					return claim?.status === "inactive"
+						? ((yield* repository.findPrivateTargetForUser(claim.id, userId, "inactive")) ??
+								undefined)
+						: undefined;
+				},
+			);
+			/** Refuses a candidate whose schema changes no activation can apply over `current`. */
+			const assertEvolvable = Effect.fn("PluginInstallationService.assertEvolvable")(function* (
+				current: StoredPlugin | UnreadablePrivatePlugin,
+				next: PluginManifest,
+			) {
+				// A retained revision this release can't read has no declarations to compare.
+				if ("manifest" in current) {
+					const { refused } = diffSchemaEvolution(current.manifest, next);
+					if (refused.length > 0) {
+						return yield* new SchemaEvolutionError({ issues: refused });
+					}
+				}
+				return yield* assertRemovedDeclarationsUnreferenced(current, next);
+			});
+			// A reviewed revision passed the checks against its own plugin when it was staged, and the
+			// active revision is fenced; reservations and references by other plugins may have changed since.
+			const lockApprovalTarget = Effect.fn("PluginInstallationService.lockApprovalTarget")(
+				function* (
+					userId: UserId,
+					pending: { readonly pluginId: string; readonly baseRevisionId: null | string },
+					manifest: PluginManifest,
+				) {
+					const pluginId = PluginId.make(pending.pluginId);
+					if (pending.baseRevisionId === null) {
+						yield* assertPackageAvailable(manifest);
+						return { current: null, installation: null };
+					}
+					const current = yield* repository.findPrivateTargetForUser(pluginId, userId);
+					const reinstalled = current
+						? null
+						: yield* repository.findPrivateTargetForUser(pluginId, userId, "inactive");
+					if (reinstalled) {
+						yield* assertPackageAvailable(manifest, pluginId);
+						yield* assertRemovedDeclarationsUnreferenced(reinstalled, manifest);
+						return { installation: null, current: reinstalled };
+					}
+					const installation = yield* installations.findByUserAndPlugin(userId, pluginId);
+					if (!current || !installation) {
+						return yield* new PluginNotFoundError({
+							reason: { pluginId, code: "plugin-not-found" },
+						});
+					}
+					yield* installations.assertIngestionActive(userId, installation.id);
+					yield* assertPackageAvailable(manifest, pluginId);
+					yield* assertRemovedDeclarationsUnreferenced(current, manifest);
+					return { current, installation };
+				},
+			);
+			/**
+			 * Re-checks a reviewed activation against the owner's other plugins inside a transaction holding
+			 * the owner's ingestion lock, as staging did, and recounts its data impact against the approved one.
+			 */
+			const checkReviewed = Effect.fn("PluginInstallationService.checkReviewed")(function* (
+				input: ReviewedActivation,
+			) {
+				const { userId, staged } = input;
+				yield* input.fence;
+				const revision = yield* repository.findRevision(staged.pluginRevisionId);
+				const { manifest } = revision;
+				const compatibility = pluginManifestCompatibility(manifest, yield* ServerRelease);
+				if (compatibility.code !== "compatible") {
+					return yield* new PluginRequestError({ reason: compatibility });
+				}
+				const { current, installation } = yield* lockApprovalTarget(
+					userId,
+					{ pluginId: staged.pluginId, baseRevisionId: input.baseRevisionId },
+					manifest,
+				);
+				yield* validateEffectiveDefinitions(userId, manifest, staged.pluginId);
+				yield* validateDependencies(
+					{ manifest, compiledClient: { imports: revision.imports } },
+					userId,
+				);
+				const prepared = yield* prepareActivation({
+					manifest,
+					installation,
+					config: input.config,
+					contentHash: revision.contentHash,
+				});
+				const recounted =
+					current !== null && "manifest" in current
+						? yield* reviewDataImpact(current, manifest)
+						: { impact: [], baseCatalogs: {} };
+				return {
+					manifest,
+					prepared,
+					recounted,
+					covered: approvalCovers(
+						{ changes: [], impact: input.approvedImpact },
+						{ changes: [], impact: recounted.impact },
+					),
+				};
+			});
+			/**
+			 * Activates a reviewed revision. One that still rewrites stored rows commits their retirements
+			 * with it through `ChangeSets`; growth beyond the approved impact refuses the activation as
+			 * stale once `stale` recorded it.
+			 */
+			const activateReviewed = Effect.fn("PluginInstallationService.activateReviewed")(function* (
+				input: ReviewedActivation,
+			) {
+				const { userId, staged } = input;
+				if (input.approvedImpact.length > 0 && input.baseRevisionId !== null) {
+					const base = yield* repository.findRevision(input.baseRevisionId);
+					const { manifest } = yield* repository.findRevision(staged.pluginRevisionId);
+					const checked = yield* Ref.make<null | Effect.Success<ReturnType<typeof checkReviewed>>>(
+						null,
+					);
+					const activated = yield* Ref.make<null | Effect.Success<
+						ReturnType<typeof activateStaged>
+					>>(null);
+					yield* Effect.uninterruptible(
+						retirements.commit({
+							userId,
+							manifest,
+							base: base.manifest,
+							pluginId: PluginId.make(staged.pluginId),
+							impacts: diffSchemaEvolution(base.manifest, manifest).impacts,
+							lock: repository
+								.lockIngestionForUser(userId)
+								.pipe(Effect.andThen(installations.lockActivation(userId, staged.pluginId))),
+							check: dieOnSessionState(
+								Effect.gen(function* () {
+									const result = yield* checkReviewed(input);
+									if (!result.covered) {
+										yield* input.stale(result.recounted);
+										yield* invalidator.user(userId);
+										return yield* staleReview();
+									}
+									yield* Ref.set(checked, result);
+									return result.recounted.impact.length > 0;
+								}),
+							),
+							written: dieOnSessionState(
+								Effect.gen(function* () {
+									const result = yield* Ref.get(checked);
+									if (result === null) {
+										return yield* new DbError({
+											message: "Retired data activated no checked revision",
+										});
+									}
+									yield* Ref.set(
+										activated,
+										yield* activateStaged({
+											userId,
+											staged,
+											manifest: result.manifest,
+											prepared: result.prepared,
+										}),
+									);
+									yield* invalidator.user(userId);
+									return yield* Effect.void;
+								}),
+							),
+						}),
+					);
+					const retired = yield* Ref.get(activated);
+					if (retired !== null) {
+						return retired;
+					}
+				}
+				const outcome = yield* Effect.uninterruptible(
+					transaction(
+						userId,
+						Effect.gen(function* () {
+							yield* repository.lockIngestionForUser(userId);
+							const result = yield* checkReviewed(input);
+							if (!result.covered) {
+								yield* input.stale(result.recounted);
+								return { stale: true as const };
+							}
+							// Rows to rewrite appeared after the retirements found none.
+							if (result.recounted.impact.length > 0) {
+								return { stale: true as const };
+							}
+							return {
+								stale: false as const,
+								activated: yield* activateStaged({
+									userId,
+									staged,
+									manifest: result.manifest,
+									prepared: result.prepared,
+								}),
+							};
+						}),
+					),
+				);
+				if (outcome.stale) {
+					return yield* staleReview();
+				}
+				return outcome.activated;
+			});
+			/** Finishes an activation its staging transaction left to rewrite stored rows. */
+			const settleActivation = Effect.fn("PluginInstallationService.settleActivation")(function* (
+				staged: Effect.Success<ReturnType<typeof activateOrStage>>,
+			) {
+				if (staged.status !== "retiring") {
+					return staged;
+				}
+				const activated = yield* activateReviewed(staged.reviewed);
+				return { ...activated, status: "active" as const, pluginId: staged.pluginId };
 			});
 			const findPrivateTarget = Effect.fn("PluginInstallationService.findPrivateTarget")(function* (
 				userId: UserId,
@@ -678,21 +1318,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				return payload;
 			});
 
-			const dispatchInstallationLifecycle = Effect.fn(
-				"PluginInstallationService.dispatchInstallationLifecycle",
-			)(function* (state: PluginInstallationRow, activationId: string) {
-				const dispatched = yield* Effect.result(
-					lifecycleDispatcher.dispatch({ activationId, installationId: state.id }),
-				);
-				if (Result.isSuccess(dispatched)) {
-					return state;
-				}
-				yield* Effect.logError("plugin installation lifecycle dispatch failed").pipe(
-					Effect.annotateLogs({ installationId: state.id }),
-				);
-				return state;
-			});
-
 			const installPrivateUnlocked = Effect.fn("PluginInstallationService.installPrivateUnlocked")(
 				function* (input: DecodedInstallPrivatePluginInput) {
 					const normalized = yield* validateCandidate(
@@ -701,18 +1326,11 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					);
 					const { manifest } = normalized;
 					const packageId = manifest.metadata.packageId;
-					const systemPlugins = yield* repository.listActiveSystemPlugins();
-					const config = yield* resolveConfig(manifest, {}, input.config);
 					const installed = yield* Effect.uninterruptible(
 						transaction(
 							input.userId,
 							Effect.gen(function* () {
 								yield* repository.lockIngestionForUser(input.userId);
-								yield* lockSettingsAssetReferences({
-									properties: config,
-									ownerUserId: input.userId,
-									propertiesSchema: manifest.configSchema,
-								});
 								yield* assertPackageAvailable(manifest);
 								const currentClaim = yield* repository.findPrivateByPackageIdForUser(
 									packageId,
@@ -723,46 +1341,36 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 										reason: { packageId, code: "already-installed" },
 									});
 								}
+								const retained = yield* findReinstallTarget(input.userId, packageId);
+								if (retained) {
+									yield* assertEvolvable(retained, manifest);
+								}
 								yield* validateDependencies(normalized, input.userId);
-								const pluginId = yield* ingestionLock.persistUserPlugin(normalized, {
-									scope: "user",
-									ownerId: input.userId,
-								});
-								const existing = yield* installations.findByUserAndPlugin(input.userId, pluginId);
-								const current = yield* installations.listForUser(input.userId);
-								const sortOrder =
-									existing?.sortOrder ??
-									Math.max(
-										systemPlugins.length - 1,
-										...current.map(({ sortOrder: order }) => order),
-									) + 1;
-								const existingState = yield* installations.upsertState({
-									config,
-									pluginId,
-									sortOrder,
-									isHidden: false,
-									health: "installing",
+								return yield* activateOrStage({
+									normalized,
+									...(retained === undefined ? {} : { target: retained }),
+									installation: null,
 									userId: input.userId,
+									initiator: input.initiator,
+									config: Object.keys(input.config).length > 0 ? input.config : undefined,
 								});
-								if (!existingState) {
-									return yield* new DbError({
-										message: "Plugin installation upsert returned no row",
-									});
-								}
-								const active = yield* repository.findPrivateByIdForUser(pluginId, input.userId);
-								if (!active) {
-									return yield* new DbError({ message: "Installed plugin is not active" });
-								}
-								return { state: existingState, activationId: active.activationId };
 							}),
 						),
-					);
-					yield* dispatchInstallationLifecycle(installed.state, installed.activationId);
+					).pipe(Effect.flatMap(settleActivation));
+					const { contentHash } = normalized;
+					const pluginId = PluginId.make(installed.pluginId);
+					if (installed.status === "pending") {
+						return { pluginId, contentHash, status: installed.status };
+					}
+					if (installed.lifecycle) {
+						yield* dispatchLifecycle(installed.lifecycle);
+					}
 					return {
-						id: installed.state.id,
-						contentHash: normalized.contentHash,
+						pluginId,
+						contentHash,
+						id: installed.id,
+						status: installed.status,
 						activationId: installed.activationId,
-						pluginId: PluginId.make(installed.state.pluginId),
 					};
 				},
 			);
@@ -776,10 +1384,28 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 									...pluginPackage,
 									userId: input.userId,
 									config: input.config,
+									initiator: {
+										source: "install",
+										approved: input.approved,
+										firstParty: input.firstParty,
+									},
 								}),
 							).pipe(
-								Effect.map(({ id, pluginId, activationId }) => ({ id, pluginId, activationId })),
+								Effect.map((installed) =>
+									installed.status === "pending"
+										? { status: installed.status, pluginId: installed.pluginId }
+										: {
+												id: installed.id,
+												status: installed.status,
+												pluginId: installed.pluginId,
+												activationId: installed.activationId,
+											},
+								),
+								// Only an existing installation can disappear while it is saved.
+								Effect.catchTag("PluginNotFoundError", Effect.die),
+								holdApprovalRefusal,
 								structurePluginFailure,
+								releaseApprovalRefusal,
 							),
 						),
 					),
@@ -792,7 +1418,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					readonly installationId?: string | undefined;
 				}) =>
 					Effect.gen(function* () {
-						const target =
+						const installed =
 							input.installationId === undefined
 								? undefined
 								: (yield* findPrivateTarget(input.userId, input.installationId)).plugin;
@@ -801,37 +1427,18 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							input.userId,
 						);
 						const pluginPackage = yield* openPluginArchive(upload.locator, input.userId);
+						const target =
+							installed ??
+							(yield* findReinstallTarget(input.userId, pluginPackage.manifest.metadata.packageId));
 						const normalized = yield* validateCandidate(
 							input.userId,
 							yield* normalizePluginSource(pluginPackage.manifest, archiveSource(pluginPackage)),
 							target,
 						);
 						yield* validateDependencies(normalized, input.userId);
-						const { metadata, operations, configSchema } = normalized.manifest;
-						const textKeys = new Set(
-							manifestTexts(normalized.manifest).map(({ text }) => text.key),
-						);
-						const network = pluginNetworkAccess(normalized.manifest);
 						return {
-							metadata,
-							configSchema,
-							network: {
-								origins: network.origins,
-								enteredServers: contactsEnteredServers(network),
-							},
-							operations: operations.map(({ auth, slug, hints, title, description }) => ({
-								auth,
-								slug,
-								hints,
-								title,
-								description,
-							})),
-							catalogs: Object.fromEntries(
-								Object.entries(normalized.catalogs).map(([locale, catalog]) => [
-									locale,
-									Object.fromEntries(Object.entries(catalog).filter(([key]) => textKeys.has(key))),
-								]),
-							),
+							configSchema: normalized.manifest.configSchema,
+							review: yield* reviewCandidate(normalized, target),
 						};
 					}).pipe(structureOwnedPluginFailure),
 			);
@@ -872,108 +1479,185 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												reason: { pluginId, code: "plugin-not-found" },
 											});
 										}
-										// A retained revision this release can't read has no declarations to compare.
-										if ("manifest" in current) {
-											yield* validateAdditiveSchemaEvolution(current.manifest, manifest);
-										}
-										const declarations =
-											"manifest" in current
-												? yield* repository.findReferencedRemovedDeclarations(current, manifest)
-												: [];
-										if (declarations.length > 0) {
-											return yield* new PluginConflictError({
-												reason: {
-													pluginId,
-													declarations,
-													code: "referenced-definition-incompatible",
-												},
-											});
-										}
+										yield* assertEvolvable(current, manifest);
 										if (current.contentHash !== input.contentHash) {
 											return yield* new PluginConflictError({
 												reason: { pluginId, code: "source-revision-stale" },
 											});
 										}
 										yield* validateDependencies(normalized, input.userId);
-										if (
-											currentInstallation.health === "incompatible" &&
-											!currentInstallation.isInitialized &&
-											normalized.contentHash !== current.contentHash
-										) {
-											return yield* new PluginValidationError({
-												issues: ["Initialization recovery must use the retained package revision"],
-											});
-										}
-										const configResult = yield* Effect.result(
-											resolveConfig(manifest, currentInstallation.config, input.config),
-										);
-										if (
-											currentInstallation.incompatibilityReason !== null &&
-											Result.isFailure(configResult)
-										) {
-											return yield* configResult.failure;
-										}
-										const persistedId = yield* ingestionLock.persistUserPlugin(normalized, {
-											scope: "user",
-											pluginId: current.id,
-											ownerId: input.userId,
+										return yield* activateOrStage({
+											normalized,
+											target: current,
+											config: input.config,
+											userId: input.userId,
+											initiator: input.initiator,
+											installation: currentInstallation,
 										});
-										if (persistedId !== current.id) {
-											return yield* new PluginValidationError({
-												issues: ["Plugin update did not retain its stable identity"],
-											});
-										}
-										if (Result.isFailure(configResult)) {
-											const healthReason =
-												"Configuration does not match the active package revision";
-											yield* installations.updateHealth({
-												healthReason,
-												id: currentInstallation.id,
-												health: "needs-configuration",
-											});
-											return { id: currentInstallation.id };
-										}
-										yield* lockSettingsAssetReferences({
-											ownerUserId: input.userId,
-											properties: configResult.success,
-											propertiesSchema: manifest.configSchema,
-										});
-										return yield* savePrivateInstallation(
-											input.userId,
-											current,
-											currentInstallation,
-											{
-												config: configResult.success,
-												isHidden: currentInstallation.isHidden,
-												sortOrder: currentInstallation.sortOrder,
-											},
-										);
 									}),
 								),
-							);
-							if ("lifecycle" in updated && updated.lifecycle) {
-								yield* dispatchRecoveryLifecycle(updated.lifecycle);
+							).pipe(Effect.flatMap(settleActivation));
+							const { contentHash } = normalized;
+							if (updated.status === "pending") {
+								return { pluginId, contentHash, status: updated.status };
 							}
-							return {
-								id: updated.id,
-								pluginId: PluginId.make(plugin.id),
-								contentHash: normalized.contentHash,
-							};
+							if (updated.lifecycle) {
+								yield* dispatchLifecycle(updated.lifecycle);
+							}
+							return { pluginId, contentHash, id: updated.id, status: updated.status };
 						}),
 					);
 				},
 			);
 
 			const updatePrivatePlugin = Effect.fn("PluginInstallationService.updatePrivatePlugin")(
-				(input: UpdatePrivatePluginInput) =>
+				(input: ActivationRequest & UpdatePrivatePluginTarget) =>
 					entitlements.require("pro").pipe(
 						Effect.andThen(
-							updatePrivateUnlocked(input).pipe(
-								Effect.map(({ id, pluginId }) => ({ id, pluginId })),
+							updatePrivateUnlocked({
+								...input,
+								initiator: {
+									source: "update",
+									approved: input.approved,
+									firstParty: input.firstParty,
+								},
+							}).pipe(
+								Effect.map((updated) =>
+									updated.status === "pending"
+										? { status: updated.status, pluginId: updated.pluginId }
+										: { id: updated.id, status: updated.status, pluginId: updated.pluginId },
+								),
+								holdApprovalRefusal,
 								structureOwnedPluginFailure,
+								releaseApprovalRefusal,
 							),
 						),
 					),
+			);
+
+			/** Queues the rebuild job when the plugin's active revision was built for another release. */
+			const queueRebuildIfStale = Effect.fn("PluginInstallationService.queueRebuildIfStale")(
+				function* (pluginId: string) {
+					const built = yield* repository.findBuiltRelease(pluginId);
+					yield* queueStaleBuildRebuild(jobs, built === null ? [] : [built]);
+				},
+			);
+
+			/** The caller's pending activation, still as reviewed at `reviewRevision`. */
+			const findDecidedPendingActivation = Effect.fn(
+				"PluginInstallationService.findDecidedPendingActivation",
+			)(function* (input: PendingActivationDecision) {
+				const pending = yield* pendingActivations.find({
+					ownerUserId: input.userId,
+					id: input.pendingActivationId,
+				});
+				if (!pending) {
+					return yield* new PluginNotFoundError({
+						reason: { code: "pending-activation-not-found" },
+					});
+				}
+				if (pending.reviewRevision !== input.reviewRevision) {
+					return yield* staleReview();
+				}
+				return pending;
+			});
+
+			/**
+			 * The caller's pending activation, still as reviewed at `reviewRevision` and against the
+			 * plugin's active revision it was reviewed against.
+			 */
+			const findReviewedPendingActivation = Effect.fn(
+				"PluginInstallationService.findReviewedPendingActivation",
+			)(function* (input: PendingActivationDecision) {
+				const pending = yield* findDecidedPendingActivation(input);
+				if ((yield* repository.findActiveRevisionId(pending.pluginId)) !== pending.baseRevisionId) {
+					return yield* staleReview();
+				}
+				return pending;
+			});
+
+			const approvePendingActivationUnlocked = Effect.fn(
+				"PluginInstallationService.approvePendingActivationUnlocked",
+			)(function* (input: PendingActivationDecision) {
+				const pending = yield* findReviewedPendingActivation(input);
+				const activated = yield* activateReviewed({
+					config: undefined,
+					userId: input.userId,
+					approvedImpact: pending.review.impact,
+					baseRevisionId: pending.baseRevisionId,
+					fence: Effect.asVoid(findReviewedPendingActivation(input)),
+					staged: { pluginId: pending.pluginId, pluginRevisionId: pending.revisionId },
+					stale: (recounted) =>
+						pendingActivations
+							.upsert({
+								source: pending.source,
+								pluginId: pending.pluginId,
+								revisionId: pending.revisionId,
+								ownerUserId: pending.ownerUserId,
+								baseRevisionId: pending.baseRevisionId,
+								review: { ...pending.review, ...recounted },
+							})
+							.pipe(Effect.asVoid),
+				});
+				if (activated.lifecycle) {
+					yield* dispatchLifecycle(activated.lifecycle);
+				}
+				yield* queueRebuildIfStale(pending.pluginId);
+				return { id: activated.id, pluginId: PluginId.make(pending.pluginId) };
+			});
+
+			/** Activates the caller's pending revision, installing a plugin that was only pending. */
+			const approvePendingActivation = Effect.fn(
+				"PluginInstallationService.approvePendingActivation",
+			)((input: PendingActivationDecision) =>
+				entitlements
+					.require("pro")
+					.pipe(
+						Effect.andThen(requireApprovalInRyot(input)),
+						Effect.andThen(
+							approvePendingActivationUnlocked(input).pipe(structureOwnedPluginFailure),
+						),
+					),
+			);
+
+			/**
+			 * Discards the caller's pending revision; a plugin that was only pending becomes inactive. A
+			 * declined rebuild counts as this release's failed rebuild, so the plugin needs updating.
+			 */
+			const declinePendingActivation = Effect.fn(
+				"PluginInstallationService.declinePendingActivation",
+			)((input: PendingActivationDecision) =>
+				entitlements.require("pro").pipe(
+					Effect.andThen(requireApprovalInRyot(input)),
+					Effect.andThen(
+						transaction(
+							input.userId,
+							Effect.gen(function* () {
+								yield* repository.lockIngestionForUser(input.userId);
+								const pending = yield* findDecidedPendingActivation(input);
+								yield* pendingActivations.deleteForPlugin(pending.pluginId);
+								const active = yield* repository.findActiveRevisionId(pending.pluginId);
+								if (active === null) {
+									yield* repository.deactivate(pending.pluginId);
+								} else if (pending.source === "rebuild" && active === pending.baseRevisionId) {
+									const current = yield* repository.findPrivateTargetForUser(
+										pending.pluginId,
+										input.userId,
+									);
+									if (current) {
+										yield* repository.recordRebuildFailure({
+											pluginId: current.id,
+											release: yield* ServerRelease,
+											contentHash: current.contentHash,
+										});
+									}
+								} else {
+									yield* queueRebuildIfStale(pending.pluginId);
+								}
+							}),
+						),
+					),
+				),
 			);
 
 			const pushPrivatePlugin = Effect.fn("PluginInstallationService.pushPrivatePlugin")(
@@ -1000,12 +1684,16 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												? null
 												: yield* installations.findByUserAndPlugin(input.userId, claim.id);
 										if (claim === null || installation === null) {
-											const { id, pluginId, contentHash } = yield* installPrivateUnlocked({
+											const installed = yield* installPrivateUnlocked({
 												...pluginPackage,
 												config: {},
 												userId: input.userId,
+												initiator: unattendedPush,
 											});
-											return { id, pluginId, contentHash };
+											const { status, pluginId, contentHash } = installed;
+											return status === "pending"
+												? { status, pluginId, contentHash }
+												: { status, pluginId, contentHash, id: installed.id };
 										}
 										const fenced = before.get(packageId);
 										if (fenced?.id !== claim.id) {
@@ -1019,12 +1707,17 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 										return yield* updatePrivateUnlocked({
 											...pluginPackage,
 											userId: input.userId,
+											initiator: unattendedPush,
 											contentHash: fenced.contentHash,
 											installationId: installation.id,
 										});
 									}),
 								);
-							}).pipe(structureOwnedPluginFailure),
+							}).pipe(
+								// A push carries no configuration, which is all an approval refusal guards.
+								Effect.catchTag("PluginApprovalRequired", Effect.die),
+								structureOwnedPluginFailure,
+							),
 						),
 					),
 			);
@@ -1053,6 +1746,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							userId,
 							contentHash: plugin.contentHash,
 							installationId: target.installationId,
+							initiator: { source: "rebuild", firstParty: false },
 						});
 					}).pipe(
 						Effect.catchIf(isRebuildFailure, (failure) =>
@@ -1245,7 +1939,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					),
 				);
 				if (updated.lifecycle) {
-					yield* dispatchRecoveryLifecycle(updated.lifecycle);
+					yield* dispatchLifecycle(updated.lifecycle);
 				}
 				return { id: updated.id, pluginId: PluginId.make(plugin.id) };
 			});
@@ -1376,6 +2070,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								}
 								yield* installations.remove(removed.result.id);
 								yield* repository.deactivate(current.id);
+								yield* pendingActivations.deleteForPlugin(current.id);
 								yield* invalidator.user(userId);
 								return yield* Effect.void;
 							}),
@@ -1405,6 +2100,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				updatePrivatePlugin,
 				inspectPrivatePlugin,
 				installPrivatePlugin,
+				approvePendingActivation,
+				declinePendingActivation,
 				rebuildStalePrivatePlugins,
 				provisionSystemInstallations,
 				reconcileSystemInstallations,

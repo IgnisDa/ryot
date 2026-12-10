@@ -772,6 +772,19 @@ const pluginInstallation: TableBinding<"pluginInstallation"> = {
 	},
 };
 
+const pluginPendingActivation: TableBinding<"pluginPendingActivation"> = {
+	relation: "plugin_pending_activation",
+	policies: { user: { type: "owned", includeGlobal: false, column: "owner_user_id" } },
+	fields: {
+		id: column("id"),
+		source: column("source"),
+		review: column("review"),
+		pluginId: column("plugin_id"),
+		createdAt: column("created_at"),
+		reviewRevision: column("review_revision"),
+	},
+};
+
 const definitionFields = {
 	id: column("id"),
 	slug: column("slug"),
@@ -1574,6 +1587,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	migrationReportDetail,
 	relationshipProjection,
 	userLifecycleOperation,
+	pluginPendingActivation,
 	sandboxProviderOperation,
 	notificationSubscription,
 };

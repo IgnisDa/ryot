@@ -32,6 +32,7 @@ const hostLayer = Layer.mergeAll(
 		save: () => Effect.die("unused"),
 		patchWithin: () => Effect.die("unused"),
 		lockForPatch: () => Effect.die("unused"),
+		retireWithin: () => Effect.die("unused"),
 	}),
 	Layer.succeed(ImportSourceStateStore, {
 		load: () => Effect.die("unused"),

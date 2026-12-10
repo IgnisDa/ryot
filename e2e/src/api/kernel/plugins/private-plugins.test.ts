@@ -46,6 +46,7 @@ import {
 	uploadTemporaryArchive,
 } from "~/fixtures/kernel";
 import { pluginSourceTree } from "~/fixtures/kernel/compiled-package";
+import { approvedInstall } from "~/fixtures/kernel/plugin-approval";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -368,6 +369,7 @@ describe("private plugins", () => {
 			);
 			expect(after).toEqual(before);
 			expect(updated).toEqual<unknown>({
+				status: "active",
 				id: requireRyotQLText(after, "installationId"),
 				pluginId: requireRyotQLText(after, "pluginId"),
 			});
@@ -558,20 +560,26 @@ describe("private plugins", () => {
 			const uploadToken = yield* uploadPrivatePluginPackage(client, plugin);
 
 			const inspection = yield* client.call((c) => c.plugins.inspect({ payload: { uploadToken } }));
-			expect(inspection.metadata).toMatchObject({ packageId, name: plugin.manifest.metadata.name });
-			expect(inspection.network).toEqual({
-				enteredServers: false,
-				origins: ["https://api.example.com"],
+			expect(inspection.review.metadata).toMatchObject({
+				packageId,
+				name: plugin.manifest.metadata.name,
+			});
+			expect(inspection.review.changes).toContainEqual({
+				kind: "site",
+				origin: "https://api.example.com",
 			});
 			expect(Object.keys(inspection.configSchema.fields).sort()).toEqual(
 				[PRIVATE_PLUGIN_CONFIG_KEY, PRIVATE_PLUGIN_SECRET_KEY].sort(),
 			);
-			expect(inspection.operations.map(({ slug }) => slug)).toEqual([plugin.operationSlug]);
 			expect((yield* listPlugins(client)).some((item) => item.packageId === packageId)).toBe(false);
 
 			yield* client.call((c) =>
 				c.plugins.install({
-					payload: { uploadToken, config: { [PRIVATE_PLUGIN_CONFIG_KEY]: "alpha" } },
+					payload: {
+						uploadToken,
+						config: { [PRIVATE_PLUGIN_CONFIG_KEY]: "alpha" },
+						approved: { impact: inspection.review.impact, changes: inspection.review.changes },
+					},
 				}),
 			);
 			const repeated = yield* uploadPrivatePluginPackage(client, plugin);
@@ -600,7 +608,8 @@ describe("private plugins", () => {
 					payload: { uploadToken: sameUpload, installationId: installed.installationId },
 				}),
 			);
-			expect(update.metadata.packageId).toBe(installed.manifest.metadata.packageId);
+			expect(update.review.metadata.packageId).toBe(installed.manifest.metadata.packageId);
+			expect(update.review.changes).toEqual([]);
 
 			const other = privatePluginPackage();
 			const ownerUpload = yield* uploadPrivatePluginPackage(owner.client, other);
@@ -648,10 +657,16 @@ describe("private plugins", () => {
 			);
 			const uploadToken = yield* uploadTemporaryArchive(client, bytes, { fileName: "fixture.zip" });
 			const inspection = yield* client.call((c) => c.plugins.inspect({ payload: { uploadToken } }));
-			expect(inspection.metadata.packageId).toBe(fixturePlugin.metadata.packageId);
+			expect(inspection.review.metadata.packageId).toBe(fixturePlugin.metadata.packageId);
 
 			const installed = yield* client.call((c) =>
-				c.plugins.install({ payload: { config: {}, uploadToken } }),
+				c.plugins.install({
+					payload: {
+						config: {},
+						uploadToken,
+						approved: { impact: inspection.review.impact, changes: inspection.review.changes },
+					},
+				}),
 			);
 			expect((yield* namespaceInstallation(client, installed.pluginId)).health).toBe("ready");
 		}),
@@ -711,7 +726,7 @@ describe("private plugins", () => {
 			const uploadToken = yield* uploadPrivatePluginPackage(client, plugin);
 			const payload = { uploadToken, config: { [PRIVATE_PLUGIN_CONFIG_KEY]: "alpha" } };
 
-			yield* client.call((c) => c.plugins.install({ payload }));
+			yield* client.call((c) => approvedInstall(c, payload));
 			const failure = yield* Effect.flip(client.call((c) => c.plugins.install({ payload })));
 
 			assertTaggedError(failure, "PluginRequestError");

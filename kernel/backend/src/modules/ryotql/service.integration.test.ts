@@ -67,6 +67,7 @@ import {
 } from "@ryot-io/ryotql-recipes/instance-admin";
 import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { assert } from "@ryot-io/testing/assert";
@@ -87,6 +88,7 @@ import {
 	plugin,
 	pluginConfigRevision,
 	pluginInstallation,
+	pluginPendingActivation,
 	sandboxScript,
 } from "#schema/tables/core";
 import {
@@ -421,6 +423,25 @@ const seedCatalog = Effect.gen(function* () {
 				.update(pluginInstallation)
 				.set({ activeConfigRevisionId: "private-config" })
 				.where(eq(pluginInstallation.id, "owner-private"));
+			yield* db
+				.insert(pluginPendingActivation)
+				.values(
+					(["private", "other"] as const).map((slug) => ({
+						baseRevisionId: null,
+						id: `${slug}-pending`,
+						source: "push" as const,
+						pluginId: `${slug}-plugin`,
+						revisionId: `${slug}-plugin-revision`,
+						ownerUserId: slug === "private" ? "owner" : "other",
+						review: {
+							impact: [],
+							catalogs: {},
+							baseCatalogs: {},
+							metadata: fixtureManifest().metadata,
+							changes: [{ kind: "site" as const, origin: "https://feeds.example.test" }],
+						},
+					})),
+				);
 			yield* db
 				.insert(sandboxScript)
 				.values([
@@ -1574,6 +1595,32 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						installations.items.find(({ packageId }) => packageId === "test/private")
 							?.configuredSecrets,
 					).toEqual(["token"]);
+
+					const pendingRecipe = pluginPendingActivationsRecipe;
+					const pending = Result.getOrThrow(
+						pendingRecipe.decode(
+							yield* service.executeForUser("owner", null, "kernel", {
+								arguments: {},
+								pages: { activations: { limit: 20 } },
+								source: { kind: "inline", document: pendingRecipe.document },
+							}),
+						),
+					);
+					expect(pending.items).toMatchObject([
+						{
+							source: "push",
+							reviewRevision: 0,
+							id: "private-pending",
+							pluginId: "private-plugin",
+							review: {
+								impact: [],
+								catalogs: {},
+								baseCatalogs: {},
+								metadata: fixtureManifest().metadata,
+								changes: [{ kind: "site", origin: "https://feeds.example.test" }],
+							},
+						},
+					]);
 
 					const usersRecipe = instanceAdminUsersRecipe;
 					const usersRecipeRequest = {

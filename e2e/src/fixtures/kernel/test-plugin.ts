@@ -38,6 +38,7 @@ import {
 	type PluginPackageInput,
 } from "./compiled-package";
 import { getApiClient } from "./contract-client";
+import { approvedInstall, approvedPackageUpdate } from "./plugin-approval";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
 import { executeAdminRyotQLRecipe } from "./ryotql";
@@ -465,7 +466,7 @@ export const installTestPlugin = (
 		} else {
 			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { files, manifest });
 			const installed = yield* input.client.call((c) =>
-				c.plugins.install({ payload: { uploadToken, config: input.config ?? {} } }),
+				approvedInstall(c, { uploadToken, config: input.config ?? {} }),
 			);
 			operationResult = yield* privatePluginOperationResult(installed.id, target);
 			const installationId = requirePresent(
@@ -573,7 +574,7 @@ export const installTestPluginBundle = (
 		} else {
 			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { files, manifest });
 			const installed = yield* input.client.call((c) =>
-				c.plugins.install({ payload: { uploadToken, config: input.config ?? {} } }),
+				approvedInstall(c, { uploadToken, config: input.config ?? {} }),
 			);
 			operationResult = yield* privatePluginOperationResult(installed.id, target);
 			const installationId = requirePresent(
@@ -666,7 +667,7 @@ export const installTestDefinitions = (input: {
 		if (current) {
 			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { manifest, files: {} });
 			const updated = yield* input.client.call((c) =>
-				c.plugins.update({
+				approvedPackageUpdate(c, {
 					params: { installationId: current.installationId },
 					payload: { uploadToken, contentHash: current.contentHash },
 				}),
@@ -676,7 +677,7 @@ export const installTestDefinitions = (input: {
 		} else {
 			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { manifest, files: {} });
 			const installed = yield* input.client.call((c) =>
-				c.plugins.install({ payload: { config: {}, uploadToken } }),
+				approvedInstall(c, { config: {}, uploadToken }),
 			);
 			installationId = installed.id;
 			pluginId = installed.pluginId;
@@ -751,7 +752,7 @@ export const reinstallTestPluginScript = (
 			const client = requirePresent(installed.client, "User test plugin has no client");
 			const uploadToken = yield* uploadPrivatePluginPackage(client, { files, manifest });
 			const updated = yield* client.call((c) =>
-				c.plugins.update({
+				approvedPackageUpdate(c, {
 					payload: { uploadToken, contentHash: installed.contentHash },
 					params: {
 						installationId: requirePresent(

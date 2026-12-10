@@ -16,8 +16,10 @@ import { EntitlementRequired } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { PageWriteAccessRequired } from "../pages/identity";
 import {
+	ApprovePluginActivationBody,
 	InspectPluginBody,
 	InstallPluginBody,
+	PluginApprovalRequired,
 	PluginConflictError,
 	PluginHomeViewSelection,
 	PluginInspection,
@@ -29,6 +31,8 @@ import {
 	PluginLocaleCatalogs,
 	PluginNotFoundError,
 	PluginOperationRejected,
+	PluginPackageUpdateResult,
+	PluginPendingActivationRevision,
 	PluginPushResult,
 	PluginRequestError,
 	PluginRevisionClient,
@@ -118,26 +122,28 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			success: PluginInstallResult.pipe(HttpApiSchema.status(201)),
 			error: [
 				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginApprovalRequired.pipe(HttpApiSchema.status(403)),
 				PluginConflictError.pipe(HttpApiSchema.status(409)),
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Builds an uploaded plugin source archive and installs it privately with initial configuration.",
+			"Builds an uploaded plugin source archive and installs it privately with initial configuration. A revision that can do more than its plugin's active one activates only with `approved` covering its review from a first-party app; any other caller leaves it pending approval in Ryot, which refuses configuration.",
 		),
 	)
 	.add(
 		HttpApiEndpoint.put("update", "/plugins/installations/:installationId/package", {
 			payload: UpdatePrivatePluginBody,
-			success: PluginInstallationWriteResult,
+			success: PluginPackageUpdateResult,
 			params: { installationId: Schema.String },
 			error: [
 				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginApprovalRequired.pipe(HttpApiSchema.status(403)),
 				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
 				PluginConflictError.pipe(HttpApiSchema.status(409)),
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Builds an uploaded plugin source archive and atomically updates the selected private plugin package. A supplied config replaces the stored one; omitted secrets keep their stored values.",
+			"Builds an uploaded plugin source archive and atomically updates the selected private plugin package. A supplied config replaces the stored one; omitted secrets keep their stored values. A revision that can do more than the active one activates only with `approved` covering its review from a first-party app; any other caller leaves it pending approval in Ryot, which refuses configuration.",
 		),
 	)
 	.add(
@@ -151,7 +157,50 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Builds an uploaded plugin source archive and installs it privately, or updates the caller's private plugin with the same package ID. A new installation starts with an empty config; an update keeps the stored one.",
+			"Builds an uploaded plugin source archive and installs it privately, or updates the caller's private plugin with the same package ID. A new installation starts with an empty config; an update keeps the stored one. A revision that can do more than the active one waits for approval in Ryot, and the plugin keeps running its active revision.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.post(
+			"approveActivation",
+			"/plugins/pending-activations/:pendingActivationId/approve",
+			{
+				payload: ApprovePluginActivationBody,
+				success: PluginInstallationWriteResult,
+				params: { pendingActivationId: Schema.String },
+				error: [
+					PluginRequestError.pipe(HttpApiSchema.status(400)),
+					PluginApprovalRequired.pipe(HttpApiSchema.status(403)),
+					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+					PluginConflictError.pipe(HttpApiSchema.status(409)),
+				],
+			},
+		).annotate(
+			OpenApi.Description,
+			"Activates the caller's pending plugin revision from a first-party app, installing a plugin that was only pending with an empty config. Answers `activation-review-stale` when the pending activation was replaced or the plugin's active revision changed since the given review revision.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.delete(
+			"declineActivation",
+			"/plugins/pending-activations/:pendingActivationId/:reviewRevision",
+			{
+				success: Schema.Void.pipe(HttpApiSchema.status(204)),
+				params: {
+					pendingActivationId: Schema.String,
+					reviewRevision: Schema.FiniteFromString.pipe(
+						Schema.decodeTo(PluginPendingActivationRevision),
+					),
+				},
+				error: [
+					PluginApprovalRequired.pipe(HttpApiSchema.status(403)),
+					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+					PluginConflictError.pipe(HttpApiSchema.status(409)),
+				],
+			},
+		).annotate(
+			OpenApi.Description,
+			"Discards the caller's pending plugin revision from a first-party app; the plugin keeps running its active revision, and a plugin that was only pending is removed. Answers `activation-review-stale` when the pending activation was replaced since the given review revision.",
 		),
 	)
 	.add(

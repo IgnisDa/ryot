@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -9,6 +9,7 @@ import { Context, Deferred, Effect, Fiber, Layer, Redacted } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
+import { PluginPendingActivationRepository } from "#modules/plugins/activations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -18,6 +19,7 @@ import {
 	installRevisionPackage,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -30,6 +32,7 @@ const scheduledCollection = { limit: 500, scheduled: true, now: new Date(0) };
 
 const collectorRepositories = Layer.mergeAll(
 	ClientArtifactsRepository.layer,
+	PluginPendingActivationRepository.layer,
 	DefinitionRepository.layer,
 	PluginConfigEncryptionKey.layer,
 	PluginConfigRevisions.layer,
@@ -165,6 +168,83 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 					),
 				).toEqual([]);
 				expect(yield* collector.collect(scheduledCollection)).toEqual({ removedCount: 0 });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps a pending activation's plugin and staged scripts until the activation goes away",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const repository = yield* PluginRepository;
+				const pending = yield* PluginPendingActivationRepository;
+				const collector = yield* ScriptGarbageCollector;
+				const initial = revisionPackage("gc-pending");
+				const installed = yield* installRevisionPackage(initial, UserId.make("owner"));
+				const candidate = revisionPackage(
+					"gc-pending",
+					"v2",
+					undefined,
+					initial.manifest.metadata.packageId,
+				);
+				const staged = yield* session.transaction(
+					repository
+						.lockIngestion()
+						.pipe(
+							Effect.andThen(
+								repository.persistRevision(recordedAsBuilt(candidate), {
+									scope: "user",
+									ownerId: "owner",
+									pluginId: installed.pluginId,
+								}),
+							),
+						),
+				);
+				yield* session.run((db) =>
+					db
+						.delete(tables.pluginInstallation)
+						.where(eq(tables.pluginInstallation.id, installed.installation.id)),
+				);
+				yield* pending.upsert({
+					source: "push",
+					ownerUserId: "owner",
+					pluginId: staged.pluginId,
+					revisionId: staged.pluginRevisionId,
+					baseRevisionId: installed.revisionId,
+					review: {
+						impact: [],
+						changes: [],
+						catalogs: {},
+						baseCatalogs: {},
+						metadata: candidate.manifest.metadata,
+					},
+				});
+				yield* repository.deactivate(installed.pluginId);
+				const scriptRevisions = session.run((db) =>
+					db
+						.selectDistinct({ revisionId: tables.sandboxScript.pluginRevisionId })
+						.from(tables.sandboxScript)
+						.where(
+							inArray(tables.sandboxScript.pluginRevisionId, [
+								installed.revisionId,
+								staged.pluginRevisionId,
+							]),
+						),
+				);
+				const storedPlugins = session.run((db) =>
+					db
+						.select({ id: tables.plugin.id })
+						.from(tables.plugin)
+						.where(eq(tables.plugin.id, installed.pluginId)),
+				);
+				yield* collector.collect(scheduledCollection);
+				expect(yield* scriptRevisions).toEqual([{ revisionId: staged.pluginRevisionId }]);
+				expect(yield* storedPlugins).toEqual([{ id: installed.pluginId }]);
+				yield* pending.deleteForPlugin(installed.pluginId);
+				yield* collector.collect(scheduledCollection);
+				expect(yield* scriptRevisions).toEqual([]);
+				expect(yield* storedPlugins).toEqual([]);
 			}),
 		testTimeout,
 	);

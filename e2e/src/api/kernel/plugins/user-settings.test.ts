@@ -11,6 +11,7 @@ import type { Client } from "~/fixtures/kernel/auth";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { pluginSourceTree, sourceArchiveWithManifest } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { reviewedApproval } from "~/fixtures/kernel/plugin-approval";
 import {
 	installPreferencePrivatePlugin,
 	listPluginUserSettings,
@@ -21,7 +22,10 @@ import {
 	savePluginUserSettings,
 } from "~/fixtures/kernel/plugin-user-settings";
 import { updatePrivatePlugin } from "~/fixtures/kernel/private-plugin";
-import { uploadTemporaryArchive } from "~/fixtures/kernel/temporary-archive";
+import {
+	uploadPrivatePluginPackage,
+	uploadTemporaryArchive,
+} from "~/fixtures/kernel/temporary-archive";
 import { findMediaPluginUserSettings } from "~/fixtures/plugins/media";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
@@ -202,46 +206,74 @@ describe("plugin user settings", () => {
 		}),
 	);
 
-	it.live("rejects incompatible settings schemas without changing saved values", () =>
+	it.live("refuses a settings schema that changes how it treats unknown keys", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			const plugin = yield* installPreferencePrivatePlugin({ client });
 			const { setting } = plugin;
 			yield* savePluginUserSettings(client, setting.id, { limit: 3, enabled: true });
 
-			const incompatibleSettingsSchema = {
-				unknownKeys: "strict",
-				fields: {
-					limit: preferencePluginUserSettingsSchema.fields.limit,
-					enabled: {
-						type: "string",
-						defaultValue: "no",
-						description: "Enable reminders",
-						label: manifestText("Enable reminders"),
-					},
-				},
-			} satisfies PreferencePluginUserSettingsSchema;
-			const updatedPackage = {
-				files: plugin.pluginPackage.files,
-				manifest: {
-					...plugin.pluginPackage.manifest,
-					userSettingsSchema: incompatibleSettingsSchema,
-				},
-			};
 			const failure = yield* Effect.flip(
 				updatePrivatePlugin({
 					client,
-					payload: updatedPackage,
 					installationId: plugin.installation.installationId,
 					expectedContentHash: plugin.installation.contentHash,
+					payload: {
+						files: plugin.pluginPackage.files,
+						manifest: {
+							...plugin.pluginPackage.manifest,
+							userSettingsSchema: {
+								...preferencePluginUserSettingsSchema,
+								unknownKeys: "strip",
+							} satisfies PreferencePluginUserSettingsSchema,
+						},
+					},
 				}),
 			);
 			assertTaggedError(failure, "PluginRequestError");
 			expect(failure.reason.code).toBe("schema-evolution-failed");
-			const persistedSettings = (yield* listPluginUserSettings(client)).find(
-				({ id }) => id === setting.id,
-			)?.settings;
-			expect(persistedSettings).toEqual({ limit: 3, enabled: true });
+			expect(yield* storedSettings(client, setting.id)).toEqual({ limit: 3, enabled: true });
+		}),
+	);
+
+	it.live("drops a saved setting that no longer fits once its update is approved", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const plugin = yield* installPreferencePrivatePlugin({ client });
+			const { setting, installation } = plugin;
+			yield* savePluginUserSettings(client, setting.id, { limit: 3, enabled: true });
+
+			const uploadToken = yield* uploadPrivatePluginPackage(client, {
+				files: plugin.pluginPackage.files,
+				manifest: {
+					...plugin.pluginPackage.manifest,
+					userSettingsSchema: {
+						...preferencePluginUserSettingsSchema,
+						fields: {
+							...preferencePluginUserSettingsSchema.fields,
+							enabled: {
+								type: "string",
+								defaultValue: "no",
+								description: "Enable reminders",
+								label: manifestText("Enable reminders"),
+							},
+						},
+					} satisfies PreferencePluginUserSettingsSchema,
+				},
+			});
+			const approved = yield* client.call((c) =>
+				reviewedApproval(c, { uploadToken, installationId: installation.installationId }),
+			);
+			expect(approved.impact).toEqual([{ count: 1, kind: "settings-dropped" }]);
+			const updated = yield* client.call((c) =>
+				c.plugins.update({
+					params: { installationId: installation.installationId },
+					payload: { approved, uploadToken, contentHash: installation.contentHash },
+				}),
+			);
+
+			expect(updated.status).toBe("active");
+			expect(yield* storedSettings(client, setting.id)).toEqual({ limit: 3 });
 		}),
 	);
 

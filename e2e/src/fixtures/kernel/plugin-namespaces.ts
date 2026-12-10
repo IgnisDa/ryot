@@ -34,6 +34,7 @@ import { sourceLiteral } from "~/support/source-literal";
 
 import type { Client } from "./auth";
 import type { PluginPackageInput, PluginSourcePackage } from "./compiled-package";
+import { approvedPackageUpdate } from "./plugin-approval";
 import { pollUntil } from "./polling";
 import { installPrivatePluginPackage } from "./private-plugin";
 import { executeRyotQLRecipe } from "./ryotql";
@@ -42,7 +43,10 @@ import { uploadPrivatePluginPackage } from "./temporary-archive";
 import { encodePluginSourceFiles, testPluginManifest, testPluginPackageId } from "./test-plugin";
 
 type NamespaceInvocation = ContractPayload<"plugins", "invoke">;
-type NamespaceInstallResult = ContractSuccess<"plugins", "install">;
+type NamespaceInstallResult = Extract<
+	ContractSuccess<"plugins", "install">,
+	{ readonly status: "active" }
+>;
 
 const entity = table("entity", "namespaceEntity");
 const definition = table("entitySchema", "namespaceDefinition");
@@ -1182,7 +1186,7 @@ export const updateNamespacePackage = (
 	Effect.gen(function* () {
 		const uploadToken = yield* uploadPrivatePluginPackage(client, pluginPackage);
 		return yield* client.call((contract) =>
-			contract.plugins.update({
+			approvedPackageUpdate(contract, {
 				params: { installationId: installed.id },
 				payload: {
 					uploadToken,

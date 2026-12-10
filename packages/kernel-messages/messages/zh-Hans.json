@@ -1860,6 +1860,7 @@
 	"notification.email.preview": "来自 Ryot 的消息",
 	"notification.email.subject": "Ryot 通知",
 	"notification.integration-disabled": "{provider} 因错误过多已暂停。",
+	"notification.plugin-activation-pending": "{plugin} 正在等待你的批准。",
 	"notification.reminder-due": "{entityTitle}：{message}\n预定于 {dueAt, date, zoned-medium} {dueAt, time, zoned-short}（{timeZone}）",
 	"notification.test": "这是一条通过{channel, select, ntfy { ntfy } email {电子邮件} gotify { Gotify } apprise { Apprise } discord { Discord } push_over { Pushover } push_bullet { Pushbullet } push_safer { Pushsafer } telegram { Telegram } other {此渠道}}发送的测试通知。",
 	"recipe.browse.a-to-z": "A–Z",

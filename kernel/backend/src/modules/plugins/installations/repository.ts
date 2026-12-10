@@ -808,6 +808,17 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 						),
 				);
 			});
+			/**
+			 * Takes the locks `assertIngestionActive` takes for a plugin's installation, for a transaction
+			 * that must hold them before its catalog lock.
+			 */
+			const lockActivation = Effect.fn("PluginInstallationRepository.lockActivation")(function* (
+				userId: UserId,
+				pluginId: string,
+			) {
+				yield* configs.lock(pluginId);
+				yield* database.acquireUserWriteLock(userId);
+			});
 			const assertIngestionActive = Effect.fn("PluginInstallationRepository.assertIngestionActive")(
 				function* (userId: UserId, id: string) {
 					yield* database.requireTransaction;
@@ -1028,6 +1039,27 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				);
 				return row ?? null;
 			});
+			/** Every current installation of a plugin, with its user's stored settings. */
+			const listPluginUserSettings = Effect.fn(
+				"PluginInstallationRepository.listPluginUserSettings",
+			)(function* (pluginId: string) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.pluginInstallation.id,
+							userId: schema.pluginInstallation.userId,
+							userSettings: schema.pluginInstallation.userSettings,
+						})
+						.from(schema.pluginInstallation)
+						.where(eq(schema.pluginInstallation.pluginId, pluginId))
+						.orderBy(asc(schema.pluginInstallation.id)),
+				);
+				return rows.map(({ id, userId, userSettings }) => ({
+					id,
+					userSettings,
+					userId: UserId.make(userId),
+				}));
+			});
 			const saveUserSettings = Effect.fn(function* (
 				userId: UserId,
 				id: string,
@@ -1041,7 +1073,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 							and(
 								eq(schema.pluginInstallation.id, id),
 								eq(schema.pluginInstallation.userId, userId),
-								isNull(schema.pluginInstallation.uninstalledAt),
 							),
 						),
 				);
@@ -1056,6 +1087,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				upsertState,
 				updateHealth,
 				restoreState,
+				lockActivation,
 				findUserSettings,
 				saveUserSettings,
 				setHomeSavedView,
@@ -1065,6 +1097,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				findByUserAndPlugin,
 				listPendingLifecycle,
 				assertIngestionActive,
+				listPluginUserSettings,
 				beginIngestionRetirement,
 				listPrivateInstallations,
 				updateHealthForActivation,

@@ -71,6 +71,8 @@ describe("PluginsGroup", () => {
 			PluginsGroup.endpoints.update,
 			PluginsGroup.endpoints.uninstall,
 			PluginsGroup.endpoints.setHomeView,
+			PluginsGroup.endpoints.approveActivation,
+			PluginsGroup.endpoints.declineActivation,
 		]) {
 			expect(mutationPolicy(endpoint)).toBe("write");
 		}

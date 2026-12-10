@@ -1,10 +1,14 @@
+import type { PluginActivationSource } from "@ryot-io/contract/modules/plugins/authority";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredAppSchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
+import type {
+	PluginActivationReview,
+	PluginInstallationIncompatibilityReason,
+} from "@ryot-io/contract/modules/plugins/schemas";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
@@ -193,6 +197,46 @@ export const pluginRevisionCatalog = snakeCase.table(
 			.references(() => pluginRevision.id, { onDelete: "cascade" }),
 	},
 	(table) => [primaryKey({ columns: [table.pluginRevisionId, table.locale] })],
+);
+
+export const pluginPendingActivation = snakeCase.table(
+	"plugin_pending_activation",
+	{
+		baseRevisionId: text(),
+		revisionId: text().notNull(),
+		reviewRevision: integer().notNull().default(0),
+		createdAt: timestamptz().defaultNow().notNull(),
+		source: text().$type<PluginActivationSource>().notNull(),
+		review: jsonb().$type<PluginActivationReview>().notNull(),
+		ownerUserId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		id: text()
+			.notNull()
+			.primaryKey()
+			.$defaultFn(() => /* @__PURE__ */ generateId()),
+		pluginId: text()
+			.notNull()
+			.unique()
+			.references(() => plugin.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check(
+			"plugin_pending_activation_source_check",
+			sql`${table.source} in ('push', 'install', 'update', 'rebuild')`,
+		),
+		index("plugin_pending_activation_owner_user_id_idx").on(table.ownerUserId),
+		foreignKey({
+			columns: [table.revisionId, table.pluginId],
+			name: "plugin_pending_activation_revision_fk",
+			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
+		}).onDelete("cascade"),
+		foreignKey({
+			columns: [table.baseRevisionId, table.pluginId],
+			name: "plugin_pending_activation_base_revision_fk",
+			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
+		}).onDelete("cascade"),
+	],
 );
 
 export const pluginInstallation = snakeCase.table(

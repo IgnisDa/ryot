@@ -40,7 +40,7 @@ import {
 	revisionScripts,
 } from "../packages/revision.test-support";
 import type { NormalizedPlugin } from "../packages/types";
-import { fixturePluginSource } from "../source.test-support";
+import { fixturePluginSource, recordedAsBuilt } from "../source.test-support";
 import { PluginRuntimeResolver } from "./runtime-resolver";
 
 const owner = UserId.make("owner");
@@ -538,6 +538,126 @@ describe("revision-backed runtime resolution", () => {
 						pluginId: systemPlugin.pluginId,
 						contentHash: "retained.task-v1",
 					});
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"keeps a staged revision's definitions, scripts and provider information out of effect until it activates",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const runtime = yield* PluginRuntimeResolver;
+					const plugins = yield* PluginRepository;
+					const definitions = yield* DefinitionRepository;
+					const original = revisionPackage("notes", "v1");
+					const installed = yield* installRevisionPackage(original, owner);
+					const next = revisionPackage(
+						"notes",
+						"v2",
+						"notes-entity",
+						original.manifest.metadata.packageId,
+					);
+					const [entity] = next.manifest.entitySchemas;
+					const [provider] = next.manifest.providers;
+					assert(entity && provider);
+					const staged = yield* session.transaction(
+						plugins
+							.lockIngestion()
+							.pipe(
+								Effect.andThen(
+									plugins.persistRevision(
+										recordedAsBuilt({
+											...next,
+											manifest: {
+												...next.manifest,
+												entitySchemas: [entity, { ...entity, slug: "notes-staged" }],
+												providers: [{ ...provider, information: { source: "staged" } }],
+											},
+										}),
+										{ scope: "user", ownerId: owner, pluginId: installed.pluginId },
+									),
+								),
+							),
+					);
+					expect(staged.pluginId).toBe(installed.pluginId);
+					const stagedEntity = { slug: "notes-staged", owner: definitionOwner(installed.pluginId) };
+					const workflowHash = Effect.map(
+						runtime.findWorkflowScriptAvailableToUser(
+							owner,
+							installed.pluginId,
+							"notes-flow",
+							installed.installation.id,
+						),
+						(script) => script?.contentHash,
+					);
+					const providerInformation = Effect.map(
+						session.run((db) =>
+							db
+								.select({ information: tables.sandboxProvider.information })
+								.from(tables.sandboxProvider)
+								.where(eq(tables.sandboxProvider.pluginId, installed.pluginId)),
+						),
+						(rows) => rows.map(({ information }) => information),
+					);
+					expect(
+						definitionLookup(
+							yield* definitions.getUserSnapshot(owner, { listed: false }),
+						).getEntitySchema(stagedEntity),
+					).toBeUndefined();
+					expect(yield* workflowHash).toBe("notes.workflow-v1");
+					expect(yield* providerInformation).toEqual([{ source: "fixture" }]);
+					yield* session.transaction(plugins.activateRevision(staged));
+					expect(
+						definitionLookup(
+							yield* definitions.getUserSnapshot(owner, { listed: false }),
+						).getEntitySchema(stagedEntity)?.pluginId,
+					).toBe(installed.pluginId);
+					yield* (yield* PluginInstallationRepository).updateState({
+						config: {},
+						sortOrder: 0,
+						isHidden: false,
+						id: installed.installation.id,
+					});
+					expect(yield* workflowHash).toBe("notes.workflow-v2");
+					expect(yield* providerInformation).toEqual([{ source: "staged" }]);
+				}),
+			testTimeout,
+		);
+
+		test.effect(
+			"stages a first installation as a pending plugin with no active revision",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const runtime = yield* PluginRuntimeResolver;
+					const plugins = yield* PluginRepository;
+					const staged = yield* session.transaction(
+						plugins
+							.lockIngestion()
+							.pipe(
+								Effect.andThen(
+									plugins.persistRevision(recordedAsBuilt(revisionPackage("fresh")), {
+										scope: "user",
+										ownerId: owner,
+									}),
+								),
+							),
+					);
+					expect(
+						yield* session.run((db) =>
+							db
+								.select({
+									status: tables.plugin.status,
+									activeRevisionId: tables.plugin.activeRevisionId,
+								})
+								.from(tables.plugin)
+								.where(eq(tables.plugin.id, staged.pluginId)),
+						),
+					).toEqual([{ status: "pending", activeRevisionId: null }]);
+					expect(yield* runtime.findPluginAvailableToUser(owner, staged.pluginId)).toBeNull();
 				}),
 			testTimeout,
 		);

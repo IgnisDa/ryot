@@ -7,6 +7,7 @@ import { sourceLiteral } from "~/support/source-literal";
 
 import type { Client } from "./auth";
 import type { PluginPackageInput, PluginSourcePackage } from "./compiled-package";
+import { approvedInstall, approvedPackageUpdate } from "./plugin-approval";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
 import {
@@ -131,7 +132,7 @@ export const installPrivatePluginPackage = (input: {
 	Effect.gen(function* () {
 		const uploadToken = yield* uploadPrivatePluginPackage(input.client, input.pluginPackage);
 		return yield* input.client.call((c) =>
-			c.plugins.install({ payload: { uploadToken, config: input.config } }),
+			approvedInstall(c, { uploadToken, config: input.config }),
 		);
 	});
 
@@ -248,7 +249,7 @@ export const updatePrivatePlugin = (input: {
 		const { config } = input.payload;
 		const uploadToken = yield* uploadPrivatePluginPackage(input.client, input.payload);
 		return yield* input.client.call((c) =>
-			c.plugins.update({
+			approvedPackageUpdate(c, {
 				params: { installationId: input.installationId },
 				payload: {
 					uploadToken,
