@@ -49,7 +49,24 @@ newer candidate for the same plugin.
 The summary is generated from the authority diff in task language, following the copy guide: "Will
 reach `youtube.com`", "Runs every day at 09:00", "Adds the Episode item type", "Removes the
 `rating` field from 312 Games". It never shows slugs, hashes or script names. Breaking schema
-changes show their data impact (see open question 1 in the overview).
+changes show their data impact.
+
+## Breaking schema changes (D10)
+
+Private plugin revisions are no longer limited to additive schema evolution; system plugins keep
+today's rules. The schema evolution diff classifies each breaking change and counts the affected
+rows for the approval summary:
+
+| Change                              | Effect on activation                                           |
+| ----------------------------------- | -------------------------------------------------------------- |
+| Item, event or relationship type removed | Its items, events or relationships are deleted            |
+| Property removed                    | The property is removed from every stored value                |
+| Property type changed or enum narrowed | Values that no longer validate are removed                  |
+| Required property added             | Refused unless the revision declares a default for existing rows |
+
+Removal runs through `ChangeSets` inside the activation transaction, so a failed activation removes
+nothing. Counts are recomputed at activation; if they grew since the summary was approved, the
+activation returns to pending.
 
 ## Touched areas
 
@@ -67,6 +84,8 @@ changes show their data impact (see open question 1 in the overview).
   in Ryot, and runs nothing until then.
 - A `confirm` MCP client sees one elicitation with the generated summary; declining leaves the
   previous revision active.
+- Removing a property from a private plugin's item type shows the number of affected items, and
+  after approval no stored value keeps that property.
 - Archive uploads and pushes show the same summary before first activation.
 
 ## Out of scope

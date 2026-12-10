@@ -66,6 +66,9 @@ Each of these is a plugin capability the agent could not reach.
 | D7  | Drafts preview read-only against real data. Operations can be dry-run: the server runs them against the draft and returns the change set without committing.                                    |
 | D8  | Extension is by dependency. Dependency imports type-check against the dependency's source.                                                                                                        |
 | D9  | Private plugins stay owner-private.                                                                                                                                                              |
+| D10 | Private plugins may make breaking schema changes. The activation approval lists the data impact; on activation, values that no longer validate are removed and items of removed types deleted. |
+| D11 | Existing user pages are dropped, not migrated.                                                                                                                                                   |
+| D12 | A user picks a publisher name once (defaulting to their account name); every plugin they author is `<publisher>/<name>`, and export keeps that ID.                                               |
 
 ## Current state this plan builds on
 
@@ -129,14 +132,5 @@ Each of these is a plugin capability the agent could not reach.
   diagnostics and task-oriented docs matter as much as the tools.
 - **Prompt injection.** An agent reading untrusted content may try to grow authority. D6 exists for
   this; the authority projection must be complete.
-
-## Open questions
-
-1. **Breaking schema changes on activation.** Proposal: for private plugins, allow them when the
-   approval lists the data impact (counts of affected items and properties); on activation, values
-   that no longer validate are removed and items of removed item types are deleted. Alternative:
-   keep additive-only evolution and require a migration operation for breaking changes.
-2. **Existing user pages.** Beta testers have pages. Convert each to a private plugin with a
-   one-time migration in `apps/server` (the mapping is mechanical), or drop them?
-3. **Authored package identity.** Proposal: the user picks a publisher once (defaulting to their
-   account name) and every authored plugin is `<publisher>/<name>`; export keeps that ID.
+- **Data loss from breaking changes (D10).** The approval must show accurate counts, and removal must
+  run in the activation transaction so a failed activation removes nothing.
