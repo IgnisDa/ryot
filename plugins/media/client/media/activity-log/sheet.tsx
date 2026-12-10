@@ -8,9 +8,9 @@ import {
 	useRyotSchedule,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import {
-	ActionForm,
 	Button,
 	DateTimeField,
 	Dialog,
@@ -24,6 +24,7 @@ import {
 	Switch,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import clsx from "clsx";
 import { type RefObject, useMemo, useState } from "react";
 
@@ -46,6 +47,7 @@ import {
 import {
 	activityCopyLabels,
 	type ActivityDraft,
+	type ActivityDraftErrors,
 	activityDraftErrors,
 	activityEntryDraft,
 	type ActivityEpisode,
@@ -91,6 +93,8 @@ const whenOptions = (text: MediaText, episode: boolean) => {
 	];
 };
 
+type ActivityLogValues = { readonly backfill: boolean; readonly draft: ActivityDraft };
+
 type ActivityLogDialogProps = {
 	readonly name: string;
 	readonly compact: boolean;
@@ -110,6 +114,7 @@ type Body = {
 	readonly earlier: Earlier;
 	readonly backfill: boolean;
 	readonly draft: ActivityDraft;
+	readonly errors: ActivityDraftErrors;
 	readonly logger: MediaActivityLogger;
 	readonly onSelect: (id: string) => void;
 	readonly pager: undefined | EpisodePager;
@@ -464,49 +469,8 @@ function ActivityLogDialog(props: ActivityLogDialogProps) {
 	return render(undefined);
 }
 
-function useEarlierEpisodes(props: {
-	readonly entityId: string;
-	readonly episodeId: string | undefined;
-	readonly kind: "show" | "podcast" | undefined;
-}): Earlier {
-	const { kind, entityId, episodeId } = props;
-	const enabled = kind !== undefined && episodeId !== undefined;
-	const query = useRyotInfiniteQuery(
-		earlierEpisodesQuery,
-		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
-		{
-			enabled,
-			initialPageParam: null,
-			getNextPageParam: () => null,
-			getPageInput: (input) => input,
-		},
-	);
-	const { pages, retry, isError, isPending } = query;
-	const earlier = useMemo((): Earlier => {
-		if (isError) {
-			return { retry, status: "error" };
-		}
-		if (isPending) {
-			return { status: "loading" };
-		}
-		const episodes = pages
-			.flat()
-			.map((item) => ({
-				id: item.id,
-				name: item.name,
-				state: "untracked" as const,
-				seasonNumber: item.seasonNumber,
-				episodeNumber: item.episodeNumber,
-			}));
-		return { episodes, status: "ready" };
-	}, [isError, isPending, pages, retry]);
-	return enabled ? earlier : { status: "none" };
-}
-
 function ActivityLogFields(props: Body) {
-	const { draft, today, logger, context } = props;
-	const text = useMediaMessages();
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
+	const { draft, today, errors, logger, context } = props;
 	return (
 		<>
 			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
@@ -548,6 +512,45 @@ function ActivityLogFields(props: Body) {
 			/>
 		</>
 	);
+}
+
+function useEarlierEpisodes(props: {
+	readonly entityId: string;
+	readonly episodeId: string | undefined;
+	readonly kind: "show" | "podcast" | undefined;
+}): Earlier {
+	const { kind, entityId, episodeId } = props;
+	const enabled = kind !== undefined && episodeId !== undefined;
+	const query = useRyotInfiniteQuery(
+		earlierEpisodesQuery,
+		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
+		{
+			enabled,
+			initialPageParam: null,
+			getNextPageParam: () => null,
+			getPageInput: (input) => input,
+		},
+	);
+	const { pages, retry, isError, isPending } = query;
+	const earlier = useMemo((): Earlier => {
+		if (isError) {
+			return { retry, status: "error" };
+		}
+		if (isPending) {
+			return { status: "loading" };
+		}
+		const episodes = pages
+			.flat()
+			.map((item) => ({
+				id: item.id,
+				name: item.name,
+				state: "untracked" as const,
+				seasonNumber: item.seasonNumber,
+				episodeNumber: item.episodeNumber,
+			}));
+		return { episodes, status: "ready" };
+	}, [isError, isPending, pages, retry]);
+	return enabled ? earlier : { status: "none" };
 }
 
 function StatusPicker(props: {
@@ -680,12 +683,12 @@ function ActivityLogForm(
 	const { logger, context, entityId, initialEpisode } = props;
 	const { pager, episodeId, seasonNumber } = props;
 	const schedule = useRyotSchedule();
-	const today = localDay(schedule.now());
 	const { log } = props;
 	const text = useMediaMessages();
-	const [draft, setDraft] = useState(() => initialActivityDraft(logger, context, today));
-	const [backfill, setBackfill] = useState(true);
-	const patch = (next: Partial<ActivityDraft>) => setDraft((current) => ({ ...current, ...next }));
+	const [defaultValues] = useState<ActivityLogValues>(() => ({
+		backfill: true,
+		draft: initialActivityDraft(logger, context, localDay(schedule.now())),
+	}));
 	const locked = log.isSending;
 
 	const selected =
@@ -700,123 +703,153 @@ function ActivityLogForm(
 				});
 	const special = logger.family === "show" && selected?.seasonNumber === 0;
 	const checking =
-		draft.intent === "episode" &&
-		selected !== undefined &&
-		!special &&
-		(logger.family === "show" || logger.family === "podcast")
+		selected !== undefined && !special && (logger.family === "show" || logger.family === "podcast")
 			? logger.family
 			: undefined;
 	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
-	const earlierIds =
-		backfill && earlier.status === "ready" ? earlier.episodes.map((episode) => episode.id) : [];
-	const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
-	const waiting =
-		draft.intent === "episode" &&
-		(selected === undefined || earlier.status === "loading" || earlier.status === "error");
-	const labels = activityCopyLabels({
-		text,
-		draft,
-		logger,
-		context,
-		name: props.name,
-		episodeCount: episodeEntityIds.length,
-		episodeCode:
-			selected === undefined
-				? undefined
-				: {
-						text: episodeCode(text, logger, selected),
-						message: episodeCodeMessage(logger, selected),
-					},
-	});
-	const submit = () => {
-		if (waiting || hasActivityErrors(errors) || log.isSending) {
-			return;
-		}
-		const onReview = labels.offerReview ? props.onReview : undefined;
-		const chunks = [episodeEntityIds.slice(0, MAX_ACTIVITY_EPISODES)];
-		for (
-			let start = MAX_ACTIVITY_EPISODES;
-			start < episodeEntityIds.length;
-			start += MAX_ACTIVITY_EPISODES
-		) {
-			chunks.push(episodeEntityIds.slice(start, start + MAX_ACTIVITY_EPISODES));
-		}
-		const send = (index: number) =>
-			log.submit(
-				{
-					label: labels.success,
-					entry: activityEntryDraft({
-						draft,
-						logger,
-						context,
-						entityId,
-						episodeEntityIds: chunks[index] ?? [],
-					}),
-				},
-				{
-					onAccepted:
-						index + 1 < chunks.length ? () => send(index + 1) : (onReview ?? props.onClose),
-				},
-			);
-		send(0);
+	const plan = ({ draft, backfill }: ActivityLogValues) => {
+		const today = localDay(schedule.now());
+		const episodic = draft.intent === "episode";
+		const earlierIds =
+			episodic && backfill && earlier.status === "ready"
+				? earlier.episodes.map((episode) => episode.id)
+				: [];
+		const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
+		const errors = activityDraftErrors({ text, draft, today, logger, context });
+		const waiting =
+			episodic &&
+			(selected === undefined || earlier.status === "loading" || earlier.status === "error");
+		const labels = activityCopyLabels({
+			text,
+			draft,
+			logger,
+			context,
+			name: props.name,
+			episodeCount: episodeEntityIds.length,
+			episodeCode:
+				selected === undefined
+					? undefined
+					: {
+							text: episodeCode(text, logger, selected),
+							message: episodeCodeMessage(logger, selected),
+						},
+		});
+		return {
+			today,
+			errors,
+			labels,
+			episodeEntityIds,
+			blocked: waiting || hasActivityErrors(errors),
+		};
 	};
+	const form = useAppForm({
+		defaultValues,
+		onSubmit: ({ value }) => {
+			const { draft } = value;
+			const { labels, blocked, episodeEntityIds } = plan(value);
+			const send = Effect.callback<void>((resume) => {
+				const settle = () => resume(Effect.void);
+				const onReview = labels.offerReview ? props.onReview : undefined;
+				const chunks = [episodeEntityIds.slice(0, MAX_ACTIVITY_EPISODES)];
+				for (
+					let start = MAX_ACTIVITY_EPISODES;
+					start < episodeEntityIds.length;
+					start += MAX_ACTIVITY_EPISODES
+				) {
+					chunks.push(episodeEntityIds.slice(start, start + MAX_ACTIVITY_EPISODES));
+				}
+				const submit = (index: number): void => {
+					log.submit(
+						{
+							label: labels.success,
+							entry: activityEntryDraft({
+								draft,
+								logger,
+								context,
+								entityId,
+								episodeEntityIds: chunks[index] ?? [],
+							}),
+						},
+						{
+							onRejected: settle,
+							onAccepted:
+								index + 1 < chunks.length
+									? () => submit(index + 1)
+									: () => {
+											settle();
+											(onReview ?? props.onClose)();
+										},
+						},
+					);
+				};
+				submit(0);
+			});
+			return Effect.runPromise(blocked || log.isSending ? Effect.void : send);
+		},
+	});
+	const patch = (next: Partial<ActivityDraft>) =>
+		form.setFieldValue("draft", (current) => ({ ...current, ...next }));
 	return (
-		<Dialog
-			onClose={props.onClose}
-			title={text("log.title")}
-			dismissible={!log.isSending}
-			triggerRef={props.triggerRef}
-			closeLabel={text("log.close")}
-			placement={props.compact ? "sheet" : "center"}
-			footer={
-				<>
-					<Button variant="secondary" onClick={props.onClose} disabled={log.isSending}>
-						{text("common.action.cancel")}
-					</Button>
-					<Button
-						onClick={submit}
-						loading={log.isSending}
-						disabled={waiting || hasActivityErrors(errors)}
-					>
-						{labels.submit}
-					</Button>
-				</>
-			}
-		>
-			<ActionForm onSubmit={submit} label={text("log.title")} className="flex flex-col gap-4">
-				{activityIntents(text, logger).length < 2 ? null : (
-					<SegmentedControl
-						fill
-						value={draft.intent}
-						optionClassName="px-3"
-						label={text("log.intent-label")}
-						options={activityIntents(text, logger)}
-						onChange={(intent) => patch({ intent })}
-					/>
-				)}
-				<fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
-					<ActivityLogFields
-						draft={draft}
-						today={today}
-						pager={pager}
-						locked={locked}
-						logger={logger}
-						onChange={patch}
-						earlier={earlier}
-						context={context}
-						backfill={backfill}
-						selected={selected}
-						onBackfill={setBackfill}
-						onSelect={props.onSelect}
-						onSeason={props.onSeason}
-						seasonNumber={seasonNumber}
-					/>
-				</fieldset>
-				{log.error === null ? null : (
-					<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
-				)}
-			</ActionForm>
-		</Dialog>
+		<form.AppForm>
+			<form.Subscribe selector={(state) => state.values}>
+				{(values) => {
+					const { draft } = values;
+					const { today, labels, errors, blocked } = plan(values);
+					return (
+						<Dialog
+							onClose={props.onClose}
+							title={text("log.title")}
+							dismissible={!log.isSending}
+							triggerRef={props.triggerRef}
+							closeLabel={text("log.close")}
+							placement={props.compact ? "sheet" : "center"}
+							footer={
+								<>
+									<Button variant="secondary" onClick={props.onClose} disabled={log.isSending}>
+										{text("common.action.cancel")}
+									</Button>
+									<form.SubmitButton disabled={blocked}>{labels.submit}</form.SubmitButton>
+								</>
+							}
+						>
+							<Form form={form} label={text("log.title")} className="flex flex-col gap-4">
+								{activityIntents(text, logger).length < 2 ? null : (
+									<SegmentedControl
+										fill
+										value={draft.intent}
+										optionClassName="px-3"
+										label={text("log.intent-label")}
+										options={activityIntents(text, logger)}
+										onChange={(intent) => patch({ intent })}
+									/>
+								)}
+								<fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
+									<ActivityLogFields
+										draft={draft}
+										today={today}
+										pager={pager}
+										errors={errors}
+										locked={locked}
+										logger={logger}
+										onChange={patch}
+										context={context}
+										earlier={earlier}
+										selected={selected}
+										onSelect={props.onSelect}
+										onSeason={props.onSeason}
+										backfill={values.backfill}
+										seasonNumber={seasonNumber}
+										onBackfill={(backfill) => form.setFieldValue("backfill", backfill)}
+									/>
+								</fieldset>
+								{log.error === null ? null : (
+									<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+								)}
+							</Form>
+						</Dialog>
+					);
+				}}
+			</form.Subscribe>
+		</form.AppForm>
 	);
 }

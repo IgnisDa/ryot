@@ -1,9 +1,9 @@
 import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 
-import { Button } from "./button";
-import { Collapse } from "./motion";
+import { buttonClassName } from "./button";
+import { Disclosure, DisclosurePanel, DisclosureTrigger } from "./disclosure";
 
 const markerTones = {
 	info: { fill: "bg-info", ring: "border-info" },
@@ -61,7 +61,6 @@ export function TimelineEntry(props: {
 				readonly onToggle: () => void;
 		  };
 }) {
-	const contentId = useId();
 	return (
 		<li className="relative grid gap-1 py-1.5 pl-6">
 			<span
@@ -93,20 +92,16 @@ export function TimelineEntry(props: {
 			</div>
 			{props.children}
 			{props.expand === undefined ? null : (
-				<>
-					<Button
-						variant="link"
-						aria-controls={contentId}
-						className="justify-self-start"
-						onClick={props.expand.onToggle}
-						aria-expanded={props.expand.expanded}
-					>
+				<Disclosure
+					className="contents"
+					open={props.expand.expanded}
+					onOpenChange={props.expand.onToggle}
+				>
+					<DisclosureTrigger className={clsx(buttonClassName("link"), "justify-self-start")}>
 						{props.expand.label}
-					</Button>
-					<div id={contentId}>
-						<Collapse open={props.expand.expanded}>{props.expand.content}</Collapse>
-					</div>
-				</>
+					</DisclosureTrigger>
+					<DisclosurePanel>{props.expand.content}</DisclosurePanel>
+				</Disclosure>
 			)}
 		</li>
 	);

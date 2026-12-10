@@ -1,6 +1,10 @@
 import { type Text, useDisplayText, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
+	Button,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	RatingValue,
 	StatStrip,
 	Timeline,
@@ -8,8 +12,6 @@ import {
 	TimelineGroup,
 	type TimelineMarker,
 } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy, useMediaMessages } from "../messages";
@@ -98,14 +100,15 @@ function MediaActivityReviewBody(props: { readonly text: string; readonly isSpoi
 	const [isRevealed, setIsRevealed] = useState(false);
 	if (props.isSpoiler && !isRevealed) {
 		return (
-			<button
-				type="button"
+			<Button
+				size="sm"
+				variant="secondary"
+				className="self-start"
 				onClick={() => setIsRevealed(true)}
 				aria-label={text("review.spoiler-show")}
-				className="self-start rounded-md border border-border bg-surface-2 px-2.5 py-1.5"
 			>
-				<span className="text-label text-text-muted">{text("review.spoiler-label")}</span>
-			</button>
+				{text("review.spoiler-label")}
+			</Button>
 		);
 	}
 	return <p className="text-label text-text-muted">{props.text}</p>;
@@ -284,34 +287,25 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 	readonly render: MediaActivityRowRender<Row>;
 }) {
 	const { text, formatters } = useMediaCopy();
-	const [open, setOpen] = useState(props.initiallyOpen);
 	const label =
 		props.first.dateKey === "date-unknown"
 			? text("property.date-unknown")
 			: formatLocalMonthLabel(formatters, props.first.occurredAt);
 	return (
-		<section aria-label={label} className="grid gap-3">
-			<button
-				type="button"
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-				className="flex min-h-9 w-full items-center gap-2 rounded-md px-1 text-left hover:bg-hover pointer-coarse:min-h-11"
-			>
-				<AppIcon
-					size="sm"
-					name="chevron-right"
-					className={clsx("shrink-0 text-text-subtle transition-transform", open && "rotate-90")}
-				/>
-				<span className="shrink-0 text-label font-semibold text-text">{label}</span>
-				<span className="min-w-0 flex-1 truncate text-right text-micro text-text-subtle">
-					{monthDetail(text, props.rows, props.render)}
-				</span>
-			</button>
-			{open ? (
-				<Timeline>
-					<MediaActivityDays rows={props.rows} render={props.render} compact={props.compact} />
-				</Timeline>
-			) : null}
+		<section aria-label={label}>
+			<Disclosure className="grid gap-3" defaultOpen={props.initiallyOpen}>
+				<DisclosureTrigger className="min-h-9 w-full rounded-md px-1 hover:bg-hover pointer-coarse:min-h-11">
+					<span className="shrink-0 text-label font-semibold text-text">{label}</span>
+					<span className="min-w-0 flex-1 truncate text-right text-micro text-text-subtle">
+						{monthDetail(text, props.rows, props.render)}
+					</span>
+				</DisclosureTrigger>
+				<DisclosurePanel>
+					<Timeline>
+						<MediaActivityDays rows={props.rows} render={props.render} compact={props.compact} />
+					</Timeline>
+				</DisclosurePanel>
+			</Disclosure>
 		</section>
 	);
 }

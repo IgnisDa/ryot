@@ -361,6 +361,28 @@ describe("EntityEditor", () => {
 	);
 
 	it.live(
+		"saves once on Enter in the last property field",
+		() =>
+			Effect.gen(function* () {
+				const saves = recording({ kind: "saved", entityId: EntityId.make("part-1") });
+				const saved: string[] = [];
+				const view = within(
+					mount(
+						{ onSaved: (id) => saved.push(id), mode: { kind: "edit", entityId: "part-1" } },
+						adapterFor(saves.save),
+					),
+				);
+				yield* Effect.promise(() => view.findByLabelText("Name"));
+
+				fireEvent.keyDown(view.getByLabelText("Title"), { key: "Enter" });
+
+				yield* Effect.promise(() => waitFor(() => expect(saved).toEqual(["part-1"])));
+				expect(saves.requests).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"leaves targets unchanged when the entity picker is cancelled",
 		() =>
 			Effect.gen(function* () {

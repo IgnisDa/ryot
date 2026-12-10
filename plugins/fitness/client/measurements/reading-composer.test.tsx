@@ -65,6 +65,12 @@ const open = (occurredAt: string) => {
 	);
 };
 
+const saveEnabled = Effect.promise(() =>
+	waitFor(() =>
+		expect(screen.getByRole("button", { name: "Save reading" })).toHaveProperty("disabled", false),
+	),
+);
+
 it.live(
 	"preserves the second repeated hour when editing a measurement",
 	() =>
@@ -76,7 +82,7 @@ it.live(
 			act(() => {
 				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
 			});
-			expect(submitted).toHaveLength(1);
+			yield* Effect.promise(() => waitFor(() => expect(submitted).toHaveLength(1)));
 			expect(submitted[0]?.occurredAt).toBe("2026-11-01T06:45:00.000Z");
 		}),
 	testTimeout,
@@ -89,12 +95,16 @@ it.live(
 			const { input, submitted } = yield* open("2026-10-31T06:30:00.000Z");
 			act(() => {
 				fireEvent.change(input, { target: { value: "2026-11-01T01:30" } });
+				fireEvent.focusOut(input);
 			});
-			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
-			});
-			expect(submitted).toEqual([]);
-			expect(screen.getByText("This local time occurs twice. Choose an occurrence.")).toBeTruthy();
+			yield* Effect.promise(() =>
+				waitFor(() =>
+					expect(
+						screen.getByText("This local time occurs twice. Choose an occurrence."),
+					).toBeTruthy(),
+				),
+			);
+			expect(screen.getByRole("button", { name: "Save reading" })).toHaveProperty("disabled", true);
 			act(() => {
 				fireEvent.click(
 					screen.getByRole("combobox", { name: "Date and time occurrence: Choose an occurrence" }),
@@ -105,10 +115,11 @@ it.live(
 				fireEvent.pointerDown(second, { pointerType: "mouse" });
 				fireEvent.click(second);
 			});
+			yield* saveEnabled;
 			act(() => {
 				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
 			});
-			expect(submitted).toHaveLength(1);
+			yield* Effect.promise(() => waitFor(() => expect(submitted).toHaveLength(1)));
 			expect(submitted[0]?.occurredAt).toBe("2026-11-01T06:30:00.000Z");
 		}),
 	testTimeout,
@@ -121,21 +132,25 @@ it.live(
 			const { input, submitted } = yield* open("2026-03-07T07:30:00.000Z");
 			act(() => {
 				fireEvent.change(input, { target: { value: "2026-03-08T02:30" } });
+				fireEvent.focusOut(input);
 			});
-			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
-			});
+			yield* Effect.promise(() =>
+				waitFor(() =>
+					expect(
+						screen.getByText("This local date and time does not exist. Choose another time."),
+					).toBeTruthy(),
+				),
+			);
+			expect(screen.getByRole("button", { name: "Save reading" })).toHaveProperty("disabled", true);
 			expect(submitted).toEqual([]);
-			expect(
-				screen.getByText("This local date and time does not exist. Choose another time."),
-			).toBeTruthy();
 			act(() => {
 				fireEvent.change(input, { target: { value: "2026-03-08T03:30" } });
 			});
+			yield* saveEnabled;
 			act(() => {
 				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
 			});
-			expect(submitted).toHaveLength(1);
+			yield* Effect.promise(() => waitFor(() => expect(submitted).toHaveLength(1)));
 			expect(submitted[0]?.occurredAt).toBe("2026-03-08T07:30:00.000Z");
 		}),
 	testTimeout,

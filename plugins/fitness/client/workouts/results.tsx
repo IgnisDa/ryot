@@ -3,6 +3,9 @@ import { useDisplayText, useFormatters, useT } from "@ryot-io/plugin-client-sdk/
 import {
 	Badge,
 	Card,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	formatDuration,
 	type ItemSelection,
 	metricDeltaDisplay,
@@ -180,111 +183,110 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 			data-entity-id={card.id}
 			className="border-b border-border"
 		>
-			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-1 py-3.5">
-				<div className="flex w-13 flex-none flex-col items-center rounded-md border border-border bg-surface py-1.5 tabular-nums">
-					<span className="text-micro text-text-subtle">{card.weekday}</span>
-					<span className="text-heading font-semibold text-text">{card.dayOfMonth}</span>
-				</div>
-				<div className="flex min-w-0 flex-[999_1_300px] flex-col gap-1">
-					<div className="flex flex-wrap items-baseline gap-x-2.5">
-						<WorkoutName card={card} className="text-body" />
-						<span className="text-label text-text-subtle tabular-nums">{card.time}</span>
-						{muscles.length === 0 ? null : (
-							<span className="text-label text-text-muted">
-								{formatters.list({ type: "conjunction" }).format(muscles)}
-							</span>
-						)}
+			<Disclosure open={open} onOpenChange={setOpen}>
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-1 py-3.5">
+					<div className="flex w-13 flex-none flex-col items-center rounded-md border border-border bg-surface py-1.5 tabular-nums">
+						<span className="text-micro text-text-subtle">{card.weekday}</span>
+						<span className="text-heading font-semibold text-text">{card.dayOfMonth}</span>
 					</div>
-					<span className="truncate text-label text-text-muted">
-						{formatters.list({ type: "conjunction" }).format(card.lines.map(({ name }) => name))}
-					</span>
-				</div>
-				<div className="grid flex-[1_1_420px] grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-3 text-right text-body tabular-nums">
-					<span>
-						<span className="block font-semibold text-text">{duration?.value ?? "—"}</span>
-						<span className="text-micro text-text-subtle">
-							{text("client.workouts.duration-caption", { kind: card.duration?.kind ?? "active" })}
-						</span>
-					</span>
-					<span>
-						<span className="block font-semibold text-text">{volume ?? "—"}</span>
-						<span
-							className={clsx(
-								"text-micro",
-								changeTone === null ? "text-text-subtle" : toneClasses[changeTone],
+					<div className="flex min-w-0 flex-[999_1_300px] flex-col gap-1">
+						<div className="flex flex-wrap items-baseline gap-x-2.5">
+							<WorkoutName card={card} className="text-body" />
+							<span className="text-label text-text-subtle tabular-nums">{card.time}</span>
+							{muscles.length === 0 ? null : (
+								<span className="text-label text-text-muted">
+									{formatters.list({ type: "conjunction" }).format(muscles)}
+								</span>
 							)}
-						>
-							{change === null || changeTone === null
-								? text("client.workouts.no-comparison")
-								: change.text}
+						</div>
+						<span className="truncate text-label text-text-muted">
+							{formatters.list({ type: "conjunction" }).format(card.lines.map(({ name }) => name))}
 						</span>
-					</span>
-					<span>
-						<span className="block font-semibold text-text">
-							{formatNumber(formatters, card.sets)}
-						</span>
-						<span className="text-micro text-text-subtle">
-							{text("client.workouts.sets-caption")}
-						</span>
-					</span>
-					<span>
-						<RecordCount className="block" count={card.personalBests} />
-						<span className="text-micro text-text-subtle">
-							{text("client.workouts.prs-caption")}
-						</span>
-					</span>
-					<button
-						type="button"
-						aria-expanded={open}
-						onClick={() => setOpen((current) => !current)}
-						className="grid size-7 place-items-center rounded-md bg-surface-2 text-text-muted"
-						aria-label={text(open ? "client.workouts.collapse" : "client.workouts.expand", {
-							name: card.name,
-						})}
-					>
-						<AppIcon size="sm" name={open ? "chevron-up" : "chevron-down"} />
-					</button>
-				</div>
-			</div>
-			{open ? (
-				<Card padding="none" className="mb-4 ml-0 overflow-x-auto @2xl:ml-18">
-					<table className="w-full min-w-150 border-collapse text-label tabular-nums">
-						<thead>
-							<tr>
-								<th scope="col" className={tableHeaderClass}>
-									{text("client.editor.exercise")}
-								</th>
-								<th scope="col" className={clsx(tableHeaderClass, "text-right")}>
-									{text("property.sets")}
-								</th>
-								<th scope="col" className={clsx(tableHeaderClass, "text-right")}>
-									{text("client.workouts.column-best-set")}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{card.lines.map((line) => (
-								<tr key={line.key} className="border-t border-border">
-									<td className="px-3 py-2 text-text">
-										<span>{line.name}</span>
-										{line.record ? (
-											<span className="ml-1.5 inline-flex items-center gap-1 align-middle text-micro text-accent-text">
-												<RecordStar />
-												{text("client.workouts.pr")}
-											</span>
-										) : null}
-									</td>
-									<td className="px-3 py-2 text-right text-text-muted">{line.sets}</td>
-									<td className="px-3 py-2 text-right">{best(line)}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-					<div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5 text-label">
-						<Comparison card={card} />
 					</div>
-				</Card>
-			) : null}
+					<div className="grid flex-[1_1_420px] grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-3 text-right text-body tabular-nums">
+						<span>
+							<span className="block font-semibold text-text">{duration?.value ?? "—"}</span>
+							<span className="text-micro text-text-subtle">
+								{text("client.workouts.duration-caption", {
+									kind: card.duration?.kind ?? "active",
+								})}
+							</span>
+						</span>
+						<span>
+							<span className="block font-semibold text-text">{volume ?? "—"}</span>
+							<span
+								className={clsx(
+									"text-micro",
+									changeTone === null ? "text-text-subtle" : toneClasses[changeTone],
+								)}
+							>
+								{change === null || changeTone === null
+									? text("client.workouts.no-comparison")
+									: change.text}
+							</span>
+						</span>
+						<span>
+							<span className="block font-semibold text-text">
+								{formatNumber(formatters, card.sets)}
+							</span>
+							<span className="text-micro text-text-subtle">
+								{text("client.workouts.sets-caption")}
+							</span>
+						</span>
+						<span>
+							<RecordCount className="block" count={card.personalBests} />
+							<span className="text-micro text-text-subtle">
+								{text("client.workouts.prs-caption")}
+							</span>
+						</span>
+						<DisclosureTrigger
+							className="size-7 justify-center rounded-md bg-surface-2 text-text-muted"
+							label={text(open ? "client.workouts.collapse" : "client.workouts.expand", {
+								name: card.name,
+							})}
+						/>
+					</div>
+				</div>
+				<DisclosurePanel className="pb-4">
+					<Card padding="none" className="ml-0 overflow-x-auto @2xl:ml-18">
+						<table className="w-full min-w-150 border-collapse text-label tabular-nums">
+							<thead>
+								<tr>
+									<th scope="col" className={tableHeaderClass}>
+										{text("client.editor.exercise")}
+									</th>
+									<th scope="col" className={clsx(tableHeaderClass, "text-right")}>
+										{text("property.sets")}
+									</th>
+									<th scope="col" className={clsx(tableHeaderClass, "text-right")}>
+										{text("client.workouts.column-best-set")}
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{card.lines.map((line) => (
+									<tr key={line.key} className="border-t border-border">
+										<td className="px-3 py-2 text-text">
+											<span>{line.name}</span>
+											{line.record ? (
+												<span className="ml-1.5 inline-flex items-center gap-1 align-middle text-micro text-accent-text">
+													<RecordStar />
+													{text("client.workouts.pr")}
+												</span>
+											) : null}
+										</td>
+										<td className="px-3 py-2 text-right text-text-muted">{line.sets}</td>
+										<td className="px-3 py-2 text-right">{best(line)}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+						<div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5 text-label">
+							<Comparison card={card} />
+						</div>
+					</Card>
+				</DisclosurePanel>
+			</Disclosure>
 		</article>
 	);
 }

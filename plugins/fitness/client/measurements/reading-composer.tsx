@@ -1,22 +1,25 @@
-import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import { useDisplayText, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
-	ActionForm,
 	Button,
-	DateTimeField,
 	Dialog,
 	Field,
 	FieldMessage,
 	Select,
 	StatusMessage,
-	TextArea,
 	TextField,
-	useDateTimeInput,
 } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useRef } from "react";
 
 import type { MeasurementEntry } from "../../shared/measurement-reading-operations";
+import {
+	dateTimeDraft,
+	DateTimeDraftField,
+	dateTimeDraftValidator,
+	resolveDateTimeDraft,
+} from "../date-time-draft";
 import { useFitnessMessages } from "../messages";
 import { nameWithUnit } from "./model";
 
@@ -50,6 +53,7 @@ export function MeasurementDialog(props: {
 	readonly onSubmit: (readings: MeasurementEntry) => void;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
+	const t = useT();
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const {
@@ -66,149 +70,162 @@ export function MeasurementDialog(props: {
 		pendingLabel,
 	} = props;
 	const occurredAtRef = useRef<HTMLInputElement>(null);
-	const timestamp = useDateTimeInput(initial.occurredAt);
-	const [comment, setComment] = useState(initial.comment ?? "");
-	const [entries, setEntries] = useState(() =>
-		initial.values.map(({ value, metricId }) => ({
-			metricId,
-			text: value === null ? "" : String(value),
-		})),
-	);
-	const [submitted, setSubmitted] = useState(false);
-	const shownIds = new Set(entries.map(({ metricId }) => metricId));
-	const parsed = entries.map((entry) => ({ ...entry, value: parseValue(entry.text) }));
-	const values = parsed.flatMap(({ value, metricId }) =>
-		value === null || value === undefined ? [] : [{ value, metricId }],
-	);
-	let message: string | undefined;
-	if (submitted && values.length === 0 && parsed.every(({ value }) => value !== undefined)) {
-		message = text("client.measurements.composer.value-required");
-	}
-	const save = () => {
-		setSubmitted(true);
-		if (
-			timestamp.resolution.iso === null ||
-			values.length === 0 ||
-			parsed.some(({ value }) => value === undefined)
-		) {
-			return;
-		}
-		onSubmit({ values, comment: comment.trim(), occurredAt: timestamp.resolution.iso });
-	};
-	const actionLabel = pending ? pendingLabel : submitLabel;
-	return (
-		<Dialog
-			title={label}
-			onClose={onClose}
-			dismissible={!pending}
-			triggerRef={triggerRef}
-			closeLabel={closeLabel}
-			initialFocusRef={occurredAtRef}
-			footer={
-				<>
-					<Button type="button" onClick={onClose} disabled={pending} variant="secondary">
-						{text("common.action.cancel")}
-					</Button>
-					<Button type="button" onClick={save} disabled={pending}>
-						{actionLabel}
-					</Button>
-				</>
+	const form = useAppForm({
+		defaultValues: {
+			comment: initial.comment ?? "",
+			occurredAt: dateTimeDraft(initial.occurredAt),
+			entries: initial.values.map(({ value, metricId }) => ({
+				metricId,
+				text: value === null ? "" : String(value),
+			})),
+		},
+		onSubmit: ({ value, createValidationError }) => {
+			const occurredAt = resolveDateTimeDraft(value.occurredAt, initial.occurredAt).iso;
+			const values = value.entries.flatMap((entry) => {
+				const parsed = parseValue(entry.text);
+				return parsed === null || parsed === undefined
+					? []
+					: [{ value: parsed, metricId: entry.metricId }];
+			});
+			if (values.length === 0) {
+				return createValidationError(text("client.measurements.composer.value-required"));
 			}
-		>
-			<ActionForm label={label} onSubmit={save} className="flex flex-col gap-4">
-				<fieldset disabled={pending} className="flex flex-col gap-4">
-					<DateTimeField
-						{...timestamp}
-						showError={submitted}
-						inputRef={occurredAtRef}
-						onChange={(value) => timestamp.onChange(value)}
-						label={text("client.measurements.composer.date-time")}
-						onOccurrenceChange={(value) => timestamp.onOccurrenceChange(value)}
-					/>
-					<ul
-						className="flex flex-col gap-3"
-						aria-label={text("client.measurements.composer.values")}
-					>
-						{entries.flatMap((entry, index) => {
-							const metric = metrics.find(({ id }) => id === entry.metricId);
-							return metric === undefined
-								? []
-								: [
-										<MetricValueField
-											metric={metric}
-											text={entry.text}
-											key={entry.metricId}
-											invalid={submitted && parsed[index]?.value === undefined}
-											onRemove={() =>
-												setEntries((current) =>
-													current.filter(({ metricId }) => metricId !== entry.metricId),
-												)
-											}
-											onChange={(value) =>
-												setEntries((current) =>
-													current.map((candidate) =>
-														candidate.metricId === entry.metricId
-															? { ...candidate, text: value }
-															: candidate,
-													),
-												)
-											}
-										/>,
-									];
-						})}
-					</ul>
-					{metrics.length === shownIds.size ? null : (
-						<Select
-							value=""
-							label={text("client.measurements.composer.add-value")}
-							placeholder={text("client.measurements.composer.add-value")}
-							onChange={(metricId) => setEntries((current) => [...current, { metricId, text: "" }])}
-							choices={metrics
-								.filter(({ id }) => !shownIds.has(id))
-								.map(({ id, name }) => ({ value: id, label: displayText(name) }))}
-						/>
+			if (occurredAt !== null) {
+				onSubmit({ values, occurredAt, comment: value.comment.trim() });
+			}
+			return undefined;
+		},
+	});
+	return (
+		<form.AppForm>
+			<Dialog
+				title={label}
+				onClose={onClose}
+				dismissible={!pending}
+				triggerRef={triggerRef}
+				closeLabel={closeLabel}
+				initialFocusRef={occurredAtRef}
+				footer={
+					<>
+						<Button type="button" onClick={onClose} disabled={pending} variant="secondary">
+							{text("common.action.cancel")}
+						</Button>
+						<form.SubmitButton disabled={pending}>
+							{pending ? pendingLabel : submitLabel}
+						</form.SubmitButton>
+					</>
+				}
+			>
+				<Form form={form} label={label} className="flex flex-col gap-4">
+					<fieldset disabled={pending} className="flex flex-col gap-4">
+						<form.Field
+							name="occurredAt"
+							validators={[dateTimeDraftValidator(t, initial.occurredAt)]}
+						>
+							{(field) => (
+								<DateTimeDraftField
+									value={field.value}
+									inputRef={occurredAtRef}
+									onBlur={field.handleBlur}
+									original={initial.occurredAt}
+									onChange={field.handleChange}
+									showError={field.errors.length > 0}
+									label={text("client.measurements.composer.date-time")}
+								/>
+							)}
+						</form.Field>
+						<form.Field name="entries">
+							{(entries) => {
+								const shownIds = new Set(entries.value.map(({ metricId }) => metricId));
+								return (
+									<>
+										<ul
+											className="flex flex-col gap-3"
+											aria-label={text("client.measurements.composer.values")}
+										>
+											{entries.value.flatMap((entry, index) => {
+												const metric = metrics.find(({ id }) => id === entry.metricId);
+												return metric === undefined
+													? []
+													: [
+															<form.Field
+																key={entry.metricId}
+																name={`entries[${index}].text`}
+																validators={[
+																	{
+																		triggers: ["change", "blur"],
+																		run: ({ value }) =>
+																			parseValue(value) === undefined
+																				? text("client.measurements.composer.number-required")
+																				: undefined,
+																	},
+																]}
+															>
+																{(field) => (
+																	<MetricValueField
+																		metric={metric}
+																		text={field.value}
+																		onBlur={field.handleBlur}
+																		onChange={field.handleChange}
+																		error={field.errors.at(0)?.message}
+																		onRemove={() => entries.removeValue(index)}
+																	/>
+																)}
+															</form.Field>,
+														];
+											})}
+										</ul>
+										{metrics.length === shownIds.size ? null : (
+											<Select
+												value=""
+												label={text("client.measurements.composer.add-value")}
+												placeholder={text("client.measurements.composer.add-value")}
+												onChange={(metricId) => entries.pushValue({ metricId, text: "" })}
+												choices={metrics
+													.filter(({ id }) => !shownIds.has(id))
+													.map(({ id, name }) => ({ value: id, label: displayText(name) }))}
+											/>
+										)}
+									</>
+								);
+							}}
+						</form.Field>
+						<form.Field name="comment">
+							{(field) => <field.TextArea optional rows={2} label={text("property.comment")} />}
+						</form.Field>
+					</fieldset>
+					<form.Subscribe selector={(state) => state.errors.at(0)?.message}>
+						{(message) => (message === undefined ? null : <FieldMessage>{message}</FieldMessage>)}
+					</form.Subscribe>
+					{errorMessage === undefined ? null : (
+						<StatusMessage tone="error">{errorMessage}</StatusMessage>
 					)}
-					<Field optional label={text("property.comment")}>
-						{(control) => (
-							<TextArea
-								{...control}
-								rows={2}
-								value={comment}
-								onChange={(event) => setComment(event.target.value)}
-							/>
-						)}
-					</Field>
-				</fieldset>
-				{message === undefined ? null : <FieldMessage>{message}</FieldMessage>}
-				{errorMessage === undefined ? null : (
-					<StatusMessage tone="error">{errorMessage}</StatusMessage>
-				)}
-			</ActionForm>
-		</Dialog>
+				</Form>
+			</Dialog>
+		</form.AppForm>
 	);
 }
 
 function MetricValueField(props: {
 	readonly text: string;
-	readonly invalid: boolean;
+	readonly onBlur: () => void;
 	readonly onRemove: () => void;
 	readonly metric: ComposerMetric;
+	readonly error: string | undefined;
 	readonly onChange: (text: string) => void;
 }) {
 	const messages = useFitnessMessages();
-	const { text, metric, invalid } = props;
+	const { text, metric } = props;
 	return (
 		<li>
-			<Field
-				label={nameWithUnit(messages, metric.name, metric.unit)}
-				error={invalid ? messages("client.measurements.composer.number-required") : undefined}
-			>
+			<Field error={props.error} label={nameWithUnit(messages, metric.name, metric.unit)}>
 				{(control) => (
 					<div className="flex items-center gap-2">
 						<TextField
 							{...control}
 							value={text}
 							inputMode="decimal"
+							onBlur={props.onBlur}
 							className="min-w-0 flex-1"
 							onChange={(event) => props.onChange(event.target.value)}
 						/>

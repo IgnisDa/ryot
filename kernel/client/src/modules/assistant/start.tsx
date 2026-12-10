@@ -1,7 +1,7 @@
 import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -98,17 +98,20 @@ export function AssistantStart(props: {
 			>
 				{assistantStarters(catalog, t).map((starter) => (
 					<li key={`${starter.source}:${starter.text}`}>
-						<button
+						<Button
 							type="button"
+							variant="ghost"
 							disabled={!ready || submit.locked}
+							className="w-full justify-start text-left"
 							onClick={() => submit.setText(starter.text)}
-							className="w-full rounded-md px-2 py-1.5 text-left text-body text-text hover:bg-hover disabled:opacity-60"
 						>
-							{richText("client.assistant.start.suggestion", {
-								text: starter.text,
-								source: <span className="text-text-subtle">{starter.source}</span>,
-							})}
-						</button>
+							<span>
+								{richText("client.assistant.start.suggestion", {
+									text: starter.text,
+									source: <span className="text-text-subtle">{starter.source}</span>,
+								})}
+							</span>
+						</Button>
 					</li>
 				))}
 			</ul>

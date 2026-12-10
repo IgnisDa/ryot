@@ -12,6 +12,10 @@ import {
 import {
 	Badge,
 	Button,
+	buttonClassName,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	EmptyState,
 	LoadMoreButton,
 	Notice,
@@ -23,6 +27,7 @@ import {
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
 import { Link } from "@tanstack/react-router";
+import clsx from "clsx";
 import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
@@ -292,81 +297,79 @@ export function ReminderManager(props: {
 											<p>{t(kernelMessage("client.reminders.unknown-detail"))}</p>
 										) : null}
 									</div>
-									<div className="-mx-1 flex flex-wrap items-center gap-1">
-										{row.state === "needs-scheduling" && row.entityId ? (
-											<Button size="sm" disabled={writesDisabled} onClick={() => setEditor(row)}>
-												{t(kernelMessage("client.reminders.schedule"))}
-											</Button>
-										) : null}
-										{row.state === "scheduled" && row.entityId ? (
-											<Button
-												size="sm"
-												variant="ghost"
-												disabled={writesDisabled}
-												onClick={() => setEditor(row)}
-											>
-												<AppIcon name="pencil" />
-												{t(kernelMessage("client.reminders.edit"))}
-											</Button>
-										) : null}
-										{row.state === "scheduled" ||
-										row.state === "processing" ||
-										row.state === "needs-scheduling" ? (
-											<Button
-												size="sm"
-												variant="dangerGhost"
-												onClick={() => change(row, "cancel")}
-												disabled={writesDisabled || mutation.isPending}
-											>
-												<AppIcon name="circle-x" />
-												{t(kernelMessage("client.reminders.cancel"))}
-											</Button>
-										) : (
-											<>
-												{row.entityId && row.replacementId === null ? (
-													<Button
-														size="sm"
-														variant="ghost"
-														disabled={writesDisabled}
-														onClick={() => setEditor(row)}
-													>
-														<AppIcon name="rotate-ccw" />
-														{t(kernelMessage("client.reminders.schedule-again"))}
-													</Button>
-												) : null}
+									<Disclosure
+										className="contents"
+										open={detail === row.id}
+										onOpenChange={(open) => setDetail(open ? row.id : null)}
+									>
+										<div className="-mx-1 flex flex-wrap items-center gap-1">
+											{row.state === "needs-scheduling" && row.entityId ? (
+												<Button size="sm" disabled={writesDisabled} onClick={() => setEditor(row)}>
+													{t(kernelMessage("client.reminders.schedule"))}
+												</Button>
+											) : null}
+											{row.state === "scheduled" && row.entityId ? (
 												<Button
 													size="sm"
 													variant="ghost"
-													onClick={() => change(row, "remove")}
+													disabled={writesDisabled}
+													onClick={() => setEditor(row)}
+												>
+													<AppIcon name="pencil" />
+													{t(kernelMessage("client.reminders.edit"))}
+												</Button>
+											) : null}
+											{row.state === "scheduled" ||
+											row.state === "processing" ||
+											row.state === "needs-scheduling" ? (
+												<Button
+													size="sm"
+													variant="dangerGhost"
+													onClick={() => change(row, "cancel")}
 													disabled={writesDisabled || mutation.isPending}
 												>
-													<AppIcon name="archive" />
-													{t(kernelMessage("client.reminders.remove-history"))}
+													<AppIcon name="circle-x" />
+													{t(kernelMessage("client.reminders.cancel"))}
 												</Button>
-											</>
-										)}
-										{row.processingAt !== null ? (
-											<Button
-												size="sm"
-												variant="ghost"
-												className="ml-auto"
-												aria-expanded={detail === row.id}
-												onClick={() => setDetail(detail === row.id ? null : row.id)}
-											>
-												{t(kernelMessage("client.reminders.channel-outcomes"))}
-												<AppIcon
-													size="sm"
-													name={detail === row.id ? "chevron-up" : "chevron-down"}
-												/>
-											</Button>
-										) : null}
-									</div>
-									{detail === row.id ? (
-										<ReminderDeliveries
-											reminderId={row.id}
-											processing={row.state === "processing"}
-										/>
-									) : null}
+											) : (
+												<>
+													{row.entityId && row.replacementId === null ? (
+														<Button
+															size="sm"
+															variant="ghost"
+															disabled={writesDisabled}
+															onClick={() => setEditor(row)}
+														>
+															<AppIcon name="rotate-ccw" />
+															{t(kernelMessage("client.reminders.schedule-again"))}
+														</Button>
+													) : null}
+													<Button
+														size="sm"
+														variant="ghost"
+														onClick={() => change(row, "remove")}
+														disabled={writesDisabled || mutation.isPending}
+													>
+														<AppIcon name="archive" />
+														{t(kernelMessage("client.reminders.remove-history"))}
+													</Button>
+												</>
+											)}
+											{row.processingAt !== null ? (
+												<DisclosureTrigger
+													className={clsx(buttonClassName("ghost", "sm"), "ml-auto")}
+												>
+													{t(kernelMessage("client.reminders.channel-outcomes"))}
+												</DisclosureTrigger>
+											) : null}
+										</div>
+										<DisclosurePanel>
+											<ReminderDeliveries
+												reminderId={row.id}
+												processing={row.state === "processing"}
+											/>
+										</DisclosurePanel>
+									</Disclosure>
 								</li>
 							);
 						})}

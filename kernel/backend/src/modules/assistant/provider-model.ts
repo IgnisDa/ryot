@@ -70,6 +70,11 @@ class AssistantModelIdle extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("AssistantModelIdle", {}) {}
 
+class AssistantModelUnfinished extends Schema.TaggedError<
+	AssistantModelUnfinished,
+	{ readonly brand: unique symbol }
+>()("AssistantModelUnfinished", {}) {}
+
 const providerFailureDetails = (cause: Cause.Cause<unknown>) => {
 	const error = Cause.findErrorOption(cause);
 	if (Option.isNone(error)) {
@@ -90,7 +95,10 @@ const providerFailureDetails = (cause: Cause.Cause<unknown>) => {
 
 const classify = (cause: Cause.Cause<unknown>) => {
 	const error = Cause.findErrorOption(cause);
-	if (Option.isSome(error) && error.value instanceof AssistantModelIdle) {
+	if (
+		Option.isSome(error) &&
+		(error.value instanceof AssistantModelIdle || error.value instanceof AssistantModelUnfinished)
+	) {
 		return { retryable: true, overflow: false, retryAfter: undefined };
 	}
 	if (Option.isNone(error) || !AiError.isAiError(error.value)) {
@@ -144,7 +152,7 @@ export class AssistantModel extends Context.Service<
 					}).pipe(Effect.provideService(HttpClient.HttpClient, http));
 					const model = yield* OpenAiLanguageModel.make({
 						model: request.provider.model,
-						config: { max_output_tokens: request.maxOutputTokens },
+						config: { strictJsonSchema: false, max_output_tokens: request.maxOutputTokens },
 					}).pipe(Effect.provideService(OpenAiClient.OpenAiClient, client));
 					const toolkit = Toolkit.make(
 						...request.tools.map((tool) =>
@@ -152,6 +160,7 @@ export class AssistantModel extends Context.Service<
 						),
 					);
 					let emitted = false;
+					let finished = false;
 					let reasoningField: AssistantReasoningField = "reasoning_content";
 					return model
 						.streamText({
@@ -200,6 +209,7 @@ export class AssistantModel extends Context.Service<
 										} satisfies AssistantModelEvent;
 									}
 									if (part.type === "finish") {
+										finished = true;
 										return {
 											type: "finish",
 											reason: part.reason,
@@ -212,6 +222,11 @@ export class AssistantModel extends Context.Service<
 								}),
 							),
 							Stream.filter((event) => event !== null),
+							Stream.concat(
+								Stream.suspend(() =>
+									finished ? Stream.empty : Stream.fail(new AssistantModelUnfinished()),
+								),
+							),
 							Stream.catchCause((cause) => {
 								if (Cause.hasInterrupts(cause)) {
 									return Stream.failCause(Cause.interrupt());

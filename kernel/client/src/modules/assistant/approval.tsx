@@ -5,7 +5,16 @@ import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, JsonSchemaValues, Notice } from "@ryot-io/plugin-ui-sdk";
+import {
+	Badge,
+	Button,
+	buttonClassName,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
+	JsonSchemaValues,
+	Notice,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type {
 	AssistantApprovalState,
@@ -118,39 +127,41 @@ export function AssistantApproval(props: {
 				<div className="rounded-md bg-bg p-3">
 					<JsonSchemaValues schema={subject.schema} value={call.call.arguments} />
 				</div>
-				{raw ? (
-					<pre
-						aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
-						className="max-h-72 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-micro text-text-muted"
-					>
-						{JSON.stringify(call.call.arguments, null, 2)}
-					</pre>
-				) : null}
-				<div className="flex flex-wrap items-center gap-2">
-					<Button size="sm" variant="ghost" aria-expanded={raw} onClick={() => setRaw(!raw)}>
-						{t(
-							raw
-								? kernelMessage("client.assistant.approval.hide-raw")
-								: kernelMessage("client.assistant.approval.show-raw"),
-						)}
-					</Button>
-					<span className="flex-1" />
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={() => send("decline")}
-						disabled={props.disabled || decide.isPending}
-					>
-						{t(kernelMessage("client.assistant.approval.decline"))}
-					</Button>
-					<Button
-						size="sm"
-						onClick={() => send("approve")}
-						disabled={props.disabled || decide.isPending}
-					>
-						{t(kernelMessage("client.assistant.approval.approve"))}
-					</Button>
-				</div>
+				<Disclosure open={raw} className="contents" onOpenChange={setRaw}>
+					<DisclosurePanel>
+						<pre
+							aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
+							className="max-h-72 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-micro text-text-muted"
+						>
+							{JSON.stringify(call.call.arguments, null, 2)}
+						</pre>
+					</DisclosurePanel>
+					<div className="flex flex-wrap items-center gap-2">
+						<DisclosureTrigger className={buttonClassName("ghost", "sm")}>
+							{t(
+								raw
+									? kernelMessage("client.assistant.approval.hide-raw")
+									: kernelMessage("client.assistant.approval.show-raw"),
+							)}
+						</DisclosureTrigger>
+						<span className="flex-1" />
+						<Button
+							size="sm"
+							variant="secondary"
+							onClick={() => send("decline")}
+							disabled={props.disabled || decide.isPending}
+						>
+							{t(kernelMessage("client.assistant.approval.decline"))}
+						</Button>
+						<Button
+							size="sm"
+							onClick={() => send("approve")}
+							disabled={props.disabled || decide.isPending}
+						>
+							{t(kernelMessage("client.assistant.approval.approve"))}
+						</Button>
+					</div>
+				</Disclosure>
 				{decide.error === null ? null : (
 					<Notice tone="danger">{t(assistantFailureMessage(decide.error))}</Notice>
 				)}

@@ -1,11 +1,11 @@
+import { Collapsible } from "@base-ui/react/collapsible";
 import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import clsx from "clsx";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-import { AppIcon } from "./icon";
+import { Disclosure, disclosurePanelClassName, DisclosureTrigger } from "./disclosure";
 
 type JsonSchema = Readonly<Record<string, JsonValue>>;
 const isJsonArray = (value: JsonValue | undefined): value is readonly JsonValue[] =>
@@ -106,40 +106,27 @@ export function JsonSchemaValues(props: {
 
 function Group(props: ValueProps & { readonly label: string; readonly term: boolean }) {
 	const t = useT();
-	const [open, setOpen] = useState(props.depth <= OPEN_DEPTH);
 	const Header = props.term ? "dt" : "div";
 	const Body = props.term ? "dd" : "div";
 	return (
-		<div className="col-span-2 grid min-w-0 gap-1.5">
+		<Disclosure defaultOpen={props.depth <= OPEN_DEPTH} className="col-span-2 grid min-w-0 gap-1.5">
 			<Header>
-				<button
-					type="button"
-					aria-expanded={open}
-					onClick={() => setOpen(!open)}
-					className="inline-flex max-w-full items-center gap-1 rounded-sm text-left text-text-subtle hover:text-text"
-				>
-					<AppIcon
-						size="sm"
-						name="chevron-right"
-						className={clsx(
-							"shrink-0 transition-transform duration-100 motion-reduce:transition-none",
-							open && "rotate-90",
-						)}
-					/>
+				<DisclosureTrigger className="max-w-full gap-1 rounded-sm text-text-subtle hover:text-text">
 					<span className="min-w-0 break-words">{props.label}</span>{" "}
 					<span className="shrink-0 text-label">
 						{t(
 							kernelMessage("ui.json-values.group-count", { count: t(countMessage(props.value)) }),
 						)}
 					</span>
-				</button>
+				</DisclosureTrigger>
 			</Header>
-			{open && (
-				<Body className="ml-1.5 min-w-0 border-l border-border pl-3">
-					<Value root={props.root} depth={props.depth} value={props.value} schema={props.schema} />
-				</Body>
-			)}
-		</div>
+			<Collapsible.Panel
+				className={disclosurePanelClassName}
+				render={<Body className="ml-1.5 border-l border-border pl-3" />}
+			>
+				<Value root={props.root} depth={props.depth} value={props.value} schema={props.schema} />
+			</Collapsible.Panel>
+		</Disclosure>
 	);
 }
 

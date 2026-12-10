@@ -5,8 +5,8 @@ import {
 	useRyotSchedule,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import {
-	ActionForm,
 	Button,
 	Dialog,
 	Field,
@@ -15,6 +15,7 @@ import {
 	StatusMessage,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
@@ -32,6 +33,7 @@ import {
 import { FlatProgress, PositionProgress, WhenField } from "./sheet";
 import {
 	type ActivityDraft,
+	type ActivityDraftErrors,
 	activityDraftErrors,
 	activityEditDraft,
 	type ActivityEditIntent,
@@ -149,77 +151,104 @@ function EditForm(
 	const { logger, record, context } = props;
 	const text = useMediaMessages();
 	const schedule = useRyotSchedule();
-	const today = localDay(schedule.now());
 	const update = useBackgroundSubmission(updateActivitySubmission);
-	const [initial] = useState(() =>
-		activityEditDraft({
-			today,
+	const [defaultValues] = useState(() => ({
+		draft: activityEditDraft({
 			logger,
 			context,
 			ref: record,
 			intent: props.intent,
 			timeZone: props.timeZone,
+			today: localDay(schedule.now()),
 		}),
-	);
-	const [draft, setDraft] = useState(initial);
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
-	const patchAt = (submittedAt: string) =>
-		activityEditPatch({ draft, logger, initial, context, submittedAt, ref: record });
-	const unchanged = patchAt(new Date(schedule.now()).toISOString()) === undefined;
-	const save = () => {
-		const patch = patchAt(new Date(schedule.now()).toISOString());
-		if (patch === undefined || hasActivityErrors(errors) || update.isSending) {
-			return;
-		}
-		update.submit(
-			{
-				patch,
-				eventId: record.id,
-				label: catalogMessage("log.edit.title"),
-				expected: eventPrecondition(record, mediaActivityPatchableKeys),
-			},
-			{ onAccepted: props.onClose },
-		);
-	};
+	}));
+	const patchOf = (draft: ActivityDraft) =>
+		activityEditPatch({
+			draft,
+			logger,
+			context,
+			ref: record,
+			initial: defaultValues.draft,
+			submittedAt: new Date(schedule.now()).toISOString(),
+		});
+	const errorsOf = (draft: ActivityDraft) =>
+		activityDraftErrors({ text, draft, logger, context, today: localDay(schedule.now()) });
+	const form = useAppForm({
+		defaultValues,
+		onSubmit: ({ value }) => {
+			const patch = patchOf(value.draft);
+			return Effect.runPromise(
+				patch === undefined || hasActivityErrors(errorsOf(value.draft)) || update.isSending
+					? Effect.void
+					: Effect.callback<void>((resume) => {
+							update.submit(
+								{
+									patch,
+									eventId: record.id,
+									label: catalogMessage("log.edit.title"),
+									expected: eventPrecondition(record, mediaActivityPatchableKeys),
+								},
+								{
+									onRejected: () => resume(Effect.void),
+									onAccepted: () => {
+										resume(Effect.void);
+										props.onClose();
+									},
+								},
+							);
+						}),
+			);
+		},
+	});
 	return (
-		<Dialog
-			onClose={props.onClose}
-			triggerRef={props.triggerRef}
-			title={text("log.edit.title")}
-			dismissible={!update.isSending}
-			closeLabel={text("log.edit.close")}
-			placement={props.compact ? "sheet" : "center"}
-			footer={
-				<>
-					<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>
-						{text("common.action.cancel")}
-					</Button>
-					<Button
-						onClick={save}
-						loading={update.isSending}
-						disabled={unchanged || hasActivityErrors(errors)}
-					>
-						{text("log.edit.save")}
-					</Button>
-				</>
-			}
-		>
-			<ActionForm onSubmit={save} label={text("log.edit.title")} className="flex flex-col gap-4">
-				<fieldset disabled={update.isSending} className="flex min-w-0 flex-col gap-4">
-					<EditFields
-						draft={draft}
-						today={today}
-						logger={logger}
-						context={context}
-						ownProgress={record.entityId === context.id}
-						onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
-					/>
-				</fieldset>
-				{update.error === null ? null : (
-					<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
-				)}
-			</ActionForm>
-		</Dialog>
+		<form.AppForm>
+			<form.Subscribe selector={(state) => state.values.draft}>
+				{(draft) => {
+					const errors = errorsOf(draft);
+					return (
+						<Dialog
+							onClose={props.onClose}
+							triggerRef={props.triggerRef}
+							title={text("log.edit.title")}
+							dismissible={!update.isSending}
+							closeLabel={text("log.edit.close")}
+							placement={props.compact ? "sheet" : "center"}
+							footer={
+								<>
+									<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>
+										{text("common.action.cancel")}
+									</Button>
+									<form.SubmitButton
+										disabled={patchOf(draft) === undefined || hasActivityErrors(errors)}
+									>
+										{text("log.edit.save")}
+									</form.SubmitButton>
+								</>
+							}
+						>
+							<Form form={form} label={text("log.edit.title")} className="flex flex-col gap-4">
+								<fieldset disabled={update.isSending} className="flex min-w-0 flex-col gap-4">
+									<EditFields
+										draft={draft}
+										errors={errors}
+										logger={logger}
+										context={context}
+										today={localDay(schedule.now())}
+										ownProgress={record.entityId === context.id}
+										onChange={(next) =>
+											form.setFieldValue("draft", (current) => ({ ...current, ...next }))
+										}
+									/>
+								</fieldset>
+								{update.error === null ? null : (
+									<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+								)}
+							</Form>
+						</Dialog>
+					);
+				}}
+			</form.Subscribe>
+		</form.AppForm>
 	);
 }
 
@@ -227,13 +256,13 @@ function EditFields(props: {
 	readonly today: string;
 	readonly draft: ActivityDraft;
 	readonly ownProgress: boolean;
+	readonly errors: ActivityDraftErrors;
 	readonly logger: MediaActivityLogger;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {
-	const { draft, today, logger, context } = props;
+	const { draft, today, errors, logger, context } = props;
 	const text = useMediaMessages();
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
 	const item = draft.item;
 	return (
 		<>

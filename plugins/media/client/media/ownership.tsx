@@ -5,17 +5,9 @@ import {
 	type Text,
 	useRyotSubmission,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Result, Schema } from "@ryot-io/plugin-kit/effect";
-import {
-	ActionForm,
-	Button,
-	ChipButton,
-	Dialog,
-	Field,
-	MenuButton,
-	StatusMessage,
-	TextField,
-} from "@ryot-io/plugin-ui-sdk";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Button, ChipButton, Dialog, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, useState } from "react";
 
@@ -24,7 +16,7 @@ import { mediaCopiesRecipe, type MediaCopyRow } from "../../shared/media-copy-re
 import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../../shared/media-ownership-operations";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaCopy, useMediaMessages } from "../messages";
-import { mediaCopyBooleanOptions, mediaCopyOption, MediaCopySelectField } from "./copy-fields";
+import { mediaCopyBooleanOptions, mediaCopyOption } from "./copy-fields";
 import { MediaCopyVersion } from "./copy-presentation";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages } from "./cursor-pages";
@@ -253,6 +245,27 @@ const copySections = [
 	},
 ] as const satisfies readonly { title: string; fields: readonly (keyof MediaCopyDetails)[] }[];
 
+const copyFieldKeys: ReadonlySet<string> = new Set(copySections.flatMap(({ fields }) => fields));
+
+const copyInputValue = (value: unknown) =>
+	typeof value === "string" || typeof value === "boolean" ? String(value) : "";
+
+const copyDetails = (initial: MediaCopyDetails, values: Readonly<Record<string, string>>) =>
+	Schema.decodeResult(MediaCopyDetails)({
+		...Object.fromEntries(Object.entries(initial).filter(([key]) => !copyFieldKeys.has(key))),
+		...Object.fromEntries(
+			copySections.flatMap(({ fields }) =>
+				fields.flatMap((key) => {
+					const value = values[key] ?? "";
+					if (value === "") {
+						return [];
+					}
+					return [[key, mediaCopyFields[key].type === "boolean" ? value === "true" : value]];
+				}),
+			),
+		),
+	});
+
 function CopyEditor(props: {
 	readonly title: Text;
 	readonly compact: boolean;
@@ -265,83 +278,88 @@ function CopyEditor(props: {
 }) {
 	const copy = useMediaCopy();
 	const { text, local } = copy;
-	const [values, setValues] = useState<Record<string, unknown>>({ ...props.initial });
-	const onChange = (key: string, value: unknown) => {
-		const { [key]: _, ...rest } = values;
-		setValues(value === "" ? rest : { ...rest, [key]: value });
-	};
-	const details = Schema.decodeResult(MediaCopyDetails)(values);
-	const submit = () => {
-		if (Result.isSuccess(details) && !props.pending) {
-			props.onSave(details.success);
-		}
-	};
+	const form = useAppForm({
+		defaultValues: Object.fromEntries(
+			copySections.flatMap(({ fields }) =>
+				fields.map((key) => [key, copyInputValue(props.initial[key])]),
+			),
+		),
+		onSubmit: ({ value }) => {
+			const details = copyDetails(props.initial, value);
+			return Effect.runPromise(
+				Result.isSuccess(details) && !props.pending
+					? Effect.sync(() => props.onSave(details.success))
+					: Effect.void,
+			);
+		},
+	});
 	return (
-		<Dialog
-			{...props.dialog}
-			title={props.title}
-			footer={
-				<>
-					<Button variant="secondary" onClick={props.onCancel} disabled={props.pending}>
-						{text("common.action.cancel")}
-					</Button>
-					<Button onClick={submit} loading={props.pending} disabled={Result.isFailure(details)}>
-						{text("common.action.save")}
-					</Button>
-				</>
-			}
-		>
-			<ActionForm onSubmit={submit} label={props.title} className="grid gap-4">
-				{copySections.map(({ title, fields }) => (
-					<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
-						<legend className="mb-3 text-label font-semibold text-text-muted">{text(title)}</legend>
-						<div className={props.compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-4"}>
-							{fields.map((key) => {
-								const field = mediaCopyFields[key];
-								const fieldValue = values[key];
-								const inputValue =
-									typeof fieldValue === "string" || typeof fieldValue === "boolean"
-										? String(fieldValue)
-										: "";
-								const label = local(field.label);
-								if (field.type === "enum" || field.type === "boolean") {
-									const choices =
-										field.type === "enum"
-											? field.choices.values.map((choice) => mediaCopyOption(choice, copy))
-											: mediaCopyBooleanOptions(text);
+		<form.AppForm>
+			<Dialog
+				{...props.dialog}
+				title={props.title}
+				footer={
+					<>
+						<Button variant="secondary" onClick={props.onCancel} disabled={props.pending}>
+							{text("common.action.cancel")}
+						</Button>
+						<form.Subscribe
+							selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
+						>
+							{(invalid) => (
+								<Button
+									disabled={invalid}
+									loading={props.pending}
+									onClick={() => void form.handleSubmit()}
+								>
+									{text("common.action.save")}
+								</Button>
+							)}
+						</form.Subscribe>
+					</>
+				}
+			>
+				<Form form={form} label={props.title} className="grid gap-4">
+					{copySections.map(({ title, fields }) => (
+						<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
+							<legend className="mb-3 text-label font-semibold text-text-muted">
+								{text(title)}
+							</legend>
+							<div className={props.compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-4"}>
+								{fields.map((key) => {
+									const field = mediaCopyFields[key];
+									const label = local(field.label);
+									if (field.type === "enum" || field.type === "boolean") {
+										const choices =
+											field.type === "enum"
+												? field.choices.values.map((choice) => mediaCopyOption(choice, copy))
+												: mediaCopyBooleanOptions(text);
+										return (
+											<form.Field key={key} name={key}>
+												{(input) => (
+													<input.Select
+														label={label}
+														choices={[
+															{ value: "", label: text("ownership.unspecified") },
+															...choices,
+														]}
+													/>
+												)}
+											</form.Field>
+										);
+									}
 									return (
-										<MediaCopySelectField
-											key={key}
-											label={label}
-											value={inputValue}
-											choices={[{ value: "", label: text("ownership.unspecified") }, ...choices]}
-											onChange={(next) =>
-												onChange(
-													key,
-													field.type === "boolean" && next !== "" ? next === "true" : next,
-												)
-											}
-										/>
+										<form.Field key={key} name={key}>
+											{(input) => <input.TextField optional type="date" label={label} />}
+										</form.Field>
 									);
-								}
-								return (
-									<Field optional key={key} label={label}>
-										{(control) => (
-											<TextField
-												{...control}
-												type="date"
-												value={inputValue}
-												onChange={(event) => onChange(key, event.currentTarget.value)}
-											/>
-										)}
-									</Field>
-								);
-							})}
-						</div>
-					</fieldset>
-				))}
-				{props.failure && <StatusMessage tone="error">{props.failure}</StatusMessage>}
-			</ActionForm>
-		</Dialog>
+								})}
+							</div>
+						</fieldset>
+					))}
+					{props.failure && <StatusMessage tone="error">{props.failure}</StatusMessage>}
+				</Form>
+			</Dialog>
+		</form.AppForm>
 	);
 }

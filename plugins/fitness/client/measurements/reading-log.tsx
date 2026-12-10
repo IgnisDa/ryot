@@ -40,30 +40,6 @@ import { tableHeaderClass } from "./styles";
 
 type LogMetric = { readonly id: string; readonly name: string; readonly unit: null | string };
 
-function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
-	const text = useFitnessMessages();
-	const formatters = useFormatters();
-	const { reading } = props;
-	if (reading === undefined) {
-		return <td className="px-3 py-2 text-right text-border-strong">—</td>;
-	}
-	const difference = reading.previous === null ? null : reading.value - reading.previous;
-	return (
-		<td className="px-3 py-2 text-right tabular-nums">
-			{formatNumber(formatters, reading.value)}
-			{difference === null ? null : (
-				<span className="block text-micro text-text-subtle">
-					{formatNumber(formatters, Math.abs(difference)) === "0"
-						? text("client.measurements.no-change")
-						: `${difference > 0 ? "▲" : "▼"} ${formatNumber(formatters, Math.abs(difference))}`}
-				</span>
-			)}
-		</td>
-	);
-}
-
-const actionButtonClass = "rounded-md border border-border px-2 py-0.5 text-label text-text-muted";
-
 export function ReadingLog(props: {
 	readonly timeZone: TimeZone;
 	readonly columns: readonly LogMetric[];
@@ -164,6 +140,28 @@ function LogPlaceholder(props: { readonly failed: boolean; readonly onRetry: () 
 	);
 }
 
+function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const { reading } = props;
+	if (reading === undefined) {
+		return <td className="px-3 py-2 text-right text-border-strong">—</td>;
+	}
+	const difference = reading.previous === null ? null : reading.value - reading.previous;
+	return (
+		<td className="px-3 py-2 text-right tabular-nums">
+			{formatNumber(formatters, reading.value)}
+			{difference === null ? null : (
+				<span className="block text-micro text-text-subtle">
+					{formatNumber(formatters, Math.abs(difference)) === "0"
+						? text("client.measurements.no-change")
+						: `${difference > 0 ? "▲" : "▼"} ${formatNumber(formatters, Math.abs(difference))}`}
+				</span>
+			)}
+		</td>
+	);
+}
+
 function DeleteMeasurementConfirmation(props: {
 	readonly takenAt: string;
 	readonly group: ReadingGroup;
@@ -242,24 +240,25 @@ function ReadingActions(props: {
 	});
 	return (
 		<td className="px-3 py-2 text-right whitespace-nowrap">
-			<button
-				type="button"
+			<Button
+				size="sm"
+				className="mr-1"
+				variant="outline"
 				ref={editTrigger}
 				onClick={() => setEditing(true)}
-				className={clsx(actionButtonClass, "mr-1")}
 				aria-label={text("client.measurements.edit-from", { takenAt })}
 			>
 				{text("common.action.edit")}
-			</button>
-			<button
-				type="button"
+			</Button>
+			<Button
+				size="sm"
+				variant="outline"
 				ref={deleteTrigger}
-				className={actionButtonClass}
 				onClick={() => setConfirming(true)}
 				aria-label={text("client.measurements.delete-from", { takenAt })}
 			>
 				{text("common.action.delete")}
-			</button>
+			</Button>
 			{confirming ? (
 				<DeleteMeasurementConfirmation
 					group={group}

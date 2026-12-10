@@ -9,6 +9,7 @@ import {
 	CopyField,
 	DestructiveConfirmation,
 	EmptyState,
+	IconButton,
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
@@ -510,19 +511,18 @@ function UserRow(props: {
 						items={actionItems}
 						label={t(kernelMessage("client.instance-admin.users.actions-menu"))}
 						trigger={
-							<button
-								type="button"
+							<IconButton
+								tone="filled"
 								ref={triggerRef}
 								disabled={pending !== null}
-								aria-label={t(
+								label={t(
 									kernelMessage("client.instance-admin.users.row-actions", {
 										email: props.user.email,
 									}),
 								)}
-								className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-strong bg-raised text-text-muted hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-text-subtle"
 							>
 								<AppIcon size="lg" name="more-horizontal" />
-							</button>
+							</IconButton>
 						}
 					/>
 				</td>

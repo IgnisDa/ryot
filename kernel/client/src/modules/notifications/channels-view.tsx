@@ -5,6 +5,7 @@ import {
 	Button,
 	DestructiveConfirmation,
 	EmptyState,
+	IconButton,
 	LoadMoreButton,
 	StatusMessage,
 	Switch,
@@ -199,16 +200,16 @@ function NotificationChannelRow(props: {
 						: kernelMessage("client.notifications.pause-aria", { name }),
 				)}
 			/>
-			<button
-				type="button"
+			<IconButton
+				size="sm"
+				tone="danger"
 				ref={triggerRef}
 				onClick={() => setIsConfirming(true)}
 				disabled={props.isPending || props.isDemoProtected}
-				className="shrink-0 p-1.5 text-text-subtle disabled:opacity-50"
-				aria-label={t(kernelMessage("client.notifications.delete-aria", { name }))}
+				label={t(kernelMessage("client.notifications.delete-aria", { name }))}
 			>
 				<AppIcon name="trash-2" />
-			</button>
+			</IconButton>
 			{isConfirming && (
 				<DestructiveConfirmation
 					triggerRef={triggerRef}

@@ -1,6 +1,3 @@
-import { Field, Select } from "@ryot-io/plugin-ui-sdk";
-import type { ComponentProps } from "react";
-
 import type { MediaCopy, MediaText } from "../messages";
 
 export const mediaCopyOption = (
@@ -12,9 +9,3 @@ export const mediaCopyBooleanOptions = (text: MediaText) => [
 	{ value: "true", label: text("ownership.yes") },
 	{ value: "false", label: text("ownership.no") },
 ];
-
-export function MediaCopySelectField(
-	props: Pick<ComponentProps<typeof Select>, "label" | "value" | "choices" | "onChange">,
-) {
-	return <Field label={props.label}>{({ id }) => <Select {...props} id={id} />}</Field>;
-}

@@ -7,6 +7,7 @@ import {
 	ActionSearch,
 	ActionSearchInput,
 	ActionSearchResults,
+	Button,
 	ChipRadioGroup,
 	Modal,
 	ModalClose,
@@ -210,13 +211,9 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 										}),
 									)}
 								</span>
-								<button
-									type="button"
-									onClick={props.onRetry}
-									className="rounded px-2 py-0.5 text-label font-medium text-text underline"
-								>
+								<Button variant="linkPlain" className="underline" onClick={props.onRetry}>
 									{t(kernelMessage("common.action.try-again"))}
-								</button>
+								</Button>
 							</div>
 						)}
 						<ActionSearchResults label={t(kernelMessage("client.command-center.results"))} />

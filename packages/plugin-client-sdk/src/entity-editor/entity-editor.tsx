@@ -7,14 +7,8 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	ActionForm,
-	Button,
-	DestructiveConfirmation,
-	Field,
-	StatusMessage,
-	TextField,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	SchemaForm,
 	type SchemaFormValues,
@@ -198,7 +192,7 @@ const sourceQuery = createRyotQuery(
 
 const renderAsset = (asset: AssetLocator) => <AssetImage asset={asset} />;
 
-type SaveStatus =
+type DeleteStatus =
 	| { readonly kind: "idle" }
 	| { readonly kind: "saving" }
 	| { readonly kind: "error"; readonly message: Text };
@@ -349,11 +343,7 @@ function EntityEditorForm(
 	const formMode = mode.kind === "edit" ? "edit" : "create";
 	const stored = source.entity?.properties ?? {};
 	const nameInput = useRef<HTMLInputElement>(null);
-	const [nameError, setNameError] = useState<string>();
-	const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });
-	const [name, setName] = useState(
-		(mode.kind === "create" ? mode.initialName : undefined) ?? source.entity?.name ?? "",
-	);
+	const [saveError, setSaveError] = useState<Text>();
 	const [relationships, setRelationships] = useState<EditorRelationshipTargets>(
 		source.relationships,
 	);
@@ -373,7 +363,7 @@ function EntityEditorForm(
 			definition.direction === "parent" ? (source.relationships[definition.slug] ?? []) : [],
 		)
 		.at(0)?.entityId;
-	const submit = (values: SchemaFormValues) => {
+	const relationshipErrors = () => {
 		const errors = new Map<string, string>();
 		for (const definition of definitions.relationships) {
 			for (const target of relationships[definition.slug] ?? []) {
@@ -389,17 +379,10 @@ function EntityEditorForm(
 				}
 			}
 		}
-		setRowErrors(errors);
-		if (name.trim() === "") {
-			setNameError(t(kernelMessage("sdk.entity-editor.name-required")));
-			nameInput.current?.focus();
-			return;
-		}
-		if (errors.size > 0) {
-			return;
-		}
-		setNameError(undefined);
-		setStatus({ kind: "saving" });
+		return errors;
+	};
+	const save = (name: string, values: SchemaFormValues) => {
+		setSaveError(undefined);
 		const properties = entityPropertiesPayload(schema, values, formMode, stored);
 		const submission = buildSubmission({
 			name,
@@ -429,39 +412,52 @@ function EntityEditorForm(
 			new Date(schedule.now()),
 		);
 		attempt.current = request;
-		schedule.run(
-			client.entities.save(request).pipe(
-				Effect.matchEffect({
-					onFailure: () =>
-						Effect.sync(() =>
-							setStatus({
-								kind: "error",
-								message: t(kernelMessage("sdk.entity-editor.save-failed")),
-							}),
-						),
-					onSuccess: (output) => {
-						if (output.kind === "saved") {
-							return Effect.sync(() => props.onSaved(output.entityId, parentEntityId));
-						}
-						return Effect.sync(() =>
-							setStatus({
-								kind: "error",
-								message:
-									output.kind === "invalid"
-										? t(output.reason)
-										: t(kernelMessage("sdk.entity-editor.stale")),
-							}),
-						);
-					},
-				}),
-			),
-			() => undefined,
+		return client.entities.save(request).pipe(
+			Effect.match({
+				onFailure: () => setSaveError(t(kernelMessage("sdk.entity-editor.save-failed"))),
+				onSuccess: (output) => {
+					if (output.kind === "saved") {
+						props.onSaved(output.entityId, parentEntityId);
+						return;
+					}
+					setSaveError(
+						output.kind === "invalid"
+							? t(output.reason)
+							: t(kernelMessage("sdk.entity-editor.stale")),
+					);
+				},
+			}),
 		);
 	};
 
+	const schemaForm = useSchemaForm({
+		mode: formMode,
+		schemas: [schema],
+		// SchemaForm submits itself on Enter in its last field; route that through the editor form.
+		onSubmit: () => void form.handleSubmit(),
+	});
+	const form = useAppForm({
+		onSubmitInvalid: () => nameInput.current?.focus(),
+		defaultValues: {
+			name: (mode.kind === "create" ? mode.initialName : undefined) ?? source.entity?.name ?? "",
+		},
+		onSubmit: ({ value }) =>
+			Effect.runPromise(
+				Effect.promise(() => schemaForm.handleSubmit()).pipe(
+					Effect.flatMap((issues) => {
+						const errors = relationshipErrors();
+						setRowErrors(errors);
+						return issues.length > 0 || errors.size > 0
+							? Effect.void
+							: save(value.name, schemaForm.state.values.fields);
+					}),
+				),
+			),
+	});
+
 	const deleteTrigger = useRef<HTMLButtonElement>(null);
 	const deleteAttempt = useRef<undefined | EntityEditorSaveRequest>(undefined);
-	const [deleting, setDeleting] = useState<null | SaveStatus>(null);
+	const [deleting, setDeleting] = useState<null | DeleteStatus>(null);
 	const confirmDelete = () => {
 		if (mode.kind !== "edit" || source.entity === null) {
 			return;
@@ -508,7 +504,6 @@ function EntityEditorForm(
 		);
 	};
 
-	const form = useSchemaForm({ mode: formMode, onSubmit: submit, schemas: [schema] });
 	const [initialValues] = useState(() =>
 		entityFormValues(schema, {
 			...stored,
@@ -516,32 +511,36 @@ function EntityEditorForm(
 		}),
 	);
 	useLayoutEffect(() => {
-		form.reset({ fields: initialValues });
-	}, [form, initialValues]);
+		schemaForm.reset({ fields: initialValues });
+	}, [schemaForm, initialValues]);
 
 	const uploadAsset = useSchemaAssetUpload();
 
 	return (
-		<ActionForm
+		<Form
+			form={form}
 			label={t(definitions.entity.name)}
-			onSubmit={() => void form.handleSubmit()}
 			className="mx-auto flex w-full max-w-2xl flex-col gap-5"
 		>
-			<Field error={nameError} label={t(kernelMessage("sdk.entity-editor.name"))}>
-				{(control) => (
-					<TextField
-						{...control}
-						value={name}
-						ref={nameInput}
-						onChange={(event) => setName(event.currentTarget.value)}
-					/>
+			<form.Field
+				name="name"
+				validators={[
+					{
+						triggers: ["change", "blur"],
+						run: ({ value }) =>
+							value.trim() === "" ? t(kernelMessage("sdk.entity-editor.name-required")) : undefined,
+					},
+				]}
+			>
+				{(field) => (
+					<field.TextField ref={nameInput} label={t(kernelMessage("sdk.entity-editor.name"))} />
 				)}
-			</Field>
+			</form.Field>
 			<ManagedAssetProvider assets={[...managed, ...relationshipAssets()]}>
 				<SchemaForm
-					form={form}
 					schema={schema}
 					mode={formMode}
+					form={schemaForm}
 					uploadAsset={uploadAsset}
 					renderAsset={renderAsset}
 					onReorder={reorderFeedback}
@@ -549,7 +548,7 @@ function EntityEditorForm(
 					onChange={() =>
 						setManaged(
 							managedAssetsOf(
-								entityPropertiesPayload(schema, form.state.values.fields, formMode, stored),
+								entityPropertiesPayload(schema, schemaForm.state.values.fields, formMode, stored),
 								schema,
 							),
 						)
@@ -571,32 +570,34 @@ function EntityEditorForm(
 					/>
 				))}
 			</ManagedAssetProvider>
-			{status.kind === "error" ? (
-				<StatusMessage tone="error">{status.message}</StatusMessage>
-			) : null}
-			<div className="flex flex-row justify-end gap-2">
-				{mode.kind === "edit" && definitions.entity.editor?.deletable === true ? (
-					<Button
-						variant="danger"
-						ref={deleteTrigger}
-						className="mr-auto"
-						disabled={status.kind === "saving"}
-						onClick={() => setDeleting({ kind: "idle" })}
-					>
-						{t(kernelMessage("common.action.delete"))}
-					</Button>
-				) : null}
-				<Button variant="ghost" onClick={props.onCancel} disabled={status.kind === "saving"}>
-					{t(kernelMessage("common.action.cancel"))}
-				</Button>
-				<Button loading={status.kind === "saving"} onClick={() => void form.handleSubmit()}>
-					{t(
-						kernelMessage(
-							mode.kind === "create" ? "sdk.entity-editor.create" : "common.action.save",
-						),
-					)}
-				</Button>
-			</div>
+			{saveError === undefined ? null : <StatusMessage tone="error">{saveError}</StatusMessage>}
+			<form.Subscribe selector={(state) => state.isSubmitting}>
+				{(isSubmitting) => (
+					<div className="flex flex-row justify-end gap-2">
+						{mode.kind === "edit" && definitions.entity.editor?.deletable === true ? (
+							<Button
+								variant="danger"
+								ref={deleteTrigger}
+								className="mr-auto"
+								disabled={isSubmitting}
+								onClick={() => setDeleting({ kind: "idle" })}
+							>
+								{t(kernelMessage("common.action.delete"))}
+							</Button>
+						) : null}
+						<Button variant="ghost" disabled={isSubmitting} onClick={props.onCancel}>
+							{t(kernelMessage("common.action.cancel"))}
+						</Button>
+						<form.SubmitButton>
+							{t(
+								kernelMessage(
+									mode.kind === "create" ? "sdk.entity-editor.create" : "common.action.save",
+								),
+							)}
+						</form.SubmitButton>
+					</div>
+				)}
+			</form.Subscribe>
 			{deleting === null ? null : (
 				<DestructiveConfirmation
 					onConfirm={confirmDelete}
@@ -610,6 +611,6 @@ function EntityEditorForm(
 					errorMessage={deleting.kind === "error" ? deleting.message : undefined}
 				/>
 			)}
-		</ActionForm>
+		</Form>
 	);
 }

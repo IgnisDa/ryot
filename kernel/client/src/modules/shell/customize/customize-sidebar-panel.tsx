@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button, IconButton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 
 import { DemoProtectionMessage } from "#/modules/demo-protection";
 import { CustomizePanel } from "#/modules/shell/customize/customize-panel";
@@ -28,14 +28,12 @@ export function CustomizeSidebarPanel(props: {
 						{t(kernelMessage("client.shell.customize.subtitle"))}
 					</p>
 				</div>
-				<button
-					type="button"
+				<IconButton
 					onClick={props.onLeave}
-					aria-label={t(kernelMessage("client.shell.customize.close-label"))}
-					className="rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text"
+					label={t(kernelMessage("client.shell.customize.close-label"))}
 				>
 					<AppIcon name="x" size="lg" />
-				</button>
+				</IconButton>
 			</div>
 			<CustomizePanel
 				readOnly={props.readOnly}
@@ -52,30 +50,26 @@ export function CustomizeSidebarPanel(props: {
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button
+					<Button
 						type="button"
+						variant="ghost"
 						onClick={props.onLeave}
 						aria-label={t(kernelMessage("client.shell.customize.cancel-label"))}
-						className="rounded-lg px-3 py-2 text-body font-medium text-text-muted"
 					>
 						{t(kernelMessage("common.action.cancel"))}
-					</button>
-					<button
+					</Button>
+					<Button
 						type="button"
 						disabled={!canSave}
 						onClick={props.onSave}
 						aria-label={t(kernelMessage("client.shell.customize.save-label"))}
-						className={clsx(
-							"rounded-lg px-3 py-2 text-body font-medium",
-							canSave ? "bg-accent text-accent-ink" : "bg-surface-2 text-text-subtle",
-						)}
 					>
 						{t(
 							props.customize.isSaving
 								? kernelMessage("common.status.saving")
 								: kernelMessage("common.action.save-changes"),
 						)}
-					</button>
+					</Button>
 				</div>
 			</div>
 		</div>

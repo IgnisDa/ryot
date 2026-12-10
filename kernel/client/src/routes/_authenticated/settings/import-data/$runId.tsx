@@ -5,7 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
-	Menu,
+	MenuButton,
 	type MenuItem,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
@@ -316,6 +316,16 @@ function ImportRunRoute() {
 		<ImportRunFrame
 			title={title}
 			integrationId={integrationId}
+			actions={
+				run !== undefined && (canDeleteImportRun(run.status) || canCancelImportRun(run.status)) ? (
+					<MenuButton
+						trigger="bar"
+						items={menuItems}
+						triggerRef={menuTrigger}
+						label={t(kernelMessage("client.route.settings.import-run.actions"))}
+					/>
+				) : undefined
+			}
 			meta={
 				run === undefined ? undefined : (
 					<div className="flex flex-col gap-2">
@@ -334,25 +344,6 @@ function ImportRunRoute() {
 						)}
 					</div>
 				)
-			}
-			actions={
-				run !== undefined && (canDeleteImportRun(run.status) || canCancelImportRun(run.status)) ? (
-					<Menu
-						items={menuItems}
-						label={t(kernelMessage("client.route.settings.import-run.actions"))}
-						trigger={
-							<button
-								type="button"
-								ref={menuTrigger}
-
-								aria-label={t(kernelMessage("client.route.settings.import-run.actions"))}
-								className="flex size-11 shrink-0 items-center justify-center text-text-muted"
-							>
-								<AppIcon size="lg" name="more-horizontal" />
-							</button>
-						}
-					/>
-				) : undefined
 			}
 		>
 			{body}

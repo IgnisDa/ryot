@@ -4,7 +4,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
-import { ShortcutHint } from "@ryot-io/plugin-ui-sdk";
+import { Button, ShortcutHint } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type {
@@ -308,11 +308,13 @@ function SidebarSection(props: {
 					props.children
 				)}
 				{props.toggle !== undefined && (
-					<button
+					<Button
+						size="sm"
 						type="button"
+						variant="ghost"
 						onClick={props.toggle.run}
+						className="justify-start text-left"
 						aria-expanded={props.toggle.expanded}
-						className="min-h-8 rounded-md px-2.5 text-left text-label font-medium text-text-muted hover:bg-hover"
 					>
 						{t(
 							props.toggle.expanded
@@ -321,7 +323,7 @@ function SidebarSection(props: {
 										count: props.toggle.hiddenCount,
 									}),
 						)}
-					</button>
+					</Button>
 				)}
 			</div>
 		</section>

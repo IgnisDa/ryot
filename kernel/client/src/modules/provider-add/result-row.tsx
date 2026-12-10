@@ -2,7 +2,7 @@ import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Spinner } from "@ryot-io/plugin-ui-sdk";
+import { Button, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import { Link } from "@tanstack/react-router";
@@ -120,22 +120,24 @@ function ResultAction(props: {
 			<InLibraryLink title={props.title} entityId={entry.entityId} />
 		)),
 		Match.when({ status: "failed" }, () => (
-			<button
-				type="button"
+			<Button
+				variant="link"
+				className="shrink-0"
 				onClick={() => props.onAdd(props.withEntryEvent)}
-				className="flex h-7 shrink-0 items-center px-1 text-label font-medium text-accent-text"
 				aria-label={t(kernelMessage("client.provider-add.row.retry-label", { title: props.title }))}
 			>
 				{t(kernelMessage("common.action.try-again"))}
-			</button>
+			</Button>
 		)),
 		Match.when({ status: "idle" }, () => (
 			<div className="flex shrink-0 items-center gap-1.5">
 				{props.entryEventLabel === undefined ? null : (
-					<button
+					<Button
+						size="sm"
 						type="button"
+						variant="ghost"
 						onClick={() => props.onAdd(true)}
-						className="flex h-7 shrink-0 items-center px-2 text-label font-medium whitespace-nowrap text-text-muted"
+						className="shrink-0 whitespace-nowrap"
 						aria-label={t(
 							kernelMessage("client.provider-add.row.event-label", {
 								title: props.title,
@@ -144,7 +146,7 @@ function ResultAction(props: {
 						)}
 					>
 						{t(props.entryEventLabel)}
-					</button>
+					</Button>
 				)}
 				<button
 					type="button"

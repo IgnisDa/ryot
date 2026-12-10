@@ -3,7 +3,17 @@ import {
 	usePluginIdentity,
 	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, ChipRadioGroup, DurationField, Field, TagInput } from "@ryot-io/plugin-ui-sdk";
+import {
+	buttonClassName,
+	ChipRadioGroup,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
+	DurationField,
+	Field,
+	TagInput,
+} from "@ryot-io/plugin-ui-sdk";
+import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
 import {
@@ -144,17 +154,14 @@ export function ActivityDetailFields(props: {
 		<>
 			{visible.map((key) => fields[key])}
 			{hidden.length === 0 ? null : (
-				<div className="flex flex-col gap-3">
-					<Button
-						variant="link"
-						className="self-start"
-						aria-expanded={details}
-						onClick={() => setDetails(!details)}
-					>
+				<Disclosure open={details} onOpenChange={setDetails} className="flex flex-col gap-3">
+					<DisclosureTrigger className={clsx(buttonClassName("link"), "self-start")}>
 						{details ? text("log.details-hide") : text("log.details-show")}
-					</Button>
-					{details ? hidden.map((key) => fields[key]) : null}
-				</div>
+					</DisclosureTrigger>
+					<DisclosurePanel className="flex flex-col gap-3">
+						{hidden.map((key) => fields[key])}
+					</DisclosurePanel>
+				</Disclosure>
 			)}
 		</>
 	);

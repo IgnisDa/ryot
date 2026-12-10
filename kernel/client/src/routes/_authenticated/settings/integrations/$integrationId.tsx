@@ -10,7 +10,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
-	Menu,
+	MenuButton,
 	type MenuItem,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
@@ -277,6 +277,14 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 		<SettingsFrame
 			title={title}
 			backFallbackHref="/settings/integrations"
+			actions={
+				<MenuButton
+					trigger="bar"
+					items={menuItems}
+					triggerRef={menuTrigger}
+					label={t(kernelMessage("client.route.settings.integration.actions"))}
+				/>
+			}
 			meta={
 				<p className="text-label text-text-subtle">
 					{t(
@@ -286,23 +294,6 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 						}),
 					)}
 				</p>
-			}
-			actions={
-				<Menu
-					items={menuItems}
-					label={t(kernelMessage("client.route.settings.integration.actions"))}
-					trigger={
-						<button
-							type="button"
-							ref={menuTrigger}
-
-							aria-label={t(kernelMessage("client.route.settings.integration.actions"))}
-							className="flex size-11 shrink-0 items-center justify-center text-text-muted"
-						>
-							<AppIcon size="lg" name="more-horizontal" />
-						</button>
-					}
-				/>
 			}
 		>
 			<IntegrationDetailView

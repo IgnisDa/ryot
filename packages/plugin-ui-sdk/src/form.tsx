@@ -127,25 +127,6 @@ function FormNumberField({
 	);
 }
 
-function SubmitButton(
-	props: Omit<ComponentProps<typeof Button>, "type" | "onClick" | "variant">,
-): ReactNode {
-	const form = formHook.useFormContext();
-	return (
-		<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-			{([canSubmit, isSubmitting]) => (
-				<Button
-					{...props}
-					variant="primary"
-					loading={isSubmitting}
-					onClick={() => void form.handleSubmit()}
-					disabled={props.disabled === true || !canSubmit}
-				/>
-			)}
-		</form.Subscribe>
-	);
-}
-
 function FormTextArea({
 	hint,
 	error,
@@ -203,6 +184,26 @@ function FormTextField({
 				/>
 			)}
 		</Field>
+	);
+}
+
+function SubmitButton(
+	props: Omit<ComponentProps<typeof Button>, "type" | "onClick" | "variant">,
+): ReactNode {
+	const form = formHook.useFormContext();
+	return (
+		<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
+			{([canSubmit, isSubmitting]) => (
+				<Button
+					{...props}
+					type="button"
+					variant="primary"
+					loading={isSubmitting}
+					onClick={() => void form.handleSubmit()}
+					disabled={props.disabled === true || !canSubmit}
+				/>
+			)}
+		</form.Subscribe>
 	);
 }
 

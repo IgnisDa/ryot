@@ -234,7 +234,7 @@ export const initialActivityDraft = (
 	};
 };
 
-type ActivityDraftErrors = {
+export type ActivityDraftErrors = {
 	readonly time?: string;
 	readonly status?: string;
 	readonly percent?: string;

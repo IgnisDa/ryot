@@ -3,6 +3,9 @@ import {
 	Button,
 	clockFormat,
 	DestructiveConfirmation,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	Field,
 	formatClock,
 	RadioGroup,
@@ -49,7 +52,6 @@ export function SetSheet(props: {
 		value: String(value),
 		label: text("client.template.rpe", { rpe: value }),
 	}));
-	const [rpeHelp, setRpeHelp] = useState(false);
 	const [deleteConfirmationSetId, setDeleteConfirmationSetId] = useState<string>();
 	const index = props.occurrence.sets.findIndex(({ clientId }) => clientId === set.clientId);
 	const summary = previousSummary(t, formatters, text, props.previous, props.occurrence);
@@ -117,15 +119,14 @@ export function SetSheet(props: {
 								{explicit === undefined ? null : (
 									<>
 										{" "}
-										<button
-											type="button"
-											className="font-semibold text-accent-text"
+										<Button
+											variant="link"
 											onClick={() =>
 												onChange((item) => ({ ...item, restChoice: { kind: "inherited" } }))
 											}
 										>
 											{text("client.sheet.use-default")}
-										</button>
+										</Button>
 									</>
 								)}
 							</>
@@ -153,7 +154,7 @@ export function SetSheet(props: {
 						)}
 					</Field>
 				)}
-				<div className="grid gap-1.5">
+				<Disclosure className="grid gap-1.5">
 					<div className="flex items-center gap-2">
 						<span className="text-label font-medium">
 							{text("client.template.rpe-label")}{" "}
@@ -161,22 +162,16 @@ export function SetSheet(props: {
 						</span>
 						<span className="flex-1" />
 						{set.rpe === undefined || set.rpe === "" ? null : (
-							<button
-								type="button"
-								className="text-label font-semibold text-text-muted"
+							<Button
+								variant="linkPlain"
 								onClick={() => onChange((item) => ({ ...item, rpe: undefined }))}
 							>
 								{text("client.sheet.clear-rpe")}
-							</button>
+							</Button>
 						)}
-						<button
-							type="button"
-							aria-expanded={rpeHelp}
-							onClick={() => setRpeHelp(!rpeHelp)}
-							className="text-label font-semibold text-accent-text"
-						>
+						<DisclosureTrigger className="text-label font-semibold text-accent-text">
 							{text("client.sheet.what-is-rpe")}
-						</button>
+						</DisclosureTrigger>
 					</div>
 					<RadioGroup
 						value={set.rpe}
@@ -194,10 +189,10 @@ export function SetSheet(props: {
 							),
 						})}
 					/>
-					{rpeHelp ? (
+					<DisclosurePanel>
 						<p className="text-label text-text-muted">{text("client.sheet.rpe-help")}</p>
-					) : null}
-				</div>
+					</DisclosurePanel>
+				</Disclosure>
 				<Field
 					label={text("client.sheet.note")}
 					hint={props.pro ? undefined : text("client.sheet.note-pro")}

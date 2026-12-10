@@ -1,6 +1,13 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Card, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	EmptyState,
+	IconButton,
+	ProgressBar,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { BackupRunItem } from "@ryot-io/ryotql-recipes/backups";
 import clsx from "clsx";
@@ -239,16 +246,17 @@ function BackupHistoryRow(props: {
 						<span className="min-w-0 flex-1 text-label text-text-subtle">{t(expiry)}</span>
 					) : null}
 					{canDelete ? (
-						<button
-							type="button"
-							className="ml-auto shrink-0 p-1"
+						<IconButton
+							size="sm"
+							tone="danger"
+							className="ml-auto"
 							onClick={(event) => props.onRequestDelete(props.run, event.currentTarget)}
-							aria-label={t(
+							label={t(
 								kernelMessage("client.backups.delete-aria", { relative, kind: props.run.kind }),
 							)}
 						>
-							<AppIcon name="trash-2" className="text-text-subtle" />
-						</button>
+							<AppIcon name="trash-2" />
+						</IconButton>
 					) : null}
 				</div>
 			)}

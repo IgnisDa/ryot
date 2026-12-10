@@ -25,6 +25,7 @@ import {
 	DisclosurePanel,
 	DisclosureTrigger,
 	EmptyState,
+	IconButton,
 	LoadMoreButton,
 	RadioGroup,
 	Spinner,
@@ -349,23 +350,17 @@ export function PickerSearchBar(props: {
 					</button>
 				)}
 			</div>
-			<button
-				type="button"
+			<Button type="button" variant="ghost" className="md:hidden" onClick={props.onClose}>
+				{t(kernelMessage("common.action.cancel"))}
+			</Button>
+			<IconButton
+				size="sm"
 				onClick={props.onClose}
-				className="flex min-h-6 items-center px-1 md:hidden"
+				className="max-md:hidden"
+				label={t(kernelMessage("common.action.close"))}
 			>
-				<span className="text-body font-medium text-text-muted">
-					{t(kernelMessage("common.action.cancel"))}
-				</span>
-			</button>
-			<button
-				type="button"
-				onClick={props.onClose}
-				aria-label={t(kernelMessage("common.action.close"))}
-				className="hidden md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-md"
-			>
-				<AppIcon name="x" className="text-text-muted" />
-			</button>
+				<AppIcon name="x" />
+			</IconButton>
 		</div>
 	);
 }

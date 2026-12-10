@@ -350,16 +350,22 @@ describe("DST workout time corrections", () => {
 				);
 				act(() => {
 					fireEvent.change(startTime, { target: { value: "2026-03-08T02:30" } });
+					fireEvent.focusOut(startTime);
 				});
-				act(() => {
-					fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
-				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(
+							screen.getByText("This local date and time does not exist. Choose another time."),
+						).toBeTruthy(),
+					),
+				);
+				expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
+					"disabled",
+					true,
+				);
 				expect(page.clientMessages().filter(({ type }) => type === "operation-request")).toEqual(
 					[],
 				);
-				expect(
-					screen.getByText("This local date and time does not exist. Choose another time."),
-				).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -377,16 +383,22 @@ describe("DST workout time corrections", () => {
 				);
 				act(() => {
 					fireEvent.change(startTime, { target: { value: "2026-11-01T01:30" } });
+					fireEvent.focusOut(startTime);
 				});
-				act(() => {
-					fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
-				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(
+							screen.getByText("This local time occurs twice. Choose an occurrence."),
+						).toBeTruthy(),
+					),
+				);
+				expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
+					"disabled",
+					true,
+				);
 				expect(page.clientMessages().filter(({ type }) => type === "operation-request")).toEqual(
 					[],
 				);
-				expect(
-					screen.getByText("This local time occurs twice. Choose an occurrence."),
-				).toBeTruthy();
 				act(() => {
 					fireEvent.click(
 						screen.getByRole("combobox", { name: "Start time occurrence: Choose an occurrence" }),
@@ -397,6 +409,14 @@ describe("DST workout time corrections", () => {
 					fireEvent.pointerDown(second, { pointerType: "mouse" });
 					fireEvent.click(second);
 				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
+							"disabled",
+							false,
+						),
+					),
+				);
 				act(() => {
 					fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
 				});

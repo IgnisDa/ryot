@@ -1,5 +1,5 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Modal } from "@ryot-io/plugin-ui-sdk";
+import { Button, Modal, ModalClose } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ComponentProps, type ReactNode, type RefObject, useRef, useState } from "react";
@@ -80,14 +80,9 @@ export function MediaDetailModal({
 					<h2 className="font-display font-semibold text-heading text-text">{title}</h2>
 					{headerAside}
 				</div>
-				<button
-					type="button"
-					onClick={onClose}
-					aria-label={closeLabel}
-					className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
-				>
+				<ModalClose label={closeLabel}>
 					<AppIcon size="lg" name="circle-x" />
-				</button>
+				</ModalClose>
 			</div>
 			{toolbar}
 			<div

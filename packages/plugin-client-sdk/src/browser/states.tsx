@@ -159,17 +159,13 @@ export function BrowserNoMatches({
 			)}
 			{add?.searchesOnline && searched && (
 				<div className="mt-2 grid w-full max-w-md justify-items-center gap-2">
-					<button
-						type="button"
-						onClick={() => add.open(query)}
-						className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-left"
-					>
+					<Button size="lg" className="w-full" variant="secondary" onClick={() => add.open(query)}>
 						<AppIcon name="globe" className="text-accent-text" />
-						<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
+						<span className="min-w-0 flex-1 truncate text-left">
 							{t(kernelMessage("sdk.browser.search-online-for", { query }))}
 						</span>
 						<AppIcon name="arrow-right" className="text-text-subtle" />
-					</button>
+					</Button>
 				</div>
 			)}
 		</section>

@@ -11,8 +11,10 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ChipRadioGroup,
+	IconButton,
 	LoadMoreButton,
 	Modal,
+	ModalClose,
 	StatusMessage,
 	useShortcut,
 } from "@ryot-io/plugin-ui-sdk";
@@ -98,19 +100,6 @@ export function MediaImageGallery(
 			}}
 			onLoadMore={visible.length > limit ? () => setLimit(limit + GALLERY_PAGE_SIZE) : undefined}
 		/>
-	);
-}
-
-function GalleryCloseButton(props: { readonly label: string; readonly onClick: () => void }) {
-	return (
-		<button
-			type="button"
-			onClick={props.onClick}
-			aria-label={props.label}
-			className="rounded-full text-text-muted focus-visible:outline-2 focus-visible:outline-accent"
-		>
-			<AppIcon size="lg" name="circle-x" />
-		</button>
 	);
 }
 
@@ -274,6 +263,110 @@ function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: str
 	);
 }
 
+function GalleryLightboxBody(props: {
+	readonly name: string;
+	readonly index: number;
+	readonly total: number;
+	readonly compact: boolean;
+	readonly safeAreaTop: number;
+	readonly images: readonly MediaImage[];
+	readonly onSelect: (index: number) => void;
+	readonly loadNext: undefined | (() => void);
+}) {
+	const { index, images } = props;
+	const text = useMediaMessages();
+	const image = images[index];
+	const pointerStart = useRef<number>(undefined);
+
+	const step = (direction: 1 | -1) => {
+		if (direction === 1 && index === images.length - 1) {
+			props.loadNext?.();
+		}
+		props.onSelect(galleryStep(index, images.length, direction));
+	};
+
+	useShortcut("ArrowLeft", () => step(-1));
+	useShortcut("ArrowRight", () => step(1));
+	useShortcut("Home", () => props.onSelect(0));
+	useShortcut("End", () => props.onSelect(images.length - 1));
+
+	if (image === undefined) {
+		return null;
+	}
+
+	return (
+		<>
+			<div
+				className="flex items-center justify-between gap-4 px-4 py-3"
+				style={{ paddingTop: props.compact ? props.safeAreaTop + 12 : undefined }}
+			>
+				<div className="flex items-center gap-3">
+					<span className="font-ui font-medium text-label text-text tabular-nums">
+						{text("gallery.counter", { index: index + 1, total: props.total })}
+					</span>
+				</div>
+				<ModalClose label={text("gallery.close-image")}>
+					<AppIcon size="lg" name="circle-x" />
+				</ModalClose>
+			</div>
+			<div
+				className="flex min-h-0 flex-1 items-center justify-center gap-4 px-4"
+				onPointerDown={(event) => {
+					pointerStart.current = event.clientX;
+				}}
+				onPointerUp={(event) => {
+					const start = pointerStart.current;
+					pointerStart.current = undefined;
+					if (start === undefined) {
+						return;
+					}
+					const travelled = event.clientX - start;
+					if (Math.abs(travelled) >= SWIPE_THRESHOLD) {
+						step(travelled < 0 ? 1 : -1);
+					}
+				}}
+			>
+				{props.compact ? null : (
+					<IconButton
+						tone="filled"
+						disabled={index === 0}
+						onClick={() => step(-1)}
+						label={text("gallery.previous")}
+					>
+						<AppIcon size="lg" name="chevron-left" />
+					</IconButton>
+				)}
+				<ManagedAssetProvider assets={collectManagedAssetLocators([image])}>
+					<AssetArtWell
+						fit="contain"
+						loading="eager"
+						monogram={props.name}
+						asset={imageRendition(image, "large")}
+						className="max-h-full min-h-0 w-full flex-1"
+					/>
+				</ManagedAssetProvider>
+				{props.compact ? null : (
+					<IconButton
+						tone="filled"
+						onClick={() => step(1)}
+						label={text("gallery.next")}
+						disabled={index === props.total - 1}
+					>
+						<AppIcon size="lg" name="chevron-right" />
+					</IconButton>
+				)}
+			</div>
+			<GalleryLightboxFooter
+				index={index}
+				images={images}
+				name={props.name}
+				compact={props.compact}
+				onSelect={props.onSelect}
+			/>
+		</>
+	);
+}
+
 function GalleryView(
 	props: GalleryProps & {
 		readonly total: number;
@@ -338,7 +431,6 @@ function GalleryView(
 								compact={props.compact}
 								loadNext={props.onLoadMore}
 								safeAreaTop={props.safeAreaTop}
-								onClose={() => setLightbox(undefined)}
 							/>
 						</Modal>
 					)
@@ -376,110 +468,5 @@ function GalleryView(
 				)}
 			</MediaDetailModal>
 		</ManagedAssetProvider>
-	);
-}
-
-function GalleryLightboxBody(props: {
-	readonly name: string;
-	readonly index: number;
-	readonly total: number;
-	readonly compact: boolean;
-	readonly safeAreaTop: number;
-	readonly onClose: () => void;
-	readonly images: readonly MediaImage[];
-	readonly onSelect: (index: number) => void;
-	readonly loadNext: undefined | (() => void);
-}) {
-	const { index, images } = props;
-	const text = useMediaMessages();
-	const image = images[index];
-	const pointerStart = useRef<number>(undefined);
-
-	const step = (direction: 1 | -1) => {
-		if (direction === 1 && index === images.length - 1) {
-			props.loadNext?.();
-		}
-		props.onSelect(galleryStep(index, images.length, direction));
-	};
-
-	useShortcut("ArrowLeft", () => step(-1));
-	useShortcut("ArrowRight", () => step(1));
-	useShortcut("Home", () => props.onSelect(0));
-	useShortcut("End", () => props.onSelect(images.length - 1));
-
-	if (image === undefined) {
-		return null;
-	}
-
-	return (
-		<>
-			<div
-				className="flex items-center justify-between gap-4 px-4 py-3"
-				style={{ paddingTop: props.compact ? props.safeAreaTop + 12 : undefined }}
-			>
-				<div className="flex items-center gap-3">
-					<span className="font-ui font-medium text-label text-text tabular-nums">
-						{text("gallery.counter", { index: index + 1, total: props.total })}
-					</span>
-				</div>
-				<GalleryCloseButton onClick={props.onClose} label={text("gallery.close-image")} />
-			</div>
-			<div
-				className="flex min-h-0 flex-1 items-center justify-center gap-4 px-4"
-				onPointerDown={(event) => {
-					pointerStart.current = event.clientX;
-				}}
-				onPointerUp={(event) => {
-					const start = pointerStart.current;
-					pointerStart.current = undefined;
-					if (start === undefined) {
-						return;
-					}
-					const travelled = event.clientX - start;
-					if (Math.abs(travelled) >= SWIPE_THRESHOLD) {
-						step(travelled < 0 ? 1 : -1);
-					}
-				}}
-			>
-				{props.compact ? null : (
-					<button
-						type="button"
-						disabled={index === 0}
-						onClick={() => step(-1)}
-						aria-label={text("gallery.previous")}
-						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
-					>
-						<AppIcon size="lg" name="chevron-left" />
-					</button>
-				)}
-				<ManagedAssetProvider assets={collectManagedAssetLocators([image])}>
-					<AssetArtWell
-						fit="contain"
-						loading="eager"
-						monogram={props.name}
-						asset={imageRendition(image, "large")}
-						className="max-h-full min-h-0 w-full flex-1"
-					/>
-				</ManagedAssetProvider>
-				{props.compact ? null : (
-					<button
-						type="button"
-						onClick={() => step(1)}
-						aria-label={text("gallery.next")}
-						disabled={index === props.total - 1}
-						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
-					>
-						<AppIcon size="lg" name="chevron-right" />
-					</button>
-				)}
-			</div>
-			<GalleryLightboxFooter
-				index={index}
-				images={images}
-				name={props.name}
-				compact={props.compact}
-				onSelect={props.onSelect}
-			/>
-		</>
 	);
 }

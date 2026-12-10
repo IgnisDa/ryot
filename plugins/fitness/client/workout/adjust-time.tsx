@@ -10,16 +10,8 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
-import {
-	Button,
-	DateTimeField,
-	Dialog,
-	Field,
-	Notice,
-	SegmentedControl,
-	TextField,
-	useDateTimeInput,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, Notice, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { useEffect, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -37,6 +29,12 @@ import {
 	WorkoutTimeCorrectionInputSchema,
 	WorkoutTimeCorrectionOutputSchema,
 } from "../../shared/workout-time-operations";
+import {
+	dateTimeDraft,
+	DateTimeDraftField,
+	dateTimeDraftValidator,
+	resolveDateTimeDraft,
+} from "../date-time-draft";
 import { useFitnessMessages } from "../messages";
 
 type Correction = Omit<
@@ -123,139 +121,172 @@ function TimeForm(props: {
 	const t = useT();
 	const text = useFitnessMessages();
 	const { entity, onClose, properties } = props;
-	const start = useDateTimeInput(properties.startedAt);
-	const end = useDateTimeInput(properties.endedAt);
-	const [submitted, setSubmitted] = useState(false);
-	const [intent, setIntent] = useState("preserve");
-	const [seconds, setSeconds] = useState(String(properties.activeDuration ?? ""));
-	const [message, setMessage] = useState<string>();
 	const save = useRyotSubmission(correctTime);
 	useEffect(() => {
 		if (save.data !== undefined) {
 			onClose();
 		}
 	}, [save.data, onClose]);
-	const submit = () => {
-		setSubmitted(true);
-		if (start.resolution.iso === null || (end.value !== "" && end.resolution.iso === null)) {
-			return;
-		}
-		const startedAt = start.resolution.iso;
-		const endedAt = end.value === "" ? undefined : (end.resolution.iso ?? undefined);
-		if (
-			(endedAt !== undefined && Date.parse(endedAt) < Date.parse(startedAt)) ||
-			(intent === "set" &&
-				(seconds.trim() === "" || !Number.isSafeInteger(Number(seconds)) || Number(seconds) < 0))
-		) {
-			setMessage(text("client.adjust.invalid"));
-			return;
-		}
-		let activeDuration: Correction["activeDuration"] = { kind: "preserve" };
-		if (intent === "set") {
-			activeDuration = { kind: "set", seconds: Number(seconds) };
-		}
-		if (intent === "clear") {
-			activeDuration = { kind: "clear" };
-		}
-		const conflictToken = encodeWorkoutEditorBaseline({ entity, sets: [] });
-		if (Result.isFailure(conflictToken)) {
-			setMessage(text("client.adjust.unprepared"));
-			return;
-		}
-		save.submit({
-			endedAt,
-			startedAt,
-			activeDuration,
-			entityId: entity.id,
-			conflictToken: conflictToken.success,
-		});
-	};
+	const form = useAppForm({
+		defaultValues: {
+			intent: "preserve",
+			end: dateTimeDraft(properties.endedAt),
+			start: dateTimeDraft(properties.startedAt),
+			seconds: String(properties.activeDuration ?? ""),
+		},
+		onSubmit: ({ value, createValidationError }) => {
+			const startedAt = resolveDateTimeDraft(value.start, properties.startedAt).iso;
+			const endedAt =
+				value.end.input === ""
+					? undefined
+					: (resolveDateTimeDraft(value.end, properties.endedAt).iso ?? undefined);
+			const seconds = value.seconds.trim();
+			if (startedAt === null) {
+				return undefined;
+			}
+			if (
+				(endedAt !== undefined && Date.parse(endedAt) < Date.parse(startedAt)) ||
+				(value.intent === "set" &&
+					(seconds === "" || !Number.isSafeInteger(Number(seconds)) || Number(seconds) < 0))
+			) {
+				return createValidationError(text("client.adjust.invalid"));
+			}
+			let activeDuration: Correction["activeDuration"] = { kind: "preserve" };
+			if (value.intent === "set") {
+				activeDuration = { kind: "set", seconds: Number(seconds) };
+			}
+			if (value.intent === "clear") {
+				activeDuration = { kind: "clear" };
+			}
+			const conflictToken = encodeWorkoutEditorBaseline({ entity, sets: [] });
+			if (Result.isFailure(conflictToken)) {
+				return createValidationError(text("client.adjust.unprepared"));
+			}
+			save.submit({
+				endedAt,
+				startedAt,
+				activeDuration,
+				entityId: entity.id,
+				conflictToken: conflictToken.success,
+			});
+			return undefined;
+		},
+	});
 	const conflict = isChangesConflict(save.error) ? text("client.adjust.conflict") : undefined;
 	const conflicted = conflict !== undefined;
-	let submitLabel = text("client.adjust.save");
-	if (save.status === "retained") {
-		submitLabel = text("common.action.try-again");
-	}
-	if (save.isPending) {
-		submitLabel = text("common.status.saving");
-	}
 	return (
-		<Dialog
-			onClose={onClose}
-			dismissible={!save.isPending}
-			title={text("client.adjust.title")}
-			closeLabel={text("client.adjust.close")}
-			description={text("client.adjust.description")}
-			footer={
-				<Button
-					disabled={save.isPending || conflicted}
-					onClick={save.status === "retained" ? save.retry : submit}
-				>
-					{submitLabel}
-				</Button>
-			}
-		>
-			<div className="grid gap-4">
-				<fieldset
-					className="grid min-w-0 gap-4 border-0 p-0"
-					disabled={save.isPending || save.status === "retained" || conflicted}
-				>
-					<DateTimeField {...start} showError={submitted} label={text("client.adjust.start")} />
-					<DateTimeField
-						{...end}
-						label={text("client.adjust.end")}
-						showError={submitted && end.value !== ""}
-					/>
-					<div className="grid gap-1.5">
-						<span className="text-label font-medium">{text("client.workout.active-duration")}</span>
-						<SegmentedControl
-							fill
-							value={intent}
-							onChange={setIntent}
-							optionClassName="px-2"
-							label={text("client.workout.active-duration")}
-							options={[
-								{
-									value: "preserve",
-									content: text("client.adjust.keep"),
-									label: text("client.adjust.keep-label"),
-								},
-								{
-									value: "set",
-									content: text("client.adjust.set"),
-									label: text("client.adjust.set-label"),
-								},
-								{
-									value: "clear",
-									content: text("client.adjust.clear"),
-									label: text("client.adjust.clear-label"),
-								},
-							]}
-						/>
-					</div>
-					{intent === "set" ? (
-						<Field label={text("client.adjust.duration-seconds")}>
-							{(control) => (
-								<TextField
-									{...control}
-									value={seconds}
-									inputMode="numeric"
-									onChange={(event) => setSeconds(event.target.value)}
+		<form.AppForm>
+			<Dialog
+				onClose={onClose}
+				dismissible={!save.isPending}
+				title={text("client.adjust.title")}
+				closeLabel={text("client.adjust.close")}
+				description={text("client.adjust.description")}
+				footer={
+					save.status === "retained" ? (
+						<Button onClick={save.retry} disabled={save.isPending || conflicted}>
+							{save.isPending ? text("common.status.saving") : text("common.action.try-again")}
+						</Button>
+					) : (
+						<form.SubmitButton disabled={save.isPending || conflicted}>
+							{save.isPending ? text("common.status.saving") : text("client.adjust.save")}
+						</form.SubmitButton>
+					)
+				}
+			>
+				<Form form={form} className="grid gap-4" label={text("client.adjust.title")}>
+					<fieldset
+						className="grid min-w-0 gap-4 border-0 p-0"
+						disabled={save.isPending || save.status === "retained" || conflicted}
+					>
+						<form.Field name="start" validators={[dateTimeDraftValidator(t, properties.startedAt)]}>
+							{(field) => (
+								<DateTimeDraftField
+									value={field.value}
+									onBlur={field.handleBlur}
+									onChange={field.handleChange}
+									original={properties.startedAt}
+									label={text("client.adjust.start")}
+									showError={field.errors.length > 0}
 								/>
 							)}
-						</Field>
+						</form.Field>
+						<form.Field
+							name="end"
+							validators={[dateTimeDraftValidator(t, properties.endedAt, true)]}
+						>
+							{(field) => (
+								<DateTimeDraftField
+									value={field.value}
+									onBlur={field.handleBlur}
+									onChange={field.handleChange}
+									original={properties.endedAt}
+									label={text("client.adjust.end")}
+									showError={field.errors.length > 0}
+								/>
+							)}
+						</form.Field>
+						<form.Field name="intent">
+							{(field) => (
+								<div className="grid gap-1.5">
+									<span className="text-label font-medium">
+										{text("client.workout.active-duration")}
+									</span>
+									<SegmentedControl
+										fill
+										value={field.value}
+										optionClassName="px-2"
+										onChange={field.handleChange}
+										label={text("client.workout.active-duration")}
+										options={[
+											{
+												value: "preserve",
+												content: text("client.adjust.keep"),
+												label: text("client.adjust.keep-label"),
+											},
+											{
+												value: "set",
+												content: text("client.adjust.set"),
+												label: text("client.adjust.set-label"),
+											},
+											{
+												value: "clear",
+												content: text("client.adjust.clear"),
+												label: text("client.adjust.clear-label"),
+											},
+										]}
+									/>
+								</div>
+							)}
+						</form.Field>
+						<form.Subscribe selector={(state) => state.values.intent}>
+							{(intent) =>
+								intent === "set" ? (
+									<form.Field name="seconds">
+										{(field) => (
+											<field.TextField
+												inputMode="numeric"
+												label={text("client.adjust.duration-seconds")}
+											/>
+										)}
+									</form.Field>
+								) : null
+							}
+						</form.Subscribe>
+					</fieldset>
+					<form.Subscribe selector={(state) => state.errors.at(0)?.message}>
+						{(message) => (message ? <Notice tone="danger">{message}</Notice> : null)}
+					</form.Subscribe>
+					{conflict === undefined ? null : <Notice tone="danger">{conflict}</Notice>}
+					{save.error && !conflicted ? (
+						<Notice tone="danger">
+							{save.status === "retained"
+								? text("client.adjust.unconfirmed")
+								: formatError(t, save.error, text("client.adjust.not-saved"))}
+						</Notice>
 					) : null}
-				</fieldset>
-				{message ? <Notice tone="danger">{message}</Notice> : null}
-				{conflict === undefined ? null : <Notice tone="danger">{conflict}</Notice>}
-				{save.error && !conflicted ? (
-					<Notice tone="danger">
-						{save.status === "retained"
-							? text("client.adjust.unconfirmed")
-							: formatError(t, save.error, text("client.adjust.not-saved"))}
-					</Notice>
-				) : null}
-			</div>
-		</Dialog>
+				</Form>
+			</Dialog>
+		</form.AppForm>
 	);
 }
