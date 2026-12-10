@@ -23,6 +23,13 @@ It carries over page authoring's proven rules
 `ryot plugin push` (phase 1) writes the pushed tree into the same workspace, so terminal and agent
 authoring share one draft and history.
 
+## Package identity (D12)
+
+The account stores one publisher name, chosen the first time the user authors or pushes a plugin and
+defaulting to their account name. `plugin_create` names the package `<publisher>/<name>`; a push
+whose package ID uses another publisher is refused. The publisher must not be a reserved system
+publisher.
+
 ## Agent tools
 
 These replace `page_read`, `page_edit`, `page_write` and `page_publish` in the fixed agent tool

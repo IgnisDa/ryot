@@ -12,7 +12,7 @@ install (D2, D8).
 - A plugin's owner can export any revision as an archive: source tree plus the server's compiled
   cache for that revision.
 - Export is available from the plugin management screen and as an agent capability.
-- The package ID is kept (open question 3 in the overview decides how authored IDs are chosen).
+- The package ID `<publisher>/<name>` is kept (D12).
 
 ## Install
 
