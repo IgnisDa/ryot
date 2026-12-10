@@ -29,8 +29,10 @@ import {
 	PluginLocaleCatalogs,
 	PluginNotFoundError,
 	PluginOperationRejected,
+	PluginPushResult,
 	PluginRequestError,
 	PluginRevisionClient,
+	PushPluginBody,
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
 } from "./schemas";
@@ -120,7 +122,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Validates a precompiled plugin archive and installs it privately with initial configuration.",
+			"Builds an uploaded plugin source archive and installs it privately with initial configuration.",
 		),
 	)
 	.add(
@@ -135,7 +137,21 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Validates a precompiled archive and atomically updates the selected private plugin package. A supplied config replaces the stored one; omitted secrets keep their stored values.",
+			"Builds an uploaded plugin source archive and atomically updates the selected private plugin package. A supplied config replaces the stored one; omitted secrets keep their stored values.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.post("push", "/plugins/push", {
+			payload: PushPluginBody,
+			success: PluginPushResult,
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
+			OpenApi.Description,
+			"Builds an uploaded plugin source archive and installs it privately, or updates the caller's private plugin with the same package ID. A new installation starts with an empty config; an update keeps the stored one.",
 		),
 	)
 	.add(

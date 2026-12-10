@@ -90,6 +90,15 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 					.pipe(dieOnDbError);
 			}),
 		)
+		.handle("push", ({ payload }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const service = yield* PluginInstallationService;
+				return yield* service
+					.pushPrivatePlugin({ userId: user.id, uploadToken: payload.uploadToken })
+					.pipe(dieOnDbError);
+			}),
+		)
 		.handle("uninstall", ({ params }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;

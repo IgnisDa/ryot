@@ -2,26 +2,48 @@
 
 Run commands from the plugin package root.
 
-`ryot plugin build` first runs the message step below, then validates the manifest and compiles
-backend and client sources. It then validates the plugin's definitions, declared queries, saved views, and controls with the ingestion validator
+`ryot plugin build` reads the package's source tree (`manifest/`, `backend/`, `shared/` and
+`client/`, under the policy of `@ryot-io/plugin-archive/source`), runs the message step below, and
+builds the tree with `buildPluginSource` from `@ryot-io/plugin-build`. The CLI supplies the build's
+ports: in-process backend and client compilers, and a declarer that imports authored modules with
+Bun and declares their default exports with `declarationFragment`. The manifest entry is always
+`manifest/plugin.ts`; `package.json` names only dependencies. The CLI then validates the plugin's definitions, declared queries, saved views, and controls with the ingestion validator
 against the kernel baseline and the declared dependency closure. Each dependency resolves to an
-installed npm dependency of the importing package whose `exports["."].default` is a plugin manifest.
-The build fails when a declared dependency is not installed. The build records the CLI's own installed package version as the manifest's `ryotRelease`, which
+installed npm dependency of the importing package whose `manifest/plugin.ts` declares its package ID.
+The build fails when a declared dependency is not installed. Failures print the build's diagnostics
+as `file:line:column severity code: message`. The build records the CLI's own installed package version as the manifest's `ryotRelease`, which
 servers compare with their own release (see
 [Match the Ryot version](../../apps/docs/src/content/docs/plugins/authoring/building-and-distributing.md#match-the-ryot-version));
 in a checkout every workspace, and so every archive built there, has `0.0.0`. The build writes a
-deterministic source-free archive to `dist/<publisher>/<name>.zip`. Use `--output <path>` for an explicit filename or `--watch` to rebuild after source changes.
+deterministic archive of the source tree to `dist/<publisher>/<name>.zip`; `--cache` also stores the
+build it checked as the archive's cache, which servers use only for the system plugins shipped with
+them. Servers build private plugins from the archive's source. Use `--output <path>` for an explicit filename or `--watch`
+to rebuild after source changes.
 
 Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use `@ryot-io/plugins/<alias>/<export>`. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
 
 Client artifacts record the imported package/export targets and a hash of the full client declaration. Archive validation rejects an artifact whose declaration hash differs from the manifest, even when its package ID and executable bytes are unchanged. These checks establish representation consistency, not compiler provenance or publisher authenticity.
 
+## Push
+
+`ryot plugin push` packs the same source tree as a source-only archive in memory, recording the
+CLI's version as `ryotRelease`, and sends it to a server: it creates a temporary upload intent,
+uploads the bytes to the intent's URL, then calls `POST /plugins/push` with the upload token. The
+server builds the source and installs it as the caller's private plugin, or updates the caller's
+private plugin with the same package ID (see
+[Private installation](../../kernel/backend/src/modules/plugins/README.md#private-installation)).
+The server address comes from `--server` or `RYOT_SERVER_URL` and the API key, sent as `x-api-key`,
+from `RYOT_API_KEY`. `--check` first runs the `ryot plugin build` steps locally without writing an
+archive and stops on their diagnostics. A failed push prints the server's `build-failed` or
+`validation-failed` diagnostics in the build's format, or the failure's reason code, and exits
+non-zero.
+
 ## Messages
 
-`ryot plugin messages` validates `shared/messages/<locale>.json` with the shared catalog validator
+`ryot plugin messages` compiles the source tree's catalogs with `compilePluginCatalogs` from
+`@ryot-io/plugin-build`: it validates `shared/messages/<locale>.json` with the shared catalog validator
 from `@ryot-io/i18n` (the same rules and limits as kernel catalogs; `en` is required) and scans the
-plugin's non-test `.ts`/`.tsx` sources under `backend/`, `client/`, `manifest/`, `shared/` and the
-package root. Any quoted literal equal to a key counts as a use; a `catalogMessage(...)` or
+tree's `.ts`/`.tsx` sources. Any quoted literal equal to a key counts as a use; a `catalogMessage(...)` or
 `catalogRowText(...)` call whose first literal is not a key, and a key that nothing references, both fail. It then writes the typed
 `catalogMessage` builder, and `catalogRowText` for row text, to `shared/messages.generated.ts`,
 rewriting it only when its contents change.

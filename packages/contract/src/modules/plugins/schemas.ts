@@ -333,6 +333,16 @@ export const PluginInstallResult = Schema.Struct({
 	activationId: Schema.String,
 });
 
+export const PushPluginBody = strictStruct({ uploadToken: Schema.String });
+
+export type PushPluginBody = typeof PushPluginBody.Type;
+
+/** The pushed plugin's installation and the content hash of the revision it now runs. */
+export const PluginPushResult = Schema.Struct({
+	...PluginInstallationWriteResult.fields,
+	contentHash: Schema.String,
+});
+
 export const PluginInvokeBody = Schema.Struct({
 	payload: JsonValue,
 	submittedAt: Schema.optional(IsoUtcString),
