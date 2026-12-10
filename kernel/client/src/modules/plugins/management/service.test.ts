@@ -1,9 +1,14 @@
 import { expect } from "bun:test";
 
-import { PluginConflictError, PluginRequestError } from "@ryot-io/contract/modules/plugins/schemas";
+import {
+	PluginConflictError,
+	PluginNotFoundError,
+	PluginRequestError,
+} from "@ryot-io/contract/modules/plugins/schemas";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createRyotClient } from "@ryot-io/plugin-client-sdk";
 import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
+import { bindTestRequest, rowsResponse } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -12,7 +17,10 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginManagementService } from "#/modules/plugins/management/service";
-import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
+import {
+	managedInstallation,
+	pendingActivation,
+} from "#/modules/plugins/management/service.test-fixtures";
 
 class Commands extends Context.Service<
 	Commands,
@@ -53,10 +61,14 @@ const dependencies = Layer.effectContext(
 		return Context.make(Commands, { calls: Ref.get(calls) }).pipe(
 			Context.add(PluginInstallationsApi, {
 				update: (_scope, request) => record("state", request),
-				updatePackage: (_scope, request) => record("package", request),
+				declineActivation: (_scope, request) => record("decline", request).pipe(Effect.asVoid),
+				updatePackage: (_scope, request) =>
+					record("package", request).pipe(
+						Effect.map((result) => ({ ...result, status: "active" as const })),
+					),
 				install: (_scope, request) =>
 					record("install", request).pipe(
-						Effect.map((result) => ({ ...result, activationId: "a" })),
+						Effect.map((result) => ({ ...result, activationId: "a", status: "active" as const })),
 					),
 				uninstall: () =>
 					Effect.fail(
@@ -66,6 +78,26 @@ const dependencies = Layer.effectContext(
 							}),
 						}),
 					),
+				approveActivation: (_scope, request) => {
+					const { pendingActivationId } = request.params;
+					if (pendingActivationId === "replaced") {
+						return Effect.fail(
+							new AuthenticatedApiError({
+								cause: new PluginConflictError({ reason: { code: "activation-review-stale" } }),
+							}),
+						);
+					}
+					if (pendingActivationId === "withdrawn") {
+						return Effect.fail(
+							new AuthenticatedApiError({
+								cause: new PluginNotFoundError({
+									reason: { code: "pending-activation-not-found" },
+								}),
+							}),
+						);
+					}
+					return record("approve", request);
+				},
 				inspect: (_scope, request) => {
 					const reason = Object.entries(inspectionFailures).find(
 						([uploadToken]) => uploadToken === request.payload.uploadToken,
@@ -77,16 +109,19 @@ const dependencies = Layer.effectContext(
 					}
 					return Ref.update(calls, (all) => [...all, { request, method: "inspect" }]).pipe(
 						Effect.as({
-							catalogs: {},
-							operations: [],
-							network: { origins: [], enteredServers: false },
 							configSchema: { fields: {}, unknownKeys: "strict" as const },
-							metadata: {
-								icon: installation.icon,
-								name: { key: "plugin.name" },
-								version: installation.version,
-								packageId: installation.packageId,
-								description: { key: "plugin.description" },
+							review: {
+								impact: [],
+								changes: [],
+								catalogs: {},
+								baseCatalogs: {},
+								metadata: {
+									icon: installation.icon,
+									name: { key: "plugin.name" },
+									version: installation.version,
+									packageId: installation.packageId,
+									description: { key: "plugin.description" },
+								},
 							},
 						}),
 					);
@@ -104,21 +139,50 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 		() =>
 			Effect.gen(function* () {
 				const installation = managedInstallation();
+				const activation = pendingActivation();
+				const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
 				const client = createRyotClient(
 					createTestRyotAdapter({
-						query: () =>
-							Effect.succeed({
-								data: {
-									installations: {
-										type: "rows",
-										items: [installation],
-										pageInfo: { limit: 100, hasMore: false, nextCursor: null },
-									},
-								},
-							}),
+						query: (request) =>
+							Effect.succeed(
+								"activations" in bindTestRequest(request).queries
+									? rowsResponse("activations", [activation], pageInfo)
+									: rowsResponse("installations", [installation], pageInfo),
+							),
 					}),
 				);
-				expect(yield* (yield* PluginManagementService).load(client)).toEqual([installation]);
+				expect(yield* (yield* PluginManagementService).load(client)).toEqual({
+					installations: [installation],
+					pendingActivations: [activation],
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps installations when a pending review can't be read",
+		() =>
+			Effect.gen(function* () {
+				const installation = managedInstallation();
+				const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
+				const client = createRyotClient(
+					createTestRyotAdapter({
+						query: (request) =>
+							Effect.succeed(
+								"activations" in bindTestRequest(request).queries
+									? rowsResponse(
+											"activations",
+											[{ ...pendingActivation(), review: { changes: "unreadable" } }],
+											pageInfo,
+										)
+									: rowsResponse("installations", [installation], pageInfo),
+							),
+					}),
+				);
+				expect(yield* (yield* PluginManagementService).load(client)).toEqual({
+					pendingActivations: [],
+					installations: [installation],
+				});
 			}),
 		testTimeout,
 	);
@@ -131,7 +195,7 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 				const service = yield* PluginManagementService;
 				expect(
 					yield* service.execute(scope, { installation, kind: "state", isHidden: false }),
-				).toEqual({ id: installation.installationId, pluginId: installation.pluginId });
+				).toEqual<unknown>({ id: installation.installationId, pluginId: installation.pluginId });
 				expect(yield* (yield* Commands).calls).toEqual([
 					{
 						method: "state",
@@ -140,6 +204,60 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 							params: { installationId: "private-installation" },
 						},
 					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"approves and declines a pending activation at the review revision that was shown",
+		() =>
+			Effect.gen(function* () {
+				const activation = pendingActivation();
+				const service = yield* PluginManagementService;
+				yield* service.execute(scope, { activation, kind: "approve" });
+				yield* service.execute(scope, { activation, kind: "decline" });
+				expect((yield* (yield* Commands).calls).slice(-2)).toEqual([
+					{
+						method: "approve",
+						request: {
+							payload: { reviewRevision: 2 },
+							params: { pendingActivationId: "pending-activation" },
+						},
+					},
+					{
+						method: "decline",
+						request: { params: { reviewRevision: 2, pendingActivationId: "pending-activation" } },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"marks only a replaced review as stale when approval is refused",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginManagementService;
+				const stale = yield* Effect.flip(
+					service.execute(scope, {
+						kind: "approve",
+						activation: pendingActivation({ id: "replaced" }),
+					}),
+				);
+				const withdrawn = yield* Effect.flip(
+					service.execute(scope, {
+						kind: "approve",
+						activation: pendingActivation({ id: "withdrawn" }),
+					}),
+				);
+				expect([stale.reviewStale, stale.detail]).toEqual([
+					true,
+					kernelMessage("client.plugins.error.activation-review-stale"),
+				]);
+				expect([withdrawn.reviewStale, withdrawn.detail]).toEqual([
+					false,
+					kernelMessage("client.plugins.error.pending-activation-not-found"),
 				]);
 			}),
 		testTimeout,
@@ -186,21 +304,39 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 				const installation = managedInstallation();
 				const service = yield* PluginManagementService;
 				const config = { region: "eu" };
-				yield* service.execute(scope, { config, kind: "install", uploadToken: "install-token" });
+				const approved = {
+					impact: [],
+					changes: [{ kind: "site" as const, origin: "https://example.test" }],
+				};
 				yield* service.execute(scope, {
 					config,
+					approved,
+					kind: "install",
+					uploadToken: "install-token",
+				});
+				yield* service.execute(scope, {
+					config,
+					approved,
 					installation,
 					kind: "package",
 					uploadToken: "archive-token",
 				});
 				yield* service.execute(scope, { config, installation, kind: "configure" });
 				expect((yield* (yield* Commands).calls).slice(-3)).toEqual([
-					{ method: "install", request: { payload: { config, uploadToken: "install-token" } } },
+					{
+						method: "install",
+						request: { payload: { config, approved, uploadToken: "install-token" } },
+					},
 					{
 						method: "package",
 						request: {
 							params: { installationId: "private-installation" },
-							payload: { config, contentHash: "source-hash", uploadToken: "archive-token" },
+							payload: {
+								config,
+								approved,
+								contentHash: "source-hash",
+								uploadToken: "archive-token",
+							},
 						},
 					},
 					{

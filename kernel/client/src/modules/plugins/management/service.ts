@@ -1,4 +1,6 @@
 import {
+	type PluginActivationApproval,
+	PluginApprovalRequired,
 	PluginConflictError,
 	PluginDiagnostic,
 	type PluginInspection,
@@ -14,6 +16,10 @@ import {
 	type PluginInstallationsPage,
 	pluginInstallationsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-installations";
+import {
+	type PluginPendingActivationsPage,
+	pluginPendingActivationsRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
@@ -25,13 +31,18 @@ import { KernelHostServices } from "#/host-services";
 
 export type ManagedPluginInstallation = PluginInstallationsPage["items"][number];
 
+export type PendingPluginActivation = PluginPendingActivationsPage["items"][number];
+
 export type PluginArchiveSubmission = {
 	readonly uploadToken: string;
 	readonly config: PluginConfig;
+	readonly approved: PluginActivationApproval;
 };
 
 export type PluginManagementAction =
 	| (PluginArchiveSubmission & { readonly kind: "install" })
+	| { readonly kind: "approve"; readonly activation: PendingPluginActivation }
+	| { readonly kind: "decline"; readonly activation: PendingPluginActivation }
 	| { readonly kind: "uninstall"; readonly installation: ManagedPluginInstallation }
 	| (PluginArchiveSubmission & {
 			readonly kind: "package";
@@ -55,12 +66,22 @@ type PluginArchiveInspectionRequest = {
 	readonly installation?: undefined | ManagedPluginInstallation;
 };
 
-class PluginManagementError extends Schema.TaggedError<
+type ManagedPlugins = {
+	readonly installations: readonly ManagedPluginInstallation[];
+	readonly pendingActivations: readonly PendingPluginActivation[];
+};
+
+export class PluginManagementError extends Schema.TaggedError<
 	PluginManagementError,
 	{ readonly brand: unique symbol }
->()("PluginManagementError", { detail: Message, diagnostics: Schema.Array(PluginDiagnostic) }) {}
+>()("PluginManagementError", {
+	detail: Message,
+	reviewStale: Schema.Boolean,
+	diagnostics: Schema.Array(PluginDiagnostic),
+}) {}
 
 const DeclaredPluginFailure = Schema.Union([
+	PluginApprovalRequired,
 	PluginConflictError,
 	PluginNotFoundError,
 	PluginRequestError,
@@ -86,18 +107,26 @@ const failureDetails: Record<
 	"workflow-referenced": kernelMessage("client.plugins.error.workflow-referenced"),
 	"home-view-not-found": kernelMessage("client.plugins.error.home-view-not-found"),
 	"package-id-mismatch": kernelMessage("client.plugins.error.package-id-mismatch"),
+	"data-impact-too-large": kernelMessage("client.plugins.error.data-impact-too-large"),
 	"saved-view-referenced": kernelMessage("client.plugins.error.saved-view-referenced"),
 	"definition-referenced": kernelMessage("client.plugins.error.definition-referenced"),
 	"source-revision-stale": kernelMessage("client.plugins.error.source-revision-stale"),
 	"installation-not-found": kernelMessage("client.plugins.error.installation-not-found"),
 	"integration-referenced": kernelMessage("client.plugins.error.integration-referenced"),
 	"installation-not-ready": kernelMessage("client.plugins.error.installation-not-ready"),
+	"activation-review-stale": kernelMessage("client.plugins.error.activation-review-stale"),
 	"package-archive-invalid": kernelMessage("client.plugins.error.package-archive-invalid"),
 	"invalid-operation-scope": kernelMessage("client.plugins.error.invalid-operation-scope"),
 	"schema-evolution-failed": kernelMessage("client.plugins.error.schema-evolution-failed"),
 	"reserved-system-identity": kernelMessage("client.plugins.error.reserved-system-identity"),
+	"approval-in-ryot-required": kernelMessage("client.plugins.error.approval-in-ryot-required"),
 	"operation-scope-not-found": kernelMessage("client.plugins.error.operation-scope-not-found"),
 	"package-identity-conflict": kernelMessage("client.plugins.error.package-identity-conflict"),
+	"data-used-by-other-plugins": kernelMessage("client.plugins.error.data-used-by-other-plugins"),
+	"activation-review-too-large": kernelMessage("client.plugins.error.activation-review-too-large"),
+	"pending-activation-not-found": kernelMessage(
+		"client.plugins.error.pending-activation-not-found",
+	),
 	"unsupported-manifest-surface": kernelMessage(
 		"client.plugins.error.unsupported-manifest-surface",
 	),
@@ -129,6 +158,7 @@ const commandFailure = (cause: unknown) => {
 	if (isEntitlementRequiredError(cause)) {
 		return new PluginManagementError({
 			diagnostics: [],
+			reviewStale: false,
 			detail: kernelMessage("client.plugins.error.pro-required"),
 		});
 	}
@@ -136,11 +166,13 @@ const commandFailure = (cause: unknown) => {
 		const { reason } = cause.cause;
 		return new PluginManagementError({
 			detail: failureDetail(cause.cause),
+			reviewStale: reason.code === "activation-review-stale",
 			diagnostics: "diagnostics" in reason ? reason.diagnostics : [],
 		});
 	}
 	return new PluginManagementError({
 		diagnostics: [],
+		reviewStale: false,
 		detail: kernelMessage("client.plugins.error.command-failed"),
 	});
 };
@@ -156,25 +188,40 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginInstallationsApi;
-			const load = Effect.fn("PluginManagement.load")(function* (
-				client: Pick<KernelRyotClient, "data">,
-			) {
-				return yield* loadAllPages((after) =>
-					client.data.query(
-						pluginInstallationsRecipe,
-						{},
-						{ pages: { installations: { after, limit: 100 } } },
-					),
-				).pipe(
-					Effect.mapError(
-						() =>
-							new PluginManagementError({
-								diagnostics: [],
-								detail: kernelMessage("client.plugins.error.load-failed"),
-							}),
-					),
-				);
-			});
+			const load = Effect.fn("PluginManagement.load")(
+				function* (client: Pick<KernelRyotClient, "data">) {
+					const installations = yield* loadAllPages((after) =>
+						client.data.query(
+							pluginInstallationsRecipe,
+							{},
+							{ pages: { installations: { after, limit: 100 } } },
+						),
+					);
+					// A pending review this client can't read must not hide the installed plugins.
+					const pendingActivations = yield* loadAllPages((after) =>
+						client.data.query(
+							pluginPendingActivationsRecipe,
+							{},
+							{ pages: { activations: { after, limit: 100 } } },
+						),
+					).pipe(
+						Effect.catch((error) =>
+							Effect.logWarning("Pending plugin activations are unavailable", error).pipe(
+								Effect.as([]),
+							),
+						),
+					);
+					return { installations, pendingActivations } satisfies ManagedPlugins;
+				},
+				Effect.mapError(
+					() =>
+						new PluginManagementError({
+							diagnostics: [],
+							reviewStale: false,
+							detail: kernelMessage("client.plugins.error.load-failed"),
+						}),
+				),
+			);
 			const inspect = Effect.fn("PluginManagement.inspect")(
 				(scope: ApiScope, request: PluginArchiveInspectionRequest) =>
 					api
@@ -189,9 +236,27 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 						.pipe(Effect.mapError(commandFailure)),
 			);
 			const run = (scope: ApiScope, action: PluginManagementAction) => {
+				if (action.kind === "approve") {
+					return api.approveActivation(scope, {
+						params: { pendingActivationId: action.activation.id },
+						payload: { reviewRevision: action.activation.reviewRevision },
+					});
+				}
+				if (action.kind === "decline") {
+					return api.declineActivation(scope, {
+						params: {
+							pendingActivationId: action.activation.id,
+							reviewRevision: action.activation.reviewRevision,
+						},
+					});
+				}
 				if (action.kind === "install") {
 					return api.install(scope, {
-						payload: { config: action.config, uploadToken: action.uploadToken },
+						payload: {
+							config: action.config,
+							approved: action.approved,
+							uploadToken: action.uploadToken,
+						},
 					});
 				}
 				const installation = action.installation;
@@ -207,6 +272,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 						params,
 						payload: {
 							config: action.config,
+							approved: action.approved,
 							uploadToken: action.uploadToken,
 							contentHash: installation.contentHash,
 						},
@@ -216,10 +282,12 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 					params: { ...params, activationId: installation.activationId },
 				});
 			};
-			const execute = Effect.fn("PluginManagement.execute")(
-				(scope: ApiScope, action: PluginManagementAction) =>
-					run(scope, action).pipe(Effect.mapError(commandFailure)),
-			);
+			const execute = Effect.fn("PluginManagement.execute")(function* (
+				scope: ApiScope,
+				action: PluginManagementAction,
+			) {
+				return yield* run(scope, action);
+			}, Effect.mapError(commandFailure));
 			return { load, inspect, execute };
 		}),
 	},
@@ -233,7 +301,7 @@ export const PluginManagementLive = PluginManagementService.layer.pipe(
 
 export const pluginManagementQuery = createRyotHostQuery<
 	void,
-	readonly ManagedPluginInstallation[],
+	ManagedPlugins,
 	KernelHostServices,
 	PluginManagementError
 >(

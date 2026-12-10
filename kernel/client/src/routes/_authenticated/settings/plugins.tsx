@@ -8,6 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useState } from "react";
 
+import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { PluginArchiveWizard } from "#/modules/plugins/management/archive-wizard";
 import {
 	type PluginManagementFeedback,
@@ -15,7 +16,6 @@ import {
 } from "#/modules/plugins/management/panel";
 import {
 	errorDetail,
-	errorDiagnostics,
 	type ManagedPluginInstallation,
 	type PluginManagementAction,
 	pluginManagementMutation,
@@ -29,6 +29,8 @@ export const Route = createFileRoute("/_authenticated/settings/plugins")({
 
 const completedStatus: Record<PluginManagementAction["kind"], Message> = {
 	state: kernelMessage("client.route.settings.plugins.completed-state"),
+	approve: kernelMessage("client.route.settings.plugins.completed-approve"),
+	decline: kernelMessage("client.route.settings.plugins.completed-decline"),
 	package: kernelMessage("client.route.settings.plugins.completed-package"),
 	install: kernelMessage("client.route.settings.plugins.completed-install"),
 	uninstall: kernelMessage("client.route.settings.plugins.completed-uninstall"),
@@ -36,9 +38,9 @@ const completedStatus: Record<PluginManagementAction["kind"], Message> = {
 };
 
 const feedbackTarget = (action: PluginManagementAction) =>
-	action.kind === "install" || action.kind === "uninstall"
-		? undefined
-		: action.installation.installationId;
+	action.kind === "state" || action.kind === "package" || action.kind === "configure"
+		? action.installation.installationId
+		: undefined;
 
 function PluginManagement() {
 	const t = useT();
@@ -47,38 +49,43 @@ function PluginManagement() {
 	const [feedback, setFeedback] = useState<PluginManagementFeedback>();
 	const [archive, setArchive] = useState<{ readonly installation?: ManagedPluginInstallation }>();
 	const isArchiveOpen = archive !== undefined;
+	useIngestionCatalogRefresh(query.refetch);
 
-	const run = (action: PluginManagementAction) => {
+	const perform = (action: PluginManagementAction) => {
 		setFeedback(undefined);
 		const installationId = feedbackTarget(action);
-		void Effect.runPromise(
-			mutation.mutateEffect(action).pipe(
-				Effect.tap(() =>
-					Effect.sync(() => {
-						setArchive(undefined);
-						setFeedback({
-							installationId,
-							tone: "success",
-							message: t(completedStatus[action.kind]),
-						});
+		return mutation.mutateEffect(action).pipe(
+			Effect.tap(() =>
+				Effect.sync(() => {
+					setArchive(undefined);
+					setFeedback({
+						installationId,
+						tone: "success",
+						message: t(completedStatus[action.kind]),
+					});
+					query.refetch();
+				}),
+			),
+			Effect.tapError((error) =>
+				Effect.sync(() => {
+					if (action.kind === "approve" || action.kind === "decline") {
 						query.refetch();
-					}),
-				),
-				Effect.catch((error) =>
-					Effect.sync(() => {
-						if (!isArchiveOpen) {
-							setFeedback({
-								tone: "error",
-								installationId,
-								message: t(error.detail),
-								diagnostics: error.diagnostics,
-							});
-						}
-					}),
-				),
+					}
+					if (!isArchiveOpen) {
+						setFeedback({
+							tone: "error",
+							installationId,
+							message: t(error.detail),
+							diagnostics: error.diagnostics,
+						});
+					}
+				}),
 			),
 		);
 	};
+
+	const run = (action: PluginManagementAction) =>
+		void Effect.runPromise(Effect.ignore(perform(action)));
 
 	const openArchive = (installation?: ManagedPluginInstallation) => {
 		mutation.reset();
@@ -107,7 +114,8 @@ function PluginManagement() {
 				feedback={feedback}
 				onOpenArchive={openArchive}
 				pending={mutation.isPending}
-				installations={query.data ?? []}
+				installations={query.data?.installations ?? []}
+				pendingActivations={query.data?.pendingActivations ?? []}
 			/>
 		);
 	})();
@@ -135,10 +143,9 @@ function PluginManagement() {
 					pending={mutation.isPending}
 					installation={archive.installation}
 					onClose={() => setArchive(undefined)}
-					failureDetail={errorDetail(t, mutation.error)}
-					failureDiagnostics={errorDiagnostics(mutation.error)}
+					installations={query.data?.installations ?? []}
 					onSubmit={(submission) =>
-						run(
+						perform(
 							archive.installation === undefined
 								? { ...submission, kind: "install" }
 								: { ...submission, kind: "package", installation: archive.installation },

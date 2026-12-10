@@ -1,5 +1,5 @@
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
-import type { Message } from "@ryot-io/i18n/message";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -17,10 +17,16 @@ import clsx from "clsx";
 import { type ReactNode, useRef, useState } from "react";
 
 import { useEntitlement } from "#/modules/entitlements/context";
+import {
+	ActivationReview,
+	REVIEW_NAMESPACE,
+	ReviewI18n,
+} from "#/modules/plugins/management/activation-review";
 import { PluginConfigForm } from "#/modules/plugins/management/config-form";
 import { PluginDiagnosticList } from "#/modules/plugins/management/diagnostic-list";
 import type {
 	ManagedPluginInstallation,
+	PendingPluginActivation,
 	PluginManagementAction,
 } from "#/modules/plugins/management/service";
 
@@ -68,6 +74,7 @@ export function PluginManagementPanel(props: {
 	readonly feedback: undefined | PluginManagementFeedback;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
+	readonly pendingActivations: readonly PendingPluginActivation[];
 	readonly onOpenArchive: (installation?: ManagedPluginInstallation) => void;
 }) {
 	const t = useT();
@@ -96,6 +103,24 @@ export function PluginManagementPanel(props: {
 			<Feedback
 				feedback={props.feedback?.installationId === undefined ? props.feedback : undefined}
 			/>
+			{props.pendingActivations.length === 0 ? null : (
+				<section className="flex flex-col gap-2">
+					<h2 className="text-label font-semibold text-text-muted">
+						{t(kernelMessage("client.plugins.pending.title"))}
+					</h2>
+					<div className="flex flex-col divide-y divide-border">
+						{props.pendingActivations.map((activation) => (
+							<PendingActivationReview
+								key={activation.id}
+								activation={activation}
+								pending={props.pending}
+								onAction={props.onAction}
+								installations={props.installations}
+							/>
+						))}
+					</div>
+				</section>
+			)}
 			{props.installations.length === 0 ? (
 				<p className="text-body text-text-muted">{t(kernelMessage("client.plugins.panel.none"))}</p>
 			) : (
@@ -137,6 +162,109 @@ function Feedback(props: { readonly feedback: undefined | PluginManagementFeedba
 			</StatusMessage>
 			<PluginDiagnosticList diagnostics={props.feedback.diagnostics ?? []} />
 		</div>
+	);
+}
+
+function PendingActivationReview(props: {
+	readonly pending: boolean;
+	readonly activation: PendingPluginActivation;
+	readonly onAction: (action: PluginManagementAction) => void;
+	readonly installations: readonly ManagedPluginInstallation[];
+}) {
+	const { activation } = props;
+	const installation = props.installations.find(({ pluginId }) => pluginId === activation.pluginId);
+	return (
+		<div className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0">
+			<ReviewI18n review={activation.review}>
+				<ReviewedPlugin installation={installation} metadata={activation.review.metadata} />
+				<PendingActivationDetails {...props} isUpdate={installation !== undefined} />
+			</ReviewI18n>
+		</div>
+	);
+}
+
+function ReviewedPlugin(props: {
+	readonly installation: undefined | ManagedPluginInstallation;
+	readonly metadata: PendingPluginActivation["review"]["metadata"];
+}) {
+	const t = useT();
+	const { metadata } = props;
+	return (
+		<div className="flex items-center gap-3">
+			<AppIcon size="lg" name={metadata.icon} className="shrink-0 text-text-muted" />
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<span className="truncate text-body font-medium text-text">
+					{t(stampNamespace(REVIEW_NAMESPACE, metadata.name))}
+				</span>
+				<span className="truncate text-label text-text-muted">
+					{t(
+						props.installation === undefined
+							? kernelMessage("client.plugins.version", { version: metadata.version })
+							: kernelMessage("client.plugins.version-change", {
+									to: metadata.version,
+									from: props.installation.version,
+								}),
+					)}
+				</span>
+			</span>
+		</div>
+	);
+}
+
+function PendingActivationDetails(props: {
+	readonly pending: boolean;
+	readonly isUpdate: boolean;
+	readonly activation: PendingPluginActivation;
+	readonly onAction: (action: PluginManagementAction) => void;
+	readonly installations: readonly ManagedPluginInstallation[];
+}) {
+	const t = useT();
+	const pro = useEntitlement("pro");
+	const { activation } = props;
+	const name = t(stampNamespace(REVIEW_NAMESPACE, activation.review.metadata.name));
+	return (
+		<>
+			{activation.source === "rebuild" ? (
+				<p className="text-body text-text-muted">
+					{t(kernelMessage("client.plugins.pending.rebuild"))}
+				</p>
+			) : null}
+			<ActivationReview
+				isUpdate={props.isUpdate}
+				review={activation.review}
+				installations={props.installations}
+			/>
+			<div className="flex flex-wrap gap-2">
+				<Button
+					variant="primary"
+					disabled={props.pending || !pro}
+					className={compactButtonClassName}
+					onClick={() => props.onAction({ activation, kind: "approve" })}
+					aria-label={entitlementActionLabel(
+						t,
+						t(kernelMessage("client.plugins.pending.approve-named", { name })),
+						"pro",
+						pro,
+					)}
+				>
+					{entitlementActionLabel(
+						t,
+						t(kernelMessage("client.plugins.pending.approve")),
+						"pro",
+						pro,
+					)}
+				</Button>
+				<Button
+					variant="secondary"
+					disabled={props.pending || !pro}
+					className={compactButtonClassName}
+					onClick={() => props.onAction({ activation, kind: "decline" })}
+					aria-label={t(kernelMessage("client.plugins.pending.decline-named", { name }))}
+				>
+					{t(kernelMessage("client.plugins.pending.decline"))}
+				</Button>
+			</div>
+		</>
 	);
 }
 

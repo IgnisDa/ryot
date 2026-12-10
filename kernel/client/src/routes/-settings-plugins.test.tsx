@@ -6,11 +6,12 @@ import {
 } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Deferred, Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import type { PluginInstallationsApi } from "#/api/plugin-installations";
@@ -24,7 +25,11 @@ import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { PluginManagementService } from "#/modules/plugins/management/service";
+import {
+	type PendingPluginActivation,
+	PluginManagementService,
+} from "#/modules/plugins/management/service";
+import { pendingActivation } from "#/modules/plugins/management/service.test-fixtures";
 import { getRouter } from "#/router";
 import {
 	catalog,
@@ -50,24 +55,6 @@ import {
 } from "#/routes/-route-fixtures";
 
 const inspection: PluginInspection = {
-	network: {
-		enteredServers: true,
-		origins: ["https://api.example.com", "http://media.lan:8096", "https://*.cdn.example.com"],
-	},
-	catalogs: {
-		en: testCatalog("unused", {
-			"plugin.region": "Region",
-			"plugin.name": "Whiskey Shelf",
-			"plugin.description": "Tracks tastings.",
-		}).catalog,
-	},
-	metadata: {
-		icon: "puzzle",
-		version: "1.2.0",
-		name: { key: "plugin.name" },
-		description: { key: "plugin.description" },
-		packageId: PluginPackageId.make("test/whiskey"),
-	},
 	configSchema: {
 		unknownKeys: "strict",
 		fields: {
@@ -79,15 +66,31 @@ const inspection: PluginInspection = {
 			},
 		},
 	},
-	operations: [
-		{
-			auth: "user",
-			slug: "log-tasting",
-			title: "Log tasting",
-			description: "Records a tasting.",
-			hints: { readOnly: false, idempotent: false, destructive: false },
+	review: {
+		impact: [],
+		baseCatalogs: {},
+		catalogs: {
+			en: testCatalog("unused", {
+				"plugin.region": "Region",
+				"plugin.name": "Whiskey Shelf",
+				"plugin.description": "Tracks tastings.",
+			}).catalog,
 		},
-	],
+		metadata: {
+			icon: "puzzle",
+			version: "1.2.0",
+			name: { key: "plugin.name" },
+			description: { key: "plugin.description" },
+			packageId: PluginPackageId.make("test/whiskey"),
+		},
+		changes: [
+			{ kind: "site", origin: "https://api.example.com" },
+			{ kind: "site", origin: "http://media.lan:8096" },
+			{ kind: "site", origin: "https://*.cdn.example.com" },
+			{ kind: "entered-server", source: { kind: "config" } },
+			{ auth: "user", reason: "added", kind: "operation", title: "Log tasting" },
+		],
+	},
 };
 
 const fileListOf = (file: File) => ({
@@ -96,32 +99,48 @@ const fileListOf = (file: File) => ({
 	item: (index: number) => (index === 0 ? file : null),
 });
 
-const uploads = makeUploadsApi({
-	putBytes: () => Effect.succeed({ token: "upload_1", expiresAt: "2099-01-01T00:00:00Z" }),
-	createIntent: () =>
-		Effect.succeed({
-			headers: {},
-			intentId: "intent_1",
-			method: "PUT" as const,
-			expiresAt: "2099-01-01T00:00:00Z",
-			uploadUrl: "uploads/intents/intent_1?ticket=signed",
-		}),
-});
+const makeUploads = () => {
+	let uploaded = 0;
+	return makeUploadsApi({
+		putBytes: () =>
+			Effect.sync(() => {
+				uploaded += 1;
+				return { token: `upload_${uploaded}`, expiresAt: "2099-01-01T00:00:00Z" };
+			}),
+		createIntent: () =>
+			Effect.succeed({
+				headers: {},
+				intentId: "intent_1",
+				method: "PUT" as const,
+				expiresAt: "2099-01-01T00:00:00Z",
+				uploadUrl: "uploads/intents/intent_1?ticket=signed",
+			}),
+	});
+};
 
-const noInstallations = makeRyotQLApi({
-	execute: () =>
-		Effect.succeed({
-			data: {
-				installations: {
-					items: [],
-					type: "rows" as const,
-					pageInfo: { limit: 100, hasMore: false, nextCursor: null },
-				},
-			},
-		}),
-});
+const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
 
-const mountView = (api: Partial<PluginInstallationsApi["Service"]>) => {
+const managedPlugins = (pendingActivations: () => readonly PendingPluginActivation[]) =>
+	makeRyotQLApi({
+		execute: (_scope, request) =>
+			Effect.sync(() => {
+				const pending = "activations" in bindTestRequest(request.payload).queries;
+				return {
+					data: {
+						[pending ? "activations" : "installations"]: {
+							pageInfo,
+							type: "rows" as const,
+							items: pending ? pendingActivations() : [],
+						},
+					},
+				};
+			}),
+	});
+
+const mountView = (
+	api: Partial<PluginInstallationsApi["Service"]>,
+	pendingActivations: () => readonly PendingPluginActivation[] = () => [],
+) => {
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(
 			ProviderAddRouteStubs,
@@ -134,7 +153,7 @@ const mountView = (api: Partial<PluginInstallationsApi["Service"]>) => {
 			ManagedAssetRouteStubs,
 			makePublicApiStub(["pro"]),
 			KernelApiTestLayer,
-			noInstallations,
+			managedPlugins(pendingActivations),
 			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makeUserSettingsStub(),
@@ -144,7 +163,7 @@ const mountView = (api: Partial<PluginInstallationsApi["Service"]>) => {
 			NavigationRouteStubs,
 			CustomizeRouteStubs,
 			pluginBridgeServicesTestLayer,
-			uploads,
+			makeUploads(),
 			PluginManagementService.layer.pipe(Layer.provide(makePluginInstallationsApi(api))),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
@@ -196,6 +215,7 @@ it.live(
 					calls.push({ install: request.payload });
 					return Effect.succeed({
 						id: "installation",
+						status: "active" as const,
 						activationId: "activation",
 						pluginId: PluginId.make("plugin"),
 					});
@@ -206,7 +226,7 @@ it.live(
 			yield* Effect.promise(() => wizard.findByText("Whiskey Shelf"));
 			expect(wizard.getByText("test/whiskey")).toBeTruthy();
 			expect(wizard.getByText("Log tasting")).toBeTruthy();
-			expect(wizard.getByText("Changes data")).toBeTruthy();
+			expect(wizard.getByText("New action that can change your data")).toBeTruthy();
 			expect(wizard.getByText("api.example.com")).toBeTruthy();
 			expect(wizard.getByText("http://media.lan:8096")).toBeTruthy();
 			expect(wizard.getByText("Subdomains of cdn.example.com")).toBeTruthy();
@@ -233,7 +253,13 @@ it.live(
 			expect(screen.queryByRole("dialog")).toBeNull();
 			expect(calls).toEqual([
 				{ inspect: { uploadToken: "upload_1" } },
-				{ install: { uploadToken: "upload_1", config: { region: "eu" } } },
+				{
+					install: {
+						uploadToken: "upload_1",
+						config: { region: "eu" },
+						approved: { impact: [], changes: inspection.review.changes },
+					},
+				},
 			]);
 		}),
 	testTimeout,
@@ -247,14 +273,14 @@ it.live(
 			mountView({
 				inspect: () =>
 					Effect.succeed({
-						...inspection,
-						network: { origins: [], enteredServers: false },
+						review: { ...inspection.review, changes: [] },
 						configSchema: { fields: {}, unknownKeys: "strict" as const },
 					}),
 				install: (_scope, request) => {
 					installs.push(request.payload);
 					return Effect.succeed({
 						id: "installation",
+						status: "active" as const,
 						activationId: "activation",
 						pluginId: PluginId.make("plugin"),
 					});
@@ -263,7 +289,7 @@ it.live(
 			const wizard = yield* chooseArchive;
 
 			yield* Effect.promise(() => wizard.findByText("Step 2 of 2 · Review the plugin"));
-			expect(wizard.getByText("It doesn't contact any sites.")).toBeTruthy();
+			expect(wizard.queryByText("Nothing here needs your approval.")).toBeNull();
 			expect(wizard.queryByText("It can send your data to these sites.")).toBeNull();
 			const install = wizard.getByRole("button", { name: "Install plugin" });
 			expect(install.hasAttribute("disabled")).toBe(true);
@@ -275,7 +301,9 @@ it.live(
 			yield* Effect.promise(() =>
 				screen.findByText("Plugin installed. It finishes setting up in the background."),
 			);
-			expect(installs).toEqual([{ config: {}, uploadToken: "upload_1" }]);
+			expect(installs).toEqual([
+				{ config: {}, uploadToken: "upload_1", approved: { impact: [], changes: [] } },
+			]);
 		}),
 	testTimeout,
 );
@@ -301,6 +329,236 @@ it.live(
 
 			yield* Effect.promise(() => wizard.findByText("This plugin is already installed."));
 			expect(wizard.queryByText("Only install plugins you trust")).toBeNull();
+		}),
+	testTimeout,
+);
+
+const staleReview = () =>
+	Effect.fail(
+		new AuthenticatedApiError({
+			cause: new PluginConflictError({ reason: { code: "activation-review-stale" } }),
+		}),
+	);
+
+it.live(
+	"inspects a fresh upload and asks for review again when the reviewed changes went stale",
+	() =>
+		Effect.gen(function* () {
+			const calls: unknown[] = [];
+			const reviews = [
+				[{ kind: "site" as const, origin: "https://api.example.com" }],
+				[
+					{ kind: "site" as const, origin: "https://api.example.com" },
+					{ kind: "site" as const, origin: "https://uploads.example.com" },
+				],
+			];
+			mountView({
+				inspect: (_scope, request) => {
+					calls.push({ inspect: request.payload });
+					return Effect.succeed({
+						configSchema: { fields: {}, unknownKeys: "strict" as const },
+						review: { ...inspection.review, changes: reviews[calls.length > 1 ? 1 : 0] ?? [] },
+					});
+				},
+				install: (_scope, request) => {
+					calls.push({ install: request.payload });
+					return calls.length === 2
+						? staleReview()
+						: Effect.succeed({
+								id: "installation",
+								status: "active" as const,
+								activationId: "activation",
+								pluginId: PluginId.make("plugin"),
+							});
+				},
+			});
+			const wizard = yield* chooseArchive;
+			const acknowledge = () =>
+				fireEvent.click(
+					wizard.getByLabelText("I understand these risks and trust this plugin's publisher."),
+				);
+
+			yield* Effect.promise(() => wizard.findByText("api.example.com"));
+			acknowledge();
+			fireEvent.click(wizard.getByRole("button", { name: "Install plugin" }));
+
+			yield* Effect.promise(() => wizard.findByText("uploads.example.com"));
+			expect(
+				wizard.getByText("The changes you reviewed are out of date. Review them again."),
+			).toBeTruthy();
+			const install = wizard.getByRole("button", { name: "Install plugin" });
+			expect(install.hasAttribute("disabled")).toBe(true);
+			acknowledge();
+			fireEvent.click(install);
+
+			yield* Effect.promise(() =>
+				screen.findByText("Plugin installed. It finishes setting up in the background."),
+			);
+			expect(calls).toEqual([
+				{ inspect: { uploadToken: "upload_1" } },
+				{
+					install: {
+						config: {},
+						uploadToken: "upload_1",
+						approved: { impact: [], changes: reviews[0] },
+					},
+				},
+				{ inspect: { uploadToken: "upload_2" } },
+				{
+					install: {
+						config: {},
+						uploadToken: "upload_2",
+						approved: { impact: [], changes: reviews[1] },
+					},
+				},
+			]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"checks a fresh upload while the configure step waits, then asks for review again",
+	() =>
+		Effect.gen(function* () {
+			const inspected = yield* Deferred.make<void>();
+			const uploads: unknown[] = [];
+			const changed = [
+				...inspection.review.changes,
+				{ kind: "site" as const, origin: "https://uploads.example.com" },
+			];
+			mountView({
+				install: () => staleReview(),
+				inspect: (_scope, request) => {
+					uploads.push(request.payload.uploadToken);
+					return uploads.length === 1
+						? Effect.succeed(inspection)
+						: Deferred.await(inspected).pipe(
+								Effect.as({ ...inspection, review: { ...inspection.review, changes: changed } }),
+							);
+				},
+			});
+			const wizard = yield* chooseArchive;
+
+			yield* Effect.promise(() => wizard.findByText("Whiskey Shelf"));
+			fireEvent.click(
+				wizard.getByLabelText("I understand these risks and trust this plugin's publisher."),
+			);
+			fireEvent.click(wizard.getByRole("button", { name: "Continue" }));
+			fireEvent.change(yield* Effect.promise(() => wizard.findByLabelText("Region")), {
+				target: { value: "eu" },
+			});
+			fireEvent.click(wizard.getByRole("button", { name: "Install plugin" }));
+
+			const checking = yield* Effect.promise(() =>
+				wizard.findByRole("button", { name: "Checking archive…" }),
+			);
+			expect(checking.hasAttribute("disabled")).toBe(true);
+			expect(wizard.getByRole("button", { name: "Back" }).hasAttribute("disabled")).toBe(true);
+			yield* Deferred.succeed(inspected, undefined);
+
+			yield* Effect.promise(() => wizard.findByText("uploads.example.com"));
+			expect(
+				wizard.getByText("The changes you reviewed are out of date. Review them again."),
+			).toBeTruthy();
+			expect(uploads).toEqual(["upload_1", "upload_2"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"shows the updated review of a pending activation whose approval went stale, then approves it",
+	() =>
+		Effect.gen(function* () {
+			const approvals: unknown[] = [];
+			let pending = [pendingActivation()];
+			mountView(
+				{
+					approveActivation: (_scope, request) => {
+						approvals.push(request);
+						if (approvals.length === 1) {
+							pending = [
+								pendingActivation({
+									reviewRevision: 3,
+									review: {
+										...pendingActivation().review,
+										impact: [
+											{
+												count: 4,
+												type: "entity",
+												kind: "type-removed",
+												name: { key: "plugin.name" },
+											},
+										],
+									},
+								}),
+							];
+							return staleReview();
+						}
+						pending = [];
+						return Effect.succeed({ id: "installation", pluginId: PluginId.make("plugin") });
+					},
+				},
+				() => pending,
+			);
+
+			const section = within(
+				(yield* Effect.promise(() =>
+					screen.findByRole("heading", { name: "Waiting for approval" }),
+				)).parentElement ?? document.body,
+			);
+			expect(section.getByText("Whiskey Shelf")).toBeTruthy();
+			expect(section.getByText("v1.1.0")).toBeTruthy();
+			expect(section.getByText("api.example.com")).toBeTruthy();
+			fireEvent.click(section.getByRole("button", { name: "Approve Whiskey Shelf" }));
+
+			yield* Effect.promise(() => section.findByText("Deletes 4 items"));
+			expect(
+				screen.getByText("The changes you reviewed are out of date. Review them again."),
+			).toBeTruthy();
+			fireEvent.click(section.getByRole("button", { name: "Approve Whiskey Shelf" }));
+
+			yield* Effect.promise(() => screen.findByText("Changes approved."));
+			yield* Effect.promise(() =>
+				waitFor(() => {
+					expect(screen.queryByRole("heading", { name: "Waiting for approval" })).toBeNull();
+				}),
+			);
+			expect(approvals).toEqual([
+				{ payload: { reviewRevision: 2 }, params: { pendingActivationId: "pending-activation" } },
+				{ payload: { reviewRevision: 3 }, params: { pendingActivationId: "pending-activation" } },
+			]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"declines a pending activation at the review revision it shows",
+	() =>
+		Effect.gen(function* () {
+			const declines: unknown[] = [];
+			let pending = [pendingActivation()];
+			mountView(
+				{
+					declineActivation: (_scope, request) =>
+						Effect.sync(() => {
+							declines.push(request.params);
+							pending = [];
+						}),
+				},
+				() => pending,
+			);
+
+			fireEvent.click(
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Decline Whiskey Shelf" })),
+			);
+
+			yield* Effect.promise(() => screen.findByText("Changes declined."));
+			yield* Effect.promise(() =>
+				waitFor(() => {
+					expect(screen.queryByRole("heading", { name: "Waiting for approval" })).toBeNull();
+				}),
+			);
+			expect(declines).toEqual([{ reviewRevision: 2, pendingActivationId: "pending-activation" }]);
 		}),
 	testTimeout,
 );

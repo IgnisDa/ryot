@@ -6,10 +6,14 @@ import { assert } from "@ryot-io/testing/assert";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { EntitlementsProvider } from "#/modules/entitlements/context";
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 import { PluginManagementPanel } from "#/modules/plugins/management/panel";
 import type { PluginManagementAction } from "#/modules/plugins/management/service";
-import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
+import {
+	managedInstallation,
+	pendingActivation,
+} from "#/modules/plugins/management/service.test-fixtures";
 
 const wrapper = testI18nWrapper([testCatalog("private-owner", { "plugin.name": "Whiskey" })]);
 
@@ -28,6 +32,7 @@ it("shows a retained private identity separately from the system copy without lo
 		<PluginManagementPanel
 			pending={false}
 			feedback={undefined}
+			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			installations={[system, retained]}
 			onAction={(action) => actions.push(action)}
@@ -67,6 +72,7 @@ it("requires confirmation for exact private removal and offers no system package
 		<PluginManagementPanel
 			pending={false}
 			feedback={undefined}
+			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			installations={[installation]}
 			onAction={(action) => actions.push(action)}
@@ -96,6 +102,7 @@ it("says whether an incompatible plugin needs a rebuild or a newer Ryot", () => 
 			pending={false}
 			onAction={() => {}}
 			feedback={undefined}
+			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			installations={installations}
 		/>,
@@ -139,6 +146,7 @@ it("marks a plugin that couldn't be updated for this version of Ryot", () => {
 			pending={false}
 			onAction={() => {}}
 			feedback={undefined}
+			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			installations={installations}
 		/>,
@@ -157,4 +165,50 @@ it("marks a plugin that couldn't be updated for this version of Ryot", () => {
 		),
 	).toBeDefined();
 	expect(within(current).queryByText("Needs updating")).toBeNull();
+});
+
+it("says which pending update rebuilds a plugin for this version of Ryot", () => {
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			installations={[]}
+			onAction={() => {}}
+			feedback={undefined}
+			onOpenArchive={() => {}}
+			pendingActivations={[
+				pendingActivation({ id: "rebuild", source: "rebuild" }),
+				pendingActivation({ id: "push", pluginId: PluginId.make("pushed") }),
+			]}
+		/>,
+		{ wrapper: wrapper },
+	);
+	expect(view.getAllByRole("button", { name: "Decline Whiskey Shelf" })).toHaveLength(2);
+	expect(view.getAllByText("Rebuilt for this version of Ryot.")).toHaveLength(1);
+});
+
+it("names the plugin a pending activation's approve and decline buttons act on", () => {
+	const activation = pendingActivation();
+	const actions: PluginManagementAction[] = [];
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			installations={[]}
+			feedback={undefined}
+			onOpenArchive={() => {}}
+			pendingActivations={[activation]}
+			onAction={(action) => actions.push(action)}
+		/>,
+		{
+			wrapper: ({ children }) =>
+				wrapper({
+					children: <EntitlementsProvider entitlements={["pro"]}>{children}</EntitlementsProvider>,
+				}),
+		},
+	);
+	fireEvent.click(view.getByRole("button", { name: "Approve Whiskey Shelf" }));
+	fireEvent.click(view.getByRole("button", { name: "Decline Whiskey Shelf" }));
+	expect(actions).toEqual([
+		{ activation, kind: "approve" },
+		{ activation, kind: "decline" },
+	]);
 });

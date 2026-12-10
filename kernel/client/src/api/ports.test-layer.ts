@@ -83,6 +83,8 @@ export const makePluginInstallationsApi = (
 		install: unused,
 		uninstall: unused,
 		updatePackage: unused,
+		approveActivation: unused,
+		declineActivation: unused,
 		...overrides,
 	});
 

@@ -1,6 +1,10 @@
 import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 
-import type { ManagedPluginInstallation } from "#/modules/plugins/management/service";
+import type {
+	ManagedPluginInstallation,
+	PendingPluginActivation,
+} from "#/modules/plugins/management/service";
 
 export const managedInstallation = (
 	overrides: Partial<ManagedPluginInstallation> = {},
@@ -27,5 +31,34 @@ export const managedInstallation = (
 	healthReason: "A system package claims this identity.",
 	name: { key: "plugin.name", namespace: "private-owner" },
 	description: { key: "plugin.description", namespace: "private-owner" },
+	...overrides,
+});
+
+export const pendingActivation = (
+	overrides: Partial<PendingPluginActivation> = {},
+): PendingPluginActivation => ({
+	source: "push",
+	reviewRevision: 2,
+	id: "pending-activation",
+	createdAt: "2026-12-01T00:00:00.000Z",
+	pluginId: PluginId.make("private-owner"),
+	review: {
+		impact: [],
+		baseCatalogs: {},
+		changes: [{ kind: "site", origin: "https://api.example.com" }],
+		catalogs: {
+			en: testCatalog("unused", {
+				"plugin.name": "Whiskey Shelf",
+				"plugin.description": "Tracks tastings.",
+			}).catalog,
+		},
+		metadata: {
+			icon: "puzzle",
+			version: "1.1.0",
+			name: { key: "plugin.name" },
+			description: { key: "plugin.description" },
+			packageId: PluginPackageId.make("test/whiskey"),
+		},
+	},
 	...overrides,
 });

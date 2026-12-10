@@ -6,17 +6,25 @@ import {
 	createAuthenticatedClient,
 	invokePrivatePluginOperation,
 	listNamespaceInstallations,
+	makeSession,
 	pollUntil,
+	PRIVATE_PLUGIN_CONFIG_KEY,
 	privatePluginPackage,
+	uploadPrivatePluginPackage,
 } from "~/fixtures/kernel";
 import { type PluginPackageInput, pluginSourceTree } from "~/fixtures/kernel/compiled-package";
+import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
 const wizard = (page: Playwright.Page) => page.getByRole("dialog");
 
-const chooseArchive = (page: Playwright.Page, pluginPackage: PluginPackageInput) =>
+const chooseArchive = (
+	page: Playwright.Page,
+	pluginPackage: PluginPackageInput,
+	reviewed: string,
+) =>
 	Effect.gen(function* () {
 		const archive = writePluginArchive({
 			source: pluginSourceTree(pluginPackage),
@@ -35,8 +43,7 @@ const chooseArchive = (page: Playwright.Page, pluginPackage: PluginPackageInput)
 		yield* wizard(page).getByText("Ready to review").waitFor({ state: "visible" });
 		yield* wizard(page).getByRole("button", { name: "Continue" }).click();
 		yield* wizard(page).getByText("Only install plugins you trust").waitFor();
-		yield* wizard(page).getByText("It doesn't contact any sites.").waitFor();
-		yield* wizard(page).getByText("Fixture operation").waitFor();
+		yield* wizard(page).getByText(reviewed).waitFor();
 		expect(yield* wizard(page).getByRole("button", { name: "Continue" }).isDisabled()).toBe(true);
 		yield* wizard(page)
 			.getByLabel("I understand these risks and trust this plugin's publisher.")
@@ -58,7 +65,7 @@ it.live(
 			const plugin = privatePluginPackage();
 			const packageId = plugin.manifest.metadata.packageId;
 			yield* page.getByRole("button", { name: "Install plugin" }).click();
-			yield* chooseArchive(page, plugin);
+			yield* chooseArchive(page, plugin, "Reads its configuration");
 			yield* wizard(page).getByRole("button", { name: "Install plugin" }).click();
 			yield* wizard(page).getByText("Greeting is required").waitFor();
 			yield* wizard(page).getByLabel("Greeting").fill("hello");
@@ -102,6 +109,7 @@ it.live(
 			yield* chooseArchive(
 				page,
 				privatePluginPackage({ packageId, transform: "value.toUpperCase()" }),
+				"Nothing here needs your approval.",
 			);
 			yield* wizard(page).getByRole("button", { name: "Update plugin" }).click();
 			yield* page.getByText("Plugin updated.").waitFor();
@@ -123,4 +131,51 @@ it.live(
 				(yield* listNamespaceInstallations(owner.client)).some(({ id }) => id === installed.id),
 			).toBe(false);
 		}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("approves a plugin an API key pushed, after reviewing the sites it contacts", () =>
+	Effect.gen(function* () {
+		const owner = yield* createAuthenticatedClient();
+		const { key } = yield* owner.client.call((c) =>
+			c.account.createApiKey({
+				payload: { name: "Push", expiresInDays: null, writeAccess: "unattended" },
+			}),
+		);
+		const plugin = privatePluginPackage({
+			httpOrigins: ["https://api.example.com"],
+			configSchema: {
+				unknownKeys: "strict",
+				fields: {
+					[PRIVATE_PLUGIN_CONFIG_KEY]: {
+						type: "string",
+						label: manifestText("Greeting"),
+						description: "Value returned by the private plugin operation",
+					},
+				},
+			},
+		});
+		const packageId = plugin.manifest.metadata.packageId;
+		const uploadToken = yield* uploadPrivatePluginPackage(owner.client, plugin);
+		const pushed = yield* makeSession(owner.client.target, { "X-Api-Key": key }).call((c) =>
+			c.plugins.push({ payload: { uploadToken } }),
+		);
+		expect(pushed.status).toBe("pending");
+
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
+		yield* signInThroughHostedOAuth(page, owner.email, owner.password);
+		yield* page.goto(`${getFrontendUrl()}/settings/plugins`);
+		const pending = page.locator("section").filter({ hasText: "Waiting for approval" });
+		yield* pending.getByText("api.example.com").waitFor();
+		yield* pending.getByText("Reads its configuration").waitFor();
+		yield* pending.getByRole("button", { name: "Approve" }).click();
+		yield* page.getByText("Changes approved.").waitFor();
+		yield* pending.waitFor({ state: "detached" });
+		yield* page.locator("details").filter({ hasText: packageId }).waitFor();
+		expect(
+			(yield* listNamespaceInstallations(owner.client)).some(
+				(installation) => installation.packageId === packageId,
+			),
+		).toBe(true);
+	}).pipe(PlaywrightSpawner.withBrowser),
 );
