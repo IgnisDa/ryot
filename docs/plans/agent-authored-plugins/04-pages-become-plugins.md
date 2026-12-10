@@ -44,10 +44,8 @@ Anonymous visitors still run declared queries read-only; storage and operation c
 
 ## Existing pages
 
-Depends on open question 2 in the overview. If converted, a one-time migration in
-`apps/server/src/migrations` turns each page into a private plugin workspace using the mapping above,
-builds it and activates it with an approved projection equal to its old grant. Pages that fail to
-build stay as draft workspaces that need updating.
+Existing pages are dropped (D11). The schema migration removes the `page` table; saved views using a
+page renderer fall back to their kernel default renderer, and publications of pages are revoked.
 
 ## Touched areas
 

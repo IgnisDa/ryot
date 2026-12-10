@@ -52,6 +52,7 @@ Each of these is a plugin capability the agent could not reach.
 - An admin plugin management page. Private plugins stay visible only to their owner (and the
   admin through existing administration paths).
 - A no-code schema builder. Agents are the authoring interface.
+- Migrating existing user pages (D11).
 
 ## Decisions
 
