@@ -13,7 +13,7 @@ scripts, views, providers and client surface. The server and kernel client impor
 
 `@ryot-io/plugin-kit/manifest` exports the plugin authoring schemas and types. Wrap the
 manifest in `definePlugin`, which preserves literal types while validating the strict authored
-manifest, and default-export it from the module named by `package.json` `exports["."].default`.
+manifest, and default-export it from `manifest/plugin.ts`.
 
 ```ts title="manifest/plugin.ts"
 import { definePlugin } from "@ryot-io/plugin-kit/manifest";

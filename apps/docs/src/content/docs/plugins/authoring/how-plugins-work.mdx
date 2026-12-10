@@ -57,9 +57,10 @@ need in `shared/`, which may only import from a small, environment-neutral set o
 5. Validates your data types, queries and views against Ryot's own definitions.
 6. Writes a deterministic archive to `dist/<publisher>/<name>.zip`.
 
-The archive holds compiled code, the manifest and the compiled message catalogs, not your source
-files. When someone installs it, the server checks the archive's structure and hashes, stores it and
-finishes setting the plugin up in the background. See the [CLI reference](/plugins/reference/cli).
+The archive holds your source files and, with `--cache`, the compiled code, the manifest and the
+compiled message catalogs built from them. When someone installs it, their server runs the same
+build on the source files, ignoring any compiled code in the archive, then stores the plugin and
+finishes setting it up in the background. See the [CLI reference](/plugins/reference/cli).
 
 ## The manifest
 

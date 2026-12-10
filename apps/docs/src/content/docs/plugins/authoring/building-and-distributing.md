@@ -18,16 +18,39 @@ bun run build
 ```
 
 This runs `ryot plugin build`, which checks your messages, manifest, code, data types and queries,
-then writes the archive to `dist/<publisher>/<name>.zip`. The archive contains only compiled code,
-the manifest and the compiled message catalogs, never your source files. Building the same source
-twice gives the same archive.
+then writes the archive to `dist/<publisher>/<name>.zip`. The archive contains your source files,
+without tests or fixtures. Building the same source twice gives the same archive.
+
+When someone installs or updates your plugin, their Ryot server builds it again from those source
+files, with the same checks. If the build fails there, Ryot lists each problem with its file, line
+and column instead of installing the plugin.
 
 Useful options, passed after `bun run build`:
 
 - `--output <path>` writes the archive to a file of your choice.
+- `--cache` also stores the compiled code, the manifest and the compiled message catalogs. Only the
+  plugins that ship with Ryot use it; servers build the plugins people install from source and
+  ignore it.
 - `--watch` rebuilds whenever you save a file.
 
 The [CLI reference](/plugins/reference/cli) has every detail.
+
+## Push it to your server
+
+While you work on a plugin, skip the archive and send the source straight to your own Ryot server:
+
+```sh
+RYOT_API_KEY=<your API key> bunx ryot plugin push --server https://ryot.example.com
+```
+
+The key comes from **Settings → Access** and must **Allow changes without asking**. You can set
+`RYOT_SERVER_URL` instead of passing `--server`. Your server builds the source, then installs the
+plugin for you, or updates it if you already have a plugin with the same package ID. If the build
+fails, the command lists each problem with its file, line and column. Add `--check` to run the
+same checks on your computer first.
+
+A plugin pushed for the first time starts with empty settings, so if its `configSchema` requires a
+value, install it once from **Settings → Plugins** and push updates after that.
 
 ## Version it
 

@@ -312,9 +312,9 @@ See [automations](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/m
 
 ## Installation lifecycle
 
-- Ingestion validates a complete prospective registry, persists immutable precompiled
-  content-addressed scripts, and atomically swaps the active snapshot. It does not start compiler
-  workers.
+- Ingestion validates a complete prospective registry, persists immutable content-addressed
+  scripts, and atomically swaps the active snapshot. Private plugins are built from their source
+  first; system plugins shipped with the server use their prebuilt cache without compiler workers.
 - Readers see a complete old or new snapshot.
 - Existing durable workflows keep their pinned versions; new resolution uses the active snapshot.
 - Batch candidates pin code and configuration before writing; sealed committed chunks determine their

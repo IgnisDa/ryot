@@ -163,8 +163,9 @@ rather than keying copy by slug.
 See [Messages And Locale](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-client-sdk/README.md#messages-and-locale)
 in the client SDK README for details.
 
-The archive carries the compiled catalogs and the generated `en-XA` pseudo-locale. Installation
-re-checks their limits before the kernel serves them.
+The build compiles the catalogs and generates the `en-XA` pseudo-locale; a server installing a
+private plugin compiles them from the archive's catalogs itself. Installation re-checks their limits
+before the kernel serves them.
 
 ## Testing messages
 

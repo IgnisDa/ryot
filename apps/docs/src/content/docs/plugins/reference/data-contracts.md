@@ -215,8 +215,8 @@ export default defineOperation({
 
 ### Input and output schemas
 
-The build generates each document with `operationJsonSchema` from `@ryot-io/plugin-kit/operations`,
-from the definition's own schemas.
+The build generates each document with `operationJsonSchemaDocument` from
+`@ryot-io/plugin-kit/operations`, from the definition's own schemas.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
   describes the encoded wire values as draft 2020-12 JSON Schema.

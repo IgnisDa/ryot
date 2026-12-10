@@ -65,7 +65,7 @@ dependencies: {
 - Installation requires each dependency to be available, and page composition includes dependencies
   that ship a client.
 - `ryot plugin build` loads each dependency from an installed npm package whose
-  `exports["."].default` is its manifest (see [CLI](/plugins/reference/cli#dependency-resolution)).
+  `manifest/plugin.ts` is its manifest (see [CLI](/plugins/reference/cli#dependency-resolution)).
   Ryot's own plugins are published as `@ryot-io/media-plugin` (`ryot/media`) and
   `@ryot-io/fitness-plugin` (`ryot/fitness`); install them at the same version as your other
   `@ryot-io/*` packages.
@@ -85,9 +85,9 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 
 ## Source roots
 
-| Root        | Archive output                             | Owner and allowed dependencies                                                         |
+| Root        | Build output                               | Owner and allowed dependencies                                                         |
 | ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `manifest/` | None                                       | Manifest and declarations imported directly by the server or kernel client             |
+| `manifest/` | The manifest                               | Manifest and declarations; `manifest/plugin.ts` is the manifest entry                  |
 | `backend/`  | Compiled JavaScript                        | Sandbox entrypoints and libraries; may import siblings and `shared/`                   |
 | `client/`   | Emitted client assets                      | Optional client source; uses plugin kit, client SDK and UI SDK, siblings and `shared/` |
 | `shared/`   | Bundled when reachable into scripts/assets | Environment-neutral `.ts`; may import shared siblings and plugin-kit entry points      |
@@ -98,8 +98,9 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 ### Import boundaries
 
 - Backend, client and shared sources never import `manifest/`.
-- Manifest code reaches backend source only through `backend/contracts/**`, which holds
-  sandbox-owned schemas, recipes and helpers that server callers need.
+- Manifest sources import only other manifest sources, `shared/` and the plugin-kit entry points
+  shared sources may use, plus `@ryot-io/plugin-kit/manifest` and `@ryot-io/plugin-kit/config`. They
+  never import `backend/`.
 - Environment-neutral values used by both the manifest and backend belong in `shared/`.
 - Nothing manifest-only belongs under `backend/`, `client/` or `shared/`.
 
@@ -296,8 +297,10 @@ entries from the definitions, and fails when the authored manifest declares any 
 
 A derived entry's slug is its definition's slug, and its `scriptSlug` names that definition.
 
-- Archives contain compiled backend and client artifacts, not authored sources.
-- Installation validates structure and hashes without recompilation or source-provenance proof.
+- Archives contain the authored sources; `ryot plugin build --cache` adds the compiled build.
+- The server builds a private plugin from its archive's sources when it is installed or updated.
+  Only system plugins shipped with the server install from the cache, validated by structure and
+  hashes without recompilation.
 - Renaming a script slug requires updating its authored references, such as crons and user
   bootstrap.
 

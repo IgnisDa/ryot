@@ -56,15 +56,14 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
    cd houseplants
    ```
 
-2. Create `package.json`. Its `exports` entry tells the build where the manifest is, and the
-   `build` script runs the `ryot` command-line tool:
+2. Create `package.json`. Its `build` script runs the `ryot` command-line tool, which reads the
+   manifest from `manifest/plugin.ts`:
 
    ```json title="package.json"
    {
      "name": "houseplants",
      "private": true,
      "type": "module",
-     "exports": { ".": { "default": "./manifest/plugin.ts" } },
      "scripts": { "build": "ryot plugin build" }
    }
    ```
@@ -400,7 +399,8 @@ If something is wrong, the build stops and prints the file, line and reason.
 <Steps>
 
 1. In Ryot, open **Settings → Plugins**, choose **Install plugin** and pick
-   `houseplants.zip`. See [Install a private plugin](/plugins/installing) for every step.
+   `houseplants.zip`. Ryot builds the plugin again from the source files in the archive. See
+   [Install a private plugin](/plugins/installing) for every step.
 
 2. Wait until the plugin no longer shows **Installing**. Choose **Refresh** to check.
 
@@ -441,8 +441,8 @@ If something is wrong, the build stops and prints the file, line and reason.
 Run `bun install` in the plugin folder after you change `package.json`, and check that every
 `@ryot-io/*` package is installed at the same version.
 
-**"Invalid package.json" or `package.json must define exports["."].default`.**
-The `exports` entry must be an object with a `default` key, exactly as in step 1.
+**"The source has no manifest/plugin.ts".**
+The build reads the manifest only from `manifest/plugin.ts`, exactly as in the file tree above.
 
 **"Invalid plugin manifest" with `Missing key`.**
 Every manifest section must be present, even when empty. Copy the manifest above and change only

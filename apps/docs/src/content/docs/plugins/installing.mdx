@@ -28,8 +28,8 @@ verify who published it. Install one only when you trust the person who made it.
 
 1. Open **Settings → Plugins** and choose **Install plugin**.
 
-2. Choose the plugin's `.zip` archive, then choose **Continue**. Ryot checks the archive before
-   anything is installed.
+2. Choose the plugin's `.zip` archive, then choose **Continue**. Ryot builds the plugin from the
+   source files in the archive and checks it before anything is installed.
 
 3. Review the plugin. Ryot shows its name, version, package ID and description, and lists every
    action it can perform. Each action is marked **Read-only**, **Changes data** or
@@ -96,12 +96,13 @@ no way to force an uninstall. Remove what still uses the plugin first, then try 
 
 A plugin that is working shows no status. Otherwise you see one of these:
 
-| Status                  | What it means                                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Installing**          | Ryot is still setting the plugin up. Choose **Refresh** in a minute.                                     |
-| **Needs configuration** | A required setting is missing. Fill it in under **Configuration**.                                       |
-| **Failed**              | Setting up the plugin failed. Select the plugin to see the reason.                                       |
-| **Incompatible**        | The plugin can't run on this server, so it's turned off. Its data is kept. Select the plugin to see why. |
+| Status                  | What it means                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Installing**          | Ryot is still setting the plugin up. Choose **Refresh** in a minute.                                                                         |
+| **Needs configuration** | A required setting is missing. Fill it in under **Configuration**.                                                                           |
+| **Failed**              | Setting up the plugin failed. Select the plugin to see the reason.                                                                           |
+| **Incompatible**        | The plugin can't run on this server, so it's turned off. Its data is kept. Select the plugin to see why.                                     |
+| **Needs updating**      | Ryot couldn't update the plugin for this version of Ryot, so it keeps running as it was. Ask its author for a fixed version, then update it. |
 
 **Hidden** next to a plugin means you hid it. Choose **Show** to bring it back.
 
@@ -113,6 +114,14 @@ Installing and updating private plugins needs [Ryot Pro](/self-hosting/pro-key).
 **"This archive was not built for this version of Ryot."**
 The archive was built for an earlier major version of Ryot. Ask the author for a new build, or
 rebuild it yourself with `ryot plugin build`.
+
+**"Couldn't build this plugin. Fix the problems in its source and try again."**
+Ryot lists each problem with the file, line and column it is in. Send the list to the plugin's
+author, or fix the source yourself and rebuild the archive with `ryot plugin build`.
+
+**"Plugins can't be built right now. Try again in a moment."**
+The server couldn't run its plugin build. Try again; if it keeps happening, ask your server
+administrator to check the server logs.
 
 **"This archive needs Ryot … or later."**
 The archive was built with a newer version of Ryot than your server runs. Update Ryot, or ask the
