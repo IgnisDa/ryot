@@ -1,4 +1,4 @@
-import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import type { PageFrameConstraint } from "@ryot-io/contract/modules/pages/identity";
 import type {
 	ClientPageOperationTarget,
 	PreparedClientPage,
@@ -38,7 +38,7 @@ export type BackgroundSubmissionReservation = {
 
 export type BackgroundSubmissionTarget = ClientPageOperationTarget & {
 	readonly pluginName: Message;
-	readonly pageAuthority?: PageOperationAuthority;
+	readonly pageFrame?: PageFrameConstraint;
 };
 
 export type BackgroundSubmissionBinding = {
@@ -283,12 +283,12 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					record.fiber = runFork(
 						operations
 							.invoke({
-								scope: options.scope,
 								request: record.request,
 								contentHash: record.target.contentHash,
-								...(record.target.pageAuthority === undefined
-									? {}
-									: { pageAuthority: record.target.pageAuthority }),
+								scope:
+									record.target.pageFrame === undefined
+										? options.scope
+										: { ...options.scope, pageFrame: record.target.pageFrame },
 							})
 							.pipe(
 								Effect.onExit((exit) =>

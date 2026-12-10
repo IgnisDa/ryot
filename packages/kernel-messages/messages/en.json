@@ -1474,7 +1474,6 @@
 	"client.plugins.error.package-archive-invalid": "This file is not a valid plugin archive.",
 	"client.plugins.error.package-id-mismatch": "The archive's package ID does not match this installation.",
 	"client.plugins.error.package-identity-conflict": "Another plugin already uses this package ID.",
-	"client.plugins.error.page-write-access-required": "This page needs permission to make changes.",
 	"client.plugins.error.plugin-not-found": "This plugin no longer exists.",
 	"client.plugins.error.pro-required": "Installing and updating private plugins requires Ryot Pro.",
 	"client.plugins.error.rebuild-required": "This archive was not built for this version of Ryot. Rebuild it with `ryot plugin build` and try again.",

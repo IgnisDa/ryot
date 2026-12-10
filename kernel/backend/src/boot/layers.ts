@@ -106,6 +106,7 @@ import {
 } from "#modules/pages/authoring/rebuild-job";
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
+import { PageWriteGuardLive } from "#modules/pages/write-authority";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import {
 	PluginMessageCatalogs,
@@ -315,6 +316,7 @@ const ServicesLive = Layer.mergeAll(
 	LifecycleServicesLive,
 	// HTTP routes consume these ports directly.
 	LifecycleWriteGuard.layer,
+	PageWriteGuardLive,
 	ObjectStorageServiceLive,
 	PluginCatalogHubLive,
 	PluginMessageCatalogs.layer,

@@ -14,7 +14,7 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApiError, isPageWriteAccessRequiredError } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
 
@@ -33,6 +33,9 @@ const isTemporaryUploadToken = Schema.is(TemporaryUploadToken);
 export const classifyUploadFailure = (error: unknown): PluginUploadBridgeErrorReason => {
 	if (error instanceof UploadsError) {
 		return error.reason;
+	}
+	if (isPageWriteAccessRequiredError(error)) {
+		return "page-write-access-required";
 	}
 	return error instanceof AuthenticatedApiError && isDeclaredUploadFailure(error.cause)
 		? "operation-failed"

@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "effect";
 
-import { classifyCollectionFailure, CollectionsApi } from "#/api/collections";
+import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
 import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
@@ -52,6 +52,12 @@ export const createKernelRyotClient = (
 				.pipe(
 					Effect.mapError((error) => new RyotClientError({ reason: classifyUploadFailure(error) })),
 				),
+		mutateCollection: (request) =>
+			mutateCollection(runtime.runSync(CollectionsApi), scope, request).pipe(
+				Effect.mapError(
+					(error) => new RyotClientError({ reason: classifyCollectionFailure(error) }),
+				),
+			),
 		query: (request) =>
 			runtime
 				.runSync(RyotQLApi)
@@ -81,26 +87,6 @@ export const createKernelRyotClient = (
 							new RyotClientError({ reason: classifyManagedAssetFailure(error) }),
 					}),
 				),
-		mutateCollection: (request) => {
-			const api = runtime.runSync(CollectionsApi);
-			return Effect.gen(function* () {
-				if (request.action === "create") {
-					return yield* api.create(scope, { payload: request.input });
-				}
-				if (request.action === "upsert-membership") {
-					return yield* api.createMembership(scope, { payload: request.input });
-				}
-				if (request.action === "remove-membership") {
-					return yield* api.deleteMembership(scope, { payload: request.input });
-				}
-				return yield* api.reorderMembership(scope, { payload: request.input });
-			}).pipe(
-				Effect.mapBoth({
-					onSuccess: (value): unknown => value,
-					onFailure: (error) => new RyotClientError({ reason: classifyCollectionFailure(error) }),
-				}),
-			);
-		},
 	});
 };
 

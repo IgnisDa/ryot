@@ -80,6 +80,7 @@ const routesLayer = Layer.unwrap(
 				},
 			},
 			{ isActive: () => Effect.succeed(false) },
+			{ allows: () => Effect.die("unused") },
 		);
 		return Layer.mergeAll(
 			CalendarSourcesRoutesLive,

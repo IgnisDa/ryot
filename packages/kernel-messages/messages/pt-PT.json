@@ -1055,7 +1055,6 @@
 	"client.plugins.error.package-archive-invalid": "Este ficheiro não é um ficheiro de plugin válido.",
 	"client.plugins.error.package-id-mismatch": "O ID de pacote do ficheiro não corresponde a esta instalação.",
 	"client.plugins.error.package-identity-conflict": "Outro plugin já usa este ID de pacote.",
-	"client.plugins.error.page-write-access-required": "Esta página precisa de permissão para fazer alterações.",
 	"client.plugins.error.plugin-not-found": "Este plugin não existe mais.",
 	"client.plugins.error.pro-required": "Instalar e atualizar plugins privados requer o Ryot Pro.",
 	"client.plugins.error.rebuild-required": "Este ficheiro não foi criado para esta versão do Ryot. Recrie-o com `ryot plugin build` e tente novamente.",

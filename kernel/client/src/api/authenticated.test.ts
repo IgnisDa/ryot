@@ -1,11 +1,15 @@
 import { describe, expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
+import {
+	decodePageFrameConstraint,
+	PAGE_FRAME_HEADER,
+} from "@ryot-io/contract/modules/pages/identity";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
-import { HttpClient } from "effect/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
 	AuthenticatedApiError,
@@ -24,6 +28,39 @@ const tokens = (accessToken: OAuthTokenService["Service"]["accessToken"]) =>
 	makeOAuthTokenServiceStub({ accessToken });
 
 describe("authenticated API", () => {
+	it.live(
+		"sends a page frame's constraint with each request",
+		() =>
+			Effect.gen(function* () {
+				const sent: Array<string | undefined> = [];
+				const api = makeAuthenticatedApi(
+					tokens(() => Effect.succeed(bearerToken("user-1"))),
+					HttpClient.make((request) => {
+						sent.push(request.headers[PAGE_FRAME_HEADER]);
+						return Effect.succeed(
+							HttpClientResponse.fromWeb(
+								request,
+								new Response(JSON.stringify({ status: "healthy" }), {
+									headers: { "content-type": "application/json" },
+								}),
+							),
+						);
+					}),
+				);
+				const pageFrame = {
+					kind: "published",
+					authority: { revision: 2, pageId: "page", authorityRevision: 1, definitionHash: "hash" },
+				} as const;
+
+				yield* api.run(scope, (client) => client.system.health());
+				yield* api.run({ ...scope, pageFrame }, (client) => client.system.health());
+
+				expect(sent[0]).toBeUndefined();
+				expect(decodePageFrameConstraint(sent[1])).toEqual(pageFrame);
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"retries one authentication failure after forcing a refresh",
 		() =>

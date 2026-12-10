@@ -58,10 +58,14 @@ updating" only for source the rebuild could not compile, never while it is still
 
 Preparation can call `PageAuthoringRepository.findCompiledDraft(userId, PageDraftBuildIdentity)` to reuse the same owner-scoped compiled-draft fence as RyotQL preview sources; it returns `null` for any mismatch. `find` reads the complete owned row and `lock` locks it in the caller’s transaction.
 
-`PageOperationAuthorization` owns the shared published-page write fence. Operation invocation locks
-and rechecks the authenticated owner, published revision, definition hash, authority revision and
-mutable write grant before dispatch or idempotent replay. The HTTP payload's `pageAuthority` is a
-constraint, not a credential; the client host derives it from preparation.
+`PageWriteAuthorization` owns the shared published-page write fence. Page frames send a
+`PageFrameConstraint` in the `ryot-page-frame` header: read-only for previews, or the published
+`PageWriteAuthority`. It is a constraint, not a credential; the client host derives it from
+preparation. `AuthMiddleware` refuses every write endpoint for a read-only frame or a grant that is
+no longer current, through the `PageWriteGuard` port this module provides. Operation invocation,
+which authenticates outside that middleware, reads the same header, then locks and rechecks the
+authenticated owner, published revision, definition hash, authority revision and mutable write
+grant before dispatch or idempotent replay.
 
 Operations retain this constraint in the sandbox user subject, and their admission record persists
 it with the principal. Sandbox authority rechecks it against the page row when a run resolves its

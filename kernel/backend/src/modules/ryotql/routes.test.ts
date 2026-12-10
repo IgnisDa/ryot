@@ -111,6 +111,7 @@ const routesLayer = (entitlements: Entitlements) =>
 						),
 				},
 				{ isActive: () => Effect.succeed(false) },
+				{ allows: () => Effect.die("unused") },
 			);
 			const serviceLayer: Layer.Layer<RyotQLService> = Layer.effect(
 				RyotQLService,

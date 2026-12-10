@@ -6,13 +6,13 @@ import type {
 	ManageCollectionReviewsOutcome,
 	ManageRemindersOutcome,
 } from "@ryot-io/plugin-client-contract";
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
+import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
 import { PagesApi } from "#/api/pages";
 import { PublicApi } from "#/api/public";
 import { RyotQLApi } from "#/api/ryotql";
@@ -50,6 +50,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 import type { ClientRuntime } from "#/runtime";
 
 import { documentOwner } from "./document-key";
+import { pageFrameConstraint } from "./page-frame";
 import { navigatePageSearch } from "./page-search";
 
 export function PageDocumentHost(props: {
@@ -74,7 +75,6 @@ export function PageDocumentHost(props: {
 	const router = useRouter();
 	const navigate = useNavigate();
 	const active = useRef(props.active);
-	const frameScope = useRef<ApiScope | undefined>(props.scope);
 	const frameKey = `${props.owner}:${props.navigation.key}`;
 	const flush = useRef<undefined | (() => Effect.Effect<boolean>)>(undefined);
 	useBlocker({
@@ -88,23 +88,20 @@ export function PageDocumentHost(props: {
 	const backgroundSubmissions = useBackgroundSubmissionTray();
 	const { context, identity } = props.document.prepared;
 	const renderer = context.renderer;
-	const pageAuthority =
-		renderer.kind === "page"
-			? {
-					pageId: renderer.pageId,
-					revision: renderer.revision,
-					definitionHash: renderer.definitionHash,
-					authorityRevision: renderer.authorityRevision,
-				}
-			: undefined;
+	const pageFrame = useMemo(() => pageFrameConstraint(renderer), [renderer]);
+	const scope = useMemo(
+		(): ApiScope => (pageFrame === undefined ? props.scope : { ...props.scope, pageFrame }),
+		[pageFrame, props.scope],
+	);
+	const frameScope = useRef<ApiScope | undefined>(scope);
 	const rendererPlugin =
 		renderer.kind === "plugin"
 			? catalog.find(({ pluginId }) => pluginId === renderer.pluginId)
 			: undefined;
 
 	const checkFreshness = useCallback(
-		() => props.runtime.runSync(ClientPageFreshness).check(props.scope, identity),
-		[identity, props.runtime, props.scope],
+		() => props.runtime.runSync(ClientPageFreshness).check(scope, identity),
+		[identity, props.runtime, scope],
 	);
 	const subscribeResume = useCallback(
 		(resumed: () => void) => {
@@ -121,23 +118,21 @@ export function PageDocumentHost(props: {
 		(interest, onUpdate) =>
 			props.runtime.runSync(
 				Effect.map(EntityWatchService, (service) =>
-					service.watch(props.scope, interest, onUpdate, () => active.current),
+					service.watch(scope, interest, onUpdate, () => active.current),
 				),
 			),
-		[props.runtime, props.scope],
+		[props.runtime, scope],
 	);
 	useLayoutEffect(() => {
-		frameScope.current = props.scope;
+		frameScope.current = scope;
 		return () => {
 			frameScope.current = undefined;
 		};
-	}, [props.scope]);
+	}, [scope]);
 	useLayoutEffect(() => {
 		active.current = props.active;
-		props.runtime.runSync(
-			Effect.map(EntityWatchService, (service) => service.refresh(props.scope)),
-		);
-	}, [props.active, props.runtime, props.scope]);
+		props.runtime.runSync(Effect.map(EntityWatchService, (service) => service.refresh(scope)));
+	}, [props.active, props.runtime, scope]);
 	const viewport = useMemo(
 		() => ({ safeAreaTop: props.chrome.safeAreaTop, safeAreaBottom: props.chrome.safeAreaBottom }),
 		[props.chrome.safeAreaBottom, props.chrome.safeAreaTop],
@@ -160,13 +155,13 @@ export function PageDocumentHost(props: {
 			viewport={viewport}
 			active={props.active}
 			embedded={props.embedded}
+			serverUrl={scope.serverUrl}
 			inert={props.document.inert}
 			navigation={props.navigation}
 			watchEntities={watchEntities}
 			subscribeResume={subscribeResume}
 			chromeLeading={props.edgeLeading}
 			onCheckFreshness={checkFreshness}
-			serverUrl={props.scope.serverUrl}
 			onReloadCurrent={props.onReloadCurrent}
 			onOpenDrawer={props.chrome.onOpenDrawer}
 			backInterceptors={props.backInterceptors}
@@ -179,10 +174,10 @@ export function PageDocumentHost(props: {
 			onFlushReady={(handler) => {
 				flush.current = handler;
 			}}
+			onUpload={(request) => props.runtime.runSync(Uploads).outcome(scope, request)}
 			onScreenState={(state) => props.presentation.publishReadiness(props.owner, state)}
 			onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
 			title={rendererPlugin === undefined ? props.document.title : t(rendererPlugin.name)}
-			onUpload={(request) => props.runtime.runSync(Uploads).outcome(props.scope, request)}
 			onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
 			onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
 			onNavigateBack={() => {
@@ -191,22 +186,25 @@ export function PageDocumentHost(props: {
 				}
 			}}
 			onLoadDocument={() =>
-				props.runtime.runSync(PagesApi).document(props.scope, { payload: { identity } })
+				props.runtime.runSync(PagesApi).document(scope, { payload: { identity } })
 			}
 			onAssets={(request) =>
-				props.runtime.runSync(ManagedAssetsService).outcome(props.scope, request.assets)
+				props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
+			}
+			onStorage={(request) =>
+				props.runtime.runSync(PluginStorage).outcome(scope, identity.contributors, request)
 			}
 			onReleaseResources={() => {
 				props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
 			}}
-			onStorage={(request) =>
-				props.runtime.runSync(PluginStorage).outcome(props.scope, identity.contributors, request)
+			onEnrichment={(request) =>
+				props.runtime.runSync(PluginEnrichment).outcome(scope, identity.contributors, request)
+			}
+			onEntitySave={(request) =>
+				props.runtime.runSync(PluginEntitySaves).outcome(scope, identity.contributors, request)
 			}
 			onPickEntity={(request) =>
 				props.document.onPickEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
-			}
-			onEnrichment={(request) =>
-				props.runtime.runSync(PluginEnrichment).outcome(props.scope, identity.contributors, request)
 			}
 			onEditCollection={(request) =>
 				props.document.onEditCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
@@ -218,11 +216,6 @@ export function PageDocumentHost(props: {
 				props.document.onAddToCollection?.(request) ??
 				Effect.succeed({ kind: "cancelled" as const })
 			}
-			onEntitySave={(request) =>
-				props.runtime
-					.runSync(PluginEntitySaves)
-					.outcome(props.scope, identity.contributors, request)
-			}
 			onManageReminders={(request) =>
 				props.document.onManageReminders?.(request) ??
 				Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" })
@@ -230,7 +223,7 @@ export function PageDocumentHost(props: {
 			onIosLiveActivity={(request) =>
 				props.runtime
 					.runSync(IosLiveActivitiesService)
-					.outcome(props.scope, identity.contributors, active.current, request)
+					.outcome(scope, identity.contributors, active.current, request)
 			}
 			onManageCollectionReviews={(request) =>
 				props.document.onManageCollectionReviews?.(request) ??
@@ -244,8 +237,8 @@ export function PageDocumentHost(props: {
 				props.runtime
 					.runSync(PluginQueriesService)
 					.query({
+						scope,
 						request,
-						scope: props.scope,
 						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
 					})
 			}
@@ -260,8 +253,8 @@ export function PageDocumentHost(props: {
 			}
 			onUserSettings={(request) =>
 				pluginUserSettingsOutcome({
+					scope,
 					request,
-					scope: props.scope,
 					contributors: identity.contributors,
 					api: props.runtime.runSync(RyotQLApi),
 					currentScope: () => frameScope.current,
@@ -270,7 +263,7 @@ export function PageDocumentHost(props: {
 			onCalendarSourceVisibility={(request) =>
 				props.runtime
 					.runSync(PluginCalendarSources)
-					.outcome(props.scope, identity, request)
+					.outcome(scope, identity, request)
 					.pipe(
 						Effect.tap((outcome) =>
 							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
@@ -279,10 +272,10 @@ export function PageDocumentHost(props: {
 			}
 			onAccount={() =>
 				accountOutcome({
-					scope: props.scope,
+					scope,
 					api: props.runtime.runSync(RyotQLApi),
 					currentScope: () => frameScope.current,
-					entitlements: loadEntitlements(props.scope.serverUrl).pipe(
+					entitlements: loadEntitlements(scope.serverUrl).pipe(
 						Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
 					),
 				})
@@ -312,13 +305,23 @@ export function PageDocumentHost(props: {
 				}
 				return props.runtime
 					.runSync(PluginOperationsService)
-					.invoke({
-						request,
-						scope: props.scope,
-						contentHash: target.contentHash,
-						...(pageAuthority === undefined ? {} : { pageAuthority }),
-					});
+					.invoke({ scope, request, contentHash: target.contentHash });
 			}}
+			onCollection={(request) =>
+				mutateCollection(props.runtime.runSync(CollectionsApi), scope, request).pipe(
+					Effect.tap(() =>
+						request.action === "create"
+							? Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause)
+							: Effect.void,
+					),
+					Effect.tap(() => ryot.mutationCompleted.refresh),
+					Effect.match({
+						onSuccess: (response) => ({ response, outcome: "success" }) as const,
+						onFailure: (error) =>
+							({ outcome: "failure", reason: classifyCollectionFailure(error) }) as const,
+					}),
+				)
+			}
 			onBackgroundOperation={(request, binding) =>
 				Effect.sync(() => {
 					const target = resolveBackgroundSubmissionTarget(identity, catalog, request.packageId);
@@ -328,7 +331,7 @@ export function PageDocumentHost(props: {
 							: backgroundSubmissions?.reserve({
 									binding,
 									request,
-									target: { ...target, ...(pageAuthority === undefined ? {} : { pageAuthority }) },
+									target: { ...target, ...(pageFrame === undefined ? {} : { pageFrame }) },
 								});
 					return reservation === undefined
 						? ({ outcome: "failure", reason: "operation-failed" } as const)
@@ -339,7 +342,7 @@ export function PageDocumentHost(props: {
 				if (request.action !== "export-file") {
 					return props.runtime
 						.runSync(DeviceService)
-						.outcome(props.scope, identity.contributors, frameKey, active.current, request);
+						.outcome(scope, identity.contributors, frameKey, active.current, request);
 				}
 				if (!active.current) {
 					return Effect.succeed({
@@ -359,45 +362,6 @@ export function PageDocumentHost(props: {
 							}),
 						}),
 					);
-			}}
-			onCollection={(request) => {
-				const operation = Effect.gen(function* () {
-					if (request.action === "create") {
-						const response = yield* ryot.collections.create(request.input);
-						yield* Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause);
-						return { response, outcome: "success" } as const;
-					}
-					if (request.action === "upsert-membership") {
-						return {
-							outcome: "success",
-							response: yield* ryot.collections.upsertMembership(request.input),
-						} as const;
-					}
-					if (request.action === "remove-membership") {
-						return {
-							outcome: "success",
-							response: yield* ryot.collections.removeMembership(request.input),
-						} as const;
-					}
-					return {
-						outcome: "success",
-						response: yield* ryot.collections.reorderMembership(request.input),
-					} as const;
-				});
-				return operation.pipe(
-					Effect.match({
-						onSuccess: (response) => response,
-						onFailure: (error) =>
-							({
-								outcome: "failure",
-								reason:
-									error instanceof RyotClientError &&
-									(error.reason === "collection-failed" || error.reason === "collection-stale")
-										? error.reason
-										: "transport",
-							}) as const,
-					}),
-				);
 			}}
 		/>
 	);

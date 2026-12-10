@@ -4,7 +4,13 @@ import { DemoOperationProtected, WriteAccessDenied } from "@ryot-io/contract/aut
 import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
 import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
-import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import {
+	encodePageFrameHeader,
+	PAGE_FRAME_HEADER,
+	type PageFrameConstraint,
+	PageWriteAccessRequired,
+	type PageWriteAuthority,
+} from "@ryot-io/contract/modules/pages/identity";
 import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
@@ -526,13 +532,15 @@ const invoke = (input: {
 	operationSlug?: string;
 	idempotencyKey?: string;
 	packageId: PluginPackageId;
-	pageAuthority?: PageOperationAuthority;
+	pageFrame?: PageFrameConstraint;
 }) =>
 	Effect.flatMap(OperationsService, (service) =>
 		service.invoke({
-			headers: Headers.empty,
+			headers:
+				input.pageFrame === undefined
+					? Headers.empty
+					: Headers.fromInput({ [PAGE_FRAME_HEADER]: encodePageFrameHeader(input.pageFrame) }),
 			...(input.writeConfirmed === undefined ? {} : { writeConfirmed: input.writeConfirmed }),
-			...(input.pageAuthority === undefined ? {} : { pageAuthority: input.pageAuthority }),
 			packageId: input.packageId,
 			payload: input.payload ?? {},
 			operationSlug: input.operationSlug ?? OPERATION_SLUG,
@@ -1303,12 +1311,16 @@ layer(
 	);
 });
 
-const pageAuthority: PageOperationAuthority = {
+const pageAuthority: PageWriteAuthority = {
 	revision: 1,
 	authorityRevision: 1,
 	pageId: "operation-page",
 	definitionHash: "published",
 };
+const published = { kind: "published", authority: pageAuthority } as const;
+const pageWriteAccessRequired = new PageWriteAccessRequired({
+	reason: { code: "page-write-access-required" },
+});
 const pageDatabase = Layer.effectDiscard(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
@@ -1349,10 +1361,16 @@ layer(
 	makeLayer({ database: pageDatabase, currentUserId: USER_ONE, available: [systemUserOperation] }),
 )((test) => {
 	test.effect(
-		"fences page operation dispatch and retry by owner, published revision and mutable grant",
+		"fences page operation dispatch and retry by preview, owner, published revision and mutable grant",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeOperationDependencies;
+				assertExitFails(
+					yield* Effect.exit(
+						invoke({ packageId: SYSTEM_PACKAGE_ID, pageFrame: { kind: "read-only" } }),
+					),
+					pageWriteAccessRequired,
+				);
 				for (const stale of [
 					{ ...pageAuthority, revision: 2 },
 					{ ...pageAuthority, definitionHash: "draft" },
@@ -1360,14 +1378,19 @@ layer(
 					{ ...pageAuthority, pageId: "foreign" },
 				]) {
 					assertExitFails(
-						yield* Effect.exit(invoke({ pageAuthority: stale, packageId: SYSTEM_PACKAGE_ID })),
-						new PluginRequestError({ reason: { code: "page-write-access-required" } }),
+						yield* Effect.exit(
+							invoke({
+								packageId: SYSTEM_PACKAGE_ID,
+								pageFrame: { authority: stale, kind: "published" },
+							}),
+						),
+						pageWriteAccessRequired,
 					);
 				}
 				expect(yield* fake.captured).toEqual([]);
 				expect(
 					yield* invoke({
-						pageAuthority,
+						pageFrame: published,
 						idempotencyKey: "page-key",
 						packageId: SYSTEM_PACKAGE_ID,
 					}),
@@ -1379,16 +1402,24 @@ layer(
 				yield* repository.setWriteAccess(USER_ONE, pageAuthority.pageId, false);
 				assertExitFails(
 					yield* Effect.exit(
-						invoke({ pageAuthority, idempotencyKey: "page-key", packageId: SYSTEM_PACKAGE_ID }),
+						invoke({
+							pageFrame: published,
+							idempotencyKey: "page-key",
+							packageId: SYSTEM_PACKAGE_ID,
+						}),
 					),
-					new PluginRequestError({ reason: { code: "page-write-access-required" } }),
+					pageWriteAccessRequired,
 				);
 				yield* repository.setWriteAccess(USER_ONE, pageAuthority.pageId, true);
 				assertExitFails(
 					yield* Effect.exit(
-						invoke({ pageAuthority, idempotencyKey: "page-key", packageId: SYSTEM_PACKAGE_ID }),
+						invoke({
+							pageFrame: published,
+							idempotencyKey: "page-key",
+							packageId: SYSTEM_PACKAGE_ID,
+						}),
 					),
-					new PluginRequestError({ reason: { code: "page-write-access-required" } }),
+					pageWriteAccessRequired,
 				);
 				expect(yield* fake.captured).toHaveLength(1);
 			}),
@@ -1410,7 +1441,7 @@ layer(
 			Effect.gen(function* () {
 				assertExitFails(
 					yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })),
-					new PluginRequestError({ reason: { code: "page-write-access-required" } }),
+					pageWriteAccessRequired,
 				);
 			}),
 		testTimeout,

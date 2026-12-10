@@ -214,14 +214,6 @@ type PendingRequest = {
 		| "calendar-source-visibility";
 };
 
-const pageDirectMutationTypes: ReadonlySet<PendingRequest["type"]> = new Set([
-	"upload",
-	"collection",
-	"enrichment",
-	"entity-editor-save",
-	"calendar-source-visibility",
-]);
-
 const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenType>([
 	"pick-entity-screen",
 	"edit-collection-screen",
@@ -634,24 +626,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			fail();
 			return;
 		}
-		const renderer = currentPage?.renderer;
-		const denied =
-			(renderer?.kind === "page" || currentPage?.target.kind === "publication") &&
-			(type === "operation" || type === "background-operation"
-				? currentPage?.target.kind === "publication" ||
-					renderer?.kind !== "page" ||
-					renderer.stage === "draft" ||
-					!renderer.writeAccess
-				: type === "user-settings" || pageDirectMutationTypes.has(type));
 		const run = (): Effect.Effect<object> =>
-			denied
-				? Effect.succeed({
-						outcome: "failure",
-						reason:
-							type === "operation" || type === "background-operation"
-								? "page-write-access-required"
-								: "invalid-request",
-					})
+			type === "user-settings" && currentPage?.renderer.kind === "page"
+				? Effect.succeed({ outcome: "failure", reason: "invalid-request" })
 				: operation();
 		const fiber = Effect.runFork(
 			(type === "external-link" ? Effect.void : Effect.yieldNow).pipe(
@@ -889,7 +866,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		type: HostScreenType,
 		open: () => Effect.Effect<{ readonly kind: string }>,
 	) {
-		if (currentPage?.renderer.kind === "page" || currentPage?.target.kind === "publication") {
+		if (currentPage?.renderer.kind === "page" && currentPage.renderer.stage === "draft") {
 			runRequest(requestId, type, () =>
 				Effect.succeed({
 					outcome: "success",

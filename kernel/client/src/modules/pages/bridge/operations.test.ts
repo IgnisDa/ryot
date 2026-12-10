@@ -6,6 +6,7 @@ import type {
 	ContractPayload,
 	ContractSuccess,
 } from "@ryot-io/contract/client";
+import { PageWriteAccessRequired } from "@ryot-io/contract/modules/pages/identity";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -273,24 +274,17 @@ describe("plugin operations service", () => {
 	});
 });
 
-layer(failing(new PluginRequestError({ reason: { code: "page-write-access-required" } })))(
+layer(failing(new PageWriteAccessRequired({ reason: { code: "page-write-access-required" } })))(
 	(test) => {
 		test.effect(
 			"preserves a server page authority refusal for display",
 			() =>
 				Effect.gen(function* () {
 					const service = yield* PluginOperationsService;
-					const pageAuthority = {
-						revision: 2,
-						pageId: "page",
-						authorityRevision: 1,
-						definitionHash: "published",
-					};
 					expect(
 						yield* service.invoke({
-							scope,
-							pageAuthority,
 							contentHash: "hash",
+							scope: { ...scope, pageFrame: { kind: "read-only" } },
 							request: {
 								input: null,
 								operationSlug: "write",
@@ -300,7 +294,7 @@ layer(failing(new PluginRequestError({ reason: { code: "page-write-access-requir
 					).toEqual({ outcome: "failure", reason: "page-write-access-required" });
 					expect(yield* (yield* FakePluginsApi).requests).toEqual([
 						{
-							payload: { payload: null, pageAuthority, contentHash: "hash" },
+							payload: { payload: null, contentHash: "hash" },
 							params: { name: "fixture", publisher: "test", operationSlug: "write" },
 						},
 					]);

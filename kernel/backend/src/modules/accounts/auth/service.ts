@@ -14,6 +14,11 @@ import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { mutationPolicy } from "@ryot-io/contract/http-annotations";
 import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
 import {
+	decodePageFrameConstraint,
+	PAGE_FRAME_HEADER,
+	PageWriteAccessRequired,
+} from "@ryot-io/contract/modules/pages/identity";
+import {
 	type AccessClass,
 	type AuthorizationContext as AuthorizationContextValue,
 	BROWSER_SESSION_HEADER,
@@ -79,6 +84,7 @@ import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
 import { oauthPolicy, oauthProviderOptions } from "./oauth-policy";
 import { allowFrontendHttpRedirectUri } from "./oauth-provisioning";
+import { PageWriteGuard } from "./page-write-guard";
 import { passkeyManagementPaths, passkeyPolicyPlugin } from "./passkey-policy-plugin";
 import { AuthRepository, PASSWORD_RESET_IDENTIFIER_PREFIX } from "./repository";
 import { captureResetLink, deliverResetLink, type ResetCaptureTransport } from "./reset-capture";
@@ -1073,6 +1079,7 @@ export class AuthService extends Context.Service<AuthService>()(
 export const makeAuthMiddleware = (
 	auth: Pick<AuthService["Service"], "oauthUser" | "apiKeyUser">,
 	lifecycle: Pick<LifecycleWriteGuard["Service"], "isActive">,
+	pageWrites: Pick<PageWriteGuard["Service"], "allows">,
 	browserUser?: AuthService["Service"]["browserUser"],
 ) => {
 	const resolveBrowserUser = (headers: Headers, method: string) =>
@@ -1100,6 +1107,17 @@ export const makeAuthMiddleware = (
 			if (policy !== "read" && authorization.writeAccess !== "unattended") {
 				return yield* new WriteAccessDenied({
 					reason: { code: "write-access-denied", writeAccess: authorization.writeAccess },
+				});
+			}
+			const pageFrame = decodePageFrameConstraint(request.headers[PAGE_FRAME_HEADER]);
+			if (
+				policy !== "read" &&
+				pageFrame !== undefined &&
+				(pageFrame.kind === "read-only" ||
+					!(yield* pageWrites.allows(user.id, pageFrame.authority)))
+			) {
+				return yield* new PageWriteAccessRequired({
+					reason: { code: "page-write-access-required" },
 				});
 			}
 			if (
@@ -1166,7 +1184,8 @@ export const AuthMiddlewareLive = Layer.effect(
 	Effect.gen(function* () {
 		const auth = yield* AuthService;
 		const lifecycle = yield* LifecycleWriteGuard;
-		return makeAuthMiddleware(auth, lifecycle, auth.browserUser);
+		const pageWrites = yield* PageWriteGuard;
+		return makeAuthMiddleware(auth, lifecycle, pageWrites, auth.browserUser);
 	}),
 );
 

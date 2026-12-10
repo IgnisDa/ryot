@@ -104,6 +104,7 @@ const routesLayer = Layer.unwrap(
 							}),
 			},
 			{ isActive: () => Effect.succeed(false) },
+			{ allows: () => Effect.die("unused") },
 		);
 		const serviceLayer = Layer.succeed(
 			PagesService,

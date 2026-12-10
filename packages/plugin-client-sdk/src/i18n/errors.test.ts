@@ -17,13 +17,16 @@ const t = (message: Message) => Text(`${message.namespace}:${message.key}`);
 const rejection = { namespace: "fixture", key: "operation.rejected" };
 
 describe("formatError", () => {
-	it("renders an operation rejection and the message reason of a wrapped contract error", () => {
+	it("renders an operation rejection, a missing page grant and the message reason of a wrapped contract error", () => {
 		expect<string>(formatError(t, new OperationRejected({ rejection }))).toBe(
 			"fixture:operation.rejected",
 		);
 		expect<string>(
 			formatError(t, { cause: new BadRequest({ reason: { key: "a.b", namespace: "kernel" } }) }),
 		).toBe("kernel:a.b");
+		expect<string>(
+			formatError(t, new RyotClientError({ reason: "page-write-access-required" })),
+		).toBe("kernel:error.sandbox.page-write-access-required");
 	});
 
 	it("falls back to rendered text, a message or the kernel default", () => {

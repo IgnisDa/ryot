@@ -79,6 +79,7 @@ export const PluginUploadBridgeErrorReason = Schema.Literals([
 	"invalid-request",
 	"transport",
 	"operation-failed",
+	"page-write-access-required",
 	"malformed-result",
 ]);
 
@@ -156,6 +157,7 @@ export const PluginCollectionBridgeErrorReason = Schema.Literals([
 	"transport",
 	"collection-failed",
 	"collection-stale",
+	"page-write-access-required",
 	"malformed-result",
 ]);
 
@@ -412,6 +414,7 @@ export const PluginEntitySaveBridgeErrorReason = Schema.Literals([
 	"transport",
 	"invalid-request",
 	"entity-save-failed",
+	"page-write-access-required",
 	"malformed-result",
 ]);
 
@@ -458,7 +461,11 @@ export const PluginBridgeEntitySaveResult = Schema.Union([
 
 export type PluginBridgeEntitySaveResult = Schema.Schema.Type<typeof PluginBridgeEntitySaveResult>;
 
-export const PluginEnrichmentBridgeErrorReason = Schema.Literals(["invalid-request", "transport"]);
+export const PluginEnrichmentBridgeErrorReason = Schema.Literals([
+	"invalid-request",
+	"transport",
+	"page-write-access-required",
+]);
 
 export type PluginEnrichmentBridgeErrorReason = Schema.Schema.Type<
 	typeof PluginEnrichmentBridgeErrorReason

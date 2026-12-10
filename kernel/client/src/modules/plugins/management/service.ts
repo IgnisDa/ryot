@@ -96,7 +96,6 @@ const failureDetails: Record<
 	"reserved-system-identity": kernelMessage("client.plugins.error.reserved-system-identity"),
 	"operation-scope-not-found": kernelMessage("client.plugins.error.operation-scope-not-found"),
 	"package-identity-conflict": kernelMessage("client.plugins.error.package-identity-conflict"),
-	"page-write-access-required": kernelMessage("client.plugins.error.page-write-access-required"),
 	"unsupported-manifest-surface": kernelMessage(
 		"client.plugins.error.unsupported-manifest-surface",
 	),

@@ -991,7 +991,6 @@
 	"client.plugins.error.package-archive-invalid": "Este archivo no es un archivo de complemento válido.",
 	"client.plugins.error.package-id-mismatch": "El ID de paquete del archivo no coincide con esta instalación.",
 	"client.plugins.error.package-identity-conflict": "Otro plugin ya usa este ID de paquete.",
-	"client.plugins.error.page-write-access-required": "Esta página necesita permiso para hacer cambios.",
 	"client.plugins.error.plugin-not-found": "Este complemento ya no existe.",
 	"client.plugins.error.pro-required": "Instalar y actualizar complementos privados requiere Ryot Pro.",
 	"client.plugins.error.rebuild-required": "Este archivo no se ha creado para esta versión de Ryot. Vuelve a crearlo con `ryot plugin build` e inténtalo de nuevo.",

@@ -9,6 +9,13 @@ import {
 	WriteAccessDenied,
 } from "@ryot-io/contract/auth-middleware";
 import { EntitiesGroup } from "@ryot-io/contract/modules/entities/contract";
+import {
+	encodePageFrameHeader,
+	PAGE_FRAME_HEADER,
+	type PageFrameConstraint,
+	PageWriteAccessRequired,
+	type PageWriteAuthority,
+} from "@ryot-io/contract/modules/pages/identity";
 import { PluginsGroup } from "@ryot-io/contract/modules/plugins/contract";
 import { RyotQLGroup } from "@ryot-io/contract/modules/ryotql/contract";
 import {
@@ -446,6 +453,7 @@ it.effect(
 		const middleware = makeAuthMiddleware(
 			{ apiKeyUser: () => Effect.die("unused"), oauthUser: () => Effect.succeed(resolvedOAuth) },
 			{ isActive: () => Effect.succeed(false) },
+			{ allows: () => Effect.die("unused") },
 		);
 		const routes = HttpRouter.add(
 			"GET",
@@ -481,6 +489,7 @@ it.effect(
 		const middleware = makeAuthMiddleware(
 			{ apiKeyUser: () => Effect.die("unused"), oauthUser: () => Effect.succeed(resolvedOAuth) },
 			{ isActive: () => Effect.succeed(true) },
+			{ allows: () => Effect.die("unused") },
 		);
 		const routes = HttpRouter.add(
 			"POST",
@@ -520,8 +529,10 @@ const request = (
 		| typeof EntitiesGroup.endpoints.saveEditor
 		| typeof PluginsGroup.endpoints.updatePluginState,
 	writeAccess: WriteAccess = "unattended",
+	page?: { readonly grant: boolean; readonly frame: PageFrameConstraint },
 ) => {
 	let handlerCalled = false;
+	const checked: PageWriteAuthority[] = [];
 	const middleware = makeAuthMiddleware(
 		{
 			apiKeyUser: () => Effect.die("unused"),
@@ -532,6 +543,13 @@ const request = (
 				}),
 		},
 		{ isActive: () => Effect.succeed(false) },
+		{
+			allows: (_userId, authority) =>
+				Effect.sync(() => {
+					checked.push(authority);
+					return page?.grant ?? false;
+				}),
+		},
 	);
 	const effect = middleware
 		.oauth(
@@ -544,10 +562,16 @@ const request = (
 		.pipe(
 			Effect.provideService(
 				HttpServerRequest.HttpServerRequest,
-				HttpServerRequest.fromWeb(new Request("http://localhost/", { method: "POST" })),
+				HttpServerRequest.fromWeb(
+					new Request("http://localhost/", {
+						method: "POST",
+						headers:
+							page === undefined ? {} : { [PAGE_FRAME_HEADER]: encodePageFrameHeader(page.frame) },
+					}),
+				),
 			),
 		);
-	return { effect, handlerCalled: () => handlerCalled };
+	return { effect, checked, handlerCalled: () => handlerCalled };
 };
 
 it.effect(
@@ -600,6 +624,54 @@ it.effect(
 				const read = request("standard", RyotQLGroup.endpoints.describe, writeAccess);
 				expect((yield* read.effect).status).toBe(204);
 			}
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"refuses page frame writes unless the published page's grant is current",
+	() =>
+		Effect.gen(function* () {
+			const authority = {
+				revision: 2,
+				pageId: "page-1",
+				authorityRevision: 3,
+				definitionHash: "definition",
+			};
+			const published = { authority, kind: "published" } as const;
+			const refused = new PageWriteAccessRequired({
+				reason: { code: "page-write-access-required" },
+			});
+
+			const preview = request("standard", PluginsGroup.endpoints.install, "unattended", {
+				grant: true,
+				frame: { kind: "read-only" },
+			});
+			expect(yield* Effect.flip(preview.effect)).toEqual(refused);
+			expect(preview.checked).toEqual([]);
+			expect(preview.handlerCalled()).toBe(false);
+
+			const revoked = request("standard", PluginsGroup.endpoints.install, "unattended", {
+				grant: false,
+				frame: published,
+			});
+			expect(yield* Effect.flip(revoked.effect)).toEqual(refused);
+			expect(revoked.checked).toEqual([authority]);
+			expect(revoked.handlerCalled()).toBe(false);
+
+			const granted = request("standard", PluginsGroup.endpoints.install, "unattended", {
+				grant: true,
+				frame: published,
+			});
+			expect((yield* granted.effect).status).toBe(204);
+			expect(granted.checked).toEqual([authority]);
+
+			const read = request("standard", RyotQLGroup.endpoints.describe, "unattended", {
+				grant: false,
+				frame: { kind: "read-only" },
+			});
+			expect((yield* read.effect).status).toBe(204);
+			expect(read.checked).toEqual([]);
 		}),
 	testTimeout,
 );

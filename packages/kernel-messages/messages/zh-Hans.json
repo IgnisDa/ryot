@@ -1041,7 +1041,6 @@
 	"client.plugins.error.package-archive-invalid": "此文件不是有效的插件归档。",
 	"client.plugins.error.package-id-mismatch": "归档的软件包 ID 与此安装不匹配。",
 	"client.plugins.error.package-identity-conflict": "另一个插件已在使用此软件包 ID。",
-	"client.plugins.error.page-write-access-required": "此页面需要权限才能进行更改。",
 	"client.plugins.error.plugin-not-found": "此插件已不存在。",
 	"client.plugins.error.pro-required": "安装和更新私有插件需要 Ryot Pro。",
 	"client.plugins.error.rebuild-required": "此归档不是为此 Ryot 版本构建的。请使用 `ryot plugin build` 重新构建后重试。",

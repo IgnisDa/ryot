@@ -62,7 +62,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/accounts/{layer,service}.ts",
 					"kernel/backend/src/modules/accounts/*/{layer,service}.ts",
-					"kernel/backend/src/modules/accounts/auth/{api-key-scopes,client-address,lifecycle-write-guard,oauth-policy,repository}.ts",
+					"kernel/backend/src/modules/accounts/auth/{api-key-scopes,client-address,lifecycle-write-guard,oauth-policy,page-write-guard,repository}.ts",
 					"kernel/backend/src/modules/accounts/lifecycle/auth-state.ts",
 					"kernel/backend/src/modules/accounts/provisioning/plugin-dispatch.ts",
 					"kernel/backend/src/modules/accounts/**/*test-support.ts"
@@ -279,7 +279,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/pages/{layer,service}.ts",
 					"kernel/backend/src/modules/pages/*/{layer,service}.ts",
-					"kernel/backend/src/modules/pages/{operation-authority,query-document}.ts",
+					"kernel/backend/src/modules/pages/{query-document,write-authority}.ts",
 					"kernel/backend/src/modules/pages/authoring/{rebuild-queue,repository}.ts",
 					"kernel/backend/src/modules/pages/bundles/{grant-authority,grant-service,repository,reusable-capability-grants,store}.ts",
 					"kernel/backend/src/modules/pages/preparation/{composition,published-page}.ts",

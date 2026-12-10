@@ -4,11 +4,14 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Predicate } from "effect";
 
-import { isOperationRejected } from "../client/errors";
+import { isOperationRejected, RyotClientError } from "../client/errors";
 
 const errorMessage = (error: unknown): Message | undefined => {
 	if (isOperationRejected(error)) {
 		return error.rejection;
+	}
+	if (error instanceof RyotClientError && error.reason === "page-write-access-required") {
+		return kernelMessage("error.sandbox.page-write-access-required");
 	}
 	return (
 		messageReasonOf(error) ??
@@ -17,9 +20,9 @@ const errorMessage = (error: unknown): Message | undefined => {
 };
 
 /**
- * Renders the explanation an error carries: an operation's rejection message, or the message reason
- * of a contract error or any of its causes. Otherwise renders `fallback`, a message or text the
- * caller already rendered.
+ * Renders the explanation an error carries: an operation's rejection message, a page's missing write
+ * grant, or the message reason of a contract error or any of its causes. Otherwise renders
+ * `fallback`, a message or text the caller already rendered.
  */
 export const formatError = (
 	t: (message: Message) => Text,

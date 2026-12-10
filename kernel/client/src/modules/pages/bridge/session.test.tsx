@@ -3973,19 +3973,14 @@ describe("page frame authority", () => {
 		authoredPage("published", true).renderer,
 	] as const) {
 		it.live(
-			`fences ${renderer.kind} publication frames to named queries and refuses operations`,
+			`fences ${renderer.kind} publication frames to named queries`,
 			() =>
 				Effect.gen(function* () {
 					const calls: PluginRyotQLRequest[] = [];
-					const operations: string[] = [];
 					const { init, received, pluginPort } = yield* connect({
 						onRyotQL: (request) => {
 							calls.push(request);
 							return Effect.succeed({ outcome: "success", response: { data: {} } });
-						},
-						onOperation: () => {
-							operations.push("invoke");
-							return Effect.succeed({ value: null, outcome: "success", committed: { events: [] } });
 						},
 						page: {
 							...authoredPage("published", true),
@@ -4013,24 +4008,16 @@ describe("page frame authority", () => {
 							requestId: `forbidden-${index}`,
 						});
 					}
-					pluginPort.postMessage({ ...capabilityRequests.operation, requestId: "operation" });
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(5)));
+					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(4)));
 					expect(calls).toEqual([]);
-					expect(operations).toEqual([]);
-					expect(received.slice(1)).toEqual([
-						...requests.map((_, index) => ({
+					expect(received.slice(1)).toEqual(
+						requests.map((_, index) => ({
 							outcome: "failure",
 							type: "ryotql-result",
 							reason: "query-failed",
 							requestId: `forbidden-${index}`,
 						})),
-						{
-							outcome: "failure",
-							requestId: "operation",
-							type: "operation-result",
-							reason: "page-write-access-required",
-						},
-					]);
+					);
 					const request = { query: "items", arguments: { selected: "caller" } };
 					pluginPort.postMessage({
 						request,
@@ -4038,7 +4025,7 @@ describe("page frame authority", () => {
 						action: "page-execute",
 						type: "ryotql-request",
 					});
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(6)));
+					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(5)));
 					expect(calls).toEqual([{ request, action: "page-execute" }]);
 				}),
 			testTimeout,
@@ -4145,123 +4132,54 @@ describe("page frame authority", () => {
 			testTimeout,
 		);
 	}
-	for (const [stage, grant] of [
-		["draft", true],
-		["published", false],
-		["published", true],
-	] as const) {
+	for (const stage of ["draft", "published"] as const) {
 		it.live(
-			`enforces ${stage} operation grant ${grant} for contributors and background admission`,
+			`leaves ${stage} write authority to the server and opens kernel screens only once published`,
 			() =>
 				Effect.gen(function* () {
-					const operations: string[] = [];
-					const { init, received, failures, pluginPort } = yield* connect({
-						page: authoredPage(stage, grant),
+					const writes: string[] = [];
+					const {
+						init,
+						received,
+						failures,
+						pluginPort,
+						entityPicks,
+						collectionAdds,
+						collectionEdits,
+						reminderScreens,
+					} = yield* connect({
+						page: authoredPage(stage),
 						onOperation: () => {
-							operations.push("invoke");
-							return Effect.succeed({ value: null, outcome: "success", committed: { events: [] } });
+							writes.push("operation");
+							return Effect.succeed({ outcome: "failure", reason: "page-write-access-required" });
 						},
-						onBackgroundOperation: () => {
-							operations.push("background");
-							return Effect.succeed({ outcome: "failure", reason: "operation-failed" });
+						onCollection: () => {
+							writes.push("collection");
+							return Effect.succeed({ outcome: "failure", reason: "page-write-access-required" });
 						},
 					});
 					pluginPort.postMessage(readyFor(init));
 					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-					pluginPort.postMessage({ ...capabilityRequests.operation, requestId: "operation" });
-					pluginPort.postMessage({
-						input: null,
-						idempotencyKey: "key",
-						operationSlug: "write",
-						requestId: "background",
-						packageId: "test/fixture",
-						label: { key: "entry.written" },
-						type: "background-operation-request",
-						submittedAt: "2026-10-19T00:00:00.000Z",
-					});
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(3)));
-					const allowed = stage === "published" && grant;
-					expect(operations).toEqual(allowed ? ["invoke", "background"] : []);
-					if (!allowed) {
-						expect(received.slice(1)).toEqual([
-							{
-								outcome: "failure",
-								requestId: "operation",
-								type: "operation-result",
-								reason: "page-write-access-required",
-							},
-							{
-								outcome: "failure",
-								requestId: "background",
-								reason: "page-write-access-required",
-								type: "background-operation-accepted",
-							},
-						]);
+					for (const [index, request] of [
+						capabilityRequests.operation,
+						capabilityRequests.collection,
+						{ type: "pick-entity-screen", schema: { slug: "item", owner: { kind: "kernel" } } },
+						{ collectionId: "collection-1", type: "edit-collection-screen" },
+						{ entityId: "entity-1", type: "add-to-collection-screen" },
+						{ entityId: "entity-1", type: "manage-reminders-screen" },
+					].entries()) {
+						pluginPort.postMessage({ ...request, requestId: `request-${index}` });
+						yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(index + 2)));
 					}
 					expect(failures).toEqual([]);
+					expect(writes).toEqual(["operation", "collection"]);
+					const opened = stage === "published" ? 1 : 0;
+					expect(entityPicks).toHaveLength(opened);
+					expect(collectionEdits).toHaveLength(opened);
+					expect(collectionAdds).toHaveLength(opened);
+					expect(reminderScreens).toHaveLength(opened);
 				}),
 			testTimeout,
 		);
 	}
-	it.live(
-		"denies direct writes and mutation screens even with a page grant",
-		() =>
-			Effect.gen(function* () {
-				const {
-					init,
-					received,
-					failures,
-					pluginPort,
-					entityPicks,
-					collectionAdds,
-					collectionEdits,
-					reminderScreens,
-				} = yield* connect({ page: authoredPage("published", true) });
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-				for (const [index, request] of [
-					capabilityRequests.upload,
-					capabilityRequests.collection,
-					{ type: "pick-entity-screen", schema: { slug: "item", owner: { kind: "kernel" } } },
-					{
-						idempotencyKey: "page-save",
-						type: "entity-editor-save-request",
-						submittedAt: "2026-10-19T00:00:00.000Z",
-						submission: {
-							name: "Item",
-							properties: {},
-							action: "save",
-							relationships: [],
-							target: { kind: "create" },
-							entitySchema: { slug: "item", owner: { kind: "plugin", pluginId: "fixture" } },
-						},
-					},
-					{
-						action: "refresh",
-						pluginId: "fixture",
-						entityId: "entity-1",
-						operation: "translation",
-						type: "enrichment-request",
-					},
-					{
-						slug: "source",
-						isHidden: true,
-						pluginId: "fixture",
-						type: "calendar-source-visibility-request",
-					},
-					{ collectionId: "collection-1", type: "edit-collection-screen" },
-					{ entityId: "entity-1", type: "add-to-collection-screen" },
-					{ entityId: "entity-1", type: "manage-reminders-screen" },
-				].entries()) {
-					pluginPort.postMessage({ ...request, requestId: `write-${index}` });
-				}
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(10)));
-				expect(failures).toEqual([]);
-				expect(entityPicks).toEqual([]);
-				expect(collectionEdits).toEqual([]);
-				expect(collectionAdds).toEqual([]);
-				expect(reminderScreens).toEqual([]);
-			}),
-		testTimeout,
-	);
 });

@@ -1,5 +1,4 @@
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
-import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -18,7 +17,7 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { isDemoOperationProtectedError } from "#/api/authenticated";
+import { isDemoOperationProtectedError, isPageWriteAccessRequiredError } from "#/api/authenticated";
 import { PluginsApi } from "#/api/plugins";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -51,7 +50,6 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 				readonly scope: ApiScope;
 				readonly contentHash: string;
 				readonly request: PluginOperationRequest;
-				readonly pageAuthority?: PageOperationAuthority;
 			}) {
 				const outcome = yield* api
 					.invoke(invocation.scope, {
@@ -61,9 +59,6 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 						},
 						payload: {
 							payload: invocation.request.input,
-							...(invocation.pageAuthority === undefined
-								? {}
-								: { pageAuthority: invocation.pageAuthority }),
 							contentHash: invocation.contentHash,
 							...(invocation.request.idempotencyKey === undefined
 								? {}
@@ -82,10 +77,7 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 									committed: response.committed,
 								}) as const,
 							onFailure: (error) => {
-								if (
-									Schema.is(PluginRequestError)(error.cause) &&
-									error.cause.reason.code === "page-write-access-required"
-								) {
+								if (isPageWriteAccessRequiredError(error)) {
 									return { outcome: "failure", reason: "page-write-access-required" } as const;
 								}
 								if (error.cause instanceof EntitlementRequired) {

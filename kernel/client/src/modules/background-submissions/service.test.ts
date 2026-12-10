@@ -699,25 +699,28 @@ it.effect(
 			const test = harness();
 			const tray = yield* openTray(test);
 			const settled: BackgroundSubmissionOutcome[] = [];
-			const pageAuthority = {
-				revision: 4,
-				pageId: "page",
-				authorityRevision: 2,
-				definitionHash: "definition",
-			};
+			const pageFrame = {
+				kind: "published",
+				authority: {
+					revision: 4,
+					pageId: "page",
+					authorityRevision: 2,
+					definitionHash: "definition",
+				},
+			} as const;
 			const reservation = tray.reserve({
 				binding: binding(settled),
 				request: request("page-write"),
-				target: { ...journal, pageAuthority },
+				target: { ...journal, pageFrame },
 			});
 			expect(reservation).toBeDefined();
 			reservation?.start();
 			yield* drain;
-			expect(test.calls[0].invocation.pageAuthority).toEqual(pageAuthority);
+			expect(test.calls[0].invocation.scope.pageFrame).toEqual(pageFrame);
 			yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 			expect(tray.retry(reservation?.submissionId ?? "", catalog)).toBe(true);
 			yield* drain;
-			expect(test.calls[1].invocation.pageAuthority).toEqual(pageAuthority);
+			expect(test.calls[1].invocation.scope.pageFrame).toEqual(pageFrame);
 			yield* reply(test, 1)({ outcome: "failure", reason: "page-write-access-required" });
 			expect(settled.at(-1)).toEqual({ status: "failed", reason: "page-write-access-required" });
 			expect(tray.retry(reservation?.submissionId ?? "", catalog)).toBe(false);

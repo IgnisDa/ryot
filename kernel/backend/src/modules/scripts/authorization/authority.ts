@@ -4,7 +4,7 @@ import type { SandboxPrincipal } from "@ryot-io/sandbox/host/principal";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Layer, Schema } from "effect";
 
-import { PageOperationAuthorization } from "#modules/pages/operation-authority";
+import { PageWriteAuthorization } from "#modules/pages/write-authority";
 
 import { ScriptRunRepository } from "../history/repository";
 import { SandboxRepository } from "../registry/repository";
@@ -23,7 +23,7 @@ export const SandboxExecutionAuthorityLive = Layer.effect(
 	Effect.gen(function* () {
 		const repository = yield* SandboxRepository;
 		const runs = yield* ScriptRunRepository.make;
-		const pageAuthorization = yield* PageOperationAuthorization.make;
+		const pageAuthorization = yield* PageWriteAuthorization.make;
 		// Decoding is pure, and a run passes the same principal object to each of its host calls.
 		const decoded = new WeakMap<SandboxPrincipal, ScriptExecutionPrincipal>();
 		const decode = (principal: SandboxPrincipal) => {

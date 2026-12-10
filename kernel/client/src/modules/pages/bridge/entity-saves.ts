@@ -1,13 +1,25 @@
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
-import type { PluginEntitySaveOutcome } from "@ryot-io/plugin-client-contract";
+import type {
+	PluginEntitySaveBridgeErrorReason,
+	PluginEntitySaveOutcome,
+} from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { isDemoOperationProtectedError } from "#/api/authenticated";
+import { isDemoOperationProtectedError, isPageWriteAccessRequiredError } from "#/api/authenticated";
 import { EntitiesApi, isDeclaredEntitySaveFailure } from "#/api/entities";
 import type { ApiScope } from "#/api/scope";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
+
+const failureReason = (error: unknown): PluginEntitySaveBridgeErrorReason => {
+	if (isPageWriteAccessRequiredError(error)) {
+		return "page-write-access-required";
+	}
+	return isDeclaredEntitySaveFailure(error) || isDemoOperationProtectedError(error)
+		? "entity-save-failed"
+		: "transport";
+};
 
 export class PluginEntitySaves extends Context.Service<PluginEntitySaves>()(
 	"@ryot-io/kernel-client/modules/pages/bridge/entity-saves/PluginEntitySaves",
@@ -28,14 +40,7 @@ export class PluginEntitySaves extends Context.Service<PluginEntitySaves>()(
 					.pipe(
 						Effect.match({
 							onSuccess: (result) => ({ outcome: "success", output: result.output }) as const,
-							onFailure: (error) =>
-								({
-									outcome: "failure",
-									reason:
-										isDeclaredEntitySaveFailure(error) || isDemoOperationProtectedError(error)
-											? "entity-save-failed"
-											: "transport",
-								}) as const,
+							onFailure: (error) => ({ outcome: "failure", reason: failureReason(error) }) as const,
 						}),
 					);
 			};

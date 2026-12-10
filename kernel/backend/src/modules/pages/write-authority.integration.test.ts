@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { PageOperationAuthority } from "@ryot-io/contract/modules/pages/identity";
+import type { PageWriteAuthority } from "@ryot-io/contract/modules/pages/identity";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
@@ -11,7 +11,7 @@ import { user } from "#schema/tables/auth";
 import { page } from "#schema/tables/pages";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { PageOperationAuthorization } from "./operation-authority";
+import { PageWriteAuthorization } from "./write-authority";
 
 const owner = UserId.make("authority-owner");
 const foreign = UserId.make("authority-foreign");
@@ -21,7 +21,7 @@ const definition = {
 	entry: "client/page.tsx",
 	queries: { queries: {} },
 };
-const authority: PageOperationAuthority = {
+const authority: PageWriteAuthority = {
 	revision: 2,
 	authorityRevision: 1,
 	pageId: "authority-page",
@@ -56,12 +56,12 @@ const database = Layer.effectDiscard(
 				}),
 		);
 	}),
-).pipe(Layer.provideMerge(isolatedDatabaseLayer("page_operation_authority")));
+).pipe(Layer.provideMerge(isolatedDatabaseLayer("page_write_authority")));
 
 layer(database)((test) => {
 	test.effect("requires the owner and exact published revision, definition and current grant", () =>
 		Effect.gen(function* () {
-			const authorization = yield* PageOperationAuthorization.make;
+			const authorization = yield* PageWriteAuthorization.make;
 			expect(yield* authorization.current(owner, authority)).toBe(true);
 			expect(yield* authorization.current(foreign, authority)).toBe(false);
 			for (const changed of [

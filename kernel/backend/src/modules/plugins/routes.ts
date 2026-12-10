@@ -140,9 +140,6 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 				return yield* service
 					.invoke({
 						payload: payload.payload,
-						...(payload.pageAuthority === undefined
-							? {}
-							: { pageAuthority: payload.pageAuthority }),
 						headers: request.headers,
 						operationSlug: params.operationSlug,
 						credentialTarget: { method: request.method },
