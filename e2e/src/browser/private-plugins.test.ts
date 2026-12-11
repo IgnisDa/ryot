@@ -1,9 +1,12 @@
-import { writePluginArchive } from "@ryot-io/plugin-archive";
-import { Effect, Fiber, Option, Stream } from "effect";
+import { pluginExportFileName } from "@ryot-io/contract/modules/plugins/contract";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
+import { readPluginArchive, writePluginArchive } from "@ryot-io/plugin-archive";
+import { Effect, Fiber, FileSystem, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
 	createAuthenticatedClient,
+	installPrivatePlugin,
 	invokePrivatePluginOperation,
 	listNamespaceInstallations,
 	makeSession,
@@ -16,7 +19,7 @@ import {
 import { type PluginPackageInput, pluginSourceTree } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { signInThroughHostedOAuth } from "~/support/browser";
-import { expect, it } from "~/support/effect-test";
+import { assert, expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
 const wizard = (page: Playwright.Page) => page.getByRole("dialog");
@@ -179,5 +182,34 @@ it.live("approves a plugin an API key pushed, after reviewing the sites it conta
 				(installation) => installation.packageId === packageId,
 			),
 		).toBe(true);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("exports a private plugin's source archive from its card", () =>
+	Effect.gen(function* () {
+		const fs = yield* FileSystem.FileSystem;
+		const owner = yield* createAuthenticatedClient();
+		const plugin = yield* installPrivatePlugin({
+			client: owner.client,
+			config: { [PRIVATE_PLUGIN_CONFIG_KEY]: "hello" },
+		});
+		const packageId = plugin.manifest.metadata.packageId;
+
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
+		yield* signInThroughHostedOAuth(page, owner.email, owner.password);
+		yield* page.goto(`${getFrontendUrl()}/settings/plugins`);
+		yield* page.locator("details").filter({ hasText: packageId }).locator("summary").click();
+		const download = yield* page
+			.eventStream("download")
+			.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
+		yield* page.getByRole("button", { exact: true, name: "Export" }).click();
+		const saved = Option.getOrThrow(yield* Fiber.join(download));
+		expect(saved.suggestedFilename()).toBe(pluginExportFileName(packageId));
+		const path = Option.getOrThrow(yield* saved.path);
+		assert(path !== null);
+		const archive = yield* readPluginArchive(yield* fs.readFile(path), WORKSPACE_VERSION);
+		expect(archive.cache).toBeUndefined();
+		expect(archive.source["manifest/plugin.ts"]).toBeDefined();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

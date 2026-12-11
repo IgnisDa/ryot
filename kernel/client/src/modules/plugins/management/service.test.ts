@@ -17,6 +17,7 @@ import { Context, Effect, Layer, Ref } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
+import { FileDownloads } from "#/modules/downloads/file";
 import { PluginManagementService } from "#/modules/plugins/management/service";
 import {
 	managedInstallation,
@@ -61,6 +62,10 @@ const dependencies = Layer.effectContext(
 				Effect.as({ id: installation.installationId, pluginId: installation.pluginId }),
 			);
 		return Context.make(Commands, { calls: Ref.get(calls) }).pipe(
+			Context.add(FileDownloads, {
+				download: (request) =>
+					Ref.update(calls, (all) => [...all, { request, method: "download" }]),
+			}),
 			Context.add(PluginInstallationsApi, {
 				update: (_scope, request) => record("state", request),
 				discardWorkspace: (_scope, request) => record("discard", request).pipe(Effect.asVoid),
@@ -89,6 +94,22 @@ const dependencies = Layer.effectContext(
 							}),
 						}),
 					),
+				createExportTicket: (_scope, request) => {
+					const { pluginId, contentHash } = request.params;
+					return contentHash === "collected"
+						? Effect.fail(
+								new AuthenticatedApiError({
+									cause: new PluginNotFoundError({
+										reason: { pluginId, code: "plugin-not-found" },
+									}),
+								}),
+							)
+						: record("export", request).pipe(
+								Effect.as({
+									url: `/plugins/revisions/${pluginId}/${contentHash}/export?ticket=short-lived`,
+								}),
+							);
+				},
 				approveActivation: (_scope, request) => {
 					const { pendingActivationId } = request.params;
 					if (pendingActivationId === "replaced") {
@@ -156,7 +177,7 @@ const managedResponse = (
 		return rowsResponse("user", [publisher], { ...pageInfo, limit: 1 });
 	}
 	if ("workspaces" in queries) {
-		const { name, icon, pluginId, nameCatalogs, draftRevision } = pluginWorkspace();
+		const { name, icon, pluginId, packageId, nameCatalogs, draftRevision } = pluginWorkspace();
 		return rowsResponse(
 			"workspaces",
 			[
@@ -164,12 +185,14 @@ const managedResponse = (
 					icon,
 					name,
 					pluginId,
+					packageId,
 					nameCatalogs,
 					draftRevision,
 					lastBuild: null,
 					status: "pending",
 					previewable: true,
 					activeRevisionId: null,
+					builtContentHash: "draft-hash",
 					builtDraftRevision: draftRevision,
 					builtRevisionId: "draft-revision",
 				},
@@ -326,6 +349,36 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 						request: { headers: {}, params: { draftRevision: 3, pluginId: "private-owner" } },
 					},
 				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"downloads an export with a ticket resolved against the server and explains a revision that no longer exists",
+		() =>
+			Effect.gen(function* () {
+				const { pluginId, packageId } = managedInstallation();
+				const service = yield* PluginManagementService;
+				const revision = { pluginId, packageId, contentHash: "source-hash" };
+				yield* service.execute(scope, { revision, kind: "export", installationId: undefined });
+				expect((yield* (yield* Commands).calls).slice(-2)).toEqual([
+					{ method: "export", request: { params: { pluginId, contentHash: "source-hash" } } },
+					{
+						method: "download",
+						request: {
+							fileName: "test-whiskey.zip",
+							url: "https://ryot.example/api/plugins/revisions/private-owner/source-hash/export?ticket=short-lived",
+						},
+					},
+				]);
+				const collected = yield* Effect.flip(
+					service.execute(scope, {
+						kind: "export",
+						installationId: undefined,
+						revision: { ...revision, contentHash: "collected" },
+					}),
+				);
+				expect(collected.detail).toEqual(kernelMessage("client.plugins.error.plugin-not-found"));
 			}),
 		testTimeout,
 	);

@@ -87,6 +87,7 @@ export const makePluginInstallationsApi = (
 		discardWorkspace: unused,
 		approveActivation: unused,
 		declineActivation: unused,
+		createExportTicket: unused,
 		...overrides,
 	});
 

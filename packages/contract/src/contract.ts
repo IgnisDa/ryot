@@ -19,7 +19,7 @@ import { LiveUpdatesGroup } from "./modules/live-updates/contract";
 import { NotificationsGroup } from "./modules/notifications/contract";
 import { OAuthConnectionsGroup } from "./modules/oauth-connections/contract";
 import { PageBundlesGroup, PagesGroup } from "./modules/pages/contract";
-import { PluginsGroup } from "./modules/plugins/contract";
+import { PluginDownloadsGroup, PluginsGroup } from "./modules/plugins/contract";
 import { PublicationsGroup, PublicationVisitsGroup } from "./modules/publications/contract";
 import { RelationshipsGroup } from "./modules/relationships/contract";
 import { ReleaseNotesGroup } from "./modules/release-notes/contract";
@@ -62,6 +62,7 @@ export type AppGroups =
 	| typeof EntityProvidersGroup
 	| typeof CalendarSourcesGroup
 	| typeof ImportDownloadsGroup
+	| typeof PluginDownloadsGroup
 	| typeof OAuthConnectionsGroup
 	| typeof PublicationVisitsGroup
 	| typeof ServerLogDownloadsGroup;
@@ -99,6 +100,7 @@ export const AppContract: HttpApi.HttpApi<"ryot", AppGroups> = HttpApi.make("ryo
 	.add(LiveUpdatesGroup)
 	.add(NotificationsGroup)
 	.add(PluginsGroup)
+	.add(PluginDownloadsGroup)
 	.add(PublicationsGroup)
 	.add(PublicationVisitsGroup)
 	.add(ReleaseNotesGroup)

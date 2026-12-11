@@ -288,60 +288,6 @@ function DraftI18n(props: { readonly children: ReactNode; readonly workspace: Pl
 	);
 }
 
-/** A draft's build diagnostics, with links to preview it and to read its source. */
-function DraftActions(props: {
-	readonly name: Text;
-	readonly children?: ReactNode;
-	readonly workspace: PluginWorkspace;
-}) {
-	const t = useT();
-	const [sourceOpen, setSourceOpen] = useState(false);
-	const sourceTrigger = useRef<HTMLButtonElement>(null);
-	const { workspace } = props;
-	const preview = draftPreview(workspace);
-	return (
-		<div className="flex flex-col gap-3">
-			{workspace.build.status === "failed" ? (
-				<PluginDiagnosticList diagnostics={workspace.build.diagnostics} />
-			) : null}
-			<div className="flex flex-wrap gap-2">
-				{preview === undefined ? null : (
-					<a
-						href={preview}
-						className={clsx(buttonClassName("secondary"), compactButtonClassName)}
-						aria-label={t(
-							kernelMessage("client.plugins.draft.preview-named", { name: props.name }),
-						)}
-					>
-						{t(kernelMessage("client.plugins.draft.preview"))}
-					</a>
-				)}
-				<Button
-					type="button"
-					variant="secondary"
-					ref={sourceTrigger}
-					className={compactButtonClassName}
-					onClick={() => setSourceOpen(true)}
-					aria-label={t(
-						kernelMessage("client.plugins.draft.view-source-named", { name: props.name }),
-					)}
-				>
-					{t(kernelMessage("client.plugins.draft.view-source"))}
-				</Button>
-				{props.children}
-			</div>
-			{sourceOpen ? (
-				<PluginSourceDialog
-					name={props.name}
-					triggerRef={sourceTrigger}
-					pluginId={workspace.pluginId}
-					onClose={() => setSourceOpen(false)}
-				/>
-			) : null}
-		</div>
-	);
-}
-
 function PendingActivationDetails(props: {
 	readonly pending: boolean;
 	readonly activation: PendingPluginActivation;
@@ -540,7 +486,13 @@ function DraftRow(props: {
 					</Badge>
 				)}
 			</div>
-			<DraftActions name={name} workspace={workspace}>
+			<DraftActions
+				name={name}
+				workspace={workspace}
+				pending={props.pending}
+				onAction={props.onAction}
+				installationId={undefined}
+			>
 				<Button
 					type="button"
 					variant="secondary"
@@ -567,6 +519,88 @@ function DraftRow(props: {
 						props.onAction({ workspace, kind: "discard" });
 						setConfirmDiscard(false);
 					}}
+				/>
+			) : null}
+		</div>
+	);
+}
+
+/** A draft's build diagnostics, with links to preview it, download it and read its source. */
+function DraftActions(props: {
+	readonly name: Text;
+	readonly pending: boolean;
+	readonly children?: ReactNode;
+	readonly workspace: PluginWorkspace;
+	readonly installationId: string | undefined;
+	readonly onAction: (action: PluginManagementAction) => void;
+}) {
+	const t = useT();
+	const [sourceOpen, setSourceOpen] = useState(false);
+	const sourceTrigger = useRef<HTMLButtonElement>(null);
+	const { workspace } = props;
+	const { build } = workspace;
+	const preview = draftPreview(workspace);
+	return (
+		<div className="flex flex-col gap-3">
+			{workspace.build.status === "failed" ? (
+				<PluginDiagnosticList diagnostics={workspace.build.diagnostics} />
+			) : null}
+			<div className="flex flex-wrap gap-2">
+				{preview === undefined ? null : (
+					<a
+						href={preview}
+						className={clsx(buttonClassName("secondary"), compactButtonClassName)}
+						aria-label={t(
+							kernelMessage("client.plugins.draft.preview-named", { name: props.name }),
+						)}
+					>
+						{t(kernelMessage("client.plugins.draft.preview"))}
+					</a>
+				)}
+				{build.status === "built" && !build.isActive ? (
+					<Button
+						type="button"
+						variant="secondary"
+						disabled={props.pending}
+						className={compactButtonClassName}
+						aria-label={t(
+							kernelMessage("client.plugins.draft.download-named", { name: props.name }),
+						)}
+						onClick={() =>
+							props.onAction({
+								kind: "export",
+								installationId: props.installationId,
+								revision: {
+									pluginId: workspace.pluginId,
+									packageId: workspace.packageId,
+									contentHash: build.contentHash,
+								},
+							})
+						}
+					>
+						{t(kernelMessage("client.plugins.draft.download"))}
+					</Button>
+				) : null}
+				<Button
+					type="button"
+					variant="secondary"
+					ref={sourceTrigger}
+					className={compactButtonClassName}
+					onClick={() => setSourceOpen(true)}
+					aria-label={t(
+						kernelMessage("client.plugins.draft.view-source-named", { name: props.name }),
+					)}
+				>
+					{t(kernelMessage("client.plugins.draft.view-source"))}
+				</Button>
+				{props.children}
+			</div>
+			{sourceOpen ? (
+				<PluginSourceDialog
+					name={props.name}
+					triggerRef={sourceTrigger}
+					pluginId={workspace.pluginId}
+					onClose={() => setSourceOpen(false)}
 				/>
 			) : null}
 		</div>
@@ -677,7 +711,13 @@ function InstallationDetails(props: InstallationProps) {
 				<>
 					{props.workspace === undefined ? null : (
 						<DetailsSection title={t(kernelMessage("client.plugins.draft.title"))}>
-							<DraftActions name={t(installation.name)} workspace={props.workspace} />
+							<DraftActions
+								pending={props.pending}
+								onAction={props.onAction}
+								name={t(installation.name)}
+								workspace={props.workspace}
+								installationId={installation.installationId}
+							/>
 						</DetailsSection>
 					)}
 					{Object.keys(installation.configSchema.fields).length === 0 ? null : (
@@ -708,6 +748,25 @@ function InstallationDetails(props: InstallationProps) {
 									"pro",
 									pro,
 								)}
+							</Button>
+							<Button
+								type="button"
+								variant="secondary"
+								disabled={props.pending}
+								className={compactButtonClassName}
+								onClick={() =>
+									props.onAction({
+										kind: "export",
+										installationId: installation.installationId,
+										revision: {
+											pluginId: installation.pluginId,
+											packageId: installation.packageId,
+											contentHash: installation.contentHash,
+										},
+									})
+								}
+							>
+								{t(kernelMessage("client.plugins.panel.export"))}
 							</Button>
 							<Button
 								type="button"

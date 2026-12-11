@@ -20,7 +20,9 @@ import {
 	makePluginInstallationsApi,
 	makeRyotQLApi,
 	makeUploadsApi,
+	unused,
 } from "#/api/ports.test-layer";
+import { FileDownloads } from "#/modules/downloads/file";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -170,7 +172,14 @@ const mountView = (
 			CustomizeRouteStubs,
 			pluginBridgeServicesTestLayer,
 			makeUploads(),
-			PluginManagementService.layer.pipe(Layer.provide(makePluginInstallationsApi(api))),
+			PluginManagementService.layer.pipe(
+				Layer.provide(
+					Layer.merge(
+						makePluginInstallationsApi(api),
+						Layer.succeed(FileDownloads, { download: unused }),
+					),
+				),
+			),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
 			Layer.provideMerge(makeStorageStubLayer("fixture")),

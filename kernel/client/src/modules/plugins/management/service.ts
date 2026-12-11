@@ -1,3 +1,4 @@
+import { pluginExportFileName } from "@ryot-io/contract/modules/plugins/contract";
 import {
 	type PluginActivationApproval,
 	PluginApprovalRequired,
@@ -8,6 +9,7 @@ import {
 	PluginNotFoundError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
@@ -37,10 +39,13 @@ import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
 import { loadAllPages } from "#/api/load-all-pages";
+import { resolveApiUrl } from "#/api/origin";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { KernelHostServices } from "#/host-services";
+import { FileDownloads } from "#/modules/downloads/file";
+import { DownloadsLive } from "#/modules/downloads/layer";
 
 export type PluginWorkspace = PluginWorkspacesPage["items"][number];
 
@@ -83,9 +88,21 @@ export type PluginManagementAction =
 			readonly kind: "configure";
 			readonly config: PluginConfig;
 			readonly installation: ManagedPluginInstallation;
+	  }
+	| {
+			readonly kind: "export";
+			readonly revision: PluginRevisionExport;
+			readonly installationId: string | undefined;
 	  };
 
 type PluginConfig = Readonly<Record<string, JsonValue>>;
+
+/** A stored revision of the caller's private plugin. */
+type PluginRevisionExport = {
+	readonly pluginId: PluginId;
+	readonly contentHash: string;
+	readonly packageId: PluginPackageId;
+};
 
 type PluginArchiveInspectionRequest = {
 	readonly uploadToken: string;
@@ -223,6 +240,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginInstallationsApi;
+			const downloads = yield* FileDownloads;
 			const load = Effect.fn("PluginManagement.load")(
 				function* (client: Pick<KernelRyotClient, "data">) {
 					const installations = yield* loadInstallations(client);
@@ -301,6 +319,21 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 						},
 					});
 				}
+				if (action.kind === "export") {
+					const { revision } = action;
+					return api
+						.createExportTicket(scope, {
+							params: { pluginId: revision.pluginId, contentHash: revision.contentHash },
+						})
+						.pipe(
+							Effect.flatMap((ticket) =>
+								downloads.download({
+									url: resolveApiUrl(scope.serverUrl, ticket.url),
+									fileName: pluginExportFileName(revision.packageId),
+								}),
+							),
+						);
+				}
 				if (action.kind === "publisher") {
 					return api.setPublisher(scope, { payload: { publisher: action.publisher } });
 				}
@@ -350,7 +383,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 }
 
 export const PluginManagementLive = PluginManagementService.layer.pipe(
-	Layer.provide(PluginInstallationsApi.layer),
+	Layer.provide(Layer.merge(PluginInstallationsApi.layer, DownloadsLive)),
 );
 
 export const pluginManagementQuery = createRyotHostQuery<

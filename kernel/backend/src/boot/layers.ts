@@ -122,6 +122,7 @@ import {
 	PluginInstallationRuntimeLive,
 	PluginInvalidationSubscriberLive,
 	PluginPublishersLive,
+	PluginSourcesLive,
 	PluginWorkspaceServiceLive,
 } from "#modules/plugins/layer";
 import {
@@ -289,6 +290,7 @@ const ServicesLive = Layer.mergeAll(
 	PluginInvalidationSubscriberLive,
 	PluginInstallationRuntimeLive,
 	PluginPublishersLive,
+	PluginSourcesLive,
 	PluginWorkspaceServiceLive,
 	ProviderEntitySearchServiceLive,
 	RelationshipsServiceLive,

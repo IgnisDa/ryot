@@ -268,7 +268,7 @@ it("marks each private plugin's draft by how it differs from what runs", () => {
 				pluginWorkspace({ pluginId: PluginId.make("inactive") }),
 				pluginWorkspace({
 					pluginId: PluginId.make("current"),
-					build: { preview: null, isActive: true, status: "built" },
+					build: { preview: null, isActive: true, status: "built", contentHash: "source-hash" },
 				}),
 			]}
 		/>,
@@ -295,6 +295,80 @@ it("marks each private plugin's draft by how it differs from what runs", () => {
 	expect(within(current).getByRole("button", { name: "View source of Whiskey" })).toBeDefined();
 });
 
+it("exports a private plugin's active revision and downloads only a draft that differs from it", () => {
+	const ready = { health: "ready", healthReason: null, incompatibilityReason: null } as const;
+	const exported = managedInstallation(ready);
+	const current = managedInstallation({
+		...ready,
+		installationId: "current",
+		pluginId: PluginId.make("current"),
+	});
+	const system = managedInstallation({
+		...ready,
+		scope: "system",
+		installationId: "system",
+		pluginId: PluginId.make("system"),
+	});
+	const draft = pluginWorkspace({
+		isActivated: false,
+		pluginId: PluginId.make("draft-plugin"),
+		name: { key: "plugin.name", namespace: "draft-plugin" },
+		nameCatalogs: { en: testCatalog("unused", { "plugin.name": "Reading list" }).catalog },
+	});
+	const actions: PluginManagementAction[] = [];
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			feedback={undefined}
+			pendingActivations={[]}
+			onOpenArchive={() => {}}
+			publisher={lockedPublisher}
+			installations={[exported, current, system]}
+			onAction={(action) => actions.push(action)}
+			workspaces={[
+				pluginWorkspace(),
+				draft,
+				pluginWorkspace({
+					pluginId: PluginId.make("current"),
+					build: { preview: null, isActive: true, status: "built", contentHash: "source-hash" },
+				}),
+			]}
+		/>,
+		{ wrapper: wrapper },
+	);
+	for (const summary of view.container.querySelectorAll("summary")) {
+		fireEvent.click(summary);
+	}
+	const [exportedRow, currentRow, systemRow] = view.container.querySelectorAll("details");
+	assert(exportedRow);
+	assert(currentRow);
+	assert(systemRow);
+	fireEvent.click(within(exportedRow).getByRole("button", { name: "Export" }));
+	fireEvent.click(within(exportedRow).getByRole("button", { name: "Download draft of Whiskey" }));
+	expect(within(currentRow).getByRole("button", { name: "Export" })).toBeDefined();
+	expect(within(currentRow).queryByRole("button", { name: /^Download draft/ })).toBeNull();
+	expect(within(systemRow).queryByRole("button", { name: "Export" })).toBeNull();
+	fireEvent.click(view.getByRole("button", { name: "Download draft of Reading list" }));
+	const revision = { pluginId: exported.pluginId, packageId: exported.packageId };
+	expect(actions).toEqual([
+		{
+			kind: "export",
+			installationId: exported.installationId,
+			revision: { ...revision, contentHash: "source-hash" },
+		},
+		{
+			kind: "export",
+			installationId: exported.installationId,
+			revision: { ...revision, contentHash: "draft-hash" },
+		},
+		{
+			kind: "export",
+			installationId: undefined,
+			revision: { ...revision, pluginId: draft.pluginId, contentHash: "draft-hash" },
+		},
+	]);
+});
+
 it("lists plugins never activated as drafts named from their build and discards one after confirmation", () => {
 	const draft = pluginWorkspace({
 		isActivated: false,
@@ -304,6 +378,7 @@ it("lists plugins never activated as drafts named from their build and discards 
 		build: {
 			isActive: false,
 			status: "built",
+			contentHash: "draft-hash",
 			preview: {
 				draftRevision: 3,
 				pluginId: PluginId.make("draft-plugin"),

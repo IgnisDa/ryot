@@ -73,10 +73,12 @@ export const pluginWorkspace = (overrides: Partial<PluginWorkspace> = {}): Plugi
 	isActivated: true,
 	nameCatalogs: null,
 	pluginId: PluginId.make("private-owner"),
+	packageId: PluginPackageId.make("test/whiskey"),
 	name: { key: "plugin.name", namespace: "private-owner" },
 	build: {
 		isActive: false,
 		status: "built",
+		contentHash: "draft-hash",
 		preview: {
 			draftRevision: 3,
 			pluginId: PluginId.make("private-owner"),

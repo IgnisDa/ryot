@@ -11,7 +11,15 @@ import {
 	WriteAccessDenied,
 } from "../../auth-middleware";
 import { BadRequest, SubmissionExpired, ValidationFailed } from "../../errors";
-import { PluginId, PluginPackageSegment, UserId } from "../../schema/brands";
+import { MutationPolicy } from "../../http-annotations";
+import {
+	PluginId,
+	type PluginPackageId,
+	PluginPackageSegment,
+	pluginPackageSegments,
+	UserId,
+} from "../../schema/brands";
+import { DownloadUrlResponse } from "../../schema/downloads";
 import { EntitlementRequired } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { ReadOnlyFrame } from "../pages/read-only-frame";
@@ -104,6 +112,22 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			OpenApi.Description,
 			"Returns the client catalog data of a visible plugin's revision. Responses are immutable for the content hash; the server ignores `clientBuild`, which scopes cached responses to the build of the client that decodes them.",
 		),
+	)
+	.add(
+		HttpApiEndpoint.post(
+			"createExportTicket",
+			"/plugins/revisions/:pluginId/:contentHash/export-url",
+			{
+				success: DownloadUrlResponse,
+				params: { pluginId: PluginId, contentHash: Schema.String },
+				error: [PluginNotFoundError.pipe(HttpApiSchema.status(404))],
+			},
+		)
+			.annotate(MutationPolicy, "read")
+			.annotate(
+				OpenApi.Description,
+				"Creates a short-lived URL to download the source archive of a stored revision of the caller's private plugin.",
+			),
 	)
 	.add(
 		HttpApiEndpoint.post("inspect", "/plugins/inspect", {
@@ -343,5 +367,25 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		}).annotate(
 			OpenApi.Description,
 			"Invokes a named plugin operation as a synchronous sandbox execution, enforcing the operation's declared authentication mode. An optional idempotency key reuses the same execution for retries with immutable input.",
+		),
+	);
+
+/** The file name an exported plugin source archive downloads as. */
+export const pluginExportFileName = (packageId: PluginPackageId) => {
+	const { name, publisher } = pluginPackageSegments(packageId);
+	return `${publisher}-${name}.zip`;
+};
+
+export const PluginDownloadsGroup = HttpApiGroup.make("pluginDownloads")
+	.annotate(OpenApi.Description, "Downloads plugin source archives with a short-lived URL")
+	.add(
+		HttpApiEndpoint.get("downloadExport", "/plugins/revisions/:pluginId/:contentHash/export", {
+			query: { ticket: Schema.NonEmptyString },
+			success: HttpApiSchema.StreamUint8Array(),
+			params: { pluginId: PluginId, contentHash: Schema.String },
+			error: [PluginNotFoundError.pipe(HttpApiSchema.status(404))],
+		}).annotate(
+			OpenApi.Description,
+			"Downloads the source archive of a private plugin revision with a short-lived URL",
 		),
 	);

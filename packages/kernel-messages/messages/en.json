@@ -252,11 +252,11 @@
 		"description": "A finished assistant step. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.plugin-done": {
-		"message": "{tool, select, plugin_read {Read a plugin draft} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin operation} plugin_activate {Activated a plugin} other {Ran a tool}}",
+		"message": "{tool, select, plugin_read {Read a plugin} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin operation} plugin_activate {Activated a plugin} plugin_export {Exported a plugin} other {Ran a tool}}",
 		"description": "A finished assistant step that worked on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.plugin-running": {
-		"message": "{tool, select, plugin_read {Reading a plugin draft…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin operation…} plugin_activate {Activating a plugin…} other {Running a tool…}}",
+		"message": "{tool, select, plugin_read {Reading a plugin…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin operation…} plugin_activate {Activating a plugin…} plugin_export {Exporting a plugin…} other {Running a tool…}}",
 		"description": "A running assistant step that works on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.reasoning": "Thought it through",
@@ -1336,6 +1336,11 @@
 	"client.plugins.diagnostics.location-line": "{file}:{line}",
 	"client.plugins.diagnostics.more": "{count, plural, one {# more problem} other {# more problems}}",
 	"client.plugins.draft.build-failed": "Build failed",
+	"client.plugins.draft.download": "Download draft",
+	"client.plugins.draft.download-named": {
+		"message": "Download draft of {name}",
+		"description": "Accessible name of the button that downloads a plugin's draft. {name} is the plugin's name."
+	},
 	"client.plugins.draft.not-active": "Draft not active yet",
 	"client.plugins.draft.preview": "Preview",
 	"client.plugins.draft.preview-named": {
@@ -1420,6 +1425,7 @@
 	"client.plugins.panel.backup": "Back up data",
 	"client.plugins.panel.completed": "Completed",
 	"client.plugins.panel.configuration": "Configuration",
+	"client.plugins.panel.export": "Export",
 	"client.plugins.panel.hide": "Hide",
 	"client.plugins.panel.intro": "Plugins add workspaces, views, and data types to Ryot. A package name doesn't prove who published it.",
 	"client.plugins.panel.needs-update": "This plugin couldn't be updated for this version of Ryot, so it keeps running as it was. Update it here with a version of the plugin that works with this version of Ryot.",
@@ -2212,6 +2218,7 @@
 	"client.route.settings.plugins.completed-configure": "Configuration saved.",
 	"client.route.settings.plugins.completed-decline": "Changes declined.",
 	"client.route.settings.plugins.completed-discard": "Draft discarded.",
+	"client.route.settings.plugins.completed-export": "Plugin downloaded.",
 	"client.route.settings.plugins.completed-install": "Plugin installed. It finishes setting up in the background.",
 	"client.route.settings.plugins.completed-package": "Plugin updated.",
 	"client.route.settings.plugins.completed-publisher": "Publisher saved.",

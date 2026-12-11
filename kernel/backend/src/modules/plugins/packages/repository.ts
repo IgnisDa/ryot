@@ -25,6 +25,7 @@ import {
 	inArray,
 	isNotNull,
 	isNull,
+	like,
 	ne,
 	not,
 	notExists,
@@ -1174,6 +1175,32 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				return source;
 			});
 
+			/** The `client/` and `shared/` files of a stored source, which client builds read. */
+			const loadClientSource = Effect.fn("PluginRepository.loadClientSource")(function* (
+				hash: string,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							path: schema.pluginSourceFile.path,
+							contents: schema.pluginSourceFile.contents,
+						})
+						.from(schema.pluginSourceFile)
+						.where(
+							and(
+								eq(schema.pluginSourceFile.sourceHash, hash),
+								or(
+									like(schema.pluginSourceFile.path, "client/%"),
+									like(schema.pluginSourceFile.path, "shared/%"),
+								),
+							),
+						),
+				);
+				return Object.fromEntries(
+					rows.map(({ path, contents }) => [path, new Uint8Array(contents)] as const),
+				);
+			});
+
 			const persistSource = Effect.fn("PluginRepository.persistSource")(function* (
 				source: PluginSourceFiles,
 			) {
@@ -1254,14 +1281,22 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 				return rows.map(({ publisher }) => publisher);
 			});
+			/** Whether the user has an active or pending private plugin published under `publisher`. */
 			const hasPrivatePlugins = Effect.fn("PluginRepository.hasPrivatePlugins")(function* (
 				userId: string,
+				publisher: string,
 			) {
 				const [row] = yield* database.run((db) =>
 					db
 						.select({ id: schema.plugin.id })
 						.from(schema.plugin)
-						.where(and(eq(schema.plugin.ownerId, userId), ne(schema.plugin.status, "inactive")))
+						.where(
+							and(
+								eq(schema.plugin.ownerId, userId),
+								ne(schema.plugin.status, "inactive"),
+								sql`split_part(${schema.plugin.packageId}, '/', 1) = ${publisher}`,
+							),
+						)
 						.limit(1),
 				);
 				return row !== undefined;
@@ -1301,6 +1336,71 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					return hashes;
 				},
 			);
+
+			/** A stored revision of `ownerId`'s private plugin: its source hash and the release it records. */
+			const findOwnedRevision = Effect.fn("PluginRepository.findOwnedRevision")(function* (input: {
+				readonly ownerId: string;
+				readonly pluginId: string;
+				readonly contentHash: string;
+			}) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							packageId: schema.plugin.packageId,
+							sourceHash: schema.pluginRevision.sourceHash,
+							ryotRelease: sql<string>`${schema.pluginRevision.manifest} ->> 'ryotRelease'`,
+						})
+						.from(schema.pluginRevision)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+						.where(
+							and(
+								eq(schema.plugin.id, input.pluginId),
+								eq(schema.plugin.ownerId, input.ownerId),
+								eq(schema.pluginRevision.contentHash, input.contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return revision ?? null;
+			});
+
+			/**
+			 * The active plugin with `packageId`: `ownerId`'s private one, or the system one when
+			 * `ownerId` is null, with its active revision's source hash and client exports.
+			 */
+			const findActiveRevisionByPackageId = Effect.fn(
+				"PluginRepository.findActiveRevisionByPackageId",
+			)(function* (input: {
+				readonly ownerId: null | string;
+				readonly packageId: PluginPackageId;
+			}) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							pluginId: schema.plugin.id,
+							sourceHash: schema.pluginRevision.sourceHash,
+							exports: sql<null | NonNullable<
+								NonNullable<PluginManifest["client"]>["exports"]
+							>>`${schema.pluginRevision.client} -> 'exports'`,
+						})
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(
+							and(
+								eq(schema.plugin.status, "active"),
+								eq(schema.plugin.packageId, input.packageId),
+								input.ownerId === null
+									? isNull(schema.plugin.ownerId)
+									: eq(schema.plugin.ownerId, input.ownerId),
+							),
+						)
+						.limit(1),
+				);
+				return revision ? { ...revision, exports: revision.exports ?? {} } : null;
+			});
 
 			const findActiveSource = Effect.fn("PluginRepository.findActiveSource")(function* (
 				pluginId: string,
@@ -2583,10 +2683,12 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 			return {
 				persist,
 				deactivate,
+				loadSource,
 				findRevision,
 				lockIngestion,
 				persistRevision,
 				countDataImpact,
+				loadClientSource,
 				activateRevision,
 				findKernelScript,
 				isActiveRevision,
@@ -2595,6 +2697,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findBuiltRelease,
 				findByContentHash,
 				hasPrivatePlugins,
+				findOwnedRevision,
 				listPrivateForUser,
 				findRevisionClient,
 				findActiveCatalogs,
@@ -2632,6 +2735,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				listCompiledPackageArtifacts,
 				setEnvironmentConfigRevision,
 				findPrivateByPackageIdForUser,
+				findActiveRevisionByPackageId,
 				findTestSupportOperationResult,
 				listPrivateContentHashesForUser,
 				findActiveSystemPluginByPackageId,

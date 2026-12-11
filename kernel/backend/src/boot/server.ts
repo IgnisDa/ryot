@@ -44,7 +44,7 @@ import { NotificationsRoutesLive } from "#modules/notifications/routes";
 import { OAuthConnectionsRoutesLive } from "#modules/oauth-connections/routes";
 import { PageBundlesRoutesLive } from "#modules/pages/bundles/routes";
 import { PagesRoutesLive } from "#modules/pages/preparation/routes";
-import { PluginsRoutesLive } from "#modules/plugins/routes";
+import { PluginDownloadsRoutesLive, PluginsRoutesLive } from "#modules/plugins/routes";
 import {
 	PublicationMiddlewareLive,
 	PublicationsRoutesLive,
@@ -130,7 +130,7 @@ const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
 	Layer.provide(UploadTransfersRoutesLive),
 	Layer.provide(SavedViewsRoutesLive),
 	Layer.provide(CalendarSourcesRoutesLive),
-	Layer.provide(PluginsRoutesLive),
+	Layer.provide(Layer.merge(PluginsRoutesLive, PluginDownloadsRoutesLive)),
 	Layer.provide(Layer.mergeAll(CollectionsRoutesLive, PagesRoutesLive, PageBundlesRoutesLive)),
 	Layer.provide(
 		Layer.mergeAll(

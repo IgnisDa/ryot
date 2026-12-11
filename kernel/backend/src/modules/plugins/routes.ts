@@ -3,9 +3,11 @@ import { AppContract } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
+
+import { streamDownloadResponse } from "#platform/http/download-response";
 
 import { PluginCatalogHub } from "./catalog/events";
 import { PluginMessageCatalogs } from "./catalog/messages";
@@ -13,6 +15,7 @@ import { PluginRevisionClients } from "./catalog/revision-client";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
 import { PluginPublishers } from "./publishers/service";
+import { PluginSources } from "./sources/service";
 import { PluginWorkspaceService } from "./workspaces/service";
 
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
@@ -55,6 +58,14 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 					contentHash: params.contentHash,
 				}),
 			).pipe(dieOnDbError),
+		)
+		.handle("createExportTicket", ({ params }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const sources = yield* PluginSources;
+				const { url } = yield* sources.exportUrl({ ...params, userId: user.id }).pipe(dieOnDbError);
+				return { url };
+			}),
 		)
 		.handle("inspect", ({ payload }) =>
 			Effect.gen(function* () {
@@ -231,6 +242,25 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 						...(payload.submittedAt === undefined ? {} : { submittedAt: payload.submittedAt }),
 					})
 					.pipe(dieOnDbError);
+			}),
+		),
+);
+
+export const PluginDownloadsRoutesLive = HttpApiBuilder.group(
+	AppContract,
+	"pluginDownloads",
+	(handlers) =>
+		handlers.handleRaw("downloadExport", ({ query, params }) =>
+			Effect.gen(function* () {
+				const sources = yield* PluginSources;
+				const download = yield* sources
+					.exportWithTicket({ ...params, ticket: query.ticket })
+					.pipe(dieOnDbError);
+				return streamDownloadResponse(Stream.make(download.archive), {
+					fileName: download.fileName,
+					contentType: "application/zip",
+					contentLength: download.archive.byteLength,
+				});
 			}),
 		),
 );

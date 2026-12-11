@@ -34,6 +34,10 @@ export class PluginInstallationsApi extends Context.Service<PluginInstallationsA
 					scope: ApiScope,
 					request: ContractRequest<"plugins", "declineActivation">,
 				) => api.run(scope, (client) => client.plugins.declineActivation(request)),
+				createExportTicket: (
+					scope: ApiScope,
+					request: ContractRequest<"plugins", "createExportTicket">,
+				) => api.run(scope, (client) => client.plugins.createExportTicket(request)),
 			};
 		}),
 	},

@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/settings/plugins")({
 
 const completedStatus: Record<PluginManagementAction["kind"], Message> = {
 	state: kernelMessage("client.route.settings.plugins.completed-state"),
+	export: kernelMessage("client.route.settings.plugins.completed-export"),
 	approve: kernelMessage("client.route.settings.plugins.completed-approve"),
 	decline: kernelMessage("client.route.settings.plugins.completed-decline"),
 	discard: kernelMessage("client.route.settings.plugins.completed-discard"),
@@ -39,10 +40,14 @@ const completedStatus: Record<PluginManagementAction["kind"], Message> = {
 	publisher: kernelMessage("client.route.settings.plugins.completed-publisher"),
 };
 
-const feedbackTarget = (action: PluginManagementAction) =>
-	action.kind === "state" || action.kind === "package" || action.kind === "configure"
+const feedbackTarget = (action: PluginManagementAction) => {
+	if (action.kind === "export") {
+		return action.installationId;
+	}
+	return action.kind === "state" || action.kind === "package" || action.kind === "configure"
 		? action.installation.installationId
 		: undefined;
+};
 
 function PluginManagement() {
 	const t = useT();

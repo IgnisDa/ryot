@@ -42,6 +42,7 @@ import { SystemPlugins } from "./packages/system";
 import { SystemPluginBootstrap } from "./packages/system-bootstrap";
 import { PluginValidationWorker } from "./packages/validation-worker";
 import { PluginPublishers } from "./publishers/service";
+import { PluginSources } from "./sources/service";
 import { PluginWorkspaceRepository } from "./workspaces/repository";
 import { PluginWorkspaceService } from "./workspaces/service";
 
@@ -73,6 +74,18 @@ const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
 export const PluginPublishersLive = PluginPublishers.layer.pipe(
 	Layer.provide(Layer.merge(AuthRepository.layer, PluginRepository.layer)),
 );
+
+export const PluginSourcesLive = PluginSources.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginRepository.layer,
+			PluginWorkspaceRepository.layer,
+			PluginInstallationRepository.layer,
+		),
+	),
+);
+
+const PluginSourceBuilderLive = PluginSourceBuilder.layer.pipe(Layer.provide(PluginSourcesLive));
 
 export const PluginCatalogHubLive = PluginCatalogHub.layer.pipe(
 	Layer.provide(PluginCatalogVersions.layer),
@@ -159,7 +172,7 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 	Layer.provide(
 		Layer.mergeAll(
 			installationRepositories,
-			PluginSourceBuilder.layer,
+			PluginSourceBuilderLive,
 			PluginActivationRetirementsRuntimeLive,
 			pluginIngestionRetirement,
 			PluginInstallationLifecycleDispatcherLive,
@@ -175,7 +188,7 @@ export const PluginWorkspaceServiceLive = PluginWorkspaceService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			installationRepositories,
-			PluginSourceBuilder.layer,
+			PluginSourceBuilderLive,
 			PluginInstallationRuntimeLive,
 			PluginCatalogInvalidatorLive,
 		),
