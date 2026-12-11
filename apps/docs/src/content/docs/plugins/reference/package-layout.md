@@ -151,7 +151,7 @@ covered in [Manifest → Client entry](/plugins/reference/manifest#client-entry)
 ### Backend areas
 
 Backend entrypoints are grouped under `automations/`, `bootstrap/`, `imports/`, `integrations/`,
-`operations/`, `workflows/` and `providers/`. Cross-area code belongs in `backend/lib/`.
+`operations/`, `queries/`, `workflows/` and `providers/`. Cross-area code belongs in `backend/lib/`.
 
 ## Providers
 
@@ -303,12 +303,14 @@ declaration with the provider script revision.
 
 `ryot plugin build` compiles every local `backend/**/*.sandbox.ts` entry and derives the archive
 manifest's `scripts` section from them; `scripts` is never authored. It also derives these manifest
-entries from the definitions, and fails when the authored manifest declares any of them:
+entries from the definitions. The authored manifest declares none of them, except that authored
+document queries sit beside derived `queries` entries; the build fails on a name both use.
 
 | Entry                  | Derived from                                                             |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `operations`           | Each `defineOperation` with `public`                                     |
 | `providers`            | Each `defineProvider`                                                    |
+| `queries`              | Each `defineQuery`                                                       |
 | `hooks`                | Each `defineAutomation` and `defineAutomationPolicy`, from its `trigger` |
 | `workflows`            | Each `defineWorkflow`                                                    |
 | `importSources`        | A workflow's `importSources`                                             |

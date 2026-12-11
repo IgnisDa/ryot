@@ -99,8 +99,12 @@ data once it has loaded.
 Queries refresh automatically after your plugin's actions change data. A page can hold fewer rows than its
 limit, so follow `hasMore` rather than counting rows; see [Paging](/plugins/reference/queries#paging).
 For long lists, use `useRyotInfiniteQuery` and show a load-more state from `isFetchingNextPage`. A screen
-you share reads its data through declared queries instead; see
+you share reads its data through declared queries instead, and a read that needs code runs as a
+[computed query](/plugins/authoring/backend#computed-queries); both go through
+`client.data.queryDeclared`, as in
 [Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
+Operations change data or call another service, so read through a query unless the read needs an
+outside service.
 
 ## Run an action
 

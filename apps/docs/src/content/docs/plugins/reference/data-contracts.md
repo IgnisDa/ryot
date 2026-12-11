@@ -185,15 +185,16 @@ Crons target one script or workflow script by `scriptSlug` and use either `{ cro
 An operation definition with `public` is callable by clients and the assistant; one without is
 internal and only workflows, crons and user bootstrap run it. `ryot plugin build` lists each public
 operation in the archive manifest's `operations`, under the definition's `slug`, with JSON Schema
-documents derived from its `input` and `output`. `operations` is never authored.
+documents derived from its `input` and `output`. `operations` is never authored. Ryo and AI tools
+never list operations for a demo account.
 
 | `public` field | Required         | Meaning                                                                                             |
 | -------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `auth`         | Yes              | `user` or `integration`                                                                             |
 | `title`        | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
 | `description`  | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
-| `hints`        | Yes              | `{ readOnly, destructive, idempotent }`                                                             |
-| `demoAccess`   | `user` auth only | `allowed` or `protected`                                                                            |
+| `hints`        | Yes              | `{ destructive, idempotent }`                                                                       |
+| `demoAccess`   | `user` auth only | `allowed` or `protected`: whether a demo account may call it from a screen                          |
 | `entitlement`  | No               | Entitlement required to invoke it                                                                   |
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
@@ -204,7 +205,7 @@ export default defineOperation({
     auth: "user",
     demoAccess: "protected",
     title: "Delete exercise note",
-    hints: { readOnly: false, destructive: true, idempotent: false },
+    hints: { destructive: true, idempotent: false },
     description:
       "Permanently delete an existing private exercise note and return the deleted count.",
   },
@@ -229,10 +230,11 @@ The build generates each document with `operationJsonSchemaDocument` from
 
 ### Hints
 
-- `readOnly` describes actual effects, independently of `demoAccess`.
-- Read-only operations must be non-destructive and idempotent.
-- A writing operation may also be idempotent, including a destructive write whose repetition has no
-  additional effect.
+- Every operation writes or calls another service, so callers confirm each run. A read is a
+  [computed query](/plugins/authoring/backend#computed-queries), not an operation.
+- `destructive` marks an operation that deletes or overwrites data, independently of `demoAccess`.
+- `idempotent` marks an operation whose repetition has no additional effect, including a
+  destructive one.
 - Descriptions should explain writes, deletes, conflicts and per-item misses so people and tool
   clients can choose operations safely.
 

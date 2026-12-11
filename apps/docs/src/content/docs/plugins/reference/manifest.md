@@ -67,7 +67,7 @@ export default definePlugin({
 | `relationshipSchemas`  | Yes      | Relationship endpoints, user-write ownership, retention and projections     | [Relationship schemas](#relationship-schemas)                                  |
 | `signalSchemas`        | Yes      | Signal audience, catalog and formatter definitions                          | [Lifecycle hooks](/plugins/reference/lifecycle-hooks#hook-targets)             |
 | `savedViews`           | Yes      | Plugin-owned saved views                                                    | [Saved views](#saved-views)                                                    |
-| `queries`              | No       | Named RyotQL documents callers can run                                      | [Declared queries](/plugins/reference/queries#declared-queries)                |
+| `queries`              | No       | Named RyotQL documents callers can run, plus derived computed queries       | [Declared queries](/plugins/reference/queries#declared-queries)                |
 | `calendarSources`      | No       | Dated occurrences listed by the kernel calendar                             | [Calendar sources](#calendar-sources)                                          |
 | `signalSchedules`      | No       | Signals emitted when dated rows fall due                                    | [Signal schedules](#signal-schedules)                                          |
 | `client`               | No       | Client exports, routes, entity registrations and assistant hints            | [Client entry](#client-entry)                                                  |

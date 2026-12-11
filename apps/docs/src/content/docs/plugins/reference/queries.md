@@ -11,10 +11,11 @@ see the
 
 ## Declared queries
 
-Optional `queries` maps names to `{ title, description, document, entitlement? }`.
+Optional `queries` maps names to `{ kind: "document", title, description, document, entitlement? }`.
 
 | Field         | Meaning                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
+| `kind`        | `"document"`: Ryot runs the query's document                                                            |
 | `title`       | A short capitalized phrase, such as "Read journal", that assistants and approval screens show to people |
 | `description` | What the query reads and how to call it                                                                 |
 | `document`    | A static `PluginRyotQLDocument` built from shared recipes                                               |
@@ -25,6 +26,7 @@ const reference = { kind: "self" } as const;
 
 export const declaredQueries = {
   "workout-detail": {
+    kind: "document",
     title: "Read workout",
     document: workoutDetailRecipe({ reference }).document,
     description:
@@ -45,21 +47,44 @@ export const declaredQueries = {
 - Parameter labels follow the [RyotQL parameter label](/plugins/reference/data-contracts#ryotql-parameter-labels)
   rules.
 
+### Computed queries
+
+A query that a document can't express, such as one that combines several reads or aggregates in
+code, is a computed query. Declare it with
+[`defineQuery`](/plugins/authoring/backend#computed-queries) in the backend: `ryot plugin build`
+adds it to `queries` as a `kind: "script"` entry under its slug, with its parameters and the JSON
+schema of each named query's rows. Don't author that entry yourself.
+
+- Its contract comes from `defineQueryContract({ parameters, result })` in `shared/`, so screens
+  and the script share it. `result` maps each query name to the Effect Schema of one row.
+- Parameters follow the same rules as a document's: scalars, enums and arrays of scalars, never
+  objects. Ryot binds and defaults the arguments before the script runs.
+- The script reads with the policy-safe host functions only: no HTTP and no writes. Ryot checks
+  each row against its schema.
+- Callers, assistants included, run it like any declared query. Ryot never asks to approve it.
+
 ### Read declared queries from screens
 
 A [shared screen](/concepts/sharing#share-a-plugins-screen) shows only data from its plugin's
 declared queries: visitors can't run queries a screen builds inline. Read a screen's data with
-`client.data.queryDeclared`, which names the declared query built from the same recipe:
+`client.data.queryDeclared`. It takes the query's contract, its parameters and decoder, from
+`shared/`, and names the declared query. A recipe and a `defineQueryContract` result are both such
+contracts:
 
 ```ts
 client.data.queryDeclared(
   workoutDetailRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
-  { query: "workout-detail", scope: "user", packageId: PLUGIN_PACKAGE_ID },
+  { kind: "plugin", query: "workout-detail", scope: "user", packageId: PLUGIN_PACKAGE_ID },
   { entityId },
 );
 ```
 
 `scope` is the scope the plugin is installed in: `"user"` for a private plugin.
+
+A shared screen can read a query a script computes. A snapshot runs the script once, when the
+screen is published; a live screen runs it for each read, within 10 seconds. The script reads the
+owner's data, settings and preferences, limited to the shared plugin and its dependencies, and
+cannot reach integrations.
 
 ## Paging
 
@@ -75,6 +100,9 @@ from its `map`.
   read one page at a time with `useRyotInfiniteQuery` and `nextPageCursor`.
 - A row that does not fit the budget on its own, its includes counted, fails with `row-too-large`.
   So does a query that cannot page and does not fit.
+- A computed query pages its script's rows the same way. Each page runs the script again at the
+  first page's clock; when its rows changed since, the page comes back empty with
+  `pageInfo.stale` set, and the caller starts again from the first page.
 - `aggregate()` has no default limit. A grouped aggregate may declare a `limit`, and then pages like
   rows, only when a cursor can resume it: every group is a scalar value rather than JSON (see
   [rollup joins](/plugins/reference/execution#rollups) for the other case). Without a limit it
@@ -174,7 +202,8 @@ selectedRow(library, {
 
 ## Operation recipes
 
-`@ryot-io/plugin-kit/operations` provides an Effect-based typed operation invoker.
+Operations change data or call outside services; reads are queries. `@ryot-io/plugin-kit/operations`
+provides an Effect-based typed operation invoker.
 
 - `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
 - `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.

@@ -44,7 +44,7 @@ Each sub-phase below lands as its own commit.
 | D19 | `kernel:collections.members` pages under the budget like every other read; there is no agent-only recipe.                                                                                                                               | The members read is not special; one recipe serves every audience.                                                                  |
 | D20 | Computed declared queries: `defineQuery` is a new backend script kind whose output is query rows and has no change set, limited to `POLICY_SAFE_SANDBOX_CAPABILITIES` and never HTTP.                                                   | Private plugins get server-side aggregation through the declared-query path they already use, and the type makes writes impossible. |
 | D21 | Computed queries page with an HMAC offset cursor carrying the result hash and execution clock. Each page recomputes, and a changed hash uses the existing `stale` behaviour.                                                            | Paging needs no stored results and reuses the staleness rule declared documents have.                                               |
-| D22 | Operations are write-only. Read-only operations become computed queries and the `readOnly` hint is removed; anything that needs HTTP stays an operation.                                                                                | One way to read declared data.                                                                                                      |
+| D22 | Operations are write-only. Read operations become computed queries and operations lose the `readOnly` hint, which capabilities derive from kind; anything that needs HTTP stays an operation.                                                                                | One way to read declared data.                                                                                                      |
 | D23 | `client.publication.query` and `client.publication.describe` are removed; kernel renderers use `queryDeclared` against a kernel declared source.                                                                                        | Publications read through the same declared-query path as everything else.                                                          |
 | D24 | Plugin RyotQL reads are limited at runtime to the plugin's own data, its declared dependencies' data and kernel data.                                                                                                                   | Reads are user-wide today; declared dependencies are already the extension unit (D8).                                               |
 | D25 | Fold subjects and inputs, and hook targets, name their owner: `self`, `kernel` or a declared dependency. `plugin_id` joins the derived-value and derived-change primary keys.                                                           | Derived data over a dependency's data without moving that data, in one form that first-party plugins also use.                      |
@@ -148,9 +148,14 @@ Document entries become `{ kind: "document", ... }`.
 
 - `sources.resolve` (`kernel/backend/src/modules/ryotql/sources.ts`) returns either a document or a
   script.
-- Scripts run through a port Layer provided at boot, which avoids a RyotQL and scripts dependency
-  cycle.
-- The script returns `{ [query]: items[] }` and no `changes`, so its type cannot write.
+- The engine is split. `RyotQLEngine` (`ryotql/engine.ts`) executes documents only.
+  `RyotQLService` (`ryotql/service.ts`) is the entry point for every read: it sends documents to the
+  engine and scripts to the `ComputedQueries` port (`ryotql/computed.ts`). Boot provides that port
+  from `plugins/queries/computed.ts`, which avoids a RyotQL and scripts dependency cycle.
+- A reader's script runs on the interactive lane under the reader's pinned principal. A draft's
+  script runs as its owner's dry run, pinned to the draft revision.
+- The script returns `{ [query]: items[] }` and no `changes`, so its type cannot write. Output that
+  does not match the declared rows fails with `computed-output-invalid`.
 - Its capabilities are limited to `POLICY_SAFE_SANDBOX_CAPABILITIES`
   (`packages/contract/src/modules/scripts/wire.ts`). It never gets HTTP.
 
@@ -162,8 +167,17 @@ execution clock. Each page recomputes; if the hash differs, the existing `stale`
 ### Authority, shared screens and drafts
 
 - A computed query has the same authority scope as a declared document.
-- For a visitor principal, the script's `executeRyotql` runs under the published plugin set and the
-  10 second publication timeout. A snapshot runs it once, at capture.
+- A shared screen visitor's script (`RyotQLService.executeForVisitor`) runs as a
+  `publication-visitor` subject on the background lane. It is limited to the composed plugin set and
+  gets the owner's settings and preferences without secret values, no integrations and no writes.
+  The ten second publication limit covers the whole run.
+- The script's `executeRyotql` goes through `RyotQLEngine.readForVisitor`, at the run's clock under
+  the publication statement timeout. It reads only inline documents and the published plugins'
+  declared documents, and refuses any document that binds an entity-source parameter, so the
+  owner's saved views and collections stay unreachable. Kernel publications still read their
+  saved-view and collection sources through `executeDeclared`.
+- A snapshot runs each script once, at capture (`RyotQLService.captureDeclared`), at the document's
+  clock and within the publication page budget.
 - Drafts and dry runs go through the `plugin-draft` source. `plugin_try` accepts `{ operation }` or
   `{ query }`; the query part lands in P4.
 
@@ -174,9 +188,21 @@ produce.
 
 ### Operations become write-only (D22, D23)
 
-- The five read-only operations become computed queries, for example
-  `plugins/media/backend/operations/media-monitoring-status.sandbox.ts`.
-- The `readOnly` hint is removed.
+- Operation hints are `{ idempotent, destructive }`. `readOnly` is no longer an operation hint.
+  Capabilities keep it, derived from kind: queries read and operations write. Agent tools, MCP
+  `readOnlyHint`, auto-approval, demo gating and kernel capabilities read it from there, so every
+  user operation needs write confirmation. Plugin review lists every added operation and every
+  `auth` change.
+- The read operations moved:
+  - Media `media-monitoring-status` is a computed query (`plugins/media/backend/queries/`) whose
+    contract lives in `shared/media-monitoring-operations.ts`.
+  - Media `resolve-episodes` is a computed query for one reference, given as scalar parameters. It
+    returns at most one `{ entityId }` row, under the single unambiguous candidate rule. The batched
+    lookup stays only as the import workflow step `import.resolve-episodes`, and both share one
+    resolver (`backend/lib/episode-resolution.ts`).
+  - The fixture plugin's `greet` is a computed query.
+  - Fitness `workout-editor-context` is deleted. The editor reads its defaulted settings through
+    `client.userSettings`, decoded with `WorkoutPreferenceSettingsSchema`, and Pro from the account.
 - Anything that needs HTTP, such as `metadata-lookup`, stays an operation.
 - `client.publication.query` and `client.publication.describe` are removed from the client SDK.
   Kernel renderers (`packages/kernel-renderers/src/publication.tsx`, `publication-item.tsx`) move to
@@ -383,7 +409,8 @@ the existing `key` (`kernel/client/src/modules/pages/runtime/embedded-preview.ts
 - `MAX_ROOT_PAGE_SIZE`, recipe `maxLimit` and the saved-view cap of 100.
 - `packages/plugin-backend-sdk/src/core/pages.ts`, `packages/plugin-client-sdk/src/queries/cursor-pages.ts`,
   `kernel/client/src/api/load-all-pages.ts` and their error classes.
-- The five read-only operations, which become computed queries, the operation `readOnly` hint, and `client.publication.query` and
+- The read operations `media-monitoring-status`, `resolve-episodes`, `greet` and
+  `workout-editor-context`, the operation `readOnly` hint, and `client.publication.query` and
   `client.publication.describe`.
 - `KernelCollectionEventHookTarget` and its literal list, the kernel observer check in the automation
   planner, the `collection-event` reaction kind and the matching section of the lifecycle hooks docs.
