@@ -18,7 +18,17 @@ and whether its parent is the source file. Reference directives, glob interpreta
 approval decision stay with the plugin compilers.
 
 Each target supplies a complete in-memory project configuration and resolved source/type aliases.
-Dynamic compilation does not inherit repository or package TypeScript configuration.
+Dynamic compilation does not inherit repository or package TypeScript configuration. Optional
+`referenceFiles` sit under the virtual root beside the project files but are neither entries nor
+checked: the program loads one only when a project file resolves an import to it, its types check
+the importing file, and no diagnostic located in it is reported, even under environment
+verification. Projects also leave reference files out of their returned source files.
+
+TypeScript reads files outside the virtual root from disk, and its standard library from the
+compiler binary. A project that sets `hostRoots` hides every other path on disk: reading it finds
+nothing, and checking whether it exists answers no. This applies to paths that imports and reference
+directives name, including those in reference files. A target passes the directories holding its own
+packages and their installed dependencies.
 
 `TypeScriptSession` owns one native TypeScript server for its Layer's lifetime, so the standard
 library and dependency declarations are parsed once instead of per compile. `withTypeScriptProject`

@@ -46,6 +46,7 @@ export const recordedAsBuilt = <Source extends { readonly manifest: PluginManife
 export const fixtureClientArtifact = (
 	packageId: PluginPackageId,
 	client: PluginClientEntry,
+	imports: PluginClientArtifact["imports"] = [],
 ): PluginClientArtifact => {
 	const files = [
 		{
@@ -63,7 +64,7 @@ export const fixtureClientArtifact = (
 	];
 	return {
 		...clientArtifactMetadata(packageId, files, {
-			imports: [],
+			imports,
 			clientDeclarationHash: clientDeclarationHash(client),
 		}),
 		files,

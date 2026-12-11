@@ -13,10 +13,12 @@ import { Effect, FileSystem, Layer, Path } from "effect";
 import { hostlessSandboxExecutorLayer } from "#modules/scripts/host/sandbox-executor.test-support";
 
 import { archiveSource, cachedPluginPackage, normalizePluginSource } from "../packages/pipeline";
+import { PluginSources } from "../sources/service";
 import { PluginSourceBuilder } from "./builder";
 
-/** The builder on real compiler workers and a real sandbox. */
+/** The builder on real compiler workers and a real sandbox, for sources that declare no dependencies. */
 export const pluginSourceBuilderTestLayer = PluginSourceBuilder.layer.pipe(
+	Layer.provide(Layer.mock(PluginSources)({})),
 	Layer.provide(hostlessSandboxExecutorLayer),
 	Layer.provide(BunCrypto.layerSecureRandom),
 	Layer.provideMerge(BunServices.layer),

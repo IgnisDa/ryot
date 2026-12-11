@@ -26,6 +26,16 @@ export const clientPluginCompilerInputSchema = <Encoded, DecodingServices, Encod
 		files: Schema.Record(Schema.String, contents),
 		pluginDependencies: Schema.optional(PluginDependencies),
 		publicExports: Schema.Record(Schema.String, ClientPluginCompilerPackageExport),
+		dependencySources: Schema.optional(
+			Schema.Record(
+				Schema.String,
+				Schema.Struct({
+					catalog: CompiledCatalog,
+					files: Schema.Record(Schema.String, contents),
+					exports: Schema.Record(Schema.String, ClientPluginCompilerPackageExport),
+				}),
+			),
+		),
 	};
 	return Schema.Union([
 		Schema.Struct({

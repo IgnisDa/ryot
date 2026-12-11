@@ -53,21 +53,29 @@ const logicalFile = (fileName: string) =>
 
 type ClientTypeScriptDependencies = {
 	readonly tsserverPath: string;
+	readonly hostRoots: ReadonlyArray<string>;
 	readonly typeScriptEntries: Readonly<Record<string, string>>;
 };
 
 export const analyzeClientPluginTypes = (
 	files: Readonly<Record<string, string>>,
 	dependencies: ClientTypeScriptDependencies,
-	virtualEntries: Readonly<Record<string, string>> = {},
-	selectedEntries?: readonly string[],
+	{
+		referenceFiles = {},
+		virtualEntries = {},
+	}: {
+		readonly referenceFiles?: Readonly<Record<string, string>>;
+		readonly virtualEntries?: Readonly<Record<string, string>>;
+	} = {},
 ) => {
-	const entries =
-		selectedEntries ??
-		Object.keys(files).filter((path) => TYPESCRIPT_SOURCE.test(path) && !TEST_SOURCE.test(path));
+	const entries = Object.keys(files).filter(
+		(path) => TYPESCRIPT_SOURCE.test(path) && !TEST_SOURCE.test(path),
+	);
 	return createTypeScriptProject({
+		referenceFiles,
 		virtualRoot: VIRTUAL_ROOT,
 		projectKind: "client plugin",
+		hostRoots: dependencies.hostRoots,
 		entries: [...entries, AMBIENT_FILE],
 		tsserverPath: dependencies.tsserverPath,
 		files: { ...files, [AMBIENT_FILE]: ambientSource },

@@ -57,6 +57,16 @@ const dependencyManifest = (dependencyPackageId: string, entitySchemas: string) 
 		description: { key: "plugin.description" },
 		packageId: "${dependencyPackageId}",
 	},
+	client: {
+		homeView: null,
+		exports: {
+			"item-card": {
+				kind: "component",
+				entry: "client/entries/card.tsx",
+				automaticEntityPresentations: false,
+			},
+		},
+	},
 };
 `;
 
@@ -91,6 +101,16 @@ const declareDependency = Effect.fn("declareDependency")(function* (
 	yield* fs.writeFileString(
 		path.join(directory, "manifest", "plugin.ts"),
 		dependencyManifest(dependencyPackageId, options.entitySchemas ?? "[]"),
+	);
+	yield* fs.makeDirectory(path.join(directory, "client", "entries"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "client", "entries", "card.tsx"),
+		"export default function Card(props: { readonly count: number }) { return <p>{props.count}</p>; }\n",
+	);
+	yield* fs.makeDirectory(path.join(directory, "shared", "messages"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "shared", "messages", "en.json"),
+		'{ "plugin.name": "Other", "plugin.description": "Another plugin." }',
 	);
 });
 
@@ -791,21 +811,37 @@ export default ${helper}({
 	);
 
 	test.effect(
-		"allows an advertised export to import a declared public plugin dependency",
+		"types an advertised export's dependency imports against the installed dependency",
 		() =>
 			Effect.gen(function* () {
 				const path = yield* Path.Path;
 				const fs = yield* FileSystem.FileSystem;
 				const plugin = yield* createPlugin();
 				yield* declareDependency(plugin, "test/other", { installed: true });
-				yield* fs.writeFileString(
-					path.join(plugin, "client", "entries", "home.tsx"),
-					'import Card from "@ryot-io/plugins/sample/item-card";\nvoid Card;\nexport default function Home() { return null; }\n',
+				const writeHome = (specifier: string, count: string) =>
+					fs.writeFileString(
+						path.join(plugin, "client", "entries", "home.tsx"),
+						`import Card from "@ryot-io/plugins/sample/${specifier}";\nexport default function Home() { return <Card count={${count}} />; }\n`,
+					);
+
+				yield* writeHome("item-crad", "1");
+				const misspelled = yield* run(plugin, ["plugin", "build"]);
+				expect(misspelled.exitCode).not.toBe(0);
+				expect(misspelled.stdout + misspelled.stderr).toContain(
+					'client/entries/home.tsx:1:1 error RYOT_CLIENT_PLUGIN_EXPORT: Dependency "sample" (system test/other) has no client export "item-crad"; it exports: item-card',
 				);
 
+				yield* writeHome("item-card", '"1"');
+				const mistyped = yield* run(plugin, ["plugin", "build"]);
+				expect(mistyped.exitCode).not.toBe(0);
+				expect(mistyped.stdout + mistyped.stderr).toMatch(
+					/client\/entries\/home\.tsx:2:\d+ error TS2322:/,
+				);
+
+				yield* writeHome("item-card", "1");
 				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
 
-				expect(result.exitCode).toBe<unknown>(0);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archive = yield* readPackage(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
 				);

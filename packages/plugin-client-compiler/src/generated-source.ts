@@ -37,14 +37,6 @@ export const packageValidationSource = (
 	return imports.join("\n");
 };
 
-export const packageDependencyDeclarations = (pluginDependencies: readonly string[]) =>
-	pluginDependencies
-		.map(
-			(slug) =>
-				`declare module ${JSON.stringify(`@ryot-io/plugins/${slug}/*`)} { const value: any; export default value; }`,
-		)
-		.join("\n");
-
 const layerOrder = "@layer properties, theme, base, components, utilities;";
 
 export const runtimeStylesheet = `${layerOrder}

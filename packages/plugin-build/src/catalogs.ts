@@ -50,14 +50,8 @@ const sortedPaths = (tree: PluginSourceTree, include: (path: string) => boolean)
 const isCatalogPath = (path: string) =>
 	path.startsWith(`${CATALOG_MESSAGES_DIRECTORY}/`) && path.endsWith(".json");
 
-/**
- * Validates `shared/messages/<locale>.json` with the kernel's catalog rules, fails on unknown and
- * unused keys across the tree's sources and on kernel common message keys, and generates the typed
- * `catalogMessage` builder module. `warnings` are the diagnostics that do not fail the build.
- */
-export const compilePluginCatalogs = Effect.fn("compilePluginCatalogs")(function* (
-	tree: PluginSourceTree,
-) {
+/** Validates `shared/messages/<locale>.json` with the kernel's catalog rules and compiles them. */
+const validateCatalogFiles = Effect.fnUntraced(function* (tree: PluginSourceTree) {
 	const catalogFiles = yield* sourceTexts(tree, sortedPaths(tree, isCatalogPath));
 	const validated = validateCatalogSources(
 		catalogFiles.map(({ path, content }) => ({
@@ -72,6 +66,22 @@ export const compilePluginCatalogs = Effect.fn("compilePluginCatalogs")(function
 	if (source === undefined || validationErrors.length > 0) {
 		return yield* pluginBuildFailure(validationErrors);
 	}
+	return { source, validated, validation };
+});
+
+/** The compiled English catalog of a built plugin's sources, such as a dependency's. */
+export const sourceCatalog = (tree: PluginSourceTree) =>
+	validateCatalogFiles(tree).pipe(Effect.map(({ source }) => source));
+
+/**
+ * Validates `shared/messages/<locale>.json` with the kernel's catalog rules, fails on unknown and
+ * unused keys across the tree's sources and on kernel common message keys, and generates the typed
+ * `catalogMessage` builder module. `warnings` are the diagnostics that do not fail the build.
+ */
+export const compilePluginCatalogs = Effect.fn("compilePluginCatalogs")(function* (
+	tree: PluginSourceTree,
+) {
+	const { source, validated, validation } = yield* validateCatalogFiles(tree);
 	const keys = Object.keys(source);
 	const references = referenceDiagnostics({
 		keys,

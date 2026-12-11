@@ -1,6 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import type { PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	PLUGIN_DEPENDENCY_LIMITS,
+	type PluginScript,
+} from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { PLUGIN_ARCHIVE_LIMITS } from "@ryot-io/plugin-archive";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
@@ -10,7 +14,13 @@ import { Context, Effect, Schema } from "effect";
 
 import { buildPluginSource } from "./build";
 import { PluginBuildFailure } from "./diagnostics";
-import { PluginBackendCompiler, PluginClientCompiler, PluginDeclarer } from "./ports";
+import {
+	PluginBackendCompiler,
+	PluginClientCompiler,
+	PluginDeclarer,
+	type PluginDependencySource,
+	PluginDependencySources,
+} from "./ports";
 
 const encoder = new TextEncoder();
 
@@ -68,7 +78,14 @@ const tree = (files: Readonly<Record<string, string>>) =>
 		}).map(([path, contents]) => [path, encoder.encode(contents)]),
 	);
 
-const ports = (declaredManifest: unknown = manifest, declared: Array<string> = []) =>
+const ports = (
+	declaredManifest: unknown = manifest,
+	declared: Array<string> = [],
+	client: {
+		readonly compile?: PluginClientCompiler["Service"]["compile"];
+		readonly resolve?: PluginDependencySources["Service"]["resolve"];
+	} = {},
+) =>
 	Context.make(
 		PluginBackendCompiler,
 		PluginBackendCompiler.of({
@@ -82,7 +99,15 @@ const ports = (declaredManifest: unknown = manifest, declared: Array<string> = [
 	).pipe(
 		Context.add(
 			PluginClientCompiler,
-			PluginClientCompiler.of({ compile: () => Effect.die("The plugin declares no client") }),
+			PluginClientCompiler.of({
+				compile: client.compile ?? (() => Effect.die("The plugin declares no client")),
+			}),
+		),
+		Context.add(
+			PluginDependencySources,
+			PluginDependencySources.of({
+				resolve: client.resolve ?? (() => Effect.die("The build resolves no dependencies")),
+			}),
 		),
 		Context.add(
 			PluginDeclarer,
@@ -95,6 +120,68 @@ const ports = (declaredManifest: unknown = manifest, declared: Array<string> = [
 			}),
 		),
 	);
+
+const extensionManifest = {
+	...manifest,
+	dependencies: {
+		media: { scope: "system", packageId: "ryot/media" },
+		tracker: { scope: "user", packageId: "alice/tracker" },
+	} as const,
+	client: {
+		homeView: null,
+		exports: {
+			home: {
+				kind: "component",
+				entry: "client/entries/home.tsx",
+				automaticEntityPresentations: false,
+			},
+		},
+	},
+};
+
+const compiledClient = {
+	files: [],
+	imports: [],
+	hash: "hash",
+	clientDeclarationHash: "declaration",
+	packageId: PluginPackageId.make("test/build"),
+};
+
+const cardSource = "export default function Card() { return null; }";
+const mediaCatalog = '{ "card.title": "Card" }';
+const trackerCatalog = '{ "plugin.name": "Tracker" }';
+
+const dependencySource = (catalog: string) => ({
+	exports: {
+		card: {
+			kind: "component" as const,
+			entry: "client/entries/card.tsx",
+			automaticEntityPresentations: false,
+		},
+	},
+	files: {
+		"shared/messages/en.json": encoder.encode(catalog),
+		"client/entries/card.tsx": encoder.encode(cardSource),
+		"backend/main.sandbox.ts": encoder.encode("export default {};"),
+	},
+});
+
+const trackerSource = {
+	exports: {},
+	files: { "shared/messages/en.json": encoder.encode(trackerCatalog) },
+};
+
+const trackerReference = extensionManifest.dependencies.tracker;
+
+/** A dependency whose staged sources and generated catalog module come to at least `bytes`. */
+const paddedSource = (bytes: number) => ({
+	exports: {},
+	files: {
+		"client/styles.css": new Uint8Array(bytes),
+		"shared/messages/en.json": encoder.encode("{}"),
+		"client/padding.ts": encoder.encode(`//${"x".repeat(Math.max(0, bytes - 2))}`),
+	},
+});
 
 describe("buildPluginSource", () => {
 	it.effect("builds the manifest, scripts and catalogs of a source tree", () =>
@@ -219,6 +306,204 @@ describe("buildPluginSource", () => {
 				{ phase: "declare", file: "manifest/plugin.ts", code: "declarations-bytes-exceeded" },
 			]);
 			expect(declared).toEqual(["manifest/plugin.ts"]);
+		}),
+	);
+
+	it.effect("compiles the client against each dependency's sources, exports and catalog", () =>
+		Effect.gen(function* () {
+			const requested: Array<unknown> = [];
+			const compiled: Array<unknown> = [];
+			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+				Effect.provide(
+					ports(extensionManifest, [], {
+						compile: (input) =>
+							Effect.sync(() => {
+								compiled.push(input.dependencySources);
+								return compiledClient;
+							}),
+						resolve: (reference) =>
+							Effect.sync(() => {
+								requested.push(reference);
+								return reference.packageId === "ryot/media"
+									? dependencySource(mediaCatalog)
+									: trackerSource;
+							}),
+					}),
+				),
+			);
+			expect(requested).toEqual(Object.values(extensionManifest.dependencies));
+			expect(compiled).toEqual([
+				{
+					tracker: {
+						files: {},
+						exports: {},
+						catalog: { "plugin.name": [{ type: 0, value: "Tracker" }] },
+					},
+					media: {
+						catalog: { "card.title": [{ type: 0, value: "Card" }] },
+						files: { "client/entries/card.tsx": encoder.encode(cardSource) },
+						exports: { card: { kind: "component", entry: "client/entries/card.tsx" } },
+					},
+				},
+			]);
+		}),
+	);
+
+	it.effect("resolves each package once for every alias that names it", () =>
+		Effect.gen(function* () {
+			const requested: Array<unknown> = [];
+			const compiled: Array<unknown> = [];
+			const media = { scope: "system", packageId: "ryot/media" } as const;
+			const dependencies = Object.fromEntries(
+				Array.from({ length: PLUGIN_DEPENDENCY_LIMITS.count - 1 }, (_, index) => [
+					`media-${index}`,
+					media,
+				]),
+			);
+			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+				Effect.provide(
+					ports(
+						{ ...extensionManifest, dependencies: { ...dependencies, tracker: trackerReference } },
+						[],
+						{
+							compile: (input) =>
+								Effect.sync(() => {
+									compiled.push(Object.keys(input.dependencySources));
+									return compiledClient;
+								}),
+							resolve: (reference) =>
+								Effect.sync(() => {
+									requested.push(reference);
+									return reference.packageId === media.packageId
+										? dependencySource(mediaCatalog)
+										: trackerSource;
+								}),
+						},
+					),
+				),
+			);
+			expect(requested).toEqual([media, trackerReference]);
+			expect(compiled).toEqual([[...Object.keys(dependencies), "tracker"]]);
+		}),
+	);
+
+	it.effect("reports each dependency the build cannot use", () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+					Effect.provide(
+						ports(
+							{
+								...extensionManifest,
+								dependencies: {
+									...extensionManifest.dependencies,
+									large: { scope: "user", packageId: "alice/large" },
+								},
+							},
+							[],
+							{
+								compile: () => Effect.die("An unusable dependency reached the client compiler"),
+								resolve: ({ packageId }) =>
+									Effect.succeed(
+										new Map<string, PluginDependencySource>([
+											["ryot/media", dependencySource("{")],
+											["alice/large", paddedSource(PLUGIN_DEPENDENCY_LIMITS.sourceBytes)],
+										]).get(packageId),
+									),
+							},
+						),
+					),
+				),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(failure.diagnostics).toEqual([
+				{
+					phase: "validate",
+					severity: "error",
+					code: "dependency-catalog-invalid",
+					message: 'Dependency "media" (system ryot/media) has an invalid message catalog',
+				},
+				{
+					phase: "validate",
+					severity: "error",
+					code: "dependency-unavailable",
+					message:
+						'Dependency "tracker" (user alice/tracker) is not an active plugin available to this build',
+				},
+				{
+					phase: "validate",
+					severity: "error",
+					code: "dependency-too-large",
+					message: `Dependency "large" (user alice/large) has more than ${PLUGIN_DEPENDENCY_LIMITS.sourceBytes} bytes of TypeScript sources and messages`,
+				},
+			]);
+		}),
+	);
+
+	it.effect("stops resolving once the dependencies exceed the total source limit", () =>
+		Effect.gen(function* () {
+			const requested: Array<string> = [];
+			const half = Math.floor(PLUGIN_DEPENDENCY_LIMITS.sourceBytes / 2);
+			const sizes = [PLUGIN_DEPENDENCY_LIMITS.sourceBytes - half, half, half, half, half];
+			const failure = yield* Effect.flip(
+				buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+					Effect.provide(
+						ports(
+							{
+								...extensionManifest,
+								dependencies: Object.fromEntries(
+									sizes.map((_, index) => [
+										`library-${index}`,
+										{ scope: "user", packageId: `alice/library-${index}` },
+									]),
+								),
+							},
+							[],
+							{
+								compile: () => Effect.die("Oversized dependencies reached the client compiler"),
+								resolve: (reference) =>
+									Effect.sync(() => {
+										requested.push(reference.packageId);
+										return paddedSource(sizes[requested.length - 1] ?? 0);
+									}),
+							},
+						),
+					),
+				),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(failure.diagnostics).toEqual([
+				{
+					phase: "validate",
+					severity: "error",
+					code: "dependency-too-large",
+					message: `Dependencies have more than ${PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes} bytes of TypeScript sources and messages in total`,
+				},
+			]);
+			expect(requested).toEqual([
+				"alice/library-0",
+				"alice/library-1",
+				"alice/library-2",
+				"alice/library-3",
+			]);
+		}),
+	);
+
+	it.effect("resolves no dependencies for a client without any", () =>
+		Effect.gen(function* () {
+			const compiled: Array<unknown> = [];
+			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+				Effect.provide(
+					ports({ ...extensionManifest, dependencies: {} }, [], {
+						compile: (input) =>
+							Effect.sync(() => {
+								compiled.push(input.dependencySources);
+								return compiledClient;
+							}),
+					}),
+				),
+			);
+			expect(compiled).toEqual([{}]);
 		}),
 	);
 });

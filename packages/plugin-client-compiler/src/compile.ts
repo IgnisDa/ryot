@@ -1,3 +1,4 @@
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
@@ -60,6 +61,24 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 				`Client plugin source exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.sourceBytes} bytes`,
 			);
 		}
+		let dependencyBytes = 0;
+		for (const [alias, bytes] of Object.entries(plan.dependencyBytes)) {
+			if (bytes > PLUGIN_DEPENDENCY_LIMITS.sourceBytes) {
+				return yield* clientPluginEntryFailure(
+					plan.entry,
+					"RYOT_CLIENT_DEPENDENCY_SIZE",
+					`Dependency "${alias}" source exceeds ${PLUGIN_DEPENDENCY_LIMITS.sourceBytes} bytes`,
+				);
+			}
+			dependencyBytes += bytes;
+		}
+		if (dependencyBytes > PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes) {
+			return yield* clientPluginEntryFailure(
+				plan.entry,
+				"RYOT_CLIENT_DEPENDENCY_SIZE",
+				`Dependency sources exceed ${PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes} bytes`,
+			);
+		}
 		const oversizedSourceAsset = sourceAssetEntries(plan.files).find(
 			([, contents]) => contents.byteLength > CLIENT_PLUGIN_COMPILER_LIMITS.assetBytes,
 		);
@@ -90,16 +109,9 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 		const generated = yield* generatedSources(input);
 		const dependencies = yield* resolveClientPluginCompilerDependencies;
 		const analysis = yield* analyzeClientPluginTypes(
-			{
-				...sourceFiles,
-				...generated,
-				[GENERATED_VALIDATION]: plan.validationSource,
-				...(plan.dependencyDeclarations === undefined
-					? {}
-					: { "client/__ryot_plugin_dependencies__.d.ts": plan.dependencyDeclarations }),
-			},
+			{ ...sourceFiles, ...generated, [GENERATED_VALIDATION]: plan.validationSource },
 			dependencies,
-			plan.typeAliases,
+			{ virtualEntries: plan.typeAliases, referenceFiles: plan.referenceFiles },
 		).pipe(
 			Effect.mapError((error) =>
 				clientPluginEntryFailure(
@@ -114,7 +126,7 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 			files: plan.files,
 			kernel: input.kind === "kernel",
 			parsedFiles: analysis.sourceFiles,
-			unresolvedPluginDependencies: plan.pluginDependencies,
+			pluginDependencies: plan.pluginDependencies,
 		});
 		if (policyDiagnostics.length > 0) {
 			return yield* clientPluginCompilationFailure(policyDiagnostics);

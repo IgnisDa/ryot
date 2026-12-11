@@ -5,12 +5,16 @@ Run commands from the plugin package root.
 `ryot plugin build` reads the package's source tree (`manifest/`, `backend/`, `shared/` and
 `client/`, under the policy of `@ryot-io/plugin-archive/source`), runs the message step below, and
 builds the tree with `buildPluginSource` from `@ryot-io/plugin-build`. The CLI supplies the build's
-ports: in-process backend and client compilers, and a declarer that imports authored modules with
-Bun and declares their default exports with `declarationFragment`. The manifest entry is always
-`manifest/plugin.ts`; `package.json` names only dependencies. The CLI then validates the plugin's definitions, declared queries, saved views, and controls with the ingestion validator
-against the kernel baseline and the declared dependency closure. Each dependency resolves to an
-installed npm dependency of the importing package whose `manifest/plugin.ts` declares its package ID.
-The build fails when a declared dependency is not installed. Failures print the build's diagnostics
+ports: in-process backend and client compilers, a declarer that imports authored modules with
+Bun and declares their default exports with `declarationFragment`, and dependency sources. The manifest entry is always
+`manifest/plugin.ts`; `package.json` names only dependencies. Each dependency resolves to an
+installed npm dependency of the importing package whose `manifest/plugin.ts` declares its package ID,
+and is declared once. A plugin with a client is compiled against each direct dependency's declared
+client exports and its source tree, read as the CLI reads the plugin's own. The CLI then validates the plugin's definitions, declared queries, saved views, and controls with the ingestion validator
+against the kernel baseline and the declared dependency closure, reusing those declarations.
+The build fails when a declared dependency is not installed; the CLI never fetches one, so a private
+dependency that is not in `node_modules` fails `ryot plugin build` and `ryot plugin push --check`,
+while a plain `ryot plugin push` builds against it on the server. Failures print the build's diagnostics
 as `file:line:column severity code: message`. The build records the CLI's own installed package version as the manifest's `ryotRelease`, which
 servers compare with their own release (see
 [Match the Ryot version](../../apps/docs/src/content/docs/plugins/authoring/building-and-distributing.md#match-the-ryot-version));
@@ -20,7 +24,7 @@ build it checked as the archive's cache, which servers use only for the system p
 them. Servers build private plugins from the archive's source. Use `--output <path>` for an explicit filename or `--watch`
 to rebuild after source changes.
 
-Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored imports use `@ryot-io/plugins/<alias>/<export>`. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
+Manifest `dependencies` map importer-local aliases to `{ packageId, scope }`. Authored client imports use `@ryot-io/plugins/<alias>/<export>` and type-check against the dependency's source. Compilation replaces the alias with the exact scoped package target; it does not install dependencies or select revisions.
 
 Client artifacts record the imported package/export targets and a hash of the full client declaration. Archive validation rejects an artifact whose declaration hash differs from the manifest, even when its package ID and executable bytes are unchanged. These checks establish representation consistency, not compiler provenance or publisher authenticity.
 

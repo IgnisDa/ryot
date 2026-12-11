@@ -39,6 +39,7 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 		{
 			entries: [entry],
 			files: { [entry]: source },
+			hostRoots: dependencies.hostRoots,
 			projectKind: "client SDK reference",
 			virtualRoot: "/__ryot_sdk_reference__",
 			tsserverPath: dependencies.tsserverPath,

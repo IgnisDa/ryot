@@ -17,17 +17,23 @@ import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { compilePluginPackage } from "@ryot-io/plugin-backend-compiler/plugin-manifest";
 import { buildPluginSource } from "@ryot-io/plugin-build/build";
 import type { DeclaredPluginManifest } from "@ryot-io/plugin-build/declarations";
-import { compilerPluginDiagnostics, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
+import {
+	buildError,
+	compilerPluginDiagnostics,
+	pluginBuildFailure,
+} from "@ryot-io/plugin-build/diagnostics";
 import {
 	PluginBackendCompiler,
 	PluginClientCompiler,
 	PluginDeclarer,
+	PluginDependencySources,
 } from "@ryot-io/plugin-build/ports";
 import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
 import { pluginClientFileExtension } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_DIRECTORY } from "@ryot-io/plugin-kit/messages-module";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import {
+	type Context,
 	Effect,
 	FileSystem,
 	Layer,
@@ -135,31 +141,20 @@ export const readCliRelease = Effect.fn("readCliRelease")(function* () {
 	return version;
 });
 
+type InstalledDependency = DependencyManifest & { readonly directory: string };
+
 /**
- * Resolves each declared dependency to an installed npm dependency of its importer whose
- * `manifest/plugin.ts` declares the dependency's package ID, and declares it from its sources.
+ * Resolves declared dependencies to installed npm dependencies of their importer whose
+ * `manifest/plugin.ts` declares the dependency's package ID, declaring each from its sources once.
  */
-const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
-	cwd: string,
-	manifest: Pick<PluginManifest, "dependencies">,
-) {
-	const resolved = new Map<string, DependencyManifest>();
-	const visit = Effect.fnUntraced(function* (
+const makeDependencyResolver = () => {
+	const resolved = new Map<string, InstalledDependency>();
+	const declareInstalled = Effect.fnUntraced(function* (
 		directory: string,
-		importer: Pick<PluginManifest, "dependencies">,
-	): Effect.fn.Return<
-		void,
-		BuildError | PlatformError.PlatformError,
-		Path.Path | FileSystem.FileSystem
-	> {
+		pending: ReadonlyArray<PluginPackageReference>,
+	) {
 		const path = yield* Path.Path;
 		const fs = yield* FileSystem.FileSystem;
-		const pending = Object.values(importer.dependencies ?? {}).filter(
-			(reference) => !resolved.has(dependencyKey(reference)),
-		);
-		if (pending.length === 0) {
-			return yield* Effect.void;
-		}
 		const packageJson = yield* readPackageJson(directory);
 		const pendingIds = new Set(pending.map(({ packageId }) => packageId));
 		const installed = new Map<string, { readonly name: string; readonly directory: string }>();
@@ -205,14 +200,92 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 					Effect.fail(buildFailureError(`Unable to declare ${dependency.name}`, failure)),
 				),
 			);
-			resolved.set(dependencyKey(reference), { manifest: declared, scope: reference.scope });
-			yield* visit(dependency.directory, declared);
+			resolved.set(dependencyKey(reference), {
+				manifest: declared,
+				scope: reference.scope,
+				directory: dependency.directory,
+			});
 		}
 		return yield* Effect.void;
 	});
-	yield* visit(cwd, manifest);
-	return [...resolved.values()];
-});
+
+	/** Each of `references` paired with the installed dependency it resolves to from `directory`. */
+	const resolve = Effect.fn("resolveDependencies")(function* (
+		directory: string,
+		references: ReadonlyArray<PluginPackageReference>,
+	) {
+		const pending = references.filter((reference) => !resolved.has(dependencyKey(reference)));
+		if (pending.length > 0) {
+			yield* declareInstalled(directory, pending);
+		}
+		return references.flatMap((reference) => {
+			const dependency = resolved.get(dependencyKey(reference));
+			return dependency === undefined ? [] : [[reference, dependency] as const];
+		});
+	});
+
+	/** The declared dependency closure of the package at `cwd`. */
+	const closure = Effect.fn("dependencyClosure")(function* (
+		cwd: string,
+		manifest: Pick<PluginManifest, "dependencies">,
+	) {
+		const visited = new Map<string, InstalledDependency>();
+		const visit = Effect.fnUntraced(function* (
+			directory: string,
+			importer: Pick<PluginManifest, "dependencies">,
+		): Effect.fn.Return<
+			void,
+			BuildError | PlatformError.PlatformError,
+			Path.Path | FileSystem.FileSystem
+		> {
+			const references = Object.values(importer.dependencies ?? {}).filter(
+				(reference) => !visited.has(dependencyKey(reference)),
+			);
+			for (const [reference, dependency] of yield* resolve(directory, references)) {
+				if (!visited.has(dependencyKey(reference))) {
+					visited.set(dependencyKey(reference), dependency);
+					yield* visit(dependency.directory, dependency.manifest);
+				}
+			}
+		});
+		yield* visit(cwd, manifest);
+		return [...visited.values()];
+	});
+
+	return { resolve, closure };
+};
+
+/** A dependency's client exports and source tree, from the package `resolver` installs for it. */
+const nodeModulesDependencySources = (
+	cwd: string,
+	resolver: ReturnType<typeof makeDependencyResolver>,
+	services: Context.Context<Path.Path | FileSystem.FileSystem>,
+) =>
+	PluginDependencySources.of({
+		resolve: (reference) =>
+			Effect.gen(function* () {
+				const [installed] = yield* resolver.resolve(cwd, [reference]);
+				if (installed === undefined) {
+					return undefined;
+				}
+				const [, dependency] = installed;
+				return {
+					exports: dependency.manifest.client?.exports ?? {},
+					files: yield* collectPluginSourceTree(dependency.directory),
+				};
+			}).pipe(
+				Effect.mapError((error) =>
+					pluginBuildFailure([
+						buildError(
+							"validate",
+							"dependency-unavailable",
+							error._tag === "BuildError" ? error.message : String(error),
+						),
+					]),
+				),
+				Effect.provide(services),
+			),
+	});
 
 const validateDefinitions = Effect.fn("validateDefinitions")(function* (
 	manifest: PluginManifest,
@@ -309,14 +382,20 @@ export const checkPlugin = Effect.fn("checkPlugin")(function* (cwd: string) {
 	const tree = yield* collectPluginSourceTree(cwd);
 	yield* writePluginMessages(cwd, tree);
 	const ryotRelease = yield* readCliRelease();
+	const resolver = makeDependencyResolver();
+	const services = yield* Effect.context<Path.Path | FileSystem.FileSystem>();
 	const { warnings, ...built } = yield* buildPluginSource({ tree, ryotRelease }).pipe(
 		Effect.provideService(PluginDeclarer, bunPluginDeclarer(cwd, path)),
+		Effect.provideService(
+			PluginDependencySources,
+			nodeModulesDependencySources(cwd, resolver, services),
+		),
 		Effect.catchTag("PluginBuildFailure", (failure) =>
 			Effect.fail(buildFailureError("Plugin build failed", failure)),
 		),
 	);
 	yield* Effect.forEach(formatDiagnostics(warnings), (line) => Effect.logWarning(line));
-	yield* validateDefinitions(built.manifest, yield* loadDependencyManifests(cwd, built.manifest));
+	yield* validateDefinitions(built.manifest, yield* resolver.closure(cwd, built.manifest));
 	return { tree, built, ryotRelease };
 });
 

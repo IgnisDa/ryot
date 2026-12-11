@@ -104,6 +104,19 @@ const resolveTypeScriptEntries = (from: string) => {
 	);
 };
 
+/**
+ * The directories holding the compiler's own packages and installed dependencies, which hold every
+ * declaration its type checks read from disk: the compiler package's parent and the outermost
+ * `node_modules` holding TypeScript.
+ */
+const compilerHostRoots = (compilerRoot: string, tsserverPath: string) => {
+	const nodeModules = tsserverPath.indexOf("/node_modules/");
+	return [
+		directoryOf(compilerRoot.replace(/\/$/, "")),
+		...(nodeModules === -1 ? [] : [tsserverPath.slice(0, nodeModules + "/node_modules".length)]),
+	];
+};
+
 export const resolveClientPluginCompilerDependencies = Effect.try({
 	catch: (error) =>
 		clientPluginCompilationFailure([
@@ -115,10 +128,12 @@ export const resolveClientPluginCompilerDependencies = Effect.try({
 		]),
 	try: () => {
 		const compilerRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
+		const tsserverPath = resolveTypeScriptCompilerPath(compilerRoot);
 		return {
 			compilerRoot,
+			tsserverPath,
+			hostRoots: compilerHostRoots(compilerRoot, tsserverPath),
 			typeScriptEntries: resolveTypeScriptEntries(compilerRoot),
-			tsserverPath: resolveTypeScriptCompilerPath(compilerRoot),
 			uiSdkRoot: directoryOf(Bun.resolveSync("@ryot-io/plugin-ui-sdk", compilerRoot)),
 			clientSdkRoot: directoryOf(Bun.resolveSync("@ryot-io/plugin-client-sdk", compilerRoot)),
 		};

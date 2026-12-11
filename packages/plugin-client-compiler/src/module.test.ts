@@ -1,12 +1,14 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
 	type PluginClientArtifact,
 } from "@ryot-io/plugin-client-contract";
+import { catalogMessagesModule } from "@ryot-io/plugin-kit/messages-module";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -14,7 +16,7 @@ import { TypeScriptSession } from "@ryot-io/typescript-compiler";
 import { ViteBuildService } from "@ryot-io/vite-compiler";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, Result } from "effect";
+import { Effect, FileSystem, Layer, Path, Result } from "effect";
 
 import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./limits";
 import { compileClientPluginModule } from "./module";
@@ -681,6 +683,244 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 	);
 });
 
+const dependencySource = (files: Readonly<Record<string, string>>) => ({
+	catalog: { "card.title": [{ value: "Card", type: 0 as const }] },
+	files: Object.fromEntries(Object.entries(files).map(([path, source]) => [path, bytes(source)])),
+	exports: {
+		"item-card": { kind: "component" as const, entry: "client/entries/card.tsx" },
+		"item-list": { kind: "component" as const, entry: "client/entries/list.tsx" },
+	},
+});
+const typedDependency = dependencySource({
+	"shared/broken.ts": "export const broken: string = 1;",
+	"client/entries/list.tsx": "export default function List() { return null; }",
+	"client/entries/card.tsx": `
+import type { Catalog } from "../../shared/messages.generated";
+import { broken } from "../../shared/broken";
+import Nested from "@ryot-io/plugins/nested/card";
+export default function Card(props: { count: number; title: keyof Catalog }) {
+	return <p>{props.count}{broken}{Nested}</p>;
+}`,
+});
+const compileWithDependency = (home: string, dependency = typedDependency) =>
+	compileClientPluginModule({
+		...emittedInput,
+		files: { "client/home.tsx": bytes(home) },
+		dependencySources: { sample: dependency },
+		pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
+	}).pipe(
+		Effect.provideService(
+			ViteBuildService,
+			ViteBuildService.of({ build: () => Effect.die("Invalid dependency import reached Vite") }),
+		),
+		Effect.flip,
+	);
+const compileWithHostImport = (module: string) =>
+	compileWithDependency(
+		'import { secret } from "@ryot-io/plugins/sample/item-card";\nexport const value: string = secret;\nexport default function Home() { return null; }',
+		dependencySource({
+			"client/entries/card.tsx": `export * from ${JSON.stringify(module)};\nexport default function Card() { return null; }`,
+		}),
+	);
+const catalogModuleBytes = bytes(
+	Result.getOrThrow(catalogMessagesModule(typedDependency.catalog)),
+).byteLength;
+/** Dependencies that each stage `sizes[index]` bytes, as `packageOf(index)`. */
+const dependencyInputAtSize = (
+	sizes: readonly number[],
+	packageOf = (index: number) => `test/dependency-${index}`,
+) => ({
+	...emittedInput,
+	pluginDependencies: Object.fromEntries(
+		sizes.map((_, index) => [
+			`dependency-${index}`,
+			{ scope: "user" as const, packageId: PluginPackageId.make(packageOf(index)) },
+		]),
+	),
+	dependencySources: Object.fromEntries(
+		sizes.map((size, index) => [
+			`dependency-${index}`,
+			{
+				...typedDependency,
+				files: {
+					"client/padding.css": new Uint8Array(size),
+					"client/padding.ts": new Uint8Array(size - catalogModuleBytes),
+				},
+			},
+		]),
+	),
+});
+
+it.layer(emittedLayer("export default {};"))("typed plugin dependencies", (test) => {
+	test.effect(
+		"types imports against the dependency source and ignores its internal errors",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* compileClientPluginModule({
+					...emittedInput,
+					dependencySources: { sample: typedDependency },
+					pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
+					files: {
+						"client/home.tsx": bytes(
+							'import Card from "@ryot-io/plugins/sample/item-card";\nexport default function Home() { return <Card count={1} title="card.title" />; }',
+						),
+					},
+				});
+				expect(compiled.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	test.effect.each([
+		{ props: 'count="1" title="card.title"' },
+		{ props: 'count={1} title="card.missing"' },
+	])(
+		"rejects dependency component props $props",
+		({ props }) =>
+			Effect.gen(function* () {
+				const failure = yield* compileWithDependency(
+					`import Card from "@ryot-io/plugins/sample/item-card";\nexport default function Home() { return <Card ${props} />; }`,
+				);
+				expect(failure.diagnostics).toEqual<unknown>([
+					objectContaining({ line: 2, code: "TS2322", file: "client/home.tsx" }),
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects a misspelled dependency export at its import",
+		() =>
+			Effect.gen(function* () {
+				const failure = yield* compileWithDependency(
+					'export const value = 1;\nimport Card from "@ryot-io/plugins/sample/item-crad";\nexport default function Home() { return <Card />; }',
+				);
+				expect(failure.diagnostics).toEqual([
+					{
+						line: 2,
+						column: 1,
+						severity: "error",
+						file: "client/home.tsx",
+						code: "RYOT_CLIENT_PLUGIN_EXPORT",
+						message: `Dependency "sample" (user ${dependencyPackageId}) has no client export "item-crad"; it exports: item-card, item-list`,
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"hides host files that dependency sources import",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-client-dependency-" });
+				yield* fs.writeFileString(path.join(directory, "secret.ts"), "export const secret = 1;\n");
+				const missing = yield* compileWithHostImport(path.join(directory, "missing"));
+				expect(missing.diagnostics).toEqual<unknown>([
+					objectContaining({ line: 1, code: "TS2614", file: "client/home.tsx" }),
+				]);
+				for (const module of [
+					path.join(directory, "secret"),
+					`../../../../../../..${path.join(directory, "secret")}`,
+				]) {
+					expect((yield* compileWithHostImport(module)).diagnostics).toEqual(missing.diagnostics);
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects an alias the plugin does not declare",
+		() =>
+			Effect.gen(function* () {
+				const failure = yield* compileWithDependency(
+					'import Card from "@ryot-io/plugins/other/item-card";\nexport default function Home() { return <Card />; }',
+				);
+				expect(failure.diagnostics).toEqual<unknown>([
+					objectContaining({
+						file: "client/home.tsx",
+						code: "RYOT_CLIENT_IMPORT",
+						message:
+							'Public plugin import "@ryot-io/plugins/other/item-card" is not present in the authorized export map',
+					}),
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects an import of a declared alias without dependency sources",
+		() =>
+			Effect.gen(function* () {
+				const failure = yield* compileClientPluginModule({
+					...emittedInput,
+					pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
+					files: {
+						"client/home.tsx": bytes(
+							'import Card from "@ryot-io/plugins/sample/item-card";\nexport default function Home() { return <Card />; }',
+						),
+					},
+				}).pipe(Effect.flip);
+				expect(failure.diagnostics).toEqual<unknown>([
+					objectContaining({
+						line: 1,
+						file: "client/home.tsx",
+						code: "RYOT_CLIENT_PLUGIN_EXPORT",
+						message: `Dependency "sample" (user ${dependencyPackageId}) has no client export "item-card"; it has no client exports`,
+					}),
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect.each([
+		{
+			sizes: [PLUGIN_DEPENDENCY_LIMITS.sourceBytes + 1],
+			message: `Dependency "dependency-0" source exceeds ${PLUGIN_DEPENDENCY_LIMITS.sourceBytes} bytes`,
+		},
+		{
+			message: `Dependency sources exceed ${PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes} bytes`,
+			sizes: [
+				PLUGIN_DEPENDENCY_LIMITS.sourceBytes,
+				PLUGIN_DEPENDENCY_LIMITS.sourceBytes / 2,
+				PLUGIN_DEPENDENCY_LIMITS.sourceBytes / 2 + 1,
+			],
+		},
+	])(
+		"rejects dependency sources over the size limits: $message",
+		({ sizes, message }) =>
+			Effect.gen(function* () {
+				const failure = yield* compileClientPluginModule(dependencyInputAtSize(sizes)).pipe(
+					Effect.flip,
+				);
+				expect(failure.diagnostics).toEqual<unknown>([
+					objectContaining({ message, code: "RYOT_CLIENT_DEPENDENCY_SIZE" }),
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect.each([
+		{ count: 2, name: "two packages", packageOf: (index: number) => `test/dependency-${index}` },
+		{ count: 3, packageOf: () => "test/dependency", name: "one package under three aliases" },
+	])(
+		"accepts staged dependency sources at the size boundary from $name",
+		({ count, packageOf }) =>
+			Effect.gen(function* () {
+				const compiled = yield* compileClientPluginModule(
+					dependencyInputAtSize(
+						Array.from({ length: count }, () => PLUGIN_DEPENDENCY_LIMITS.sourceBytes),
+						packageOf,
+					),
+				);
+				expect(compiled.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
+			}),
+		testTimeout,
+	);
+});
+
 it.layer(compilerPlatformLayer)("authored AST syntax", (test) => {
 	test.effect(
 		"accepts multiline approved imports and inert import text with stable artifacts",
@@ -768,6 +1008,12 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 					publicExports: {
 						zulu: { entry: "client/zulu.tsx", kind: "component" as const },
 						alpha: { entry: "client/alpha.tsx", kind: "component" as const },
+					},
+					dependencySources: {
+						sample: dependencySource({
+							"client/entries/card.tsx":
+								"export default function Card(props: { count: number; label: string }) { return <p>{props.label}{props.count}</p>; }",
+						}),
 					},
 					files: {
 						"client/plugin.css": bytes(".module-plugin { color: rebeccapurple; }"),
@@ -981,8 +1227,16 @@ export default function Alpha() {
 						),
 					},
 				};
+				const whiskey = {
+					...dependencySource({
+						"client/entries/card.tsx":
+							"export default function Card(props: { label: string }) { return <p>{props.label}</p>; }",
+					}),
+					exports: { card: { kind: "component" as const, entry: "client/entries/card.tsx" } },
+				};
 				const first = yield* compileClientPluginModule({
 					...input,
+					dependencySources: { whiskey },
 					pluginDependencies: {
 						whiskey: { packageId, scope: "system" },
 						unused: { scope: "user", packageId: dependencyPackageId },
@@ -990,6 +1244,7 @@ export default function Alpha() {
 				});
 				const second = yield* compileClientPluginModule({
 					...input,
+					dependencySources: { whiskey },
 					pluginDependencies: { whiskey: { scope: "user", packageId: dependencyPackageId } },
 				});
 				const firstJavascript = text(requiredFile(first.artifact, "module.js").contents);

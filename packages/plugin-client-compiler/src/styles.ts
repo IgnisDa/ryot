@@ -14,7 +14,7 @@ import {
 	PLUGIN_IMPORT,
 } from "./dependencies";
 import { type ClientPluginCompilerDiagnostic, clientPluginCompilerDiagnostic } from "./diagnostics";
-import { isClientSourcePath, isSharedSourcePath } from "./planning";
+import { isClientSourcePath, isSharedSourcePath, type PlannedPluginDependency } from "./planning";
 
 const isSharedSource = (path: string) => path.startsWith("shared/");
 
@@ -63,15 +63,36 @@ const isImportGlob = (meta: ts.MetaProperty) => {
 	);
 };
 
+const missingExportDiagnostic = (
+	path: string,
+	node: ts.Node,
+	alias: string,
+	exportName: string,
+	reference: PlannedPluginDependency["reference"],
+	exportNames: ReadonlySet<string>,
+): ClientPluginCompilerDiagnostic => {
+	const file = node.getSourceFile();
+	const location = file.getLineAndCharacterOfPosition(node.getStart(file));
+	const available = [...exportNames].sort();
+	return {
+		file: path,
+		severity: "error",
+		line: location.line + 1,
+		column: location.character + 1,
+		code: "RYOT_CLIENT_PLUGIN_EXPORT",
+		message: `Dependency "${alias}" (${reference.scope} ${reference.packageId}) has no client export "${exportName}"; ${available.length > 0 ? `it exports: ${available.join(", ")}` : "it has no client exports"}`,
+	};
+};
+
 const validateScript = (
 	path: string,
 	file: ts.SourceFile,
 	files: Readonly<Record<string, Uint8Array>>,
-	unresolvedPluginDependencies: ReadonlySet<string>,
+	pluginDependencies: Readonly<Record<string, PlannedPluginDependency>>,
 	kernel: boolean,
 ) => {
 	const diagnostics: ClientPluginCompilerDiagnostic[] = [];
-	const validateImport = (specifier: string) => {
+	const validateImport = (specifier: string, node: ts.Node) => {
 		if (specifier.includes("?") || specifier.includes("#") || specifier.startsWith("/")) {
 			diagnostics.push(
 				importFailure(path, `Import "${specifier}" uses an unsupported import form`),
@@ -95,14 +116,29 @@ const validateScript = (
 			return;
 		}
 		if (specifier.startsWith("@ryot-io/plugins/")) {
-			const slug = PLUGIN_IMPORT.exec(specifier)?.[1];
-			if (isSharedSource(path) || slug === undefined || !unresolvedPluginDependencies.has(slug)) {
+			const [, alias, exportName] = PLUGIN_IMPORT.exec(specifier) ?? [];
+			const dependency =
+				alias === undefined || !Object.hasOwn(pluginDependencies, alias)
+					? undefined
+					: pluginDependencies[alias];
+			if (isSharedSource(path) || alias === undefined || dependency === undefined) {
 				diagnostics.push(
 					importFailure(
 						path,
 						isSharedSource(path)
 							? `Import "${specifier}" is not allowed; plugin shared sources may only import Ryot plugin kit entry points`
 							: `Public plugin import "${specifier}" is not present in the authorized export map`,
+					),
+				);
+			} else if (exportName !== undefined && !dependency.exportNames.has(exportName)) {
+				diagnostics.push(
+					missingExportDiagnostic(
+						path,
+						node,
+						alias,
+						exportName,
+						dependency.reference,
+						dependency.exportNames,
 					),
 				);
 			}
@@ -155,7 +191,7 @@ const validateScript = (
 				);
 			}
 		} else if (reference.kind !== "import-equals-alias" && reference.specifier !== null) {
-			validateImport(reference.specifier);
+			validateImport(reference.specifier, reference.node);
 		}
 	}
 	return diagnostics;
@@ -258,16 +294,15 @@ export const validateClientSourcePolicy = ({
 	sourceFiles,
 	parsedFiles,
 	kernel = false,
-	unresolvedPluginDependencies = [],
+	pluginDependencies = {},
 }: {
 	readonly kernel?: boolean;
 	readonly files: Readonly<Record<string, Uint8Array>>;
 	readonly sourceFiles: Readonly<Record<string, string>>;
-	readonly unresolvedPluginDependencies?: readonly string[];
 	readonly parsedFiles: Readonly<Record<string, ts.SourceFile>>;
-}) => {
-	const unresolved = new Set(unresolvedPluginDependencies);
-	return Object.entries(sourceFiles).flatMap(([path, contents]) => {
+	readonly pluginDependencies?: Readonly<Record<string, PlannedPluginDependency>>;
+}) =>
+	Object.entries(sourceFiles).flatMap(([path, contents]) => {
 		if (/\.(?:test|spec)\.tsx?$/.test(path)) {
 			return [];
 		}
@@ -276,7 +311,6 @@ export const validateClientSourcePolicy = ({
 		}
 		const file = parsedFiles[path];
 		return file
-			? validateScript(path, file, files, unresolved, kernel)
+			? validateScript(path, file, files, pluginDependencies, kernel)
 			: [importFailure(path, "Script source was not parsed")];
 	});
-};

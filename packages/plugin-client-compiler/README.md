@@ -35,11 +35,25 @@ and TypeScript entry resolution. Kernel entries, `@ryot-io/kernel-messages/messa
 `@ryot-io/ryotql-recipes` entrypoints kernel renderers read, are importable only by `kind: "kernel"`
 renderer sources, so plugins cannot reference kernel keys or recipes. Client sources can use trusted
 and neutral (Plugin Kit) entries; shared sources can use only neutral registry entries and relative
-shared files. Plugin dependencies map importer-local aliases to `{ packageId, scope }`. Authored
-`@ryot-io/plugins/<alias>/<export>` imports resolve at Vite's import boundary to
-`@ryot-io/plugins/<scope>/<packageId>/<export>`, stay external, and resolve through the page import map. Dynamic
-imports, Vite query and glob imports, escaping asset URLs, and authored Tailwind `@plugin`,
-`@config`, and `@source` directives are rejected.
+shared files. Dynamic imports, Vite query and glob imports, escaping asset URLs, and authored
+Tailwind `@plugin`, `@config`, and `@source` directives are rejected.
+
+Plugin dependencies map importer-local aliases to `{ packageId, scope }`. Only client sources may
+import `@ryot-io/plugins/<alias>/<export>`, and only for a declared alias. `dependencySources`
+supply, per alias, the dependency's client exports, its `client/**` and `shared/**` files, and its
+compiled source catalog; `@ryot-io/plugin-build` supplies them for every declared alias. Planning
+stages each dependency package's TypeScript sources once, under `__dependencies/<alias>/` of the
+first alias that names it, generates its `shared/messages.generated.ts` from that catalog, and maps
+each `@ryot-io/plugins/<alias>/<export>` to the export's entry through TypeScript `paths`, so imports
+type-check against the dependency's own source. The staged files are TypeScript reference files:
+their own errors, and their own unresolved plugin imports, never fail the importing plugin. Type
+checks set `hostRoots` to the compiler package's parent directory and the `node_modules` holding
+TypeScript, so a path that a staged file imports or references outside them reads nothing from
+disk. An import of an export the dependency does not have fails with `RYOT_CLIENT_PLUGIN_EXPORT` at
+the import's line, naming the export and listing the dependency's exports; a declared alias without
+dependency sources has no exports. Authored plugin imports
+resolve at Vite's import boundary to `@ryot-io/plugins/<scope>/<packageId>/<export>`, stay
+external, and resolve through the page import map; dependency sources never reach Vite.
 
 Script policy uses the authored TypeScript ASTs from the semantic project. It checks imports,
 re-exports, import types, dynamic imports, globs, and static asset URLs without treating comments or
@@ -73,7 +87,9 @@ client SDK contract. Their manifest registrations may name only same-owner analy
 declarations also participate in the existing client declaration hash.
 Combined authored client/shared source and raw asset input is limited to 2 MiB; the generated
 message builder is bounded by the catalog limits instead. Individual raw assets remain limited to
-256 KiB. Emitted artifacts have a separate 8 MiB limit.
+256 KiB. Each dependency package's staged TypeScript sources and generated message builder are
+limited to 2 MiB and all dependency packages together to 4 MiB, by `PLUGIN_DEPENDENCY_LIMITS` from
+`@ryot-io/contract`, failing with `RYOT_CLIENT_DEPENDENCY_SIZE`. Emitted artifacts have a separate 8 MiB limit.
 
 ## Vite Module
 

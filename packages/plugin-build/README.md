@@ -22,13 +22,25 @@ same manifest, scripts and catalogs wherever it builds.
    returns what `declarationFragment` from `@ryot-io/plugin-backend-sdk/declaration` makes of its
    default export: plain JSON. The fragments together may hold at most the archive's manifest
    budget (`PLUGIN_ARCHIVE_LIMITS.maxManifestBytes`), checked as each arrives. `assembleDeclaredManifest` (`src/declarations.ts`) decodes the strict
-   authored manifest, rejecting entries the build derives, and derives operations (with their JSON
+   authored manifest, rejecting entries the build derives and more than
+   `PLUGIN_DEPENDENCY_LIMITS.count` dependencies, and derives operations (with their JSON
    Schema documents), providers, hooks, workflows, import sources, integration providers and folds
    from the definition fragments. A definition must declare the slug its script was compiled with.
 5. **Checks.** Manifest display text must name English keys with exactly the declared arguments,
    and client export entries must live under `client/entries/`.
-6. **Client.** When the manifest declares `client`, the `PluginClientCompiler` port compiles
-   `client/` and `shared/` into the client artifact.
+6. **Client.** When the manifest declares `client`, the `PluginDependencySources` port resolves
+   each dependency package its `dependencies` name, once per package and in declaration order, to
+   its client exports and source tree. The build compiles each package's English catalog from its
+   `shared/messages/` and counts the bytes the client compiler stages for it: its `client/` and
+   `shared/` TypeScript sources and the message builder generated from that catalog. Every alias of
+   a package that is unavailable, whose catalog is invalid or that stages more than
+   `PLUGIN_DEPENDENCY_LIMITS.sourceBytes` gets a `validate`-phase `dependency-unavailable`,
+   `dependency-catalog-invalid` or `dependency-too-large` diagnostic. Resolution stops with
+   `dependency-too-large` at the package that takes the total past
+   `PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes`, before the port loads another. The
+   `PluginClientCompiler` port then compiles `client/` and `shared/` into the client artifact, with
+   each alias's staged sources, exports and catalog as `dependencySources`, so dependency imports
+   type-check against the dependency's source.
 7. **Manifest.** Decodes the full manifest, recording `ryotRelease`, and rejects duplicate script
    slugs.
 
@@ -40,8 +52,9 @@ dependencies stays with the caller, which knows where they come from: the CLI re
 ## Ports and diagnostics
 
 `src/ports.ts` declares the Effect services the caller provides. The CLI provides in-process
-compilers and a declarer that imports authored modules with Bun; the server provides supervised
-compiler workers and a sandboxed declarer. A declarer must not bind host APIs: `declarationFragment`
+compilers, a declarer that imports authored modules with Bun, and dependency sources from the
+installed packages in `node_modules`; the server provides supervised compiler workers, a sandboxed
+declarer, and dependency sources from the active plugins the build's owner can depend on. A declarer must not bind host APIs: `declarationFragment`
 needs none. Every failure of the source is a `PluginBuildFailure` carrying `PluginDiagnostic` values
 from `@ryot-io/contract` (phase, code, severity, message and an optional file, line and column),
 bounded with `limitPluginDiagnostics`. A port whose host cannot run a step, such as a compiler worker

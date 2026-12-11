@@ -32,6 +32,8 @@ export type TypeScriptProjectOptions = {
 	readonly tsserverPath: string;
 	readonly entries: ReadonlyArray<string>;
 	readonly files: TypeScriptProjectSources;
+	readonly hostRoots?: ReadonlyArray<string>;
+	readonly referenceFiles?: TypeScriptProjectSources;
 	readonly configuration: TypeScriptProjectConfiguration;
 };
 
@@ -150,7 +152,9 @@ const isUnderRoot = (root: string, path: string) => path === root || path.starts
 const projectFiles = (options: TypeScriptProjectOptions) => {
 	const virtualPath = (path: string) => `${options.virtualRoot}/${path}`;
 	return new Map([
-		...Object.entries(options.files).map(([path, source]) => [virtualPath(path), source] as const),
+		...Object.entries({ ...options.referenceFiles, ...options.files }).map(
+			([path, source]) => [virtualPath(path), source] as const,
+		),
 		[
 			`${options.virtualRoot}/tsconfig.json`,
 			JSON.stringify({ files: options.entries.map(virtualPath), ...options.configuration }),
@@ -191,7 +195,12 @@ const collectDiagnostics = (
 			),
 		);
 
-		const diagnostics = [...projectDiagnostics.flat(), ...fileDiagnostics.flat(2)];
+		const referencePaths = new Set(
+			Object.keys(options.referenceFiles ?? {}).map((path) => `${options.virtualRoot}/${path}`),
+		);
+		const diagnostics = [...projectDiagnostics.flat(), ...fileDiagnostics.flat(2)].filter(
+			({ fileName }) => !(fileName && referencePaths.has(fileName)),
+		);
 		const loadedFileNames = new Set(files.map(({ fileName }) => fileName));
 		const dependencyFiles = yield* Effect.forEach(
 			new Set(
@@ -273,17 +282,29 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 		const lock = yield* Semaphore.make(1);
 		let state: undefined | SessionState;
 		let virtualRoot: string | undefined;
+		let hostRoots: undefined | ReadonlyArray<string>;
 		let virtual = createVirtualFileSystem({});
 		const isVirtualPath = (path: string) =>
 			virtualRoot !== undefined && isUnderRoot(virtualRoot, path);
+		const isHostPath = (path: string) =>
+			hostRoots === undefined ||
+			(!path.split("/").includes("..") && hostRoots.some((root) => isUnderRoot(root, path)));
+		// `undefined` reads the real file system; a hidden path reads as missing.
+		const lookup = <A>(path: string, virtualValue: () => A, missing: A) => {
+			if (isVirtualPath(path)) {
+				return virtualValue();
+			}
+			return isHostPath(path) ? undefined : missing;
+		};
+		const noEntries = { files: [], directories: [] };
 		const fs = {
-			realpath: (path) => (isVirtualPath(path) ? path : undefined),
-			readFile: (path) => (isVirtualPath(path) ? virtual.readFile?.(path) : undefined),
-			fileExists: (path) => (isVirtualPath(path) ? virtual.fileExists?.(path) : undefined),
+			realpath: (path) => lookup(path, () => path, path),
+			readFile: (path) => lookup(path, () => virtual.readFile?.(path) ?? null, null),
+			fileExists: (path) => lookup(path, () => virtual.fileExists?.(path) ?? false, false),
 			directoryExists: (path) =>
-				isVirtualPath(path) ? virtual.directoryExists?.(path) : undefined,
+				lookup(path, () => virtual.directoryExists?.(path) ?? false, false),
 			getAccessibleEntries: (path) =>
-				isVirtualPath(path) ? virtual.getAccessibleEntries?.(path) : undefined,
+				lookup(path, () => virtual.getAccessibleEntries?.(path) ?? noEntries, noEntries),
 		} satisfies FileSystem;
 		const close = Effect.suspend(() => {
 			const current = state;
@@ -313,6 +334,7 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 							}),
 					}));
 				virtualRoot = options.virtualRoot;
+				hostRoots = options.hostRoots;
 				virtual = createVirtualFileSystem(Object.fromEntries(files));
 				const snapshot = yield* typeScriptRequest(() =>
 					api.updateSnapshot(

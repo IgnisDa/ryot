@@ -37,17 +37,23 @@ import { PluginInstallationService } from "./service";
 const manifestEntry = "manifest/plugin.ts";
 
 /**
- * Uploads of built packages: `upload` registers a manifest's package, named `name`, under a new
- * token whose archive's source names it, so the builder returns that package for it.
+ * Uploads of built packages: `upload` registers a manifest's package, named `name`, with any
+ * compiled scripts and client in `built`, under a new token whose archive's source names it, so the
+ * builder returns that package for it. `uploadArchive` stores an archive as it is, such as an export
+ * of an uploaded package.
  */
 export const recordedUploads = (name: string) => {
 	const packages = new Map<string, BuiltPluginPackage>();
+	const archives = new Map<string, Uint8Array>();
 	const filesFor = (token: string) => {
 		const pluginPackage = packages.get(token);
 		assert(pluginPackage);
 		return pluginPackage.source.files;
 	};
-	const upload = (manifest: PluginManifest) => {
+	const upload = (
+		manifest: PluginManifest,
+		built: Partial<Pick<BuiltPluginPackage, "compiledClient" | "compiledScripts">> = {},
+	) => {
 		const token = `upload-${packages.size}`;
 		const files = { [manifestEntry]: new TextEncoder().encode(token) };
 		packages.set(token, {
@@ -55,9 +61,15 @@ export const recordedUploads = (name: string) => {
 				manifest,
 				compiledScripts: [],
 				catalogs: manifestCatalogs(manifest, { "test.fixture": name }),
+				...built,
 			}),
 			source: { files, hash: pluginSourceHash(files) },
 		});
+		return token;
+	};
+	const uploadArchive = (archive: Uint8Array) => {
+		const token = `archive-${archives.size}`;
+		archives.set(token, archive);
 		return token;
 	};
 	const layer = Layer.mergeAll(
@@ -88,15 +100,16 @@ export const recordedUploads = (name: string) => {
 			openObject: (locator) =>
 				Effect.succeed(
 					Stream.make(
-						writePluginArchive({
-							source: filesFor(locator.key),
-							ryotRelease: fixtureManifest().ryotRelease,
-						}),
+						archives.get(locator.key) ??
+							writePluginArchive({
+								source: filesFor(locator.key),
+								ryotRelease: fixtureManifest().ryotRelease,
+							}),
 					),
 				),
 		}),
 	);
-	return { layer, upload };
+	return { layer, upload, uploadArchive };
 };
 
 /** Retirements for a service whose tests activate nothing that rewrites stored rows. */
