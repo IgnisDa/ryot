@@ -446,11 +446,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 								if (accessFailure) {
 									return yield* accessFailure;
 								}
-								if (
-									!resolved.operation.hints.readOnly &&
-									input.writeConfirmed !== true &&
-									authorization.writeAccess !== "unattended"
-								) {
+								if (input.writeConfirmed !== true && authorization.writeAccess !== "unattended") {
 									return yield* new WriteAccessDenied({
 										reason: { code: "write-access-denied", writeAccess: authorization.writeAccess },
 									});

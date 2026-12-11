@@ -16,7 +16,7 @@ export default defineOperation({
 		auth: "user",
 		title: "Save workout",
 		demoAccess: "protected",
-		hints: { readOnly: false, idempotent: false, destructive: true },
+		hints: { idempotent: false, destructive: true },
 		description:
 			"Create or update a workout or template, including exercises and sets. Conflict snapshots reject stale updates; repeated creation calls can create additional workouts.",
 	},

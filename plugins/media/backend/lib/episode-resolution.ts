@@ -14,6 +14,7 @@ import {
 	jsonPath,
 	parameters,
 	type PluginExecutionRequest,
+	type Recipe,
 	relationshipSchemaPredicate,
 	selectedField,
 	selectedRows,
@@ -21,52 +22,21 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
-import type { ResolveEpisodesRef } from "../../shared/integration-operations";
-import { catalogMessage } from "../../shared/messages.generated";
+import {
+	resolveEpisodeParameters,
+	type ResolveEpisodesRef,
+} from "../../shared/integration-operations";
 
-const input = parameters({
+const { fields } = resolveEpisodeParameters.schema;
+const episodeParameters = parameters({
 	fields: {
-		episodeNumber: {
-			type: "integer",
-			defaultValue: 0,
-			description: "Episode number",
-			label: catalogMessage("query-parameter.episode"),
-		},
-		seasonNumber: {
-			type: "integer",
-			defaultValue: 0,
-			description: "Show season number",
-			label: catalogMessage("query-parameter.season"),
-		},
-		episodeTitle: {
-			type: "string",
-			defaultValue: "",
-			description: "Exact podcast episode title",
-			label: catalogMessage("query-parameter.episode-title"),
-		},
-		parentEntityId: {
-			type: "string",
-			validation: { required: true },
-			label: catalogMessage("query-parameter.parent"),
-			description: "Show or podcast that contains the requested item",
-		},
-		kind: {
-			type: "enum",
-			validation: { required: true },
-			label: catalogMessage("query-parameter.reference"),
-			description: "Kind of season or episode reference",
-			choices: {
-				kind: "static",
-				values: [
-					{ value: "show-season" },
-					{ value: "show" },
-					{ value: "podcast" },
-					{ value: "podcast-title" },
-				],
-			},
-		},
+		...fields,
+		seasonNumber: { ...fields.seasonNumber, defaultValue: 0 },
+		episodeTitle: { ...fields.episodeTitle, defaultValue: "" },
+		episodeNumber: { ...fields.episodeNumber, defaultValue: 0 },
 	},
 });
+
 const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 	const subject = table("entity", "episode");
 	const show = table("entity", "show"),
@@ -79,7 +49,7 @@ const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 		castNumber(jsonPath(column(entity, "properties"), key));
 	const seasonMatch = and(
 		entitySchemaPredicate(subject, "show-season", reference),
-		eq(number(subject, "seasonNumber"), input.value("seasonNumber")),
+		eq(number(subject, "seasonNumber"), episodeParameters.value("seasonNumber")),
 		exists(show, {
 			joins: [
 				join("inner", showSeason, eq(column(showSeason, "sourceEntityId"), column(show, "id"))),
@@ -88,13 +58,13 @@ const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 				entitySchemaPredicate(show, "show", reference),
 				relationshipSchemaPredicate(showSeason, "show-to-show-season", reference),
 				eq(column(showSeason, "targetEntityId"), column(subject, "id")),
-				eq(column(show, "id"), input.value("parentEntityId")),
+				eq(column(show, "id"), episodeParameters.value("parentEntityId")),
 			),
 		}),
 	);
 	const showMatch = and(
 		entitySchemaPredicate(subject, "show-episode", reference),
-		eq(number(subject, "episodeNumber"), input.value("episodeNumber")),
+		eq(number(subject, "episodeNumber"), episodeParameters.value("episodeNumber")),
 		exists(season, {
 			joins: [
 				join(
@@ -111,8 +81,8 @@ const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 				relationshipSchemaPredicate(showSeason, "show-to-show-season", reference),
 				relationshipSchemaPredicate(seasonEpisode, "show-season-to-show-episode", reference),
 				eq(column(seasonEpisode, "targetEntityId"), column(subject, "id")),
-				eq(number(season, "seasonNumber"), input.value("seasonNumber")),
-				eq(column(show, "id"), input.value("parentEntityId")),
+				eq(number(season, "seasonNumber"), episodeParameters.value("seasonNumber")),
+				eq(column(show, "id"), episodeParameters.value("parentEntityId")),
 			),
 		}),
 	);
@@ -130,12 +100,12 @@ const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 				entitySchemaPredicate(podcast, "podcast", reference),
 				relationshipSchemaPredicate(podcastEpisode, "podcast-to-podcast-episode", reference),
 				eq(column(podcastEpisode, "targetEntityId"), column(subject, "id")),
-				eq(column(podcast, "id"), input.value("parentEntityId")),
+				eq(column(podcast, "id"), episodeParameters.value("parentEntityId")),
 			),
 		}),
 	);
 	return defineRecipe({
-		parameters: input.schema,
+		parameters: episodeParameters.schema,
 		map: ({ episodes }) =>
 			Result.succeed(episodes.items.length === 1 ? (episodes.items[0]?.entityId ?? null) : null),
 		queries: {
@@ -143,37 +113,47 @@ const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 				limit: 2,
 				orderBy: [ascending(column(subject, "id"))],
 				selection: { entityId: selectedField(column(subject, "id"), Schema.String) },
-				where: input.choice("kind", {
+				where: episodeParameters.choice("kind", {
 					show: showMatch,
 					"show-season": seasonMatch,
 					"podcast-title": and(
 						podcastMatch,
-						eq(column(subject, "name"), input.value("episodeTitle")),
+						eq(column(subject, "name"), episodeParameters.value("episodeTitle")),
 					),
 					podcast: and(
 						podcastMatch,
-						eq(number(subject, "episodeNumber"), input.value("episodeNumber")),
+						eq(number(subject, "episodeNumber"), episodeParameters.value("episodeNumber")),
 					),
 				}),
 			}),
 		},
 	});
 };
+export const resolveEpisode = (
+	reference: Recipe.Arguments<ReturnType<typeof resolveEpisodeRecipe>>,
+	executeRyotql: (request: PluginExecutionRequest) => Effect.Effect<unknown, SandboxHostError>,
+) => executeRyotqlRecipe(executeRyotql, resolveEpisodeRecipe({ kind: "self" }), reference);
+
 export const resolveEpisodes = (
 	refs: ReadonlyArray<ResolveEpisodesRef>,
 	executeRyotql: (request: PluginExecutionRequest) => Effect.Effect<unknown, SandboxHostError>,
 ) =>
 	Effect.forEach(refs, (ref) =>
-		executeRyotqlRecipe(executeRyotql, resolveEpisodeRecipe({ kind: "self" }), {
-			kind: ref.kind,
-			parentEntityId:
-				ref.kind === "show" || ref.kind === "show-season" ? ref.showEntityId : ref.podcastEntityId,
-			...(ref.kind === "show" || ref.kind === "show-season"
-				? { seasonNumber: ref.seasonNumber }
-				: {}),
-			...(ref.kind === "show" || ref.kind === "podcast"
-				? { episodeNumber: ref.episodeNumber }
-				: {}),
-			...(ref.kind === "podcast-title" ? { episodeTitle: ref.episodeTitle } : {}),
-		}).pipe(Effect.map((entityId) => ({ entityId, index: ref.index }))),
+		resolveEpisode(
+			{
+				kind: ref.kind,
+				parentEntityId:
+					ref.kind === "show" || ref.kind === "show-season"
+						? ref.showEntityId
+						: ref.podcastEntityId,
+				...(ref.kind === "show" || ref.kind === "show-season"
+					? { seasonNumber: ref.seasonNumber }
+					: {}),
+				...(ref.kind === "show" || ref.kind === "podcast"
+					? { episodeNumber: ref.episodeNumber }
+					: {}),
+				...(ref.kind === "podcast-title" ? { episodeTitle: ref.episodeTitle } : {}),
+			},
+			executeRyotql,
+		).pipe(Effect.map((entityId) => ({ entityId, index: ref.index }))),
 	);

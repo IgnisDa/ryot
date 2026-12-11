@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { unavailableComputedQueriesLayer } from "@ryot-io/kernel-backend/modules/ryotql/computed.test-support";
 import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
@@ -103,7 +104,10 @@ const seed = Effect.gen(function* () {
 		}),
 	);
 });
-const database = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+const database = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("provider_lookups")),
 	Layer.provide(makeAppConfigLayer()),
 );

@@ -15,7 +15,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Add exercise note",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description:
 			"Create a private text note with an optional rating attached to an exercise and return the saved count.",
 	},

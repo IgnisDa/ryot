@@ -20,14 +20,14 @@ import { Effect, Semaphore } from "@ryot-io/plugin-kit/effect";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { workoutEditorSaveOperationSlug } from "../../shared/workout-editor-context-operations";
 import {
 	WorkoutEditorSaveInputSchema,
+	workoutEditorSaveOperationSlug,
 	WorkoutEditorSaveOutputSchema,
 } from "../../shared/workout-editor-operations";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import type { FitnessT } from "../workout/format";
-import { invokeWorkoutEditorContext } from "./context-query";
+import { loadWorkoutEditorContext } from "./context-query";
 import { createWorkoutEditorController } from "./controller";
 import { isWorkoutEditorSaving, type WorkoutEditorSaveResult } from "./controller-types";
 import { DRAFT_STORAGE_KEY } from "./draft-storage";
@@ -77,7 +77,7 @@ const createEditorSession = (
 		now: Effect.sync(() => schedule.now()),
 		iosLiveActivities: client.iosLiveActivities,
 		device: (request) => client.device(request),
-		refreshContext: invokeWorkoutEditorContext(client),
+		refreshContext: loadWorkoutEditorContext(client),
 		foreground: () => document.visibilityState === "visible",
 		upload: (request) => client.uploads.uploadPermanent(request),
 		storage: {

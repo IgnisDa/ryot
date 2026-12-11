@@ -7,16 +7,17 @@ import type {
 import type { Effect } from "@ryot-io/plugin-kit/effect";
 import type { PluginId } from "@ryot-io/plugin-kit/schema";
 
-import type { WorkoutEditorContextOutputSchema } from "../../shared/workout-editor-context-operations";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutEditorSaveInput } from "../../shared/workout-editor-operations";
+import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
 import type { FitnessText } from "../messages";
 import type { FitnessT } from "../workout/format";
 
 export type TimerName = "rest" | "execution";
 export type WorkoutEditorContext = {
 	readonly pro: boolean;
-} & typeof WorkoutEditorContextOutputSchema.Type;
+	readonly settings: WorkoutPreferenceSettings;
+};
 
 export type WorkoutEditorSaveResult =
 	| { readonly kind: "conflict" }

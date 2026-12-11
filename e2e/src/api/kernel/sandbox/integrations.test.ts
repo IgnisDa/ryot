@@ -52,7 +52,7 @@ describe("sandbox integration reads", () => {
 								auth: "integration",
 								title: "Fixture operation",
 								description: "Reads integration scope",
-								hints: { readOnly: true, idempotent: true, destructive: false },
+								hints: { idempotent: true, destructive: false },
 							},
 						}),
 						[pushEntry]: pushProviderAutomationSandboxSource({

@@ -59,6 +59,7 @@ import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-s
 import { persistKernelScript } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -119,7 +120,7 @@ const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
 	notificationStoreLayer,
 	AuthRepository.layer,
-	RyotQLService.layer,
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 	kernelMessageRegistryLayer,
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,

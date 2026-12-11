@@ -22,7 +22,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Delete workout template",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Permanently delete a workout template and its composed exercise and set data. Returns the deleted template ID.",
 	},

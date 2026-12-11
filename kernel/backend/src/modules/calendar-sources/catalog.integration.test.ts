@@ -13,6 +13,7 @@ import {
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
 import { persistPluginPackage, uninstallInstallation } from "#modules/plugins/store.test-support";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -26,9 +27,10 @@ const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const source = table("calendarSource", "source");
 
-const databaseLayer = Layer.mergeAll(RyotQLService.layer, CalendarSourcesServiceLive).pipe(
-	Layer.provideMerge(revisionDatabaseLayer),
-);
+const databaseLayer = Layer.mergeAll(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	CalendarSourcesServiceLive,
+).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
 const listSources = Effect.fn(function* (userId: UserId) {
 	const service = yield* RyotQLService;

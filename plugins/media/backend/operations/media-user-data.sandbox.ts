@@ -13,7 +13,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Remove or merge title history",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Remove media library membership and personal history, or merge that data into another title. Existing user data may be permanently deleted.",
 	},

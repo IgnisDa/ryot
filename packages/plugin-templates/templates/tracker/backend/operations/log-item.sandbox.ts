@@ -14,7 +14,7 @@ export default defineOperation({
 		auth: "user",
 		title: "Log item",
 		demoAccess: "protected",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description: "Record that one of your items was logged at the given time.",
 	},
 	run: ({ itemId, loggedAt }) =>

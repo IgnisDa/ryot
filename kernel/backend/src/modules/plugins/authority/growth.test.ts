@@ -26,7 +26,7 @@ const manifest = (overrides: Partial<PluginManifest> = {}): PluginManifest => ({
 
 const operation = (
 	slug: string,
-	overrides: { readonly readOnly?: boolean; readonly auth?: "user" | "integration" } = {},
+	overrides: { readonly auth?: "user" | "integration" } = {},
 ): PluginManifest["operations"][number] => {
 	const fields = {
 		slug,
@@ -35,9 +35,7 @@ const operation = (
 		title: `Operation ${slug}`,
 		description: `Runs ${slug}`,
 		scriptSlug: `script.${slug}`,
-		hints: overrides.readOnly
-			? { readOnly: true, idempotent: true, destructive: false }
-			: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 	};
 	return overrides.auth === "integration"
 		? { ...fields, auth: "integration" }
@@ -98,8 +96,8 @@ it("lists everything a first installation may do", () => {
 			null,
 			authority(
 				manifest({
+					operations: [operation("write")],
 					httpOrigins: ["https://api.example.com"],
-					operations: [operation("read", { readOnly: true }), operation("write")],
 					crons: [
 						{
 							slug: "daily",
@@ -132,8 +130,9 @@ it("lists everything a first installation may do", () => {
 	]);
 });
 
-it("finds no growth in changes to screens, queries, read-only operations or properties", () => {
+it("finds no growth in changes to screens, queries, approved operations or properties", () => {
 	const base = manifest({
+		operations: [operation("lookup")],
 		httpOrigins: ["https://api.example.com", "https://cdn.example.com"],
 		crons: [
 			{
@@ -150,9 +149,9 @@ it("finds no growth in changes to screens, queries, read-only operations or prop
 	expect(
 		growth(base, {
 			...base,
+			operations: [operation("lookup")],
 			httpOrigins: ["https://api.example.com"],
 			client: { homeView: null, routes: { "/": "home" } },
-			operations: [operation("lookup", { readOnly: true })],
 			hooks: [{ ...hook, name: "Renamed", slug: "renamed.automation" }],
 			configSchema: {
 				unknownKeys: "strict",
@@ -233,20 +232,12 @@ it("counts entered servers and new OAuth providers, origins or scopes", () => {
 	]);
 });
 
-it("counts write operations, a switch to writing and an access change, not read-only additions", () => {
+it("counts added operations and an access change", () => {
 	expect(
 		growth(
+			manifest({ operations: [operation("sync"), operation("save")] }),
 			manifest({
 				operations: [
-					operation("lookup", { readOnly: true }),
-					operation("sync", { readOnly: true }),
-					operation("save"),
-				],
-			}),
-			manifest({
-				operations: [
-					operation("lookup", { readOnly: true }),
-					operation("search", { readOnly: true }),
 					operation("sync"),
 					operation("save", { auth: "integration" }),
 					operation("delete"),
@@ -256,7 +247,6 @@ it("counts write operations, a switch to writing and an access change, not read-
 	).toEqual([
 		{ auth: "user", reason: "added", kind: "operation", title: "Operation delete" },
 		{ reason: "access", kind: "operation", auth: "integration", title: "Operation save" },
-		{ auth: "user", reason: "writes", kind: "operation", title: "Operation sync" },
 	]);
 });
 

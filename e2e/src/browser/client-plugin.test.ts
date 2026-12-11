@@ -414,8 +414,8 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		}
 		yield* fixture.getByRole("button", { name: "Fetch greeting" }).click();
 		yield* expectVisibleText(home, "Hello, Ryot");
-		yield* fixture.getByRole("button", { name: "Fetch with invalid payload" }).click();
-		yield* expectVisibleText(home, "Greetings are unavailable right now.");
+		yield* fixture.getByRole("button", { name: "Fetch without a name" }).click();
+		yield* expectVisibleText(home, "The server refused this greeting.");
 
 		yield* chooseFile(page, fixture.getByRole("button", { name: "Choose a file to upload" }), {
 			mimeType: "text/csv",

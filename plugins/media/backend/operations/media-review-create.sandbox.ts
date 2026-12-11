@@ -72,7 +72,7 @@ export default defineOperation({
 		auth: "user",
 		title: "Write review",
 		demoAccess: "protected",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description:
 			"Create a private media review with a rating or text, optionally linking an existing consumption event. Repeated calls can create additional review events.",
 	},

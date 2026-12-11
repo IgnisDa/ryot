@@ -320,7 +320,9 @@ and cancellation contracts belong to [imports](../../kernel/backend/src/modules/
 
 ## Workout Editor Contracts
 
-`workout-editor-context` returns defaulted installation settings and trusted Pro availability.
+The workout editor reads its preferences from the user's defaulted plugin settings
+(`client.userSettings`, decoded with `WorkoutPreferenceSettingsSchema`) and Pro availability from
+the account.
 `exercise-override-update` returns one `in-fitness-library` relationship upsert that changes only the caller's membership fields; setting a field to null
 restores inheritance, while omitted fields stay unchanged. An exercise missing from the caller's library is refused with
 `rejection.exercise-override.missing-exercise`.

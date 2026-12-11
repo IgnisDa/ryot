@@ -449,6 +449,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 					dependencies: { library: { scope: "user", packageId: libraryId } },
 					queries: {
 						items: {
+							kind: "document",
 							title: "Library items",
 							description: "Library items",
 							document: {

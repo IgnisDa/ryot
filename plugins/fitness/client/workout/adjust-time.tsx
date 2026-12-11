@@ -15,7 +15,7 @@ import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { useEffect, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { workoutTimeCorrectionOperationSlug } from "../../shared/workout-editor-context-operations";
+import { workoutTimeCorrectionOperationSlug } from "../../shared/workout-editor-operations";
 import {
 	type WorkoutProperties,
 	WorkoutPropertiesSchema,

@@ -412,18 +412,27 @@ Providers that expose only a language code retain their own language-level conve
 
 ## Operations
 
-Operation inputs/outputs live in `shared/`, including integration and episode-resolution contracts.
+Operation inputs/outputs live in `shared/`, including integration contracts.
 Manifest JSON Schema documents are generated from the same Effect schemas as the scripts.
 They publish structural constraints; business checks, including timestamp ordering and stale-update
-validation, remain authoritative at runtime. Episode resolution only reads existing entities.
+validation, remain authoritative at runtime. Every operation writes or calls a provider; reads are
+computed queries in `backend/queries/`, whose contracts also live in `shared/`.
 
 Expected media failures use
 `MediaSandboxError`; recipe failures use `RyotqlRecipeDecodeError`, and host failures retain
 `SandboxHostError`. List operations return aligned per-item misses rather than failing the whole
-operation. `resolve-episodes` instead echoes unique caller indexes; missing, duplicate, or unexpected
-indexes fail the workflow. Episode lookup uses one database query per reference and resolves only an
-unambiguous visible candidate. Podcast references can match an episode number or an exact title
-within the resolved podcast; local source episode indexes are not provider episode numbers.
+operation.
+
+Episode resolution only reads existing entities, through one resolver in
+`backend/lib/episode-resolution.ts`. The `resolve-episodes` computed query resolves one reference
+from scalar parameters (`kind`, `parentEntityId`, and `seasonNumber`, `episodeNumber` or
+`episodeTitle` as the kind needs, failing with `MediaSandboxError` when one is missing) and returns
+one `{ entityId }` row, null without a single match.
+The import workflow step `import.resolve-episodes` resolves a batch and echoes unique caller indexes;
+missing, duplicate, or unexpected indexes fail the workflow. Each reference costs one database query
+and resolves only an unambiguous visible candidate. Podcast references can match an episode number
+or an exact title within the resolved podcast; local source episode indexes are not provider episode
+numbers.
 
 Every editable media/group/creator/child schema declares `/<schema>/new`, `/<schema>/$entityId/edit`,
 and a manifest `editor` generated from `shared/media-entity-editors.ts`. Media and group editors own
@@ -456,12 +465,13 @@ are outside this policy.
 `metadata-lookup` is restricted to `ryot_browser_extension` and searches TMDB movies before shows.
 IGDB dynamic search options come from its provider and are backend-cached.
 
-Monitoring status/enable/disable accept at most 50 visible, global, provider-backed monitorable
-entities. Enable atomically adds library membership and monitoring; disable removes monitoring only.
-Their schemas live in `shared/media-monitoring-operations.ts` for backend and client use. The summary
-monitoring switch disables during a write, reports failures inline, and refreshes queries on success.
-Invalid targets return aligned misses. Demo sessions can read status and resolve episodes, but
-monitoring changes, ownership changes, and custom saves are protected.
+The `media-monitoring-status` computed query and the enable/disable operations accept at most 50
+visible, global, provider-backed monitorable entities. Enable atomically adds library membership and
+monitoring; disable removes monitoring only. Their schemas, the status query's contract included,
+live in `shared/media-monitoring-operations.ts` for backend and client use. The summary monitoring
+switch disables during a write, reports failures inline, and refreshes queries on success. Invalid
+targets return aligned misses. Demo sessions can read monitoring status and resolve episodes through
+these queries, but monitoring changes, ownership changes, and custom saves are protected.
 
 The monitoring cron pages the live target query in stable entity-ID order and retains each target-page
 result as durable workflow activity evidence before refreshing bounded provider batches with

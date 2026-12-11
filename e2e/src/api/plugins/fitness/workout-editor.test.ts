@@ -28,7 +28,6 @@ import {
 	keepSet,
 	LARGE_WORKOUT_BUDGET,
 	loadWorkoutBaseline,
-	loadWorkoutEditorContext,
 	operationInput,
 	saveWorkoutData,
 	saveWorkoutEditor,
@@ -393,24 +392,9 @@ describe("Workout editor E2E", () => {
 		}),
 	);
 
-	it.live("loads context defaults and updates an exercise override", () =>
+	it.live("updates an exercise override", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient(target);
-			const context = yield* loadWorkoutEditorContext(client);
-			expect(context).toEqual({
-				settings: {
-					dropRestTime: 0,
-					warmUpRestTime: 0,
-					muteSounds: false,
-					normalRestTime: 60,
-					failureRestTime: 0,
-					energyUnit: "kcal",
-					unitSystem: "metric",
-					promptForRestTimer: false,
-					startTimerForDurationExercises: true,
-				},
-			});
-
 			const { exerciseId } = yield* createExerciseEntityFixture(client);
 			const missing = yield* Effect.flip(
 				updateExerciseOverrides(client, {

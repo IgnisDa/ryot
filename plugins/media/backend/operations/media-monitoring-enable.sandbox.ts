@@ -22,7 +22,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Monitor titles",
-		hints: { readOnly: false, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 		description:
 			"Add provider-backed titles to the media library and enable monitoring. Existing membership and monitoring are preserved.",
 	},

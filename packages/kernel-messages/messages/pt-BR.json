@@ -428,7 +428,7 @@
 	"plugin-review.oauth-provider": "Conecta-se à sua conta",
 	"plugin-review.oauth-scopes": "Permissões: {scopes}",
 	"plugin-review.oauth-sites": "Sites: {sites}",
-	"plugin-review.operation": "{reason, select, added {Nova ação que pode alterar seus dados} writes {Agora pode alterar seus dados} access {{auth, select, integration {Os apps que você conectar agora podem executá-la} user {Agora você pode executá-la no Ryot} other {Agora você pode executá-la no Ryot}}} other {{auth, select, integration {Os apps que você conectar agora podem executá-la} user {Agora você pode executá-la no Ryot} other {Agora você pode executá-la no Ryot}}}}",
+	"plugin-review.operation": "{reason, select, added {Nova ação que pode alterar seus dados} access {{auth, select, integration {Os apps que você conectar agora podem executá-la} user {Agora você pode executá-la no Ryot} other {Agora você pode executá-la no Ryot}}} other {{auth, select, integration {Os apps que você conectar agora podem executá-la} user {Agora você pode executá-la no Ryot} other {Agora você pode executá-la no Ryot}}}}",
 	"plugin-review.other-plugin": "Outro plugin",
 	"plugin-review.plugin-dependency": "Usa os dados dele",
 	"plugin-review.plugin-export": "Usa partes das telas dele",

@@ -4,7 +4,7 @@ import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { ExerciseOverrideUpdateInputSchema } from "../../shared/workout-editor-context-operations";
+import { ExerciseOverrideUpdateInputSchema } from "../../shared/workout-editor-operations";
 import definition from "./exercise-override-update.sandbox";
 
 const { manifest } = definition;

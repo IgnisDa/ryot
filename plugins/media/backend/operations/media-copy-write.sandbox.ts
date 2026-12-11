@@ -76,7 +76,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Manage an owned copy",
-		hints: { readOnly: false, idempotent: true, destructive: true },
+		hints: { idempotent: true, destructive: true },
 		description:
 			"Add, update, or remove an owned copy by its stable client-selected ID. Adding the copy also saves its title to the media library.",
 	},

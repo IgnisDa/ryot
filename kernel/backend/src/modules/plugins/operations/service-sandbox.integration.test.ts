@@ -79,7 +79,7 @@ const fakeLayer = Layer.unwrap(
 				demoAccess: "allowed" as const,
 				description: "Rejecting operation",
 				scriptSlug: installed.compiled.manifest.slug,
-				hints: { readOnly: true, idempotent: true, destructive: false },
+				hints: { idempotent: true, destructive: false },
 			},
 			script: {
 				providerId: null,

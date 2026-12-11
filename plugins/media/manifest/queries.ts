@@ -104,18 +104,21 @@ const entity = table("entity", "reviewTitle"),
 
 export const mediaDeclaredQueries = {
 	"owned-copies": {
+		kind: "document" as const,
 		title: "Find owned copies",
 		document: mediaCopiesRecipe(reference).document,
 		description:
 			"Read owned copies, optionally filtered by title, copy ID, format, or technical properties. Page the copies query to continue.",
 	},
 	"analytics-trend": {
+		kind: "document" as const,
 		title: "Read media trend",
 		document: mediaAnalyticsTrendRecipe({ reference }).document,
 		description:
 			"Group dated media consumption by reporting calendar day, week, month, or year for the selected and comparison periods, optionally restricted to a title or media type.",
 	},
 	"activity-history": {
+		kind: "document" as const,
 		title: "Summarize media activity",
 		document: mediaActivityRecipe(reference).document,
 		description:
@@ -123,17 +126,20 @@ export const mediaDeclaredQueries = {
 	},
 	"analytics-ranking": {
 		title: "Rank titles",
+		kind: "document" as const,
 		document: mediaAnalyticsRankingRecipe({ reference }).document,
 		description:
 			"Rank titles by active observations, title completions, or episode completions within the selected reporting period. Optionally restrict by title or media type and page ranking for additional titles.",
 	},
 	upcoming: {
+		kind: "document" as const,
 		title: "Find upcoming releases",
 		document: upcomingRecipe({ reference }).document,
 		description:
 			"Find upcoming episodes, anime airings, and monitored title releases from today through daysAhead in the account's reporting time zone. Each title includes its upcoming occurrences and total occurrences in the window.",
 	},
 	[latestCompletionSuggestionsQuery]: {
+		kind: "document" as const,
 		entitlement: "pro" as const,
 		title: "Recommend from latest completion",
 		document: latestCompletionSuggestionsRecipe({ reference }).document,
@@ -141,12 +147,14 @@ export const mediaDeclaredQueries = {
 			"Recommend titles suggested by the most recently completed title that has provider suggestions, excluding titles already in your library.",
 	},
 	"analytics-summary": {
+		kind: "document" as const,
 		title: "Compare media periods",
 		document: mediaAnalyticsSummaryRecipe({ reference }).document,
 		description:
 			"Compare media consumption and reviews across selected reporting periods. Totals distinguish recorded, estimated, missing, and superseded measurements, and include processing state and undated activity.",
 	},
 	"title-history": {
+		kind: "document" as const,
 		title: "Read title history",
 		document: {
 			parameters: history.parameters,
@@ -156,6 +164,7 @@ export const mediaDeclaredQueries = {
 			"Read a title's complete media and collection history in global event order, together with its credited people. Bind entityId to the title ID; page history and people independently.",
 	},
 	[collectionRecommendationsQuery]: {
+		kind: "document" as const,
 		entitlement: "pro" as const,
 		title: "Recommend for a collection",
 		document: collectionRecommendationsRecipe({ reference }).document,
@@ -163,6 +172,7 @@ export const mediaDeclaredQueries = {
 			"Recommend titles suggested by a collection's members that are not yet in it, ordered by how many members suggest them. Bind collectionId and optionally searchText; page recommendations for more titles.",
 	},
 	"library-by-state": {
+		kind: "document" as const,
 		title: "Find library titles by state",
 		document: libraryByLifecycleStateRecipe(reference).document,
 		description:
@@ -170,6 +180,7 @@ export const mediaDeclaredQueries = {
 	},
 	reviews: {
 		title: "Read reviews",
+		kind: "document" as const,
 		description:
 			"Read reviews of media titles over a reporting period, optionally restricted to media types. Results include ratings, review text, spoiler markers, and original event properties. Page the reviews query to read older reviews.",
 		document: {

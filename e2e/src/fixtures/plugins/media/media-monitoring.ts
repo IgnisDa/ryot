@@ -1,8 +1,9 @@
 import {
 	mediaMonitoringDisableRecipe,
 	mediaMonitoringEnableRecipe,
-	mediaMonitoringStatusRecipe,
 } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { mediaMonitoringStatusQuery } from "@ryot-io/media-plugin/shared/media-monitoring-operations";
+import { declaredQuerySource } from "@ryot-io/media-plugin/shared/plugin-identity";
 import {
 	aggregate,
 	and,
@@ -68,26 +69,30 @@ export const triggerCronAndWaitForEntity = (auth: { client: Client }, entityId: 
 	});
 
 export const getMediaMonitoringStatus = (client: Client, entityId: string) =>
-	invokeOperation(client, mediaMonitoringStatusRecipe, { entityIds: [entityId] }).pipe(
-		Effect.flatMap(singleResult),
+	executeRyotQL(client, {
+		arguments: { entityIds: [entityId] },
+		source: declaredQuerySource("media-monitoring-status"),
+	}).pipe(
+		Effect.flatMap((response) =>
+			Effect.fromResult(mediaMonitoringStatusQuery.decode(response)).pipe(Effect.orDie),
+		),
+		Effect.flatMap(({ items }) => singleResult(items.items)),
 	);
 
 export const enableMediaMonitoring = (client: Client, entityId: string) =>
 	invokeOperation(client, mediaMonitoringEnableRecipe, { entityIds: [entityId] }).pipe(
-		Effect.flatMap(singleResult),
+		Effect.flatMap(({ results }) => singleResult(results)),
 	);
 
 export const disableMediaMonitoring = (client: Client, entityId: string) =>
 	invokeOperation(client, mediaMonitoringDisableRecipe, { entityIds: [entityId] }).pipe(
-		Effect.flatMap(singleResult),
+		Effect.flatMap(({ results }) => singleResult(results)),
 	);
 
-const singleResult = <Result>(output: {
-	readonly results: readonly Result[];
-}): Effect.Effect<Result> =>
-	output.results[0]
-		? Effect.succeed(output.results[0])
-		: Effect.die("Media monitoring operation returned no aligned result");
+const singleResult = <Result>(results: readonly Result[]): Effect.Effect<Result> =>
+	results[0]
+		? Effect.succeed(results[0])
+		: Effect.die("Media monitoring returned no aligned result");
 
 export const countMediaMonitoringRelationships = (input: {
 	client: Client;

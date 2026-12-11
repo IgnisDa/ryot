@@ -83,7 +83,6 @@
 		"description": "Counter for the local greet button. {count} is how many times it was pressed."
 	},
 	"home.greeting.fetch": "Fetch greeting",
-	"home.greeting.fetch-invalid": "Fetch with invalid payload",
 	"home.greeting.fetch-unnamed": "Fetch without a name",
 	"home.greeting.pending": "Requesting a greeting…",
 	"home.greeting.refused": "The server refused this greeting.",
@@ -243,6 +242,10 @@
 	"query-parameter.entity": {
 		"message": "Item",
 		"description": "Label of a query parameter that selects one entry."
+	},
+	"query-parameter.name": {
+		"message": "Name",
+		"description": "Label of a query parameter holding the name to greet."
 	},
 	"query-parameter.search": {
 		"message": "Search",

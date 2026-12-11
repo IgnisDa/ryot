@@ -94,6 +94,11 @@ const sanitize = (
 	return result;
 };
 
+export const withoutPluginConfigSecrets = (
+	schema: AppSchema<unknown>,
+	values: Readonly<Record<string, unknown>>,
+) => sanitize(schema.fields, values, "", new Set());
+
 const sanitizeDefinition = <Text>(
 	definition: AppPropertyDefinition<Text>,
 ): AppPropertyDefinition<Text> => {

@@ -54,7 +54,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Merge exercises",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Merge a custom exercise into another exercise, rewriting references and removing the source exercise. This permanently changes existing workout data.",
 	},

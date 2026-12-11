@@ -5,6 +5,7 @@ import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
+import { unavailableComputedQueriesLayer } from "@ryot-io/kernel-backend/modules/ryotql/computed.test-support";
 import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
@@ -103,10 +104,11 @@ const seed = Effect.gen(function* () {
 });
 
 export const mediaDatabaseLayer = (prefix: string) =>
-	Layer.mergeAll(RyotQLService.layer, FoldMarks.layer, Layer.effectDiscard(seed)).pipe(
-		Layer.provideMerge(isolatedDatabaseLayer(prefix)),
-		Layer.provide(makeAppConfigLayer()),
-	);
+	Layer.mergeAll(
+		RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+		FoldMarks.layer,
+		Layer.effectDiscard(seed),
+	).pipe(Layer.provideMerge(isolatedDatabaseLayer(prefix)), Layer.provide(makeAppConfigLayer()));
 
 type MediaEntity = {
 	readonly id: string;

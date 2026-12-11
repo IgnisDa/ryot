@@ -72,7 +72,7 @@ export const PluginAuthorityChange = Schema.Union([
 	change("operation", {
 		title: Schema.String,
 		auth: PluginOperationAuth,
-		reason: Schema.Literals(["added", "writes", "access"]),
+		reason: Schema.Literals(["added", "access"]),
 	}),
 	change("membership-join", {
 		target: ManifestText,

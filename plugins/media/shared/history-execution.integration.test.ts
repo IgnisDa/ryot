@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
+import { unavailableComputedQueriesLayer } from "@ryot-io/kernel-backend/modules/ryotql/computed.test-support";
 import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
@@ -98,7 +99,10 @@ const seed = Effect.gen(function* () {
 		}),
 	);
 });
-const database = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+const database = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("media_history")),
 	Layer.provide(makeAppConfigLayer()),
 );

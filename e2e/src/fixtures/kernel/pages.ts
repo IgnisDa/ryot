@@ -250,18 +250,16 @@ export const createResultsTableSavedView = (
 export const collectionWorkflowRendererSource = `
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { EntityResults, usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
-import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
-import { createRyotMutation, createRyotQuery, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery, paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, nextPageCursor, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import PokemonPicker from "@ryot-io/plugins/fixture/pokemon-picker";
 import WorkoutRowPresentation from "@ryot-io/plugins/fitness/workout-row";
 import ShowProgress from "@ryot-io/plugins/media/show-progress";
 import ShowRowPresentation from "@ryot-io/plugins/media/show-row";
 
 const Settings = Schema.Struct({ collectionId: Schema.String, pageSize: Schema.Number });
-const Greeting = Schema.Struct({ greeting: Schema.String });
 const importedDomainPresentations = [ShowRowPresentation, WorkoutRowPresentation];
 type CollectionPageInput = {
   readonly collectionId: string;
@@ -333,14 +331,6 @@ const collectionPageQuery = createRyotQuery<CollectionPageInput, CollectionPageD
   ({ client, input }) => client.data.query(collectionPageRecipe, { collectionId: input.collectionId }, { pages: { members: { after: input.after, limit: input.pageSize } } }),
   { cancelOnUnmount: true },
 );
-const greetingMutation = createRyotMutation(({ client }) => client.operations.invoke({
-  slug: "greet",
-  input: { name: "Media collection page" },
-  inputSchema: Schema.Struct({ name: Schema.String }),
-  output: Greeting,
-  packageId: PluginPackageId.make(${JSON.stringify(fixturePlugin.metadata.packageId)}),
-}));
-
 const schemaLabel = (group: CollectionPageData["grouped"][number]) => {
   if (group.ownerPackageId === ${JSON.stringify(fixturePlugin.metadata.packageId)} && group.schemaSlug === "pokemon") return "Pokemon";
   if (group.ownerPluginId === null && group.schemaSlug === "collection") return "Collections";
@@ -356,7 +346,6 @@ const CollectionPage = ({ collectionId, pageSize }: typeof Settings.Type) => {
   const last = page.data;
   const grouped = last?.grouped;
   const items = paginationItems(page.pages, (page) => page.members.items, (item) => item.entityId);
-  const greeting = useRyotMutation(greetingMutation);
   const total = grouped?.reduce((sum, group) => sum + group.count, 0) ?? 0;
   return (
     <PluginScreenFrame title="Collection dashboard">
@@ -386,11 +375,6 @@ const CollectionPage = ({ collectionId, pageSize }: typeof Settings.Type) => {
           </>
         ) : null}
         <PokemonPicker />
-        <section aria-labelledby="fixture-greeting">
-          <h2 id="fixture-greeting" className="font-display text-lg">Fixture operation</h2>
-          <Button type="button" onClick={() => greeting.mutate()}>Invoke fixture greeting</Button>
-          {greeting.data ? <StatusMessage tone="success">{greeting.data.greeting}</StatusMessage> : null}
-        </section>
       </div>
     </PluginScreenFrame>
   );

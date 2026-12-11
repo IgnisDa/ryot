@@ -23,13 +23,15 @@ import * as Deferred from "effect/Deferred";
 import { act, useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { workoutEditorSaveOperationSlug } from "../../shared/workout-editor-context-operations";
 import {
 	decodeWorkoutEditorDraft,
 	encodeWorkoutEditorDraft,
 	WorkoutEditorDraftSchema,
 } from "../../shared/workout-editor-draft";
-import type { WorkoutEditorSaveInputSchema } from "../../shared/workout-editor-operations";
+import {
+	type WorkoutEditorSaveInputSchema,
+	workoutEditorSaveOperationSlug,
+} from "../../shared/workout-editor-operations";
 import { liveDraft, preferenceSettings, startTime } from "../../tests/client/draft-fixtures";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import { useInitialDraft } from "./use-initial-draft";
@@ -133,24 +135,21 @@ it.live(
 							value: { status: "unsupported" },
 							type: "ios-live-activity-result",
 						});
-					} else if (request.type === "operation-request") {
+					} else if (request.type === "user-settings-request") {
 						page.send({
 							outcome: "success",
-							type: "operation-result",
-							committed: { events: [] },
+							type: "user-settings-result",
 							requestId: request.requestId,
-							value: {
-								settings: {
-									dropRestTime: 0,
-									warmUpRestTime: 0,
-									muteSounds: false,
-									normalRestTime: 60,
-									failureRestTime: 0,
-									energyUnit: "kcal",
-									unitSystem: "metric",
-									promptForRestTimer: false,
-									startTimerForDurationExercises: true,
-								},
+							settings: {
+								dropRestTime: 0,
+								warmUpRestTime: 0,
+								muteSounds: false,
+								normalRestTime: 60,
+								failureRestTime: 0,
+								energyUnit: "kcal",
+								unitSystem: "metric",
+								promptForRestTimer: false,
+								startTimerForDurationExercises: true,
 							},
 						});
 					}
@@ -185,14 +184,14 @@ it.live(
 					waitFor(() => {
 						respond();
 						expect(
-							page.clientMessages().filter((request) => request.type === "operation-request"),
+							page.clientMessages().filter((request) => request.type === "user-settings-request"),
 						).toHaveLength(2);
 					}),
 				);
 				yield* waitForMessagePortMacrotask;
 				yield* Effect.promise(() => clock.advance("1 second"));
 				expect(
-					page.clientMessages().filter((request) => request.type === "operation-request"),
+					page.clientMessages().filter((request) => request.type === "user-settings-request"),
 				).toHaveLength(2);
 			} finally {
 				disposePluginBridges();
@@ -357,6 +356,13 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 						type: "device-storage-result",
 						value: request.action === "get" ? stored : null,
 					});
+				} else if (request.type === "user-settings-request") {
+					page.send({
+						outcome: "success",
+						settings: preferenceSettings,
+						type: "user-settings-result",
+						requestId: request.requestId,
+					});
 				} else if (request.type === "operation-request") {
 					const isSave = request.operationSlug === workoutEditorSaveOperationSlug;
 					if (isSave && saveFailure !== undefined) {
@@ -369,10 +375,10 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 						});
 					} else {
 						page.send({
+							value: {},
 							outcome: "success",
 							type: "operation-result",
 							requestId: request.requestId,
-							value: isSave ? {} : { settings: preferenceSettings },
 							committed: isSave
 								? { events: [], entityId: EntityId.make("saved-workout") }
 								: { events: [] },

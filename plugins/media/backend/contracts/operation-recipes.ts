@@ -12,7 +12,6 @@ import {
 	MediaMonitoringDisableInput,
 	MediaMonitoringEnableInput,
 	MediaMonitoringOutput,
-	MediaMonitoringStatusInput,
 } from "../../shared/media-monitoring-operations";
 import {
 	MediaReviewCreateInput,
@@ -23,13 +22,6 @@ import {
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 const packageId = PLUGIN_PACKAGE_ID;
-
-export const mediaMonitoringStatusRecipe = defineOperationRecipe({
-	packageId,
-	output: MediaMonitoringOutput,
-	input: MediaMonitoringStatusInput,
-	operationSlug: "media-monitoring-status",
-});
 
 export const mediaMonitoringEnableRecipe = defineOperationRecipe({
 	packageId,

@@ -28,8 +28,8 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 					expect(ratingScale).toContain(`"${value}"`);
 				}
 				expect(ratingScale).not.toContain("Literals<");
-				expect(reference).toContain("publication: {");
-				expect(reference).toContain("query: <Success>");
+				expect(reference).toContain("data: {");
+				expect(reference).toContain("execute: <Success>(");
 				expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 				expect(reference).toContain("MetricGrid:");
 				expect(reference).toContain('variant: "tiles" | "panel" | "plain"');

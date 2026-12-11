@@ -11,15 +11,15 @@ import { useEffect } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import {
-	ExerciseOverrideUpdateInputSchema,
-	exerciseOverrideUpdateOperationSlug,
-	ExerciseOverrideUpdateOutputSchema,
-} from "../../shared/workout-editor-context-operations";
 import type {
 	WorkoutEditorDisplay,
 	WorkoutEditorOccurrence,
 } from "../../shared/workout-editor-draft";
+import {
+	ExerciseOverrideUpdateInputSchema,
+	exerciseOverrideUpdateOperationSlug,
+	ExerciseOverrideUpdateOutputSchema,
+} from "../../shared/workout-editor-operations";
 import {
 	type WorkoutExerciseOverrides,
 	WorkoutExerciseOverridesSchema,

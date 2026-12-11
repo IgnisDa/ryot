@@ -1,7 +1,8 @@
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { operationJsonSchemaSchema } from "@ryot-io/contract/modules/plugins/query-rows";
 import type { Capability } from "@ryot-io/contract/schema/capability";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Codegen, JsonSchema, Schema, SchemaAST, SchemaRepresentation } from "effect";
+import { Codegen, Schema, SchemaAST, SchemaRepresentation } from "effect";
 
 const schemaNamespace: Codegen.Import = {
 	imported: "*",
@@ -20,10 +21,9 @@ const typeModule = (reserved: readonly string[] = []) => {
 
 const representation = (schema: PluginOperationJsonSchema) => {
 	try {
-		const imported = SchemaRepresentation.fromJsonSchemaDocument(
-			JsonSchema.fromSchemaDraft2020_12(schema),
+		return SchemaRepresentation.toRepresentation(
+			SchemaAST.toType(operationJsonSchemaSchema(schema).ast),
 		);
-		return SchemaRepresentation.toRepresentation(SchemaAST.toType(imported.ast));
 	} catch {
 		return SchemaRepresentation.toRepresentation(Schema.Json.ast);
 	}

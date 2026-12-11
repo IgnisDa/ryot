@@ -142,8 +142,8 @@ OAuth tokens carry the scopes; API keys store them in Better Auth's `permissions
 creation. Keys created outside Ryot's account endpoint have no scopes and are read-only. Trusted
 durable work resolves `confirm`, because Ryo confirms each write itself. The auth middleware refuses
 any endpoint whose `mutationPolicy` is not `read` (every method but GET, unless annotated `read`)
-with `WriteAccessDenied` unless the level is `unattended`; plugin operations apply the same rule to non-read-only operations
-unless the agent write gate already confirmed the call.
+with `WriteAccessDenied` unless the level is `unattended`; plugin operations, which all write, apply
+the same rule unless the agent write gate already confirmed the call.
 
 Public and confidential clients register through Better Auth's `/api/auth/oauth2/register`. They use
 Authorization Code with S256 PKCE, the access scopes (all three by default), optional

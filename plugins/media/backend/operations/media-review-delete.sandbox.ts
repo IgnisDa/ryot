@@ -14,7 +14,7 @@ export default defineOperation({
 		auth: "user",
 		title: "Delete review",
 		demoAccess: "protected",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Permanently delete an existing private media review and return the affected count.",
 	},

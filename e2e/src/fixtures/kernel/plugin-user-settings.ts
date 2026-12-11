@@ -49,7 +49,7 @@ export default defineOperation({
     auth: "user",
     demoAccess: "allowed",
     title: "Fixture operation",
-    hints: { readOnly: false, idempotent: false, destructive: false },
+    hints: { idempotent: false, destructive: false },
     description: "Returns the caller's settings after applying a patch",
   },
   input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),

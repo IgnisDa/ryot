@@ -1581,8 +1581,8 @@
 		"description": "The sites a plugin connects to for an account. {sites} is a formatted list of host names."
 	},
 	"plugin-review.operation": {
-		"message": "{reason, select, added {New action that can change your data} writes {Can now change your data} access {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}} other {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}}}",
-		"description": "Explains what changed about a plugin action shown as the row's title. {reason} is added, writes or access; {auth} is user or integration."
+		"message": "{reason, select, added {New action that can change your data} access {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}} other {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}}}",
+		"description": "Explains what changed about a plugin action shown as the row's title. {reason} is added or access; {auth} is user or integration."
 	},
 	"plugin-review.other-plugin": "Another plugin",
 	"plugin-review.plugin-dependency": "Uses its data",

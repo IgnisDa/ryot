@@ -142,6 +142,10 @@
 			"types": "./shared/media-activity-operations.ts",
 			"default": "./shared/media-activity-operations.ts"
 		},
+		"./shared/media-monitoring-operations": {
+			"types": "./shared/media-monitoring-operations.ts",
+			"default": "./shared/media-monitoring-operations.ts"
+		},
 		"./shared/media-review-operations": {
 			"types": "./shared/media-review-operations.ts",
 			"default": "./shared/media-review-operations.ts"

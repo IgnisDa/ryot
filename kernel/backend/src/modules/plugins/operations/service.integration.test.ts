@@ -105,7 +105,6 @@ type AvailableOperation = (
 	| Pick<Extract<PluginOperation, { auth: "integration" }>, "auth">
 	| Pick<Extract<PluginOperation, { auth: "user" }>, "auth" | "demoAccess" | "entitlement">
 ) & {
-	readonly writes?: true;
 	readonly ownerId: UserId;
 	readonly scriptId?: string;
 	readonly pluginId: PluginId;
@@ -168,7 +167,7 @@ const resolvedOperation = (available: AvailableOperation) => ({
 					demoAccess: available.demoAccess,
 					...(available.entitlement === undefined ? {} : { entitlement: available.entitlement }),
 					description: "Fixture operation",
-					hints: { idempotent: true, destructive: false, readOnly: available.writes !== true },
+					hints: { idempotent: true, destructive: false },
 				}
 			: {
 					auth: available.auth,
@@ -178,7 +177,7 @@ const resolvedOperation = (available: AvailableOperation) => ({
 					output: { type: "string" },
 					title: "Fixture operation",
 					description: "Fixture operation",
-					hints: { readOnly: true, idempotent: true, destructive: false },
+					hints: { idempotent: true, destructive: false },
 				},
 });
 
@@ -892,11 +891,7 @@ layer(
 });
 
 layer(
-	makeLayer({
-		writeAccess: "confirm",
-		currentUserId: USER_ONE,
-		available: [{ ...systemUserOperation, writes: true }],
-	}),
+	makeLayer({ writeAccess: "confirm", currentUserId: USER_ONE, available: [systemUserOperation] }),
 )((test) => {
 	test.effect(
 		"refuses unconfirmed writes from credentials that cannot write unattended",
@@ -1328,6 +1323,7 @@ layer(makeLayer({ available: [systemUserOperation] }))((test) => {
 					payload: {},
 					userId: USER_ONE,
 					packageId: SYSTEM_PACKAGE_ID,
+					writeConfirmed: true as const,
 					operationSlug: OPERATION_SLUG,
 					idempotencyKey: "trusted-operation",
 				};

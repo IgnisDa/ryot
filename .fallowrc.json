@@ -339,7 +339,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/ryotql/{layer,service}.ts",
 					"kernel/backend/src/modules/ryotql/*/{layer,service}.ts",
-					"kernel/backend/src/modules/ryotql/{binding,script-host,sources}.ts",
+					"kernel/backend/src/modules/ryotql/{binding,computed,engine,errors,script-host,sources}.ts",
 					"kernel/backend/src/modules/ryotql/**/*test-support.ts"
 				]
 			},

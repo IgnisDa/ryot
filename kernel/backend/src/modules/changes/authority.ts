@@ -95,7 +95,11 @@ export const authorizeChangeSet = (
 	principal: ScriptExecutionPrincipal,
 ): Result.Result<ChangeSetAuthority, ChangeSetRejected> => {
 	const { subject, pluginRevision } = principal;
-	if (subject.type === "agent" || subject.type === "projection") {
+	if (
+		subject.type === "agent" ||
+		subject.type === "projection" ||
+		subject.type === "publication-visitor"
+	) {
 		return forbidden("changes", `${subject.type} executions cannot write changes`);
 	}
 	if (subject.type === "automation-run" && subject.stage === "before") {

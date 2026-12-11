@@ -130,7 +130,7 @@ export default defineOperation({
 		title: ${JSON.stringify(input.slug)},
 		demoAccess: "protected",
 		description: ${JSON.stringify(input.slug)},
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 	},
 	run: ${input.run},
 });

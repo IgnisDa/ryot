@@ -15,7 +15,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Delete exercise note",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Permanently delete an existing private exercise note and return the deleted count.",
 	},

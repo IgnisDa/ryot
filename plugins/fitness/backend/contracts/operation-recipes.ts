@@ -35,15 +35,10 @@ import {
 	ExerciseOverrideUpdateInputSchema,
 	exerciseOverrideUpdateOperationSlug,
 	ExerciseOverrideUpdateOutputSchema,
-	WorkoutEditorContextInputSchema,
-	workoutEditorContextOperationSlug,
-	WorkoutEditorContextOutputSchema,
-	workoutEditorSaveOperationSlug,
-	workoutTimeCorrectionOperationSlug,
-} from "../../shared/workout-editor-context-operations";
-import {
 	WorkoutEditorSaveInputSchema,
+	workoutEditorSaveOperationSlug,
 	WorkoutEditorSaveOutputSchema,
+	workoutTimeCorrectionOperationSlug,
 } from "../../shared/workout-editor-operations";
 import {
 	WorkoutTimeCorrectionInputSchema,
@@ -64,12 +59,6 @@ export const workoutEditorSaveRecipe = defineOperationRecipe({
 	input: WorkoutEditorSaveInputSchema,
 	output: WorkoutEditorSaveOutputSchema,
 	operationSlug: workoutEditorSaveOperationSlug,
-});
-export const workoutEditorContextRecipe = defineOperationRecipe({
-	packageId,
-	input: WorkoutEditorContextInputSchema,
-	output: WorkoutEditorContextOutputSchema,
-	operationSlug: workoutEditorContextOperationSlug,
 });
 export const exerciseOverrideUpdateRecipe = defineOperationRecipe({
 	packageId,

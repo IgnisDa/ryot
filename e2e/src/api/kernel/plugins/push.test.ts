@@ -55,7 +55,7 @@ const echoSource = (
 						auth: "user",
 						demoAccess: "allowed",
 						title: "Fixture operation",
-						hints: { readOnly: true, idempotent: true, destructive: false },
+						hints: { idempotent: true, destructive: false },
 					},
 				}),
 			),
@@ -110,6 +110,27 @@ const push = Effect.fn("push")(function* (client: Client, apiKey: string, direct
 	return { exitCode, output: stdout + stderr };
 });
 
+const pushApproved = Effect.fn("pushApproved")(function* (
+	client: Client,
+	apiKey: string,
+	directory: string,
+) {
+	const pushed = yield* push(client, apiKey, directory);
+	expect(pushed.exitCode, pushed.output).toBe<unknown>(0);
+	expect(pushed.output).toContain("waiting for approval in Ryot");
+	const [pending] = (yield* executeRyotQLRecipe(client, pluginPendingActivationsRecipe, {})).items;
+	assert(pending);
+	expect(pending.review.changes).toEqual([
+		{ auth: "user", reason: "added", kind: "operation", title: "Fixture operation" },
+	]);
+	return yield* client.call((c) =>
+		c.plugins.approveActivation({
+			params: { pendingActivationId: pending.id },
+			payload: { reviewRevision: pending.reviewRevision },
+		}),
+	);
+});
+
 const userInstallation = (client: Client, packageId: string) =>
 	listInstalledPlugins(client, { includeHidden: true }).pipe(
 		Effect.map((installations) =>
@@ -146,11 +167,8 @@ describe("ryot plugin push", () => {
 				);
 
 				yield* writeSource(directory, echoSource(manifest, "Uppercases every requested title"));
-				const installed = yield* push(client, key, directory);
-				expect(installed.exitCode, installed.output).toBe<unknown>(0);
-				const first = yield* userInstallation(client, packageId);
-				expect(first).toBeDefined();
-				const ready = yield* settledPrivateInstallation(client, first?.installationId ?? "");
+				const installed = yield* pushApproved(client, key, directory);
+				const ready = yield* settledPrivateInstallation(client, installed.id);
 				expect(ready.health).toBe("ready");
 
 				const repeated = yield* push(client, key, directory);
@@ -197,10 +215,8 @@ describe("ryot plugin push", () => {
 				),
 			);
 			yield* writeSource(directory, echoSource(manifest, "Uppercases every requested title"));
-			expect((yield* push(client, key, directory)).exitCode).toBe<unknown>(0);
-			const installed = yield* userInstallation(client, packageId);
-			assert(installed);
-			const ready = yield* settledPrivateInstallation(client, installed.installationId);
+			const installed = yield* pushApproved(client, key, directory);
+			const ready = yield* settledPrivateInstallation(client, installed.id);
 
 			yield* writeSource(
 				directory,
@@ -257,10 +273,7 @@ describe("ryot plugin push", () => {
 				),
 			);
 			yield* writeSource(directory, echoSource(manifest, "Uppercases every requested title"));
-			const pushed = yield* push(client, key, directory);
-			expect(pushed.exitCode, pushed.output).toBe<unknown>(0);
-			const installed = yield* userInstallation(client, packageId);
-			assert(installed);
+			const installed = yield* pushApproved(client, key, directory);
 
 			const headers = { "x-api-key": key };
 			const session = yield* connectMcp(headers);

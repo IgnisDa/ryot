@@ -7,7 +7,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import {
 	ExerciseOverrideUpdateInputSchema,
 	ExerciseOverrideUpdateOutputSchema,
-} from "../../shared/workout-editor-context-operations";
+} from "../../shared/workout-editor-operations";
 import {
 	workoutEditorExercisesRecipe,
 	workoutEditorMembershipRecipe,
@@ -22,7 +22,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Update exercise preferences",
-		hints: { readOnly: false, idempotent: true, destructive: true },
+		hints: { idempotent: true, destructive: true },
 		description:
 			"Change personal exercise preferences on its fitness library membership. Returns whether the exercise was saved or missing.",
 	},

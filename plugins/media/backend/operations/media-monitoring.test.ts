@@ -4,7 +4,6 @@ import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
-import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -13,30 +12,12 @@ import {
 	MediaMonitoringOutput,
 } from "../../shared/media-monitoring-operations";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
-import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
+import { monitoringRows, monitoringTarget } from "../../tests/backend/media-monitoring-rows";
 import disableDefinition from "./media-monitoring-disable.sandbox";
 import enableDefinition from "./media-monitoring-enable.sandbox";
-import statusDefinition from "./media-monitoring-status.sandbox";
 
 const disableManifest = disableDefinition.manifest;
 const enableManifest = enableDefinition.manifest;
-const statusManifest = statusDefinition.manifest;
-
-const target = (entityId: string, monitoringLibraryId: null | string = null) => ({
-	entityId,
-	entitySchemaSlug: "movie",
-	externalId: `external-${entityId}`,
-	providerId: `provider-${entityId}`,
-	monitoringLibraries: {
-		pageInfo: { limit: 1, hasMore: false },
-		items: monitoringLibraryId ? [{ libraryEntityId: monitoringLibraryId }] : [],
-	},
-});
-const rows = (items: unknown[]) => ({
-	data: {
-		targets: { items, type: "rows", pageInfo: { limit: 50, hasMore: false, nextCursor: null } },
-	},
-});
 
 const libraryRows = (items: unknown[]) => ({
 	data: {
@@ -45,86 +26,6 @@ const libraryRows = (items: unknown[]) => ({
 });
 
 describe("media monitoring operations", () => {
-	it.live(
-		"pushes monitorability and status into one query and keeps duplicate results aligned",
-		() =>
-			Effect.gen(function* () {
-				const documents: unknown[] = [];
-				const host = defineSandboxTestHost(statusManifest, {
-					executeRyotql: (document) =>
-						Effect.sync(() => {
-							documents.push(bindTestRequest(document));
-							return rows([target("entity-a", "library-1")]);
-						}),
-				});
-
-				expect(
-					yield* runSandboxTestScript(
-						statusDefinition,
-						{ entityIds: ["entity-a", "missing", "entity-a"] },
-						host,
-						execution,
-					),
-				).toEqual({
-					output: {
-						results: [
-							{ status: "found", entityId: "entity-a", isMediaMonitored: true },
-							{ status: "notFound", entityId: "missing" },
-							{ status: "found", entityId: "entity-a", isMediaMonitored: true },
-						],
-					},
-				});
-				expect(documents).toHaveLength(1);
-				expect(Schema.is(RyotQLDocument)(documents[0])).toBe(true);
-				expect(documents[0]).toEqual<unknown>(
-					objectContaining({
-						queries: objectContaining({
-							targets: objectContaining({
-								where: objectContaining({ type: "and" }),
-								from: objectContaining({ table: "entity", alias: "entity" }),
-								output: objectContaining({
-									type: "rows",
-									pagination: objectContaining({ limit: 100 }),
-									include: [
-										objectContaining({
-											key: "monitoringLibraries",
-											from: { table: "relationship", alias: "monitoringRelationship" },
-										}),
-									],
-								}),
-							}),
-						}),
-					}),
-				);
-				const nodes = ryotqlDocumentNodes(documents[0]);
-				expect(nodes).toContainEqual(
-					objectContaining({
-						type: "column",
-						field: "targetEntityId",
-						tableAlias: "monitoringRelationship",
-					}),
-				);
-				expect(nodes).toContainEqual(
-					objectContaining({
-						operator: "neq",
-						type: "comparison",
-						right: { type: "literal", value: "global" },
-						left: { type: "column", field: "ownership", tableAlias: "monitoringRelationship" },
-					}),
-				);
-				for (const field of ["providerId", "externalId"]) {
-					expect(nodes).toContainEqual(
-						objectContaining({ field, type: "column", tableAlias: "entity" }),
-					);
-				}
-				expect(nodes).not.toContainEqual(
-					objectContaining({ table: "entity", alias: "mediaLibrary" }),
-				);
-				expect(nodes).not.toContain("show-season");
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"enables valid targets with one relationship change set",
 		() =>
@@ -139,7 +40,7 @@ describe("media monitoring operations", () => {
 							).pipe(Effect.orDie);
 							return "mediaLibrary" in query.queries
 								? libraryRows([{ entityId: "library-1" }])
-								: rows([target("entity-a")]);
+								: monitoringRows([monitoringTarget("entity-a")]);
 						}),
 				});
 
@@ -183,7 +84,12 @@ describe("media monitoring operations", () => {
 			Effect.gen(function* () {
 				const host = defineSandboxTestHost(disableManifest, {
 					executeRyotql: () =>
-						Effect.succeed(rows([target("entity-a", "library-1"), target("entity-b")])),
+						Effect.succeed(
+							monitoringRows([
+								monitoringTarget("entity-a", "library-1"),
+								monitoringTarget("entity-b"),
+							]),
+						),
 				});
 
 				expect(

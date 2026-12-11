@@ -26,7 +26,7 @@ export default defineOperation({
 		auth: "user",
 		title: "Update review",
 		demoAccess: "protected",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Replace rating or text on an existing private media review. Rejects stale edits using the expected review snapshot.",
 	},

@@ -13,6 +13,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import { entityEnrichmentRequest } from "#schema/tables/enrichment";
@@ -48,7 +49,7 @@ const populateLayer = Layer.unwrap(
 		return EntityPopulation.layer.pipe(
 			Layer.provide(
 				Layer.mergeAll(
-					RyotQLService.layer,
+					RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 					EntityRetentionRepository.layer,
 					Layer.mock(TranslationsService)({}),
 					Layer.succeed(EntityPopulationTrigger, {

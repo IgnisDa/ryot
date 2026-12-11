@@ -34,6 +34,7 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -208,7 +209,7 @@ const recordedQueries = Layer.effectContext(
 				),
 		}).pipe(Context.add(ScheduleQueries, Ref.getAndSet(executions, 0)));
 	}),
-).pipe(Layer.provide(RyotQLService.layer));
+).pipe(Layer.provide(RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer))));
 
 const owner = UserId.make("owner");
 const subject = table("entity", "subject");

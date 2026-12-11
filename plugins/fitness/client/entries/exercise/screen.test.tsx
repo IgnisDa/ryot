@@ -18,7 +18,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { exerciseOverrideUpdateOperationSlug } from "../../../shared/workout-editor-context-operations";
+import { exerciseOverrideUpdateOperationSlug } from "../../../shared/workout-editor-operations";
 import {
 	emptyTotals,
 	exerciseDetails,

@@ -21,7 +21,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Create measurement metric",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description:
 			"Create a personal measurement metric with its unit and display settings. Returns the created metric ID and automatically pins it when space is available.",
 	},

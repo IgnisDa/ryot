@@ -225,19 +225,16 @@ const openHome = (scenario: Scenario, clock?: ReturnType<typeof createTestRyotCl
 	const answered = new Set<string>();
 	const answerPending = () => {
 		for (const message of page.clientMessages()) {
-			if (message.type === "operation-request" && !answered.has(message.requestId)) {
+			if (message.type === "user-settings-request" && !answered.has(message.requestId)) {
 				answered.add(message.requestId);
 				page.send({
 					outcome: "success",
-					type: "operation-result",
-					committed: { events: [] },
+					type: "user-settings-result",
 					requestId: message.requestId,
-					value: {
-						settings:
-							scenario.goal === undefined
-								? preferenceSettings
-								: { ...preferenceSettings, weeklyWorkoutGoal: scenario.goal },
-					},
+					settings:
+						scenario.goal === undefined
+							? preferenceSettings
+							: { ...preferenceSettings, weeklyWorkoutGoal: scenario.goal },
 				});
 			}
 			if (

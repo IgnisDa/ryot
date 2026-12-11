@@ -2441,7 +2441,7 @@ const upgradedOperationManifest: PluginManifest = {
 			title: "Fixture operation",
 			description: "Run fixture",
 			scriptSlug: operationScript.slug,
-			hints: { readOnly: true, idempotent: true, destructive: false },
+			hints: { idempotent: true, destructive: false },
 		},
 	],
 };
@@ -2755,7 +2755,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 						title: "Fixture operation",
 						description: "Run fixture",
 						scriptSlug: "does-not-exist",
-						hints: { readOnly: true, idempotent: true, destructive: false },
+						hints: { idempotent: true, destructive: false },
 					},
 				],
 			});
@@ -2800,7 +2800,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				description: "Run fixture",
 				demoAccess: "allowed" as const,
 				scriptSlug: operationScript.slug,
-				hints: { readOnly: true, idempotent: true, destructive: false },
+				hints: { idempotent: true, destructive: false },
 			};
 			const manifest = privateManifest({
 				scripts: [operationScript],
@@ -2834,25 +2834,6 @@ layer(makeLayer())("plugin installation harness", (test) => {
 	);
 });
 
-const operationManifest = privateManifest({
-	scripts: [operationScript],
-	operations: [
-		{
-			input: {},
-			auth: "user",
-			slug: "run.fixture",
-			demoAccess: "allowed",
-			output: { type: "null" },
-			title: "Fixture operation",
-			description: "Run fixture",
-			scriptSlug: operationScript.slug,
-			hints: { readOnly: true, idempotent: true, destructive: false },
-		},
-	],
-});
-const operationFiles = { [operationScript.entry]: bytes(operationScriptSource) };
-const operationCompiledScripts = compiledScriptsFor(operationManifest, operationFiles);
-
 layer(makeLayer())("plugin installation harness", (test) => {
 	test.effect(
 		"installs a private package in installing health and dispatches its lifecycle once",
@@ -2866,9 +2847,9 @@ layer(makeLayer())("plugin installation harness", (test) => {
 							userId,
 							config: {},
 							approver: false,
+							compiledScripts: [],
 							source: fixturePluginSource,
-							manifest: operationManifest,
-							compiledScripts: operationCompiledScripts,
+							manifest: privateManifest(),
 						}),
 					),
 				);
@@ -2905,9 +2886,9 @@ layer(
 							userId,
 							config: {},
 							approver: false,
+							compiledScripts: [],
 							source: fixturePluginSource,
-							manifest: operationManifest,
-							compiledScripts: operationCompiledScripts,
+							manifest: privateManifest(),
 						}),
 					),
 				);

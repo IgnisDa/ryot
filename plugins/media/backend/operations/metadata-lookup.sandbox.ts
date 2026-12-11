@@ -33,7 +33,7 @@ export default defineOperation({
 	public: {
 		auth: "integration",
 		title: "Match extension titles",
-		hints: { readOnly: true, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 		description:
 			"Match browser extension titles against TMDB movies and shows and return provider identifiers or per-title misses. Requires a browser extension integration and does not import entities.",
 	},

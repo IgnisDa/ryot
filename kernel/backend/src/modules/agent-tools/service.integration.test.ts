@@ -47,6 +47,7 @@ import {
 	arrayContaining,
 	objectContaining,
 	stringContaining,
+	stringMatching,
 } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
@@ -83,6 +84,7 @@ import {
 	PluginSources,
 } from "#modules/plugins/sources/service";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { ComputedQueries } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -322,7 +324,15 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(executionLayer),
 	Layer.provideMerge(CapabilityCatalog.layer),
 	Layer.provideMerge(KernelCapabilities.layer),
-	Layer.provideMerge(RyotQLService.layer),
+	Layer.provideMerge(
+		RyotQLService.layer.pipe(
+			Layer.provide(
+				Layer.succeed(ComputedQueries, {
+					run: (run) => Effect.succeed({ items: [{ value: String(run.arguments["prefix"]) }] }),
+				}),
+			),
+		),
+	),
 	Layer.provideMerge(
 		Layer.mergeAll(
 			authLayer,
@@ -343,19 +353,15 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provide(makeAppConfigLayer()),
 );
 
-const operation = (
-	slug: string,
-	readOnly: boolean,
-	demoAccess: "allowed" | "protected" = "allowed",
-): PluginOperation => ({
+const operation = (slug: string): PluginOperation => ({
 	slug,
-	demoAccess,
 	auth: "user",
 	scriptSlug: "run",
+	demoAccess: "allowed",
 	output: { type: "object" },
 	title: "Fixture operation",
 	description: `Perform ${slug}`,
-	hints: { readOnly, idempotent: readOnly, destructive: !readOnly },
+	hints: { idempotent: false, destructive: true },
 	input: { type: "object", properties: { value: { type: "string" } } },
 });
 
@@ -381,34 +387,60 @@ const searchDocument = defineRecipe({
 	},
 }).document;
 
-const registryPackage = (name: string): NormalizedPlugin => {
-	const fixture = fixtureManifest(PluginPackageId.make(`testing/${name}`));
-	const manifest: PluginManifest = {
-		...fixture,
-		hooks: [],
-		signalSchemas: [],
-		operations: [
-			operation("read", true),
-			operation("write", false),
-			operation("protected", true, "protected"),
-		],
-		queries: {
-			search: {
-				title: "Fixture query",
-				document: searchDocument,
-				description: "Search item names",
+const registrySections: Pick<PluginManifest, "queries" | "scripts" | "operations"> = {
+	operations: [operation("write")],
+	queries: {
+		search: {
+			kind: "document",
+			title: "Fixture query",
+			document: searchDocument,
+			description: "Search item names",
+		},
+	},
+	scripts: [
+		{
+			...emptySandboxExecutionMetadata,
+			slug: "run",
+			name: "Run",
+			kind: "operation",
+			entry: "backend/run.sandbox.ts",
+		},
+	],
+};
+
+const computedSections: Pick<PluginManifest, "queries" | "scripts" | "operations"> = {
+	operations: [],
+	scripts: [
+		{
+			...emptySandboxExecutionMetadata,
+			kind: "query",
+			slug: "recent",
+			name: "Recent",
+			entry: "backend/recent.sandbox.ts",
+		},
+	],
+	queries: {
+		recent: {
+			kind: "script",
+			scriptSlug: "recent",
+			title: "Recent values",
+			parameters: queryParameters.schema,
+			description: "Values seen recently",
+			result: {
+				items: {
+					type: "object",
+					required: ["value"],
+					additionalProperties: false,
+					properties: { value: { type: "string" } },
+				},
 			},
 		},
-		scripts: [
-			{
-				...emptySandboxExecutionMetadata,
-				slug: "run",
-				name: "Run",
-				kind: "operation",
-				entry: "backend/run.sandbox.ts",
-			},
-		],
-	};
+	},
+};
+
+const registryPackage = (name: string, sections = registrySections): NormalizedPlugin => {
+	const fixture = fixtureManifest(PluginPackageId.make(`testing/${name}`));
+	const manifest: PluginManifest = { ...fixture, hooks: [], signalSchemas: [], ...sections };
 	return {
 		manifest,
 		recordedManifest: manifest,
@@ -610,7 +642,7 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
 						{ writes: 3, namespace: "kernel" },
-						{ writes: 1, capabilities: 4, namespace: "testing/search-owner" },
+						{ writes: 1, capabilities: 2, namespace: "testing/search-owner" },
 					],
 				});
 				expect(
@@ -619,10 +651,8 @@ layer(registryLayer)("agent tools", (test) => {
 							.result,
 					),
 				).toEqual({
-					total: 4,
+					total: 2,
 					capabilities: [
-						"testing/search-owner:operations/protected",
-						"testing/search-owner:operations/read",
 						"testing/search-owner:operations/write",
 						"testing/search-owner:queries/search",
 					],
@@ -725,6 +755,53 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
+		"lists a computed query without controls, typed by its declared rows, and runs it",
+		() =>
+			Effect.gen(function* () {
+				const gate = approvingGate;
+				yield* installRevisionPackage(registryPackage("computed-owner", computedSections), owner);
+				const full = value(
+					(yield* call("search", { limit: 1, detail: "full", query: "seen recently" }, gate))
+						.result,
+				);
+				expect(full).toMatchObject({
+					capabilities: [
+						{
+							readOnly: true,
+							description: "Values seen recently",
+							id: "testing/computed-owner:queries/recent",
+							types: stringMatching(
+								/^export type Input = \{ readonly "pages"\?: \{ readonly "items"\?: \{ readonly "after"\?: string, readonly "limit"\?: number \} \}, readonly "arguments"\?: \{ readonly "prefix"\?: string \| null \}[^]*readonly "items": globalThis\.ReadonlyArray<\{ readonly "value": string \}>/,
+							),
+						},
+					],
+				});
+				yield* bootstrapped;
+				const [outcome] = yield* execute(
+					[
+						{
+							id: "testing/computed-owner:queries/recent",
+							input: { arguments: { prefix: "Item" }, pages: { items: { limit: 1 } } },
+						},
+					],
+					{ _tag: "approve" },
+				);
+				expect(outcome).toMatchObject({
+					value: {
+						data: {
+							items: {
+								type: "rows",
+								items: [{ value: "Item" }],
+								pageInfo: { limit: 1, hasMore: false, nextCursor: null },
+							},
+						},
+					},
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"pages collection members beyond a hundred rows within the sandbox budget",
 		() =>
 			Effect.gen(function* () {
@@ -781,7 +858,6 @@ layer(registryLayer)("agent tools", (test) => {
 						),
 				);
 				const calls = [
-					{ input: { value: "read" }, id: "testing/execute-owner:operations/read" },
 					{ input: {}, id: "testing/execute-owner:queries/search" },
 					{ input: { value: "write" }, id: "testing/execute-owner:operations/write" },
 					{ input: {}, id: "testing/execute-owner:operations/missing" },
@@ -795,65 +871,62 @@ layer(registryLayer)("agent tools", (test) => {
 				const writes = { turnId: "turn", callId: "call", _tag: "assistant" as const };
 				refusal = null;
 				const approved = yield* execute(calls, writes);
-				expect(approved[0]).toEqual({
-					value: { committed, result: { accepted: { value: "read" } } },
-				});
-				const query = approved[1];
+				const query = approved[0];
 				assert(query !== undefined && "value" in query);
 				const response = yield* Schema.decodeUnknownEffect(RyotQLResponse)(query.value);
 				const rows = response.data["items"];
 				assert(rows?.type === "rows");
 				expect(rows.items).toHaveLength(1);
-				const paged = approved[4];
+				const paged = approved[3];
 				assert(paged !== undefined && "value" in paged);
 				const pagedRows = (yield* Schema.decodeUnknownEffect(RyotQLResponse)(paged.value)).data[
 					"items"
 				];
 				assert(pagedRows?.type === "rows");
 				expect(pagedRows.items).toHaveLength(3);
-				const refused = approved[5];
+				const refused = approved[4];
 				assert(refused !== undefined && "error" in refused);
 				expect(refused.error).toContain("Invalid arguments: prefix: ");
-				expect(approved[2]).toEqual({
+				expect(approved[1]).toEqual({
 					value: { committed, result: { accepted: { value: "write" } } },
 				});
-				expect(approved[3]).toEqual({
+				expect(approved[2]).toEqual({
 					error:
 						"Unknown capability: testing/execute-owner:operations/missing. Use search to find capability IDs.",
 				});
 				const recorded = yield* Ref.get(yield* Recorded);
 				expect(recorded).toContainEqual({
-					index: 2,
+					index: 1,
 					settled: { committed, result: { accepted: { value: "write" } } },
 				});
 				expect(recorded).toContainEqual(
 					objectContaining({
 						operationSlug: "write",
 						payload: { value: "write" },
-						idempotencyKey: "execution:2",
+						idempotencyKey: "execution:1",
 						sourcePin: objectContaining({ revisionId: installed.revisionId }),
 					}),
 				);
 				refusal = declinedWrite;
 				const declined = yield* execute(calls, writes);
-				expect(declined[2]).toEqual({ error: "The user declined this change." });
+				expect(declined[1]).toEqual({ error: "The user declined this change." });
 				expect(yield* Ref.get(yield* Recorded)).toContainEqual({
-					index: 2,
+					index: 1,
 					settled: { declined: true },
 				});
-				expect(yield* Ref.get(yield* Recorded)).not.toContainEqual({ index: 2, expired: true });
+				expect(yield* Ref.get(yield* Recorded)).not.toContainEqual({ index: 1, expired: true });
 
 				yield* Ref.set(yield* Recorded, []);
 				refusal = new CompletionExpired();
 				const expired = yield* execute(calls, writes);
-				expect(expired[2]).toEqual({ error: "The user declined this change." });
+				expect(expired[1]).toEqual({ error: "The user declined this change." });
 				const recordedExpiry = yield* Ref.get(yield* Recorded);
-				expect(recordedExpiry).toContainEqual({ index: 2, expired: true });
-				expect(recordedExpiry).toContainEqual({ index: 2, settled: { declined: true } });
+				expect(recordedExpiry).toContainEqual({ index: 1, expired: true });
+				expect(recordedExpiry).toContainEqual({ index: 1, settled: { declined: true } });
 
 				expiredDecision = "approve";
 				const decidedBeforeExpiry = yield* execute(calls, writes);
-				expect(decidedBeforeExpiry[2]).toEqual({
+				expect(decidedBeforeExpiry[1]).toEqual({
 					value: { committed, result: { accepted: { value: "write" } } },
 				});
 				expiredDecision = "decline";
@@ -1392,12 +1465,8 @@ layer(registryLayer)("agent tools", (test) => {
 						dependencies: [],
 						entityTypes: ["fixture-entity"],
 						queries: [{ name: "search", title: "Fixture query" }],
+						operations: [{ auth: "user", slug: "write", title: "Fixture operation" }],
 						clientExports: [{ name: "card", kind: "component", entry: "client/card.tsx" }],
-						operations: ["read", "write", "protected"].map((slug) => ({
-							slug,
-							auth: "user",
-							title: "Fixture operation",
-						})),
 					},
 				});
 				expect(

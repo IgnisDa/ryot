@@ -2,8 +2,8 @@ import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { revisionDefinitions } from "@ryot-io/definitions/source";
+import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import { PluginId } from "@ryot-io/plugin-kit/schema";
 import type { Recipe } from "@ryot-io/ryotql";
 import { compileControlFilter, resolveControl } from "@ryot-io/ryotql-recipes/controls";
@@ -71,5 +71,5 @@ const workoutBindingContext = (
 		},
 	};
 };
-export const bindWorkoutRequest = (request: PluginExecutionRequest) =>
+export const bindWorkoutRequest = (request: PluginBridgeExecutionRequest) =>
 	bindTestRequest(request, workoutBindingContext(requireInlineDocument(request)));

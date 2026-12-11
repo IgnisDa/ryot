@@ -15,7 +15,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Update exercise note",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Replace the text or rating of an existing private exercise note. Returns the updated count.",
 	},

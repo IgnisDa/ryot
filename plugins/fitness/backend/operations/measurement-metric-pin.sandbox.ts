@@ -21,7 +21,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Pin measurement metric",
-		hints: { readOnly: false, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 		description:
 			"Set whether a measurement metric is pinned. Enforces the pin limit without changing recorded readings.",
 	},

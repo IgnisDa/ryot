@@ -61,7 +61,7 @@ const operation = (slug: string): PluginOperation => ({
 	input: { type: "object" },
 	output: { type: "object" },
 	description: "Save an item",
-	hints: { readOnly: false, idempotent: false, destructive: false },
+	hints: { idempotent: false, destructive: false },
 });
 
 /** A plugin with its own item type, written by its `slug` operation, and a client. */
@@ -119,6 +119,7 @@ const notes = (packageId: PluginPackageId, dependency?: PluginPackageId): Plugin
 		dependencies: { shelf: { scope: "user", packageId: dependency } },
 		queries: {
 			books: {
+				kind: "document",
 				title: "Shelf books",
 				description: "Books on the shelf",
 				document: {

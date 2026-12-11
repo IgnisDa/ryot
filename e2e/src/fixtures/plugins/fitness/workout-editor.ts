@@ -1,7 +1,6 @@
 import {
 	exerciseOverrideUpdateRecipe,
 	workoutDeleteRecipe,
-	workoutEditorContextRecipe,
 	workoutEditorSaveRecipe,
 	workoutTimeCorrectionRecipe,
 } from "@ryot-io/fitness-plugin/contracts/operation-recipes";
@@ -68,9 +67,6 @@ export const saveWorkoutEditor = (
 			),
 		};
 	});
-
-export const loadWorkoutEditorContext = (client: Client) =>
-	invokeOperation(client, workoutEditorContextRecipe, {});
 
 export const correctWorkoutTimes = (
 	client: Client,

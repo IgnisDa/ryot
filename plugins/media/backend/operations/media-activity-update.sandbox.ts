@@ -213,7 +213,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Update media activity",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Change existing media activity using its expected snapshot. Rejects stale edits and invalid episode or time changes.",
 	},

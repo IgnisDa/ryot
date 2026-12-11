@@ -1,4 +1,4 @@
-import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
+import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import type { RyotClientAdapter } from "@ryot-io/plugin-client-sdk";
 import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -27,7 +27,7 @@ type LocalDateTimeParts = {
 	readonly millisecond?: number;
 };
 
-export const requestQueryNames = (request: PluginExecutionRequest) => {
+export const requestQueryNames = (request: PluginBridgeExecutionRequest) => {
 	const { source } = request;
 	if (source.kind !== "plugin") {
 		return Object.keys(bindTestRequest(request).queries);

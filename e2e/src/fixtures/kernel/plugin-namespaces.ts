@@ -282,7 +282,7 @@ const changesFor = (input: typeof Input.Type): ChangeSet | undefined => {
 export default defineOperation({
   name: "Whiskey operation",
   slug: "inspect",
-  public: { auth: "user", demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { readOnly: false, idempotent: false, destructive: false } },
+  public: { auth: "user", demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { idempotent: false, destructive: false } },
   input: Input,
   output: Schema.Unknown,
   run: (input, host) => Effect.gen(function* () {
@@ -377,7 +377,7 @@ export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint",
 const integrationSource = (label: string) => `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { readOnly: true, idempotent: true, destructive: false } }, input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
+export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { idempotent: true, destructive: false } }, input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
 `;
 
 const kernelWriteChunksSource = (label: string, strength: string | number) => `
@@ -446,7 +446,7 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({
   name: "Retained Whiskey writer",
   slug: "retained-writer",
-  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { readOnly: false, idempotent: false, destructive: false } }, input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
+  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { idempotent: false, destructive: false } }, input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -800,8 +800,8 @@ const namespacePackage = (input: {
 				title: "Fixture operation",
 				slug: "inspect-integration",
 				scriptSlug: "inspect-integration",
+				hints: { idempotent: true, destructive: false },
 				description: "Inspect an exact integration installation",
-				hints: { readOnly: true, idempotent: true, destructive: false },
 				input: {
 					type: "object",
 					additionalProperties: false,
@@ -822,8 +822,8 @@ const namespacePackage = (input: {
 				demoAccess: "protected",
 				title: "Retained writer",
 				scriptSlug: "retained-writer",
+				hints: { idempotent: false, destructive: false },
 				description: "Write a bottle once its gate opens",
-				hints: { readOnly: false, idempotent: false, destructive: false },
 				input: {
 					type: "object",
 					required: ["gateUrl"],
@@ -839,7 +839,7 @@ const namespacePackage = (input: {
 				demoAccess: "allowed",
 				title: "Fixture operation",
 				description: "Inspect exact namespace",
-				hints: { readOnly: false, idempotent: false, destructive: false },
+				hints: { idempotent: false, destructive: false },
 				input: {
 					required: [],
 					type: "object",

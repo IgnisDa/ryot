@@ -86,24 +86,21 @@ const mountTemplate = (input: {
 				continue;
 			}
 			answered.add(request.requestId);
-			if (request.type === "operation-request") {
+			if (request.type === "user-settings-request") {
 				page.send({
 					outcome: "success",
-					type: "operation-result",
-					committed: { events: [] },
+					type: "user-settings-result",
 					requestId: request.requestId,
-					value: {
-						settings: {
-							dropRestTime: 0,
-							energyUnit: "kJ",
-							muteSounds: true,
-							warmUpRestTime: 0,
-							normalRestTime: 60,
-							failureRestTime: 0,
-							promptForRestTimer: false,
-							startTimerForDurationExercises: true,
-							unitSystem: input.unitSystem ?? "imperial",
-						},
+					settings: {
+						dropRestTime: 0,
+						energyUnit: "kJ",
+						muteSounds: true,
+						warmUpRestTime: 0,
+						normalRestTime: 60,
+						failureRestTime: 0,
+						promptForRestTimer: false,
+						startTimerForDurationExercises: true,
+						unitSystem: input.unitSystem ?? "imperial",
 					},
 				});
 			} else if (request.type === "ryotql-request") {
@@ -205,9 +202,9 @@ it.live(
 			);
 			expect(queries).toEqual(["entity", "exercises", "membership", "targets", "equipment"]);
 			expect(page.clientMessages().filter(({ type }) => type === "ryotql-request")).toHaveLength(5);
-			expect(page.clientMessages().filter(({ type }) => type === "operation-request")).toHaveLength(
-				1,
-			);
+			expect(
+				page.clientMessages().filter(({ type }) => type === "user-settings-request"),
+			).toHaveLength(1);
 			expect(screen.getByText("No planned sets.")).toBeTruthy();
 			expect(screen.getByText("Keep control")).toBeTruthy();
 			expect(screen.getAllByText("Chest · Barbell")).toHaveLength(2);

@@ -21,7 +21,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Stop monitoring titles",
-		hints: { readOnly: false, idempotent: true, destructive: true },
+		hints: { idempotent: true, destructive: true },
 		description:
 			"Remove monitoring from provider-backed titles while retaining their library membership and personal history.",
 	},

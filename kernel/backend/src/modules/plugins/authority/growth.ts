@@ -55,19 +55,12 @@ export const authorityGrowth = (
 		...newItems(base?.schedules ?? [], candidate.schedules),
 		...newItems(base?.reactions ?? [], candidate.reactions),
 		...candidate.operations.flatMap((operation): ReadonlyArray<PluginAuthorityChange> => {
-			const { auth, title, readOnly } = operation;
+			const { auth, title } = operation;
 			const approved = base?.operations.find(({ slug }) => slug === operation.slug);
 			if (approved === undefined) {
-				return readOnly ? [] : [{ auth, title, reason: "added", kind: "operation" }];
+				return [{ auth, title, reason: "added", kind: "operation" }];
 			}
-			return [
-				...(approved.readOnly && !readOnly
-					? [{ auth, title, reason: "writes", kind: "operation" } as const]
-					: []),
-				...(approved.auth === auth
-					? []
-					: [{ auth, title, reason: "access", kind: "operation" } as const]),
-			];
+			return approved.auth === auth ? [] : [{ auth, title, reason: "access", kind: "operation" }];
 		}),
 		...newItems(base?.memberships ?? [], candidate.memberships),
 		...newItems(base?.dataShape ?? [], candidate.dataShape),

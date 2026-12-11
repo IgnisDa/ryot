@@ -36,7 +36,6 @@ type ScriptAuthority = {
 type PluginOperationAuthority = {
 	readonly slug: string;
 	readonly title: string;
-	readonly readOnly: boolean;
 	readonly auth: PluginOperationAuth;
 };
 
@@ -95,14 +94,7 @@ export const pluginAuthority = (
 
 	return {
 		origins: sortedUnique(origins),
-		operations: bySlug(
-			manifest.operations.map(({ slug, auth, title, hints }) => ({
-				slug,
-				auth,
-				title,
-				readOnly: hints.readOnly,
-			})),
-		),
+		operations: bySlug(manifest.operations.map(({ slug, auth, title }) => ({ slug, auth, title }))),
 		capabilities: canonicalItems(
 			scripts.flatMap(({ metadata }) =>
 				metadata.capabilities.map((capability) =>

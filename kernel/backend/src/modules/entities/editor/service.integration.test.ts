@@ -47,6 +47,7 @@ import {
 } from "#modules/relationships/lifecycle.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
@@ -385,9 +386,10 @@ const editorCase = (
 ) => layer(freshLayer())(name, (test) => test.effect(name, () => body, testTimeout));
 
 const freshLayer = () =>
-	Layer.merge(IdempotencyKeys.layer, RyotQLService.layer).pipe(
-		Layer.provideMerge(relationshipChangeSetsLayer()),
-	);
+	Layer.merge(
+		IdempotencyKeys.layer,
+		RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	).pipe(Layer.provideMerge(relationshipChangeSetsLayer()));
 
 describe("EntityEditorService", () => {
 	editorCase(

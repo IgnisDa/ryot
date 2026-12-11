@@ -22,11 +22,13 @@ export default definePlugin({
 	},
 	queries: {
 		item: {
+			kind: "document",
 			title: "Read an item",
 			document: itemRecipe({ kind: "self" }).document,
 			description: "One item's name and description.",
 		},
 		items: {
+			kind: "document",
 			title: "List items",
 			document: itemsRecipe({ kind: "self" }).document,
 			description: "Every item added from the online source.",

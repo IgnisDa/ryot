@@ -1,36 +1,34 @@
-import type { RyotClient } from "@ryot-io/plugin-client-sdk";
+import { type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Effect } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { isEntitled } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import {
-	WorkoutEditorContextInputSchema,
-	workoutEditorContextOperationSlug,
-	WorkoutEditorContextOutputSchema,
-} from "../../shared/workout-editor-context-operations";
+import { WorkoutPreferenceSettingsSchema } from "../../shared/workout-editor-preferences";
 import type { WorkoutEditorContext } from "./controller-types";
 
-export const invokeWorkoutEditorContext = (client: RyotClient) =>
+export const loadWorkoutEditorContext = (client: RyotClient) =>
 	Effect.all(
 		{
 			account: client.account,
-			operation: client.operations.invoke({
-				input: {},
-				refreshOnSuccess: false,
-				packageId: PLUGIN_PACKAGE_ID,
-				slug: workoutEditorContextOperationSlug,
-				output: WorkoutEditorContextOutputSchema,
-				inputSchema: WorkoutEditorContextInputSchema,
-			}),
+			settings: client
+				.userSettings(client.pluginIdentity(PLUGIN_PACKAGE_ID).pluginId)
+				.pipe(
+					Effect.flatMap((settings) =>
+						Schema.decodeUnknownEffect(WorkoutPreferenceSettingsSchema)(settings).pipe(
+							Effect.mapError(() => new RyotClientError({ reason: "malformed-result" })),
+						),
+					),
+				),
 		},
 		{ concurrency: "unbounded" },
 	).pipe(
-		Effect.map(({ account, operation }): WorkoutEditorContext =>
-			Object.assign({}, operation, { pro: isEntitled(account.entitlements, "pro") }),
-		),
+		Effect.map(({ account, settings }): WorkoutEditorContext => ({
+			settings,
+			pro: isEntitled(account.entitlements, "pro"),
+		})),
 	);
 
 export const workoutEditorContextQuery = createRyotQuery(({ client }) =>
-	invokeWorkoutEditorContext(client),
+	loadWorkoutEditorContext(client),
 );

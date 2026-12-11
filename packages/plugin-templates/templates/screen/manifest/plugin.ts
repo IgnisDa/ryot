@@ -22,6 +22,7 @@ export default definePlugin({
 	},
 	queries: {
 		recent: {
+			kind: "document",
 			document: recentRecipe().document,
 			title: "List recently added items",
 			description: "The items the person added most recently, of every type.",

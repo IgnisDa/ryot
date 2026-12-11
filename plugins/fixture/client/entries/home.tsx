@@ -20,7 +20,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, FileButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
@@ -28,6 +28,7 @@ import { useState } from "react";
 // oxlint-disable-next-line import/no-unassigned-import
 import "../styles.css";
 
+import { greetQuery } from "../../shared/greet";
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import importedLogo from "../imported-logo.png";
@@ -35,32 +36,22 @@ import logo from "../logo.svg";
 import { fixtureClientPluginCatalogRecipe } from "../query-recipes";
 import { fixtureRoute } from "../targets";
 
-const Greeting = Schema.Struct({ greeting: Schema.String });
-
-const GreetingInput = Schema.Struct({ name: Schema.Union([Schema.String, Schema.Finite]) });
-
 const catalogTones = { error: "error", pending: "pending", success: "success" } as const;
 
-const greetingTones = {
-	error: "error",
-	idle: "pending",
-	pending: "pending",
-	success: "success",
-} as const;
+const greetingTones = { error: "error", pending: "pending", success: "success" } as const;
 
 const fixtureClientPluginCatalogQuery = createRyotQuery(({ client }) =>
 	client.data.query(fixtureClientPluginCatalogRecipe, {}),
 );
 
-const greetingMutation = createRyotMutation<typeof GreetingInput.Type, typeof Greeting.Type>(
-	({ input, client }) =>
-		client.operations.invoke({
-			input,
-			slug: "greet",
-			output: Greeting,
-			inputSchema: GreetingInput,
-			packageId: PLUGIN_PACKAGE_ID,
-		}),
+const greetingQuery = createRyotQuery<string, string>(({ input, client }) =>
+	client.data
+		.queryDeclared(
+			greetQuery,
+			{ scope: "user", kind: "plugin", query: "greet", packageId: PLUGIN_PACKAGE_ID },
+			{ name: input },
+		)
+		.pipe(Effect.map(({ greetings }) => greetings.items[0]?.greeting ?? "")),
 );
 
 const uploadTones = {
@@ -84,26 +75,48 @@ function PermanentUploadImage(props: { readonly asset: ManagedAssetLocator }) {
 	return url === undefined ? null : <img src={url} alt={text("home.permanent-upload.image-alt")} />;
 }
 
+function ServerGreeting(props: { readonly name: string }) {
+	const t = useT();
+	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
+	const greeting = useRyotQuery(greetingQuery, props.name);
+	let message: string = text("home.greeting.pending");
+	if (greeting.status === "error") {
+		const refused =
+			greeting.error instanceof RyotClientError && greeting.error.reason === "query-failed";
+		message = formatError(
+			t,
+			greeting.error,
+			refused ? text("home.greeting.refused") : text("home.greeting.unavailable"),
+		);
+	} else if (greeting.status === "success") {
+		message = greeting.data ?? "";
+	}
+	return (
+		<>
+			<StatusMessage tone={greetingTones[greeting.status]}>{message}</StatusMessage>
+			{greeting.status === "error" ? (
+				<Button variant="secondary" onClick={greeting.refetch}>
+					{text("common.action.try-again")}
+				</Button>
+			) : null}
+		</>
+	);
+}
+
 export const Home = () => {
 	const ryot = useRyot();
-	const t = useT();
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const message = useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const formatters = useFormatters();
 	const theme = useRyotTheme();
 	const [greetings, setGreetings] = useState(0);
-	const greeting = useRyotMutation(greetingMutation);
-	const [requested, setRequested] = useState("Ryot");
+	const [requested, setRequested] = useState<null | string>(null);
 	const [shouldCrash, setShouldCrash] = useState(false);
 	const upload = useRyotMutation(uploadMutation);
 	const [uploadName, setUploadName] = useState("");
 	const permanentUpload = useRyotMutation(permanentUploadMutation);
 	const [permanentUploadName, setPermanentUploadName] = useState("");
 	const catalog = useRyotQuery(fixtureClientPluginCatalogQuery);
-	const refused =
-		greeting.status === "error" &&
-		greeting.error instanceof RyotClientError &&
-		greeting.error.reason === "operation-failed";
 	const permanentAsset = permanentUpload.status === "success" ? permanentUpload.data : undefined;
 	const installedPackageIds = formatters
 		.list({ type: "conjunction" })
@@ -114,19 +127,6 @@ export const Home = () => {
 	} else if (catalog.status === "success") {
 		catalogStatusMessage = text("home.catalog.installed", { packageIds: installedPackageIds });
 	}
-	let greetingMessage = "";
-	if (greeting.status === "pending") {
-		greetingMessage = text("home.greeting.pending");
-	} else if (greeting.status === "error") {
-		greetingMessage = formatError(
-			t,
-			greeting.error,
-			refused ? text("home.greeting.refused") : text("home.greeting.unavailable"),
-		);
-	} else if (greeting.status === "success") {
-		greetingMessage = greeting.data?.greeting ?? "";
-	}
-
 	let uploadMessage = text("home.upload.prompt");
 	if (upload.status === "pending") {
 		uploadMessage = text("home.upload.pending", { fileName: uploadName });
@@ -152,11 +152,6 @@ export const Home = () => {
 	if (shouldCrash) {
 		throw new Error("fixture render failure");
 	}
-
-	const requestGreeting = (name: string) => {
-		setRequested(name);
-		greeting.mutate({ name });
-	};
 
 	return (
 		<PluginScreenFrame title={message("home.title")}>
@@ -236,18 +231,10 @@ export const Home = () => {
 					<h2 id="fixture-greeting-title" className="font-display text-heading">
 						{text("home.greeting.title")}
 					</h2>
-					<StatusMessage tone={greetingTones[greeting.status]}>{greetingMessage}</StatusMessage>
-					{greeting.status === "error" ? (
-						<Button variant="secondary" onClick={() => requestGreeting(requested)}>
-							{text("common.action.try-again")}
-						</Button>
-					) : null}
-					<Button onClick={() => requestGreeting("Ryot")}>{text("home.greeting.fetch")}</Button>
-					<Button variant="ghost" onClick={() => requestGreeting("")}>
+					{requested === null ? null : <ServerGreeting name={requested} />}
+					<Button onClick={() => setRequested("Ryot")}>{text("home.greeting.fetch")}</Button>
+					<Button variant="ghost" onClick={() => setRequested("")}>
 						{text("home.greeting.fetch-unnamed")}
-					</Button>
-					<Button variant="ghost" onClick={() => greeting.mutate({ name: Number.NaN })}>
-						{text("home.greeting.fetch-invalid")}
 					</Button>
 				</section>
 				<section

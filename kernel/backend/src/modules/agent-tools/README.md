@@ -51,12 +51,16 @@ carry the title declared by their owner, which approval screens show, and their 
 revision and scope for declared queries). Operation calls go through `OperationsService` with those
 pins and return `{ result, committed }` like the HTTP route: the operation's output and the IDs of
 the root entity and events its returned changes committed. Operation capabilities declare that
-wrapper around the operation's output schema. Declared queries and the recipe-backed kernel reads share one input derived from their document:
+wrapper around the operation's output schema. Document declared queries and the recipe-backed kernel reads share one input derived from their document:
 typed `arguments` from its parameters and a `pages` entry for each query `@ryot-io/ryotql/paging`
-reports as pageable, bounded by `MAX_PAGE_ROWS`. Reads run with the `sandbox` page budget, so a large result returns a partial page with a cursor.
-RyotQL rejections reach the model with their `invalid-query` message. RyotQL-backed capabilities
-declare the `RyotQLResponse` output schema. Demo credentials see only read-only kernel capabilities, declared queries and
-system operations whose `demoAccess` is `allowed`; writes are refused before dispatch.
+reports as pageable, bounded by `MAX_PAGE_ROWS`. Computed declared queries take typed `arguments`
+from their declared parameters and a `pages` entry for each query their script returns, with no
+controls. Reads run with the `sandbox` page budget, so a large result returns a partial page with a cursor.
+RyotQL rejections reach the model with their `invalid-query` message. Document-backed capabilities
+declare the `RyotQLResponse` output schema; a computed query's output is that response with each
+query's rows typed by its declared row schema, converted once per revision. A capability's `readOnly` hint comes from its kind:
+declared queries and kernel reads are read-only, and every plugin operation writes. Demo credentials
+see only read-only kernel capabilities and declared queries; writes are refused before dispatch.
 
 `search` ranks by term matches over IDs, descriptions and input/output field names, ties broken by
 ID. Its `full` detail prints input and output TypeScript types from the JSON Schemas through

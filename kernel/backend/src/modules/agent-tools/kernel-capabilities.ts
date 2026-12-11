@@ -8,7 +8,7 @@ import {
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { rowsResultSchema, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import { ExecutionRequest, RequestValues } from "@ryot-io/contract/modules/ryotql/request";
 import {
@@ -18,8 +18,15 @@ import {
 import { DiscoveryInput, toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
 import { appSchemaJsonSchema } from "@ryot-io/contract/schema/app-schema-json-schema";
 import type { UserId } from "@ryot-io/contract/schema/brands";
-import { type Capability, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
+import {
+	type Capability,
+	kernelCapabilityId,
+	readHints,
+	writeHints,
+} from "@ryot-io/contract/schema/capability";
 import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { strictStruct } from "@ryot-io/contract/schema/utils";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
@@ -49,9 +56,7 @@ type KernelCapabilityContext = {
 	readonly accessClass: "demo" | "standard";
 };
 
-export const readHints = { readOnly: true, idempotent: true, destructive: false } as const;
-const writeHints = { readOnly: false, idempotent: false, destructive: false } as const;
-const deleteHints = { readOnly: false, idempotent: false, destructive: true } as const;
+const deleteHints = { ...writeHints, destructive: true } as const;
 const objectOutput: PluginOperationJsonSchema = { type: "object" };
 export const ryotqlOutput = toAgentJsonSchema(Schema.toCodecJson(RyotQLResponse));
 
@@ -82,15 +87,18 @@ const pageInput = (name: string): PluginOperationJsonSchema => ({
 	},
 });
 
-const pagesInput = (document: RyotQLDocument): PluginOperationJsonSchema => ({
+const pagesInput = (names: ReadonlyArray<string>): PluginOperationJsonSchema => ({
 	type: "object",
 	additionalProperties: false,
-	properties: Object.fromEntries(
-		Object.entries(document.queries).flatMap(([name, query]) => {
-			return queryPaging(query) === null ? [] : [[name, pageInput(name)]];
-		}),
-	),
+	properties: Object.fromEntries(names.map((name) => [name, pageInput(name)])),
 });
+
+const documentPagesInput = (document: RyotQLDocument) =>
+	pagesInput(
+		Object.entries(document.queries).flatMap(([name, query]) =>
+			queryPaging(query) === null ? [] : [name],
+		),
+	);
 
 export const declaredQueryInput = (
 	document: RyotQLDocument,
@@ -99,10 +107,39 @@ export const declaredQueryInput = (
 	type: "object",
 	additionalProperties: false,
 	properties: requestInput({
-		pages: pagesInput(document),
+		pages: documentPagesInput(document),
 		arguments: appSchemaJsonSchema(document.parameters ?? { fields: {} }, title),
 	}),
 });
+
+export const computedQueryInput = (
+	query: {
+		readonly parameters: AppSchema;
+		readonly result: Readonly<Record<string, PluginOperationJsonSchema>>;
+	},
+	title: (text: DisplayText) => string,
+): PluginOperationJsonSchema => ({
+	type: "object",
+	additionalProperties: false,
+	properties: {
+		pages: pagesInput(Object.keys(query.result)),
+		arguments: appSchemaJsonSchema(query.parameters, title),
+	},
+});
+
+export const computedQueryOutput = (rows: Readonly<Record<string, Schema.Top>>) =>
+	toAgentJsonSchema(
+		Schema.toCodecJson(
+			strictStruct({
+				execution: RyotQLResponse.fields.execution,
+				data: strictStruct(
+					Object.fromEntries(
+						Object.entries(rows).map(([name, row]) => [name, rowsResultSchema(row)]),
+					),
+				),
+			}),
+		),
+	);
 
 const decodeRequest = (raw: unknown) =>
 	Schema.decodeUnknownEffect(ExecutionRequest)(raw).pipe(
@@ -280,7 +317,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						required: ["arguments"],
 						additionalProperties: false,
 						properties: requestInput({
-							pages: pagesInput(membersRecipe.document),
+							pages: documentPagesInput(membersRecipe.document),
 							arguments: appSchemaJsonSchema(memberParameters, kernelTitle),
 						}),
 					},

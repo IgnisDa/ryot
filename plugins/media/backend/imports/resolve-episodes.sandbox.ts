@@ -2,7 +2,7 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";
-import { resolveEpisodes } from "../operations/resolve-episodes";
+import { resolveEpisodes } from "../lib/episode-resolution";
 
 export default defineOperation({
 	input: ResolveEpisodesInput,
@@ -11,7 +11,6 @@ export default defineOperation({
 	name: "Resolve imported episodes",
 	run: (input, host) =>
 		resolveEpisodes(input.refs, host.executeRyotql).pipe(
-			Effect.map((results) => ({ results })),
-			Effect.map((output) => ({ output })),
+			Effect.map((results) => ({ output: { results } })),
 		),
 });

@@ -27,7 +27,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Correct workout time",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Correct a workout’s start, end, and active duration using a conflict token. Returns saved, conflict, or invalid; timestamp ordering is validated at runtime.",
 	},

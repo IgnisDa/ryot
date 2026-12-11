@@ -57,7 +57,7 @@ layer(pluginSourceBuilderTestLayer, { excludeTestServices: true })((test) => {
 		"reports a definition that reads the clock while loading as a declaration diagnostic at its line",
 		() =>
 			Effect.gen(function* () {
-				const entry = "backend/operations/greet.sandbox.ts";
+				const entry = "backend/queries/greet.sandbox.ts";
 				const tree = yield* readPluginSourceTree(fixtureRoot);
 				const source = new TextDecoder().decode(tree[entry]);
 				const failure = yield* (yield* PluginSourceBuilder)

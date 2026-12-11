@@ -17,7 +17,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Delete media activity",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Permanently delete selected personal media activity events. An optional expected snapshot protects a single event from stale deletion.",
 	},

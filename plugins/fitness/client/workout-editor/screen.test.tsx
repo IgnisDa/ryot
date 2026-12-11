@@ -29,14 +29,11 @@ import {
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
-	workoutEditorContextOperationSlug,
-	workoutEditorSaveOperationSlug,
-} from "../../shared/workout-editor-context-operations";
-import {
 	decodeWorkoutEditorDraft,
 	encodeWorkoutEditorDraft,
 	WorkoutEditorDraftSchema,
 } from "../../shared/workout-editor-draft";
+import { workoutEditorSaveOperationSlug } from "../../shared/workout-editor-operations";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import { WorkoutEditorScreen } from "./screen";
 
@@ -262,28 +259,29 @@ const openEditor = (
 					type: "background-operation-accepted",
 					submissionId: `submission-${request.idempotencyKey}`,
 				});
+			} else if (request.type === "user-settings-request") {
+				page.send({
+					outcome: "success",
+					requestId: request.requestId,
+					type: "user-settings-result",
+					settings: {
+						dropRestTime: 0,
+						muteSounds: true,
+						warmUpRestTime: 0,
+						failureRestTime: 0,
+						normalRestTime: 20,
+						energyUnit: "kcal",
+						unitSystem: "metric",
+						promptForRestTimer: false,
+						startTimerForDurationExercises: false,
+					},
+				});
 			} else if (request.type === "operation-request") {
 				if (request.operationSlug === workoutEditorSaveOperationSlug) {
 					saveInputs.push(request.input);
 				}
-				let value: JsonValue = {};
-				if (request.operationSlug === workoutEditorContextOperationSlug) {
-					value = {
-						settings: {
-							dropRestTime: 0,
-							muteSounds: true,
-							warmUpRestTime: 0,
-							failureRestTime: 0,
-							normalRestTime: 20,
-							energyUnit: "kcal",
-							unitSystem: "metric",
-							promptForRestTimer: false,
-							startTimerForDurationExercises: false,
-						},
-					};
-				} else if (request.operationSlug === measurementReadingLogOperationSlug) {
-					value = { count: 2 };
-				}
+				const value: JsonValue =
+					request.operationSlug === measurementReadingLogOperationSlug ? { count: 2 } : {};
 				page.send({
 					value,
 					outcome: "success",

@@ -10,7 +10,6 @@ import {
 	isNotNull,
 	literal,
 	neq,
-	parameters,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedInclude,
@@ -19,8 +18,8 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
+import { mediaMonitoringParameters } from "../../shared/media-monitoring-operations";
 import { mediaMonitorableEntitySchemaSlugs } from "../../shared/media-schema-slugs";
-import { catalogMessage } from "../../shared/messages.generated";
 
 const providerBackedFilter = (entity: ReturnType<typeof table>) =>
 	and(
@@ -51,26 +50,11 @@ const monitoringRelationshipFilter = (
 		eq(column(relationship, "relationshipSchemaSlug"), literal("media-monitoring")),
 	);
 
-const targetParameters = parameters({
-	fields: {
-		entityIds: {
-			type: "array",
-			validation: { minItems: 1, required: true },
-			label: catalogMessage("query-parameter.titles"),
-			description: "Media entities whose monitoring state to read",
-			items: {
-				type: "string",
-				description: "Media entity ID",
-				label: catalogMessage("query-parameter.title"),
-			},
-		},
-	},
-});
 export const mediaMonitoringTargetsRecipe = (reference: PluginIdentityReference) => {
 	const entity = table("entity", "entity");
 	const relationship = table("relationship", "monitoringRelationship");
 	return defineRecipe({
-		parameters: targetParameters.schema,
+		parameters: mediaMonitoringParameters.schema,
 		map: ({ targets }) =>
 			Result.succeed(
 				targets.items.map((target) => ({
@@ -89,7 +73,7 @@ export const mediaMonitoringTargetsRecipe = (reference: PluginIdentityReference)
 				where: and(
 					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
 					providerBackedFilter(entity),
-					inArray(column(entity, "id"), targetParameters.list("entityIds")),
+					inArray(column(entity, "id"), mediaMonitoringParameters.list("entityIds")),
 				),
 				include: {
 					monitoringLibraries: selectedInclude(relationship, {

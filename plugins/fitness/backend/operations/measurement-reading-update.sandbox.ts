@@ -35,7 +35,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Update measurement",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Replace measurement values, comment, and timestamp on an existing entry. Returns the affected reading count.",
 	},

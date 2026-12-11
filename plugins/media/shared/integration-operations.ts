@@ -1,4 +1,7 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineQueryContract, parameters } from "@ryot-io/plugin-kit/ryotql";
+
+import { catalogMessage } from "./messages.generated";
 
 const MetadataLookupData = Schema.Struct({
 	identifier: Schema.String,
@@ -84,3 +87,49 @@ export const ResolveEpisodesOutput = Schema.Struct({
 });
 
 export type ResolveEpisodesOutput = Schema.Schema.Type<typeof ResolveEpisodesOutput>;
+
+export const resolveEpisodeParameters = parameters({
+	fields: {
+		episodeNumber: {
+			type: "integer",
+			label: catalogMessage("query-parameter.episode"),
+			description: "Episode number; required for show and podcast references",
+		},
+		seasonNumber: {
+			type: "integer",
+			label: catalogMessage("query-parameter.season"),
+			description: "Show season number; required for show and show-season references",
+		},
+		episodeTitle: {
+			type: "string",
+			label: catalogMessage("query-parameter.episode-title"),
+			description: "Exact podcast episode title; required for podcast-title references",
+		},
+		parentEntityId: {
+			type: "string",
+			validation: { required: true },
+			label: catalogMessage("query-parameter.parent"),
+			description: "Show or podcast that contains the requested item",
+		},
+		kind: {
+			type: "enum",
+			validation: { required: true },
+			label: catalogMessage("query-parameter.reference"),
+			description: "Kind of season or episode reference",
+			choices: {
+				kind: "static",
+				values: [
+					{ value: "show-season" },
+					{ value: "show" },
+					{ value: "podcast" },
+					{ value: "podcast-title" },
+				],
+			},
+		},
+	},
+});
+
+export const resolveEpisodeQuery = defineQueryContract({
+	parameters: resolveEpisodeParameters.schema,
+	result: { items: Schema.Struct({ entityId: Schema.NullOr(Schema.String) }) },
+});

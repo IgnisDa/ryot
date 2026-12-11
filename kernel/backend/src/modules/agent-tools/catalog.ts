@@ -3,10 +3,6 @@ import { notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
 import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginInvokeResult } from "@ryot-io/contract/modules/plugins/schemas";
-import {
-	type RyotQLDocument,
-	stampRyotQLDocument,
-} from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
@@ -15,8 +11,10 @@ import {
 	type Capability,
 	capabilityOwner,
 	KERNEL_CAPABILITY_OWNER,
+	operationCapabilityHints,
 	pluginOperationCapabilityId,
 	pluginQueryCapabilityId,
+	readHints,
 } from "@ryot-io/contract/schema/capability";
 import { type Entitlement, isEntitled } from "@ryot-io/contract/schema/entitlement";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -24,10 +22,10 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Cache, Context, Duration, Effect, Layer, Schema } from "effect";
 
 import type { AuthService } from "#modules/accounts/auth/service";
-import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { DefinitionCatalog, resolveDeclaredQuery } from "#modules/definitions/catalog";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { userOperationAccessFailure } from "#modules/plugins/operations/access";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -37,9 +35,10 @@ import { MessageRegistry } from "#platform/messages";
 
 import { modelDisplayText } from "./data-catalog";
 import {
+	computedQueryInput,
+	computedQueryOutput,
 	declaredQueryInput,
 	KernelCapabilities,
-	readHints,
 	ryotqlOutput,
 } from "./kernel-capabilities";
 
@@ -49,7 +48,6 @@ export type AgentAccount = Effect.Success<
 type CapabilityInvocation = { readonly idempotencyKey?: string };
 type CatalogEntry = {
 	readonly capability: Capability;
-	readonly document?: RyotQLDocument;
 	readonly entitlement?: undefined | Entitlement;
 };
 
@@ -102,6 +100,24 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 			const ryotql = yield* RyotQLService;
 			const entitlements = yield* EntitlementService;
 			const messages = yield* MessageRegistry;
+			const computedOutputs = yield* Cache.makeWith(
+				(revisionId: string) =>
+					Effect.map(
+						ryotql.computedRowSchemas(revisionId),
+						(scripts) =>
+							new Map(
+								Array.from(scripts, ([scriptSlug, rows]) => [
+									scriptSlug,
+									computedQueryOutput(
+										Object.fromEntries(
+											Object.entries(rows).map(([name, { schema }]) => [name, schema]),
+										),
+									),
+								]),
+							),
+					),
+				{ capacity: 256, timeToLive: () => Duration.infinity },
+			);
 			const declaredQueries = Effect.fn("CapabilityCatalog.declaredQueries")(function* (
 				account: AgentAccount,
 			) {
@@ -118,20 +134,31 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 					}
 					const revision = yield* catalogs.revision(plugin.activeRevisionId);
 					for (const [query, declaration] of Object.entries(revision.sections.queries ?? {})) {
-						if (!isEntitled(active, declaration.entitlement)) {
+						const resolved = resolveDeclaredQuery(PluginId.make(plugin.pluginId), declaration);
+						if (!resolved || !isEntitled(active, resolved.entitlement)) {
 							continue;
 						}
-						const document = stampRyotQLDocument(plugin.pluginId, declaration.document);
+						const output =
+							resolved.kind === "document"
+								? ryotqlOutput
+								: (yield* Cache.get(computedOutputs, plugin.activeRevisionId)).get(
+										resolved.scriptSlug,
+									);
+						if (output === undefined) {
+							continue;
+						}
 						entries.push({
-							document,
-							entitlement: declaration.entitlement,
+							entitlement: resolved.entitlement,
 							capability: {
+								output,
 								hints: readHints,
-								output: ryotqlOutput,
 								title: declaration.title,
 								description: declaration.description,
-								input: declaredQueryInput(document, title),
 								id: pluginQueryCapabilityId(plugin.packageId, query),
+								input:
+									resolved.kind === "document"
+										? declaredQueryInput(resolved.document, title)
+										: computedQueryInput(resolved, title),
 								source: {
 									query,
 									scope: plugin.scope,
@@ -157,7 +184,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 					}
 					const accessClass = account.authorization.accessClass;
 					if (
-						(accessClass === "demo" && !operation.hints.readOnly) ||
+						accessClass === "demo" ||
 						userOperationAccessFailure({
 							operation,
 							accessClass,
@@ -171,10 +198,10 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 						{
 							capability: {
 								input: operation.input,
-								hints: operation.hints,
 								title: operation.title,
 								description: operation.description,
 								output: operationOutput(operation.output),
+								hints: operationCapabilityHints(operation.hints),
 								id: pluginOperationCapabilityId(plugin.packageId, operation.slug),
 								source: {
 									kind: "operation",

@@ -25,6 +25,7 @@ import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { ScriptChangesLayer } from "#modules/changes/script-changes";
 import { ChangeSets } from "#modules/changes/service";
 import { userId as owner } from "#modules/relationships/lifecycle.test-support";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
@@ -126,7 +127,7 @@ const trackerManifest = (
 				input: { type: "object" },
 				output: { type: "object" },
 				description: "Track an item",
-				hints: { readOnly: false, idempotent: false, destructive: false },
+				hints: { idempotent: false, destructive: false },
 			},
 		],
 		scripts: [
@@ -208,7 +209,7 @@ const runtimeLayer = Layer.unwrap(
 
 const testLayer = Layer.mergeAll(
 	OperationsService.layer,
-	RyotQLService.layer,
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 	PluginWorkspaceService.layer,
 ).pipe(
 	Layer.provideMerge(

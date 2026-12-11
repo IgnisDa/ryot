@@ -374,7 +374,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Log media activity",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description:
 			"Record completion, progress, lifecycle state, or episode activity for a title. Returns the saved count; repeated calls can create additional events.",
 	},

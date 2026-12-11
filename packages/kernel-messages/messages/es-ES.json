@@ -1055,7 +1055,7 @@
 	"plugin-review.oauth-provider": "Se conecta a tu cuenta",
 	"plugin-review.oauth-scopes": "Permisos: {scopes}",
 	"plugin-review.oauth-sites": "Sitios: {sites}",
-	"plugin-review.operation": "{reason, select, added {Nueva acción que puede cambiar tus datos} writes {Ahora puede cambiar tus datos} access {{auth, select, integration {Las aplicaciones que conectes ahora pueden ejecutarla} user {Ahora puedes ejecutarla desde Ryot} other {Ahora puedes ejecutarla desde Ryot}}} other {{auth, select, integration {Las aplicaciones que conectes ahora pueden ejecutarla} user {Ahora puedes ejecutarla desde Ryot} other {Ahora puedes ejecutarla desde Ryot}}}}",
+	"plugin-review.operation": "{reason, select, added {Nueva acción que puede cambiar tus datos} access {{auth, select, integration {Las aplicaciones que conectes ahora pueden ejecutarla} user {Ahora puedes ejecutarla desde Ryot} other {Ahora puedes ejecutarla desde Ryot}}} other {{auth, select, integration {Las aplicaciones que conectes ahora pueden ejecutarla} user {Ahora puedes ejecutarla desde Ryot} other {Ahora puedes ejecutarla desde Ryot}}}}",
 	"plugin-review.other-plugin": "Otro plugin",
 	"plugin-review.plugin-dependency": "Usa sus datos",
 	"plugin-review.plugin-export": "Usa partes de sus pantallas",

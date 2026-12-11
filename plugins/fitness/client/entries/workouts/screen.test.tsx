@@ -167,14 +167,13 @@ const openPage = (answers: Answers = {}, search = "") => {
 	const answered = new Set<string>();
 	const answerPending = () => {
 		for (const request of page.clientMessages()) {
-			if (request.type === "operation-request" && !answered.has(request.requestId)) {
+			if (request.type === "user-settings-request" && !answered.has(request.requestId)) {
 				answered.add(request.requestId);
 				page.send({
 					outcome: "success",
-					type: "operation-result",
-					committed: { events: [] },
+					settings: preferenceSettings,
+					type: "user-settings-result",
 					requestId: request.requestId,
-					value: { settings: preferenceSettings },
 				});
 			}
 		}

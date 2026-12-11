@@ -29,7 +29,7 @@ const operationManifest = () => {
 				demoAccess: "allowed" as const,
 				scriptSlug: "operation.fixture",
 				description: "Resolve fixture references",
-				hints: { readOnly: true, idempotent: true, destructive: false },
+				hints: { idempotent: true, destructive: false },
 			},
 		],
 	};
@@ -46,6 +46,7 @@ it.effect(
 					...manifest,
 					queries: {
 						[operation.slug]: {
+							kind: "document",
 							title: "Fixture query",
 							description: "Conflicting tool name",
 							document: {

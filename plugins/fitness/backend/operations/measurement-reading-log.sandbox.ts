@@ -22,7 +22,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Log measurement",
-		hints: { readOnly: false, idempotent: false, destructive: false },
+		hints: { idempotent: false, destructive: false },
 		description:
 			"Record measurement values at a supplied time for selected metrics. Returns a saved count and completion status; repeated calls can create additional entries.",
 	},

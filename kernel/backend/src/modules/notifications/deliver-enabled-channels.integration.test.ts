@@ -21,6 +21,7 @@ import { TestClock } from "effect/testing";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { resolveEntityMessage } from "#modules/entities/localization/message";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -102,7 +103,7 @@ const dependencies = Layer.mergeAll(
 	NotificationDeliveryRepository.layer,
 	NotificationsRepository.layer,
 	AuthRepository.layer,
-	RyotQLService.layer,
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 	kernelMessageRegistryLayer,
 	JobQueue.layer,
 	Layer.succeed(NotificationSourcePolicy, { authorize: () => Effect.succeed(true) }),

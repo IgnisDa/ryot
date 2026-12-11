@@ -630,7 +630,7 @@
 	"plugin-review.oauth-provider": "连接到你的账户",
 	"plugin-review.oauth-scopes": "权限：{scopes}",
 	"plugin-review.oauth-sites": "网站：{sites}",
-	"plugin-review.operation": "{reason, select, added {可以更改你数据的新操作} writes {现在可以更改你的数据} access {{auth, select, integration {你连接的应用现在可以运行它} user {你现在可以在 Ryot 中运行它} other {你现在可以在 Ryot 中运行它}}} other {{auth, select, integration {你连接的应用现在可以运行它} user {你现在可以在 Ryot 中运行它} other {你现在可以在 Ryot 中运行它}}}}",
+	"plugin-review.operation": "{reason, select, added {可以更改你数据的新操作} access {{auth, select, integration {你连接的应用现在可以运行它} user {你现在可以在 Ryot 中运行它} other {你现在可以在 Ryot 中运行它}}} other {{auth, select, integration {你连接的应用现在可以运行它} user {你现在可以在 Ryot 中运行它} other {你现在可以在 Ryot 中运行它}}}}",
 	"plugin-review.other-plugin": "另一个插件",
 	"plugin-review.plugin-dependency": "使用它的数据",
 	"plugin-review.plugin-export": "使用它的部分界面",

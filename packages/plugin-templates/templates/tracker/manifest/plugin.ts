@@ -19,19 +19,20 @@ export default definePlugin({
 	httpRateLimits: [],
 	relationshipSchemas: [],
 	configSchema: { fields: {}, unknownKeys: "strict" },
-	queries: {
-		items: {
-			title: "List items",
-			document: itemsRecipe({ kind: "self" }).document,
-			description: "Every item with when it was last logged.",
-		},
-	},
 	metadata: {
 		version: "0.1.0",
 		icon: "clipboard-list",
 		packageId: PLUGIN_PACKAGE_ID,
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
+	},
+	queries: {
+		items: {
+			kind: "document",
+			title: "List items",
+			document: itemsRecipe({ kind: "self" }).document,
+			description: "Every item with when it was last logged.",
+		},
 	},
 	client: {
 		homeView: null,

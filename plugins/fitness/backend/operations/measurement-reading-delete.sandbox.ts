@@ -17,7 +17,7 @@ export default defineOperation({
 		auth: "user",
 		demoAccess: "protected",
 		title: "Delete measurement",
-		hints: { readOnly: false, destructive: true, idempotent: false },
+		hints: { destructive: true, idempotent: false },
 		description:
 			"Permanently delete an existing measurement entry and its readings. Returns the deleted entry count.",
 	},

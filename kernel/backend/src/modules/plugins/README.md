@@ -334,9 +334,9 @@ providers; schedules; reactions (hook stages and targets, fold inputs); operatio
 joins with their target entity schema; entity, event, relationship and signal schema slugs; providers, import sources, integration
 providers with their lot, and bootstrap entries; dependencies and imported exports; and host
 capabilities. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
-candidate has that the base lacks. A base wildcard origin covers the concrete origins it allows. A
-read-only operation, a schema property, a hook slug, or screens, queries and saved views never
-count. The base is recomputed from the active revision with the current code, so nothing is stored;
+candidate has that the base lacks. A base wildcard origin covers the concrete origins it allows.
+Every added operation counts, as does an operation whose `auth` changes; a schema property, a hook
+slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code, so nothing is stored;
 a first installation or an active revision this release cannot read is an empty base.
 
 `diffSchemaEvolution` classifies how a candidate changes the active revision's schemas. It refuses
@@ -721,11 +721,15 @@ receipt. Retrying an interrupted uninstall retains the same fence and cleanup ow
 
 ## Declared queries
 
-`manifest.queries` is an optional record of `{ description, document }`, where `document` is an
-authored, parameterized `PluginRyotQLDocument` whose parameter labels are manifest text, checked at
-installation like other manifest text. Operation metadata is independent and retains its existing
-shape. Ingestion validates all query branches and catalog-dependent controls against the effective
-system/private definition set. A definition set is validated once, in the transaction that produces it:
+`manifest.queries` is an optional record of `document` and `script` entries, each with a title,
+description and optional entitlement. A `document` entry carries an authored, parameterized
+`PluginRyotQLDocument` whose parameter labels are manifest text, checked at installation like other
+manifest text. A `script` entry, which `ryot plugin build` derives from `defineQuery`, names the
+plugin's `query` script that computes it, its parameters, and the JSON schema of each named query's
+rows; decoding a recorded manifest rejects a row schema that does not convert back to a schema
+(`@ryot-io/contract/modules/plugins/query-rows`). Operation metadata is independent and retains its
+existing shape. Ingestion validates all document query branches and catalog-dependent controls
+against the effective system/private definition set; script entries have no document to validate. A definition set is validated once, in the transaction that produces it:
 kernel definition replacement at startup, a changed system package, uninstall, and installation changes.
 An unchanged system package is not revalidated. The immutable `plugin_revision.queries` section is the runtime read
 source; execution does not load the cold manifest. Readers resolve a declaration with
@@ -763,9 +767,10 @@ which ingestion raises as a defect so its transaction rolls back. The worker exi
 ends: its peak memory is parse garbage that Bun barely returns, for work that runs only at boot and on
 rare administrative installs.
 
-Service integration tests use `RyotQLService.layer`, `isolatedDatabaseLayer`, and
-`makeAppConfigLayer` from the explicit `modules/ryotql/service`, `testing/isolated-database`, and
-`testing/effect` package entry points. Seed through the exported `platform/db/session` and
+Service integration tests use `RyotQLService.layer` with `unavailableComputedQueriesLayer`,
+`isolatedDatabaseLayer`, and `makeAppConfigLayer` from the explicit `modules/ryotql/service`,
+`modules/ryotql/computed.test-support`, `testing/isolated-database`, and `testing/effect` package
+entry points. Seed through the exported `platform/db/session` and
 `schema/tables/combined` modules; fixtures must include the actual installation/revision authority.
 
 `OperationsService.invokeTrusted({ userId, ...command })` is an internal user-operation entrypoint

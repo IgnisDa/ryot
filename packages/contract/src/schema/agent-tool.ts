@@ -1,9 +1,10 @@
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
-import { PluginOperationHints, PluginOperationJsonSchema } from "../modules/plugins/manifest";
+import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
 import { PluginDraftRevision, PluginTemplateName } from "../modules/plugins/workspaces";
 import { PluginPackageSegment } from "./brands";
+import { CapabilityHints, readHints, writeHints } from "./capability";
 import { JsonValue } from "./json";
 import { strictStruct } from "./utils";
 
@@ -110,8 +111,8 @@ const ModelPluginTryInput = strictStruct({ ...PluginTryInput.fields, input: Sche
 
 export const AgentToolDescriptor = strictStruct({
 	name: AgentToolName,
+	hints: CapabilityHints,
 	description: Schema.String,
-	hints: PluginOperationHints,
 	title: Schema.NonEmptyString,
 	input: PluginOperationJsonSchema,
 	approval: Schema.Literals(["none", "per-write", "activation"]),
@@ -170,8 +171,6 @@ export const toAgentJsonSchema = (schema: Schema.Top) => {
 		}),
 	);
 };
-const readHints = { readOnly: true, idempotent: true, destructive: false };
-const writeHints = { readOnly: false, idempotent: false, destructive: false };
 
 export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor } = {
 	read_docs: {
