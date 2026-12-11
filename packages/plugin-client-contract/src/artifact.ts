@@ -1,6 +1,5 @@
 import {
 	type PluginClientEntry,
-	PluginDependencies,
 	pluginManifestSlug,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
@@ -38,8 +37,6 @@ const serverArtifactVersions = {
 	compilerVersion: CLIENT_COMPILER_VERSION,
 	bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
 };
-
-type ServerArtifactVersions = { readonly [Key in keyof typeof serverArtifactVersions]: number };
 
 export const isCurrentServerArtifact = (versions: {
 	readonly [Key in keyof typeof serverArtifactVersions]: null | number;
@@ -111,44 +108,6 @@ export const ClientRuntimeArtifactMetadata = strictStruct({
 });
 export type ClientRuntimeArtifactMetadata = typeof ClientRuntimeArtifactMetadata.Type;
 
-export const PageClientDeclaration = strictStruct({
-	entry: Schema.String,
-	pluginDependencies: Schema.optional(PluginDependencies),
-});
-export type PageClientDeclaration = typeof PageClientDeclaration.Type;
-
-export const pageDeclarationHash = (declaration: PageClientDeclaration) =>
-	sha256Hex(
-		stableStringify({
-			entry: declaration.entry,
-			pluginDependencies: declaration.pluginDependencies ?? {},
-		}),
-	);
-
-export const PageClientArtifactMetadata = strictStruct({
-	...ClientRuntimeArtifactMetadata.fields,
-	kind: Schema.Literal("page"),
-	pageDeclarationHash: Schema.String,
-});
-export type PageClientArtifactMetadata = typeof PageClientArtifactMetadata.Type;
-
-export const pageClientArtifactMetadata = (
-	name: string,
-	files: readonly PluginClientArtifactFile[],
-	identity: Pick<PageClientArtifactMetadata, "imports" | "pageDeclarationHash">,
-	versions: ServerArtifactVersions = serverArtifactVersions,
-): PageClientArtifactMetadata => ({
-	...serverArtifactMetadata(
-		files,
-		{ kind: "page", pageDeclarationHash: identity.pageDeclarationHash },
-		identity.imports,
-		name,
-		versions,
-	),
-	kind: "page",
-	pageDeclarationHash: identity.pageDeclarationHash,
-});
-
 export const clientArtifactFile = ({
 	path,
 	bytes,
@@ -176,12 +135,24 @@ export const clientArtifactMetadata = (
 	return { ...owner, imports, hash: artifactHash(files, { ...owner, imports }) };
 };
 
+export const CLIENT_RUNTIME_ARTIFACT_NAME = "client-plugin-runtime";
+
+/**
+ * Kernel artifacts are compiled by the server, so their identity includes the client versions it
+ * compiled them for; plugin artifacts are identified by their package and contents alone.
+ */
 export const clientRuntimeArtifactMetadata = (
 	name: string,
 	files: readonly PluginClientArtifactFile[],
 	imports: readonly PluginClientImport[] = [],
-): ClientRuntimeArtifactMetadata =>
-	serverArtifactMetadata(files, { kind: "kernel" }, imports, name, serverArtifactVersions);
+): ClientRuntimeArtifactMetadata => {
+	const sorted = sortedImports(imports);
+	return {
+		...serverArtifactVersions,
+		imports: sorted,
+		hash: artifactHash(files, { ...serverArtifactVersions, kind: "kernel", imports: sorted }, name),
+	};
+};
 
 const sortedImports = (imports: readonly PluginClientImport[]) =>
 	sortBy(imports, ({ reference, exportName }) => pluginExportSpecifier(reference, exportName));
@@ -200,27 +171,6 @@ const artifactHash = (
 		}))
 		.sort((left, right) => compareCodeUnits(left.name, right.name));
 	return sha256Hex(stableStringify({ metadata, name: artifactName, files: fileIdentity }));
-};
-
-/**
- * Kernel and page artifacts are compiled by the server, so their identity includes the client
- * versions it compiled them for; plugin artifacts are identified by their package and contents alone.
- */
-const serverArtifactMetadata = (
-	files: readonly PluginClientArtifactFile[],
-	owner:
-		{ readonly kind: "kernel" } | { readonly kind: "page"; readonly pageDeclarationHash: string },
-	imports: readonly PluginClientImport[],
-	artifactName: string,
-	{ format, apiVersion, bridgeVersion, compilerVersion }: ServerArtifactVersions,
-): ClientRuntimeArtifactMetadata => {
-	const versions = { format, apiVersion, bridgeVersion, compilerVersion };
-	const sorted = sortedImports(imports);
-	return {
-		...versions,
-		imports: sorted,
-		hash: artifactHash(files, { ...versions, ...owner, imports: sorted }, artifactName),
-	};
 };
 
 const artifactFiles = <Encoded, DecodingServices, EncodingServices>(
@@ -251,18 +201,7 @@ export type PluginClientArtifact = Schema.Schema.Type<typeof PluginClientArtifac
 export const ClientRuntimeArtifact = clientRuntimeArtifact(Schema.Uint8Array);
 export type ClientRuntimeArtifact = Schema.Schema.Type<typeof ClientRuntimeArtifact>;
 
-const pageClientArtifact = <Encoded, DecodingServices, EncodingServices>(
-	contents: Schema.Codec<Uint8Array, Encoded, DecodingServices, EncodingServices>,
-) => strictStruct({ ...PageClientArtifactMetadata.fields, files: artifactFiles(contents) });
-
-export const PageClientArtifact = pageClientArtifact(Schema.Uint8Array);
-export type PageClientArtifact = typeof PageClientArtifact.Type;
-
-export const ClientArtifact = Schema.Union([
-	PluginClientArtifact,
-	ClientRuntimeArtifact,
-	PageClientArtifact,
-]);
+export const ClientArtifact = Schema.Union([PluginClientArtifact, ClientRuntimeArtifact]);
 export type ClientArtifact = Schema.Schema.Type<typeof ClientArtifact>;
 
 const CanonicalUint8ArrayFromBase64 = CanonicalBase64.pipe(
@@ -271,5 +210,3 @@ const CanonicalUint8ArrayFromBase64 = CanonicalBase64.pipe(
 
 export const PluginClientArtifactFromBase64 = pluginClientArtifact(CanonicalUint8ArrayFromBase64);
 export const ClientRuntimeArtifactFromBase64 = clientRuntimeArtifact(CanonicalUint8ArrayFromBase64);
-
-export const PageClientArtifactFromBase64 = pageClientArtifact(CanonicalUint8ArrayFromBase64);

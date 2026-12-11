@@ -17,8 +17,6 @@ export const clientArtifactMatches = (
 	files: ReadonlyArray<FileRow>,
 ) =>
 	metadata.hash === artifact.hash &&
-	metadata.pageDeclarationHash ===
-		("pageDeclarationHash" in artifact ? artifact.pageDeclarationHash : null) &&
 	metadata.packageId === ("packageId" in artifact ? artifact.packageId : null) &&
 	metadata.clientDeclarationHash ===
 		("clientDeclarationHash" in artifact ? artifact.clientDeclarationHash : null) &&
@@ -83,12 +81,7 @@ export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRe
 							.where(eq(clientArtifactFile.artifactHash, hash))
 							.orderBy(asc(clientArtifactFile.name)),
 					);
-					const { pageDeclarationHash, ...description } = metadata;
-					return {
-						...description,
-						...(pageDeclarationHash === null ? {} : { pageDeclarationHash }),
-						files,
-					};
+					return { ...metadata, files };
 				}),
 				loadClientArtifact: Effect.fn("ClientArtifactsRepository.loadClientArtifact")(function* (
 					hash: string,
@@ -108,13 +101,11 @@ export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRe
 						apiVersion,
 						bridgeVersion,
 						compilerVersion,
-						pageDeclarationHash,
 						clientDeclarationHash,
 						...identity
 					} = metadata;
 					const artifact = yield* Schema.decodeUnknownEffect(ClientArtifact)({
 						...identity,
-						...(pageDeclarationHash === null ? {} : { kind: "page", pageDeclarationHash }),
 						...(packageId === null
 							? { format, apiVersion, bridgeVersion, compilerVersion }
 							: { packageId, clientDeclarationHash }),
@@ -145,8 +136,6 @@ export class ClientArtifactsRepository extends Context.Service<ClientArtifactsRe
 									apiVersion: "apiVersion" in artifact ? artifact.apiVersion : null,
 									bridgeVersion: "bridgeVersion" in artifact ? artifact.bridgeVersion : null,
 									compilerVersion: "compilerVersion" in artifact ? artifact.compilerVersion : null,
-									pageDeclarationHash:
-										"pageDeclarationHash" in artifact ? artifact.pageDeclarationHash : null,
 									clientDeclarationHash:
 										"clientDeclarationHash" in artifact ? artifact.clientDeclarationHash : null,
 								})

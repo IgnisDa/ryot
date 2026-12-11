@@ -32,7 +32,7 @@ The repository exports:
   omits this text from `recordRound`.
 - `recordRound(userId, conversationId, turnId, expectedRevision, { text, calls, parts? })` → updated
   turn. Stores the completed model round's tool calls with immutable arguments; `parts` may carry
-  revision-bound page previews. Approval-requiring calls pause the turn in `awaiting-approval`, and
+  plugin draft previews. Approval-requiring calls pause the turn in `awaiting-approval`, and
   otherwise `question` calls pause it in `awaiting-input`.
 - `recordCapabilityCall(userId, conversationId, turnId, expectedRevision, call)` → updated turn.
   Stores an approval-requiring capability write requested by an unfinished `execute` call, with the
@@ -150,8 +150,8 @@ The completed round, including validated call arguments, enters the workflow jou
 immutable calls are committed or dispatched. Calls have stable turn/round/position identities and
 call-based owner replay keys. Consecutive read-only calls that need no approval run concurrently;
 every other call runs alone, in the order the model gave. The [agent tools](../agent-tools/README.md)
-registry decides which tools require call approval (`page_publish`, and `plugin_activate` when its
-build needs approval) and revalidates that requirement before dispatch; a changed requirement
+registry decides which calls require approval (`plugin_activate` when its build needs approval) and
+revalidates that requirement before dispatch; a changed requirement
 refuses the call. A `plugin_activate` call that requires approval stores the activation review on
 the call, and dispatch passes it as the approved review once the user approves.
 
@@ -167,10 +167,9 @@ a decision the user records first stands.
 
 A decision commits before its durable deferred is completed. Workflow replay reads the persisted
 decision, covering a process exit between those operations. Duplicate decisions replay; competing
-and stale decisions fail. Declines persist a tool result without dispatch. Page publication, every
-`execute` write, and activating a plugin that grows its authority or changes stored data require
-approval; private page and plugin drafts do not. Demo accounts cannot decide, save
-pages or change provider settings.
+and stale decisions fail. Declines persist a tool result without dispatch. Every `execute` write,
+and activating a plugin that grows its authority or changes stored data, require approval; private
+plugin drafts do not. Demo accounts cannot decide or change provider settings.
 
 A valid `question` call waits on the same durable deferred as an approval. `answer` commits the
 answers as the call's result, then completes the deferred; the workflow skips a call that already has
@@ -208,21 +207,16 @@ lines are stored whole in `assistant_tool_output` and recorded as `retained`, wi
 8 KiB tail for the model. Provider failures are logged by code and persist only public failure codes.
 Compiler failures instead become repair results containing the actual build diagnostics.
 
-Successful `page_write` calls persist a `page-preview` beside the tool result in the same
-transaction, and successful plugin builds with a root screen a `plugin-preview` of the built draft. `AssistantSavePage` verifies that the caller's selected turn contains the exact preview
-identity and that the current compiled draft still matches. Save pins the complete command input,
-then publishes through page authoring and creates a page saved view through its owner, using stable
-independent replay keys. A retry after publication succeeds reuses that publication and view receipt.
-A completed Save replays its result even if the draft changes later. Share uses the existing client
-publication manager.
+Successful plugin builds with a root screen persist a `plugin-preview` of the built draft beside the
+tool result in the same transaction.
 
 All turn changes publish transaction-bound `assistant-updated` hints containing the conversation,
 turn and revision. The live-update hub sends them only to the owning user's streams. These are
 invalidation hints: clients read canonical messages and recover on reconnect rather than applying
 text deltas from the transport.
 
-HTTP routes call the assistant, provider configuration and Save owners. Feature Layers compose the
-registry, provider, page and saved-view services; boot registers runtime workflows before recovering
+HTTP routes call the assistant and provider configuration owners. Feature Layers compose the
+registry and provider services; boot registers runtime workflows before recovering
 queued admissions and opening the HTTP listener.
 
 ## Backups
@@ -231,12 +225,10 @@ Account backups retain conversations, ordered messages, turn history, pinned cal
 decisions, results and stored tool outputs through the
 [backup pipeline](../backups/README.md#assistant-history). Restored retained results and their
 outputs move to the restored call IDs. Queued messages and prompt measurements are not exported.
-Restore remaps owner and typed record/page identities and interrupts formerly active turns.
+Restore remaps owner and typed record identities and interrupts formerly active turns.
 Unfinished calls receive inert interrupted results, so approved or undecided history cannot execute;
 capability writes keep their parent call and receive no tool-result message.
-Opaque text and tool payloads remain unchanged. Historical draft previews need preparation again,
-because backups omit draft artifacts and compiled markers; deleted page previews and every plugin
-preview become unavailable text. No workflow, wake or provider execution is restored.
+Opaque text and tool payloads remain unchanged. Plugin draft previews become unavailable text. No workflow, wake or provider execution is restored.
 
 User provider URL, model and limit overrides are portable, but API keys are always redacted. Re-enter a
 restored provider's key in Settings → Ryo. Ciphertext is never copied across users, and instance

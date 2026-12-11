@@ -96,16 +96,22 @@ describe("plugin client catalog recipe", () => {
 
 		expect(
 			pluginClientCatalogEntry(decoded, {
+				hasRootRoute: false,
 				assistantStarters: [{ key: "assistant.summarize" }],
 				clientEntities: { item: { createRoute: "/items/new" } },
 			}),
 		).toEqual({
 			...decoded,
+			hasRootRoute: false,
 			clientEntities: { item: { createRoute: "/items/new" } },
 			assistantStarters: [{ namespace: "plugin-1", key: "assistant.summarize" }],
 		});
 		expect(
-			pluginClientCatalogEntry(decoded, { clientEntities: null, assistantStarters: null }),
-		).toEqual({ ...decoded, clientEntities: null, assistantStarters: null });
+			pluginClientCatalogEntry(decoded, {
+				hasRootRoute: true,
+				clientEntities: null,
+				assistantStarters: null,
+			}),
+		).toEqual({ ...decoded, hasRootRoute: true, clientEntities: null, assistantStarters: null });
 	});
 });

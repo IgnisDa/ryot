@@ -1,7 +1,6 @@
 import { CanonicalBase64 } from "@ryot-io/contract/schema/base64";
 import {
 	ClientRuntimeArtifactFromBase64,
-	PageClientArtifactFromBase64,
 	PluginClientArtifactFromBase64,
 } from "@ryot-io/plugin-client-contract";
 import { Schema } from "effect";
@@ -22,11 +21,7 @@ const ClientCompilerWorkerResponseBase64 = Schema.Union([
 	Schema.Struct({
 		success: Schema.Literal(true),
 		value: Schema.Struct({
-			artifact: Schema.Union([
-				PluginClientArtifactFromBase64,
-				ClientRuntimeArtifactFromBase64,
-				PageClientArtifactFromBase64,
-			]),
+			artifact: Schema.Union([PluginClientArtifactFromBase64, ClientRuntimeArtifactFromBase64]),
 		}),
 	}),
 	Schema.Struct({ success: Schema.Literal(false), error: PluginClientCompilerFailure }),

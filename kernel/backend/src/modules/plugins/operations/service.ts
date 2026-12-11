@@ -6,10 +6,9 @@ import {
 	OutputWithChanges,
 } from "@ryot-io/contract/modules/changes/change-set";
 import {
-	decodePageFrameConstraint,
-	PAGE_FRAME_HEADER,
-	PageWriteAccessRequired,
-} from "@ryot-io/contract/modules/pages/identity";
+	READ_ONLY_FRAME_HEADER,
+	ReadOnlyFrame,
+} from "@ryot-io/contract/modules/pages/read-only-frame";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -46,7 +45,6 @@ import {
 	unrecorded,
 } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
-import { PageWriteAuthorization } from "#modules/pages/write-authority";
 import { samePluginPin, ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import type { StampedSandboxExecutionError } from "#modules/scripts/executions/result";
@@ -90,10 +88,6 @@ type DispatchInput = {
 };
 const OperationRunResult = OutputWithChanges(JsonValue);
 
-const pageWriteAccessRequired = new PageWriteAccessRequired({
-	reason: { code: "page-write-access-required" },
-});
-
 const invalidOutput = (message: string) =>
 	new PluginInvocationError({
 		reason: {
@@ -116,9 +110,6 @@ const commitFailure = (error: DbError | ScriptChangesRejected) =>
 	error instanceof DbError ? error : changesFailure(error);
 
 const runFailure = (error: StampedSandboxExecutionError) => {
-	if (error.data?.code === "page-write-access-required") {
-		return pageWriteAccessRequired;
-	}
 	if (error.data?.code === "entitlement-required") {
 		return entitlementRequired(error.data.entitlement);
 	}
@@ -164,7 +155,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
 			const database = yield* DatabaseSession;
-			const pageAuthorization = yield* PageWriteAuthorization.make;
 			const repository = yield* PluginRepository;
 			const runtime = yield* PluginRuntimeResolver;
 			const integrationScopeResolver = yield* IntegrationOperationScopeResolver;
@@ -241,14 +231,12 @@ export class OperationsService extends Context.Service<OperationsService>()(
 							>[1];
 					  };
 			}) {
-				const pageFrame =
-					"headers" in input.identity
-						? decodePageFrameConstraint(input.identity.headers[PAGE_FRAME_HEADER])
-						: undefined;
-				if (pageFrame?.kind === "read-only") {
-					return yield* pageWriteAccessRequired;
+				if (
+					"headers" in input.identity &&
+					input.identity.headers[READ_ONLY_FRAME_HEADER] !== undefined
+				) {
+					return yield* new ReadOnlyFrame({ reason: { code: "read-only-frame" } });
 				}
-				const pageAuthority = pageFrame?.authority;
 				if (input.submittedAt !== undefined) {
 					yield* requireOpenSubmission(input.submittedAt);
 				}
@@ -329,14 +317,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					dispatchInput: Omit<DispatchInput, "executionId">,
 					resolved: NonNullable<Effect.Success<ReturnType<typeof resolveOperation>>>,
 				) {
-					if (
-						pageAuthority !== undefined &&
-						(Result.isFailure(authenticated) ||
-							dispatchInput.userId !== authenticated.success.user.id ||
-							dispatchInput.integrationId !== undefined)
-					) {
-						return yield* pageWriteAccessRequired;
-					}
 					const executionId = AutomationExecutionId.make(
 						`plugin-operation-${sha256Base64Url(
 							stableStringify([
@@ -353,7 +333,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 						payload: input.payload,
 						pluginId: dispatchInput.pluginId,
 						operationSlug: input.operationSlug,
-						pageAuthority: pageAuthority ?? null,
 						integrationId: dispatchInput.integrationId ?? null,
 					};
 					const admissionIdentity = idempotencyIdentity({
@@ -412,7 +391,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 							...(dispatchInput.integrationId
 								? { integrationId: dispatchInput.integrationId }
 								: {}),
-							...(pageAuthority === undefined ? {} : { pageAuthority }),
 						})
 						.pipe(
 							Effect.catchTag("SandboxRunError", (error) =>
@@ -454,23 +432,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 
 				const resolveAuthorized = () =>
 					Effect.gen(function* () {
-						if (pageAuthority !== undefined) {
-							if (Result.isSuccess(authenticated)) {
-								yield* runtime.lockCatalog([authenticated.success.user.id]);
-								yield* database.acquireUserWriteLock(authenticated.success.user.id);
-								yield* admission.admitAccount(authenticated.success.user.id);
-							}
-							if (
-								Result.isFailure(authenticated) ||
-								!(yield* pageAuthorization.current(
-									authenticated.success.user.id,
-									pageAuthority,
-									true,
-								))
-							) {
-								return yield* pageWriteAccessRequired;
-							}
-						}
 						if (Result.isSuccess(authenticated)) {
 							const { user, authorization } = authenticated.success;
 							const userId = user.id;

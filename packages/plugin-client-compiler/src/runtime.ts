@@ -1,4 +1,5 @@
 import {
+	CLIENT_RUNTIME_ARTIFACT_NAME,
 	clientArtifactFile,
 	type ClientRuntimeArtifact,
 	clientRuntimeArtifactMetadata,
@@ -22,7 +23,6 @@ import { cssOutputReferences } from "./output-references";
 import { isExternalReference, referencePath } from "./reference-path";
 import { clientTypeScriptProject } from "./semantic-check";
 
-const CLIENT_RUNTIME_ARTIFACT_NAME = "client-plugin-runtime";
 const RUNTIME_STYLESHEET = "runtime.css";
 const DEFAULT_EXPORT_SPECIFIERS = new Set(["clsx", "react"]);
 

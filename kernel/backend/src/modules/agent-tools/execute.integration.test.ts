@@ -35,7 +35,7 @@ const capability = (id: string, readOnly: boolean, input: Capability["input"]): 
 	},
 });
 const capabilities = [
-	capability("kernel:pages.list", true, { type: "object", properties: {} }),
+	capability("kernel:collections.list", true, { type: "object", properties: {} }),
 	capability("testing/fixture:operations/write", false, {
 		type: "object",
 		required: ["value"],
@@ -128,7 +128,7 @@ layer(agentLayer)((test) => {
 		"compiles typed capability calls into the payload of a script-execution workflow",
 		() =>
 			Effect.gen(function* () {
-				const prepared = yield* prepare('return await ryot.call("kernel:pages.list", {});');
+				const prepared = yield* prepare('return await ryot.call("kernel:collections.list", {});');
 				assert(prepared._tag === "start");
 				expect(prepared.payload).toMatchObject({
 					resultMode: "execution",

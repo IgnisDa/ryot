@@ -2809,7 +2809,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						},
 					});
 					const publicResult = yield* service.executeDeclared(
-						{ language: null, userId: "owner" },
+						{ language: null, userId: "owner", plugins: ["presentation-plugin"] },
 						document("entity"),
 						{},
 						100000,

@@ -16,7 +16,6 @@ import clsx from "clsx";
 import { Effect } from "effect";
 
 import { AssistantApproval } from "./approval";
-import { AssistantPageDraft } from "./page-draft";
 import { AssistantPluginDraft } from "./plugin-draft";
 import { ASSISTANT_NAME, stepTitle, turnFailureMessage, workedFor } from "./presentation";
 import { AssistantQuestion } from "./question";
@@ -108,20 +107,7 @@ export function AssistantTurn(props: {
 				/>
 			);
 		}
-		if (item.kind === "plugin-preview") {
-			return (
-				<AssistantPluginDraft key={item.id} catalog={props.catalog} identity={item.identity} />
-			);
-		}
-		return (
-			<AssistantPageDraft
-				key={item.id}
-				turnId={turn.id}
-				identity={item.identity}
-				disabled={props.disabled}
-				conversationId={props.conversationId}
-			/>
-		);
+		return <AssistantPluginDraft key={item.id} catalog={props.catalog} identity={item.identity} />;
 	};
 	return (
 		<article

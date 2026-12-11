@@ -5,6 +5,8 @@ import {
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
+import { registeredPluginRoute } from "#modules/pages/preparation/prepare";
+
 import { PluginRepository } from "../packages/repository";
 
 export class PluginRevisionClients extends Context.Service<PluginRevisionClients>()(
@@ -26,6 +28,7 @@ export class PluginRevisionClients extends Context.Service<PluginRevisionClients
 				return {
 					clientEntities: revision.clientEntities,
 					assistantStarters: revision.assistantStarters,
+					hasRootRoute: registeredPluginRoute(revision.routes ?? {}, "/") !== null,
 				} satisfies PluginRevisionClient;
 			});
 			return { forUser };

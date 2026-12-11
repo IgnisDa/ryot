@@ -130,9 +130,12 @@ export const resolvePluginRoutePlugin = Effect.fn(function* (input: {
 
 type PluginClient = NonNullable<AvailablePlugin["manifest"]["client"]>;
 
-/** The export a plugin's client routes `path` to, with its route parameters, or null. */
-const matchPluginRoute = (client: PluginClient, path: string) => {
-	for (const [pattern, exportName] of Object.entries(client.routes ?? {}).sort(([left], [right]) =>
+/** The export a route table maps `path` to, with its route parameters, or null. */
+export const registeredPluginRoute = (
+	routes: Readonly<Record<string, string>>,
+	path: string,
+): null | { readonly exportName: string; readonly params: Readonly<Record<string, string>> } => {
+	for (const [pattern, exportName] of Object.entries(routes).sort(([left], [right]) =>
 		comparePluginRoutePaths(left, right),
 	)) {
 		const params = matchRoute(pattern, path);
@@ -140,8 +143,16 @@ const matchPluginRoute = (client: PluginClient, path: string) => {
 			return { params, exportName };
 		}
 	}
+	return null;
+};
+
+/** The export a plugin's client routes `path` to, with its route parameters, or null. */
+const matchPluginRoute = (client: PluginClient, path: string) => {
 	const exportName = client.notFoundPage;
-	return exportName ? { exportName, params: {} } : null;
+	return (
+		registeredPluginRoute(client.routes ?? {}, path) ??
+		(exportName ? { exportName, params: {} } : null)
+	);
 };
 
 /** The export a plugin's client routes `path` to, with its route parameters. */

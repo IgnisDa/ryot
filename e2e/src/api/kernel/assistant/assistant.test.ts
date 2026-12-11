@@ -1,11 +1,10 @@
-import type { PageWriteInput } from "@ryot-io/contract/schema/agent-tool";
 import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import {
 	type AssistantConversationDetail,
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
 } from "@ryot-io/ryotql-recipes/assistant";
-import { pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
@@ -14,8 +13,10 @@ import {
 	startAssistantProvider,
 } from "~/fixtures/kernel/assistant-provider";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
+import { listInstalledPlugins } from "~/fixtures/kernel/plugins";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
+import { cloneSavedView, listSavedViews } from "~/fixtures/kernel/saved-views";
 import { assert, expect, it } from "~/support/effect-test";
 import { startIsolatedApiServer } from "~/support/isolated-harness";
 
@@ -39,16 +40,16 @@ const pendingCall = (detail: AssistantConversationDetail) =>
 	) ?? null;
 
 it.live(
-	"creates titled conversations, drafts pages freely, fences publish and write decisions, and stops turns",
+	"creates titled conversations, drafts plugins freely, fences write and activation decisions, and stops turns",
 	() =>
 		Effect.gen(function* () {
 			const instance = yield* startAssistantProvider(
 				scripted([
 					{
 						name: "execute",
-						arguments: { code: 'return await ryot.call("kernel:pages.list", {});' },
+						arguments: { code: 'return await ryot.call("kernel:collections.list", {});' },
 					},
-					{ text: "No pages yet." },
+					{ text: "No collections yet." },
 				]),
 			);
 			const server = yield* startIsolatedApiServer({
@@ -67,7 +68,7 @@ it.live(
 			});
 			const first = yield* client.call((api) =>
 				api.assistant.submit({
-					payload: { text: "List   my pages", requestId: crypto.randomUUID() },
+					payload: { text: "List   my collections", requestId: crypto.randomUUID() },
 				}),
 			);
 			const { conversationId } = first;
@@ -92,7 +93,7 @@ it.live(
 					),
 				);
 			const read = yield* finished();
-			expect(read.conversation).toMatchObject({ status: "idle", title: "List my pages" });
+			expect(read.conversation).toMatchObject({ status: "idle", title: "List my collections" });
 			expect(
 				calls(read).map(({ call, decision }) => ({
 					decision,
@@ -101,7 +102,7 @@ it.live(
 				})),
 			).toEqual([{ kind: "tool", decision: null, approval: false }]);
 			expect(calls(read)[0]?.result).toMatchObject({ truncated: false, value: { error: null } });
-			expect(stableStringify(read.turns.items[0]?.messages.items)).toContain("No pages yet.");
+			expect(stableStringify(read.turns.items[0]?.messages.items)).toContain("No collections yet.");
 			const advertised = yield* Schema.decodeUnknownEffect(ProviderRequest)(
 				instance.requests[0]?.body,
 			);
@@ -109,10 +110,6 @@ it.live(
 				"search",
 				"execute",
 				"read_docs",
-				"page_read",
-				"page_edit",
-				"page_write",
-				"page_publish",
 				"plugin_read",
 				"plugin_create",
 				"plugin_write",
@@ -123,45 +120,34 @@ it.live(
 				"question",
 				"read_result",
 			]);
-			const payload = {
-				name: "Approved draft",
-				slug: "approved-draft",
-				definition: {
-					pluginDependencies: {},
-					entry: "client/page.tsx",
-					queries: { queries: {} },
-					files: [
-						{
-							path: "client/page.tsx",
-							text: "export default function Page() { return <h2>Approved</h2>; }",
-						},
-					],
+			const view = yield* cloneSavedView(client, { kind: "kernel", slug: "collections" });
+			const deleteView = {
+				name: "execute",
+				arguments: {
+					code: `return await ryot.call("kernel:saved-views.delete", { reference: { kind: "custom", savedViewId: "${view.id}" } });`,
 				},
-			} satisfies (typeof PageWriteInput)["Encoded"];
-			const publish = executeRyotQLRecipe(client, pagesRecipe, {}).pipe(
-				Effect.map((pages) => ({
-					name: "page_publish",
-					arguments: { expectedDraftRevision: 1, pageId: pages.items[0]?.id ?? "missing" },
+			};
+			const viewExists = listSavedViews(client, { includeHidden: true }).pipe(
+				Effect.map((views) => views.some(({ id }) => id === view.id)),
+			);
+			const activate = executeRyotQLRecipe(client, pluginWorkspacesRecipe, {}).pipe(
+				Effect.map((workspaces) => ({
+					name: "plugin_activate",
+					arguments: { draftRevision: 1, pluginId: workspaces.items[0]?.pluginId ?? "missing" },
 				})),
 			);
 			const user = yield* startAssistantProvider(
 				scripted([
-					{ arguments: payload, name: "page_write" },
-					{ text: "Draft ready." },
-					publish,
-					{ text: "Decision handled." },
-					publish,
-					{ text: "Decision handled." },
 					{
-						name: "execute",
-						arguments: {
-							code: `const pages = await ryot.call("kernel:pages.list", {});
-const pageId = String(pages.data["pages"]?.items[0]?.["id"]);
-return await ryot.call("kernel:pages.delete", { pageId });`,
-						},
+						name: "plugin_create",
+						arguments: { slug: "habits", name: "Habits", template: "tracker" },
 					},
-					{ text: "Deleted." },
-					publish,
+					{ text: "Draft ready." },
+					deleteView,
+					{ text: "Decision handled." },
+					deleteView,
+					{ text: "Decision handled." },
+					activate,
 				]),
 			);
 			yield* client.call((api) =>
@@ -173,20 +159,21 @@ return await ryot.call("kernel:pages.delete", { pageId });`,
 				source: "user",
 				model: "user-model",
 			});
-			yield* submit("Draft a page");
+			yield* submit("Build a habits tracker");
 			const drafted = yield* finished();
 			expect(pendingCall(drafted)).toBeNull();
+			const workspaces = yield* executeRyotQLRecipe(client, pluginWorkspacesRecipe, {});
 			expect(
-				(yield* executeRyotQLRecipe(client, pagesRecipe, {})).items.map((page) => ({
-					name: page.name,
-					publishedRevision: page.publishedRevision,
-				})),
-			).toEqual([{ name: "Approved draft", publishedRevision: null }]);
+				workspaces.items.map(({ build, isActivated }) => ({ isActivated, build: build.status })),
+			).toEqual([{ build: "built", isActivated: false }]);
 			for (const decision of ["decline", "approve"] as const) {
-				yield* submit(`Publish the draft: ${decision}`);
+				yield* submit(`Delete the view: ${decision}`);
 				const pending = yield* pollUntil("stored approval", detail.pipe(Effect.map(pendingCall)));
-				assert(pending.call.kind === "tool", "Publishing is a model tool call");
-				expect(pending.call.tool).toBe("page_publish");
+				assert(pending.call.kind === "capability", "The pending write is a capability call");
+				expect(pending.call.capability).toMatchObject({
+					title: "Delete saved view",
+					id: kernelCapabilityId("saved-views.delete"),
+				});
 				expect(
 					(yield* executeRyotQLRecipe(client, assistantConversationsRecipe, {})).items.find(
 						(item) => item.id === conversationId,
@@ -218,44 +205,13 @@ return await ryot.call("kernel:pages.delete", { pageId });`,
 					}),
 				);
 				yield* finished();
-				expect(
-					(yield* executeRyotQLRecipe(client, pagesRecipe, {})).items.map(
-						(page) => page.publishedRevision,
-					),
-				).toEqual([decision === "decline" ? null : 1]);
+				expect(yield* viewExists).toBe(decision === "decline");
 			}
-			yield* submit("Delete the page");
-			const write = yield* pollUntil(
-				"pending capability write",
-				detail.pipe(
-					Effect.map(
-						(value) =>
-							calls(value).find(
-								(call) => call.call.kind === "capability" && call.decision === null,
-							) ?? null,
-					),
-				),
-			);
-			assert(write.call.kind === "capability", "The pending write is a capability call");
-			expect(write.call.capability).toMatchObject({
-				title: "Delete page",
-				id: kernelCapabilityId("pages.delete"),
-			});
-			yield* client.call((api) =>
-				api.assistant.decide({
-					payload: {
-						conversationId,
-						decision: "approve",
-						turnId: write.turnId,
-						toolCallId: write.id,
-						expectedRevision: write.revision,
-					},
-				}),
-			);
-			yield* finished();
-			expect((yield* executeRyotQLRecipe(client, pagesRecipe, {})).items).toEqual([]);
-			const stopped = yield* submit("Publish it again");
+			const stopped = yield* submit("Activate the tracker");
 			const waiting = yield* pollUntil("approval to stop", detail.pipe(Effect.map(pendingCall)));
+			assert(waiting.call.kind === "tool", "Activating is a model tool call");
+			expect(waiting.call).toMatchObject({ requiresApproval: true, tool: "plugin_activate" });
+			expect(waiting.call.review).toBeDefined();
 			yield* client.call((api) =>
 				api.assistant.interrupt({ payload: { conversationId, turnId: stopped.turnId } }),
 			);
@@ -266,12 +222,17 @@ return await ryot.call("kernel:pages.delete", { pageId });`,
 				truncated: false,
 				value: { interrupted: true },
 			});
+			expect(
+				(yield* listInstalledPlugins(client, { includeHidden: true })).filter(
+					({ scope }) => scope === "user",
+				),
+			).toEqual([]);
 			yield* client.call((api) =>
-				api.assistant.renameConversation({ payload: { conversationId, title: "Page chores" } }),
+				api.assistant.renameConversation({ payload: { conversationId, title: "Habit chores" } }),
 			);
-			expect((yield* detail).conversation).toMatchObject({ status: "idle", title: "Page chores" });
+			expect((yield* detail).conversation).toMatchObject({ status: "idle", title: "Habit chores" });
 			expect(instance.requests).toHaveLength(2);
-			expect(user.requests).toHaveLength(9);
+			expect(user.requests).toHaveLength(7);
 			expect(user.requests[0]?.headers.authorization).toBe("Bearer user-test-key");
 			expect(stableStringify(user.requests[0]?.body)).toContain('"model":"user-model"');
 			yield* client.call((api) => api.assistant.deleteProvider());

@@ -11,14 +11,7 @@ import { DescribeRequest, DescribeResponse, ExecutionRequest } from "./request";
 const RyotQLBadRequestReason = Schema.Union([
 	Schema.Struct({
 		code: Schema.Literal("source-unavailable"),
-		kind: Schema.Literals([
-			"inline",
-			"savedView",
-			"plugin",
-			"page",
-			"page-preview",
-			"plugin-draft",
-		]),
+		kind: Schema.Literals(["inline", "savedView", "plugin", "plugin-draft"]),
 	}),
 	Schema.Struct({ message: Schema.NonEmptyString, code: Schema.Literal("invalid-query") }),
 	Schema.Struct({

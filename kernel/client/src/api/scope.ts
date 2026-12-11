@@ -1,11 +1,9 @@
-import type { PageFrameConstraint } from "@ryot-io/contract/modules/pages/identity";
-
 import type { ServerOrigin } from "#/api/origin";
 
 export type ApiScope = {
 	readonly userId: string;
+	readonly readOnlyFrame?: true;
 	readonly serverUrl: ServerOrigin;
-	readonly pageFrame?: PageFrameConstraint;
 };
 
 export const apiScopeKey = (scope: ApiScope) => {

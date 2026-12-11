@@ -32,7 +32,7 @@ export type CatalogCalendarSource = Effective &
 		readonly packageId: PluginPackageId;
 	};
 type PluginScope = UserPlugin["scope"];
-export const isReadyPackage =
+const isReadyPackage =
 	(reference: PluginPackageReference) =>
 	(plugin: UserPlugin): boolean =>
 		plugin.packageId === reference.packageId &&

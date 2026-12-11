@@ -87,8 +87,6 @@ the request like `bindTestRequest` and answers its single rows query from rows k
 name, paging by row `id`. It evaluates inner joins, equality, `in`, `and`, null checks, JSON paths,
 casts, and counting aggregates, and throws on anything else.
 
-`pagesRecipe` lists owner-scoped page metadata; `pageRecipe` reads a page and its draft/published definitions by `pageId`. Both use the kernel-only `page` catalog. Compiled draft revision and artifact hash support revision-bound, read-only preview composition.
-
 ## Kernel publication page
 
 `kernelPublicationPage({ schemas })` in `publication-browse` authors one server declaration with
@@ -118,14 +116,14 @@ fail decoding. Detail values accept null, text, finite numbers, booleans, and te
 decoders remain available on `queries`; the recipe decoder handles a response containing all four.
 
 Snapshots capture the first page with no selection and disable server-dependent interactions;
-live selection supplies `entityId`. Live publications follow the latest published page code;
-snapshots retain captured code until refresh. Those execution and UI policies belong to the backend
+live selection supplies `entityId`. Live publications run the current code; snapshots retain
+captured code until refresh. Those execution and UI policies belong to the backend
 and renderer. These declarations require no alternative snapshot queries.
 
 Owner publication recipes select `publication.definition` using `PublicationDefinition`
 (`page`, `arguments`, `mode`). `publicationSourceArguments(EntitySourceReference)` encodes the
 `source` argument. `sourcePublicationsRecipe` matches active kernel publication pages by their
-encoded `definition.arguments.source`; user pages are excluded. The backend catalog must expose
+encoded `definition.arguments.source`; plugin-route publications are excluded. The backend catalog must expose
 the persisted `definition` JSON column.
 
 `assistantConversationsRecipe` lists conversation metadata and derived `status` (`idle`, `working`,
@@ -137,7 +135,7 @@ for a decision or an answer.
 each, and up to 20 undelivered queued messages.
 Call rows carry the current approval revision, immutable descriptor/input pin and bounded result.
 `projectAssistantTurn` turns one turn row into the ordered transcript entries clients render: replies,
-grouped steps, approvals placed after the step that requested them, page previews, user messages
+grouped steps, approvals placed after the step that requested them, plugin previews, user messages
 delivered mid-turn, compaction markers, the latest `todo` plan and `question` cards with their
 answer state, plus the turn's queued messages. A turn whose
 messages or calls exceed one include page is marked `partial`. Exported decoded types are

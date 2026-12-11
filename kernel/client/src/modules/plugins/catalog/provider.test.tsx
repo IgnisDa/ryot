@@ -35,6 +35,7 @@ const catalog: PluginClientCatalog = [
 		isHidden: false,
 		scope: "system",
 		homeSavedView: null,
+		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
 		contentHash: "source-hash",

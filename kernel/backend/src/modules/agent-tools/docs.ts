@@ -14,8 +14,8 @@ const executeTopic = {
 \`execute\` runs the body of an async TypeScript function with \`ryot\` in scope:
 
 \`\`\`ts
-const pages = await ryot.call("kernel:pages.list", {});
-return pages;
+const collections = await ryot.call("kernel:collections.list", {});
+return collections;
 \`\`\`
 
 - Find capability IDs with \`search\`. Its \`full\` detail shows the input and output types that

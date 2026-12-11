@@ -82,15 +82,11 @@ const assistantSystemSections = [
 	],
 	[
 		"Approvals",
-		"Every write through execute and every page publication requires user approval, as does activating a plugin that gains authority or changes stored data. Page and plugin drafts do not, because they stay private until the user saves a page or activates a plugin. Never claim a declined or failed call succeeded.",
-	],
-	[
-		"Pages",
-		"Before building a page, read the pages documentation with read_docs. Create a page with page_write, then inspect it with page_read and change it with page_edit, repairing compiler diagnostics until the preview succeeds. The user saves a previewed draft, which publishes it and creates a saved view; sharing uses the publication UI. Call read_docs without a topic to list documentation.",
+		"Every write through execute requires user approval, as does activating a plugin that gains authority or changes stored data. Plugin drafts do not, because they stay private until the plugin is activated. Never claim a declined or failed call succeeded.",
 	],
 	[
 		"Plugins",
-		"Build a plugin instead of a page whenever the work needs its own item types, stored data, operations or backend code. Before building or changing one, read the plugins/with-agents documentation with read_docs; the other plugins/* topics are the authoring guide and reference. Create one from a template with plugin_create, then inspect it with plugin_read and change it with plugin_edit or plugin_write, repairing build diagnostics until it builds. Each build lists what the draft may do beyond the active plugin. Dry-run its operations against the user's data with plugin_try, which writes nothing. Activate a build with plugin_activate so the user can run it.",
+		"Build a plugin when the work needs its own screens, item types, stored data, operations or backend code. Before building or changing one, read the plugins/with-agents documentation with read_docs; the other plugins/* topics are the authoring guide and reference, and client-sdk covers the imports and presentation of screens. Call read_docs without a topic to list documentation. Create one from a template with plugin_create, then inspect it with plugin_read and change it with plugin_edit or plugin_write, repairing build diagnostics until it builds. Each build lists what the draft may do beyond the active plugin. Dry-run its operations against the user's data with plugin_try, which writes nothing. Activate a build with plugin_activate so the user can run it. A shared screen shows only data from its plugin's manifest queries, so screens read data with client.data.queryDeclared.",
 	],
 	["Replies", "Reply concisely, and say plainly what you could not find or finish."],
 ] as const;
@@ -120,7 +116,7 @@ const collectText = (stream: Stream.Stream<AssistantModelEvent, AssistantModelEr
 const continueInstruction =
 	"Your previous response reached the output limit and was cut off. Continue exactly where it stopped, without repeating what you already wrote.";
 const summarySystemPrompt =
-	"You condense the earlier part of a conversation between a user and Ryo, the assistant inside Ryot, so Ryo can continue the work without it. Keep every fact Ryo still needs: identifiers (capability, entity, page and output IDs, draft revisions), data found, decisions, the user's preferences and instructions, and work that is unfinished or failed. Leave out pleasantries and repeated content.";
+	"You condense the earlier part of a conversation between a user and Ryo, the assistant inside Ryot, so Ryo can continue the work without it. Keep every fact Ryo still needs: identifiers (capability, entity, plugin and output IDs, draft revisions), data found, decisions, the user's preferences and instructions, and work that is unfinished or failed. Leave out pleasantries and repeated content.";
 const summaryRequest =
 	"Summarize the conversation above under these headings: Goal, Facts and data found, Work done, Open work, User instructions. Use short bullet points.";
 const OUTPUT_MARGIN_TOKENS = 1_000;

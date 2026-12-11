@@ -1,10 +1,9 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
 import {
-	encodePageFrameHeader,
-	PAGE_FRAME_HEADER,
-	PageWriteAccessRequired,
-} from "@ryot-io/contract/modules/pages/identity";
+	READ_ONLY_FRAME_HEADER,
+	ReadOnlyFrame,
+} from "@ryot-io/contract/modules/pages/read-only-frame";
 import { BROWSER_SESSION_HEADER } from "@ryot-io/contract/oauth";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
@@ -31,10 +30,10 @@ export const isEntitlementRequiredError = (
 ): error is AuthenticatedApiError & { readonly cause: EntitlementRequired } =>
 	error instanceof AuthenticatedApiError && error.cause instanceof EntitlementRequired;
 
-export const isPageWriteAccessRequiredError = (
+export const isReadOnlyFrameError = (
 	error: unknown,
-): error is AuthenticatedApiError & { readonly cause: PageWriteAccessRequired } =>
-	error instanceof AuthenticatedApiError && error.cause instanceof PageWriteAccessRequired;
+): error is AuthenticatedApiError & { readonly cause: ReadOnlyFrame } =>
+	error instanceof AuthenticatedApiError && error.cause instanceof ReadOnlyFrame;
 
 type AuthenticatedApiService = {
 	readonly authorization: (
@@ -85,10 +84,8 @@ export const requestAuthorization = (
 		),
 	);
 
-const pageFrameHeaders = (scope: ApiScope): Record<string, string> =>
-	scope.pageFrame === undefined
-		? {}
-		: { [PAGE_FRAME_HEADER]: encodePageFrameHeader(scope.pageFrame) };
+const readOnlyFrameHeaders = (scope: ApiScope): Record<string, string> =>
+	scope.readOnlyFrame ? { [READ_ONLY_FRAME_HEADER]: "1" } : {};
 
 export const makeAuthenticatedApi = (
 	tokens: OAuthTokenService["Service"],
@@ -102,7 +99,7 @@ export const makeAuthenticatedApi = (
 				const headers = yield* requestAuthorization(tokens, scope, forceRefresh);
 				return yield* makeContractClient(serverApiUrl(scope.serverUrl), {
 					...headers,
-					...pageFrameHeaders(scope),
+					...readOnlyFrameHeaders(scope),
 				}).pipe(Effect.flatMap(program), Effect.provideService(HttpClient.HttpClient, http));
 			}).pipe(
 				Effect.mapError((cause) =>

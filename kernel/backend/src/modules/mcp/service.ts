@@ -1,4 +1,3 @@
-import { badRequest } from "@ryot-io/contract/errors";
 import {
 	type ActivationReviewRow,
 	activationReviewRows,
@@ -12,7 +11,6 @@ import {
 	getMcpResourceMetadataUrl,
 	getOAuthIssuer,
 } from "@ryot-io/contract/oauth";
-import type { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { formattersFor } from "@ryot-io/i18n/formatters";
@@ -30,17 +28,11 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effe
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { oauthPolicy, oauthResourcePolicies } from "#modules/accounts/auth/oauth-policy";
 import { AuthService } from "#modules/accounts/auth/service";
-import {
-	AgentRunSuspended,
-	changeDeclined,
-	confirmationUnavailable,
-	type WriteGate,
-} from "#modules/agent-tools/execute";
+import { AgentRunSuspended, type WriteGate } from "#modules/agent-tools/execute";
 import {
 	agentToolHints,
 	AgentToolsService,
 	availableAgentTools,
-	requiresCallConfirmation,
 } from "#modules/agent-tools/service";
 import { RYOT_VERSION } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
@@ -72,8 +64,8 @@ const confirmationMessage = (target: ApprovalTarget, detail: string) => {
 	return `Allow ${subject.title} (${subject.source})?\n\n${detail}`;
 };
 
-const callConfirmationMessage = (
-	target: Exclude<ApprovalTarget, { readonly kind: "plugin-activation" }>,
+const writeConfirmationMessage = (
+	target: Extract<ApprovalTarget, { readonly kind: "capability" }>,
 	input: JsonValue,
 ) => {
 	const { description } = approvalSubject(target, (packageId) => packageId);
@@ -144,10 +136,8 @@ const mcpConfirmation = Effect.fn("mcpConfirmation")(function* (
 		return Effect.fail(new AgentRunSuspended());
 	};
 	const confirm = {
-		call: (tool: AgentToolName, input: JsonValue) =>
-			ask("call", callConfirmationMessage({ tool, kind: "tool" }, input)),
 		write: ({ index, input, capability }: Parameters<WriteGate["authorize"]>[0]) =>
-			ask(`write-${index}`, callConfirmationMessage({ capability, kind: "capability" }, input)),
+			ask(`write-${index}`, writeConfirmationMessage({ capability, kind: "capability" }, input)),
 		// A retry answers only the review it was asked about; a changed review asks again.
 		activation: (review: PluginActivationReview) =>
 			messages
@@ -247,14 +237,6 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 								);
 								const { confirm, pending, requestState } = yield* mcpConfirmation(messages);
 								const outcome = yield* Effect.gen(function* () {
-									if (requiresCallConfirmation(tool, authorization.writeAccess)) {
-										if (confirm === null) {
-											return yield* badRequest(confirmationUnavailable);
-										}
-										if (!(yield* confirm.call(tool.name, args))) {
-											return yield* badRequest(changeDeclined);
-										}
-									}
 									// An approved change runs only while the confirming request's credential is still valid.
 									const approved = <E>(decision: Effect.Effect<boolean, E>) =>
 										decision.pipe(

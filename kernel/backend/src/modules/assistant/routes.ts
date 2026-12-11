@@ -12,13 +12,9 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
-import { AssistantSavePage } from "./save-page";
 import { AssistantService } from "./service";
 
-const command = <A, E, R>(
-	effect: Effect.Effect<A, E, R>,
-	code?: "provider-invalid" | "page-save-failed",
-) =>
+const command = <A, E, R>(effect: Effect.Effect<A, E, R>, code?: "provider-invalid") =>
 	effect.pipe(
 		Effect.catch(
 			(
@@ -113,14 +109,6 @@ export const AssistantRoutesLive = HttpApiBuilder.group(AppContract, "assistant"
 						(yield* CurrentUser).id,
 						(yield* AuthorizationContext).accessClass,
 					),
-				);
-			}),
-		)
-		.handle("savePage", ({ payload }) =>
-			Effect.gen(function* () {
-				return yield* command(
-					(yield* AssistantSavePage).save((yield* CurrentUser).id, payload),
-					"page-save-failed",
 				);
 			}),
 		);

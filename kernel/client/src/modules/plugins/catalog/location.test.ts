@@ -27,6 +27,7 @@ const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		homeSavedView: null,
+		hasRootRoute: false,
 		clientEntities: null,
 		contentHash: "source",
 		assistantStarters: null,

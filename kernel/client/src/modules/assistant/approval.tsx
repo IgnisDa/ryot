@@ -1,6 +1,5 @@
 import type { AssistantApprovalDecision } from "@ryot-io/contract/modules/assistant/schemas";
 import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
-import { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useRichText, useT } from "@ryot-io/i18n/react";
@@ -22,7 +21,7 @@ import type {
 	AssistantCallRecord,
 } from "@ryot-io/ryotql-recipes/assistant";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { useState } from "react";
 
 import {
@@ -72,8 +71,6 @@ export function AssistantApproval(props: {
 		approvalTarget = target;
 	} else if (review !== undefined) {
 		approvalTarget = { review, kind: "plugin-activation" };
-	} else if (Schema.is(AgentToolName)(target.tool)) {
-		approvalTarget = { kind: "tool", tool: target.tool };
 	}
 	if (approvalTarget === null) {
 		return null;

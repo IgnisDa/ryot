@@ -1,10 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import {
-	decodePageFrameConstraint,
-	PAGE_FRAME_HEADER,
-} from "@ryot-io/contract/modules/pages/identity";
+import { READ_ONLY_FRAME_HEADER } from "@ryot-io/contract/modules/pages/read-only-frame";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -29,14 +26,14 @@ const tokens = (accessToken: OAuthTokenService["Service"]["accessToken"]) =>
 
 describe("authenticated API", () => {
 	it.live(
-		"sends a page frame's constraint with each request",
+		"marks each request from a read-only frame",
 		() =>
 			Effect.gen(function* () {
 				const sent: Array<string | undefined> = [];
 				const api = makeAuthenticatedApi(
 					tokens(() => Effect.succeed(bearerToken("user-1"))),
 					HttpClient.make((request) => {
-						sent.push(request.headers[PAGE_FRAME_HEADER]);
+						sent.push(request.headers[READ_ONLY_FRAME_HEADER]);
 						return Effect.succeed(
 							HttpClientResponse.fromWeb(
 								request,
@@ -47,16 +44,11 @@ describe("authenticated API", () => {
 						);
 					}),
 				);
-				const pageFrame = {
-					kind: "published",
-					authority: { revision: 2, pageId: "page", authorityRevision: 1, definitionHash: "hash" },
-				} as const;
-
 				yield* api.run(scope, (client) => client.system.health());
-				yield* api.run({ ...scope, pageFrame }, (client) => client.system.health());
+				yield* api.run({ ...scope, readOnlyFrame: true }, (client) => client.system.health());
 
 				expect(sent[0]).toBeUndefined();
-				expect(decodePageFrameConstraint(sent[1])).toEqual(pageFrame);
+				expect(sent[1]).toBe("1");
 			}),
 		testTimeout,
 	);

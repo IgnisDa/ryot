@@ -21,7 +21,6 @@ const boundaryReasonMembers = <Reason extends Schema.Top>(reason: Reason) =>
 		Schema.Struct({ code: Schema.Literal("asset-forbidden") }),
 		Schema.Struct({ reason, code: Schema.Literal("operation-rejected") }),
 		Schema.Struct({ conflict: CommitConflictCode, code: Schema.Literal("changes-conflict") }),
-		Schema.Struct({ code: Schema.Literal("page-write-access-required") }),
 		Schema.Struct({
 			code: Schema.Literal("missing-required-config"),
 			keys: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -95,7 +94,6 @@ const boundaryReasonKeys = {
 	"installation-unavailable": "error.sandbox.installation-unavailable",
 	"invalid-executable-target": "error.sandbox.invalid-executable-target",
 	"package-identity-conflict": "error.sandbox.package-identity-conflict",
-	"page-write-access-required": "error.sandbox.page-write-access-required",
 } as const;
 
 export const boundaryReasonMessage = (reason: StampedSandboxBoundaryReason): Message => {

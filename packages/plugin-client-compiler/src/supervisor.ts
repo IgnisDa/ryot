@@ -3,7 +3,7 @@ import {
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
 } from "@ryot-io/compiler-worker/pool";
-import { PageClientArtifact, PluginClientArtifact } from "@ryot-io/plugin-client-contract";
+import { ClientRuntimeArtifact, PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sanitizeEnvironment } from "@ryot-io/vite-compiler/environment";
 import { Effect, Match, Path, Schema } from "effect";
 
@@ -38,7 +38,7 @@ const jobFailure = Match.type<CompilerJobFailure>().pipe(
 	Match.exhaustive,
 );
 
-const decodePageArtifact = Schema.decodeUnknownEffect(PageClientArtifact);
+const decodeKernelArtifact = Schema.decodeUnknownEffect(ClientRuntimeArtifact);
 const decodePluginArtifact = Schema.decodeUnknownEffect(PluginClientArtifact);
 
 const invalidResult = new CompilerWorkerUnavailable({
@@ -112,8 +112,9 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 		});
 
 	return {
-		compilePage: (input: Extract<PluginClientCompilerPackageInput, { readonly kind: "page" }>) =>
-			compile(input, decodePageArtifact),
+		compileKernel: (
+			input: Extract<PluginClientCompilerPackageInput, { readonly kind: "kernel" }>,
+		) => compile(input, decodeKernelArtifact),
 		compilePlugin: (
 			input: Extract<PluginClientCompilerPackageInput, { readonly kind: "plugin" }>,
 		) => compile(input, decodePluginArtifact),

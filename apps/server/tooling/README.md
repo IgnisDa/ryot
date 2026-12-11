@@ -37,6 +37,6 @@ from `apps/server`. When `SERVER_ASSISTANT_MODEL` and `SERVER_ASSISTANT_BASE_URL
 loads them from `.env`), the script configures them, with the optional `SERVER_ASSISTANT_API_KEY`, as
 the account's own provider; otherwise the account's resolved provider is used. `RYOT_EVAL_ONLY` takes
 comma-separated task names. Each task starts a conversation, approves every write, and checks the
-turn status, the tools and capabilities used and, for page tasks, the resulting page state. The
-script removes leftover `eval-` pages first, prints a summary table, and writes a JSON report with
-each answer to `tmp/`.
+turn status, the tools and capabilities used and, for plugin tasks, whether the plugin is built or
+active. Plugin names carry the run's tag, because a package ID stays taken once it exists. The script
+prints a summary table and writes a JSON report with each answer to `tmp/`.

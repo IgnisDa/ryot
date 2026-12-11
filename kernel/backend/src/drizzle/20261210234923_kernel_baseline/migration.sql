@@ -220,7 +220,6 @@ CREATE TABLE "client_artifact" (
 	"format" smallint,
 	"api_version" smallint,
 	"bridge_version" smallint,
-	"page_declaration_hash" text,
 	"compiler_version" smallint,
 	"client_declaration_hash" text,
 	"hash" text PRIMARY KEY,
@@ -1022,29 +1021,6 @@ CREATE TABLE "oauth_resource" (
 	"dpop_bound_access_tokens_required" boolean DEFAULT false
 );
 --> statement-breakpoint
-CREATE TABLE "page" (
-	"slug" text NOT NULL,
-	"name" text NOT NULL,
-	"published_revision" integer,
-	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"published_definition_hash" text,
-	"draft_compiled_revision" integer,
-	"draft_definition_hash" text NOT NULL,
-	"origin" text NOT NULL,
-	"draft_revision" integer DEFAULT 1 NOT NULL,
-	"write_access" boolean DEFAULT false NOT NULL,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"authority_revision" integer DEFAULT 1 NOT NULL,
-	"published_definition" jsonb,
-	"draft_definition" jsonb NOT NULL,
-	"id" text PRIMARY KEY,
-	"draft_artifact_hash" text,
-	"published_artifact_hash" text,
-	"user_id" text NOT NULL,
-	CONSTRAINT "page_id_user_unique" UNIQUE("id","user_id"),
-	CONSTRAINT "page_user_slug_unique" UNIQUE("user_id","slug")
-);
---> statement-breakpoint
 CREATE TABLE "passkey" (
 	"name" text,
 	"aaguid" text,
@@ -1203,10 +1179,10 @@ CREATE TABLE "plugin_workspace" (
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"built_draft_revision" integer,
 	"draft_source_hash" text NOT NULL,
-	"built_previewable" boolean DEFAULT false NOT NULL,
 	"draft_revision" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"last_build" jsonb,
+	"built_previewable" boolean DEFAULT false NOT NULL,
 	"origin" text NOT NULL,
 	"owner_user_id" text NOT NULL,
 	"plugin_id" text PRIMARY KEY,
@@ -1228,7 +1204,6 @@ CREATE TABLE "provider_rate_limit" (
 );
 --> statement-breakpoint
 CREATE TABLE "publication" (
-	"page_id" text,
 	"description" text,
 	"icon" text NOT NULL,
 	"title" text NOT NULL,
@@ -1239,7 +1214,6 @@ CREATE TABLE "publication" (
 	"snapshot" jsonb,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"definition" jsonb NOT NULL,
-	"snapshot_artifact_hash" text,
 	"user_id" text NOT NULL,
 	"id" text PRIMARY KEY
 );
@@ -1355,7 +1329,6 @@ CREATE TABLE "saved_view" (
 	"id" text PRIMARY KEY,
 	"user_id" text NOT NULL,
 	"arguments" jsonb DEFAULT '{}' NOT NULL,
-	"page_id" text GENERATED ALWAYS AS (case when renderer ->> 'kind' = 'page' then renderer ->> 'pageId' end) STORED,
 	CONSTRAINT "saved_view_user_slug_unique" UNIQUE("user_id","slug")
 );
 --> statement-breakpoint
@@ -1856,9 +1829,6 @@ ALTER TABLE "oauth_consent" ADD CONSTRAINT "oauth_consent_client_id_oauth_client
 ALTER TABLE "oauth_refresh_token" ADD CONSTRAINT "oauth_refresh_token_session_id_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "session"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "oauth_refresh_token" ADD CONSTRAINT "oauth_refresh_token_client_id_oauth_client_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "oauth_client"("client_id");--> statement-breakpoint
 ALTER TABLE "oauth_refresh_token" ADD CONSTRAINT "oauth_refresh_token_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "page" ADD CONSTRAINT "page_draft_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("draft_artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
-ALTER TABLE "page" ADD CONSTRAINT "page_published_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("published_artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
-ALTER TABLE "page" ADD CONSTRAINT "page_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "passkey" ADD CONSTRAINT "passkey_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin" ADD CONSTRAINT "plugin_owner_user_id_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin" ADD CONSTRAINT "plugin_active_revision_owner_fk" FOREIGN KEY ("active_revision_id","id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
@@ -1882,9 +1852,7 @@ ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_owner_user_id_us
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_built_revision_fk" FOREIGN KEY ("built_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
 ALTER TABLE "plugin_workspace_file" ADD CONSTRAINT "plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "publication" ADD CONSTRAINT "publication_snapshot_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("snapshot_artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "publication" ADD CONSTRAINT "publication_page_owner_fk" FOREIGN KEY ("page_id","user_id") REFERENCES "page"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "publication_link" ADD CONSTRAINT "publication_link_publication_id_publication_id_fkey" FOREIGN KEY ("publication_id") REFERENCES "publication"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_relationship_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("relationship_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE RESTRICT;--> statement-breakpoint
@@ -1899,7 +1867,6 @@ ALTER TABLE "sandbox_script" ADD CONSTRAINT "sandbox_script_plugin_revision_id_p
 ALTER TABLE "sandbox_workflow_reference" ADD CONSTRAINT "sandbox_workflow_reference_NZbiTLiwtL2v_fkey" FOREIGN KEY ("plugin_installation_id") REFERENCES "plugin_installation"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "sandbox_workflow_reference" ADD CONSTRAINT "sandbox_workflow_reference_script_id_sandbox_script_id_fkey" FOREIGN KEY ("script_id") REFERENCES "sandbox_script"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_page_owner_fk" FOREIGN KEY ("page_id","user_id") REFERENCES "page"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_plugin_installation_owner_fk" FOREIGN KEY ("plugin_installation_id","user_id") REFERENCES "plugin_installation"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "saved_view_override" ADD CONSTRAINT "saved_view_override_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "script_run" ADD CONSTRAINT "script_run_sandbox_script_id_sandbox_script_id_fkey" FOREIGN KEY ("sandbox_script_id") REFERENCES "sandbox_script"("id");--> statement-breakpoint

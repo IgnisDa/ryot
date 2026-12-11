@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { DbError, validationFailed } from "@ryot-io/contract/errors";
+import { validationFailed } from "@ryot-io/contract/errors";
 import {
 	AssistantError,
 	type AssistantTurnFailure,
@@ -11,8 +11,9 @@ import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
+	PluginId,
 	PluginPackageId,
-	SavedViewId,
+	PluginRevisionId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
@@ -51,7 +52,6 @@ import {
 } from "./provider-model";
 import { AssistantProviderRepository } from "./provider-repository";
 import { AssistantRepository } from "./repository";
-import { makeAssistantSavePage } from "./save-page";
 import { AssistantService, makeAssistantService } from "./service";
 import { AssistantTurnRuntime, makeAssistantTurnRuntime } from "./turn-runtime";
 import { AssistantTurnWorkflow } from "./workflow";
@@ -60,19 +60,18 @@ import { AssistantWorkflowLive } from "./workflow-live";
 const owner = UserId.make("assistant-loop-owner");
 const other = UserId.make("assistant-loop-other");
 const writeCapability = {
-	title: "Delete page",
 	input: { type: "object" },
+	title: "Delete saved view",
 	output: { type: "object" },
-	description: "Delete a page",
+	description: "Delete a saved view",
 	source: { kind: "kernel" as const },
-	id: CapabilityId.make("kernel:pages.delete"),
+	id: CapabilityId.make("kernel:saved-views.delete"),
 	hints: { readOnly: false, idempotent: false, destructive: true },
 };
 const preview = {
-	pageId: "page",
 	draftRevision: 1,
-	artifactHash: "artifact",
-	definitionHash: "definition",
+	pluginId: PluginId.make("plugin"),
+	revisionId: PluginRevisionId.make("revision"),
 };
 const activationReview: PluginActivationReview = {
 	impact: [],
@@ -181,7 +180,7 @@ const harness = Effect.fn(function* (
 	let changed = false;
 	let interrupted = false;
 	let retired = false;
-	let tool = options.activation ? agentTools.plugin_activate : agentTools.page_write;
+	let tool = agentTools.plugin_activate;
 	if (options.gatedWrite) {
 		tool = agentTools.execute;
 	}
@@ -261,7 +260,7 @@ const harness = Effect.fn(function* (
 					}
 					return {
 						result,
-						preview: { ...preview, kind: "page-preview" },
+						preview: { ...preview, kind: "plugin-preview" },
 					} satisfies AgentToolOutcome;
 				}),
 		},
@@ -415,8 +414,8 @@ layer(services, { excludeTestServices: true })((test) => {
 				expect(
 					finished.messages
 						.flatMap((message) => message.parts)
-						.filter((part) => part.kind === "page-preview"),
-				).toEqual([{ kind: "page-preview", ...preview }]);
+						.filter((part) => part.kind === "plugin-preview"),
+				).toEqual([{ kind: "plugin-preview", ...preview }]);
 			}),
 	);
 
@@ -711,7 +710,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					const parent = (yield* repository.loadTurn(owner, payload.turnId))?.calls[0];
 					assert(parent?.call.kind === "tool");
 					const writer = { userId: owner, callId: parent.id, turnId: payload.turnId };
-					const write = { index: 0, input: { pageId: "page" }, capability: writeCapability };
+					const write = { index: 0, capability: writeCapability, input: { savedViewId: "view" } };
 					expect(yield* setup.runtime.requestWrite(writer, write)).toBeNull();
 					expect(yield* setup.runtime.requestWrite(writer, write)).toBeNull();
 					const waiting = yield* repository.loadTurn(owner, payload.turnId);
@@ -750,7 +749,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			const parent = (yield* repository.loadTurn(owner, payload.turnId))?.calls[0];
 			assert(parent?.call.kind === "tool");
 			const writer = { userId: owner, callId: parent.id, turnId: payload.turnId };
-			const write = { input: { pageId: "page" }, capability: writeCapability };
+			const write = { capability: writeCapability, input: { savedViewId: "view" } };
 			expect(yield* setup.runtime.requestWrite(writer, { ...write, index: 0 })).toBeNull();
 			expect(yield* setup.runtime.expireWrite(writer, 0)).toBe("decline");
 			expect(yield* setup.runtime.expireWrite(writer, 0)).toBe("decline");
@@ -1057,121 +1056,6 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect(
-		"Save fences preview ownership and draft identity, and retries publication/view creation",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
-				const setup = yield* harness({ readOnly: true });
-				const payload = yield* admit();
-				const result = yield* setup.runtime.generate(payload, 1);
-				yield* setup.runtime.recordRound(payload, 1, result);
-				const call = result.calls[0];
-				assert(call);
-				yield* setup.runtime.dispatch(payload, call.id);
-				const state = yield* repository.loadTurn(owner, payload.turnId);
-				assert(state);
-				const input = {
-					...preview,
-					name: "Page",
-					slug: "page",
-					icon: "file",
-					requestId: "save",
-					turnId: AssistantTurnId.make(payload.turnId),
-					conversationId: AssistantConversationId.make(state.turn.conversationId),
-				};
-				const publications: string[] = [];
-				const savedViews: string[] = [];
-				let failed = false;
-				let interruptedView = false;
-				let currentDraftRevision = preview.draftRevision;
-				const receipts = new Map<string, { id: SavedViewId }>();
-				const save = yield* makeAssistantSavePage({
-					resolveAccount: (userId) =>
-						Effect.succeed({
-							user: { id: userId },
-							authorization: { writeAccess: "confirm", accessClass: "standard" },
-						}),
-					pages: {
-						publishCompiledDraft: (_userId, _input, key) =>
-							Effect.sync(() => {
-								assert(key);
-								if (!publications.includes(key)) {
-									if (currentDraftRevision !== _input.draftRevision) {
-										return null;
-									}
-									publications.push(key);
-								}
-								return preview;
-							}),
-					},
-					views: {
-						create: (_user, _input, _trusted, key) =>
-							Effect.gen(function* () {
-								assert(key);
-								if (!failed) {
-									failed = true;
-									return yield* new DbError({ message: "process stopped after publish" });
-								}
-								const existing = receipts.get(key);
-								if (existing) {
-									return existing;
-								}
-								savedViews.push(key);
-								const view = { id: SavedViewId.make("saved-view") };
-								receipts.set(key, view);
-								if (!interruptedView) {
-									interruptedView = true;
-									return yield* Effect.interrupt;
-								}
-								return view;
-							}),
-					},
-				});
-				assertExitFails(
-					yield* Effect.exit(save.save(other, input)),
-					new AssistantError({ reason: { code: "page-preview-not-found" } }),
-				);
-				assertExitFails(
-					yield* Effect.exit(
-						save.save(owner, { ...input, artifactHash: "changed", requestId: "wrong-draft" }),
-					),
-					new AssistantError({ reason: { code: "page-preview-not-found" } }),
-				);
-				currentDraftRevision += 1;
-				assertExitFails(
-					yield* Effect.exit(save.save(owner, { ...input, requestId: "stale-draft" })),
-					new AssistantError({ reason: { code: "page-preview-not-found" } }),
-				);
-				currentDraftRevision = preview.draftRevision;
-				assertExitFails(
-					yield* Effect.exit(save.save(owner, input)),
-					new DbError({ message: "process stopped after publish" }),
-				);
-				currentDraftRevision += 1;
-				assertExitFails(
-					yield* Effect.exit(save.save(owner, { ...input, name: "Changed" })),
-					new AssistantError({ reason: { code: "request-conflict" } }),
-				);
-				expect(Exit.isFailure(yield* Effect.exit(save.save(owner, input)))).toBe(true);
-				currentDraftRevision += 1;
-				expect(yield* save.save(owner, input)).toEqual({
-					pageId: preview.pageId,
-					savedViewId: SavedViewId.make("saved-view"),
-				});
-				currentDraftRevision += 1;
-				expect(yield* save.save(owner, input)).toEqual({
-					pageId: preview.pageId,
-					savedViewId: SavedViewId.make("saved-view"),
-				});
-				expect(publications).toHaveLength(1);
-				expect(savedViews).toHaveLength(1);
-				assertExitFails(
-					yield* Effect.exit(save.save(owner, { ...input, name: "Changed" })),
-					new AssistantError({ reason: { code: "request-conflict" } }),
-				);
-			}),
-	);
 	test.effect("recovers a committed approval without its wake", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;

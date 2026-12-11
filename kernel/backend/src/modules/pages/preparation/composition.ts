@@ -5,12 +5,15 @@ import type {
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
 import {
+	pluginPackageKey,
+	type PluginPackageReference,
+} from "@ryot-io/contract/modules/plugins/references";
+import {
 	type PluginClientArtifactFile,
 	pluginExportSpecifier,
 } from "@ryot-io/plugin-client-contract";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
-import { pageModule } from "./graph";
 import { kernelRendererModule } from "./kernel-renderers";
 
 export type CapturedClientPageComposition = {
@@ -73,10 +76,7 @@ export const composeClientPage = (input: {
 		}
 	};
 	for (const contributor of identity.contributors) {
-		if (contributor.kind === "page") {
-			const { binding, specifier } = pageModule(contributor.pageId);
-			addImport(specifier, file(contributor.artifactHash, "module.js"), binding);
-		} else if (contributor.kind === "kernel-renderer") {
+		if (contributor.kind === "kernel-renderer") {
 			const { binding, specifier } = kernelRendererModule(contributor.name);
 			addImport(specifier, file(contributor.artifactHash, "module.js"), binding);
 		} else {
@@ -154,3 +154,38 @@ export const clientPagePluginRevisions = (identity: ClientPageCompositionIdentit
 			contributor.kind === "plugin" ? [[contributor.pluginId, contributor.revisionId]] : [],
 		),
 	);
+
+/**
+ * Package keys of `root` and every package it depends on, directly or not, among the packages
+ * `dependencies` knows. An unknown package, the root included, adds nothing.
+ */
+export const pluginDependencyClosure = (
+	root: PluginPackageReference,
+	dependencies: (key: string) => null | Readonly<Record<string, PluginPackageReference>>,
+) => {
+	const closure = new Set<string>();
+	const pending = [pluginPackageKey(root)];
+	for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
+		const declared = closure.has(key) ? null : dependencies(key);
+		if (declared) {
+			closure.add(key);
+			pending.push(...Object.values(declared).map(pluginPackageKey));
+		}
+	}
+	return closure;
+};
+
+/** The published package's closure among a captured composition's contributors. */
+export const capturedPluginClosure = (
+	identity: ClientPageCompositionIdentity,
+	published: PluginPackageReference,
+) => {
+	const contributors = new Map<string, Readonly<Record<string, PluginPackageReference>>>(
+		identity.contributors.flatMap((contributor) =>
+			contributor.kind === "plugin"
+				? [[pluginPackageKey(contributor), contributor.pluginDependencies] as const]
+				: [],
+		),
+	);
+	return pluginDependencyClosure(published, (key) => contributors.get(key) ?? null);
+};

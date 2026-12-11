@@ -175,7 +175,6 @@ export const makeAssistantApi = (overrides: Partial<AssistantApi["Service"]> = {
 		submit: unused,
 		decide: unused,
 		answer: unused,
-		savePage: unused,
 		interrupt: unused,
 		deleteProvider: unused,
 		providerMetadata: unused,

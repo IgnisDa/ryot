@@ -119,11 +119,11 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			assert(running);
 			const call: AssistantToolCall = {
 				kind: "tool",
-				tool: "page_publish",
 				requiresApproval: true,
+				tool: "plugin_activate",
 				modelCallId: "model-call",
 				id: AssistantToolCallId.make("approval-call"),
-				arguments: { pageId: "page", expectedDraftRevision: 1 },
+				arguments: { draftRevision: 1, pluginId: "plugin" },
 			};
 			const paused = yield* session.transaction(
 				repository.recordRound(owner, conversationId, queued.id, running.revision, {
@@ -199,11 +199,11 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			expect(unchanged.revision).toBe(running.revision);
 			const call: AssistantToolCall = {
 				kind: "tool",
-				tool: "page_publish",
 				requiresApproval: true,
+				tool: "plugin_activate",
 				modelCallId: "interrupt-call",
 				id: AssistantToolCallId.make("interrupt-call"),
-				arguments: { pageId: "page", expectedDraftRevision: 1 },
+				arguments: { draftRevision: 1, pluginId: "plugin" },
 			};
 			yield* session.transaction(
 				repository.recordRound(owner, conversationId, queued.id, running.revision, {

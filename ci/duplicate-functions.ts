@@ -30,6 +30,13 @@ const allowed: ReadonlyArray<{ readonly reason: string; readonly files: Readonly
 		],
 	},
 	{
+		reason: "Each plugin template is a standalone source tree that an agent starts a plugin from.",
+		files: [
+			"packages/plugin-templates/templates/provider/client/entries/home.tsx",
+			"packages/plugin-templates/templates/tracker/client/entries/home.tsx",
+		],
+	},
+	{
 		reason: "Both forms render a controlled name field through the shared Field render prop.",
 		files: [
 			"kernel/client/src/modules/collections/collection-editor.tsx",

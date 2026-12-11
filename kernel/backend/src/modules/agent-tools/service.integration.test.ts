@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest, notFound } from "@ryot-io/contract/errors";
-import { PageAuthoringError } from "@ryot-io/contract/modules/pages/schemas";
 import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type PluginActivationReview,
@@ -39,7 +38,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Context, Effect, Exit, Layer, Ref, Result, Schema } from "effect";
+import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -49,7 +48,6 @@ import { AuthService, resolveTrustedAccount } from "#modules/accounts/auth/servi
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
-import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
@@ -186,87 +184,9 @@ const servicesLayer = Layer.unwrap(
 					),
 			}),
 			Layer.mock(SavedViewsService)({}),
-			Layer.mock(PageAuthoringService)({
-				create: (actor, input, key) =>
-					recordIn({ key, actor, create: input.name }, { pageId: "page", draftRevision: 1 }),
-				replaceDraft: (actor, input, key) =>
-					recordIn(
-						{ key, actor, replace: input.pageId },
-						{ pageId: input.pageId, draftRevision: input.expectedDraftRevision + 1 },
-					),
-				readDraft: (_userId, pageId) =>
-					Effect.succeed({
-						pageId,
-						name: "Page",
-						slug: "page",
-						draftRevision: 2,
-						definition: {
-							pluginDependencies: {},
-							queries: { queries: {} },
-							entry: "client/page.tsx",
-							files: [{ path: "client/page.tsx", content: Buffer.from("old").toString("base64") }],
-						},
-					}),
-				editDraft: (actor, input, change, key) =>
-					recordIn(
-						{
-							key,
-							actor,
-							edit: Result.map(
-								change.apply({
-									pluginDependencies: {},
-									queries: { queries: {} },
-									entry: "client/page.tsx",
-									files: [
-										{ path: "client/page.tsx", content: Buffer.from("old").toString("base64") },
-									],
-								}),
-								({ files }) =>
-									files.map(({ content }) => Buffer.from(content, "base64").toString()),
-							),
-						},
-						{ pageId: input.pageId, draftRevision: input.expectedDraftRevision + 1 },
-					),
-				compile: (_userId, input, key) => {
-					if (input.pageId === "invalid") {
-						return Effect.fail(
-							new PageAuthoringError({
-								reason: { code: "definition-invalid", message: "Query 'items': unknown table" },
-							}),
-						);
-					}
-					return input.pageId === "broken"
-						? Effect.fail(
-								new PageAuthoringError({
-									reason: {
-										code: "build-failed",
-										diagnostics: [
-											{
-												line: 1,
-												column: 1,
-												code: "TS1",
-												severity: "error",
-												message: "Broken",
-												file: "client/page.tsx",
-											},
-										],
-									},
-								}),
-							)
-						: recordIn(
-								{ key, compile: input },
-								{
-									pageId: input.pageId,
-									artifactHash: "artifact",
-									definitionHash: "definition",
-									draftRevision: input.expectedDraftRevision,
-								},
-							);
-				},
-			}),
 			Layer.succeed(AgentDocs, [
 				{ topic: "execute", content: "# execute" },
-				{ topic: "pages", content: "# Page authoring" },
+				{ topic: "client-sdk", content: "# Client SDK" },
 			]),
 		);
 	}),
@@ -539,7 +459,7 @@ const execute = (
 
 layer(registryLayer)("agent tools", (test) => {
 	test.effect(
-		"lists the fixed tools, hides page tools from demo credentials and validates requests",
+		"lists the fixed tools, hides plugin writes from demo credentials and validates requests",
 		() =>
 			Effect.gen(function* () {
 				const registry = yield* AgentToolsService;
@@ -548,10 +468,6 @@ layer(registryLayer)("agent tools", (test) => {
 					"search",
 					"execute",
 					"read_docs",
-					"page_read",
-					"page_edit",
-					"page_write",
-					"page_publish",
 					"plugin_read",
 					"plugin_create",
 					"plugin_write",
@@ -563,7 +479,6 @@ layer(registryLayer)("agent tools", (test) => {
 					"search",
 					"execute",
 					"read_docs",
-					"page_read",
 					"plugin_read",
 				]);
 				assertExitFails(
@@ -576,7 +491,7 @@ layer(registryLayer)("agent tools", (test) => {
 				);
 				assertExitFails(
 					yield* Effect.exit(
-						call("page_publish", { pageId: "page", expectedDraftRevision: 1 }, gate, owner, true),
+						call("plugin_activate", { draftRevision: 1, pluginId: "plugin" }, gate, owner, true),
 					),
 					new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
 				);
@@ -596,14 +511,14 @@ layer(registryLayer)("agent tools", (test) => {
 				const invalid = yield* Effect.exit(call("search", { detail: "everything" }, gate));
 				expect(invalid._tag).toBe("Failure");
 				expect(value((yield* call("read_docs", {}, gate)).result)).toEqual({
-					topics: ["execute", "pages"],
+					topics: ["execute", "client-sdk"],
 					instruction: "Call read_docs with one of these topics.",
 				});
-				expect(value((yield* call("read_docs", { topic: "pages" }, gate)).result)).toEqual({
+				expect(value((yield* call("read_docs", { topic: "client-sdk" }, gate)).result)).toEqual({
 					page: 1,
 					pages: 1,
-					topic: "pages",
-					content: "# Page authoring",
+					topic: "client-sdk",
+					content: "# Client SDK",
 				});
 				assertExitFails(
 					yield* Effect.exit(call("read_docs", { topic: "missing" }, gate)),
@@ -621,7 +536,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
-						{ writes: 4, namespace: "kernel" },
+						{ writes: 3, namespace: "kernel" },
 						{ writes: 1, capabilities: 4, namespace: "testing/search-owner" },
 					],
 				});
@@ -845,7 +760,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const registry = yield* AgentToolsService;
 				expect(
 					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
-				).toEqual(["search", "execute", "read_docs", "page_read", "plugin_read"]);
+				).toEqual(["search", "execute", "read_docs", "plugin_read"]);
 				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
@@ -868,110 +783,6 @@ layer(registryLayer)("agent tools", (test) => {
 					{ error: "Authentication required." },
 				]);
 				expect(yield* Ref.get(yield* Recorded)).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"writes, edits, reads and compiles pages and returns build diagnostics as results",
-		() =>
-			Effect.gen(function* () {
-				yield* Ref.set(yield* Recorded, []);
-				const gate = approvingGate;
-				const definition = {
-					files: [],
-					pluginDependencies: {},
-					queries: { queries: {} },
-					entry: "client/page.tsx",
-				};
-				const created = yield* (yield* AgentToolsService).call({
-					confirm: gate,
-					name: "page_write",
-					headers: headers(),
-					idempotencyKey: "write",
-					arguments: { definition, name: "Page", slug: "page" },
-				});
-				expect(created).toEqual({
-					preview: {
-						pageId: "page",
-						draftRevision: 1,
-						kind: "page-preview",
-						artifactHash: "artifact",
-						definitionHash: "definition",
-					},
-					result: {
-						truncated: false,
-						value: {
-							pageId: "page",
-							draftRevision: 1,
-							artifactHash: "artifact",
-							definitionHash: "definition",
-						},
-					},
-				});
-				expect(yield* Ref.get(yield* Recorded)).toEqual([
-					{ create: "Page", key: "write:draft", actor: { userId: owner, kind: "assistant" } },
-					{ key: "write:compile", compile: { pageId: "page", expectedDraftRevision: 1 } },
-				]);
-				const broken = yield* call(
-					"page_write",
-					{ definition, pageId: "broken", expectedDraftRevision: 3 },
-					gate,
-				);
-				expect(broken.preview).toBeUndefined();
-				expect(value(broken.result)).toMatchObject({
-					pageId: "broken",
-					draftRevision: 4,
-					error: { code: "build-failed", diagnostics: [{ message: "Broken" }] },
-				});
-				const invalid = yield* call(
-					"page_write",
-					{ definition, pageId: "invalid", expectedDraftRevision: 1 },
-					gate,
-				);
-				expect(value(invalid.result)).toEqual({
-					draftRevision: 2,
-					pageId: "invalid",
-					instruction: "Repair the page with page_edit using this draftRevision.",
-					error: { code: "definition-invalid", message: "Query 'items': unknown table" },
-				});
-				yield* Ref.set(yield* Recorded, []);
-				const edited = yield* (yield* AgentToolsService).call({
-					confirm: gate,
-					name: "page_edit",
-					headers: headers(),
-					idempotencyKey: "edit",
-					arguments: {
-						pageId: "page",
-						expectedDraftRevision: 2,
-						edits: [{ oldText: "old", newText: "new", path: "client/page.tsx" }],
-					},
-				});
-				expect(edited.preview?.draftRevision).toBe(3);
-				expect(yield* Ref.get(yield* Recorded)).toEqual([
-					{
-						key: "edit:draft",
-						edit: Result.succeed(["new"]),
-						actor: { userId: owner, kind: "assistant" },
-					},
-					{ key: "edit:compile", compile: { pageId: "page", expectedDraftRevision: 3 } },
-				]);
-				expect(
-					value(
-						(yield* call("page_read", { pageId: "page", path: "client/page.tsx" }, gate)).result,
-					),
-				).toEqual({
-					endLine: 1,
-					startLine: 1,
-					totalLines: 1,
-					text: "1: old",
-					draftRevision: 2,
-					path: "client/page.tsx",
-				});
-				assertExitFails(
-					yield* Effect.exit(call("page_write", { definition }, gate)),
-					badRequest(kernelMessage("error.agent-tools.page-target-required")),
-				);
 			}),
 		testTimeout,
 	);

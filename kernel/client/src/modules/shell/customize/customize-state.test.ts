@@ -48,6 +48,7 @@ const workspace = (
 	scope: "system",
 	health: "ready",
 	homeSavedView: null,
+	hasRootRoute: false,
 	clientEntities: null,
 	assistantStarters: null,
 	contentHash: `source-${slug}`,

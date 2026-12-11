@@ -12,10 +12,6 @@ import {
 	agentTools,
 	DiscoveryInput,
 	ExecuteInput,
-	PageEditInput,
-	PagePublishInput,
-	PageReadInput,
-	PageWriteInput,
 	PluginActivateInput,
 	PluginCreateInput,
 	PluginEditInput,
@@ -40,7 +36,6 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { AuthService } from "#modules/accounts/auth/service";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
-import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -63,13 +58,7 @@ import {
 
 import { type AgentAccount, CapabilityCatalog, capabilityNamespaces } from "./catalog";
 import { AgentDocs, listAgentDocs, readAgentDocs } from "./docs";
-import {
-	applyPageEdits,
-	applyPluginEdits,
-	pluginDraftLineCounts,
-	readPageDraft,
-	readPluginDraftFile,
-} from "./draft-files";
+import { applyPluginEdits, pluginDraftLineCounts, readPluginDraftFile } from "./draft-files";
 import {
 	AgentRunSuspended,
 	changeDeclined,
@@ -91,10 +80,7 @@ export type AgentToolOutcome = {
 	readonly result: AgentToolResult;
 	readonly preview?: AgentToolPreview;
 };
-type AgentToolPreview = Extract<
-	AssistantMessagePart,
-	{ readonly kind: "page-preview" | "plugin-preview" }
->;
+type AgentToolPreview = Extract<AssistantMessagePart, { readonly kind: "plugin-preview" }>;
 type AgentToolCall = {
 	readonly name: string;
 	readonly byteBudget?: number;
@@ -129,21 +115,6 @@ const decodeToolInput = (name: AgentToolName, value: JsonValue) => {
 			Effect.map((input) => ({ input, name: "read_docs" as const })),
 		);
 	}
-	if (name === "page_read") {
-		return decode(PageReadInput, value).pipe(
-			Effect.map((input) => ({ input, name: "page_read" as const })),
-		);
-	}
-	if (name === "page_edit") {
-		return decode(PageEditInput, value).pipe(
-			Effect.map((input) => ({ input, name: "page_edit" as const })),
-		);
-	}
-	if (name === "page_write") {
-		return decode(PageWriteInput, value).pipe(
-			Effect.map((input) => ({ input, name: "page_write" as const })),
-		);
-	}
 	if (name === "plugin_read") {
 		return decode(PluginReadInput, value).pipe(
 			Effect.map((input) => ({ input, name: "plugin_read" as const })),
@@ -169,13 +140,8 @@ const decodeToolInput = (name: AgentToolName, value: JsonValue) => {
 			Effect.map((input) => ({ input, name: "plugin_try" as const })),
 		);
 	}
-	if (name === "plugin_activate") {
-		return decode(PluginActivateInput, value).pipe(
-			Effect.map((input) => ({ input, name: "plugin_activate" as const })),
-		);
-	}
-	return decode(PagePublishInput, value).pipe(
-		Effect.map((input) => ({ input, name: "page_publish" as const })),
+	return decode(PluginActivateInput, value).pipe(
+		Effect.map((input) => ({ input, name: "plugin_activate" as const })),
 	);
 };
 const keyed = (key: string | undefined, suffix: string) =>
@@ -225,9 +191,6 @@ export const availableAgentTools = (authority: ToolAuthority): readonly AgentToo
 				!writesDirectly(tool),
 		);
 
-export const requiresCallConfirmation = (tool: AgentToolDescriptor, writeAccess: WriteAccess) =>
-	tool.approval === "call" && writeAccess === "confirm";
-
 const callerWrites = (writeAccess: WriteAccess, confirm: null | WriteGate): AgentWrites => {
 	if (writeAccess === "unattended") {
 		return { _tag: "approve" };
@@ -250,7 +213,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
 			const catalog = yield* CapabilityCatalog;
-			const pages = yield* PageAuthoringService;
 			const workspaces = yield* PluginWorkspaceService;
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const operations = yield* OperationsService;
@@ -287,11 +249,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 						? { tool, decoded, requiresApproval: false }
 						: { tool, review, decoded, requiresApproval: true };
 				}
-				return {
-					tool,
-					decoded,
-					requiresApproval: requiresCallConfirmation(tool, account.authorization.writeAccess),
-				};
+				return { tool, decoded, requiresApproval: false };
 			});
 			const prepare = (account: AgentAccount, code: string, key: string, writes: AgentWrites) =>
 				prepareAgentExecution(account, { key, code, writes }).pipe(
@@ -371,78 +329,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				auth
 					.resolveTrustedAccount(userId)
 					.pipe(Effect.flatMap((account) => prepare(account, code, key, writes)));
-			const pageWrite = Effect.fn("AgentToolsService.pageWrite")(function* (
-				account: AgentAccount,
-				input: PageWriteInput,
-				idempotencyKey: string | undefined,
-			) {
-				const actor = { userId: account.user.id, kind: "assistant" as const };
-				const draftKey = keyed(idempotencyKey, "draft");
-				let draft: { readonly pageId: string; readonly draftRevision: number };
-				if (input.pageId != null && input.expectedDraftRevision != null) {
-					draft = yield* pages.replaceDraft(
-						actor,
-						{
-							pageId: input.pageId,
-							definition: input.definition,
-							expectedDraftRevision: input.expectedDraftRevision,
-						},
-						draftKey,
-					);
-				} else if (input.name != null && input.slug != null) {
-					draft = yield* pages.create(
-						actor,
-						{ name: input.name, slug: input.slug, definition: input.definition },
-						draftKey,
-					);
-				} else {
-					return yield* badRequest(kernelMessage("error.agent-tools.page-target-required"));
-				}
-				return yield* compileDraft(account, draft, idempotencyKey);
-			});
-			const pageEdit = Effect.fn("AgentToolsService.pageEdit")(function* (
-				account: AgentAccount,
-				input: PageEditInput,
-				idempotencyKey: string | undefined,
-			) {
-				const draft = yield* pages.editDraft(
-					{ kind: "assistant", userId: account.user.id },
-					{ pageId: input.pageId, expectedDraftRevision: input.expectedDraftRevision },
-					{ request: input, apply: (definition) => applyPageEdits(definition, input) },
-					keyed(idempotencyKey, "draft"),
-				);
-				return yield* compileDraft(account, draft, idempotencyKey);
-			});
-			const compileDraft = Effect.fn(function* (
-				account: AgentAccount,
-				draft: { readonly pageId: string; readonly draftRevision: number },
-				idempotencyKey: string | undefined,
-			) {
-				return yield* pages
-					.compile(
-						account.user.id,
-						{ pageId: draft.pageId, expectedDraftRevision: draft.draftRevision },
-						keyed(idempotencyKey, "compile"),
-					)
-					.pipe(
-						Effect.map((preview) => ({
-							value: preview,
-							preview: { ...preview, kind: "page-preview" as const },
-						})),
-						Effect.catchTag("PageAuthoringError", (error) =>
-							error.reason.code === "build-failed" || error.reason.code === "definition-invalid"
-								? Effect.succeed({
-										preview: undefined,
-										value: {
-											...draft,
-											error: error.reason,
-											instruction: "Repair the page with page_edit using this draftRevision.",
-										},
-									})
-								: Effect.fail(error),
-						),
-					);
-			});
 			const buildPluginDraft = Effect.fn(function* (
 				account: AgentAccount,
 				draft: { readonly pluginId: string; readonly draftRevision: number },
@@ -664,22 +550,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 							: yield* readAgentDocs(docs, topic, page ?? undefined),
 					);
 				}
-				if (decoded.name === "page_read") {
-					const draft = yield* pages.readDraft(account.user.id, decoded.input.pageId);
-					return yield* completed(
-						yield* Effect.fromResult(readPageDraft(draft, decoded.input)).pipe(
-							Effect.mapError(badRequest),
-						),
-					);
-				}
-				if (decoded.name === "page_edit") {
-					const edited = yield* pageEdit(account, decoded.input, invocation.idempotencyKey);
-					return yield* completed(edited.value, edited.preview);
-				}
-				if (decoded.name === "page_write") {
-					const written = yield* pageWrite(account, decoded.input, invocation.idempotencyKey);
-					return yield* completed(written.value, written.preview);
-				}
 				if (decoded.name === "plugin_read") {
 					return yield* completed(yield* readPlugin(account, decoded.input));
 				}
@@ -701,29 +571,24 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				if (decoded.name === "plugin_try") {
 					return yield* completed(yield* tryPlugin(account, decoded.input));
 				}
-				if (decoded.name === "plugin_activate") {
-					if (approver || !("review" in validated)) {
-						return yield* completed(
-							yield* activatePlugin(account, decoded.input, invocation, approver),
-						);
-					}
-					if (invocation.confirm === null) {
-						return yield* badRequest(confirmationUnavailable);
-					}
-					if (!(yield* invocation.confirm.authorizeActivation(validated.review))) {
-						return yield* badRequest(changeDeclined);
-					}
+				if (approver || !("review" in validated)) {
 					return yield* completed(
-						yield* activatePlugin(
-							account,
-							decoded.input,
-							{ ...invocation, approvedActivation: validated.review },
-							true,
-						),
+						yield* activatePlugin(account, decoded.input, invocation, approver),
 					);
 				}
+				if (invocation.confirm === null) {
+					return yield* badRequest(confirmationUnavailable);
+				}
+				if (!(yield* invocation.confirm.authorizeActivation(validated.review))) {
+					return yield* badRequest(changeDeclined);
+				}
 				return yield* completed(
-					yield* pages.publish(account.user.id, decoded.input, invocation.idempotencyKey),
+					yield* activatePlugin(
+						account,
+						decoded.input,
+						{ ...invocation, approvedActivation: validated.review },
+						true,
+					),
 				);
 			});
 			const list = (headers: PlatformHeaders.Headers, resource?: string) =>

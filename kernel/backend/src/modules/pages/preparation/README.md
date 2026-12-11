@@ -3,9 +3,8 @@
 Client-page preparation resolves a saved view, plugin route, or entity against the current authorized
 catalog. Preparation and freshness use the same read-only home and route selection. Preparation
 reuses an immutable composition by key and materializes it on a miss; freshness only finds an
-existing composition. A hit does not rematerialize artifacts or rebuild the manifest. User page roots read immutable
-artifact metadata to verify their declaration and imports. Preparation does not
-compile plugin source.
+existing composition. A hit does not rematerialize artifacts or rebuild the manifest. Preparation
+does not compile plugin source.
 
 Dependency aliases belong to the importing manifest. Compiled imports carry scoped package IDs
 and export names; graph preparation checks their declarations, exact targets, exports, and cycles.
@@ -65,42 +64,27 @@ Saved-view page contexts carry authored stored query documents. Preparation pass
 shape through; it neither binds parameters nor manufactures executable limits. Data requests and
 describe resolve those documents by reference at the server execution boundary.
 
-User pages are independent graph roots. Their compiled declaration hash must match their stored
-page definition, and their scoped plugin dependencies use the same import, export, availability and
-cycle checks as plugin roots. Page modules use the `page` binding. Page artifacts and private plugin
-dependencies receive ordinary artifact capability grants through the same document pipeline.
-
-Page saved views resolve only the owner's published definition. Their identity includes both the
-saved-view revision and the page's published revision, definition hash and artifact hash. The page's
-authority revision and write grant participate in freshness independently of its code composition.
-`PageFrameAuthority` carries the server-derived page ID, stage, revision, definition hash, authority
-revision and write access to the bridge.
-
-Draft preview targets carry the exact `PageDraftBuildIdentity` returned by compile. Preparation
-requires matching current draft and compiled revisions, definition hash and artifact hash. Draft
-frames always have `writeAccess: false`, with no operation targets, including when the published page
-has a write grant. Draft edits invalidate preview preparation and documents. Preview queries must
-use that compiled draft identity through the revision-fenced page source, never the published source
-or a caller-supplied inline document.
-
 Plugin draft targets carry a `PluginDraftIdentity` and a route `path`. Preparation resolves the owner's
 workspace build through `PluginRuntimeResolver.findDraftPlugin` while it is still the build of that
 draft revision, and otherwise fails with `plugin-draft-stale`. The build replaces its plugin in the
 available-plugin graph, as a ready user plugin, before it was ever activated too; its contributor
 carries the user's installation, or none. Draft frames have no operation targets and are read-only:
-the client host sends the read-only `ryot-page-frame` constraint, so the server refuses their
-operations and writes as it does for page previews. Their queries use `plugin-draft` RyotQL sources.
+the client host marks their requests with the `ryot-read-only-frame` header, so the server refuses
+their operations and writes with `read-only-frame`. Their queries use `plugin-draft` RyotQL sources.
 The prepared page carries the build's catalogs as `draftCatalogs`, by locale, so the frame renders
 the draft's own messages in place of its plugin's installed ones.
 
-Publication preparation reuses page graph resolution with a system-only plugin catalog. It accepts a
-frozen published-page descriptor and captured composition identity/runtime entries for snapshots;
-live publications resolve the current published page.
-Runtime system artifacts can use scoped visitor capability grants, alongside the user page's own
-artifact. Private plugin dependency closures cannot resolve in this catalog. Publication documents
-use the shared artifact-access callback rather than a separate public-only composition pipeline.
+Publication preparation reuses page graph resolution. Kernel publications use a system-only plugin
+catalog. A plugin-route publication resolves the owner's plugin by package and its registered path,
+and composes it as a `plugin-route` application from system plugins plus the owner's private plugins
+in its dependency closure. Preparation returns that plugin set for visitor queries. It accepts a
+captured composition identity and runtime entries for snapshots; live publications resolve the
+active plugin revision. Runtime and private artifacts can
+use scoped visitor capability grants. Publication documents use the shared artifact-access callback rather than
+a separate public-only composition pipeline.
 
 Snapshot composition materialization uses the captured graph and runtime entries through the same
-composition service. It checks current system installation eligibility without resolving current
-exports or selecting current artifact hashes. Capture retains image artifacts in durable storage;
+composition service. It checks current installation eligibility without resolving current
+exports or selecting current artifact hashes, and accepts captured private plugins only within the
+dependency closure the captured published plugin declares. Capture retains image artifacts in durable storage;
 visitor grants and their session revocation checks remain unchanged.

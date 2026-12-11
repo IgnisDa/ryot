@@ -147,29 +147,9 @@
 	"client.assistant.conversations.status.awaiting-approval": "Needs approval",
 	"client.assistant.conversations.status.failed": "Failed",
 	"client.assistant.conversations.status.working": "Working",
-	"client.assistant.draft.binary-file": "Binary file",
 	"client.assistant.draft.close-preview": "Close preview",
-	"client.assistant.draft.default-name": "Page draft",
-	"client.assistant.draft.edit-details": "Edit details",
-	"client.assistant.draft.no-write-access": "Saved pages can't change your data until you allow it.",
-	"client.assistant.draft.open-page": "Open page",
 	"client.assistant.draft.open-preview": "Open preview",
 	"client.assistant.draft.preview-description": "Read-only draft preview",
-	"client.assistant.draft.revision": {
-		"message": "Version {revision, number}",
-		"description": "{revision} is the draft's revision number."
-	},
-	"client.assistant.draft.summary": {
-		"message": "Version {revision, number} · {files, plural, one {# file} other {# files}}",
-		"description": "A page draft's summary line. {revision} is the draft's version number and {files} is the number of files in it."
-	},
-	"client.assistant.draft.save": "Save page",
-	"client.assistant.draft.saved": "Saved to your saved views.",
-	"client.assistant.draft.source-loading": "Loading source…",
-	"client.assistant.draft.source-unavailable": "The page source is unavailable.",
-	"client.assistant.draft.tab.preview": "Preview",
-	"client.assistant.draft.tab.source": "Source",
-	"client.assistant.draft.tabs-label": "Draft view",
 	"client.assistant.plugin-draft.default-name": "Plugin draft",
 	"client.assistant.plugin-draft.open-full-screen": "Open full screen",
 	"client.assistant.error.answer-invalid": "Answer every question to continue.",
@@ -181,10 +161,6 @@
 	"client.assistant.error.demo": "This change is unavailable in the demo.",
 	"client.assistant.error.failed": {
 		"message": "{name} couldn't complete this request. Try again.",
-		"description": "{name} is the assistant's name."
-	},
-	"client.assistant.error.preview-changed": {
-		"message": "This preview has changed. Ask {name} for a new preview.",
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.error.provider-unavailable": {
@@ -252,12 +228,12 @@
 	},
 	"client.assistant.start.change": "Change",
 	"client.assistant.start.connect-provider": "Connect your provider to start chatting.",
-	"client.assistant.start.demo-notice": "In the demo, you can chat but can't approve changes or save pages.",
+	"client.assistant.start.demo-notice": "In the demo, you can chat but can't approve changes or build plugins.",
 	"client.assistant.start.heading": {
 		"message": "What should {name} do?",
 		"description": "{name} is the assistant's name."
 	},
-	"client.assistant.start.intro": "Ask about your data, change it, or build a page. Every change asks you first.",
+	"client.assistant.start.intro": "Ask about your data, change it, or build a plugin. Every change asks you first.",
 	"client.assistant.start.provider-summary": {
 		"message": "{model} · {source, select, instance {server default} user {your provider} other {your provider}} · {change}",
 		"description": "{model} is the model name, {source} is where the provider configuration comes from (instance for the server default), and {change} is a link to change it."
@@ -267,12 +243,12 @@
 		"message": "{text} · {source}",
 		"description": "A suggested prompt. {text} is the prompt and {source} is the plugin or area it comes from."
 	},
-	"client.assistant.starter.build-page": "Build a page that summarizes my recent activity",
+	"client.assistant.starter.build-plugin": "Build me a tracker for my daily habits",
 	"client.assistant.step-status.done": "Done",
 	"client.assistant.step-status.failed": "Failed",
 	"client.assistant.step-status.running": "Running",
 	"client.assistant.step.done": {
-		"message": "{tool, select, read_docs {Read docs} execute {Ran a script} todo {Updated the plan} question {Asked a question} page_publish {Published a page} page_read {Read a page draft} page_edit {Edited a page draft} page_write {Wrote a page draft} search {Looked up what it can do} read_result {Read earlier results} other {Ran a tool}}",
+		"message": "{tool, select, read_docs {Read docs} execute {Ran a script} todo {Updated the plan} question {Asked a question} search {Looked up what it can do} read_result {Read earlier results} other {Ran a tool}}",
 		"description": "A finished assistant step. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.plugin-done": {
@@ -285,7 +261,7 @@
 	},
 	"client.assistant.step.reasoning": "Thought it through",
 	"client.assistant.step.running": {
-		"message": "{tool, select, read_docs {Reading docs…} execute {Running a script…} todo {Updating the plan…} question {Asking a question…} page_publish {Publishing a page…} page_read {Reading a page draft…} page_edit {Editing a page draft…} page_write {Writing a page draft…} search {Looking up what it can do…} read_result {Reading earlier results…} other {Running a tool…}}",
+		"message": "{tool, select, read_docs {Reading docs…} execute {Running a script…} todo {Updating the plan…} question {Asking a question…} search {Looking up what it can do…} read_result {Reading earlier results…} other {Running a tool…}}",
 		"description": "A running assistant step. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.with-detail": {
@@ -296,7 +272,7 @@
 	"client.assistant.thread.connect-provider": "Connect your provider to keep chatting.",
 	"client.assistant.thread.default-title": "Conversation",
 	"client.assistant.thread.delete-action": "Delete conversation",
-	"client.assistant.thread.delete-detail": "Its messages and history are removed permanently. Saved pages stay.",
+	"client.assistant.thread.delete-detail": "Its messages and history are removed permanently. Plugins it built stay.",
 	"client.assistant.thread.delete-title": "Delete this conversation?",
 	"client.assistant.thread.earlier": "Show earlier messages",
 	"client.assistant.thread.load-failed": "The conversation couldn't be loaded.",
@@ -476,7 +452,7 @@
 	"client.background-submissions.status.changed": "Changed elsewhere, not saved",
 	"client.background-submissions.status.malformed-result": "Unexpected server response",
 	"client.background-submissions.status.not-saved": "Not saved",
-	"client.background-submissions.status.page-write-access-required": "This page needs permission to make changes",
+	"client.background-submissions.status.read-only-frame": "Previews can't make changes",
 	"client.background-submissions.status.saved": "Saved",
 	"client.background-submissions.status.transport": "Couldn't confirm it was saved",
 	"client.background-submissions.tray-label": "Background activity",
@@ -505,8 +481,8 @@
 	"client.backups.expiry.hours": "{count, plural, one {Expires in # hour} other {Expires in # hours}}",
 	"client.backups.expiry.minutes": "{count, plural, one {Expires in # minute} other {Expires in # minutes}}",
 	"client.backups.expiry.under-a-minute": "Expires in under a minute",
-	"client.backups.failure.account-has-pages.detail": "This account already had pages, including any unpublished drafts, so nothing was changed. Restore this backup into a new, empty account.",
-	"client.backups.failure.account-has-pages.label": "Account has pages",
+	"client.backups.failure.account-has-plugin-drafts.detail": "This account already had plugin drafts, so nothing was changed. Restore this backup into a new, empty account.",
+	"client.backups.failure.account-has-plugin-drafts.label": "Account has plugin drafts",
 	"client.backups.failure.account-not-empty.detail": "This account already had data in it, so nothing was changed. A backup can only be restored into a new, empty account.",
 	"client.backups.failure.account-not-empty.label": "Account not empty",
 	"client.backups.failure.archive-damaged.detail": "This archive was damaged or incomplete, so nothing was changed. Download the backup again and retry.",
@@ -544,7 +520,7 @@
 		"description": "{fraction} is the completed share of the run from 0 to 1."
 	},
 	"client.backups.recent": "Recent",
-	"client.backups.restore-failure.account-has-pages": "This account already has pages, including any unpublished drafts. Restore this backup into a new, empty account.",
+	"client.backups.restore-failure.account-has-plugin-drafts": "This account already has plugin drafts. Restore this backup into a new, empty account.",
 	"client.backups.restore-failure.account-not-empty": "This account already has data in it. A backup can only be restored into a new, empty account.",
 	"client.backups.restore-failure.fallback": "This restore couldn't be started. Try again.",
 	"client.backups.wizard.close": "Close the restore wizard",
@@ -735,6 +711,7 @@
 		"message": "No matches for \"{query}\"",
 		"description": "{query} is the text typed into the search field."
 	},
+	"client.command-center.pages": "Pages",
 	"client.command-center.recent": "Recent",
 	"client.command-center.results": "Results",
 	"client.command-center.search-failed": {
@@ -1307,105 +1284,6 @@
 	"client.notifications.wizard.search": "Search channels",
 	"client.notifications.wizard.step.pick": "Choose a channel",
 	"client.notifications.wizard.step.review": "Review and add",
-	"client.page-authoring.all-pages": "All pages",
-	"client.page-authoring.compile": "Compile draft",
-	"client.page-authoring.compile-diagnostics": "Compile diagnostics",
-	"client.page-authoring.compiled-draft": "Compiled. Preview is always read-only.",
-	"client.page-authoring.create-draft": "Create draft",
-	"client.page-authoring.create-view": "Create view and open",
-	"client.page-authoring.definition.add-pasted": "Add pasted file",
-	"client.page-authoring.definition.dependencies-hint": {
-		"message": "Map each import alias to its plugin package reference and scope. Use {empty} when there are no dependencies.",
-		"description": "{empty} is an empty JSON object, written as two curly braces."
-	},
-	"client.page-authoring.definition.dependencies-label": "Plugin dependencies (JSON)",
-	"client.page-authoring.definition.detail": "The entry module, plugin dependencies and queries the page may run.",
-	"client.page-authoring.definition.entry": "Entry file",
-	"client.page-authoring.definition.file-path": "File path",
-	"client.page-authoring.definition.file-path-hint": "Choose the destination before uploading or pasting. Adding the same path replaces that file.",
-	"client.page-authoring.definition.files-detail": "Files under client/ or shared/ compiled into the page. Assets are kept as bytes.",
-	"client.page-authoring.definition.files-title": "Source files and assets",
-	"client.page-authoring.definition.invalid-path": "Use a file path under client/ or shared/.",
-	"client.page-authoring.definition.no-files": "No files yet.",
-	"client.page-authoring.definition.paste-source": "Paste source",
-	"client.page-authoring.definition.plugin-queries-hint": {
-		"message": "Map each name to a dependency alias and one of its declared queries, such as {example}. Page code runs them as name.query.",
-		"description": "{example} is an example JSON object."
-	},
-	"client.page-authoring.definition.plugin-queries-label": "Plugin queries (JSON)",
-	"client.page-authoring.definition.queries-hint": "A RyotQL document. Page code supplies query arguments and controls.",
-	"client.page-authoring.definition.queries-label": "Declared queries (JSON)",
-	"client.page-authoring.definition.read-failed": "The file couldn't be read.",
-	"client.page-authoring.definition.remove-label": {
-		"message": "Remove {path}",
-		"description": "{path} is a file path."
-	},
-	"client.page-authoring.definition.title": "Definition",
-	"client.page-authoring.definition.upload": "Upload file",
-	"client.page-authoring.delete.action": "Delete page",
-	"client.page-authoring.delete.detail": "The draft and published page are deleted permanently. First remove any saved views and shared pages that use this page.",
-	"client.page-authoring.delete.section-title": "Delete page",
-	"client.page-authoring.delete.title": "Delete this page?",
-	"client.page-authoring.draft-saved": "Draft saved.",
-	"client.page-authoring.draft-status.saved": "Saved. Compile to preview this draft.",
-	"client.page-authoring.draft-status.unsaved": "Unsaved changes. Save and compile to preview this definition.",
-	"client.page-authoring.error.build-failed": "Compilation failed. Fix the source files and save the draft before compiling again.",
-	"client.page-authoring.error.command-failed": "The page command failed. Try again.",
-	"client.page-authoring.error.compiler-unavailable": "The page compiler is temporarily unavailable. Try compiling again shortly.",
-	"client.page-authoring.error.demo": "Page changes are unavailable in the demo.",
-	"client.page-authoring.error.dependency-unavailable": "A declared plugin dependency is unavailable. Check its package and scope.",
-	"client.page-authoring.error.draft-stale": "This draft changed elsewhere. Reload the latest draft before saving again. Your changes have not been saved.",
-	"client.page-authoring.error.not-found": "This page no longer exists.",
-	"client.page-authoring.error.page-in-use": "A saved view or shared page uses this page. Remove those first, then delete it.",
-	"client.page-authoring.error.pro-required": "Authoring pages requires Ryot Pro.",
-	"client.page-authoring.error.save-invalid": "Check the entry, files, plugin dependencies, declared queries and plugin queries. Enter valid JSON matching the page definition.",
-	"client.page-authoring.guide": "Read the pages guide",
-	"client.page-authoring.identity.address": "Page address",
-	"client.page-authoring.identity.name": "Page name",
-	"client.page-authoring.intro": "Upload or paste a self-contained page, compile a read-only preview, then publish it and add a view to navigation.",
-	"client.page-authoring.list.empty-detail": "Create a page to get started.",
-	"client.page-authoring.list.empty-title": "No pages yet",
-	"client.page-authoring.list.load-failed": "Pages couldn't be loaded.",
-	"client.page-authoring.list.manage": "Manage",
-	"client.page-authoring.list.manage-label": {
-		"message": "Manage {name}",
-		"description": "{name} is the page's name."
-	},
-	"client.page-authoring.navigation.detail": "Create a saved view of the published page. Query values are controlled by page code.",
-	"client.page-authoring.navigation.icon": "Icon",
-	"client.page-authoring.navigation.no-icons": "No icons match.",
-	"client.page-authoring.navigation.search-icons": "Search icons",
-	"client.page-authoring.navigation.title": "Navigation",
-	"client.page-authoring.navigation.view-icon": "View icon",
-	"client.page-authoring.needs-update": "This page needs updating to work with this version of Ryot. Compile the draft to see what to fix, then publish it again.",
-	"client.page-authoring.new": "New page",
-	"client.page-authoring.new-detail": "Name the page and choose its address.",
-	"client.page-authoring.page.load-failed": "This page couldn't be loaded.",
-	"client.page-authoring.page.loading": "Loading page…",
-	"client.page-authoring.preview-compiled": "Preview compiled draft",
-	"client.page-authoring.pro-required": "Authoring and publishing pages requires Ryot Pro.",
-	"client.page-authoring.publish": "Publish",
-	"client.page-authoring.published": "Page published.",
-	"client.page-authoring.reload-latest": "Reload latest draft (discard local changes)",
-	"client.page-authoring.save-draft": "Save draft",
-	"client.page-authoring.status.draft": {
-		"message": "Draft {revision, number}",
-		"description": "{revision} is the draft's revision number."
-	},
-	"client.page-authoring.status.needs-update": "Needs updating",
-	"client.page-authoring.status.origin": {
-		"message": "{slug} · {origin, select, assistant {Made by the assistant} user {Made by you} other {Made by you}}",
-		"description": "Detail line of a page. {slug} is the page's address and {origin} is who made it: assistant or user."
-	},
-	"client.page-authoring.status.published": {
-		"message": "Draft {draft, number} · Published {published, number}",
-		"description": "Revisions of a published page. {draft} is the draft's revision number and {published} the published revision number."
-	},
-	"client.page-authoring.status.unpublished": "Unpublished",
-	"client.page-authoring.write-access.detail": "The page can change your data only after you allow it. Edits by the assistant turn this off again. Previews never change data.",
-	"client.page-authoring.write-access.grant": "Grant write access",
-	"client.page-authoring.write-access.revoke": "Revoke write access",
-	"client.page-authoring.write-access.title": "Write access",
 	"client.pages.host.frame-title": {
 		"message": "{title} plugin",
 		"description": "{title} is the name of the page's plugin."
@@ -2228,9 +2106,6 @@
 	"client.route.onboarding.status-failed": "Couldn't connect to Ryot at this address. Check the address and try again.",
 	"client.route.onboarding.status-succeeded": "Server connected. Continuing…",
 	"client.route.page-not-found.detail": "This page does not exist.",
-	"client.route.page-preview.return": "Return to Pages",
-	"client.route.page-preview.unavailable": "Preview unavailable",
-	"client.route.page-preview.unavailable-detail": "This compiled draft is unavailable or has changed. Return to Pages, reload the latest draft and compile it again.",
 	"client.route.plugin-preview.unavailable": "Preview unavailable",
 	"client.route.plugin.fallback-title": "Plugin",
 	"client.route.plugin.not-found": "Plugin not found",
@@ -2445,7 +2320,6 @@
 	"client.settings.section.import-data": "Import data",
 	"client.settings.section.integrations": "Integrations",
 	"client.settings.section.notification-channels": "Notification channels",
-	"client.settings.section.pages": "Pages",
 	"client.settings.section.plugin-preferences": "Plugin preferences",
 	"client.settings.section.plugins": "Plugins",
 	"client.settings.section.preferences": "Preferences",
@@ -2689,7 +2563,6 @@
 		"message": "{path} is not UTF-8 text.",
 		"description": "{path} is a file path."
 	},
-	"error.agent-tools.page-target-required": "Supply a name and slug to create a page, or a page ID and draft revision to replace a draft.",
 	"error.agent-tools.plugin-file-needs-plugin": "Supply a plugin ID to read one of its files.",
 	"error.agent-tools.query-result-too-large": "The query result is too large. Request fewer rows or fields, or paginate.",
 	"error.agent-tools.read-only-connection": "This connection is read-only.",
@@ -2768,6 +2641,7 @@
 		"message": "This change was submitted too long ago. Try again.",
 		"description": "A queued change was replayed after its submission window closed."
 	},
+	"error.pages.read-only-frame": "Previews can't make changes.",
 	"error.plugins.user-settings-too-large": {
 		"message": "These settings are larger than the limit of {maxBytes, number} bytes.",
 		"description": "Shown when saving a plugin's user settings. {maxBytes} is the maximum size in bytes."
@@ -2787,7 +2661,6 @@
 		"description": "{count} is the number of missing settings."
 	},
 	"error.sandbox.package-identity-conflict": "Another installation already uses this plugin package.",
-	"error.sandbox.page-write-access-required": "This page needs permission to make changes.",
 	"error.sandbox.unavailable-operation": "This operation is not available here.",
 	"error.scripts.context-invalid": "The script context is not valid JSON or is too large.",
 	"error.scripts.execution-key-reused": "This request key was already used with different input or permissions.",
@@ -2901,10 +2774,6 @@
 	"recipe.parameter.include-hidden": "Include hidden",
 	"recipe.parameter.integration": "Integration",
 	"recipe.parameter.notification": "Notification",
-	"recipe.parameter.page": {
-		"message": "Page",
-		"description": "Query parameter label. A user-authored page."
-	},
 	"recipe.parameter.period": "Period",
 	"recipe.parameter.period-kind": "Period kind",
 	"recipe.parameter.plugin": "Plugin",

@@ -351,7 +351,7 @@ export const commandResults = (input: {
 	);
 	const failed = outcomes.flatMap(({ view, outcome }) => (Result.isFailure(outcome) ? [view] : []));
 	const pages = filterOptions(input.destinations, query);
-	const pagesHeading = input.t(kernelMessage("client.settings.section.pages"));
+	const pagesHeading = input.t(kernelMessage("client.command-center.pages"));
 	const actionsHeading = input.t(kernelMessage("client.command-center.actions"));
 	const filters: readonly CommandFilter[] = [
 		{ key: ALL_FILTER, label: input.t(kernelMessage("client.command-center.all")) },

@@ -6,20 +6,16 @@ export * from "./bridge/messages";
 export * from "./bridge/lifecycle";
 export * from "./bridge/capabilities";
 export * from "./bridge/ios-live-activities";
-export { pageQuerySource } from "./navigation";
 export * from "./bridge/background-submissions";
 
 export { PluginExportFile, FILE_EXPORT_MAX_BYTES } from "./bridge/files";
 
 export {
 	ClientArtifact,
-	PageClientArtifact,
 	PluginClientImport,
 	clientArtifactFile,
 	CLIENT_API_VERSION,
-	pageDeclarationHash,
 	PluginClientArtifact,
-	PageClientDeclaration,
 	clientDeclarationHash,
 	ClientRuntimeArtifact,
 	pluginExportSpecifier,
@@ -30,10 +26,8 @@ export {
 	clientArtifactFileFields,
 	PluginClientArtifactFile,
 	ClientCompositionMetadata,
-	PageClientArtifactMetadata,
-	pageClientArtifactMetadata,
-	PageClientArtifactFromBase64,
 	PluginClientArtifactMetadata,
+	CLIENT_RUNTIME_ARTIFACT_NAME,
 	ClientRuntimeArtifactMetadata,
 	clientRuntimeArtifactMetadata,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,

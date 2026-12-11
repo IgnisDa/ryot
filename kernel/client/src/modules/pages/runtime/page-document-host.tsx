@@ -50,7 +50,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 import type { ClientRuntime } from "#/runtime";
 
 import { documentOwner } from "./document-key";
-import { pageFrameConstraint } from "./page-frame";
+import { isReadOnlyFrame } from "./page-frame";
 import { navigatePageSearch } from "./page-search";
 
 export function PageDocumentHost(props: {
@@ -88,10 +88,10 @@ export function PageDocumentHost(props: {
 	const backgroundSubmissions = useBackgroundSubmissionTray();
 	const { context, identity } = props.document.prepared;
 	const renderer = context.renderer;
-	const pageFrame = useMemo(() => pageFrameConstraint(context), [context]);
+	const readOnlyFrame = isReadOnlyFrame(context.target);
 	const scope = useMemo(
-		(): ApiScope => (pageFrame === undefined ? props.scope : { ...props.scope, pageFrame }),
-		[pageFrame, props.scope],
+		(): ApiScope => (readOnlyFrame ? { ...props.scope, readOnlyFrame } : props.scope),
+		[readOnlyFrame, props.scope],
 	);
 	const draft = useMemo(() => {
 		const { target } = context;
@@ -353,7 +353,7 @@ export function PageDocumentHost(props: {
 							: backgroundSubmissions?.reserve({
 									binding,
 									request,
-									target: { ...target, ...(pageFrame === undefined ? {} : { pageFrame }) },
+									target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
 								});
 					return reservation === undefined
 						? ({ outcome: "failure", reason: "operation-failed" } as const)

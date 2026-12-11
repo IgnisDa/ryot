@@ -14,7 +14,7 @@ import { BadRequest, SubmissionExpired, ValidationFailed } from "../../errors";
 import { PluginId, PluginPackageSegment, UserId } from "../../schema/brands";
 import { EntitlementRequired } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
-import { PageWriteAccessRequired } from "../pages/identity";
+import { ReadOnlyFrame } from "../pages/read-only-frame";
 import {
 	ApprovePluginActivationBody,
 	InspectPluginBody,
@@ -330,7 +330,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 				DemoOperationProtected.pipe(HttpApiSchema.status(403)),
 				EntitlementRequired.pipe(HttpApiSchema.status(402)),
 				WriteAccessDenied.pipe(HttpApiSchema.status(403)),
-				PageWriteAccessRequired.pipe(HttpApiSchema.status(403)),
+				ReadOnlyFrame.pipe(HttpApiSchema.status(403)),
 				PluginConflictError.pipe(HttpApiSchema.status(409)),
 				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
 				PluginRequestError.pipe(HttpApiSchema.status(400)),

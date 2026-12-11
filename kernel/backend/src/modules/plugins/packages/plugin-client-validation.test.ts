@@ -118,7 +118,7 @@ layer(compilerPlatformLayer)((test) => {
 					return;
 				}
 				const files = compiledClient.files.map((file) => {
-					if (file.name !== "plugin.js") {
+					if (file.name !== "module.js") {
 						return file;
 					}
 					return clientArtifactFile({
@@ -223,7 +223,7 @@ layer(compilerPlatformLayer)((test) => {
 					return;
 				}
 				const files = compiledClient.files.map((file) =>
-					file.name === "plugin.js"
+					file.name === "module.js"
 						? clientArtifactFile({
 								path: file.name,
 								contentType: file.contentType,
@@ -242,7 +242,7 @@ layer(compilerPlatformLayer)((test) => {
 					Effect.flip,
 				);
 				expect(error.issues).toContain(
-					"Plugin compiled client artifact file is invalid: plugin.js",
+					"Plugin compiled client artifact file is invalid: module.js",
 				);
 			}),
 		testTimeout,

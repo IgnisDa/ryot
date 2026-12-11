@@ -1,11 +1,13 @@
-## Page presentation guidance
+## Screen presentation guidance
 
-Use SDK components and theme tokens for consistent page layout. Charts, tables, Markdown, icons,
+Use SDK components and theme tokens for consistent screen layout. Charts, tables, Markdown, icons,
 sync marks and schema forms have the exact public subpaths listed below. Their implementation
 dependencies are private. Use bridged `compact` and safe-area values from `useRyotViewport`,
 not iframe media queries or CSS `env()`. Use `QueryStatus` around decoded query data and
 `LoadMoreButton` with `isFetchingNextPage` for paginated results. Load more, filtering and detail
-navigation must be disabled for snapshot publications.
+navigation must be disabled for snapshot publications. A shared screen shows only data from its
+plugin's manifest queries, so read screen data with `client.data.queryDeclared`, naming the manifest
+query built from the same recipe, never with inline `client.data.query`.
 
 Choose a `MetricUnit` using `countUnit`, `durationUnit`, `measureUnit` or `percentUnit`; pass that
 same unit to figures and chart axes. Reporting charts take an explicit reporting time zone.

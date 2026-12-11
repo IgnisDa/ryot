@@ -3,7 +3,7 @@
 `ryot plugin build` uses this package to validate client sources and emit a reusable client module
 artifact into the plugin archive. Server assembly builds the shared iframe runtime and kernel renderer
 modules with the same compiler. The running server imports these artifacts and composes page documents
-without invoking a compiler. User-authored pages compile on demand in a supervised subprocess.
+without invoking a compiler. Server plugin builds compile on demand in a supervised subprocess.
 
 `compileClientPluginModule` and `buildClientRuntime` require `FileSystem`, `ViteBuildService`, and
 `TypeScriptSession`; callers provide `compilerPlatformLayer` from `@ryot-io/vite-compiler/platform` at their entrypoint, so every
@@ -11,13 +11,10 @@ compile in that scope shares one TypeScript server. `compilerEnvironmentLayer` a
 checks the SDKs and other resolved dependencies to verify the compiler environment.
 
 Module input selects `kind: "plugin"` with a required canonical `packageId`, or `kind: "kernel"`
-without an authored package identity, or `kind: "page"` with a required `pageDeclarationHash`.
-Plugin builds return `PluginClientArtifact`; kernel renderer builds and `buildClientRuntime` return
-`ClientRuntimeArtifact`; page builds return `PageClientArtifact`. Page callers use
-`pageDeclarationHash({ entry, pluginDependencies })` from the client contract,
-and supply `publicExports: { page: { kind: "page", entry } }`. All three module kinds share source,
-import, AST, semantic, stylesheet and output validation. Pages accept only `client/**` and `shared/**`
-files; plugin package inputs may also contain unrelated backend and manifest files.
+without an authored package identity. Plugin builds return `PluginClientArtifact`; kernel renderer
+builds and `buildClientRuntime` return `ClientRuntimeArtifact`. Both module kinds share source,
+import, AST, semantic, stylesheet and output validation. Plugin package inputs may also contain
+unrelated backend and manifest files.
 Plugin input also requires `clientDeclarationHash`, computed from the full canonical manifest client
 declaration, and `catalog`, the plugin's compiled source-locale catalog. The compiler generates the
 typed `catalogMessage` builder from it at the reserved path `shared/messages.generated.ts`, which no
@@ -118,12 +115,11 @@ CSS imports are resolved into `module.css`; Vite owns asset URLs. Every emitted 
 local reference, file count, per-asset size, and total size is validated. Each module records its
 static imports using emitted filenames for local chunks and bare specifiers for external modules.
 The hash covers output bytes, content types, static imports, package identity (the name of kernel
-and page inputs), and compiler and protocol identity. Final files are sorted by name.
-Compiler version 1 identifies minified module artifacts. Kernel and page artifacts record the
+inputs), and compiler and protocol identity. Final files are sorted by name.
+Compiler version 1 identifies minified module artifacts. Kernel artifacts record the
 artifact format, API, compiler and bridge versions in their identity; change the matching constant in
 `@ryot-io/plugin-client-contract` when compiled output, the SDK runtime or the bridge stops accepting
-earlier builds. The server rebuilds stored user pages from their source at its next start (see
-`kernel/backend/src/modules/pages/authoring/README.md`).
+earlier builds.
 Hashes also cover the canonically sorted import targets and, for authored plugins, the client
 declaration hash. Archives require that declaration hash to match the manifest.
 The pure executable-text codec in `@ryot-io/ts-utils/executable-text` retains valid UTF-8 bytes,
@@ -140,7 +136,7 @@ Compositions reference these immutable modules; their HTML documents are dynamic
 
 `./worker` is a long-lived `@ryot-io/compiler-worker` host. It compiles
 `CLIENT_COMPILER_WARM_UP_INPUT` from `./warm-up` before it accepts jobs and then serves one JSON
-request per line, so a page compile type checks only its own sources against already-loaded SDK and
+request per line, so a plugin compile type checks only its own sources against already-loaded SDK and
 React declarations.
 `src/protocol.ts` owns Effect codecs for canonical base64 source and artifact bytes. Requests contain
 `input`, `workspaceParentPath` and `workspaceJobId`; responses contain either
@@ -152,8 +148,8 @@ The source worker runs its exported `runClientCompilerWorker` entry when execute
 packaged server worker imports and calls the same entry.
 
 `./supervisor` exports `makeClientCompilerSupervisor`, which runs the worker in a supervised pool. Its
-`compilePage` and `compilePlugin` accept the page and plugin variants of
-`PluginClientCompilerPackageInput` and return a `PageClientArtifact` or `PluginClientArtifact`, failing
+`compileKernel` and `compilePlugin` accept the kernel and plugin variants of
+`PluginClientCompilerPackageInput` and return a `ClientRuntimeArtifact` or `PluginClientArtifact`, failing
 with `PluginClientCompilerFailure | CompilerWorkerUnavailable`. CPU-time
 overruns, memory overruns, and oversized responses fail the job with `RYOT_CLIENT_COMPILER_TIMEOUT`,
 `RYOT_CLIENT_COMPILER_MEMORY`, or `RYOT_CLIENT_COMPILER_PROCESS` diagnostics; a worker that cannot
@@ -167,10 +163,9 @@ warm-up timeout, a 5-minute idle timeout, 1 GiB sampled Linux process-tree memor
 768 MiB, and a 384 MiB `GOMEMLIMIT` for the native TypeScript server.
 
 `kernel/backend/src/modules/plugins/builds/client-compiler.ts` owns `ClientPluginCompiler.layer`, which
-resolves the source or packaged worker path for the supervisor, so page authoring and server plugin
-builds share one pool. Page lifecycle code reports `CompilerWorkerUnavailable` as the
-`compiler-unavailable` authoring reason and persists the returned artifact; compilation itself has no
-database or publication effects.
+resolves the source or packaged worker path for the supervisor, so every server plugin build shares
+one pool. The build port reports `CompilerWorkerUnavailable` as an unavailable build; compilation
+itself has no database or publication effects.
 
 Server builds emit `plugin-client-compiler-worker.js` and `smoke-compiler-workers.js` alongside the
 server bundle. The runtime image installs only the production dependency closure of the two compiler
@@ -179,16 +174,13 @@ user during the image build. Run the smoke script with an optional worker path t
 another packaged layout. Its workers verify their environments, then it compiles TSX, SDK imports,
 Tailwind, authored CSS and an SVG, and checks the emitted artifact references.
 
-Page declaration identity includes only entry and portable scoped package references. Queries, page
-IDs, installation IDs, ownership and write grants remain runtime metadata. Restoring a page can remap
-those references while retaining its compiled artifact bytes and hash; no compiler is needed.
-
 ## Authoring Reference
 
 `./sdk-reference` exports `generateClientSdkReference()`, an Effect requiring `FileSystem`. It
 resolves only Plugin Kit and client/UI SDK entrypoints admitted by the compiler dependency registry and uses the
 same TypeScript project settings and public export resolution as authored compilation. The output
-contains sorted exports, signatures, component props, supported imports and SDK-owned
-`assistant-reference.md` guidance/examples. It contains no timestamps or machine paths.
+contains a `client-sdk` topic, with the supported imports and the UI SDK's
+`assistant-reference.md` screen presentation guidance, then sorted exports, signatures and component
+props per import. It contains no timestamps or machine paths.
 Server builds package this generated Markdown for the assistant; unbundled development generates
 from current SDK sources. No generated API inventory is maintained in source control.

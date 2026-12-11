@@ -183,20 +183,3 @@ export const argumentEntitlements = (
 		);
 	});
 };
-
-export type ParameterExposureRisk = "bounded" | "free-text" | "identifier";
-
-export const parameterExposureRisk = (
-	property: AppPropertyDefinition<unknown>,
-): ParameterExposureRisk => {
-	if (property.type === "array") {
-		return parameterExposureRisk(property.items);
-	}
-	if (property.type !== "string") {
-		return "bounded";
-	}
-	if (property.reference !== undefined) {
-		return "identifier";
-	}
-	return property.format === undefined ? "free-text" : "bounded";
-};

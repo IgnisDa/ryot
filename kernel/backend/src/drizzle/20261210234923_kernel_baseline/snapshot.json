@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "ba0444a6-6d75-48cb-86a8-cbdff1069cb2",
+	"id": "39337499-3dac-4f93-b63a-f3f997ce09a1",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -928,21 +928,6 @@
 				"n|type|public.oauth_resource",
 				"n|rel|public.oauth_resource_pkey",
 				"n|rel|public.oauth_resource_identifier_key"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "page"],
-			"writes": [
-				"s|tbl|public.page",
-				"n|tbl|public.page",
-				"e|tbl|public.page",
-				"n|rel|public.page",
-				"n|type|public.page",
-				"n|rel|public.page_pkey",
-				"n|rel|public.page_id_user_unique",
-				"n|rel|public.page_user_slug_unique"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -6232,63 +6217,6 @@
 		},
 		{
 			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "page"],
-			"writes": [
-				"s|fk|public.page.page_draft_artifact_hash_client_artifact_hash_fkey",
-				"n|fk|public.page.page_draft_artifact_hash_client_artifact_hash_fkey",
-				"e|fk|public.page.page_draft_artifact_hash_client_artifact_hash_fkey",
-				"n|con|public.page.page_draft_artifact_hash_client_artifact_hash_fkey"
-			],
-			"reads": [
-				"n|tbl|public.page",
-				"n|sch|public",
-				"n|tbl|public.client_artifact",
-				"n|sch|public",
-				"n|col|public.page.draft_artifact_hash",
-				"n|col|public.client_artifact.hash",
-				"e|uniqueness|public.client_artifact.hash"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "page"],
-			"writes": [
-				"s|fk|public.page.page_published_artifact_hash_client_artifact_hash_fkey",
-				"n|fk|public.page.page_published_artifact_hash_client_artifact_hash_fkey",
-				"e|fk|public.page.page_published_artifact_hash_client_artifact_hash_fkey",
-				"n|con|public.page.page_published_artifact_hash_client_artifact_hash_fkey"
-			],
-			"reads": [
-				"n|tbl|public.page",
-				"n|sch|public",
-				"n|tbl|public.client_artifact",
-				"n|sch|public",
-				"n|col|public.page.published_artifact_hash",
-				"n|col|public.client_artifact.hash",
-				"e|uniqueness|public.client_artifact.hash"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "page"],
-			"writes": [
-				"s|fk|public.page.page_user_id_user_id_fkey",
-				"n|fk|public.page.page_user_id_user_id_fkey",
-				"e|fk|public.page.page_user_id_user_id_fkey",
-				"n|con|public.page.page_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.page",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.page.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "passkey"],
 			"writes": [
 				"s|fk|public.passkey.passkey_user_id_user_id_fkey",
@@ -6742,25 +6670,6 @@
 			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "publication"],
 			"writes": [
-				"s|fk|public.publication.publication_snapshot_artifact_hash_client_artifact_hash_fkey",
-				"n|fk|public.publication.publication_snapshot_artifact_hash_client_artifact_hash_fkey",
-				"e|fk|public.publication.publication_snapshot_artifact_hash_client_artifact_hash_fkey",
-				"n|con|public.publication.publication_snapshot_artifact_hash_client_artifact_hash_fkey"
-			],
-			"reads": [
-				"n|tbl|public.publication",
-				"n|sch|public",
-				"n|tbl|public.client_artifact",
-				"n|sch|public",
-				"n|col|public.publication.snapshot_artifact_hash",
-				"n|col|public.client_artifact.hash",
-				"e|uniqueness|public.client_artifact.hash"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "publication"],
-			"writes": [
 				"s|fk|public.publication.publication_user_id_user_id_fkey",
 				"n|fk|public.publication.publication_user_id_user_id_fkey",
 				"e|fk|public.publication.publication_user_id_user_id_fkey",
@@ -6774,27 +6683,6 @@
 				"n|col|public.publication.user_id",
 				"n|col|public.user.id",
 				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "publication"],
-			"writes": [
-				"s|fk|public.publication.publication_page_owner_fk",
-				"n|fk|public.publication.publication_page_owner_fk",
-				"e|fk|public.publication.publication_page_owner_fk",
-				"n|con|public.publication.publication_page_owner_fk"
-			],
-			"reads": [
-				"n|tbl|public.publication",
-				"n|sch|public",
-				"n|tbl|public.page",
-				"n|sch|public",
-				"n|col|public.publication.page_id",
-				"n|col|public.publication.user_id",
-				"n|col|public.page.id",
-				"n|col|public.page.user_id",
-				"e|uniqueness|public.page.id.user_id"
 			]
 		},
 		{
@@ -7061,27 +6949,6 @@
 				"n|col|public.saved_view.user_id",
 				"n|col|public.user.id",
 				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "saved_view"],
-			"writes": [
-				"s|fk|public.saved_view.saved_view_page_owner_fk",
-				"n|fk|public.saved_view.saved_view_page_owner_fk",
-				"e|fk|public.saved_view.saved_view_page_owner_fk",
-				"n|con|public.saved_view.saved_view_page_owner_fk"
-			],
-			"reads": [
-				"n|tbl|public.saved_view",
-				"n|sch|public",
-				"n|tbl|public.page",
-				"n|sch|public",
-				"n|col|public.saved_view.page_id",
-				"n|col|public.saved_view.user_id",
-				"n|col|public.page.id",
-				"n|col|public.page.user_id",
-				"e|uniqueness|public.page.id.user_id"
 			]
 		},
 		{
@@ -7834,7 +7701,6 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "oauth_resource", "isRlsEnabled": false, "entityType": "tables" },
-		{ "schema": "public", "name": "page", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "passkey", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "plugin", "isRlsEnabled": false, "entityType": "tables" },
 		{
@@ -9985,19 +9851,6 @@
 			"table": "client_artifact",
 			"name": "bridge_version",
 			"type": "smallint",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "client_artifact",
-			"name": "page_declaration_hash",
-			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,
@@ -17470,240 +17323,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "page",
-			"name": "slug",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "name",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "published_revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "updated_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "published_definition_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "draft_compiled_revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "draft_definition_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "origin",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "draft_revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "1",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "write_access",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "created_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "authority_revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "1",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "published_definition",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "draft_definition",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "draft_artifact_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "published_artifact_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
 			"table": "passkey",
 			"name": "name",
 			"type": "text",
@@ -19109,19 +18728,6 @@
 		{
 			"schema": "public",
 			"table": "plugin_workspace",
-			"name": "built_previewable",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "plugin_workspace",
 			"name": "draft_revision",
 			"type": "integer",
 			"typeSchema": null,
@@ -19154,6 +18760,19 @@
 			"notNull": false,
 			"dimensions": 0,
 			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace",
+			"name": "built_previewable",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -19269,19 +18888,6 @@
 			"type": "timestamp(3) with time zone",
 			"typeSchema": null,
 			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "page_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -19412,19 +19018,6 @@
 			"type": "jsonb",
 			"typeSchema": null,
 			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "snapshot_artifact_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -20481,22 +20074,6 @@
 			"dimensions": 0,
 			"default": "'{}'",
 			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "page_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": {
-				"as": "case when renderer ->> 'kind' = 'page' then renderer ->> 'pageId' end",
-				"type": "stored"
-			},
 			"identity": null,
 			"entityType": "columns"
 		},
@@ -27920,45 +27497,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "page",
-			"name": "page_draft_artifact_hash_client_artifact_hash_fkey",
-			"nameExplicit": false,
-			"columns": ["draft_artifact_hash"],
-			"schemaTo": "public",
-			"tableTo": "client_artifact",
-			"columnsTo": ["hash"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "NO ACTION",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "page_published_artifact_hash_client_artifact_hash_fkey",
-			"nameExplicit": false,
-			"columns": ["published_artifact_hash"],
-			"schemaTo": "public",
-			"tableTo": "client_artifact",
-			"columnsTo": ["hash"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "NO ACTION",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "page_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
 			"table": "passkey",
 			"name": "passkey_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -28259,19 +27797,6 @@
 		{
 			"schema": "public",
 			"table": "publication",
-			"name": "publication_snapshot_artifact_hash_client_artifact_hash_fkey",
-			"nameExplicit": false,
-			"columns": ["snapshot_artifact_hash"],
-			"schemaTo": "public",
-			"tableTo": "client_artifact",
-			"columnsTo": ["hash"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "NO ACTION",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
 			"name": "publication_user_id_user_id_fkey",
 			"nameExplicit": false,
 			"columns": ["user_id"],
@@ -28280,19 +27805,6 @@
 			"columnsTo": ["id"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "publication_page_owner_fk",
-			"nameExplicit": true,
-			"columns": ["page_id", "user_id"],
-			"schemaTo": "public",
-			"tableTo": "page",
-			"columnsTo": ["id", "user_id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "RESTRICT",
 			"entityType": "fks"
 		},
 		{
@@ -28475,19 +27987,6 @@
 			"columnsTo": ["id"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_page_owner_fk",
-			"nameExplicit": true,
-			"columns": ["page_id", "user_id"],
-			"schemaTo": "public",
-			"tableTo": "page",
-			"columnsTo": ["id", "user_id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "RESTRICT",
 			"entityType": "fks"
 		},
 		{
@@ -29383,14 +28882,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "page",
-			"name": "page_pkey",
-			"columns": ["id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
 			"table": "passkey",
 			"name": "passkey_pkey",
 			"columns": ["id"],
@@ -29827,24 +29318,6 @@
 			"name": "oauth_connection_integration_field_unique",
 			"nameExplicit": true,
 			"columns": ["integration_id", "field"],
-			"nullsNotDistinct": false,
-			"entityType": "uniques"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "page_id_user_unique",
-			"nameExplicit": true,
-			"columns": ["id", "user_id"],
-			"nullsNotDistinct": false,
-			"entityType": "uniques"
-		},
-		{
-			"schema": "public",
-			"table": "page",
-			"name": "page_user_slug_unique",
-			"nameExplicit": true,
-			"columns": ["user_id", "slug"],
 			"nullsNotDistinct": false,
 			"entityType": "uniques"
 		},

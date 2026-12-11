@@ -7,7 +7,6 @@ import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -16,7 +15,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const pages = yield* PageAuthoringRepository;
 			const findHomeSavedView = Effect.fn("PagesRepository.findHomeSavedView")(function* (
 				userId: UserId,
 				pluginId: string,
@@ -74,17 +72,9 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 				}
 				return row?.compositionKey ?? existing?.compositionKey ?? input.compositionKey;
 			});
-			return {
-				findComposition,
-				createComposition,
-				findHomeSavedView,
-				findPage: pages.find,
-				findCompiledDraft: pages.findCompiledDraft,
-			};
+			return { findComposition, createComposition, findHomeSavedView };
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(PageAuthoringRepository.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

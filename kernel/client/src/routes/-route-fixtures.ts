@@ -101,6 +101,7 @@ export const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		homeSavedView: null,
+		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
 		contentHash: "source-hash",
@@ -499,19 +500,11 @@ export const clientCompositionDocument = (
 });
 
 export const PagesApiRouteStubs = Layer.succeed(PagesApi, {
-	create: () => Effect.die("not used"),
-	delete: () => Effect.die("not used"),
-	compile: () => Effect.die("not used"),
-	publish: () => Effect.die("not used"),
-	replaceDraft: () => Effect.die("not used"),
-	setWriteAccess: () => Effect.die("not used"),
 	checkFreshness: () => Effect.succeed({ current: true }),
 	document: (_scope, request) =>
 		Effect.succeed(clientCompositionDocument(request.payload.identity.compositionHash)),
 	prepare: (_scope, request) =>
-		request.payload.target.kind === "saved-view" ||
-		request.payload.target.kind === "page-preview" ||
-		request.payload.target.kind === "plugin-draft"
+		request.payload.target.kind === "saved-view" || request.payload.target.kind === "plugin-draft"
 			? Effect.die("not used")
 			: Effect.succeed(preparePluginPage(request.payload.target)),
 });

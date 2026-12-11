@@ -5,12 +5,9 @@ import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
 import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
 import {
-	encodePageFrameHeader,
-	PAGE_FRAME_HEADER,
-	type PageFrameConstraint,
-	PageWriteAccessRequired,
-	type PageWriteAuthority,
-} from "@ryot-io/contract/modules/pages/identity";
+	READ_ONLY_FRAME_HEADER,
+	ReadOnlyFrame,
+} from "@ryot-io/contract/modules/pages/read-only-frame";
 import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
@@ -57,15 +54,11 @@ import type { IntegrationRecord } from "#modules/integrations/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { makeIntegration as integrationRecord } from "#modules/integrations/test-support";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { PluginUserSettingsPatchError } from "#modules/plugins/preferences/user-settings-writer";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
-import type { SandboxExecutionResult } from "#modules/scripts/executions/result";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
-import * as tables from "#schema/tables/combined";
-import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import type { PluginInstallationHydratedState } from "../installations/repository";
@@ -245,21 +238,14 @@ const makeLayer = (input: {
 	integration?: null | IntegrationRecord;
 	commitFailure?: typeof ChangeSetFailure.Type;
 	available?: ReadonlyArray<AvailableOperation>;
-	database?: ReturnType<typeof isolatedDatabaseLayer>;
 	privateInstallation?: null | PluginInstallationHydratedState;
-	sandboxErrorData?: NonNullable<SandboxExecutionResult["error"]>["data"];
 }) => {
 	const sandboxResult = {
 		logs: [],
 		status: "completed" as const,
 		value: "sandboxValue" in input ? input.sandboxValue : { output: "ok" },
 		error: input.sandboxError
-			? {
-					phase: "execute" as const,
-					message: input.sandboxError,
-					...(input.sandboxErrorData === undefined ? {} : { data: input.sandboxErrorData }),
-					kind: "script-failure" as const,
-				}
+			? { phase: "execute" as const, message: input.sandboxError, kind: "script-failure" as const }
 			: null,
 	};
 	const stateLayer = Layer.effect(
@@ -490,7 +476,7 @@ const makeLayer = (input: {
 		Layer.provide(entitlementsLayer(input.entitlements ?? ["pro"])),
 		Layer.provideMerge(fakesLayer),
 		Layer.provideMerge(stateLayer),
-		Layer.provideMerge(input.database ?? mutationAdmissionTestLayer),
+		Layer.provideMerge(mutationAdmissionTestLayer),
 	);
 };
 
@@ -531,18 +517,17 @@ const expectError = (
 const invoke = (input: {
 	payload?: JsonValue;
 	contentHash?: string;
+	readOnlyFrame?: true;
 	writeConfirmed?: true;
 	operationSlug?: string;
 	idempotencyKey?: string;
 	packageId: PluginPackageId;
-	pageFrame?: PageFrameConstraint;
 }) =>
 	Effect.flatMap(OperationsService, (service) =>
 		service.invoke({
-			headers:
-				input.pageFrame === undefined
-					? Headers.empty
-					: Headers.fromInput({ [PAGE_FRAME_HEADER]: encodePageFrameHeader(input.pageFrame) }),
+			headers: input.readOnlyFrame
+				? Headers.fromInput({ [READ_ONLY_FRAME_HEADER]: "1" })
+				: Headers.empty,
 			...(input.writeConfirmed === undefined ? {} : { writeConfirmed: input.writeConfirmed }),
 			packageId: input.packageId,
 			payload: input.payload ?? {},
@@ -1314,138 +1299,19 @@ layer(
 	);
 });
 
-const pageAuthority: PageWriteAuthority = {
-	revision: 1,
-	authorityRevision: 1,
-	pageId: "operation-page",
-	definitionHash: "published",
-};
-const published = { kind: "published", authority: pageAuthority } as const;
-const pageWriteAccessRequired = new PageWriteAccessRequired({
-	reason: { code: "page-write-access-required" },
-});
-const pageDatabase = Layer.effectDiscard(
-	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
-		yield* session.run((db) =>
-			db.insert(tables.user).values([
-				{ name: "One", id: USER_ONE, email: "one@page-operation.test" },
-				{ name: "Two", id: USER_TWO, email: "two@page-operation.test" },
-			]),
-		);
-		const definition = {
-			files: [],
-			pluginDependencies: {},
-			entry: "client/page.tsx",
-			queries: { queries: {} },
-		};
-		yield* session.run((db) =>
-			db
-				.insert(tables.page)
-				.values({
-					origin: "user",
-					userId: USER_ONE,
-					slug: "operation",
-					name: "Operation",
-					writeAccess: true,
-					publishedRevision: 1,
-					authorityRevision: 1,
-					id: pageAuthority.pageId,
-					draftDefinition: definition,
-					draftDefinitionHash: "draft",
-					publishedDefinition: definition,
-					publishedDefinitionHash: pageAuthority.definitionHash,
-				}),
-		);
-	}),
-).pipe(Layer.provideMerge(isolatedDatabaseLayer("page_operation_invocation")));
-
-layer(
-	makeLayer({ database: pageDatabase, currentUserId: USER_ONE, available: [systemUserOperation] }),
-)((test) => {
+layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
 	test.effect(
-		"fences page operation dispatch and retry by preview, owner, published revision and mutable grant",
+		"refuses operations from a read-only frame before dispatch",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeOperationDependencies;
 				assertExitFails(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, pageFrame: { kind: "read-only" } }),
-					),
-					pageWriteAccessRequired,
+					yield* Effect.exit(invoke({ readOnlyFrame: true, packageId: SYSTEM_PACKAGE_ID })),
+					new ReadOnlyFrame({ reason: { code: "read-only-frame" } }),
 				);
-				for (const stale of [
-					{ ...pageAuthority, revision: 2 },
-					{ ...pageAuthority, definitionHash: "draft" },
-					{ ...pageAuthority, authorityRevision: 0 },
-					{ ...pageAuthority, pageId: "foreign" },
-				]) {
-					assertExitFails(
-						yield* Effect.exit(
-							invoke({
-								packageId: SYSTEM_PACKAGE_ID,
-								pageFrame: { authority: stale, kind: "published" },
-							}),
-						),
-						pageWriteAccessRequired,
-					);
-				}
 				expect(yield* fake.captured).toEqual([]);
-				expect(
-					yield* invoke({
-						pageFrame: published,
-						idempotencyKey: "page-key",
-						packageId: SYSTEM_PACKAGE_ID,
-					}),
-				).toBe("ok");
-				expect(yield* fake.captured).toMatchObject([
-					{ principal: { subject: { type: "user", pageAuthority, userId: USER_ONE } } },
-				]);
-				const repository = yield* PageAuthoringRepository.make;
-				yield* repository.setWriteAccess(USER_ONE, pageAuthority.pageId, false);
-				assertExitFails(
-					yield* Effect.exit(
-						invoke({
-							pageFrame: published,
-							idempotencyKey: "page-key",
-							packageId: SYSTEM_PACKAGE_ID,
-						}),
-					),
-					pageWriteAccessRequired,
-				);
-				yield* repository.setWriteAccess(USER_ONE, pageAuthority.pageId, true);
-				assertExitFails(
-					yield* Effect.exit(
-						invoke({
-							pageFrame: published,
-							idempotencyKey: "page-key",
-							packageId: SYSTEM_PACKAGE_ID,
-						}),
-					),
-					pageWriteAccessRequired,
-				);
+				expect(yield* invoke({ packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
 				expect(yield* fake.captured).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		available: [systemUserOperation],
-		sandboxError: "Page write access is required",
-		sandboxErrorData: { code: "page-write-access-required" },
-	}),
-)((test) => {
-	test.effect(
-		"preserves page grant refusal from retained execution as a displayable operation failure",
-		() =>
-			Effect.gen(function* () {
-				assertExitFails(
-					yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })),
-					pageWriteAccessRequired,
-				);
 			}),
 		testTimeout,
 	);

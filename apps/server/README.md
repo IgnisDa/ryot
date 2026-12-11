@@ -1,8 +1,8 @@
 # Server assembly
 
 The server composes kernel features and shipped plugin artifacts. Shipped system plugins install
-from their archives' prebuilt caches, so boot compiles nothing; private plugins, user-authored pages
-and agent scripts compile on demand through their feature-owned compiler services and the sandbox.
+from their archives' prebuilt caches, so boot compiles nothing; private plugins and agent
+scripts compile on demand through their feature-owned compiler services and the sandbox.
 
 The production build emits client and backend compiler worker entry points beside the server bundle.
 Only the worker implementations stay external, so each process loads a single copy of Effect and the

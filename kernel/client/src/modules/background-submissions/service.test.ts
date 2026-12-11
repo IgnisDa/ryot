@@ -54,6 +54,7 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		isHidden: false,
 		health: "ready",
 		homeSavedView: null,
+		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
 		pluginId: target.pluginId,
@@ -693,39 +694,30 @@ describe("background submission tray", () => {
 });
 
 it.effect(
-	"retains page authority across background execution and retries, and settles grant refusal",
+	"keeps a read-only frame across background execution and retries, and settles its refusal",
 	() =>
 		Effect.gen(function* () {
 			const test = harness();
 			const tray = yield* openTray(test);
 			const settled: BackgroundSubmissionOutcome[] = [];
-			const pageFrame = {
-				kind: "published",
-				authority: {
-					revision: 4,
-					pageId: "page",
-					authorityRevision: 2,
-					definitionHash: "definition",
-				},
-			} as const;
 			const reservation = tray.reserve({
 				binding: binding(settled),
-				request: request("page-write"),
-				target: { ...journal, pageFrame },
+				request: request("preview-write"),
+				target: { ...journal, readOnlyFrame: true },
 			});
 			expect(reservation).toBeDefined();
 			reservation?.start();
 			yield* drain;
-			expect(test.calls[0].invocation.scope.pageFrame).toEqual(pageFrame);
+			expect(test.calls[0].invocation.scope.readOnlyFrame).toBe(true);
 			yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 			expect(tray.retry(reservation?.submissionId ?? "", catalog)).toBe(true);
 			yield* drain;
-			expect(test.calls[1].invocation.scope.pageFrame).toEqual(pageFrame);
-			yield* reply(test, 1)({ outcome: "failure", reason: "page-write-access-required" });
-			expect(settled.at(-1)).toEqual({ status: "failed", reason: "page-write-access-required" });
+			expect(test.calls[1].invocation.scope.readOnlyFrame).toBe(true);
+			yield* reply(test, 1)({ outcome: "failure", reason: "read-only-frame" });
+			expect(settled.at(-1)).toEqual({ status: "failed", reason: "read-only-frame" });
 			expect(tray.retry(reservation?.submissionId ?? "", catalog)).toBe(false);
 			const presentation = present(tray, tray.getSnapshot().entries[0]);
-			expect(presentation.status).toBe("This page needs permission to make changes");
+			expect(presentation.status).toBe("Previews can't make changes");
 			expect(presentation.action).toBeUndefined();
 			expect(presentation.detail).toBeUndefined();
 			tray.dispose();

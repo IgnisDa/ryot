@@ -16,8 +16,6 @@ export class AssistantApi extends Context.Service<AssistantApi>()(
 					api.run(scope, (client) => client.assistant.decide(request)),
 				answer: (scope: ApiScope, request: ContractRequest<"assistant", "answer">) =>
 					api.run(scope, (client) => client.assistant.answer(request)),
-				savePage: (scope: ApiScope, request: ContractRequest<"assistant", "savePage">) =>
-					api.run(scope, (client) => client.assistant.savePage(request)),
 				interrupt: (scope: ApiScope, request: ContractRequest<"assistant", "interrupt">) =>
 					api.run(scope, (client) => client.assistant.interrupt(request)),
 				deleteProvider: (

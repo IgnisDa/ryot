@@ -95,14 +95,4 @@ export const AssistantGroup = HttpApiGroup.make("assistant")
 			"Remove the per-user provider override and use instance defaults.",
 		),
 	)
-	.add(
-		HttpApiEndpoint.post("savePage", "/assistant/pages/save", {
-			payload: S.SaveAssistantPageBody,
-			success: S.SaveAssistantPageResult,
-			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
-		}).annotate(
-			OpenApi.Description,
-			"Publish an exact persisted page preview and create a saved view with replay protection.",
-		),
-	)
 	.middleware(AuthMiddleware);

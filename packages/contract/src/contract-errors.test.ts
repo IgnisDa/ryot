@@ -21,8 +21,6 @@ const TEXT_FIELDS = new Set([
 
 /** Compiler, query and definition diagnostics on plugin-author surfaces stay English. */
 const diagnosticFields = [
-	"PageAuthoringError.reason.diagnostics[].message",
-	"PageAuthoringError.reason.message",
 	"PluginConflictError.reason.diagnostics[].message",
 	"PluginInvocationError.reason.diagnostics[].message",
 	"PluginRequestError.reason.diagnostics[].message",

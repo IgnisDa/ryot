@@ -1,4 +1,3 @@
-import type { PageFrameConstraint } from "@ryot-io/contract/modules/pages/identity";
 import type {
 	ClientPageOperationTarget,
 	PreparedClientPage,
@@ -30,15 +29,15 @@ import {
 export const SUCCESS_DISMISS_MS = 6_000;
 export const ANNOUNCEMENT_INTERVAL_MS = 2_000;
 
+export type BackgroundSubmissionTarget = ClientPageOperationTarget & {
+	readonly pluginName: Message;
+	readonly readOnlyFrame?: true;
+};
+
 export type BackgroundSubmissionReservation = {
 	readonly start: () => void;
 	readonly cancel: () => void;
 	readonly submissionId: string;
-};
-
-export type BackgroundSubmissionTarget = ClientPageOperationTarget & {
-	readonly pluginName: Message;
-	readonly pageFrame?: PageFrameConstraint;
 };
 
 export type BackgroundSubmissionBinding = {
@@ -128,10 +127,8 @@ const failureStatus = {
 	"changes-conflict": kernelMessage("client.background-submissions.status.changed"),
 	"operation-failed": kernelMessage("client.background-submissions.status.not-saved"),
 	"operation-rejected": kernelMessage("client.background-submissions.status.not-saved"),
+	"read-only-frame": kernelMessage("client.background-submissions.status.read-only-frame"),
 	"malformed-result": kernelMessage("client.background-submissions.status.malformed-result"),
-	"page-write-access-required": kernelMessage(
-		"client.background-submissions.status.page-write-access-required",
-	),
 } as const satisfies Record<BackgroundSubmissionFailureClass, Message>;
 
 const settledStatus = {
@@ -285,10 +282,9 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							.invoke({
 								request: record.request,
 								contentHash: record.target.contentHash,
-								scope:
-									record.target.pageFrame === undefined
-										? options.scope
-										: { ...options.scope, pageFrame: record.target.pageFrame },
+								scope: record.target.readOnlyFrame
+									? { ...options.scope, readOnlyFrame: record.target.readOnlyFrame }
+									: options.scope,
 							})
 							.pipe(
 								Effect.onExit((exit) =>

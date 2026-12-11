@@ -61,8 +61,8 @@ origins with the keys of its `server-url` fields in configuration, integration p
 import inputs, the only schemas that accept the format.
 
 Saved views store a renderer reference, settings, and optional named RyotQL data sources. Client-page
-HTTP routes author renderers, prepare pages by saved-view slug or plugin route, issue reusable
-authenticated artifact grants, and check prepared-page freshness separately. Static artifact requests
+HTTP routes prepare pages by saved-view slug or plugin route, issue reusable authenticated artifact
+grants, and check prepared-page freshness separately. Static artifact requests
 use the grant and immutable artifact hash; plugin catalog entries do not select or serve artifacts.
 
 ### Display text
@@ -175,13 +175,13 @@ placeholders, saved entity sources, and cursor-free default/maximum limits. `mod
 is the executable grammar and response format. They share scalar grammar machinery; binding is in
 `@ryot-io/ryotql/binding`. Keep authored types out of planners/executors.
 
-`modules/ryotql/request` defines inline, saved-view, plugin-package and page execution sources,
+`modules/ryotql/request` defines inline, saved-view, plugin-package and plugin-draft execution sources,
 request arguments/filter/sort/pages, visitor requests and describe request/response schemas. All
 Authenticated RyotQL execution HTTP payloads use `ExecutionRequest`; the backend loads sources
 under the caller's authority before binding. Plugin and kernel code send `PluginExecutionRequest`
 and `PluginDescribeRequest`, whose inline document is a `PluginRyotQLDocument`; the trusted side
 that knows the authoring namespace converts them with `stampExecutionSource`. Publication visitors use `VisitorRequest` and
-`VisitorDescribeRequest`, naming only a query of the publication's page, without execution sources
+`VisitorDescribeRequest`, naming only one of the publication's declared queries, without execution sources
 or inline documents. Describe routes return normalized strict parameters and resolved control
 choices. Query responses carry optional generic `execution` metadata (`now` in epoch milliseconds
 and the account `timeZone`) captured from the same context used to bind expressions. Reporting
@@ -210,13 +210,15 @@ must convert `{ ...parameters, unknownKeys: "strict" }`, matching argument bindi
 provides input/output descriptions; normalization, reference authority, managed assets, time-zone
 membership and business rules remain authoritative Effect validation.
 
-The pages module includes authored `PageDefinition` documents and demo-protected page mutation contracts alongside client preparation. Actor/origin is server-owned; row reads use RyotQL page recipes. Build results identify the compiled draft revision, definition hash and artifact hash for read-only preview composition.
+The pages module defines client-page preparation and documents. `pages/read-only-frame` defines the
+`ryot-read-only-frame` request header, which a draft preview frame sends with every request, and the
+`ReadOnlyFrame` error (403) that every write endpoint and operation invocation returns for it.
 
 ## Publications
 
 `modules/publications/schemas` defines `PublicationDefinition` as `{ page, arguments, mode }`.
 `PublicationPageReference` selects `{ kind: "kernel", name: "publication" }` or
-`{ kind: "page", pageId }`; `PublicationMode` is `live` or `snapshot`. Create and republish bodies
+`{ kind: "plugin-route", scope, packageId, path }`; `PublicationMode` is `live` or `snapshot`. Create and republish bodies
 include this definition alongside title, description, icon and owner-name settings. Link and session
 contracts remain separate from the definition.
 
@@ -233,7 +235,7 @@ the host converts that intent to the kernel publication page and an encoded sour
 source-unavailable, bindings-invalid (AppSchema issues), or snapshot-too-large (`limitBytes`). Owner
 bad requests use the same readiness reasons. Visitor unavailability exposes reason codes without
 owner diagnostics. Visitor presentation includes `mode`, also available as `context.settings.mode`. Visitor presentation counts are optional; contexts carry no query documents and
-select either the kernel publication renderer or a published, read-only page renderer.
+select either the kernel publication renderer or the published plugin's renderer.
 
 These contracts define no snapshot storage, snapshot navigation policy, or live-page revision policy.
 
@@ -244,15 +246,12 @@ and gate writes. These wire shapes do not confer plugin ownership.
 ## Assistant
 
 `modules/assistant/contract` registers `AssistantGroup`: `renameConversation`, `deleteConversation`,
-`submit`, `interrupt`, `decide`, `providerMetadata`, `configureProvider`, `deleteProvider` and
-`savePage`. Renaming, submission, interruption and deletion explicitly allow demos; services restrict
-their tools to read-only behavior. Approval, provider configuration and page saving are
-demo-protected. Submission without a conversation ID creates one titled from the message. It returns
+`submit`, `interrupt`, `decide`, `answer`, `providerMetadata`, `configureProvider` and
+`deleteProvider`. Renaming, submission, interruption and deletion explicitly allow demos; services
+restrict their tools to read-only behavior. Approval and provider configuration are demo-protected. Submission without a conversation ID creates one titled from the message. It returns
 only the conversation and turn IDs and uses a caller request ID, unique per user, for replay. Decisions fence a tool-call
 revision. Provider key omission retains the stored key; deletion removes the entire user override.
 
 `modules/assistant/schemas` owns conversation/turn/message schemas, tool calls (agent tools from
-`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals, revision-bound page-preview parts using `PageDraftBuildIdentity`, and plugin-preview parts using `PluginDraftIdentity`. Save-page
-commands include that build identity and a request ID; implementation must atomically record replay
-and publish/create the saved view. Shared bounded results live in `schema/tool-result.AgentToolResult`.
+`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals and plugin-preview parts using `PluginDraftIdentity`. Shared bounded results live in `schema/tool-result.AgentToolResult`.
 Provider metadata reports key presence only. No key is part of a persisted-history read model.

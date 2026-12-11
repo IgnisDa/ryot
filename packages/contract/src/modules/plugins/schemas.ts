@@ -283,6 +283,7 @@ export type PluginLocaleCatalogs = typeof PluginLocaleCatalogs.Type;
 
 /** A revision's client catalog data, immutable for its content hash. */
 export const PluginRevisionClient = strictStruct({
+	hasRootRoute: Schema.Boolean,
 	clientEntities: Schema.NullOr(PluginClientEntities),
 	assistantStarters: Schema.NullOr(PluginAssistantStarters),
 });

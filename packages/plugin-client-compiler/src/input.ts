@@ -36,12 +36,6 @@ export const clientPluginCompilerInputSchema = <Encoded, DecodingServices, Encod
 			clientDeclarationHash: Schema.String,
 		}),
 		Schema.Struct({ ...commonInputFields, name: Schema.String, kind: Schema.Literal("kernel") }),
-		Schema.Struct({
-			...commonInputFields,
-			name: Schema.String,
-			kind: Schema.Literal("page"),
-			pageDeclarationHash: Schema.String,
-		}),
 	]);
 };
 export const PluginClientCompilerPackageInput = clientPluginCompilerInputSchema(Schema.Uint8Array);

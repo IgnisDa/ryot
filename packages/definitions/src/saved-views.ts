@@ -205,11 +205,6 @@ export const savedViewSourceIssue = (
 	dataSources: null | RyotQLDocument,
 	options: SourceOptions,
 ): undefined | SavedViewIssue => {
-	if (renderer.kind === "page") {
-		return dataSources !== null || Object.keys(settings).length !== 0
-			? incompatible("Page views require no data sources and empty settings")
-			: undefined;
-	}
 	if (renderer.kind === "plugin") {
 		return dataSources === null ? undefined : storedDataSourcesIssue(dataSources);
 	}

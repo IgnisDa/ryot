@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
-import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
@@ -17,7 +18,8 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				const topics = yield* generateClientSdkReference();
 				const names = topics.map(({ topic }) => topic);
 				const reference = topics.map(({ content }) => content).join("\n");
-				expect(names[0]).toBe("pages");
+				expect(names[0]).toBe("client-sdk");
+				expect(topics[0]?.content).toContain("## Screen presentation guidance");
 				expect(topics[0]?.content).toContain("## Supported author imports");
 				expect(names).toContain("@ryot-io/plugin-client-sdk/react");
 				expect(reference).toContain("createRyotQuery:");
@@ -26,7 +28,7 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 					expect(ratingScale).toContain(`"${value}"`);
 				}
 				expect(ratingScale).not.toContain("Literals<");
-				expect(reference).toContain("page: {");
+				expect(reference).toContain("publication: {");
 				expect(reference).toContain("query: <Success>");
 				expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 				expect(reference).toContain("MetricGrid:");
@@ -47,36 +49,35 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 		{ timeout: 180_000 },
 	);
 
-	for (const sdk of ["clientSdkRoot", "uiSdkRoot"] as const) {
-		test.effect(
-			`compiles the source-owned ${sdk} page examples`,
-			() =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					const dependencies = yield* resolveClientPluginCompilerDependencies;
-					const guidance = yield* fs.readFileString(
-						`${dependencies[sdk]}/../assistant-reference.md`,
-					);
-					let count = 0;
-					for (const match of guidance.matchAll(/```tsx\n([\s\S]*?)\n```/g)) {
-						const source = match[1];
-						if (source === undefined) {
-							continue;
-						}
-						const entry = "client/page.tsx";
-						const result = yield* compileClientPluginModule({
-							kind: "page",
-							name: "SDK reference example",
-							publicExports: { page: { entry, kind: "page" } },
-							files: { [entry]: new TextEncoder().encode(source) },
-							pageDeclarationHash: pageDeclarationHash({ entry, pluginDependencies: {} }),
-						});
-						expect(result.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
-						count++;
+	test.effect(
+		"compiles the source-owned screen presentation examples",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const dependencies = yield* resolveClientPluginCompilerDependencies;
+				const guidance = yield* fs.readFileString(
+					`${dependencies.uiSdkRoot}/../assistant-reference.md`,
+				);
+				let count = 0;
+				for (const match of guidance.matchAll(/```tsx\n([\s\S]*?)\n```/g)) {
+					const source = match[1];
+					if (source === undefined) {
+						continue;
 					}
-					expect(count).toBeGreaterThan(0);
-				}),
-			{ timeout: 180_000 },
-		);
-	}
+					const entry = "client/page.tsx";
+					const result = yield* compileClientPluginModule({
+						catalog: {},
+						kind: "plugin",
+						publicExports: { page: { entry, kind: "page" } },
+						files: { [entry]: new TextEncoder().encode(source) },
+						packageId: PluginPackageId.make("reference/examples"),
+						clientDeclarationHash: clientDeclarationHash({ homeView: null }),
+					});
+					expect(result.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
+					count++;
+				}
+				expect(count).toBeGreaterThan(0);
+			}),
+		{ timeout: 180_000 },
+	);
 });

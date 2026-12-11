@@ -4,7 +4,6 @@ import {
 	type ClientPageCompositionIdentity,
 	ClientPagePreparationError,
 	type ClientRendererDefinition,
-	type PageDefinition,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
 import {
@@ -67,10 +66,6 @@ export const clientPageCodeContributors = (
 ): readonly ClientPageCodeContributor[] => {
 	const byId = new Map(available.map((plugin) => [plugin.id, plugin]));
 	return identity.contributors.map((contributor) => {
-		if (contributor.kind === "page") {
-			const { pluginDependencies: _dependencies, ...page } = contributor;
-			return page;
-		}
 		if (contributor.kind === "kernel-renderer") {
 			return {
 				name: contributor.name,
@@ -115,22 +110,6 @@ type KernelInput = Common & {
 	readonly clientImports: ReadonlyArray<PluginClientImport>;
 };
 
-type PageInput = Common & {
-	readonly page: true;
-	readonly name: string;
-	readonly pageId: string;
-	readonly revision: number;
-	readonly artifactHash: string;
-	readonly definitionHash: string;
-	readonly definition: PageDefinition;
-	readonly clientImports: ReadonlyArray<PluginClientImport>;
-};
-
-export const pageModule = (pageId: string): ClientCompositionModuleReference => ({
-	binding: "page",
-	specifier: `@ryot/page/${encodeURIComponent(pageId)}`,
-});
-
 const ordered = <T>(values: Iterable<T>, key: (value: T) => string) => sortBy([...values], key);
 const unavailable = (reference: PluginPackageReference) =>
 	new ClientPagePreparationError({
@@ -153,10 +132,9 @@ const pluginModule = (plugin: GraphPlugin, binding: string): ClientCompositionMo
 });
 
 export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph")(function* (
-	input: PageInput | KernelInput | PluginInput,
+	input: KernelInput | PluginInput,
 ) {
 	const isKernel = "kernel" in input;
-	const isPage = "page" in input;
 	const isPlugin = "plugin" in input;
 	let rootName: string;
 	let rootEntry: ClientCompositionModuleReference;
@@ -165,10 +143,6 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 		rootName = input.rendererName;
 		rootEntry = kernelRendererModule(input.rendererName);
 		rootArtifacts = [input.rendererArtifactHash];
-	} else if (isPage) {
-		rootName = input.name;
-		rootEntry = pageModule(input.pageId);
-		rootArtifacts = [input.artifactHash];
 	} else {
 		rootName = input.plugin.packageId;
 		rootEntry = pluginModule(input.plugin, input.exportName);
@@ -254,9 +228,9 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 		}
 		return ordered(new Set([...closure.values()].map(artifactHash)), String);
 	});
-	if (isKernel || isPage) {
+	if (isKernel) {
 		yield* validateImports(
-			isKernel ? input.rendererName : input.pageId,
+			input.rendererName,
 			input.definition.pluginDependencies,
 			input.clientImports,
 		);
@@ -348,14 +322,12 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 			selectedExportNames.add(name);
 		}
 	}
-	let automatic =
-		isPage ||
-		(isKernel
-			? input.definition.automaticEntityPresentations
-			: [...selectedExportNames].some(
-					(name) =>
-						input.plugin.manifest.client?.exports?.[name]?.automaticEntityPresentations ?? false,
-				));
+	let automatic = isKernel
+		? input.definition.automaticEntityPresentations
+		: [...selectedExportNames].some(
+				(name) =>
+					input.plugin.manifest.client?.exports?.[name]?.automaticEntityPresentations ?? false,
+			);
 	if (!automatic) {
 		automatic = [...included.values()].some(
 			(plugin) =>
@@ -420,18 +392,6 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 			? { provider: "kernel", layouts: ["grid", "list"], runtimeVersion: CLIENT_API_VERSION }
 			: null,
 		contributors: [
-			...(isPage
-				? [
-						{
-							pageId: input.pageId,
-							kind: "page" as const,
-							revision: input.revision,
-							artifactHash: input.artifactHash,
-							definitionHash: input.definitionHash,
-							pluginDependencies: input.definition.pluginDependencies,
-						},
-					]
-				: []),
 			...(isKernel
 				? [
 						{

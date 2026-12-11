@@ -31,9 +31,9 @@ const write = {
 		input: {},
 		output: {},
 		title: "Fixture capability",
-		description: "Delete a page",
+		description: "Delete a saved view",
 		source: { kind: "kernel" as const },
-		id: CapabilityId.make("kernel:pages.delete"),
+		id: CapabilityId.make("kernel:saved-views.delete"),
 		hints: { readOnly: false, idempotent: false, destructive: true },
 	},
 };
@@ -212,10 +212,6 @@ it.live(
 				"search",
 				"execute",
 				"read_docs",
-				"page_read",
-				"page_edit",
-				"page_write",
-				"page_publish",
 				"plugin_read",
 				"plugin_create",
 				"plugin_write",
@@ -270,7 +266,7 @@ it.live(
 );
 
 it.live(
-	"derives tools and hints from write access and hides page writes from demo credentials",
+	"derives tools and hints from write access and hides plugin writes from demo credentials",
 	() =>
 		Effect.gen(function* () {
 			const { request } = yield* makeHarness();
@@ -281,7 +277,6 @@ it.live(
 				"search",
 				"execute",
 				"read_docs",
-				"page_read",
 				"plugin_read",
 			]);
 			expect(listed.result.tools.find(({ name }) => name === "execute")?.annotations).toEqual({
@@ -295,7 +290,6 @@ it.live(
 				"search",
 				"execute",
 				"read_docs",
-				"page_read",
 				"plugin_read",
 			]);
 		}).pipe(Effect.scoped),
@@ -352,28 +346,19 @@ const confirmSessionful = Effect.fn(function* (
 	return { message: elicitation.params.message, result: yield* readEvents(reader, '"id":7') };
 });
 
-it.live(
-	"asks sessionful clients to confirm each write and call-approved tool through elicitation",
-	() =>
-		Effect.gen(function* () {
-			const { calls, request } = yield* makeHarness();
-			const session = yield* initialize(request, "confirm-alice", { elicitation: {} });
-			const confirmCall = (params: unknown, action: "accept" | "decline") =>
-				confirmSessionful(request, session, params, action);
-			const approved = yield* confirmCall(
-				{ name: "execute", arguments: { code: "return 1;" } },
-				"accept",
-			);
-			expect(approved.message).toContain("Allow Fixture capability (Ryot)?");
-			expect(approved.result).toContain('\\"approved\\":true');
-			const declined = yield* confirmCall(
-				{ name: "page_publish", arguments: { pageId: "page", expectedDraftRevision: 1 } },
-				"decline",
-			);
-			expect(declined.message).toContain("Allow Publish page (Ryot)?");
-			expect(declined.result).toContain("The user declined this change");
-			expect(calls.map(({ name }) => name)).toEqual(["execute"]);
-		}).pipe(Effect.scoped),
+it.live("asks sessionful clients to confirm each write through elicitation", () =>
+	Effect.gen(function* () {
+		const { calls, request } = yield* makeHarness();
+		const session = yield* initialize(request, "confirm-alice", { elicitation: {} });
+		const execute = { name: "execute", arguments: { code: "return 1;" } };
+		const approved = yield* confirmSessionful(request, session, execute, "accept");
+		expect(approved.message).toContain("Allow Fixture capability (Ryot)?");
+		expect(approved.message).toContain("Delete a saved view");
+		expect(approved.result).toContain('\\"approved\\":true');
+		const declined = yield* confirmSessionful(request, session, execute, "decline");
+		expect(declined.result).toContain('\\"approved\\":false');
+		expect(calls.map(({ name }) => name)).toEqual(["execute", "execute"]);
+	}).pipe(Effect.scoped),
 );
 
 const InputRequired = Schema.Struct({
@@ -461,32 +446,6 @@ it.live("refuses an approved write whose credential was revoked while it waited"
 		});
 		expect(resumed).toContain('"isError":true');
 		expect(resumed).not.toContain("approved");
-	}).pipe(Effect.scoped),
-);
-
-it.live("waits for sessionless approval before publishing a page", () =>
-	Effect.gen(function* () {
-		const published: (string | undefined)[] = [];
-		const { request } = yield* makeHarness(({ idempotencyKey }) =>
-			Effect.sync(() => {
-				published.push(idempotencyKey);
-				return { result: { truncated: false, value: "published" } };
-			}),
-		);
-		const tool = { name: "page_publish", arguments: { pageId: "page", expectedDraftRevision: 8 } };
-		const capabilities = { elicitation: { form: {} } };
-		const { result } = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
-			yield* callSessionless(request, tool, capabilities),
-		);
-		expect(result.inputRequests).toEqual({ call: { method: "elicitation/create" } });
-		expect(published).toEqual([]);
-
-		const resumed = yield* callSessionless(request, tool, capabilities, {
-			requestState: result.requestState,
-			inputResponses: { call: { content: {}, action: "accept" } },
-		});
-		expect(resumed).toContain("published");
-		expect(published).toEqual(["mcp:" + result.requestState]);
 	}).pipe(Effect.scoped),
 );
 

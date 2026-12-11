@@ -1,10 +1,9 @@
 import type { PluginActivationReview } from "../modules/plugins/schemas";
-import { type AgentToolName, agentTools } from "./agent-tool";
+import { agentTools } from "./agent-tool";
 import type { PluginPackageId } from "./brands";
 import type { Capability } from "./capability";
 
 export type ApprovalTarget =
-	| { readonly kind: "tool"; readonly tool: AgentToolName }
 	| { readonly kind: "capability"; readonly capability: Capability }
 	| { readonly kind: "plugin-activation"; readonly review: PluginActivationReview };
 
@@ -13,7 +12,7 @@ export const approvalSubject = (
 	sourceName: (packageId: PluginPackageId) => string,
 ) => {
 	if (target.kind !== "capability") {
-		const tool = agentTools[target.kind === "tool" ? target.tool : "plugin_activate"];
+		const tool = agentTools.plugin_activate;
 		return {
 			source: "Ryot",
 			title: tool.title,

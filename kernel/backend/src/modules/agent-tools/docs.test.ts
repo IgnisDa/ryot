@@ -13,7 +13,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const names = agentDocsTopics.map(({ topic }) => topic);
-			expect(names.slice(0, 2)).toEqual(["execute", "pages"]);
+			expect(names.slice(0, 2)).toEqual(["execute", "client-sdk"]);
 			expect(names).toContain("@ryot-io/plugin-client-sdk/react");
 			expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 			expect(names).toContain("plugins/with-agents");

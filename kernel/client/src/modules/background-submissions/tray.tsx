@@ -66,7 +66,7 @@ const detail = (
 	if (
 		state.status !== "failed" ||
 		state.reason === "operation-failed" ||
-		state.reason === "page-write-access-required"
+		state.reason === "read-only-frame"
 	) {
 		return undefined;
 	}

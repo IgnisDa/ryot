@@ -29,12 +29,19 @@ const clientPackage = (slug: string) => {
 		...base.manifest,
 		client: {
 			homeView: null,
+			routes: { "/": "screen" },
 			entities: { [`${slug}-entity`]: {} },
 			assistantStarters: [{ key: "test.fixture" }],
 			exports: {
 				card: {
 					entry: "client/card.tsx",
 					kind: "component" as const,
+					automaticEntityPresentations: false,
+				},
+				screen: {
+					kind: "page" as const,
+					entry: "client/screen.tsx",
+					settingsSchema: { fields: {} },
 					automaticEntityPresentations: false,
 				},
 			},
@@ -63,6 +70,7 @@ layer(PluginRevisionClients.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 				expect(response.status).toBe(200);
 				expect(response.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
 				expect(yield* body(response)).toEqual({
+					hasRootRoute: true,
 					clientEntities: { "system-entity": {} },
 					assistantStarters: [{ key: "test.fixture" }],
 				});
@@ -81,7 +89,11 @@ layer(PluginRevisionClients.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 					userId: owner,
 					contentHash: "plain-v1",
 				});
-				expect(yield* body(served)).toEqual({ clientEntities: null, assistantStarters: null });
+				expect(yield* body(served)).toEqual({
+					hasRootRoute: false,
+					clientEntities: null,
+					assistantStarters: null,
+				});
 
 				for (const input of [
 					{ pluginId, userId: recipient, contentHash: "plain-v1" },

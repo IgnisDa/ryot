@@ -6,7 +6,6 @@ import type {
 	AssistantToolCall,
 	DecideAssistantToolCallBody,
 	InterruptAssistantTurnBody,
-	SaveAssistantPageBody,
 	SubmitAssistantTurnBody,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
@@ -17,7 +16,6 @@ import {
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
-	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
 import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
@@ -41,7 +39,6 @@ import { managedInstallation } from "#/modules/plugins/management/service.test-f
 
 import { AssistantApproval } from "./approval";
 import { AssistantComposer, useAssistantSubmit } from "./composer";
-import { AssistantPageSave } from "./page-draft";
 import { assistantStarters, stepDetail, stepTitle } from "./presentation";
 import { AssistantProviderForm } from "./provider";
 import { AssistantQuestion } from "./question";
@@ -60,6 +57,7 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		homeSavedView: null,
 		contentHash: "hash",
+		hasRootRoute: false,
 		clientEntities: null,
 		installationId: "installation",
 		pluginId: PluginId.make("journal"),
@@ -75,6 +73,7 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		homeSavedView: null,
 		contentHash: "hash",
+		hasRootRoute: false,
 		clientEntities: null,
 		installationId: "hidden",
 		pluginId: PluginId.make("tasks"),
@@ -606,128 +605,6 @@ it.live(
 	testTimeout,
 );
 
-const identity = {
-	draftRevision: 2,
-	pageId: "draft-page",
-	artifactHash: "artifact",
-	definitionHash: "definition",
-};
-
-it.live(
-	"derives the page address from its name and retries the identical save",
-	() =>
-		Effect.gen(function* () {
-			const saves: SaveAssistantPageBody[] = [];
-			const navigations: string[] = [];
-			const view = mountHostedTestScreen(
-				<AssistantPageSave
-					turnId={turnId}
-					disabled={false}
-					identity={identity}
-					name="Weekly entries"
-					conversationId={conversationId}
-					onNavigate={(href) => navigations.push(href)}
-				/>,
-				{
-					query: empty,
-					layer: makeAssistantApi({
-						savePage: (_scope, request) =>
-							Effect.gen(function* () {
-								saves.push(request.payload);
-								if (saves.length === 1) {
-									return yield* new AuthenticatedApiError({ cause: "connection lost" });
-								}
-								return { pageId: "saved-page", savedViewId: SavedViewId.make("saved-view") };
-							}),
-					}),
-				},
-			);
-			try {
-				const address = yield* Effect.promise(() =>
-					screen.findByRole("textbox", { name: "Page address" }),
-				);
-				expect(address).toHaveProperty("value", "weekly-entries");
-				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
-				yield* Effect.promise(() =>
-					screen.findByText("Ryo couldn't complete this request. Try again."),
-				);
-				expect(screen.getByRole("textbox", { name: "Page name" }).hasAttribute("disabled")).toBe(
-					true,
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Open page" })),
-				);
-				expect(navigations).toEqual(["/v/c/saved-view"]);
-				expect(saves).toHaveLength(2);
-				expect(saves[1]).toEqual(saves[0]);
-				expect(saves[0]).toMatchObject({
-					...identity,
-					turnId,
-					conversationId,
-					name: "Weekly entries",
-					slug: "weekly-entries",
-				});
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"edits rejected page details with a new request",
-	() =>
-		Effect.gen(function* () {
-			const saves: SaveAssistantPageBody[] = [];
-			const view = mountHostedTestScreen(
-				<AssistantPageSave
-					name="Overview"
-					turnId={turnId}
-					disabled={false}
-					identity={identity}
-					onNavigate={() => undefined}
-					conversationId={conversationId}
-				/>,
-				{
-					query: empty,
-					layer: makeAssistantApi({
-						savePage: (_scope, request) =>
-							Effect.gen(function* () {
-								saves.push(request.payload);
-								if (saves.length === 1) {
-									return yield* new AuthenticatedApiError({
-										cause: new AssistantError({ reason: { code: "page-save-failed" } }),
-									});
-								}
-								return { pageId: "saved", savedViewId: SavedViewId.make("view") };
-							}),
-					}),
-				},
-			);
-			try {
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Save page" })),
-				);
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Edit details" })),
-				);
-				fireEvent.change(screen.getByRole("textbox", { name: "Page address" }), {
-					target: { value: "valid-overview" },
-				});
-				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Open page" }));
-				expect(saves).toHaveLength(2);
-				expect(saves[0]).toMatchObject({ name: "Overview", slug: "overview" });
-				expect(saves[1]).toMatchObject({ name: "Overview", slug: "valid-overview" });
-				expect(saves[1]?.requestId).not.toBe(saves[0]?.requestId);
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
 it.live(
 	"prevents provider changes in demo sessions",
 	() =>
@@ -752,7 +629,7 @@ it.live("offers starters from visible plugins and labels search steps by their t
 	Effect.sync(() => {
 		expect(assistantStarters(catalog, testTranslate(catalogs))).toEqual([
 			{ source: "Journal", text: "Summarize my entries this week" },
-			{ source: "Pages", text: "Build a page that summarizes my recent activity" },
+			{ source: "Plugins", text: "Build me a tracker for my daily habits" },
 		]);
 		expect(
 			stepDetail({

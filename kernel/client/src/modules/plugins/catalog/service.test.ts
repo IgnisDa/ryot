@@ -49,11 +49,13 @@ const row = {
 	name: { key: "plugin.name", namespace: "plugin-1" },
 } as const;
 const revisionClient = {
+	hasRootRoute: true,
 	assistantStarters: [{ key: "assistant.start" }],
 	clientEntities: { item: { createRoute: "/items/new" } },
 };
 const entry = {
 	...row,
+	hasRootRoute: true,
 	clientEntities: revisionClient.clientEntities,
 	assistantStarters: [{ namespace: "plugin-1", key: "assistant.start" }],
 };
@@ -221,7 +223,7 @@ describe("plugin catalog service", () => {
 			return Effect.gen(function* () {
 				expect((yield* load()).entries).toEqual<unknown>([
 					entry,
-					{ ...second, clientEntities: null, assistantStarters: null },
+					{ ...second, hasRootRoute: false, clientEntities: null, assistantStarters: null },
 				]);
 				expect((yield* load()).entries).toEqual<unknown>([entry, second]);
 				expect(revisionRequests).toEqual([

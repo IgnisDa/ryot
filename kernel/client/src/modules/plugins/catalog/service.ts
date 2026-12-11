@@ -26,6 +26,7 @@ export class PluginCatalogError extends Schema.TaggedError<
 >()("PluginCatalogError", { cause: Schema.Unknown }) {}
 
 const unavailableRevisionClient: PluginRevisionClient = {
+	hasRootRoute: false,
 	clientEntities: null,
 	assistantStarters: null,
 };

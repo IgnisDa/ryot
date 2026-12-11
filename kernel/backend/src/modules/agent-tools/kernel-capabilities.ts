@@ -5,7 +5,6 @@ import {
 	schemaValidationFailed,
 	validationFailed,
 } from "@ryot-io/contract/errors";
-import { PageIdBody } from "@ryot-io/contract/modules/pages/schemas";
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -29,7 +28,6 @@ import {
 	collectionArguments,
 	collectionMembersRecipe,
 } from "@ryot-io/ryotql-recipes/collections";
-import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
 import {
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
@@ -39,7 +37,6 @@ import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { MessageRegistry } from "#platform/messages";
@@ -208,7 +205,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 	"@ryot-io/kernel-backend/modules/agent-tools/kernel-capabilities/KernelCapabilities",
 	{
 		make: Effect.gen(function* () {
-			const pages = yield* PageAuthoringService;
 			const views = yield* SavedViewsService;
 			const ryotql = yield* RyotQLService;
 			const definitions = yield* DefinitionRepository;
@@ -380,29 +376,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 				}),
 				recipeCapability({
 					audience: "kernel",
-					slug: "pages.list",
-					title: "List pages",
-					document: pagesRecipe.document,
-					description: "List owned pages and their draft, compilation and publication identities.",
-				}),
-				recipeCapability({
-					slug: "pages.get",
-					audience: "kernel",
-					title: "Read page",
-					document: pageRecipe.document,
-					description: "Read an owned page including draft and published source definitions.",
-				}),
-				define({
-					input: PageIdBody,
-					hints: deleteHints,
-					slug: "pages.delete",
-					title: "Delete page",
-					description: "Delete an owned page unless referenced by a view or publication.",
-					handle: (context, input) =>
-						pages.remove(context.user.id, input.pageId, context.idempotencyKey),
-				}),
-				recipeCapability({
-					audience: "kernel",
 					slug: "saved-views.list",
 					title: "List saved views",
 					document: savedViewRecordsRecipe.document,
@@ -424,7 +397,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					handle: (context, input) =>
 						views.create(context.user, input, undefined, context.idempotencyKey),
 					description:
-						"Create a saved view; page renderers require a published owned page, null dataSources and empty settings.",
+						"Create a saved view; a plugin renderer names a page export of a ready plugin available to the user.",
 				}),
 				define({
 					hints: writeHints,

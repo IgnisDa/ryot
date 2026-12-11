@@ -24,7 +24,6 @@ import {
 import { ManagedAssetsRepository } from "#modules/assets/storage/managed-assets-repository";
 import {
 	AssistantRecoveryLive,
-	AssistantSavePageLive,
 	AssistantServiceLive,
 	AssistantWorkflowDefinitionsLive,
 	AssistantWriteApprovalsLive,
@@ -99,14 +98,8 @@ import {
 	NotificationsServiceLive,
 } from "#modules/notifications/layer";
 import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
-import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
-import {
-	PageArtifactRebuildDispatcherLive,
-	PageArtifactRebuildJobLive,
-} from "#modules/pages/authoring/rebuild-job";
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
-import { PageWriteGuardLive } from "#modules/pages/write-authority";
 import {
 	PluginRevisionRebuildDispatcherLive,
 	PluginRevisionRebuildJobLive,
@@ -136,6 +129,7 @@ import {
 	PluginInstallationJobOperationsProvidedLive,
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginWorkspaceBuildJobLive } from "#modules/plugins/workspaces/build-job";
 import {
 	PublicationArtifactGrantsLive,
 	PublicationsServiceLive,
@@ -267,7 +261,6 @@ const AutomationRunOperationsLive = Layer.provide(
 const ServicesLive = Layer.mergeAll(
 	AssistantProviderConfiguration.layer,
 	AssistantServiceLive,
-	AssistantSavePageLive,
 	AuthServiceLive,
 	BackupServicesLive,
 	ChangeSetsLive,
@@ -314,7 +307,6 @@ const ServicesLive = Layer.mergeAll(
 	ReleaseNotesServiceLive,
 	UserBootstrapSchedulingLive,
 	PagesServiceLive,
-	PageAuthoringServiceLive,
 	PublicationsServiceLive,
 	PublicationArtifactGrantsLive,
 	ClientArtifactStoreLive,
@@ -324,7 +316,6 @@ const ServicesLive = Layer.mergeAll(
 	LifecycleServicesLive,
 	// HTTP routes consume these ports directly.
 	LifecycleWriteGuard.layer,
-	PageWriteGuardLive,
 	ObjectStorageServiceLive,
 	PluginCatalogHubLive,
 	PluginMessageCatalogs.layer,
@@ -373,7 +364,6 @@ const RuntimeWorkflowDefinitionsLive = Layer.mergeAll(
 const RuntimeSchedulersLive = Layer.mergeAll(
 	FrequentCronSchedulerLive,
 	PluginInstallationSweepDispatcherLive,
-	PageArtifactRebuildDispatcherLive,
 	PluginRevisionRebuildDispatcherLive,
 	PluginCronSchedulerProvidedLive,
 );
@@ -394,8 +384,8 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			IntegrationEventFlushJobProvidedLive,
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
-			PageArtifactRebuildJobLive,
 			PluginRevisionRebuildJobLive,
+			PluginWorkspaceBuildJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,

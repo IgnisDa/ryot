@@ -36,7 +36,6 @@ import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedAssistantConversationIdRouteImport } from './routes/_authenticated/assistant/$conversationId'
 import { Route as AuthenticatedAssistantNewRouteImport } from './routes/_authenticated/assistant/new'
 import { Route as AuthenticatedEEntityIdRouteImport } from './routes/_authenticated/e/$entityId'
-import { Route as AuthenticatedPagePreviewPageIdRouteImport } from './routes/_authenticated/page-preview/$pageId'
 import { Route as AuthenticatedPluginPreviewPluginIdRouteImport } from './routes/_authenticated/plugin-preview/$pluginId'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSettingsSplatRouteImport } from './routes/_authenticated/settings/$'
@@ -47,7 +46,6 @@ import { Route as AuthenticatedSettingsAssistantRouteImport } from './routes/_au
 import { Route as AuthenticatedSettingsBackupsRouteImport } from './routes/_authenticated/settings/backups'
 import { Route as AuthenticatedSettingsNotificationChannelsRouteImport } from './routes/_authenticated/settings/notification-channels'
 import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_authenticated/settings/oauth-return'
-import { Route as AuthenticatedSettingsPagesRouteImport } from './routes/_authenticated/settings/pages'
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsPublicationsRouteImport } from './routes/_authenticated/settings/publications'
@@ -208,12 +206,6 @@ const AuthenticatedEEntityIdRoute = AuthenticatedEEntityIdRouteImport.update({
   path: '/e/$entityId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedPagePreviewPageIdRoute =
-  AuthenticatedPagePreviewPageIdRouteImport.update({
-    id: '/page-preview/$pageId',
-    path: '/page-preview/$pageId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedPluginPreviewPluginIdRoute =
   AuthenticatedPluginPreviewPluginIdRouteImport.update({
     id: '/plugin-preview/$pluginId',
@@ -272,12 +264,6 @@ const AuthenticatedSettingsOauthReturnRoute =
   AuthenticatedSettingsOauthReturnRouteImport.update({
     id: '/oauth-return',
     path: '/oauth-return',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedSettingsPagesRoute =
-  AuthenticatedSettingsPagesRouteImport.update({
-    id: '/pages',
-    path: '/pages',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsPluginsRoute =
@@ -413,7 +399,6 @@ export interface FileRoutesByFullPath {
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/e/$entityId': typeof AuthenticatedEEntityIdRoute
-  '/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
   '/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
@@ -423,7 +408,6 @@ export interface FileRoutesByFullPath {
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
-  '/settings/pages': typeof AuthenticatedSettingsPagesRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
@@ -468,7 +452,6 @@ export interface FileRoutesByTo {
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/e/$entityId': typeof AuthenticatedEEntityIdRoute
-  '/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
   '/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
@@ -478,7 +461,6 @@ export interface FileRoutesByTo {
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
-  '/settings/pages': typeof AuthenticatedSettingsPagesRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
@@ -527,7 +509,6 @@ export interface FileRoutesById {
   '/_authenticated/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
   '/_authenticated/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/_authenticated/e/$entityId': typeof AuthenticatedEEntityIdRoute
-  '/_authenticated/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
   '/_authenticated/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/_authenticated/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/_authenticated/settings/access': typeof AuthenticatedSettingsAccessRoute
@@ -537,7 +518,6 @@ export interface FileRoutesById {
   '/_authenticated/settings/backups': typeof AuthenticatedSettingsBackupsRoute
   '/_authenticated/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/_authenticated/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
-  '/_authenticated/settings/pages': typeof AuthenticatedSettingsPagesRoute
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
@@ -587,7 +567,6 @@ export interface FileRouteTypes {
     | '/assistant/$conversationId'
     | '/assistant/new'
     | '/e/$entityId'
-    | '/page-preview/$pageId'
     | '/plugin-preview/$pluginId'
     | '/settings/$'
     | '/settings/access'
@@ -597,7 +576,6 @@ export interface FileRouteTypes {
     | '/settings/backups'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
-    | '/settings/pages'
     | '/settings/plugins'
     | '/settings/preferences'
     | '/settings/publications'
@@ -642,7 +620,6 @@ export interface FileRouteTypes {
     | '/assistant/$conversationId'
     | '/assistant/new'
     | '/e/$entityId'
-    | '/page-preview/$pageId'
     | '/plugin-preview/$pluginId'
     | '/settings/$'
     | '/settings/access'
@@ -652,7 +629,6 @@ export interface FileRouteTypes {
     | '/settings/backups'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
-    | '/settings/pages'
     | '/settings/plugins'
     | '/settings/preferences'
     | '/settings/publications'
@@ -700,7 +676,6 @@ export interface FileRouteTypes {
     | '/_authenticated/assistant/$conversationId'
     | '/_authenticated/assistant/new'
     | '/_authenticated/e/$entityId'
-    | '/_authenticated/page-preview/$pageId'
     | '/_authenticated/plugin-preview/$pluginId'
     | '/_authenticated/settings/$'
     | '/_authenticated/settings/access'
@@ -710,7 +685,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/backups'
     | '/_authenticated/settings/notification-channels'
     | '/_authenticated/settings/oauth-return'
-    | '/_authenticated/settings/pages'
     | '/_authenticated/settings/plugins'
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/publications'
@@ -943,13 +917,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEEntityIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/page-preview/$pageId': {
-      id: '/_authenticated/page-preview/$pageId'
-      path: '/page-preview/$pageId'
-      fullPath: '/page-preview/$pageId'
-      preLoaderRoute: typeof AuthenticatedPagePreviewPageIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/plugin-preview/$pluginId': {
       id: '/_authenticated/plugin-preview/$pluginId'
       path: '/plugin-preview/$pluginId'
@@ -1018,13 +985,6 @@ declare module '@tanstack/react-router' {
       path: '/oauth-return'
       fullPath: '/settings/oauth-return'
       preLoaderRoute: typeof AuthenticatedSettingsOauthReturnRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/settings/pages': {
-      id: '/_authenticated/settings/pages'
-      path: '/pages'
-      fullPath: '/settings/pages'
-      preLoaderRoute: typeof AuthenticatedSettingsPagesRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/plugins': {
@@ -1184,7 +1144,6 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsBackupsRoute: typeof AuthenticatedSettingsBackupsRoute
   AuthenticatedSettingsNotificationChannelsRoute: typeof AuthenticatedSettingsNotificationChannelsRoute
   AuthenticatedSettingsOauthReturnRoute: typeof AuthenticatedSettingsOauthReturnRoute
-  AuthenticatedSettingsPagesRoute: typeof AuthenticatedSettingsPagesRoute
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsPublicationsRoute: typeof AuthenticatedSettingsPublicationsRoute
@@ -1212,7 +1171,6 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsNotificationChannelsRoute,
     AuthenticatedSettingsOauthReturnRoute:
       AuthenticatedSettingsOauthReturnRoute,
-    AuthenticatedSettingsPagesRoute: AuthenticatedSettingsPagesRoute,
     AuthenticatedSettingsPluginsRoute: AuthenticatedSettingsPluginsRoute,
     AuthenticatedSettingsPreferencesRoute:
       AuthenticatedSettingsPreferencesRoute,
@@ -1264,7 +1222,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCustomizeSidebarRoute: typeof AuthenticatedCustomizeSidebarRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
-  AuthenticatedPagePreviewPageIdRoute: typeof AuthenticatedPagePreviewPageIdRoute
   AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
   AuthenticatedPPublisherNameRouteRoute: typeof AuthenticatedPPublisherNameRouteRouteWithChildren
   AuthenticatedVCSavedViewIdRoute: typeof AuthenticatedVCSavedViewIdRoute
@@ -1279,7 +1236,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCustomizeSidebarRoute: AuthenticatedCustomizeSidebarRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
-  AuthenticatedPagePreviewPageIdRoute: AuthenticatedPagePreviewPageIdRoute,
   AuthenticatedPluginPreviewPluginIdRoute:
     AuthenticatedPluginPreviewPluginIdRoute,
   AuthenticatedPPublisherNameRouteRoute:

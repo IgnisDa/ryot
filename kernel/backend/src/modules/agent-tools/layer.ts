@@ -4,7 +4,6 @@ import { AuthServiceLive } from "#modules/accounts/auth/layer";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
-import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginWorkspaceServiceLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
@@ -24,7 +23,6 @@ const CapabilityCatalogLive = CapabilityCatalog.layer.pipe(
 			KernelCapabilities.layer.pipe(
 				Layer.provide(
 					Layer.mergeAll(
-						PageAuthoringServiceLive,
 						SavedViewsServiceLive,
 						RyotQLService.layer,
 						DefinitionCatalog.layer,
@@ -45,7 +43,6 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 		Layer.mergeAll(
 			AuthServiceLive,
 			AgentDocs.layer,
-			PageAuthoringServiceLive,
 			PluginWorkspaceServiceLive,
 			PluginRuntimeResolverLive,
 			OperationsServiceLive,

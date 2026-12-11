@@ -1821,6 +1821,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					db
 						.select({
 							ownerId: schema.plugin.ownerId,
+							routes: sql<null | Readonly<
+								Record<string, string>
+							>>`${schema.pluginRevision.client} -> 'routes'`,
 							clientEntities: sql<
 								PluginRevisionClient["clientEntities"]
 							>`${schema.pluginRevision.client} -> 'entities'`,

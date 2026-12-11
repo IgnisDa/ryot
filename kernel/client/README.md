@@ -15,18 +15,25 @@ screens. Saved views retain their URL-owned provider-add screen.
 
 `modules/publications` owns publication management in settings, the share sheet that answers
 `screens.sharePublication` from collection and saved-view pages, and the unauthenticated
-`/share/$publicationId` visitor route. Settings creates publications from published user pages and
-binds optional owner arguments through the schema form. Collection and entity-browser sharing binds
+`/share/$publicationId` visitor route. Settings creates publications from the main screen of any plugin in
+the client catalog whose revision registers a `/` route, labelled with the plugin's name. Plugin
+screens are shared without owner arguments; republishing one keeps the arguments it already has.
+Collection and entity-browser sharing binds
 the kernel publication page's encoded `source` argument. Both use one publication definition with
-page, arguments and mode. Live follows the latest published page and current data; snapshot freezes
+page, arguments and mode. Live follows the plugin's active revision and current data; snapshot freezes
 page code and the first page of every declared query until the owner refreshes via republish. The
 management surface exposes mode, refresh, status, links, visitor preview, revoke and delete.
 
 The visitor route takes the link secret or owner preview session from the URL fragment, clears the
 fragment, keeps credentials in tab-scoped session storage, and runs the publication page in the same
 sandboxed iframe host. Its bridge accepts named page queries and descriptions only, using the visitor
-session's authority; documents, arbitrary page IDs, writes, operations, uploads and kernel screens
-are refused. Presentation reads use only projected query fields, with no fallback loaders. Snapshot
+session's authority; documents, other sources, writes, operations, uploads and kernel screens
+are refused. A plugin-route publication's page context target carries the published route, which
+the host opens with the route parameters the server matched. The frame's `plugin`-source executes
+and describes for the published package become the visitor query and description of that manifest
+query, so `client.data.queryDeclared` works unchanged; inline and dependency sources are refused.
+Navigation to the published route replaces the visit's search, and navigation anywhere else is
+ignored. Presentation reads use only projected query fields, with no fallback loaders. Snapshot
 pages cannot use server-dependent interactions such as search, filters, sorting, pagination or detail
 navigation. Live entity navigation becomes the `item` search parameter on the same route, so the
 browser back button returns to the list. Owner previews open in the app with a banner to exit; they
@@ -121,20 +128,6 @@ Protocol schemas and bridge identity live in
 behavior lives in [`@ryot-io/plugin-client-sdk`](../../packages/plugin-client-sdk/README.md), and shared screen and
 interaction rules live in
 [`@ryot-io/plugin-ui-sdk`](../../packages/plugin-ui-sdk/README.md).
-
-## Page Authoring
-
-Settings → Pages uses the owner-scoped `pagesRecipe` and `pageRecipe` through shared Ryot queries.
-`modules/page-authoring` owns source upload/paste and definition inputs, revision-fenced draft
-replacement, compile diagnostics, publishing, owner write grants, deletion and page saved-view
-creation. Files remain canonical base64 bytes, including uploaded assets. There is no full editor,
-settings schema, or saved-view query binding; page code supplies query values.
-
-Local definition changes clear the preview selection. Compile uses the saved draft revision; its
-metadata supplies the exact `PageDraftBuildIdentity` to `/page-preview/$pageId`. That route prepares
-and publishes through the existing client-page document host. Preview authority is always read-only.
-A stale revision blocks further save/compile/publish until the user explicitly reloads and discards
-local changes. Published page views use the regular saved-view route and navigation.
 
 ## Application Services
 
@@ -562,32 +555,25 @@ bun run ios              # sync and run the iOS Debug variant
 bun run android          # sync and run the Android Debug variant
 ```
 
-### Authored Page Authority
+### Draft Preview Frames
 
-The bridge session applies the prepared page renderer's authority to every contributor in the iframe.
+The bridge session applies the prepared page's restrictions to every contributor in the iframe.
 A plugin draft preview frame accepts only inline and plugin queries, which its host's query service
 wraps in a `plugin-draft` source carrying the prepared `PluginDraftIdentity`, so they read with the
 draft's schemas. A frame cannot send a `plugin-draft` source itself: the bridge protocol has none,
 so the session fails the frame. The frame's catalogs replace the draft plugin's installed ones with
 the prepared `draftCatalogs`.
-It rejects query and describe sources except the current page's named queries. Draft previews must
-match the exact compiled revision, definition hash and artifact hash; the bridge binds execution to
-that prepared source. Page query values remain authored client inputs.
 
-The document host derives a `PageFrameConstraint` from the target and renderer
-(`runtime/page-frame.ts`): read-only for page and plugin draft previews, the published
-`PageWriteAuthority` for published pages. Every request the frame's
-capabilities make carries it in the `ryot-page-frame` header through the frame's `ApiScope`, so the
-server enforces the grant on all writes, including operations, collection and entity writes, uploads
-and enrichment. The host makes no write decision of its own; a refusal arrives as
-`page-write-access-required`. Background reservations retain the constraint on their target and
-resend it for every attempt, including tray retries. A server refusal settles the submission without
-offering a retry.
+A draft preview is a read-only frame (`runtime/page-frame.ts`). Every request its capabilities make
+carries the `ryot-read-only-frame` header through the frame's `ApiScope`, so the server refuses all
+writes, including operations, collection and entity writes, uploads and enrichment. The host makes no
+write decision of its own; a refusal arrives as `read-only-frame`. Background reservations keep the
+flag on their target and resend it for every attempt, including tray retries. A server refusal
+settles the submission without offering a retry.
 
-Kernel screens such as the entity picker and collection editors open only for published pages, where
-the person confirms each change; drafts close them without opening. These rules apply to imported
-plugins too. Ordinary plugin frames retain their capabilities. The preview routes
-`/_authenticated/page-preview/$pageId` and `/_authenticated/plugin-preview/$pluginId` use the same
+Kernel screens such as the entity picker and collection editors close without opening in draft
+previews. These rules apply to imported plugins too. Ordinary plugin frames retain their
+capabilities. The preview route `/_authenticated/plugin-preview/$pluginId` uses the same
 document host and bridge lifecycle. A plugin draft preview keeps its identity and route path in the
 `revisionId`, `draftRevision` and `path` search keys; the draft's navigation to its own routes stays
 in the preview. Ryo shows each `plugin-preview` part as a card that opens the draft's root route
@@ -621,14 +607,14 @@ the poses without animation. `assistantActivityRecipe` feeds the sidebar row's m
 activity-tray entries for conversations awaiting approval or an answer.
 
 The transcript pages turns newest first and renders `projectAssistantTurn` output: the prompt, step
-groups, Markdown replies, approvals, page drafts, messages sent mid-turn, a marker where earlier
+groups, Markdown replies, approvals, plugin drafts, messages sent mid-turn, a marker where earlier
 context was summarized, the latest plan as a checklist and question cards, then the turn's queued
 messages. Kernel tools are labeled here; capability
 approvals use the owner's `title` and render input through `JsonSchemaValues`. A plugin activation
 approval renders its recorded review through the plugin manager's `ActivationReview` instead, naming
 referenced plugins from the client plugin catalog. Approval decisions
-use the canonical call revision. Turn submission and page save retain identical request IDs and
-inputs for retries. While a turn works the composer offers Stop and still sends messages, which the
+use the canonical call revision. Turn submission retains identical request IDs and inputs for
+retries. While a turn works the composer offers Stop and still sends messages, which the
 turn receives at its next step; while it awaits approval or an answer the dock points to the
 pending card. A question card takes chosen options and free text and sends one answer per question.
 Conversations awaiting approval or an answer set the sidebar row's waiting mood and add an
@@ -639,9 +625,7 @@ include the context window and output limit, prefilled with the defaults.
 canonical queries through `mutationCompleted`. Reconnect uses that same invalidation path. There is
 no separate assistant connection or polling loop.
 
-Draft previews use `pages/runtime/embedded-preview`, which mounts `page-document-host` for each
-compiled identity with the existing authenticated `srcdoc`, opaque origin, read-only draft authority
+Plugin draft previews use `pages/runtime/embedded-preview`, which mounts `page-document-host` for
+each built draft with the existing authenticated `srcdoc`, opaque origin, read-only draft authority
 and cancellable bridge. Embedded frames do not publish shell titles, navigate the conversation or
-register page shortcuts. Saving calls `assistant.savePage` with `page-authoring/identity-fields`,
-which the Pages manager also uses; sharing reuses the user-page publication editor with the saved
-page selected, including snapshot mode.
+register page shortcuts.

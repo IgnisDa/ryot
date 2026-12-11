@@ -34,7 +34,6 @@ class DocumentReloadError extends Schema.TaggedError<
 >()("DocumentReloadError", { cause: Schema.Unknown }) {}
 
 const pluginRouteIds = new Set<string>([
-	"/_authenticated/page-preview/$pageId",
 	"/_authenticated/plugin-preview/$pluginId",
 	"/_authenticated/p/$publisher/$name",
 	"/_authenticated/e/$entityId",
@@ -129,11 +128,6 @@ export function ClientPageDocumentHost() {
 							search: searchString(location.searchStr),
 						})),
 						Match.when({ kind: "saved-view" }, () => ({
-							kind: "route" as const,
-							path: location.pathname,
-							search: searchString(location.searchStr),
-						})),
-						Match.when({ kind: "page-preview" }, () => ({
 							kind: "route" as const,
 							path: location.pathname,
 							search: searchString(location.searchStr),

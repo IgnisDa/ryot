@@ -33,7 +33,7 @@ const program = Effect.gen(function* () {
 				"plugin-client-compiler-worker.js",
 			)),
 	});
-	const artifact = yield* client.compilePage(CLIENT_COMPILER_WARM_UP_INPUT);
+	const artifact = yield* client.compileKernel(CLIENT_COMPILER_WARM_UP_INPUT);
 	const text = (name: string) =>
 		new TextDecoder().decode(artifact.files.find((file) => file.name === name)?.contents);
 	const svg = artifact.files.find(({ name }) => name.endsWith(".svg"));
@@ -43,9 +43,7 @@ const program = Effect.gen(function* () {
 		!text("module.css").includes(".bg-accent") ||
 		!text("module.css").includes(".warm-up-logo")
 	) {
-		return yield* Effect.die(
-			new Error("Client compiler emitted an incomplete page artifact graph"),
-		);
+		return yield* Effect.die(new Error("Client compiler emitted an incomplete artifact graph"));
 	}
 	yield* Effect.log("Client compiler worker smoke passed");
 

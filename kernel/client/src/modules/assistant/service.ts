@@ -90,9 +90,6 @@ export const answerMutation = assistantMutation((api, scope, payload: AssistantP
 export const interruptMutation = assistantMutation(
 	(api, scope, payload: AssistantPayload<"interrupt">) => api.interrupt(scope, { payload }),
 );
-export const savePageMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"savePage">) => api.savePage(scope, { payload }),
-);
 export const configureProviderMutation = assistantMutation(
 	(api, scope, payload: AssistantPayload<"configureProvider">) =>
 		api.configureProvider(scope, { payload }),
@@ -137,9 +134,6 @@ export const assistantFailureMessage = (error: unknown): Message => {
 	}
 	if (reason === "conversation-not-found") {
 		return kernelMessage("client.assistant.error.conversation-not-found");
-	}
-	if (reason === "page-preview-not-found") {
-		return kernelMessage("client.assistant.error.preview-changed", { name: ASSISTANT_NAME });
 	}
 	return kernelMessage("client.assistant.error.failed", { name: ASSISTANT_NAME });
 };

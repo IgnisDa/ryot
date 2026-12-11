@@ -1,4 +1,4 @@
-import { encodePageFrameHeader, PAGE_FRAME_HEADER } from "@ryot-io/contract/modules/pages/identity";
+import { READ_ONLY_FRAME_HEADER } from "@ryot-io/contract/modules/pages/read-only-frame";
 import type { ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
@@ -88,7 +88,7 @@ describe("plugin draft previews", () => {
 					}),
 				}),
 			} as const;
-			const frame = { [PAGE_FRAME_HEADER]: encodePageFrameHeader({ kind: "read-only" }) };
+			const frame = { [READ_ONLY_FRAME_HEADER]: "1" };
 			const slugs = (source: ExecutionSource) =>
 				owner.client
 					.call((c) => c.ryotql.execute({ payload: { source } }), frame)
@@ -110,7 +110,7 @@ describe("plugin draft previews", () => {
 					frame,
 				),
 			);
-			expect(operation._tag).toBe("PageWriteAccessRequired");
+			expect(operation._tag).toBe("ReadOnlyFrame");
 			const write = yield* Effect.flip(
 				owner.client.call(
 					(c) =>
@@ -120,7 +120,7 @@ describe("plugin draft previews", () => {
 					frame,
 				),
 			);
-			expect(write._tag).toBe("PageWriteAccessRequired");
+			expect(write._tag).toBe("ReadOnlyFrame");
 
 			const rebuilt = yield* build("plugin_edit", {
 				pluginId: draft.pluginId,

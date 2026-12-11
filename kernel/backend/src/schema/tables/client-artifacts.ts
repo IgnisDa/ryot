@@ -18,7 +18,6 @@ export const clientArtifact = snakeCase.table(
 		format: smallint(),
 		apiVersion: smallint(),
 		bridgeVersion: smallint(),
-		pageDeclarationHash: text(),
 		compilerVersion: smallint(),
 		clientDeclarationHash: text(),
 		hash: text().notNull().primaryKey(),

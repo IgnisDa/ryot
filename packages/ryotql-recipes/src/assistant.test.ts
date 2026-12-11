@@ -26,7 +26,7 @@ const pageInfo = { limit: 400, hasMore: false };
 const ok = (value: JsonValue): AgentToolResult => ({ value, truncated: false });
 const tool = (
 	id: string,
-	name: "search" | "execute" | "page_write" | "page_publish",
+	name: "search" | "execute" | "plugin_activate",
 	requiresApproval = false,
 ): AssistantToolCall => ({
 	tool: name,
@@ -83,15 +83,15 @@ describe("projectAssistantTurn", () => {
 			parentId: execute.id,
 			requiresApproval: true,
 			kind: "capability" as const,
-			arguments: { pageId: "page" },
+			arguments: { savedViewId: "view" },
 			id: AssistantToolCallId.make("execute:write:0"),
 			capability: {
-				title: "Delete page",
 				input: { type: "object" },
+				title: "Delete saved view",
 				output: { type: "object" },
 				source: { kind: "kernel" as const },
-				description: "Delete an owned page",
-				id: CapabilityId.make("kernel:pages.delete"),
+				description: "Delete a custom saved view",
+				id: CapabilityId.make("kernel:saved-views.delete"),
 				hints: { readOnly: false, idempotent: false, destructive: true },
 			},
 		};
@@ -130,9 +130,9 @@ describe("projectAssistantTurn", () => {
 
 	it("derives step and approval outcomes from results, decisions and the turn status", () => {
 		const failed = tool("failed", "search");
-		const declined = tool("declined", "page_publish", true);
+		const declined = tool("declined", "plugin_activate", true);
 		const unfinished = tool("unfinished", "search");
-		const publish = tool("publish", "page_publish", true);
+		const activate = tool("activate", "plugin_activate", true);
 		const projected = projectAssistantTurn(
 			turn(
 				"interrupted",
@@ -141,16 +141,9 @@ describe("projectAssistantTurn", () => {
 						{ call: failed, kind: "tool-call" },
 						{ call: declined, kind: "tool-call" },
 						{ call: unfinished, kind: "tool-call" },
-						{ call: publish, kind: "tool-call" },
+						{ call: activate, kind: "tool-call" },
 					]),
 					message("preview", "tool", [
-						{
-							pageId: "page",
-							draftRevision: 2,
-							kind: "page-preview",
-							artifactHash: "artifact",
-							definitionHash: "definition",
-						},
 						{
 							draftRevision: 3,
 							kind: "plugin-preview",
@@ -163,7 +156,7 @@ describe("projectAssistantTurn", () => {
 					record(failed, ok({ error: "tool-failed" })),
 					record(declined, ok({ declined: true }), "decline"),
 					record(unfinished, ok({ interrupted: true })),
-					record(publish, null),
+					record(activate, null),
 				],
 			),
 		);
@@ -172,15 +165,6 @@ describe("projectAssistantTurn", () => {
 			{ kind: "approval", state: "declined" },
 			{ kind: "steps", steps: [{ status: "interrupted" }] },
 			{ kind: "approval", state: "expired" },
-			{
-				kind: "page-preview",
-				identity: {
-					pageId: "page",
-					draftRevision: 2,
-					artifactHash: "artifact",
-					definitionHash: "definition",
-				},
-			},
 			{
 				kind: "plugin-preview",
 				identity: { draftRevision: 3, pluginId: "plugin", revisionId: "revision" },

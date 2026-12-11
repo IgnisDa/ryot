@@ -19,8 +19,6 @@ import { CollectionsRepository } from "#modules/collections/repository";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { type DefinitionReadContext, isOwnDraftRevision } from "#modules/definitions/read-context";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
-import { pageQueryDocument } from "#modules/pages/query-document";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { plugin } from "#schema/tables/combined";
@@ -44,7 +42,6 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const savedViews = yield* SavedViewsRepository;
-			const pages = yield* PageAuthoringRepository;
 			const catalogs = yield* DefinitionCatalog;
 			const collections = yield* CollectionsRepository;
 			/**
@@ -169,56 +166,6 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 					};
 				}
 
-				if (source.kind === "page-preview") {
-					const page = yield* pages.findCompiledDraft(UserId.make(scope.userId), source);
-					if (!page) {
-						return yield* unavailable("page-preview");
-					}
-					const document = yield* pageQueryDocument(
-						catalogs,
-						scope.userId,
-						page.draftDefinition,
-					).pipe(Effect.mapError(() => unavailable("page-preview")));
-					if (!Object.hasOwn(document.queries, source.query)) {
-						return yield* unavailable("page-preview");
-					}
-					return {
-						document,
-						values: {},
-						selectedQuery: source.query,
-						identity: stableStringify({ source, document }),
-					};
-				}
-
-				if (source.kind === "page") {
-					const page = yield* pages.find(UserId.make(scope.userId), source.pageId);
-					if (
-						!page?.publishedDefinition ||
-						page.publishedRevision === null ||
-						page.publishedArtifactHash === null
-					) {
-						return yield* unavailable("page");
-					}
-					const document = yield* pageQueryDocument(
-						catalogs,
-						scope.userId,
-						page.publishedDefinition,
-					).pipe(Effect.mapError(() => unavailable("page")));
-					if (!Object.hasOwn(document.queries, source.query)) {
-						return yield* unavailable("page");
-					}
-					return {
-						document,
-						values: {},
-						selectedQuery: source.query,
-						identity: stableStringify({
-							source,
-							document,
-							revision: page.publishedRevision,
-							definitionHash: page.publishedDefinitionHash,
-						}),
-					};
-				}
 				if (source.kind === "savedView") {
 					const view = yield* savedViews.findByReference(
 						UserId.make(scope.userId),
@@ -356,7 +303,6 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
 		Layer.provide(SavedViewsRepository.layer),
-		Layer.provide(PageAuthoringRepository.layer),
 		Layer.provide(CollectionsRepository.layer),
 		Layer.provide(DefinitionRepository.layer),
 		Layer.provide(DefinitionCatalog.layer),

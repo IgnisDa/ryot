@@ -3,9 +3,8 @@ import type { PluginClientCompilerPackageInput } from "./input";
 const encoder = new TextEncoder();
 
 export const CLIENT_COMPILER_WARM_UP_INPUT = {
-	kind: "page",
+	kind: "kernel",
 	name: "Compiler warm-up",
-	pageDeclarationHash: "compiler-warm-up",
 	publicExports: { page: { kind: "page", entry: "client/index.tsx" } },
 	files: {
 		"client/styles.css": encoder.encode(".warm-up-logo { display: block; }"),
@@ -19,4 +18,4 @@ export default function Page() {
  return <Button className="bg-accent" onClick={() => setCount(count + 1)}><img alt="" className="warm-up-logo" src={logo}/>{count}</Button>;
 }`),
 	},
-} satisfies Extract<PluginClientCompilerPackageInput, { readonly kind: "page" }>;
+} satisfies Extract<PluginClientCompilerPackageInput, { readonly kind: "kernel" }>;

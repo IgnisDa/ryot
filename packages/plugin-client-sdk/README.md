@@ -605,27 +605,24 @@ Options carry `pages`, `filter`, and `sort`; runtime values never rebuild the au
 `selectRecipe(recipe, name)` retains the full document but executes and decodes one named result.
 `client.data.execute(request, decode)` supports stored references; `client.data.describe(source, arguments?)`
 returns server-authorized parameter and control metadata. Both preserve query cancellation across
-the iframe bridge. Publication adapters accept only named current-page queries and descriptions in the visitor scope.
+the iframe bridge. Publication adapters accept only named publication queries and descriptions in the
+visitor scope, plus the published plugin's own declared queries.
 
 `createRyotQuery(recipe)` keys its shared cache by document hash, selected query, and canonical request
 values. Pass `{ arguments, pages?, filter?, sort? }` as hook input. Keep rolling reporting/filter
 selections stable; the server supplies the execution clock.
 
-## Authored Pages
+## Publication Queries
 
-`client.page.query(name, { arguments?, filter?, sort?, pages?, decode })` executes a named query
-from the current page definition. `decode` projects the response with the same `Result` contract as
-`client.data.execute`. The page supplies all runtime query values. The SDK uses the existing query
-transport, including interruption and cancellation; it does not send an inline document. Calls outside
-a page fail with `invalid-request`. `client.page.describe(name, arguments?)` returns the named query's
-parameter schema and controls. Both APIs work in authored and kernel publication pages; publication
-requests carry only the name and runtime values, and the host supplies visitor authority.
-
-The entire page iframe, including imported plugin components, can read only its own declared queries:
-its `queries` document plus each `pluginQueries` entry, whose named queries run as `<local>.<query>`.
-The host rejects inline documents, direct plugin sources, saved-view sources, foreign pages and their
-`describe` equivalents. Draft reads use the exact compiled draft revision, definition hash and artifact
-hash supplied by preview preparation. A stale build must be compiled and prepared again.
+`client.publication.query(name, { arguments?, filter?, sort?, pages?, decode })` executes a named
+query of the shared publication. `decode` projects the response with the same `Result` contract as
+`client.data.execute`. The caller supplies all runtime query values. The SDK uses the existing query
+transport, including interruption and cancellation; requests carry only the name and runtime values,
+and the host supplies visitor authority. `client.publication.describe(name, arguments?)` returns the
+named query's parameter schema and controls. Both fail with `invalid-request` outside a publication
+frame. Kernel publication renderers use them; a shared plugin screen calls
+`client.data.queryDeclared`, which the host maps to the same visitor queries for the published
+package while refusing every other source.
 
 Use `EntityResults` with the typed presentation envelopes returned by a declared rows query with
 `presentation: { entityId: "id", scope: "entity" }` (or `"owner"` for owner enrichment). The backend
@@ -635,22 +632,15 @@ and has no query client. Missing or invalid data fails explicitly. An optional `
 selects a separate public renderer; without it, both scopes use the same prepare/component pair.
 Paginated results are prepared separately when their captured contexts differ.
 
-Draft previews always refuse writes. A published page writes only while its owner's grant is current:
-operations, collection writes, entity saves, uploads and enrichment all fail with the displayable
-`page-write-access-required` reason when access is absent or stale, and `formatError` renders it.
-The host sends the frame's constraint with each request and the server enforces it on every write
-endpoint, so a grant revoked elsewhere takes effect immediately. Background attempts retain the
-original page authority across retries. Kernel screens such as the entity picker and collection
-editors open only for published pages, where the person confirms each change.
+Draft previews are read-only frames: operations, collection writes, entity saves, uploads and
+enrichment all fail with the displayable `read-only-frame` reason, and `formatError` renders it. The
+host marks every request from the frame and the server refuses each write endpoint. Kernel screens
+such as the entity picker and collection editors do not open in draft previews.
 
 Publication frames always use projection-only entity presentations, including kernel publication
 pages. `EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`
 renders nested SDK links as static content, including table rows and imported presentations. Snapshot
 renderers use this to avoid detail navigation, and do not issue queries for paging or controls.
-
-The SDK-owned [assistant reference](assistant-reference.md) provides page entry, declared-query,
-presentation and draft-identity guidance plus a compiler-validated example. The client compiler
-combines it with generated public signatures for assistant page authoring.
 
 ## Analytics image export
 

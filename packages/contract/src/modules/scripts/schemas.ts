@@ -16,7 +16,6 @@ import {
 	AutomationInvocationFields,
 	AutomationPolicyInputProjection,
 } from "../automations/lifecycle";
-import { PageWriteAuthority } from "../pages/identity";
 import { SandboxExecutionMetadata } from "../plugins/execution-metadata";
 import { AuthoredAppSchema } from "../plugins/manifest-text";
 import {
@@ -169,7 +168,6 @@ export const SandboxExecutionSubject = Schema.Union([
 		// A dry run of the owner's built plugin draft: changes are validated, never written.
 		dryRun: Schema.optional(Schema.Literal(true)),
 		integrationRunId: Schema.optional(ImportRunId),
-		pageAuthority: Schema.optional(PageWriteAuthority),
 	}),
 	strictStruct({
 		...afterRunSubjectFields,

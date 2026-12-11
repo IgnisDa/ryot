@@ -2,7 +2,7 @@ import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Schema } from "effect";
 import { HttpApiMiddleware, HttpApiSchema, HttpApiSecurity } from "effect/http-api";
 
-import { PageWriteAccessRequired } from "./modules/pages/identity";
+import { ReadOnlyFrame } from "./modules/pages/read-only-frame";
 import { type AuthorizationContext as AuthorizationContextValue, WriteAccess } from "./oauth";
 import type { UserId } from "./schema/brands";
 import { EntitlementRequired } from "./schema/entitlement";
@@ -72,7 +72,7 @@ export class AuthMiddleware extends HttpApiMiddleware.Service<
 		DemoOperationProtected.pipe(HttpApiSchema.status(403)),
 		EntitlementRequired.pipe(HttpApiSchema.status(402)),
 		WriteAccessDenied.pipe(HttpApiSchema.status(403)),
-		PageWriteAccessRequired.pipe(HttpApiSchema.status(403)),
+		ReadOnlyFrame.pipe(HttpApiSchema.status(403)),
 		AuthRateLimited.pipe(HttpApiSchema.status(429)),
 		UserInitializing.pipe(HttpApiSchema.status(503)),
 	],

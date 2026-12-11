@@ -1,12 +1,10 @@
 import {
 	ClientPageCodeContributor,
-	PageFrameAuthority,
-	PagePreviewTarget,
 	PluginDraftClientPageTarget,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { PublicationPluginRoute } from "@ryot-io/contract/modules/publications/schemas";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import type { ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -63,7 +61,6 @@ export const isPageShortcut = (value: string): value is PageShortcutKey =>
 	PAGE_SHORTCUT_KEYS.some((key) => key === value);
 
 export const ClientPageTarget = Schema.Union([
-	PagePreviewTarget,
 	PluginDraftClientPageTarget,
 	strictStruct({ reference: SavedViewReference, kind: Schema.Literal("saved-view") }),
 	strictStruct({
@@ -78,13 +75,16 @@ export const ClientPageTarget = Schema.Union([
 		entitySchemaSlug: EntitySchemaSlug,
 		entitySchemaPluginId: Schema.NullOr(Schema.String),
 	}),
-	strictStruct({ publicationId: PublicationId, kind: Schema.Literal("publication") }),
+	strictStruct({
+		publicationId: PublicationId,
+		kind: Schema.Literal("publication"),
+		route: Schema.NullOr(PublicationPluginRoute),
+	}),
 ]);
 
 export type ClientPageTarget = Schema.Schema.Type<typeof ClientPageTarget>;
 
 export const ClientPageRenderer = Schema.Union([
-	PageFrameAuthority,
 	strictStruct({ name: Schema.String, kind: Schema.Literal("kernel") }),
 	strictStruct({
 		pluginId: Schema.String,
@@ -177,33 +177,3 @@ export const KernelShortcut = Schema.Literals([
 ]);
 
 export type KernelShortcut = Schema.Schema.Type<typeof KernelShortcut>;
-
-export const pageQuerySource = (
-	page: ClientPageContext,
-	query: string,
-): undefined | Extract<ExecutionSource, { readonly kind: "page" | "page-preview" }> => {
-	const renderer = page.renderer;
-	if (renderer.kind !== "page") {
-		return undefined;
-	}
-	if (renderer.stage === "published") {
-		return { query, kind: "page", pageId: renderer.pageId };
-	}
-	const contributor = page.contributors.find(
-		(entry) =>
-			entry.kind === "page" &&
-			entry.pageId === renderer.pageId &&
-			entry.revision === renderer.revision &&
-			entry.definitionHash === renderer.definitionHash,
-	);
-	return contributor?.kind === "page"
-		? {
-				query,
-				kind: "page-preview",
-				pageId: renderer.pageId,
-				draftRevision: renderer.revision,
-				artifactHash: contributor.artifactHash,
-				definitionHash: renderer.definitionHash,
-			}
-		: undefined;
-};

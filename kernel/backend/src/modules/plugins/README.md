@@ -104,7 +104,8 @@ artifact imports. Catalog changes publish a transactional
 
 The client catalog is the `plugin-client-catalog` recipe: small per-user installation rows, each
 naming its active revision's content hash, plus the user's catalog version. A revision's large
-client data (entity routes and presentations, assistant starters) is served by
+client data (entity routes and presentations, assistant starters, and whether a client route
+registers `/`) is served by
 `GET /plugins/revisions/:pluginId/:contentHash/:clientBuild` with
 `private, max-age=31536000, immutable`, to users who can see the plugin: system plugins, or private
 plugins they own. Like the message catalogs, it is an HTTP read rather than catalog rows because it
@@ -147,8 +148,8 @@ with the build's warnings. It provides the pipeline's ports so no authored code 
 
 - `builds/backend-compiler.ts` compiles the backend and manifest modules in the plugin package
   compiler worker pool (`makePluginPackageCompilerSupervisor`), whose waiting queue is bounded.
-- `builds/client-compiler.ts` owns `ClientPluginCompiler`, the client compiler worker pool page
-  authoring also uses, and compiles the plugin client on it.
+- `builds/client-compiler.ts` owns `ClientPluginCompiler`, the client compiler worker pool, and
+  compiles the plugin client on it.
 - `builds/declaration-runner.ts` declares `manifest/plugin.ts` and each script entry in its own
   sequential sandbox run in declaration mode, as a `plugin-build` subject for the `owner` user on
   `lane`. A failed script run becomes a `declare` diagnostic at the author's file, line and column;
@@ -420,9 +421,16 @@ gets one at draft revision 1. A rebuild for a new release leaves the draft alone
 activated whose source is the workspace build's, such as a rebuild of it, that revision becomes the
 build. Uninstalling deletes the workspace.
 
-`PluginWorkspaceService` (`workspaces/service.ts`) changes workspaces as page authoring changes
-pages. Its trusted callers supply `{ userId, kind: "user" | "assistant" }`, which each write records
-as its origin. Every command takes the user's write lock and account admission after the ingestion
+Restoring a backup creates each archived workspace through `PluginBackupRestore`, and a workspace
+from its active source for every restored active private plugin without one, at draft revision 1
+(`PluginWorkspaceRepository.createRestored`). A draft whose source matches its plugin's active
+revision records that revision as the build; any other draft queues a `plugin-workspace-build` job
+(`workspaces/build-queue.ts`, handled in `workspaces/build-job.ts`) that runs `build` after the
+restore commits and does nothing once the draft has moved on or the plugin is gone. See the
+[backups README](../backups/README.md).
+
+`PluginWorkspaceService` (`workspaces/service.ts`) changes workspaces. Its trusted callers supply
+`{ userId, kind: "user" | "assistant" }`, which each write records as its origin. Every command takes the user's write lock and account admission after the ingestion
 lock: shared for draft writes, exclusive for create, build and discard, which change the user's
 plugins. An optional idempotency key commits the command's result with its change; reusing a key
 with other input answers `validation-failed`. A missing or foreign workspace answers
@@ -662,5 +670,5 @@ Service integration tests use `RyotQLService.layer`, `isolatedDatabaseLayer`, an
 `OperationsService.invokeTrusted({ userId, ...command })` is an internal user-operation entrypoint
 for persisted server work. It reloads account authorization through `AuthService.resolveTrustedAccount`
 and shares HTTP invocation's admission, runtime pins, validation, lifecycle hooks and replay. It
-cannot dispatch integration-auth operations or carry page-frame authority. Registry source pins
+cannot dispatch integration-auth operations or carry the read-only frame flag. Registry source pins
 add installation, revision and configuration constraints checked under the ingestion fence.

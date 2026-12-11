@@ -5,18 +5,10 @@ import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
 import { BrowseSort } from "../filters/sort";
-import { PageDraftBuildIdentity } from "../pages/identity";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginDraftIdentity } from "../plugins/workspaces";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
 import { argumentEntitlements, ParameterSchema } from "./parameters";
-
-const PagePreviewQuerySource = strictStruct({
-	...PageDraftBuildIdentity.fields,
-	query: Schema.NonEmptyString,
-	kind: Schema.Literal("page-preview"),
-});
-type PagePreviewQuerySource = typeof PagePreviewQuerySource.Type;
 
 const executionSources = <Document extends Schema.Top>(document: Document) => {
 	const inline = strictStruct({
@@ -33,7 +25,6 @@ const executionSources = <Document extends Schema.Top>(document: Document) => {
 		inline,
 		plugin,
 		members: [
-			PagePreviewQuerySource,
 			inline,
 			strictStruct({
 				query: Schema.NonEmptyString,
@@ -41,11 +32,6 @@ const executionSources = <Document extends Schema.Top>(document: Document) => {
 				kind: Schema.Literal("savedView"),
 			}),
 			plugin,
-			strictStruct({
-				kind: Schema.Literal("page"),
-				query: Schema.NonEmptyString,
-				pageId: Schema.NonEmptyString,
-			}),
 		] as const,
 	};
 };

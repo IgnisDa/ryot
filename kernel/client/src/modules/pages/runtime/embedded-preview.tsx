@@ -1,6 +1,4 @@
-import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
 import type {
-	PagePreviewTarget,
 	PluginDraftClientPageTarget,
 	PreparedClientPage,
 } from "@ryot-io/contract/modules/pages/schemas";
@@ -25,7 +23,7 @@ import {
 	useShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
 
-type PreviewTarget = typeof PagePreviewTarget.Type | typeof PluginDraftClientPageTarget.Type;
+type PreviewTarget = typeof PluginDraftClientPageTarget.Type;
 
 const previewQuery = createRyotHostQuery<
 	PreviewTarget,
@@ -39,15 +37,6 @@ const previewQuery = createRyotHostQuery<
 			.prepare(hostServices.scope, { payload: { target: input } }),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
-
-export function EmbeddedPagePreview(props: {
-	readonly title: Text;
-	readonly identity: PageDraftBuildIdentity;
-}) {
-	return (
-		<EmbeddedPreview title={props.title} target={{ ...props.identity, kind: "page-preview" }} />
-	);
-}
 
 /** A built plugin draft from its root route. */
 export function EmbeddedPluginDraftPreview(props: {
@@ -119,11 +108,7 @@ function EmbeddedPreview(props: { readonly title: Text; readonly target: Preview
 				leading: "none",
 				edgeBack: false,
 				compact: edge.compact,
-				location: {
-					search: "",
-					kind: "route",
-					path: target.kind === "plugin-draft" ? target.path : location.pathname,
-				},
+				location: { search: "", kind: "route", path: target.path },
 			}}
 		/>
 	);

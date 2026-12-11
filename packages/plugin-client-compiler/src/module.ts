@@ -4,8 +4,6 @@ import {
 	type ClientRuntimeArtifact,
 	clientRuntimeArtifactMetadata,
 	isPluginClientArtifactContentType,
-	type PageClientArtifact,
-	pageClientArtifactMetadata,
 	type PluginClientArtifact,
 	type PluginClientImport,
 	pluginExportSpecifier,
@@ -111,7 +109,6 @@ const outputReferenceIssue = (
 	return null;
 };
 
-type PageInput = Extract<PluginClientCompilerPackageInput, { readonly kind: "page" }>;
 type PluginInput = Extract<PluginClientCompilerPackageInput, { readonly kind: "plugin" }>;
 type KernelInput = Extract<PluginClientCompilerPackageInput, { readonly kind: "kernel" }>;
 type Compilation<Output> = Effect.Effect<
@@ -129,21 +126,13 @@ export function compileClientPluginModule(
 	options?: CompilerWorkspaceOptions,
 ): Compilation<{ readonly artifact: ClientRuntimeArtifact }>;
 export function compileClientPluginModule(
-	input: PageInput,
+	input: PluginClientCompilerPackageInput,
 	options?: CompilerWorkspaceOptions,
-): Compilation<{ readonly artifact: PageClientArtifact }>;
+): Compilation<{ readonly artifact: PluginClientArtifact | ClientRuntimeArtifact }>;
 export function compileClientPluginModule(
 	input: PluginClientCompilerPackageInput,
 	options?: CompilerWorkspaceOptions,
-): Compilation<{
-	readonly artifact: PageClientArtifact | PluginClientArtifact | ClientRuntimeArtifact;
-}>;
-export function compileClientPluginModule(
-	input: PluginClientCompilerPackageInput,
-	options?: CompilerWorkspaceOptions,
-): Compilation<{
-	readonly artifact: PageClientArtifact | PluginClientArtifact | ClientRuntimeArtifact;
-}> {
+): Compilation<{ readonly artifact: PluginClientArtifact | ClientRuntimeArtifact }> {
 	return Effect.gen(function* () {
 		const {
 			generated,
@@ -381,17 +370,6 @@ export function compileClientPluginModule(
 					...clientArtifactMetadata(input.packageId, files, {
 						imports,
 						clientDeclarationHash: input.clientDeclarationHash,
-					}),
-					files: sortedFiles,
-				},
-			};
-		}
-		if (input.kind === "page") {
-			return {
-				artifact: {
-					...pageClientArtifactMetadata(input.name, files, {
-						imports,
-						pageDeclarationHash: input.pageDeclarationHash,
 					}),
 					files: sortedFiles,
 				},

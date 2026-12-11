@@ -16,7 +16,6 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
-import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { partialFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -34,7 +33,6 @@ import {
 } from "#modules/plugins/catalog/runtime-resolver";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
-import type { page } from "#schema/tables/pages";
 
 import { composeClientPage } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
@@ -45,40 +43,17 @@ import { PagesService } from "./service";
 
 const createdAt = new Date(0);
 const runtimeHash = "a".repeat(64);
-const pageHash = "c".repeat(64);
+const rendererHash = "c".repeat(64);
 const pageToken = "p".repeat(43);
-const pageDefinition = {
-	files: [],
-	pluginDependencies: {},
-	entry: "client/page.tsx",
-	queries: { queries: {} },
-};
-const pageRow = {
-	createdAt,
-	slug: "page",
-	name: "Page",
-	id: "owned-page",
-	draftRevision: 2,
-	writeAccess: true,
-	authorityRevision: 1,
-	publishedRevision: 1,
-	updatedAt: createdAt,
-	origin: "user" as const,
-	draftCompiledRevision: 2,
-	draftArtifactHash: pageHash,
-	userId: UserId.make("user-1"),
-	draftDefinition: pageDefinition,
-	publishedArtifactHash: pageHash,
-	publishedDefinition: pageDefinition,
-	draftDefinitionHash: "draft-definition",
-	publishedDefinitionHash: "published-definition",
-} satisfies typeof page.$inferSelect;
 const pluginHash = "b".repeat(64);
 const updatedPluginHash = "d".repeat(64);
 const artifacts = new Map([
-	[pageHash, { files: [{ name: "module.js", staticImports: [], contentType: "text/javascript" }] }],
 	[
 		pluginHash,
+		{ files: [{ name: "module.js", staticImports: [], contentType: "text/javascript" }] },
+	],
+	[
+		rendererHash,
 		{ files: [{ name: "module.js", staticImports: [], contentType: "text/javascript" }] },
 	],
 	[
@@ -191,6 +166,14 @@ class RecordedPrepareCalls extends Context.Service<
 	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
 >()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/RecordedPrepareCalls") {}
 
+class PageSelections extends Context.Service<
+	PageSelections,
+	{
+		readonly setHome: (reference: null | SavedViewReference) => Effect.Effect<void>;
+		readonly setView: (reference: SavedViewReference, view: SavedView) => Effect.Effect<void>;
+	}
+>()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/PageSelections") {}
+
 class AvailablePlugins extends Context.Service<
 	AvailablePlugins,
 	{
@@ -199,15 +182,6 @@ class AvailablePlugins extends Context.Service<
 		readonly set: (plugins: readonly AvailablePlugin[]) => Effect.Effect<void>;
 	}
 >()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/AvailablePlugins") {}
-
-class PageSelections extends Context.Service<
-	PageSelections,
-	{
-		readonly setPage: (value: typeof page.$inferSelect) => Effect.Effect<void>;
-		readonly setHome: (reference: null | SavedViewReference) => Effect.Effect<void>;
-		readonly setView: (reference: SavedViewReference, view: SavedView) => Effect.Effect<void>;
-	}
->()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/PageSelections") {}
 
 const stored = (graph: ResolvedClientPageGraph) => ({
 	createdAt,
@@ -221,24 +195,10 @@ const stored = (graph: ResolvedClientPageGraph) => ({
 	}),
 });
 
-class ArtifactVisibility extends Context.Service<
-	ArtifactVisibility,
-	{
-		readonly importPage: Effect.Effect<void>;
-		readonly hide: (hash: string) => Effect.Effect<void>;
-		readonly setDeclaration: (definition: typeof pageDefinition) => Effect.Effect<void>;
-	}
->()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/ArtifactVisibility") {}
-
 const recordingDependenciesLayer = Layer.effectContext(
 	Effect.gen(function* () {
 		const calls = yield* Ref.make<ReadonlyArray<string>>([]);
-		const privateHashes = new Set([pageHash]);
-		let declarationHash = pageDeclarationHash(pageDefinition);
-		let pageImports: readonly {
-			readonly exportName: string;
-			readonly reference: { readonly scope: "system"; readonly packageId: typeof plugin.packageId };
-		}[] = [];
+		const privateHashes = new Set([rendererHash]);
 		const record = (call: string) => Ref.update(calls, (all) => [...all, call]);
 		return Context.make(
 			ClientPageCompositionService,
@@ -263,13 +223,12 @@ const recordingDependenciesLayer = Layer.effectContext(
 										...description,
 										hash,
 										format: 1,
+										imports: [],
 										apiVersion: 1,
 										packageId: null,
 										bridgeVersion: 1,
 										compilerVersion: 1,
 										clientDeclarationHash: null,
-										imports: hash === pageHash ? pageImports : [],
-										...(hash === pageHash ? { pageDeclarationHash: declarationHash } : {}),
 									}
 								: null,
 						);
@@ -291,21 +250,6 @@ const recordingDependenciesLayer = Layer.effectContext(
 				}),
 			),
 			Context.add(RecordedPrepareCalls, { calls: Ref.get(calls) }),
-			Context.add(ArtifactVisibility, {
-				hide: (hash) =>
-					Effect.sync(() => {
-						privateHashes.add(hash);
-					}),
-				setDeclaration: (definition) =>
-					Effect.sync(() => {
-						declarationHash = pageDeclarationHash(definition);
-					}),
-				importPage: Effect.sync(() => {
-					pageImports = [
-						{ exportName: "main", reference: { scope: "system", packageId: plugin.packageId } },
-					];
-				}),
-			}),
 		);
 	}),
 );
@@ -324,40 +268,12 @@ const pagesLayer = PagesService.layer.pipe(
 			),
 			Layer.effectContext(
 				Effect.gen(function* () {
-					const authoredPage = yield* Ref.make<typeof page.$inferSelect>(pageRow);
 					const home = yield* Ref.make<null | SavedViewReference>(null);
 					const views = yield* Ref.make<ReadonlyMap<string, SavedView>>(new Map());
 					return Context.make(
 						PagesRepository,
 						PagesRepository.of(
-							partialFake<PagesRepository["Service"]>({
-								findHomeSavedView: () => Ref.get(home),
-								findPage: (userId: UserId, pageId: string) =>
-									Ref.get(authoredPage).pipe(
-										Effect.map((row) => (row.userId === userId && row.id === pageId ? row : null)),
-									),
-								findCompiledDraft: (
-									userId: UserId,
-									identity: {
-										pageId: string;
-										artifactHash: string;
-										draftRevision: number;
-										definitionHash: string;
-									},
-								) =>
-									Ref.get(authoredPage).pipe(
-										Effect.map((row) =>
-											row.userId === userId &&
-											row.id === identity.pageId &&
-											row.draftRevision === identity.draftRevision &&
-											row.draftCompiledRevision === identity.draftRevision &&
-											row.draftDefinitionHash === identity.definitionHash &&
-											row.draftArtifactHash === identity.artifactHash
-												? row
-												: null,
-										),
-									),
-							}),
+							partialFake<PagesRepository["Service"]>({ findHomeSavedView: () => Ref.get(home) }),
 						),
 					).pipe(
 						Context.add(
@@ -374,7 +290,6 @@ const pagesLayer = PagesService.layer.pipe(
 							),
 						),
 						Context.add(PageSelections, {
-							setPage: (row) => Ref.set(authoredPage, row),
 							setHome: (reference) => Ref.set(home, reference),
 							setView: (reference, view) =>
 								Ref.update(views, (current) =>
@@ -610,99 +525,6 @@ layer(pagesLayer)((test) => {
 			}),
 		testTimeout,
 	);
-	test.effect(
-		"prepares an owned published page with private grants and authority freshness",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PagesService;
-				const selections = yield* PageSelections;
-				const user = { id: UserId.make("user-1") };
-				const id = SavedViewId.make("page-view");
-				const reference = { savedViewId: id, kind: "custom" as const };
-				const view = savedView(id, 1);
-				yield* selections.setPage(pageRow);
-				yield* selections.setView(reference, {
-					...view,
-					view: { ...view.view, renderer: { kind: "page", pageId: pageRow.id } },
-				});
-				const prepared = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, { reference, kind: "saved-view" }),
-				);
-				expect(prepared.identity.kind).toBe("page-saved-view");
-				expect(prepared.context.renderer).toMatchObject({
-					revision: 1,
-					kind: "page",
-					writeAccess: true,
-					pageId: pageRow.id,
-					stage: "published",
-				});
-				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(true);
-				const document = yield* service.document(user, prepared.identity);
-				expect(document.importMap.imports["@ryot/page/owned-page"]).toContain(pageToken);
-				expect(yield* (yield* RecordedPrepareCalls).calls).toContain(`grant:${pageHash}`);
-				yield* selections.setPage({ ...pageRow, writeAccess: false, authorityRevision: 2 });
-				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(false);
-				assertExitFails(
-					yield* Effect.exit(service.document(user, prepared.identity)),
-					new ClientPageDocumentStale({ reason: { code: "client-page-document-stale" } }),
-				);
-				yield* selections.setPage({ ...pageRow, publishedRevision: 2 });
-				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(false);
-				yield* selections.setPage(pageRow);
-				yield* selections.setView(reference, {
-					...view,
-					view: { ...view.view, revision: 2, renderer: { kind: "page", pageId: pageRow.id } },
-				});
-				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"fences preview to the exact compiled draft and always removes write authority",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PagesService;
-				const selections = yield* PageSelections;
-				const user = { id: UserId.make("user-1") };
-				yield* selections.setPage(pageRow);
-				const target = {
-					draftRevision: 2,
-					pageId: pageRow.id,
-					artifactHash: pageHash,
-					kind: "page-preview" as const,
-					definitionHash: "draft-definition",
-				};
-				const prepared = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, target),
-				);
-				expect(prepared.identity.operationTargets).toEqual([]);
-				expect(prepared.context.renderer).toMatchObject({
-					revision: 2,
-					stage: "draft",
-					writeAccess: false,
-				});
-				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(true);
-				yield* selections.setPage({ ...pageRow, draftRevision: 3 });
-				assertExitFails(
-					yield* Effect.exit(service.prepare(user, target)),
-					new ClientPagePreparationError({
-						reason: { pageId: pageRow.id, code: "page-preview-stale" },
-					}),
-				);
-				assertExitFails(
-					yield* Effect.exit(service.document(user, prepared.identity)),
-					new ClientPageDocumentStale({ reason: { code: "client-page-document-stale" } }),
-				);
-				assertExitFails(
-					yield* Effect.exit(service.prepare({ id: UserId.make("other") }, target)),
-					new ClientPagePreparationError({
-						reason: { pageId: pageRow.id, code: "page-preview-stale" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
 });
 
 layer(pagesLayer)("plugin draft previews", (test) => {
@@ -765,91 +587,49 @@ layer(pagesLayer)("plugin draft previews", (test) => {
 
 layer(pagesLayer)("frozen publication code", (test) => {
 	test.effect(
-		"freezes dependency exports and artifacts until refresh while checking current eligibility",
+		"freezes the published plugin's artifacts until refresh while checking eligibility",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PagesService;
-				const selections = yield* PageSelections;
 				const available = yield* AvailablePlugins;
-				const visibility = yield* ArtifactVisibility;
-				const system = { ...plugin, ownerUserId: null, scope: "system" as const };
-				const definition = {
-					...pageDefinition,
-					pluginDependencies: {
-						dependency: { scope: "system" as const, packageId: plugin.packageId },
-					},
+				const reference = {
+					path: "/",
+					scope: "user" as const,
+					packageId: plugin.packageId,
+					kind: "plugin-route" as const,
 				};
-				yield* available.set([system]);
-				yield* visibility.setDeclaration(definition);
-				yield* visibility.importPage;
-				yield* visibility.hide(pluginHash);
-				yield* selections.setPage({ ...pageRow, publishedDefinition: definition });
-				const reference = { pageId: pageRow.id, kind: "page" as const };
-				const captured = yield* service.preparePublication(pageRow.userId, reference);
-				const frozen = { page: captured.page, composition: captured.capturedComposition };
+				yield* available.set([plugin]);
+				const captured = yield* service.preparePublication(plugin.ownerUserId, reference);
+				const frozen = { composition: captured.capturedComposition };
 				const changed = {
-					...system,
+					...plugin,
 					contentHash: "updated-content",
 					pluginRevisionId: "updated-revision",
 					clientArtifactHash: updatedPluginHash,
 				};
 				yield* available.set([changed]);
-				const unchanged = yield* service.preparePublication(pageRow.userId, reference, frozen);
+				const unchanged = yield* service.preparePublication(plugin.ownerUserId, reference, frozen);
 				expect(unchanged.capturedComposition).toEqual(captured.capturedComposition);
-				expect(
-					unchanged.contributors.find((contributor) => contributor.kind === "plugin"),
-				).toMatchObject({ revisionId: "revision", contentHash: "source-hash" });
-				const refreshed = yield* service.preparePublication(pageRow.userId, reference);
-				expect(refreshed.capturedComposition.identity).not.toEqual(
-					captured.capturedComposition.identity,
-				);
-				expect(
-					refreshed.capturedComposition.identity.contributors.find(
-						(contributor) => contributor.kind === "plugin",
-					),
-				).toMatchObject({ clientArtifactHash: updatedPluginHash });
-				expect(
-					refreshed.contributors.find((contributor) => contributor.kind === "plugin"),
-				).toMatchObject({ revisionId: "updated-revision" });
-				yield* available.set([
-					{
-						...changed,
-						manifest: { ...changed.manifest, client: { ...changed.manifest.client, exports: {} } },
-					},
-				]);
-				const requested: string[] = [];
+				expect(unchanged.route).toMatchObject({ exportName: "main", revisionId: "revision" });
+				const refreshed = yield* service.preparePublication(plugin.ownerUserId, reference);
+				expect(refreshed.route).toMatchObject({ revisionId: "updated-revision" });
 				const document = yield* service.publicationDocument(
-					pageRow.userId,
+					plugin.ownerUserId,
 					captured.composition.hash,
 					reference,
-					(hash) =>
-						Effect.sync(() => {
-							requested.push(hash);
-							return pageToken;
-						}),
+					() => Effect.succeed(pageToken),
 					frozen,
 				);
-				expect(
-					Object.values(document?.importMap.imports ?? {}).some((url) => url.includes(pluginHash)),
-				).toBe(true);
-				expect(
-					Object.values(document?.importMap.imports ?? {}).some((url) =>
-						url.includes(updatedPluginHash),
-					),
-				).toBe(false);
-				expect(requested).toContain(pluginHash);
-				expect(
-					yield* service.preparePublication(pageRow.userId, reference).pipe(Effect.flip),
-				).toMatchObject({ reason: { code: "export-not-found" } });
-				for (const plugins of [
-					[],
-					[plugin],
-					[{ ...changed, health: "needs-configuration" as const }],
-				]) {
+				const imports = Object.values(document?.importMap.imports ?? {});
+				expect(imports.some((url) => url.includes(pluginHash))).toBe(true);
+				expect(imports.some((url) => url.includes(updatedPluginHash))).toBe(false);
+				for (const plugins of [[], [{ ...changed, health: "needs-configuration" as const }]]) {
 					yield* available.set(plugins);
 					expect(
-						yield* service.preparePublication(pageRow.userId, reference, frozen).pipe(Effect.flip),
-					).toMatchObject({ reason: { code: "dependency-unavailable" } });
+						yield* service
+							.preparePublication(plugin.ownerUserId, reference, frozen)
+							.pipe(Effect.flip),
+					).toMatchObject({ reason: { code: "plugin-package-unavailable" } });
 				}
 			}),
 	);
@@ -860,16 +640,16 @@ layer(pagesLayer)("frozen publication code", (test) => {
 			Effect.gen(function* () {
 				const service = yield* PagesService;
 				yield* (yield* AvailablePlugins).set([]);
-				const composition = yield* publicationComposition(null, runtimeHash, pageHash);
-				const frozen = { page: null, composition };
+				const composition = yield* publicationComposition(runtimeHash, rendererHash);
+				const frozen = { composition };
 				const prepared = yield* service.preparePublication(
-					pageRow.userId,
+					UserId.make("user-1"),
 					{ kind: "kernel", name: "publication" },
 					frozen,
 				);
 				expect(prepared.capturedComposition).toEqual(composition);
 				const document = yield* service.publicationDocument(
-					pageRow.userId,
+					UserId.make("user-1"),
 					prepared.composition.hash,
 					{ kind: "kernel", name: "publication" },
 					() => Effect.succeed(pageToken),
@@ -877,69 +657,14 @@ layer(pagesLayer)("frozen publication code", (test) => {
 				);
 				expect(document?.bootstrap).toContain(runtimeHash);
 				expect(
-					Object.values(document?.importMap.imports ?? {}).some((url) => url.includes(pageHash)),
+					Object.values(document?.importMap.imports ?? {}).some((url) =>
+						url.includes(rendererHash),
+					),
 				).toBe(true);
 				expect(prepared.contributors).toContainEqual({
 					kind: "kernel-renderer",
 					name: kernelPublicationRenderer.name,
 					sourceHash: kernelPublicationRenderer.sourceHash,
-				});
-			}),
-	);
-});
-
-layer(pagesLayer)("publication artifact closure", (test) => {
-	test.effect(
-		"accepts private-capability system artifacts and refuses private plugin dependencies",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PagesService;
-				const selections = yield* PageSelections;
-				const available = yield* AvailablePlugins;
-				const visibility = yield* ArtifactVisibility;
-				yield* available.set([{ ...plugin, scope: "system", ownerUserId: null }]);
-				yield* visibility.hide(pluginHash);
-				const definition = {
-					...pageDefinition,
-					pluginDependencies: {
-						dependency: { scope: "system" as const, packageId: plugin.packageId },
-					},
-				};
-				yield* visibility.setDeclaration(definition);
-				yield* selections.setPage({ ...pageRow, publishedDefinition: definition });
-				const reference = { pageId: pageRow.id, kind: "page" as const };
-				const prepared = yield* service.preparePublication(pageRow.userId, reference);
-				expect(
-					prepared.contributors.some(
-						(contributor) => contributor.kind === "plugin" && contributor.pluginId === plugin.id,
-					),
-				).toBe(true);
-				const requested: string[] = [];
-				const document = yield* service.publicationDocument(
-					pageRow.userId,
-					prepared.composition.hash,
-					reference,
-					(hash) =>
-						Effect.sync(() => {
-							requested.push(hash);
-							return pageToken;
-						}),
-				);
-				expect(document).not.toBeNull();
-				expect(requested).toEqual([pluginHash, pageHash].sort());
-				const privateDefinition = {
-					...pageDefinition,
-					pluginDependencies: {
-						dependency: { scope: "user" as const, packageId: plugin.packageId },
-					},
-				};
-				yield* visibility.setDeclaration(privateDefinition);
-				yield* available.set([plugin]);
-				yield* selections.setPage({ ...pageRow, publishedDefinition: privateDefinition });
-				expect(
-					yield* service.preparePublication(pageRow.userId, reference).pipe(Effect.flip),
-				).toMatchObject({
-					reason: { reference: { scope: "user" }, code: "dependency-unavailable" },
 				});
 			}),
 	);

@@ -236,7 +236,7 @@ function mount(options: {
 		((_scope, request) => {
 			targets.push(request.payload.target);
 			const target = request.payload.target;
-			if (target.kind === "page-preview" || target.kind === "plugin-draft") {
+			if (target.kind === "plugin-draft") {
 				return Effect.die("Preview is not used by this fixture");
 			}
 			if (target.kind === "saved-view") {
@@ -307,12 +307,6 @@ function mount(options: {
 			Layer.succeed(PagesApi, {
 				prepare,
 				document: loadDocument,
-				create: () => Effect.die("not used"),
-				delete: () => Effect.die("not used"),
-				compile: () => Effect.die("not used"),
-				publish: () => Effect.die("not used"),
-				replaceDraft: () => Effect.die("not used"),
-				setWriteAccess: () => Effect.die("not used"),
 				checkFreshness: () => Effect.succeed({ current: true }),
 			}),
 			Layer.succeed(ClientPageFreshness, { check: options.check ?? (() => Effect.succeed(true)) }),
@@ -1781,7 +1775,7 @@ describe("client page routes", () => {
 					entry: "/p/test/plugin-1/details/one",
 					prepare: (_scope, request) => {
 						const target = request.payload.target;
-						if (target.kind === "page-preview" || target.kind === "plugin-draft") {
+						if (target.kind === "plugin-draft") {
 							return Effect.die("Preview is not used by this fixture");
 						}
 						if (target.kind === "saved-view") {

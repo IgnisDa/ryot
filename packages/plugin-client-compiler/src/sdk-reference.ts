@@ -174,17 +174,14 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 				);
 			}),
 	);
-	const guidance = yield* Effect.forEach(
-		[dependencies.clientSdkRoot, dependencies.uiSdkRoot],
-		(root) => fs.readFileString(`${root}/../assistant-reference.md`),
-	);
-	const pages: ClientSdkReferenceTopic = {
-		topic: "pages",
+	const guidance = yield* fs.readFileString(`${dependencies.uiSdkRoot}/../assistant-reference.md`);
+	const clientSdk: ClientSdkReferenceTopic = {
+		topic: "client-sdk",
 		content:
 			[
-				"# Page authoring",
+				"# Client SDK",
 				"Only the supported import list grants author import access; referenced implementation types do not grant additional imports. Inherited platform props use their standard React types. Read an import's topic for its signatures.",
-				...guidance,
+				guidance,
 				"## Supported author imports",
 				sortBy(
 					CLIENT_DEPENDENCY_SPECIFIERS.filter((specifier) => !isKernelClientModule(specifier)),
@@ -194,5 +191,5 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 					.join("\n"),
 			].join("\n\n") + "\n",
 	};
-	return [pages, ...api];
+	return [clientSdk, ...api];
 });

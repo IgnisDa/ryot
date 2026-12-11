@@ -9,7 +9,6 @@ import {
 	AssistantTurnFailure,
 	AssistantTurnStatus,
 } from "@ryot-io/contract/modules/assistant/schemas";
-import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
 import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
 import {
 	AssistantConversationId,
@@ -214,11 +213,6 @@ export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly kind: "plugin-preview"; readonly identity: PluginDraftIdentity }
 	| {
 			readonly id: string;
-			readonly kind: "page-preview";
-			readonly identity: PageDraftBuildIdentity;
-	  }
-	| {
-			readonly id: string;
 			readonly kind: "steps";
 			readonly steps: readonly AssistantTranscriptStep[];
 	  }
@@ -334,10 +328,6 @@ export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTran
 			} else if (part.kind === "compaction") {
 				closeSteps();
 				entries.push({ id, kind: "compaction" });
-			} else if (part.kind === "page-preview") {
-				const { kind: _kind, ...identity } = part;
-				closeSteps();
-				entries.push({ id, identity, kind: "page-preview" });
 			} else if (part.kind === "plugin-preview") {
 				const { kind: _kind, ...identity } = part;
 				closeSteps();

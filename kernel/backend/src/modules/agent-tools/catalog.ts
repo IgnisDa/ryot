@@ -88,7 +88,7 @@ export const capabilityNamespaces = (capabilities: readonly Capability[]) =>
 			writes: members.filter((capability) => !capability.hints.readOnly).length,
 			description:
 				namespace === KERNEL_CAPABILITY_OWNER
-					? "Ryot data schemas, inline RyotQL queries, collections, pages and saved views"
+					? "Ryot data schemas, inline RyotQL queries, collections and saved views"
 					: `Operations and declared queries of the ${namespace} plugin`,
 		})),
 		(entry) => (entry.namespace === KERNEL_CAPABILITY_OWNER ? "" : entry.namespace),

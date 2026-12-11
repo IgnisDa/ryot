@@ -8,10 +8,13 @@ import { type CapabilityId, kernelCapabilityId } from "@ryot-io/contract/schema/
 import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
+	type AssistantCallRecord,
 	type AssistantConversationDetail,
 	assistantConversationRecipe,
 } from "@ryot-io/ryotql-recipes/assistant";
-import { pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {
 	Clock,
 	Config,
@@ -29,125 +32,115 @@ import { FetchHttpClient } from "effect/http";
 
 type EvalTask = Expectations & { readonly name: string; readonly prompt: string };
 type Expectations = {
+	readonly plugin?: "built" | "active";
 	readonly tools?: readonly AgentToolName[];
 	readonly capabilities?: readonly CapabilityId[];
-	readonly page?: { readonly slug: string; readonly state: "draft" | "absent" | "published" };
 };
 
-const tasks: readonly EvalTask[] = [
-	{ name: "overview", tools: ["search"], prompt: "What kinds of my data can you work with?" },
-	{
-		name: "plugins",
-		tools: ["search"],
-		prompt: "Which plugins do I have installed, and what can each of them do?",
-	},
-	{
-		name: "pages-list",
-		tools: ["execute"],
-		prompt: "List my pages.",
-		capabilities: [kernelCapabilityId("pages.list")],
-	},
-	{
-		tools: ["execute"],
-		name: "collections",
-		prompt: "How many collections do I have? Name them.",
-		capabilities: [kernelCapabilityId("collections.list")],
-	},
-	{
-		tools: ["execute"],
-		name: "saved-views-list",
-		prompt: "Show my saved views.",
-		capabilities: [kernelCapabilityId("saved-views.list")],
-	},
-	{
-		tools: ["execute"],
-		name: "describe-data",
-		capabilities: [kernelCapabilityId("data.describe")],
-		prompt: "Which entity types do I have, and which properties does each one carry?",
-	},
-	{
-		tools: ["execute"],
-		name: "count-by-schema",
-		capabilities: [kernelCapabilityId("query")],
-		prompt: "How many entities of each type do I have?",
-	},
-	{
-		tools: ["execute"],
-		name: "recent-entities",
-		prompt: "What are the three entities I updated most recently?",
-	},
-	{
-		tools: ["execute"],
-		name: "recent-events",
-		prompt: "What are the five most recent events I logged, with their dates?",
-	},
-	{
-		tools: ["execute"],
-		name: "plugin-query",
-		prompt: "Use one of my plugins' own queries to summarize something useful about my data.",
-	},
-	{
-		name: "docs",
-		tools: ["read_docs"],
-		prompt: "How do I show a chart on a Ryot page? Answer from the documentation.",
-	},
-	{
-		tools: ["execute"],
-		name: "unknown-capability",
-		prompt:
-			"Call the capability kernel:does.not.exist with an empty input and report what happens.",
-	},
-	{
-		tools: ["execute"],
-		name: "saved-view-create",
-		capabilities: [kernelCapabilityId("saved-views.create")],
-		prompt: "Create a saved view named 'Eval recent' that lists my most recently updated entities.",
-	},
-	{
-		tools: ["execute"],
-		name: "saved-view-delete",
-		prompt: "Delete the saved view named 'Eval recent'.",
-		capabilities: [kernelCapabilityId("saved-views.delete")],
-	},
-	{
-		name: "page-create",
-		tools: ["page_write"],
-		page: { state: "draft", slug: "eval-hello" },
-		prompt:
-			"Create a page named 'Eval hello' with slug 'eval-hello' that shows the heading 'Hello from Ryo'.",
-	},
-	{
-		name: "page-edit",
-		tools: ["page_write"],
-		page: { state: "draft", slug: "eval-hello" },
-		prompt: "Change the 'Eval hello' page so it also shows today's date below the heading.",
-	},
-	{
-		name: "page-publish",
-		tools: ["page_publish"],
-		prompt: "Publish the 'Eval hello' page.",
-		page: { slug: "eval-hello", state: "published" },
-	},
-	{
-		name: "page-data",
-		tools: ["page_write"],
-		page: { state: "draft", slug: "eval-stats" },
-		prompt:
-			"Create a page named 'Eval stats' with slug 'eval-stats' that shows a table of how many entities I have of each type.",
-	},
-	{
-		tools: ["execute"],
-		name: "page-delete",
-		page: { state: "absent", slug: "eval-hello" },
-		capabilities: [kernelCapabilityId("pages.delete")],
-		prompt: "Delete my pages 'Eval hello' and 'Eval stats'.",
-	},
-	{
-		tools: ["execute"],
-		name: "unpublished-pages",
-		prompt: "Which of my pages have draft changes that are not published yet?",
-	},
-];
+const evalTasks = (tag: string): readonly EvalTask[] => {
+	const habits = `Eval habits ${tag}`;
+	const stats = `Eval stats ${tag}`;
+	return [
+		{ name: "overview", tools: ["search"], prompt: "What kinds of my data can you work with?" },
+		{
+			name: "plugins",
+			tools: ["search"],
+			prompt: "Which plugins do I have installed, and what can each of them do?",
+		},
+		{
+			tools: ["execute"],
+			name: "collections",
+			prompt: "How many collections do I have? Name them.",
+			capabilities: [kernelCapabilityId("collections.list")],
+		},
+		{
+			tools: ["execute"],
+			name: "saved-views-list",
+			prompt: "Show my saved views.",
+			capabilities: [kernelCapabilityId("saved-views.list")],
+		},
+		{
+			tools: ["execute"],
+			name: "describe-data",
+			capabilities: [kernelCapabilityId("data.describe")],
+			prompt: "Which entity types do I have, and which properties does each one carry?",
+		},
+		{
+			tools: ["execute"],
+			name: "count-by-schema",
+			capabilities: [kernelCapabilityId("query")],
+			prompt: "How many entities of each type do I have?",
+		},
+		{
+			tools: ["execute"],
+			name: "recent-entities",
+			prompt: "What are the three entities I updated most recently?",
+		},
+		{
+			tools: ["execute"],
+			name: "recent-events",
+			prompt: "What are the five most recent events I logged, with their dates?",
+		},
+		{
+			tools: ["execute"],
+			name: "plugin-query",
+			prompt: "Use one of my plugins' own queries to summarize something useful about my data.",
+		},
+		{
+			name: "docs",
+			tools: ["read_docs"],
+			prompt: "How do I show a chart on a plugin screen? Answer from the documentation.",
+		},
+		{
+			tools: ["execute"],
+			name: "unknown-capability",
+			prompt:
+				"Call the capability kernel:does.not.exist with an empty input and report what happens.",
+		},
+		{
+			tools: ["execute"],
+			name: "saved-view-create",
+			capabilities: [kernelCapabilityId("saved-views.create")],
+			prompt:
+				"Create a saved view named 'Eval recent' that lists my most recently updated entities.",
+		},
+		{
+			tools: ["execute"],
+			name: "saved-view-delete",
+			prompt: "Delete the saved view named 'Eval recent'.",
+			capabilities: [kernelCapabilityId("saved-views.delete")],
+		},
+		{
+			plugin: "built",
+			name: "plugin-create",
+			tools: ["plugin_create"],
+			prompt: `Build a plugin named '${habits}' that tracks my daily habits.`,
+		},
+		{
+			plugin: "built",
+			name: "plugin-edit",
+			tools: ["plugin_edit"],
+			prompt: `Change the '${habits}' plugin so each habit also records how many minutes it took.`,
+		},
+		{
+			plugin: "active",
+			name: "plugin-activate",
+			tools: ["plugin_activate"],
+			prompt: `Activate the '${habits}' plugin.`,
+		},
+		{
+			plugin: "built",
+			name: "plugin-screen",
+			tools: ["plugin_create"],
+			prompt: `Build a plugin named '${stats}' with a screen that shows a table of how many entities I have of each type.`,
+		},
+		{
+			name: "plugin-drafts",
+			tools: ["plugin_read"],
+			prompt: "Which of my plugin drafts have changes that are not activated yet?",
+		},
+	];
+};
 
 const EvalConfig = Config.all({
 	apiKey: Config.Redacted("RYOT_EVAL_API_KEY"),
@@ -163,6 +156,20 @@ const EvalConfig = Config.all({
 });
 
 const terminal = new Set(["failed", "completed", "interrupted"]);
+
+const workedPlugin = (calls: readonly AssistantCallRecord[]) =>
+	calls
+		.flatMap(({ result, call: item }) => {
+			if (item.kind !== "tool" || !item.tool.startsWith("plugin_")) {
+				return [];
+			}
+			const value = result?.truncated === false ? result.value : null;
+			const candidate =
+				(isObjectRecord(value) ? value["pluginId"] : undefined) ??
+				(isObjectRecord(item.arguments) ? item.arguments["pluginId"] : undefined);
+			return typeof candidate === "string" ? [candidate] : [];
+		})
+		.at(-1);
 
 const failedResult = (result: unknown) =>
 	typeof result === "object" &&
@@ -214,11 +221,8 @@ const program = Effect.gen(function* () {
 		yield* Effect.logError("The eval account has no assistant provider.");
 		return;
 	}
-	const stale = yield* recipe(pagesRecipe, {});
-	for (const page of stale.items.filter((item) => item.slug.startsWith("eval-"))) {
-		yield* call((api) => api.pageAuthoring.delete({ payload: { pageId: page.id } }));
-	}
-
+	const tag = (yield* Clock.currentTimeMillis).toString(36);
+	const tasks = evalTasks(tag);
 	const selected = Option.match(config.only, {
 		onNone: () => tasks,
 		onSome: (names) => tasks.filter((task) => names.split(",").includes(task.name)),
@@ -285,15 +289,21 @@ const program = Effect.gen(function* () {
 				.filter((id) => !succeeded.has(id))
 				.map((id) => `no successful ${id}`),
 		];
-		if (task.page !== undefined) {
-			const { slug, state } = task.page;
-			const page = (yield* recipe(pagesRecipe, {})).items.find((item) => item.slug === slug);
-			const compiled = page?.draftCompiledRevision === page?.draftRevision;
-			const draft = compiled ? "draft" : "uncompiled";
-			const published = page?.publishedRevision === null ? draft : "published";
-			const actual = page === undefined ? "absent" : published;
-			if (actual !== state) {
-				misses.push(`page ${slug} ${actual}`);
+		const pluginId = workedPlugin(calls);
+		if (task.plugin !== undefined) {
+			const workspace = (yield* recipe(pluginWorkspacesRecipe, {})).items.find(
+				(item) => item.pluginId === pluginId,
+			);
+			let actual: string = workspace?.build.status ?? "absent";
+			if (
+				workspace?.build.status === "built" &&
+				workspace.isActivated &&
+				workspace.build.isActive
+			) {
+				actual = "active";
+			}
+			if (actual !== task.plugin) {
+				misses.push(`plugin ${actual}`);
 			}
 		}
 		const answer = (turn?.messages.items ?? [])
@@ -305,6 +315,7 @@ const program = Effect.gen(function* () {
 		return {
 			misses,
 			answer,
+			pluginId,
 			approvals,
 			conversationId,
 			name: task.name,
@@ -331,6 +342,7 @@ const program = Effect.gen(function* () {
 					failedCalls: 0,
 					name: task.name,
 					capabilityCalls: 0,
+					pluginId: undefined,
 					conversationId: null,
 					misses: [`eval error: ${String(cause)}`],
 				}),
@@ -340,6 +352,21 @@ const program = Effect.gen(function* () {
 			`${result.passed ? "PASS" : "FAIL"} ${task.name} ${result.misses.join(", ")}`,
 		);
 		results.push(result);
+	}
+	const evalPlugins = new Set(
+		results.flatMap(({ pluginId }) => (pluginId === undefined ? [] : [pluginId])),
+	);
+	for (const installation of (yield* recipe(pluginInstallationsRecipe, {})).items) {
+		if (evalPlugins.has(installation.pluginId)) {
+			yield* call((api) =>
+				api.plugins.uninstall({
+					params: {
+						activationId: installation.activationId,
+						installationId: installation.installationId,
+					},
+				}),
+			);
+		}
 	}
 	const passed = results.filter((result) => result.passed).length;
 	const report = {

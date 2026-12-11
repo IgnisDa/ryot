@@ -6,13 +6,11 @@ import {
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
-	SavedViewId,
 } from "../../schema/brands";
 import { Capability } from "../../schema/capability";
 import { JsonValue } from "../../schema/json";
 import { AgentToolResult } from "../../schema/tool-result";
 import { HttpUrl, strictStruct } from "../../schema/utils";
-import { PageDraftBuildIdentity } from "../pages/identity";
 import { PluginActivationReview } from "../plugins/schemas";
 import { PluginDraftIdentity } from "../plugins/workspaces";
 
@@ -74,7 +72,6 @@ export const AssistantMessagePart = Schema.Union([
 		kind: Schema.Literal("approval"),
 		decision: AssistantApprovalDecision,
 	}),
-	strictStruct({ kind: Schema.Literal("page-preview"), ...PageDraftBuildIdentity.fields }),
 	strictStruct({ kind: Schema.Literal("plugin-preview"), ...PluginDraftIdentity.fields }),
 	strictStruct({ text: Schema.String, kind: Schema.Literal("instruction") }),
 	strictStruct({
@@ -197,27 +194,13 @@ export const ConfigureAssistantProviderBody = strictStruct({
 	contextWindow: Schema.optional(AssistantTokenCount),
 	maxOutputTokens: Schema.optional(AssistantTokenCount),
 });
-export const SaveAssistantPageBody = strictStruct({
-	...SubmitAssistantTurnResult.fields,
-	requestId: Schema.NonEmptyString,
-	...PageDraftBuildIdentity.fields,
-	name: Schema.NonEmptyString,
-	slug: Schema.NonEmptyString,
-	icon: Schema.NonEmptyString,
-});
-export const SaveAssistantPageResult = strictStruct({
-	pageId: Schema.String,
-	savedViewId: SavedViewId,
-});
 export type AssistantTurn = typeof AssistantTurn.Type;
 
 export type AssistantMessage = typeof AssistantMessage.Type;
 export type AssistantTodoInput = typeof AssistantTodoInput.Type;
 export type AssistantConversation = typeof AssistantConversation.Type;
-export type SaveAssistantPageBody = typeof SaveAssistantPageBody.Type;
 export type AssistantQuestionInput = typeof AssistantQuestionInput.Type;
 export type SubmitAssistantTurnBody = typeof SubmitAssistantTurnBody.Type;
-export type SaveAssistantPageResult = typeof SaveAssistantPageResult.Type;
 export type AssistantProviderMetadata = typeof AssistantProviderMetadata.Type;
 export type SubmitAssistantTurnResult = typeof SubmitAssistantTurnResult.Type;
 export type InterruptAssistantTurnBody = typeof InterruptAssistantTurnBody.Type;
@@ -242,9 +225,7 @@ export class AssistantError extends Schema.TaggedError<
 			"answer-invalid",
 			"turn-not-active",
 			"provider-unavailable",
-			"page-preview-not-found",
 			"provider-invalid",
-			"page-save-failed",
 		]),
 	}),
 }) {}

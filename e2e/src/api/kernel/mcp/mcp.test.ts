@@ -60,8 +60,6 @@ const describeData = (
 			"search",
 			"execute",
 			"read_docs",
-			"page_read",
-			...(writeAccess === "none" ? [] : ["page_edit", "page_write", "page_publish"]),
 			"plugin_read",
 			...(writeAccess === "none"
 				? []

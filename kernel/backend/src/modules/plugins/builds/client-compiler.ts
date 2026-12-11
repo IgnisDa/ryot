@@ -23,7 +23,6 @@ export class ClientPluginCompiler extends Context.Service<ClientPluginCompiler>(
 	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(BunServices.layer));
 }
 
-/** The build's client compiler port, on the client compiler worker pool page authoring shares. */
 export const PluginClientCompilerLive = Layer.effect(
 	PluginClientCompiler,
 	Effect.gen(function* () {

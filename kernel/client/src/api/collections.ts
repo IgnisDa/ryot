@@ -9,11 +9,7 @@ import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import type { PluginCollectionRequest } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import {
-	AuthenticatedApi,
-	AuthenticatedApiError,
-	isPageWriteAccessRequiredError,
-} from "#/api/authenticated";
+import { AuthenticatedApi, AuthenticatedApiError, isReadOnlyFrameError } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 const isDeclaredFailure = Schema.is(
@@ -28,9 +24,9 @@ const isDeclaredFailure = Schema.is(
 
 export const classifyCollectionFailure = (
 	error: unknown,
-): "transport" | "collection-stale" | "collection-failed" | "page-write-access-required" => {
-	if (isPageWriteAccessRequiredError(error)) {
-		return "page-write-access-required";
+): "transport" | "read-only-frame" | "collection-stale" | "collection-failed" => {
+	if (isReadOnlyFrameError(error)) {
+		return "read-only-frame";
 	}
 	if (!(error instanceof AuthenticatedApiError) || !isDeclaredFailure(error.cause)) {
 		return "transport";

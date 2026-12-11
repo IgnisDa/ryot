@@ -47,20 +47,16 @@ device storage, RyotQL, entity-watch, and external-link payloads), `src/bridge/b
 calculation used by the compiler, ingestion, and server assembly. A plugin artifact's hash includes
 its package ID and client declaration hash, sorted resolved imports, and sorted file names, MIME
 types, and byte hashes, but no version: the Ryot release its manifest records is the only thing that
-decides whether a server runs it. Kernel and page artifacts are compiled by the server, so they include
-their name and the client versions instead of a package. The package entry point exports these
-definitions for callers. `PageClientArtifact` adds `kind: "page"` and `pageDeclarationHash` to the
-generic artifact metadata. The page hash covers those fields, name, versions, sorted resolved imports
-and every output byte and MIME type. `PageClientDeclaration` and `pageDeclarationHash` define portable compiler identity from the entry
-and scoped package dependencies. Queries, page IDs, installation IDs, ownership and grants are
-runtime metadata and do not participate, so backup restore can remap them without recompiling. Page artifacts have their own strict byte and base64 codecs and belong
-to the `ClientArtifact` union.
+decides whether a server runs it. Kernel artifacts are compiled by the server, so they include their
+name and the client versions instead of a package. The package entry point exports these
+definitions for callers.
 
 The client artifact format, client API, compiler, and bridge protocol remain version 1. They
 identify server-compiled artifacts, compositions and the bridge; plugin artifacts carry none. There
 are no compatibility adapters for earlier development builds.
 
-`ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. Its page context
+`ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. A
+publication target carries the published plugin route, or `null` for other publications. Its page context
 carries renderer identity, settings, optional named data sources, and route parameters. Authenticated
 HTTP preparation returns no capability; the authenticated document request issues private artifact
 grants inside the `srcdoc` document. No grant crosses the bridge in page context.
@@ -75,7 +71,7 @@ request IDs, acknowledgements, tickets, credentials, user identity, or server fi
 declaration schema is uncapped; runtimes own aggregation and bounded selection.
 
 The complete public `RyotClientErrorReason` set is `RyotClientPlainErrorReason` (`transport`,
-`operation-failed`, `entitlement-required`, `page-write-access-required`, `malformed-result`,
+`operation-failed`, `entitlement-required`, `read-only-frame`, `malformed-result`,
 `link-open-failed`, `activation-required`, `disposed`, `protocol`, `asset-failed`,
 `collection-failed`, `collection-stale`, `entity-save-failed`, `query-failed`, `invalid-input`,
 `unsupported-capability`, `invalid-request`, and `quota`) plus `operation-rejected` and
@@ -153,22 +149,19 @@ This package derives specialized fields from generic HTTP-contract schemas such 
 RyotQL documents, and asset locators. The dependency remains one-way: `@ryot-io/contract` must not
 import this package.
 
-RyotQL messages select `action: "execute" | "describe" | "page-execute" | "page-describe"`. Execute carries a
+RyotQL messages select `action: "execute" | "describe" | "publication-execute" | "publication-describe"`. Execute carries a
 `PluginExecutionRequest`; describe carries a `PluginDescribeRequest` with its source and optional
 arguments. Inline documents carry the requesting code's parameter text unstamped; the host stamps it
 with the document's plugin namespace, or the kernel namespace for kernel renderer documents. Runtime paging,
 filter, and sort values remain outside the authored document. The shared cancellation message
 interrupts either action. Page-context data sources are authored definitions; binding belongs to
-the server execution boundary. Publication frames use `page-execute` and `page-describe` with a
-query name and runtime values only, without documents or page IDs. The host admits those actions
-only for its prepared publication context and routes them under the visitor session. Both use the
+the server execution boundary. Publication frames use `publication-execute` and `publication-describe` with a
+query name and runtime values only, without documents. The host admits those actions
+only for its prepared publication context and routes them under the visitor session. In a
+plugin-route publication it also maps `execute` and `describe` with a `plugin` source naming the
+published package to those actions, and refuses every other source. Both use the
 same request correlation, result validation and cancellation as other RyotQL reads.
 
-Page renderers carry `PageFrameAuthority` for the entire iframe, including imported contributors.
-`pageQuerySource` derives a named published source or the exact compiled-preview source from that
-context and its page contributor. The host binds and checks sources against its prepared context;
-client-provided context never grants authority. Both execute and describe obey this restriction.
-
-`page-write-access-required` is a public client error and a failure reason for operations, background
-admission and settlement, uploads, collections, entity saves and enrichment. The server enforces it on
-every write from a page frame; draft frames are always read-only, regardless of their grant flag.
+`read-only-frame` is a public client error and a failure reason for operations, background
+admission and settlement, uploads, collections, entity saves and enrichment. The server returns it
+for every write from a read-only frame, such as a plugin draft preview.

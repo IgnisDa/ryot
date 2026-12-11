@@ -55,7 +55,7 @@ export const planClientCompilation = (
 				);
 			}
 			if (
-				(input.kind === "page" || isClientSourcePath(path) || isSharedSourcePath(path)) &&
+				(isClientSourcePath(path) || isSharedSourcePath(path)) &&
 				sourcePathIssue(path) !== null
 			) {
 				return yield* clientPluginEntryFailure(

@@ -55,7 +55,7 @@ export const fixtureClientArtifact = (
 			contents: new TextEncoder().encode("<!doctype html><html></html>"),
 		},
 		{
-			name: "plugin.js",
+			name: "module.js",
 			staticImports: [],
 			contentType: "text/javascript; charset=utf-8",
 			contents: new TextEncoder().encode("export {};"),

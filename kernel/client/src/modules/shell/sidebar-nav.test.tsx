@@ -27,6 +27,7 @@ const current: PluginClientCatalogEntry = {
 	isHidden: false,
 	scope: "system",
 	homeSavedView: null,
+	hasRootRoute: false,
 	clientEntities: null,
 	assistantStarters: null,
 	name: testMessage("Fixture"),

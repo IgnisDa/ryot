@@ -16,8 +16,8 @@ registry/service responsibilities.
 Write access comes from the credential (see the auth README); the endpoint has no connection-level
 modes. Clients that declare form elicitation get a confirmation gate, so `confirm` credentials can
 write: sessionful protocols send an `elicitation/create` request inline, and 2026-07-28 returns
-`InputRequired` keyed `write-<host call index>` (or `call` for `page_publish`, or
-`activation-<SHA-256 of the review>` for `plugin_activate`) with an opaque `requestState`. `execute` runs its code as a script-execution workflow under the idempotency key
+`InputRequired` keyed `write-<host call index>` (or `activation-<SHA-256 of the review>` for
+`plugin_activate`) with an opaque `requestState`. `execute` runs its code as a script-execution workflow under the idempotency key
 `mcp:<requestState>`, which waits on a durable deferred for each write; the client's retry carries the
 state, finds the same execution waiting at the write and completes its deferred with the client's
 answer. Only `accept` approves, and only while the answering request's credential still resolves:
@@ -63,7 +63,7 @@ client version and result here. For each client:
    shows Ryot's confirmation, that declining leaves no collection, and that accepting creates exactly
    one. If the client cannot show confirmations, confirm Ryot refuses the write with the reconnect
    message.
-4. With **Read only**, confirm the same write is refused and `page_write` is absent.
+4. With **Read only**, confirm the same write is refused and `plugin_create` is absent.
 5. Revoke the app in Settings → Access and confirm the next call, after the access token expires,
    fails authentication and the client prompts to reconnect.
 6. Repeat 2 and 3 with an API key in `X-Api-Key` where the client supports custom headers.
