@@ -57,6 +57,7 @@ import {
 	table,
 	titleCase,
 } from "./index";
+import { MAX_PAGE_ROWS } from "./paging";
 import { validateRyotQLDocument } from "./validator";
 
 const userAccess = { type: "user", audience: "kernel", accessClass: "standard" } as const;
@@ -993,12 +994,25 @@ it("accepts empty fields and rejects retained limits", () => {
 	expect(
 		validateAuthoredFixture(document({ entities: rows(entity, { fields: [] }) }), userAccess).error,
 	).toBeNull();
+	const maximal = executableFixture(
+		document({ entities: rows(entity, { fields: [], limit: MAX_PAGE_ROWS }) }),
+	);
+	expect(validateRyotQLDocument(maximal, userAccess).error).toBeNull();
+	const maximalQuery = maximal.queries["entities"];
+	assert(maximalQuery?.output.type === "rows");
 	expect(
-		validateAuthoredFixture(
-			document({ entities: rows(entity, { limit: 101, fields: [] }) }),
+		validateRyotQLDocument(
+			{
+				queries: {
+					entities: {
+						...maximalQuery,
+						output: { ...maximalQuery.output, pagination: { limit: MAX_PAGE_ROWS + 1 } },
+					},
+				},
+			},
 			userAccess,
 		).error,
-	).toBe("Query 'entities': Rows limit must not exceed 100");
+	).toBe(`Query 'entities': Rows limit must not exceed ${MAX_PAGE_ROWS}`);
 	expect(
 		validateAuthoredFixture(
 			document({
@@ -1067,24 +1081,47 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 			userAccess,
 			{ pages: { entities: { after: "cursor" } } },
 		).error,
-	).toBe("Query 'entities' cannot be paged; only rows and grouped aggregates support paging");
-	expect(
-		validateAuthoredFixture(
-			document({
-				entities: aggregate(entity, {
-					limit: 10,
-					measures: [countMeasure],
-					orderBy: [measureDescending("count")],
-					groupBy: [field("properties", column(entity, "properties"))],
-				}),
+	).toBe(
+		"Query 'entities' cannot be paged; only rows and grouped aggregates with a limit support paging",
+	);
+	const byProperties = (limit?: number) =>
+		document({
+			entities: aggregate(entity, {
+				limit,
+				measures: [countMeasure],
+				orderBy: [measureDescending("count")],
+				groupBy: [field("properties", column(entity, "properties"))],
 			}),
+		});
+	expect(validateAuthoredFixture(byProperties(10), userAccess).error).toBe(
+		"Query 'entities': A grouped aggregate with a group a cursor cannot hold must not declare a limit",
+	);
+	expect(validateAuthoredFixture(byProperties(), userAccess).error).toBeNull();
+	const unresumable = executableFixture(byProperties()).queries["entities"];
+	assert(unresumable?.output.type === "aggregate");
+	expect(
+		validateRyotQLDocument(
+			{
+				queries: {
+					entities: { ...unresumable, output: { ...unresumable.output, after: "cursor" } },
+				},
+			},
 			userAccess,
-			{ pages: { entities: { after: "cursor" } } },
 		).error,
-	).toBe("Query 'entities': Grouped aggregate cursors require scalar group values");
+	).toBe(
+		"Query 'entities': A grouped aggregate with a group a cursor cannot hold cannot resume from a cursor",
+	);
+	expect(
+		validateAuthoredFixture(byProperties(), userAccess, {
+			pages: { entities: { after: "cursor" } },
+		}).error,
+	).toBe(
+		"Query 'entities' cannot be paged; only rows and grouped aggregates with a limit support paging",
+	);
 	const grouped = executableFixture(
 		document({
 			entities: aggregate(entity, {
+				limit: 20,
 				groupBy: [group],
 				measures: [countMeasure],
 				orderBy: [measureDescending("count")],
@@ -1093,13 +1130,6 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 	);
 	const groupedQuery = grouped.queries["entities"];
 	assert(groupedQuery?.output.type === "aggregate");
-	const { limit: _limit, ...withoutLimit } = groupedQuery.output;
-	expect(
-		validateRyotQLDocument(
-			{ queries: { entities: { ...groupedQuery, output: withoutLimit } } },
-			userAccess,
-		).error,
-	).toBe("Query 'entities': Grouped aggregate outputs require a limit");
 	expect(
 		validateAuthoredFixture(
 			document({
@@ -1108,19 +1138,16 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 			userAccess,
 		).error,
 	).toBe("Query 'entities': Grouped aggregate outputs require non-empty orderBy");
-	expect(
-		validateAuthoredFixture(
-			document({
-				entities: aggregate(entity, {
-					limit: 1001,
-					groupBy: [group],
-					measures: [countMeasure],
-					orderBy: [measureDescending("count")],
-				}),
-			}),
+	const groupedOutput = groupedQuery.output;
+	const groupedLimit = (limit: number) =>
+		validateRyotQLDocument(
+			{ queries: { entities: { ...groupedQuery, output: { ...groupedOutput, limit } } } },
 			userAccess,
-		).error,
-	).toBe("Query 'entities': Grouped aggregate limit must not exceed 1000");
+		).error;
+	expect(groupedLimit(MAX_PAGE_ROWS)).toBeNull();
+	expect(groupedLimit(MAX_PAGE_ROWS + 1)).toBe(
+		`Query 'entities': Grouped aggregate limit must not exceed ${MAX_PAGE_ROWS}`,
+	);
 	expect(
 		validateAuthoredFixture(
 			document({

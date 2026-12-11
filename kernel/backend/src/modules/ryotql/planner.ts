@@ -1,19 +1,25 @@
 import type {
-	AggregateOutput,
 	AggregationSpec,
 	CorrelatedQuerySet,
 	Include,
-	Join,
-	NamedQuery,
 	Predicate,
 	ScalarExpression,
 	TableReference,
 } from "@ryot-io/contract/modules/ryotql/language";
 import { resolveCatalogField } from "@ryot-io/ryotql/catalog";
 import { type KindResolver, scalarExpressionKind } from "@ryot-io/ryotql/expression-kind";
+import {
+	aggregationNodes,
+	collectColumns,
+	conjuncts,
+	type Correlated,
+	type Node,
+	operands,
+	type QuerySet,
+	querySetNodes,
+} from "@ryot-io/ryotql/query-nodes";
 import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-io/ryotql/validator";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { Function } from "effect";
 
 import {
 	type PhysicalCatalogTable,
@@ -21,8 +27,6 @@ import {
 	physicalJsonElementsTable,
 	type RyotQLExecutionScope,
 } from "./catalog";
-
-export type QuerySet = Include | CorrelatedQuerySet | Pick<NamedQuery, "from" | "joins" | "where">;
 
 export type PlannedTable = {
 	readonly sqlAlias: string;
@@ -83,129 +87,12 @@ type FirstGroup = {
 export const firstGroupKey = (expr: FirstExpression) =>
 	stableStringify({ query: expr.query, orderBy: expr.orderBy });
 
-type Node = Predicate | ScalarExpression;
-
-type Correlated = { readonly extras: readonly Node[]; readonly query: CorrelatedQuerySet };
-
-type Operands = {
-	readonly row: readonly Node[];
-	readonly correlated?: Correlated;
-	readonly element: readonly Node[];
-	readonly aggregate?: AggregationSpec;
-};
-
-const aggregationNodes = (aggregation: AggregationSpec): Node[] =>
-	aggregation.function === "count" ? [] : [aggregation.expr];
-
-const operands = (node: Node): Operands => {
-	switch (node.type) {
-		case "in":
-			return { element: [], row: [node.expr, ...node.values] };
-		case "or":
-		case "and":
-			return { element: [], row: node.predicates };
-		case "not":
-			return { element: [], row: [node.predicate] };
-		case "cast":
-		case "floor":
-		case "round":
-		case "isNull":
-		case "integer":
-		case "dateAdd":
-		case "jsonPath":
-		case "isNotNull":
-		case "localDate":
-		case "localHour":
-		case "transform":
-		case "dateBucket":
-			return { element: [], row: [node.expr] };
-		case "first":
-			return {
-				row: [],
-				element: [],
-				correlated: {
-					query: node.query,
-					extras: [node.select, ...node.orderBy.map((order) => order.expr)],
-				},
-			};
-		case "column":
-		case "literal":
-		case "pluginId":
-		case "currentDate":
-		case "jsonElement":
-			return { row: [], element: [] };
-		case "exists":
-			return { row: [], element: [], correlated: { extras: [], query: node.query } };
-		case "concat":
-		case "coalesce":
-			return { element: [], row: node.values };
-		case "contains":
-		case "arithmetic":
-		case "comparison":
-		case "startsWith":
-			return { element: [], row: [node.left, node.right] };
-		case "aggregate":
-			return {
-				row: [],
-				element: [],
-				aggregate: node.aggregation,
-				correlated: { query: node.query, extras: aggregationNodes(node.aggregation) },
-			};
-		case "jsonCount":
-		case "jsonExists":
-			return { row: [node.array], element: node.where ? [node.where] : [] };
-		case "jsonFirst":
-			return {
-				row: [node.array],
-				element: [
-					node.select,
-					...(node.where ? [node.where] : []),
-					...node.orderBy.map((order) => order.expr),
-				],
-			};
-		case "conditional":
-			return { element: [], row: [node.condition, node.whenTrue, node.whenFalse] };
-		default:
-			return Function.absurd(node);
-	}
-};
-
-export const readsRow = (node: Node): boolean => {
-	if (node.type === "column" || node.type === "jsonElement") {
-		return true;
-	}
-	const { row, element, correlated } = operands(node);
-	return correlated !== undefined || [...row, ...element].some(readsRow);
-};
-
-const querySetNodes = (query: QuerySet): Node[] => [
-	...(query.where ? [query.where] : []),
-	...(query.joins ?? []).map((join) => (join.type === "jsonElements" ? join.expr : join.on)),
-];
-
 const includeNodes = (include: ExpandedInclude): Node[] => [
 	...querySetNodes(include),
 	...include.fields.map((field) => field.expr),
 	...include.orderBy.map((order) => order.expr),
 	...(include.include ?? []).flatMap(includeNodes),
 ];
-
-const collectColumns = (node: Node, columns: Map<string, Set<string>>): void => {
-	if (node.type === "column") {
-		const fields = columns.get(node.tableAlias) ?? new Set<string>();
-		fields.add(node.field);
-		columns.set(node.tableAlias, fields);
-		return;
-	}
-	const { row, element, correlated } = operands(node);
-	for (const child of [
-		...row,
-		...element,
-		...(correlated ? [...querySetNodes(correlated.query), ...correlated.extras] : []),
-	]) {
-		collectColumns(child, columns);
-	}
-};
 
 const requireTable = (name: string) => {
 	const table = physicalCatalogTable(name);
@@ -249,10 +136,7 @@ export const lookupTable = <Table>(scope: ScopeChain<Table>, alias: string): Tab
 	throw new Error(`RyotQL compiler received unknown alias '${alias}'`);
 };
 
-export const correlatedAliasScope = (
-	query: CorrelatedQuerySet,
-	parent: AliasScope,
-): AliasScope => ({
+const correlatedAliasScope = (query: CorrelatedQuerySet, parent: AliasScope): AliasScope => ({
 	parent,
 	execution: parent.execution,
 	tables: new Map(queryTables(query).map(({ alias, table }) => [alias, { table }])),
@@ -264,9 +148,6 @@ export const kindResolver: KindResolver<AliasScope> = {
 		resolveCatalogField(lookupTable(scope, expr.tableAlias).table, expr.field, scope.execution)
 			?.kind,
 };
-
-export const conjuncts = (predicate: Predicate): Predicate[] =>
-	predicate.type === "and" ? predicate.predicates.flatMap(conjuncts) : [predicate];
 
 const localExpression = (expr: ScalarExpression, alias: string | undefined): boolean => {
 	if (expr.type === "literal" || expr.type === "pluginId" || expr.type === "currentDate") {
@@ -744,115 +625,6 @@ export const referencedGroups = (nodes: readonly Node[], scope: PlannedScope) =>
 	};
 	nodes.forEach(visit);
 	return keys;
-};
-
-const correlates = (node: Node): boolean => {
-	const { row, element, correlated } = operands(node);
-	return correlated !== undefined || [...row, ...element].some(correlates);
-};
-
-const aliasesOf = (node: Node) => {
-	const columns = new Map<string, Set<string>>();
-	collectColumns(node, columns);
-	return new Set(columns.keys());
-};
-
-/** A left join matched on its table's full primary key: each key field equals a group or a constant. */
-export type DeferredJoin = {
-	readonly alias: string;
-	readonly keys: readonly {
-		readonly field: string;
-		readonly value: ScalarExpression;
-		readonly group: number | undefined;
-	}[];
-};
-
-/**
- * The left joins of a grouped aggregate that can follow its grouping, and the groups that read them;
- * none unless another group remains to group by.
- * Such a join matches at most one row by its table's full primary key, compared with group values or
- * constants, so every row of a group matches the same row, and only groups read its fields: joining
- * each group once yields the same groups and measures as joining every row.
- */
-export const deferredJoins = (query: NamedQuery & { readonly output: AggregateOutput }) => {
-	const joins = query.joins ?? [];
-	const measures = query.output.measures.map((measure) => measure.aggregation);
-	const groups = (query.output.groupBy ?? []).map(({ expr }) => ({
-		expr,
-		aliases: aliasesOf(expr),
-	}));
-	const deferred = new Set(
-		joins.flatMap((join) => (join.type === "left" ? [join.table.alias] : [])),
-	);
-	const groupDeferred = (group: (typeof groups)[number]) =>
-		group.aliases.size > 0 && [...group.aliases].every((alias) => deferred.has(alias));
-	const keysOf = (join: Extract<Join, { readonly on: Predicate }>) => {
-		const keys: Array<DeferredJoin["keys"][number]> = [];
-		for (const predicate of conjuncts(join.on)) {
-			if (predicate.type !== "comparison" || predicate.operator !== "eq") {
-				return undefined;
-			}
-			const key = [
-				[predicate.left, predicate.right],
-				[predicate.right, predicate.left],
-			].find(
-				([own, value]) =>
-					own?.type === "column" &&
-					own.tableAlias === join.table.alias &&
-					value !== undefined &&
-					[...aliasesOf(value)].every((alias) => !deferred.has(alias)),
-			);
-			const [own, value] = key ?? [];
-			const group = groups.findIndex(
-				(candidate) =>
-					!groupDeferred(candidate) && stableStringify(candidate.expr) === stableStringify(value),
-			);
-			if (own?.type !== "column" || value === undefined || (group < 0 && readsRow(value))) {
-				return undefined;
-			}
-			keys.push({ value, field: own.field, group: group < 0 ? undefined : group });
-		}
-		const fields = new Set(keys.map(({ field }) => field));
-		const { primaryKey } = requireTable(join.table.table);
-		return primaryKey.length === fields.size && primaryKey.every((field) => fields.has(field))
-			? keys
-			: undefined;
-	};
-	let found: Array<DeferredJoin> = [];
-	let changed = true;
-	while (changed) {
-		changed = false;
-		found = [];
-		for (const join of joins) {
-			if (join.type !== "left" || !deferred.has(join.table.alias)) {
-				continue;
-			}
-			const { alias } = join.table;
-			const reads = [
-				...(query.where ? [query.where] : []),
-				...measures.flatMap(aggregationNodes),
-				...joins.flatMap((other) =>
-					other === join ? [] : [other.type === "jsonElements" ? other.expr : other.on],
-				),
-				...groups.flatMap((group) =>
-					groupDeferred(group) && !correlates(group.expr) ? [] : [group.expr],
-				),
-			];
-			const keys = reads.some((node) => aliasesOf(node).has(alias)) ? undefined : keysOf(join);
-			if (keys === undefined) {
-				deferred.delete(alias);
-				changed = true;
-			} else {
-				found.push({ keys, alias });
-			}
-		}
-	}
-	const deferredGroups = new Set(
-		groups.flatMap((group, index) => (groupDeferred(group) ? [index] : [])),
-	);
-	return found.length === 0 || deferredGroups.size === 0 || deferredGroups.size === groups.length
-		? undefined
-		: { joins: found, groups: deferredGroups };
 };
 
 export const planQuery = (

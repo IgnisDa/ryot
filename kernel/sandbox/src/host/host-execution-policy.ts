@@ -5,6 +5,7 @@ import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugin
 import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
 import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
 import type { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
+import { PAGE_BUDGET_BYTES } from "@ryot-io/ryotql/paging";
 
 import { KiB, MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import { SANDBOX_JSON_GRAPH_FACTOR } from "./json-bytes";
@@ -27,6 +28,11 @@ export const SANDBOX_HOST_EXECUTION_POLICY = {
 		wireBytes: PLUGIN_CONFIG_MAX_BYTES + KiB,
 		resultBytes: SANDBOX_JSON_GRAPH_FACTOR * PLUGIN_CONFIG_MAX_BYTES,
 	},
+	executeRyotql: {
+		dispatch: "activity",
+		wireBytes: PAGE_BUDGET_BYTES.sandbox + KiB,
+		resultBytes: SANDBOX_JSON_GRAPH_FACTOR * PAGE_BUDGET_BYTES.sandbox,
+	},
 	getCurrentIntegration: {
 		dispatch: "activity",
 		wireBytes: integrationRecordBytes + KiB,
@@ -36,11 +42,6 @@ export const SANDBOX_HOST_EXECUTION_POLICY = {
 		dispatch: "activity",
 		wireBytes: PLUGIN_USER_SETTINGS_MAX_BYTES + KiB,
 		resultBytes: SANDBOX_JSON_GRAPH_FACTOR * PLUGIN_USER_SETTINGS_MAX_BYTES,
-	},
-	executeRyotql: {
-		dispatch: "activity",
-		wireBytes: SANDBOX_LIMITS.ryotqlResultBytes + KiB,
-		resultBytes: SANDBOX_JSON_GRAPH_FACTOR * SANDBOX_LIMITS.ryotqlResultBytes,
 	},
 	getOAuthAccessToken: {
 		dispatch: "activity",

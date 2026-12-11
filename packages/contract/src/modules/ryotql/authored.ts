@@ -242,7 +242,6 @@ export const Predicate: Schema.Codec<Predicate, unknown> = Schema.Union([
 
 export const Pagination = strictStruct({
 	limit: Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0))),
-	maxLimit: Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0))),
 }).annotate({ identifier: "AuthoredRyotQLPagination" });
 export type Pagination = typeof Pagination.Type;
 
@@ -261,7 +260,6 @@ export const AggregateOutput = strictStruct({
 	measures: Schema.NonEmptyArray(AggregateMeasure),
 	groupBy: Schema.optional(Schema.Array(FieldSelection)),
 	limit: Schema.optional(Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)))),
-	maxLimit: Schema.optional(Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)))),
 	orderBy: Schema.optional(
 		Schema.Union([Schema.NonEmptyArray(AggregateOrderBy), AggregateOrdering]),
 	),

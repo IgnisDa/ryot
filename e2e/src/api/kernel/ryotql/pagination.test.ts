@@ -256,7 +256,6 @@ describe("RyotQL row pagination", () => {
 					...document({
 						entities: rows(entity, {
 							limit: 1,
-							maxLimit: 2,
 							orderBy: [ascending(column(entity, "name"))],
 							fields: [field("name", column(entity, "name"))],
 							where: and(

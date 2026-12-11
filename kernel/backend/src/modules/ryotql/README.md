@@ -11,12 +11,7 @@ A document has a non-empty `queries` record. Each named query has `from: { table
   "queries": {
     "entities": {
       "from": { "table": "entity", "alias": "entity" },
-      "output": {
-        "type": "rows",
-        "fields": [],
-        "orderBy": [],
-        "pagination": { "limit": 20, "maxLimit": 100 }
-      }
+      "output": { "type": "rows", "fields": [], "orderBy": [], "pagination": { "limit": 20 } }
     }
   }
 }
@@ -88,10 +83,10 @@ row-source ordering and bounded windows remain kernel-owned.
 
 Rows select `{ key, expr }` fields or `{ type: "wildcard", tableAlias }`. A wildcard expands only the approved fields for that alias; hidden physical and authorization columns remain inaccessible. Duplicate output keys fail validation.
 
-| Output      | Required shape                                                                 | Result                                                              |
-| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `rows`      | `fields`, `orderBy`, `pagination: { limit, maxLimit }`, optional `include`     | `{ type: "rows", items, pageInfo: { limit, hasMore, nextCursor } }` |
-| `aggregate` | Non-empty `measures`; optional `groupBy` and `orderBy`, default/maximum limits | `{ type: "aggregate", items, pageInfo? }`                           |
+| Output      | Required shape                                                   | Result                                                              |
+| ----------- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `rows`      | `fields`, `orderBy`, `pagination: { limit }`, optional `include` | `{ type: "rows", items, pageInfo: { limit, hasMore, nextCursor } }` |
+| `aggregate` | Non-empty `measures`; optional `groupBy`, `orderBy` and limit    | `{ type: "aggregate", items, pageInfo? }`                           |
 
 ## Scopes And Visibility
 
@@ -170,13 +165,26 @@ Inner and left joins support any visible catalog tables and normal SQL multiplic
 
 Includes are correlated row queries with their own root, optional joins/predicate, fields, non-empty order, explicit limit, and optional nested includes. They return `{ items, pageInfo: { limit, hasMore } }`; no match returns an empty list. Sibling aliases are isolated.
 
-Root rows use `{ limit, after? }` and return `{ items, pageInfo: { limit, hasMore, nextCursor } }`. Pagination is forward-only and cursors are opaque and validated. The backend fetches `limit + 1`, returns at most `limit`, and emits a cursor only when another row exists. Primary-key tie breakers, followed by the `ordinal` of each of the query's own `jsonElements` joins, make multiplied rows deterministic in roots, includes, and `first`. Only a non-null literal, a primary key field or `NOT NULL` catalog column that is not declared nullable, of a table that is not left-joined, `pluginId`, `currentDate`, `exists`, `isNotNull`, `jsonExists`, and `jsonCount` count as non-nullable order expressions; they compile to plain `ASC` or `DESC`, which a plain btree index serves in either direction. Every other order expression, including aggregates, `first`, arithmetic, and `coalesce`, sorts nulls last. Kernel indexes on `NOT NULL` order columns therefore use plain ascending columns, with text tie-breakers such as `id` declared `COLLATE "C"` to match the compiled order. SDK-built roots default to 20 and primary-key ascending order. Persisted saved-view documents must omit cursors.
+Root rows use `{ limit, after? }` and return `{ items, pageInfo: { limit, hasMore, nextCursor } }`. Pagination is forward-only and cursors are opaque and validated. The backend fetches `limit + 1`, returns at most `limit` within the page budget below, and emits a cursor only when another row exists. Primary-key tie breakers, followed by the `ordinal` of each of the query's own `jsonElements` joins, make multiplied rows deterministic in roots, includes, and `first`. Only a non-null literal, a primary key field or `NOT NULL` catalog column that is not declared nullable, of a table that is not left-joined, `pluginId`, `currentDate`, `exists`, `isNotNull`, `jsonExists`, and `jsonCount` count as non-nullable order expressions; they compile to plain `ASC` or `DESC`, which a plain btree index serves in either direction. Every other order expression, including aggregates, `first`, arithmetic, and `coalesce`, sorts nulls last. Kernel indexes on `NOT NULL` order columns therefore use plain ascending columns, with text tie-breakers such as `id` declared `COLLATE "C"` to match the compiled order. SDK-built roots default to 20 and primary-key ascending order. Persisted saved-view documents must omit cursors.
 
 Collection-backed selections carry their current `sourceRevisions` in page info and signed cursors.
 Cursor identity fences the source definition, bound arguments, controls, and authority independently
 of these revisions. After signature and identity validation, an older source revision returns an
 empty page with `stale: true` and the current revisions. Malformed or incompatible cursors still fail
 with `invalid-cursor`.
+
+Every caller names a `PageAudience`, whose JSON byte budget comes from `PAGE_BUDGET_BYTES` in
+`@ryot-io/ryotql/paging`: HTTP reads use `screen`, sandbox `executeRyotql` and agent capabilities
+use `sandbox`, publications use `publication`, and kernel reads that consume every row use
+`internal`, which has no budget. `RyotQLService` runs a document's unpageable queries first and
+measures each whole entry, then splits what the response envelope and those entries leave evenly
+across its pageable queries. Each pageable query runs with its share as a coarse SQL cut, which keeps
+rows while the JSON text of the rows before them stays under the share. Presentation enrichment runs
+in chunks of 100 rows and stops once the presented rows pass the share, and `page-cut.ts` keeps the
+longest leading page whose final rows and cursor fit the share, setting `nextCursor` from the last
+row kept. Only a row, an empty page, or an unpageable entry that cannot fit on its own fails, with
+`row-too-large` naming the query and, as `limitBytes`, the bytes its entry had. Stale pages pass
+through uncut.
 
 ## Derived Fields
 
@@ -230,7 +238,7 @@ Definition catalog tables read the committed [catalog views](../plugins/README.m
 
 Root and correlated aggregates support count, count distinct, sum, average, minimum, and maximum. Counts return zero for an empty set; other measures return null. Sum and average cast safely to numbers, minimum and maximum preserve the operand kind (so `maximum(date)` is a date), count distinct ignores null, and joins retain normal multiplicity.
 
-Ungrouped aggregates return one item without page info and accept no cursor. Grouped aggregates require group fields, limit, and ordering by group or measure key; they do not support arbitrary-expression ordering, and JSON groups cannot order. The limit counts unique combinations of all group fields. Group keys not already ordered break ties in ascending order, so pages page forward with an optional opaque `after` cursor when every group is scalar. Results use `{ items, pageInfo: { limit, hasMore, nextCursor } }`; `nextCursor` is null unless another page exists and every group can order.
+Ungrouped aggregates return one item without page info and accept no cursor. Grouped aggregates require group fields and ordering by group or measure key; they do not support arbitrary-expression ordering, and JSON groups cannot order. Group keys not already ordered break ties in ascending order. A grouped aggregate declares a limit only when every group resumes from a cursor (`groupedAggregateResumable` in `@ryot-io/ryotql/grouped-aggregates`): a scalar group, or one whose join runs after grouping. With a limit it pages like rows; the limit counts unique combinations of all group fields. Without one it returns every group at once and fails with `too-many-groups` above `MAX_PAGE_ROWS`. Results use `{ items, pageInfo: { limit, hasMore, nextCursor } }`.
 
 ## Compilation
 
@@ -258,14 +266,14 @@ Catalog sources return their `from` fragment plus named CTEs; the executor owns 
 
 ## Limits
 
-| Boundary                               |      Limit |
-| -------------------------------------- | ---------: |
-| Named queries per document             |         10 |
-| Joins per named query                  |          8 |
-| Root rows / include rows               |  100 / 100 |
-| Grouped aggregate rows                 |      1,000 |
-| Include depth / correlated query depth |      3 / 3 |
-| Transaction-local statement timeout    | 30 seconds |
+| Boundary                               |       Limit |
+| -------------------------------------- | ----------: |
+| Named queries per document             |          10 |
+| Joins per named query                  |           8 |
+| Root rows / include rows               | 1,000 / 100 |
+| Grouped aggregate rows                 |       1,000 |
+| Include depth / correlated query depth |       3 / 3 |
+| Transaction-local statement timeout    |  30 seconds |
 
 Every application connection opens with `TimeZone = UTC` and `jit = off` (`platform/db/postgres.ts`). Dates compare as UTC instants: a date literal or `castDate(localDate(...))` resolves through the session zone, and stored reporting days such as `rollup.day` are UTC midnight, so a server whose default zone is not UTC would otherwise shift every period. Generated statements are large enough that JIT compiling them costs far more than it saves, and the compiled code can exhaust a memory-limited PostgreSQL. Each read transaction also plans every statement with its parameters (`plan_cache_mode = force_custom_plan`): the client prepares each statement on its connection, and the generic plan PostgreSQL would otherwise switch to after five executions cannot see values such as the requested states, the reporting day or the user, so on large libraries it can be orders of magnitude slower than planning the statement each time.
 

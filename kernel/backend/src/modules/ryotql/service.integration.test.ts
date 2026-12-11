@@ -12,6 +12,7 @@ import type {
 	ScalarExpression,
 } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	NotificationSubscriptionId,
@@ -76,6 +77,7 @@ import {
 } from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
+import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -662,42 +664,48 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 				Effect.gen(function* () {
 					const service = yield* RyotQLService;
 					const timeZone = "America/New_York";
-					const response = yield* service.executeForUser("owner", null, "kernel", {
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									rows: rows(table("user", "account"), {
-										fields: [
-											field(
-												"beforeGap",
-												localHour(castDate(literal("2024-03-10T06:30:00Z")), { timeZone }),
-											),
-											field(
-												"afterGap",
-												localHour(castDate(literal("2024-03-10T07:30:00Z")), { timeZone }),
-											),
-											field(
-												"firstHour",
-												localHour(castDate(literal("2024-11-03T05:30:00Z")), { timeZone }),
-											),
-											field(
-												"secondHour",
-												localHour(castDate(literal("2024-11-03T06:30:00Z")), { timeZone }),
-											),
-											field(
-												"year",
-												dateBucket(castDate(literal("2024-01-01T02:00:00Z")), {
-													timeZone,
-													bucket: "year",
-												}),
-											),
-										],
-									}),
+					const response = yield* service.executeForUser(
+						"owner",
+						null,
+						"kernel",
+						{
+							source: {
+								kind: "inline",
+								document: {
+									queries: {
+										rows: rows(table("user", "account"), {
+											fields: [
+												field(
+													"beforeGap",
+													localHour(castDate(literal("2024-03-10T06:30:00Z")), { timeZone }),
+												),
+												field(
+													"afterGap",
+													localHour(castDate(literal("2024-03-10T07:30:00Z")), { timeZone }),
+												),
+												field(
+													"firstHour",
+													localHour(castDate(literal("2024-11-03T05:30:00Z")), { timeZone }),
+												),
+												field(
+													"secondHour",
+													localHour(castDate(literal("2024-11-03T06:30:00Z")), { timeZone }),
+												),
+												field(
+													"year",
+													dateBucket(castDate(literal("2024-01-01T02:00:00Z")), {
+														timeZone,
+														bucket: "year",
+													}),
+												),
+											],
+										}),
+									},
 								},
 							},
 						},
-					});
+						"internal",
+					);
 					expect(rowsOf(response).items).toEqual([
 						{
 							afterGap: 3,
@@ -725,27 +733,33 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					);
 					const weekOf = (userId: string) =>
 						Effect.map(
-							service.executeForUser(userId, null, "kernel", {
-								source: {
-									kind: "inline",
-									document: {
-										queries: {
-											rows: rows(table("user", "account"), {
-												limit: 1,
-												fields: [
-													field(
-														"week",
-														dateBucket(castDate(literal("2024-03-13T16:00:00Z")), {
-															bucket: "week",
-															timeZone: "America/New_York",
-														}),
-													),
-												],
-											}),
+							service.executeForUser(
+								userId,
+								null,
+								"kernel",
+								{
+									source: {
+										kind: "inline",
+										document: {
+											queries: {
+												rows: rows(table("user", "account"), {
+													limit: 1,
+													fields: [
+														field(
+															"week",
+															dateBucket(castDate(literal("2024-03-13T16:00:00Z")), {
+																bucket: "week",
+																timeZone: "America/New_York",
+															}),
+														),
+													],
+												}),
+											},
 										},
 									},
 								},
-							}),
+								"internal",
+							),
 							(response) => rowsOf(response).items,
 						);
 					expect(yield* weekOf("owner")).toEqual([{ week: "2024-03-10T05:00:00.000Z" }]);
@@ -1069,21 +1083,27 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					]);
 					expect(yield* collectPages(ranking, other)).toEqual([]);
 					expect(
-						(yield* service.executeForUser("owner", null, "plugin", {
-							source: {
-								kind: "inline",
-								document: {
-									queries: {
-										totals: aggregate(source, {
-											measures: [
-												measure("sum", { expr: score, function: "sum" }),
-												measure("max", { expr: score, function: "maximum" }),
-											],
-										}),
+						(yield* service.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{
+								source: {
+									kind: "inline",
+									document: {
+										queries: {
+											totals: aggregate(source, {
+												measures: [
+													measure("sum", { expr: score, function: "sum" }),
+													measure("max", { expr: score, function: "maximum" }),
+												],
+											}),
+										},
 									},
 								},
 							},
-						})).data["totals"],
+							"internal",
+						)).data["totals"],
 					).toEqual({ type: "aggregate", items: [{ max: 8, sum: 16 }] });
 					expect(yield* readRows(owner, "event", ["id", "projectionStatus"])).toEqual([
 						{ id: "rank-a-event", projectionStatus: "ready" },
@@ -1093,30 +1113,36 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					]);
 					expect(
 						rowsOf(
-							yield* service.executeForUser("owner", null, "kernel", {
-								source: {
-									kind: "inline",
-									document: {
-										queries: {
-											rows: rows(subjects, {
-												orderBy: [ascending(column(subjects, "id"))],
-												where: queryEq(column(subjects, "id"), literal("rank-empty")),
-												fields: [
-													field("status", column(source, "projectionStatus")),
-													field("value", column(source, "projection")),
-												],
-												joins: [
-													join(
-														"left",
-														source,
-														queryEq(column(source, "entityId"), column(subjects, "id")),
-													),
-												],
-											}),
+							yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								{
+									source: {
+										kind: "inline",
+										document: {
+											queries: {
+												rows: rows(subjects, {
+													orderBy: [ascending(column(subjects, "id"))],
+													where: queryEq(column(subjects, "id"), literal("rank-empty")),
+													fields: [
+														field("status", column(source, "projectionStatus")),
+														field("value", column(source, "projection")),
+													],
+													joins: [
+														join(
+															"left",
+															source,
+															queryEq(column(source, "entityId"), column(subjects, "id")),
+														),
+													],
+												}),
+											},
 										},
 									},
 								},
-							}),
+								"internal",
+							),
 						).items,
 					).toEqual([{ value: null, status: "none" }]);
 					yield* session.run((db) =>
@@ -1204,9 +1230,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							yield* session.run((db) =>
 								db.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, "owner")),
 							);
-							const read = yield* service.executeForUser("owner", null, "kernel", {
-								source: { kind: "inline", document: recipe.document },
-							});
+							const read = yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								{ source: { kind: "inline", document: recipe.document } },
+								"internal",
+							);
 							expect(yield* session.run((db) => db.execute(settings, "objects"))).toEqual(before);
 							yield* session.run((db) =>
 								db.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, "owner")),
@@ -1236,9 +1266,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						["other", false],
 						["plain", false],
 					] as const) {
-						const response = yield* service.executeForUser(userId, null, "kernel", {
-							source: { kind: "inline", document: recipe.document },
-						});
+						const response = yield* service.executeForUser(
+							userId,
+							null,
+							"kernel",
+							{ source: { kind: "inline", document: recipe.document } },
+							"internal",
+						);
 						expect(Result.getOrThrow(recipe.decode(response))).toEqual({
 							available,
 							enabled: false,
@@ -1251,9 +1285,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					expect(
 						Result.getOrThrow(
 							recipe.decode(
-								yield* service.executeForUser("owner", null, "kernel", {
-									source: { kind: "inline", document: recipe.document },
-								}),
+								yield* service.executeForUser(
+									"owner",
+									null,
+									"kernel",
+									{ source: { kind: "inline", document: recipe.document } },
+									"internal",
+								),
 							),
 						),
 					).toEqual({ enabled: true, available: true });
@@ -1275,9 +1313,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const recipe = passkeyCountRecipe;
 					const count = (userId: string) =>
 						service
-							.executeForUser(userId, null, "kernel", {
-								source: { kind: "inline", document: recipe.document },
-							})
+							.executeForUser(
+								userId,
+								null,
+								"kernel",
+								{ source: { kind: "inline", document: recipe.document } },
+								"internal",
+							)
 							.pipe(Effect.map((response) => Result.getOrThrow(recipe.decode(response))));
 					expect(yield* count("owner")).toBe(0);
 					yield* session.run((db) =>
@@ -1356,20 +1398,26 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						expect(
 							Result.getOrThrow(
 								recipe.decode(
-									yield* service.executeForUser("owner", null, "kernel", {
-										arguments: { id },
-										source: { kind: "inline", document: recipe.document },
-									}),
+									yield* service.executeForUser(
+										"owner",
+										null,
+										"kernel",
+										{ arguments: { id }, source: { kind: "inline", document: recipe.document } },
+										"internal",
+									),
 								),
 							),
 						).toEqual(Option.some(status));
 						expect(
 							Result.getOrThrow(
 								recipe.decode(
-									yield* service.executeForUser("other", null, "kernel", {
-										arguments: { id },
-										source: { kind: "inline", document: recipe.document },
-									}),
+									yield* service.executeForUser(
+										"other",
+										null,
+										"kernel",
+										{ arguments: { id }, source: { kind: "inline", document: recipe.document } },
+										"internal",
+									),
 								),
 							),
 						).toEqual(Option.none());
@@ -1382,17 +1430,23 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					expect(
 						Result.getOrThrow(
 							missing.decode(
-								yield* service.executeForUser("owner", null, "kernel", missingRequest),
+								yield* service.executeForUser("owner", null, "kernel", missingRequest, "internal"),
 							),
 						),
 					).toEqual(Option.none());
 					const connection = table("oauthConnection", "connection");
-					const response = yield* service.executeForUser("owner", null, "kernel", {
-						source: {
-							kind: "inline",
-							document: { queries: { rows: rows(connection, { fields: [star(connection)] }) } },
+					const response = yield* service.executeForUser(
+						"owner",
+						null,
+						"kernel",
+						{
+							source: {
+								kind: "inline",
+								document: { queries: { rows: rows(connection, { fields: [star(connection)] }) } },
+							},
 						},
-					});
+						"internal",
+					);
 					expect(rowsOf(response).items.find(({ id }) => id === "failed")).toEqual({
 						id: "failed",
 						status: "failed",
@@ -1422,9 +1476,13 @@ const readRows = Effect.fn(function* (
 	return rowsOf(
 		yield* reader === "admin"
 			? service.executeForAdmin({ source: { kind: "inline", document: document } })
-			: service.executeForUser(reader.userId, null, reader.audience, {
-					source: { kind: "inline", document: document },
-				}),
+			: service.executeForUser(
+					reader.userId,
+					null,
+					reader.audience,
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				),
 	).items;
 });
 
@@ -1470,10 +1528,11 @@ const ownershipLinkIds = (reader: Reader | "system", where: Predicate) =>
 			return rowsOf(yield* service.executeForAdmin(request)).items;
 		}
 		if (reader !== "system") {
-			return rowsOf(yield* service.executeForUser(reader.userId, null, reader.audience, request))
-				.items;
+			return rowsOf(
+				yield* service.executeForUser(reader.userId, null, reader.audience, request, "internal"),
+			).items;
 		}
-		const response = yield* service.executeForPlugin(ownershipSystemScope, request, 1_048_576);
+		const response = yield* service.executeForPlugin(ownershipSystemScope, request, "sandbox");
 		return rowsOf(response).items;
 	});
 
@@ -1484,9 +1543,7 @@ const collectPages = (query: ReturnType<typeof rows>, reader: Reader = "admin") 
 		let after: string | undefined;
 		do {
 			const document = {
-				queries: {
-					rows: { ...query, output: { ...query.output, pagination: { limit: 1, maxLimit: 1 } } },
-				},
+				queries: { rows: { ...query, output: { ...query.output, pagination: { limit: 1 } } } },
 			};
 			const page = rowsOf(
 				yield* reader === "admin"
@@ -1494,10 +1551,13 @@ const collectPages = (query: ReturnType<typeof rows>, reader: Reader = "admin") 
 							pages: { rows: { after } },
 							source: { kind: "inline", document: document },
 						})
-					: service.executeForUser(reader.userId, null, reader.audience, {
-							pages: { rows: { after } },
-							source: { kind: "inline", document: document },
-						}),
+					: service.executeForUser(
+							reader.userId,
+							null,
+							reader.audience,
+							{ pages: { rows: { after } }, source: { kind: "inline", document: document } },
+							"internal",
+						),
 			);
 			items.push(...page.items);
 			after = page.pageInfo.nextCursor ?? undefined;
@@ -1546,15 +1606,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						source: { kind: "inline", document: userRecipe.document } as const,
 						pages: Object.fromEntries(
 							Object.entries(userRecipe.document.queries).flatMap(([key, query]) =>
-								query.output.type === "rows" || query.output.groupBy?.length
-									? [[key, { limit: 20 }]]
-									: [],
+								queryPaging(query) === null ? [] : [[key, { limit: 20 }]],
 							),
 						),
 					};
 					const entities = Result.getOrThrow(
 						userRecipe.decode(
-							yield* service.executeForUser("owner", null, "kernel", userRecipeRequest),
+							yield* service.executeForUser("owner", null, "kernel", userRecipeRequest, "internal"),
 						),
 					);
 					expect(
@@ -1567,15 +1625,19 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						source: { kind: "inline", document: sourcesRecipe.document } as const,
 						pages: Object.fromEntries(
 							Object.entries(sourcesRecipe.document.queries).flatMap(([key, query]) =>
-								query.output.type === "rows" || query.output.groupBy?.length
-									? [[key, { limit: 20 }]]
-									: [],
+								queryPaging(query) === null ? [] : [[key, { limit: 20 }]],
 							),
 						),
 					};
 					const sources = Result.getOrThrow(
 						sourcesRecipe.decode(
-							yield* service.executeForUser("owner", null, "kernel", sourcesRecipeRequest),
+							yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								sourcesRecipeRequest,
+								"internal",
+							),
 						),
 					);
 					expect(sources.items.find(({ slug }) => slug === "import-sys-ready")).toMatchObject({
@@ -1589,15 +1651,19 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						source: { kind: "inline", document: installationsRecipe.document } as const,
 						pages: Object.fromEntries(
 							Object.entries(installationsRecipe.document.queries).flatMap(([key, query]) =>
-								query.output.type === "rows" || query.output.groupBy?.length
-									? [[key, { limit: 20 }]]
-									: [],
+								queryPaging(query) === null ? [] : [[key, { limit: 20 }]],
 							),
 						),
 					};
 					const installations = Result.getOrThrow(
 						installationsRecipe.decode(
-							yield* service.executeForUser("owner", null, "kernel", installationsRecipeRequest),
+							yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								installationsRecipeRequest,
+								"internal",
+							),
 						),
 					);
 					expect(
@@ -1608,11 +1674,17 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const pendingRecipe = pluginPendingActivationsRecipe;
 					const pending = Result.getOrThrow(
 						pendingRecipe.decode(
-							yield* service.executeForUser("owner", null, "kernel", {
-								arguments: {},
-								pages: { activations: { limit: 20 } },
-								source: { kind: "inline", document: pendingRecipe.document },
-							}),
+							yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								{
+									arguments: {},
+									pages: { activations: { limit: 20 } },
+									source: { kind: "inline", document: pendingRecipe.document },
+								},
+								"internal",
+							),
 						),
 					);
 					expect(pending.items).toMatchObject([
@@ -1637,9 +1709,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						source: { kind: "inline", document: usersRecipe.document } as const,
 						pages: Object.fromEntries(
 							Object.entries(usersRecipe.document.queries).flatMap(([key, query]) =>
-								query.output.type === "rows" || query.output.groupBy?.length
-									? [[key, { limit: 2 }]]
-									: [],
+								queryPaging(query) === null ? [] : [[key, { limit: 2 }]],
 							),
 						),
 					};
@@ -1655,9 +1725,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						source: { kind: "inline", document: reportRecipe.document } as const,
 						pages: Object.fromEntries(
 							Object.entries(reportRecipe.document.queries).flatMap(([key, query]) =>
-								query.output.type === "rows" || query.output.groupBy?.length
-									? [[key, { limit: 3 }]]
-									: [],
+								queryPaging(query) === null ? [] : [[key, { limit: 3 }]],
 							),
 						),
 					};
@@ -1874,26 +1942,32 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const root = table("entity", "root");
 					const hidden = table("entity", "hidden");
 					const service = yield* RyotQLService;
-					const joined = yield* service.executeForUser("owner", null, "plugin", {
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									rows: rows(root, {
-										fields: [field("hidden", column(hidden, "ownership"))],
-										where: queryEq(column(root, "id"), literal("ownership-global")),
-										joins: [
-											join(
-												"left",
-												hidden,
-												queryEq(column(hidden, "id"), literal("stream-entity-other")),
-											),
-										],
-									}),
+					const joined = yield* service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							source: {
+								kind: "inline",
+								document: {
+									queries: {
+										rows: rows(root, {
+											fields: [field("hidden", column(hidden, "ownership"))],
+											where: queryEq(column(root, "id"), literal("ownership-global")),
+											joins: [
+												join(
+													"left",
+													hidden,
+													queryEq(column(hidden, "id"), literal("stream-entity-other")),
+												),
+											],
+										}),
+									},
 								},
 							},
 						},
-					});
+						"internal",
+					);
 					expect(rowsOf(joined).items).toEqual([{ hidden: null }]);
 				}),
 			testTimeout,
@@ -2014,35 +2088,41 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 								},
 							},
 						},
-						1_048_576,
+						"sandbox",
 					);
 					expect(rowsOf(sweep).items).toEqual([{ id: "ownership-plugin-monitored" }]);
 
 					const root = table("entity", "root");
 					const hidden = table("entity", "hidden");
-					const unmatched = yield* service.executeForUser("owner", null, "plugin", {
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									rows: rows(root, {
-										fields: [field("id", column(root, "id"))],
-										joins: [
-											join(
-												"left",
-												hidden,
-												queryEq(column(hidden, "id"), literal("stream-entity-other")),
+					const unmatched = yield* service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							source: {
+								kind: "inline",
+								document: {
+									queries: {
+										rows: rows(root, {
+											fields: [field("id", column(root, "id"))],
+											joins: [
+												join(
+													"left",
+													hidden,
+													queryEq(column(hidden, "id"), literal("stream-entity-other")),
+												),
+											],
+											where: and(
+												queryEq(column(root, "id"), literal("ownership-plugin-monitored")),
+												queryEq(column(hidden, "ownership"), literal("global")),
 											),
-										],
-										where: and(
-											queryEq(column(root, "id"), literal("ownership-plugin-monitored")),
-											queryEq(column(hidden, "ownership"), literal("global")),
-										),
-									}),
+										}),
+									},
 								},
 							},
 						},
-					});
+						"internal",
+					);
 					expect(rowsOf(unmatched).items).toEqual([]);
 				}),
 			testTimeout,
@@ -2090,9 +2170,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					};
 
 					const [userItem] = rowsOf(
-						yield* service.executeForUser("owner", null, "kernel", {
-							source: { kind: "inline", document: document },
-						}),
+						yield* service.executeForUser(
+							"owner",
+							null,
+							"kernel",
+							{ source: { kind: "inline", document: document } },
+							"internal",
+						),
 					).items;
 					const [adminItem] = rowsOf(
 						yield* service.executeForAdmin({ source: { kind: "inline", document: document } }),
@@ -2119,9 +2203,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 
 					expect(
 						rowsOf(
-							yield* service.executeForUser("owner", null, "kernel", {
-								source: { kind: "inline", document: document },
-							}),
+							yield* service.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								{ source: { kind: "inline", document: document } },
+								"internal",
+							),
 						).items,
 					).toEqual([
 						{
@@ -2167,12 +2255,18 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const service = yield* RyotQLService;
 					const backups = table("backupRun", "backups");
 					const [backup, ...rest] = rowsOf(
-						yield* service.executeForUser("owner", null, "kernel", {
-							source: {
-								kind: "inline",
-								document: { queries: { rows: rows(backups, { fields: [star(backups)] }) } },
+						yield* service.executeForUser(
+							"owner",
+							null,
+							"kernel",
+							{
+								source: {
+									kind: "inline",
+									document: { queries: { rows: rows(backups, { fields: [star(backups)] }) } },
+								},
 							},
-						}),
+							"internal",
+						),
 					).items;
 
 					expect(rest).toEqual([]);
@@ -2198,49 +2292,125 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 	},
 );
 
+const views = table("savedView", "views");
+const ownedViews = [
+	builtinSavedViewId("owner", definitionOwner("system-plugin"), "system-home"),
+	builtinSavedViewId("owner", definitionOwner("private-plugin"), "private-home"),
+	builtinSavedViewId("owner", definitionOwner("disabled-plugin"), "disabled-home"),
+	"view-component",
+	"view-kernel",
+	"view-plugin-component",
+];
+const paddedViews = (padBytes: number) =>
+	rows(views, {
+		limit: 10,
+		orderBy: [ascending(column(views, "id"))],
+		fields: [field("id", column(views, "id")), field("pad", literal("x".repeat(padBytes)))],
+	});
+const executeOnScreen = (
+	request: Omit<ExecutionRequest, "source">,
+	queries: RyotQLDocument["queries"],
+) =>
+	Effect.gen(function* () {
+		const service = yield* RyotQLService;
+		return yield* service.executeForUser(
+			"owner",
+			null,
+			"kernel",
+			{ ...request, source: { kind: "inline", document: { queries } } },
+			"screen",
+		);
+	});
+const pageOf = (response: RyotQLResponse, name: string) => {
+	const result = response.data[name];
+	assert(result?.type === "rows");
+	return { pageInfo: result.pageInfo, ids: result.items.map((item) => item["id"]) };
+};
+const groupsOf = (count: number) => ({
+	groups: aggregate(views, {
+		orderBy: [measureDescending("count")],
+		measures: [measure("count", { function: "count" })],
+		groupBy: [field("value", column(table("jsonElements", "element"), "value"))],
+		joins: [
+			jsonElementsJoin(
+				"inner",
+				"element",
+				literal(Array.from({ length: count }, (_, index) => index)),
+			),
+		],
+	}),
+});
+
 layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 	"ryotql catalog harness",
 	(test) => {
 		test.effect(
-			"withholds results above the byte budget across named queries",
+			"cuts a page within the screen budget and resumes after its last row",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* RyotQLService;
-					const views = table("savedView", "views");
-					const viewRows = rows(views, {
-						orderBy: [descending(column(views, "id"))],
-						fields: [field("id", column(views, "id"))],
-					});
-					const execute = (queries: RyotQLDocument["queries"], resultBytes: number) =>
-						service.executeForUser(
-							"owner",
-							null,
-							"kernel",
-							{ source: { kind: "inline", document: { queries } } },
-							"standard",
-							resultBytes,
-						);
+					const query = { rows: paddedViews(300 * 1024) };
+					const first = pageOf(yield* executeOnScreen({}, query), "rows");
+					expect(first.ids).toEqual(ownedViews.slice(0, 3));
+					expect(first.pageInfo.hasMore).toBe(true);
+					expect(first.pageInfo.nextCursor).toBeTypeOf("string");
+					const second = pageOf(
+						yield* executeOnScreen(
+							{ pages: { rows: { after: first.pageInfo.nextCursor ?? undefined } } },
+							query,
+						),
+						"rows",
+					);
+					expect(second.ids).toEqual(ownedViews.slice(3));
+					expect(second.pageInfo).toMatchObject({ hasMore: false, nextCursor: null });
+				}),
+			testTimeout,
+		);
 
-					let fitting = 1;
-					while (Result.isFailure(yield* Effect.result(execute({ rows: viewRows }, fitting)))) {
-						fitting *= 2;
+		test.effect(
+			"splits the budget evenly between pageable queries",
+			() =>
+				Effect.gen(function* () {
+					const response = yield* executeOnScreen(
+						{},
+						{ first: paddedViews(300 * 1024), second: paddedViews(300 * 1024) },
+					);
+					for (const name of ["first", "second"]) {
+						expect(pageOf(response, name)).toMatchObject({
+							ids: ownedViews.slice(0, 1),
+							pageInfo: { hasMore: true },
+						});
 					}
-					expect(rowsOf(yield* execute({ rows: viewRows }, fitting)).items).toEqual([
-						{ id: "view-plugin-component" },
-						{ id: "view-kernel" },
-						{ id: "view-component" },
-						{
-							id: builtinSavedViewId("owner", definitionOwner("disabled-plugin"), "disabled-home"),
-						},
-						{ id: builtinSavedViewId("owner", definitionOwner("private-plugin"), "private-home") },
-						{ id: builtinSavedViewId("owner", definitionOwner("system-plugin"), "system-home") },
-					]);
-					expect(yield* Effect.flip(execute({ rows: viewRows }, fitting / 2))).toMatchObject({
-						reason: { limitBytes: fitting / 2, code: "result-too-large" },
+				}),
+			testTimeout,
+		);
+
+		test.effect(
+			"fails with the query name when a single row exceeds the budget",
+			() =>
+				Effect.gen(function* () {
+					expect(
+						yield* Effect.flip(executeOnScreen({}, { rows: paddedViews(1100 * 1024) })),
+					).toMatchObject({ reason: { query: "rows", code: "row-too-large" } });
+				}),
+			testTimeout,
+		);
+
+		test.effect(
+			"refuses a grouped aggregate that cannot page from returning more groups than a page holds",
+			() =>
+				Effect.gen(function* () {
+					const fitting = (yield* executeOnScreen({}, groupsOf(MAX_PAGE_ROWS))).data["groups"];
+					expect(fitting?.items).toHaveLength(MAX_PAGE_ROWS);
+					expect(fitting?.pageInfo).toEqual({
+						hasMore: false,
+						nextCursor: null,
+						limit: MAX_PAGE_ROWS,
 					});
 					expect(
-						yield* Effect.flip(execute({ rows: viewRows, again: viewRows }, fitting)),
-					).toMatchObject({ reason: { limitBytes: fitting, code: "result-too-large" } });
+						yield* Effect.flip(executeOnScreen({}, groupsOf(MAX_PAGE_ROWS + 1))),
+					).toMatchObject({
+						reason: { query: "groups", limit: MAX_PAGE_ROWS, code: "too-many-groups" },
+					});
 				}),
 			testTimeout,
 		);
@@ -2552,20 +2722,26 @@ const matchSource = table("entity", "source");
 
 const matchingIds = Effect.fn(function* (userId: string, where: Predicate) {
 	const service = yield* RyotQLService;
-	const response = yield* service.executeForUser(userId, null, "kernel", {
-		source: {
-			kind: "inline",
-			document: {
-				queries: {
-					rows: rows(matchSource, {
-						orderBy: [ascending(column(matchSource, "id"))],
-						fields: [field("id", column(matchSource, "id"))],
-						where: and(queryEq(column(matchSource, "ownership"), literal("own")), where),
-					}),
+	const response = yield* service.executeForUser(
+		userId,
+		null,
+		"kernel",
+		{
+			source: {
+				kind: "inline",
+				document: {
+					queries: {
+						rows: rows(matchSource, {
+							orderBy: [ascending(column(matchSource, "id"))],
+							fields: [field("id", column(matchSource, "id"))],
+							where: and(queryEq(column(matchSource, "ownership"), literal("own")), where),
+						}),
+					},
 				},
 			},
 		},
-	});
+		"internal",
+	);
 	return rowsOf(response).items;
 });
 
@@ -2720,6 +2896,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									owner: [
 										field("title", column(subject, "name")),
 										field("ownership", column(subject, "ownership")),
+										field("pad", literal("x".repeat(600 * 1024))),
 									],
 								},
 							},
@@ -2750,6 +2927,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									name: "Visible",
 									userId: "owner",
 									id: "presentation-one",
+									entitySchemaSlug: "card",
+									entitySchemaPluginId: "presentation-plugin",
+								},
+								{
+									name: "Second",
+									userId: "owner",
+									id: "presentation-two",
 									entitySchemaSlug: "card",
 									entitySchemaPluginId: "presentation-plugin",
 								},
@@ -2796,10 +2980,14 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							}),
 						},
 					});
-					const privateResult = yield* service.executeForUser("owner", null, "kernel", {
-						source: { kind: "inline", document: document("owner") },
-					});
-					expect(rowsOf(privateResult).items).toHaveLength(1);
+					const privateResult = yield* service.executeForUser(
+						"owner",
+						null,
+						"kernel",
+						{ source: { kind: "inline", document: document("owner") } },
+						"internal",
+					);
+					expect(rowsOf(privateResult).items).toHaveLength(2);
 					expect(rowsOf(privateResult).items[0]).toMatchObject({
 						__entityPresentation: {
 							scope: "owner",
@@ -2808,14 +2996,33 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							data: { ownership: "own", title: "Visible" },
 						},
 					});
+					const screen = (after?: string) =>
+						service
+							.executeForUser(
+								"owner",
+								null,
+								"kernel",
+								{
+									pages: { rows: { after } },
+									source: { kind: "inline", document: document("owner") },
+								},
+								"screen",
+							)
+							.pipe(Effect.map(rowsOf));
+					const firstScreen = yield* screen();
+					expect(firstScreen.items.map((item) => item["id"])).toEqual(["presentation-one"]);
+					assert(firstScreen.pageInfo.nextCursor !== null);
+					const secondScreen = yield* screen(firstScreen.pageInfo.nextCursor);
+					expect(secondScreen.items.map((item) => item["id"])).toEqual(["presentation-two"]);
+					expect(secondScreen.pageInfo).toMatchObject({ hasMore: false, nextCursor: null });
 					const publicResult = yield* service.executeDeclared(
 						{ language: null, userId: "owner", plugins: ["presentation-plugin"] },
 						document("entity"),
 						{},
-						100000,
+						"publication",
 						{ "presentation-plugin": "presentation-captured" },
 					);
-					expect(rowsOf(publicResult).items).toHaveLength(1);
+					expect(rowsOf(publicResult).items).toHaveLength(2);
 					expect(rowsOf(publicResult).items[0]?.["__entityPresentation"]).toMatchObject({
 						scope: "entity",
 						data: { title: "Captured" },
@@ -2917,10 +3124,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						document: RyotQLDocument,
 						argumentsValue: Readonly<Record<string, string>> = {},
 					) =>
-						service.executeForUser(userId, null, "kernel", {
-							arguments: argumentsValue,
-							source: { document, kind: "inline" },
-						});
+						service.executeForUser(
+							userId,
+							null,
+							"kernel",
+							{ arguments: argumentsValue, source: { document, kind: "inline" } },
+							"internal",
+						);
 					const workspaces = (userId: string) =>
 						execute(userId, pluginWorkspacesRecipe.document).pipe(
 							Effect.map((response) => Result.getOrThrow(pluginWorkspacesRecipe.decode(response))),

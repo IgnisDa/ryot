@@ -24,6 +24,7 @@ import {
 	measure,
 	rows,
 } from "./index";
+import { MAX_PAGE_ROWS } from "./paging";
 
 const entity = { table: "entity", alias: "entity" };
 const context = { reportingTimeZone: "UTC", now: new Date("2026-11-11T00:00:00Z") };
@@ -64,7 +65,6 @@ const build = (): RyotQLDocument => ({
 	...document({
 		items: rows(declarations.sourceEntity("source", "source"), {
 			limit: 10,
-			maxLimit: 50,
 			orderBy: sort([ascending(column(entity, "id"))]),
 			fields: [
 				field("id", column(entity, "id")),
@@ -172,7 +172,7 @@ describe("authored query binding", () => {
 		const invalid: readonly Omit<ExecutionRequest, "source">[] = [
 			{ arguments: { missing: 1 } },
 			{ pages: { unknown: {} } },
-			{ pages: { items: { limit: 51 } } },
+			{ pages: { items: { limit: MAX_PAGE_ROWS + 1 } } },
 			{ pages: { items: { limit: 0 } } },
 			{ sort: "name-desc" },
 		];
@@ -330,10 +330,9 @@ it("distinguishes scalar parameters in expression arrays from whole-list paramet
 	});
 });
 
-it("pages grouped aggregates and rejects ungrouped pages and invalid stored maxima", () => {
+it("pages grouped aggregates and rejects ungrouped pages", () => {
 	const grouped = aggregate(entity, {
 		limit: 5,
-		maxLimit: 10,
 		orderBy: [groupAscending("name")],
 		groupBy: [field("name", column(entity, "name"))],
 		measures: [measure("count", { function: "count" })],
@@ -348,13 +347,19 @@ it("pages grouped aggregates and rejects ungrouped pages and invalid stored maxi
 		).document.queries["grouped"],
 	).toMatchObject({ output: { limit: 8, after: "cursor" } });
 	expect(Result.isFailure(bindAuthored(authored, { pages: { total: {} } }, context))).toBe(true);
-	expect(
-		Result.isFailure(
-			validateAuthoredDocument(
-				document({ items: rows(entity, { limit: 10, fields: [], maxLimit: 5 }) }),
-			),
-		),
-	).toBe(true);
+});
+
+const limitedItems = (limit: number) => document({ items: rows(entity, { limit, fields: [] }) });
+
+it("caps declared and requested page limits at the page row maximum", () => {
+	expect(Result.isSuccess(validateAuthoredDocument(limitedItems(MAX_PAGE_ROWS)))).toBe(true);
+	expect(Result.isFailure(validateAuthoredDocument(limitedItems(MAX_PAGE_ROWS + 1)))).toBe(true);
+	const page = (limit: number) =>
+		bindAuthored(limitedItems(10), { pages: { items: { limit } } }, context);
+	expect(Result.getOrThrow(page(MAX_PAGE_ROWS)).document.queries["items"]).toMatchObject({
+		output: { pagination: { limit: MAX_PAGE_ROWS } },
+	});
+	expect(Result.isFailure(page(MAX_PAGE_ROWS + 1))).toBe(true);
 });
 
 it("keeps false boolean arguments set and validates parameter kinds at placeholder positions", () => {

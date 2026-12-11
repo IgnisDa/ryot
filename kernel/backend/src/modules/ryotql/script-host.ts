@@ -4,7 +4,6 @@ import {
 	stampExecutionSource,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
-import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { Effect, Schema } from "effect";
 
 import {
@@ -76,7 +75,7 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 										...(yield* scripts.getSchemaScope(revision.revisionId)),
 									},
 									document,
-									SANDBOX_LIMITS.ryotqlResultBytes,
+									"sandbox",
 								);
 							}),
 						);
@@ -96,8 +95,8 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 								null,
 								"plugin",
 								document,
+								"sandbox",
 								"standard",
-								SANDBOX_LIMITS.ryotqlResultBytes,
 								sandboxDefinitionReadContext(input),
 							);
 						}),

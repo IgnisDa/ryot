@@ -1743,7 +1743,6 @@
 	},
 	"client.publications.error.revoked": "This page is no longer shared.",
 	"client.publications.error.snapshot-needs-refresh": "Refresh this copy so visitors can open it again.",
-	"client.publications.error.snapshot-too-large": "This page is too large to save as a copy. Use Live instead.",
 	"client.publications.error.source-unavailable": "The data on this page can no longer be shared.",
 	"client.publications.link.audience": "Who is it for?",
 	"client.publications.link.audience-placeholder": "For example, Family",
@@ -1822,7 +1821,6 @@
 	"client.publications.status.attention.dependency-unavailable": "Needs attention: a plugin this page uses is unavailable",
 	"client.publications.status.attention.page-unavailable": "Needs attention: page is unavailable",
 	"client.publications.status.attention.snapshot-needs-refresh": "Needs attention: refresh it so visitors can open it",
-	"client.publications.status.attention.snapshot-too-large": "Needs attention: the page is too large to save as a copy",
 	"client.publications.status.attention.source-unavailable": "Needs attention: the data it shows can no longer be shared",
 	"client.publications.status.checking": "Checking…",
 	"client.publications.status.revoked": "Revoked",
@@ -2571,7 +2569,6 @@
 		"description": "{path} is a file path."
 	},
 	"error.agent-tools.plugin-file-needs-plugin": "Supply a plugin ID to read one of its files.",
-	"error.agent-tools.query-result-too-large": "The query result is too large. Request fewer rows or fields, or paginate.",
 	"error.agent-tools.read-only-connection": "This connection is read-only.",
 	"error.agent-tools.result-budget-too-small": {
 		"message": "The result byte budget must be an integer of at least {minimum, number}.",

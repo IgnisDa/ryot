@@ -60,10 +60,7 @@ export const rowSourceNamedQuery = (
 
 export const rowSourceDocument = (query: RowSourceQuery): RyotQLDocument => ({
 	queries: {
-		[ROW_SOURCE_QUERY_NAME]: rowSourceNamedQuery(query, {
-			orderBy: [],
-			pagination: { limit: 1, maxLimit: 1 },
-		}),
+		[ROW_SOURCE_QUERY_NAME]: rowSourceNamedQuery(query, { orderBy: [], pagination: { limit: 1 } }),
 	},
 });
 

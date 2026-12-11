@@ -224,58 +224,69 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const definition = table("entitySchema", "definition");
 				const event = table("event", "event");
 				const eventDefinition = table("eventSchema", "eventDefinition");
-				const response = yield* service.executeForUser(owner, null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: rows(entity, {
-									fields: [
-										field("id", column(entity, "id")),
-										field("owner", column(definition, "pluginId")),
-									],
-									joins: [
-										join(
-											"inner",
-											definition,
-											and(
-												eq(column(entity, "entitySchemaSlug"), column(definition, "slug")),
-												schemaOwnerJoin(entity, "entitySchemaPluginId", definition, "pluginId"),
-											),
-										),
-									],
-								}),
-								events: rows(event, {
-									fields: [
-										field("id", column(event, "id")),
-										field("owner", column(eventDefinition, "pluginId")),
-									],
-									joins: [
-										join("inner", entity, eq(column(event, "entityId"), column(entity, "id"))),
-										join(
-											"inner",
-											eventDefinition,
-											and(
-												eq(column(event, "eventSchemaSlug"), column(eventDefinition, "slug")),
-												eq(
-													column(entity, "entitySchemaSlug"),
-													column(eventDefinition, "entitySchemaSlug"),
-												),
-												schemaOwnerJoin(event, "eventSchemaPluginId", eventDefinition, "pluginId"),
-												schemaOwnerJoin(
-													entity,
-													"entitySchemaPluginId",
-													eventDefinition,
-													"pluginId",
+				const response = yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: rows(entity, {
+										fields: [
+											field("id", column(entity, "id")),
+											field("owner", column(definition, "pluginId")),
+										],
+										joins: [
+											join(
+												"inner",
+												definition,
+												and(
+													eq(column(entity, "entitySchemaSlug"), column(definition, "slug")),
+													schemaOwnerJoin(entity, "entitySchemaPluginId", definition, "pluginId"),
 												),
 											),
-										),
-									],
-								}),
+										],
+									}),
+									events: rows(event, {
+										fields: [
+											field("id", column(event, "id")),
+											field("owner", column(eventDefinition, "pluginId")),
+										],
+										joins: [
+											join("inner", entity, eq(column(event, "entityId"), column(entity, "id"))),
+											join(
+												"inner",
+												eventDefinition,
+												and(
+													eq(column(event, "eventSchemaSlug"), column(eventDefinition, "slug")),
+													eq(
+														column(entity, "entitySchemaSlug"),
+														column(eventDefinition, "entitySchemaSlug"),
+													),
+													schemaOwnerJoin(
+														event,
+														"eventSchemaPluginId",
+														eventDefinition,
+														"pluginId",
+													),
+													schemaOwnerJoin(
+														entity,
+														"entitySchemaPluginId",
+														eventDefinition,
+														"pluginId",
+													),
+												),
+											),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				expect(response.data["entities"]).toMatchObject({
 					items: [
 						{ id: "a", owner: a.pluginId },
@@ -354,26 +365,32 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const provider = table("sandboxProvider", "provider");
 				const source = table("importSource", "source");
 				const integration = table("integrationProvider", "integration");
-				const response = yield* service.executeForUser(owner, null, "kernel", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								sources: rows(source, { fields: [field("owner", column(source, "pluginId"))] }),
-								integrations: rows(integration, {
-									fields: [field("owner", column(integration, "pluginId"))],
-								}),
-								providers: rows(provider, {
-									fields: [
-										field("owner", column(provider, "pluginId")),
-										field("packageId", column(provider, "packageId")),
-										field("root", column(provider, "rootEntitySchemaSlug")),
-									],
-								}),
+				const response = yield* service.executeForUser(
+					owner,
+					null,
+					"kernel",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									sources: rows(source, { fields: [field("owner", column(source, "pluginId"))] }),
+									integrations: rows(integration, {
+										fields: [field("owner", column(integration, "pluginId"))],
+									}),
+									providers: rows(provider, {
+										fields: [
+											field("owner", column(provider, "pluginId")),
+											field("packageId", column(provider, "packageId")),
+											field("root", column(provider, "rootEntitySchemaSlug")),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const providers = response.data["providers"];
 				assert(providers?.type === "rows");
 				expect(providers.items).toHaveLength(2);
@@ -478,24 +495,40 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						}),
 					},
 				});
-				const first = (yield* service.executeForUser(owner, null, "plugin", {
-					source: { kind: "inline", document: query(packageA.manifest.metadata.packageId) },
-				})).data["bottles"];
+				const first = (yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					{ source: { kind: "inline", document: query(packageA.manifest.metadata.packageId) } },
+					"internal",
+				)).data["bottles"];
 				assert(first?.type === "rows");
 				assert(first.pageInfo.nextCursor);
 				expect(first.items).toEqual([{ id: "a-1", owner: a.pluginId }]);
 				expect(
-					(yield* service.executeForUser(owner, null, "plugin", {
-						pages: { bottles: { after: first.pageInfo.nextCursor } },
-						source: { kind: "inline", document: query(packageA.manifest.metadata.packageId) },
-					})).data["bottles"],
+					(yield* service.executeForUser(
+						owner,
+						null,
+						"plugin",
+						{
+							pages: { bottles: { after: first.pageInfo.nextCursor } },
+							source: { kind: "inline", document: query(packageA.manifest.metadata.packageId) },
+						},
+						"internal",
+					)).data["bottles"],
 				).toMatchObject({ items: [{ id: "a-2", owner: a.pluginId }] });
 				expect(
 					yield* Effect.flip(
-						service.executeForUser(owner, null, "plugin", {
-							pages: { bottles: { after: first.pageInfo.nextCursor } },
-							source: { kind: "inline", document: query(packageB.manifest.metadata.packageId) },
-						}),
+						service.executeForUser(
+							owner,
+							null,
+							"plugin",
+							{
+								pages: { bottles: { after: first.pageInfo.nextCursor } },
+								source: { kind: "inline", document: query(packageB.manifest.metadata.packageId) },
+							},
+							"internal",
+						),
 					),
 				).toMatchObject({ reason: { code: "invalid-cursor" } });
 			}),
@@ -628,7 +661,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							},
 						},
 					},
-					1_048_576,
+					"sandbox",
 				);
 				expect(response.data["entities"]).toMatchObject({
 					items: [{ id: "a", events: 1, links: { items: [{ id: "a-link" }] } }],
@@ -716,8 +749,8 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						null,
 						"plugin",
 						{ source: { kind: "inline", document: query } },
+						"internal",
 						"standard",
-						undefined,
 						context,
 					);
 					expect(user.data["nameOnly"]).toEqual<unknown>(
@@ -757,7 +790,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							eventSchemas: [{ entitySchemaSlug: "bottle", eventSchemaSlug: "changed" }],
 						},
 						{ source: { kind: "inline", document: query } },
-						1_048_576,
+						"sandbox",
 					);
 					expect(plugin.data["nameOnly"]).toEqual<unknown>(
 						objectContaining({
@@ -856,9 +889,13 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						}),
 					},
 				};
-				const current = (yield* service.executeForUser(owner, null, "plugin", {
-					source: { kind: "inline", document: query },
-				})).data["definitions"];
+				const current = (yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					{ source: { kind: "inline", document: query } },
+					"internal",
+				)).data["definitions"];
 				assert(current?.type === "rows");
 				expect(current.items).toHaveLength(2);
 				expect(current.items).toEqual<unknown>(
@@ -881,8 +918,8 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					null,
 					"plugin",
 					{ source: { kind: "inline", document: query } },
+					"internal",
 					"standard",
-					undefined,
 					context,
 				)).data["definitions"];
 				assert(pinned?.type === "rows");
@@ -933,23 +970,29 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					kind: "package",
 					packageId: packageA.manifest.metadata.packageId,
 				});
-				const hidden = yield* service.executeForUser(owner, null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								definitions: rows(entitySchema, {
-									fields: [field("owner", column(entitySchema, "pluginId"))],
-									where: eq(column(entitySchema, "pluginId"), hiddenIdentity),
-								}),
-								bottles: rows(entity, {
-									where: eq(column(entity, "entitySchemaPluginId"), hiddenIdentity),
-									fields: [field("id", column(entity, "id")), field("owner", hiddenIdentity)],
-								}),
+				const hidden = yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									definitions: rows(entitySchema, {
+										fields: [field("owner", column(entitySchema, "pluginId"))],
+										where: eq(column(entitySchema, "pluginId"), hiddenIdentity),
+									}),
+									bottles: rows(entity, {
+										where: eq(column(entity, "entitySchemaPluginId"), hiddenIdentity),
+										fields: [field("id", column(entity, "id")), field("owner", hiddenIdentity)],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				expect(hidden.data["bottles"]).toMatchObject({
 					items: [{ owner: a.pluginId, id: "hidden-bottle" }],
 				});
@@ -970,20 +1013,26 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				);
 				expect(
 					yield* Effect.flip(
-						service.executeForUser(owner, null, "plugin", {
-							source: {
-								kind: "inline",
-								document: {
-									queries: {
-										definitions: rows(entitySchema, {
-											fields: [
-												field("owner", pluginId({ kind: "local", pluginId: context.pluginId })),
-											],
-										}),
+						service.executeForUser(
+							owner,
+							null,
+							"plugin",
+							{
+								source: {
+									kind: "inline",
+									document: {
+										queries: {
+											definitions: rows(entitySchema, {
+												fields: [
+													field("owner", pluginId({ kind: "local", pluginId: context.pluginId })),
+												],
+											}),
+										},
 									},
 								},
 							},
-						}),
+							"internal",
+						),
 					),
 				).toMatchObject({ reason: { issue: "unavailable", code: "unresolved-query-owner" } });
 			}),

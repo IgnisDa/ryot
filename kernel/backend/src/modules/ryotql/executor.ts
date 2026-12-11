@@ -15,6 +15,13 @@ import type {
 import { isJsonValue } from "@ryot-io/contract/schema/json";
 import { canAccessCatalogTable, resolveCatalogField } from "@ryot-io/ryotql/catalog";
 import { scalarExpressionKind, type ScalarKind } from "@ryot-io/ryotql/expression-kind";
+import {
+	type AggregateDeferral,
+	aggregateDeferral,
+	hasRuntimeOutputKind,
+} from "@ryot-io/ryotql/grouped-aggregates";
+import { MAX_PAGE_ROWS } from "@ryot-io/ryotql/paging";
+import { conjuncts, type QuerySet, readsRow } from "@ryot-io/ryotql/query-nodes";
 import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-io/ryotql/validator";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeJsonOrDie, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
@@ -36,13 +43,10 @@ import {
 	sourceJoinAlias,
 } from "./catalog";
 import { foldQuery, foldRowsQuery, type RowsQuery } from "./folding";
+import type { UncutPage } from "./page-cut";
 import {
 	type AliasScope,
 	childScope,
-	conjuncts,
-	correlatedAliasScope,
-	type DeferredJoin,
-	deferredJoins,
 	firstGroupKey,
 	hasClosedRootOccursAtRange,
 	jsonKeyColumn,
@@ -52,8 +56,6 @@ import {
 	type PlannedTable,
 	planQuery,
 	planScopes,
-	type QuerySet,
-	readsRow,
 	referencedGroups,
 } from "./planner";
 
@@ -992,22 +994,6 @@ const outputKind = (expr: ScalarExpression, ctx: Context): SqlFragment => {
 	return sql`CASE WHEN ${compileExpression(expr, ctx)} IS NULL THEN 'null' ELSE ${sql.raw(`'${kind}'`)} END`;
 };
 
-const hasRuntimeOutputKind = (expr: ScalarExpression, scope: AliasScope): boolean => {
-	if (expr.type === "jsonPath") {
-		return true;
-	}
-	if (expr.type === "first") {
-		return hasRuntimeOutputKind(expr.select, correlatedAliasScope(expr.query, scope));
-	}
-	if (expr.type === "jsonFirst") {
-		return hasRuntimeOutputKind(expr.select, scope);
-	}
-	return (
-		(expr.type === "conditional" || expr.type === "coalesce") &&
-		expressionKind(expr, scope) === "json"
-	);
-};
-
 const compileOutputColumns = (
 	expr: ScalarExpression,
 	ctx: Context,
@@ -1015,7 +1001,7 @@ const compileOutputColumns = (
 	kindAlias: string,
 ) => {
 	const value = sql`${compileExpression(expr, ctx)} AS ${identifier(valueAlias)}`;
-	return hasRuntimeOutputKind(expr, ctx.scope)
+	return hasRuntimeOutputKind(expr, ctx.scope, kindResolver)
 		? [value, sql`${outputKind(expr, ctx)} AS ${identifier(kindAlias)}`]
 		: [value];
 };
@@ -1544,7 +1530,7 @@ const compileInclude = (include: ExpandedInclude, ctx: Context): SqlFragment => 
 		})),
 	);
 	const fieldValues = include.fields.flatMap((field) =>
-		hasRuntimeOutputKind(field.expr, includeCtx.scope)
+		hasRuntimeOutputKind(field.expr, includeCtx.scope, kindResolver)
 			? [compileExpression(field.expr, includeCtx), outputKind(field.expr, includeCtx)]
 			: [compileExpression(field.expr, includeCtx)],
 	);
@@ -1577,12 +1563,12 @@ const compileInclude = (include: ExpandedInclude, ctx: Context): SqlFragment => 
 	)`;
 };
 
-const compileCursorColumn = (expr: ScalarExpression, ctx: Context) => {
-	const value = compileExpression(expr, ctx);
-	return expressionKind(expr, ctx.scope) === "date"
-		? sql`to_char(${value} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
-		: value;
-};
+const cursorColumn = (value: SqlFragment, kind: ScalarKind, index: number) =>
+	sql`${
+		kind === "date"
+			? sql`to_char(${value} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+			: value
+	} AS ${identifier(`o${index}`)}`;
 
 // A lateral aggregate runs once per row before PostgreSQL can filter, sort or limit. When neither
 // the filter nor the order reads one, a cheaper query picks the page's root rows first, and the full
@@ -1644,8 +1630,8 @@ const compileRowsQuery = (
 	const fieldColumns = query.output.fields.flatMap((field, index) =>
 		compileOutputColumns(field.expr, ctx, `f${index}v`, `f${index}k`),
 	);
-	const orderColumns = orders.map(
-		(order, index) => sql`${compileCursorColumn(order.expr, ctx)} AS ${identifier(`o${index}`)}`,
+	const orderColumns = orders.map((order, index) =>
+		cursorColumn(compileExpression(order.expr, ctx), expressionKind(order.expr, ctx.scope), index),
 	);
 	const includeColumns = (query.output.include ?? []).map(
 		(include, index) => sql`${compileInclude(include, ctx)} AS ${identifier(`i${index}`)}`,
@@ -1665,8 +1651,6 @@ const compileRowsQuery = (
 	);
 };
 
-type Deferral = { readonly groups: ReadonlySet<number>; readonly joins: readonly DeferredJoin[] };
-
 const groupedColumn = (column: string) => sql`"aggregateGroups".${identifier(column)}`;
 
 type AggregateOrder = {
@@ -1675,31 +1659,11 @@ type AggregateOrder = {
 	readonly direction: Order["direction"];
 };
 
-// Joins that only feed groups run after grouping when the other groups order every group alone: the
-// requested order reads none of their groups, and each of those groups would break ties only after
-// every other group, so the page can be chosen first and only its rows joined.
-const aggregateDeferral = (query: AggregateQuery, plan: PlannedScope): Deferral | undefined => {
-	const groups = query.output.groupBy ?? [];
-	const deferral = deferredJoins(query);
-	if (!deferral) {
-		return undefined;
-	}
-	const requested = new Set((query.output.orderBy ?? []).map((order) => order.key));
-	const breaking = groups.flatMap((group, index) => (requested.has(group.key) ? [] : [index]));
-	const lastKept = Math.max(-1, ...breaking.filter((index) => !deferral.groups.has(index)));
-	const ordered = groups.every((group, index) =>
-		deferral.groups.has(index)
-			? !requested.has(group.key) && index > lastKept
-			: expressionKind(group.expr, plan) !== "json" && !hasRuntimeOutputKind(group.expr, plan),
-	);
-	return ordered ? deferral : undefined;
-};
-
 // Group keys missing from the requested order break ties, so pages are stable and resumable.
 const aggregateOrders = (
 	query: AggregateQuery,
 	plan: PlannedScope,
-	deferral: Deferral | undefined,
+	deferral: undefined | AggregateDeferral,
 ): AggregateOrder[] => {
 	const groups = query.output.groupBy ?? [];
 	const requested = (query.output.orderBy ?? []).map((order): AggregateOrder => {
@@ -1728,7 +1692,7 @@ const aggregateOrders = (
 		const kind = expressionKind(group.expr, plan);
 		return ordered.has(`g${index}v`) ||
 			kind === "json" ||
-			hasRuntimeOutputKind(group.expr, plan) ||
+			hasRuntimeOutputKind(group.expr, plan, kindResolver) ||
 			deferral?.groups.has(index)
 			? []
 			: [{ kind, direction: "asc", column: `g${index}v` }];
@@ -1741,7 +1705,7 @@ const compileAggregateQuery = (
 	plan: PlannedScope,
 	orders: readonly AggregateOrder[],
 	cursor: undefined | readonly CursorValue[],
-	deferral: Deferral | undefined,
+	deferral: undefined | AggregateDeferral,
 ) => {
 	const ctx = rootContext(plan);
 	const groups = query.output.groupBy ?? [];
@@ -1760,15 +1724,12 @@ const compileAggregateQuery = (
 			sql`SELECT ${sql.join(measureColumns, sql`, `)} ${querySetSql(query, ctx)}`,
 		);
 	}
-	if (query.output.limit === undefined) {
-		throw new Error("RyotQL grouped aggregate is missing a limit after validation");
-	}
 	let groupOrdinal = 1;
 	const groupOrdinals = groups.flatMap((group, index) => {
 		if (deferral?.groups.has(index)) {
 			return [];
 		}
-		const count = hasRuntimeOutputKind(group.expr, plan) ? 2 : 1;
+		const count = hasRuntimeOutputKind(group.expr, plan, kindResolver) ? 2 : 1;
 		return Array.from({ length: count }, () => groupOrdinal++);
 	});
 	const ordering = orders.map((order) => {
@@ -1790,8 +1751,11 @@ const compileAggregateQuery = (
 	const joins = query.joins?.filter(
 		(join) => join.type === "jsonElements" || !deferred.has(join.table.alias),
 	);
+	const cursorColumns = orders.map((order, index) =>
+		cursorColumn(groupedColumn(order.column), order.kind, index),
+	);
 	const page = sql`
-		SELECT * FROM (
+		SELECT ${sql.join([sql`*`, ...cursorColumns], sql`, `)} FROM (
 			SELECT ${sql.join([...groupColumns, ...measureColumns], sql`, `)}
 			${querySetSql({ ...query, joins: joins && Arr.isArrayNonEmpty(joins) ? joins : undefined }, ctx)}
 			GROUP BY ${sql.join(
@@ -1801,7 +1765,7 @@ const compileAggregateQuery = (
 		) "aggregateGroups"
 		${after}
 		ORDER BY ${sql.join(ordering, sql`, `)}
-		LIMIT ${query.output.limit + 1}
+		LIMIT ${(query.output.limit ?? MAX_PAGE_ROWS) + 1}
 	`;
 	if (!deferral) {
 		return withCtes(plan, page);
@@ -1826,6 +1790,7 @@ const compileAggregateQuery = (
 		...query.output.measures.map(
 			(_, index) => sql`${groupedColumn(`m${index}`)} AS ${identifier(`m${index}`)}`,
 		),
+		...orders.map((_, index) => sql`${groupedColumn(`o${index}`)} AS ${identifier(`o${index}`)}`),
 	];
 	return withCtes(
 		plan,
@@ -1839,38 +1804,33 @@ const compileAggregateQuery = (
 };
 const pgDialect = new PgDialect();
 
-type RyotQLResultBudget = { remainingBytes: number; readonly limitBytes: number };
-
-// PostgreSQL measures the result as JSON text and withholds every row once the budget is exceeded,
-// so oversized results never reach the backend.
-const boundedQuery = (query: SqlFragment, remainingBytes: number) =>
-	sql`WITH "ryotqlRows" AS MATERIALIZED (SELECT "ryotqlQuery".*, row_number() OVER () AS "ryotqlOrdinal" FROM (${query}) AS "ryotqlQuery"), "ryotqlSize" AS (SELECT coalesce(sum(octet_length(to_jsonb("ryotqlRows")::text)), 0) AS "ryotqlBytes" FROM "ryotqlRows") SELECT "ryotqlRows".*, "ryotqlSize"."ryotqlBytes" FROM "ryotqlSize" LEFT JOIN "ryotqlRows" ON "ryotqlSize"."ryotqlBytes" <= ${remainingBytes} ORDER BY "ryotqlRows"."ryotqlOrdinal"`;
+// A coarse cut before rows leave PostgreSQL: rows are kept while the JSON text of the rows before them
+// stays under the budget, so the first row is always kept, and the count tells whether any were
+// withheld. The backend cuts the final page exactly.
+const prefilteredQuery = (query: SqlFragment, budgetBytes: number) =>
+	sql`WITH "ryotqlRows" AS MATERIALIZED (SELECT "ryotqlQuery".*, row_number() OVER () AS "ryotqlOrdinal" FROM (${query}) AS "ryotqlQuery"), "ryotqlSized" AS (SELECT "ryotqlRows".*, coalesce(sum(octet_length(to_jsonb("ryotqlRows")::text)) OVER (ORDER BY "ryotqlRows"."ryotqlOrdinal" ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS "ryotqlPrecedingBytes", count(*) OVER () AS "ryotqlRowCount" FROM "ryotqlRows") SELECT * FROM "ryotqlSized" WHERE "ryotqlOrdinal" = 1 OR "ryotqlPrecedingBytes" < ${budgetBytes} ORDER BY "ryotqlOrdinal"`;
 
 const executeSql = Effect.fn("executeRyotQLSql")(function* (
-	_executionScope: RyotQLExecutionScope,
 	query: SqlFragment,
 	queryName: string,
 	db: EffectPgDatabase,
-	budget: undefined | RyotQLResultBudget,
+	prefilterBytes: number | undefined,
 ) {
-	const statementQuery = budget === undefined ? query : boundedQuery(query, budget.remainingBytes);
+	const statementQuery =
+		prefilterBytes === undefined ? query : prefilteredQuery(query, prefilterBytes);
 	const { sql: statement } = pgDialect.sqlToQuery(statementQuery);
 	yield* Effect.logTrace("RyotQL SQL generated").pipe(
 		Effect.annotateLogs({ queryName, sql: statement }),
 	);
 	const rows = yield* mapDatabaseErrors(db.execute(statementQuery, "objects"));
-	if (budget === undefined) {
-		return rows;
-	}
-	const bytes = Number(rows[0]?.["ryotqlBytes"] ?? 0);
-	if (bytes > budget.remainingBytes) {
-		return yield* new RyotQLBadRequest({
-			reason: { code: "result-too-large", limitBytes: budget.limitBytes },
-		});
-	}
-	budget.remainingBytes -= bytes;
-	return rows.filter((row) => row["ryotqlOrdinal"] !== null);
+	return {
+		rows,
+		withheld:
+			prefilterBytes !== undefined && rows.length < Number(rows[0]?.["ryotqlRowCount"] ?? 0),
+	};
 });
+
+const noCursor = () => Effect.die("RyotQL query cannot resume from a cursor");
 
 const normalizeValue = (value: unknown, kind: ScalarKind) => {
 	if (kind === "number") {
@@ -1904,7 +1864,7 @@ const reconstructKind = (
 	if (value === null) {
 		return "null" as const;
 	}
-	if (hasRuntimeOutputKind(expr, scope)) {
+	if (hasRuntimeOutputKind(expr, scope, kindResolver)) {
 		if (!isFieldKind(runtimeKind)) {
 			throw new Error("RyotQL received an invalid runtime field kind");
 		}
@@ -1938,7 +1898,7 @@ const reconstructInclude = (
 		const fields = include.fields.map((field) => {
 			const value = item[offset++];
 			const kind = reconstructKind(field.expr, scope, value, item[offset]);
-			if (hasRuntimeOutputKind(field.expr, scope)) {
+			if (hasRuntimeOutputKind(field.expr, scope, kindResolver)) {
 				offset += 1;
 			}
 			return [field.key, normalizeValue(value, kind)] as const;
@@ -1999,16 +1959,54 @@ const queryOwnerIdentity = (executionScope: RyotQLExecutionScope, query: Expande
 			.sort(),
 	}).pipe(Effect.map(sha256Hex));
 
+const orderCursorValue = (kind: ScalarKind, value: unknown): CursorValue => {
+	if (value === null || value === undefined) {
+		return { value: null, kind: "null" };
+	}
+	const cursorValue = makeCursorValue(kind, kind === "date" ? value : normalizeValue(value, kind));
+	if (!cursorValue) {
+		throw new Error("RyotQL received an invalid order value");
+	}
+	return cursorValue;
+};
+
+const pageCursorAt =
+	(
+		rows: readonly Readonly<Record<string, unknown>>[],
+		kinds: readonly ScalarKind[],
+		directions: readonly Order["direction"][],
+		ownerIdentity: string,
+		executionScope: RyotQLExecutionScope,
+	) =>
+	(index: number) =>
+		Effect.suspend(() => {
+			const row = rows[index];
+			if (row === undefined) {
+				return Effect.die(new Error(`RyotQL page has no row ${index} to resume after`));
+			}
+			return encodeCursor(
+				kinds.map((kind, order) => orderCursorValue(kind, row[`o${order}`])),
+				directions,
+				ownerIdentity,
+				executionScope.sourceRevisions ?? {},
+			);
+		});
+
+const pageInfoRevisions = (executionScope: RyotQLExecutionScope) =>
+	Object.keys(executionScope.sourceRevisions ?? {}).length === 0
+		? {}
+		: { sourceRevisions: executionScope.sourceRevisions };
+
 const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function* (
 	executionScope: RyotQLExecutionScope,
 	query: AggregateQuery,
 	queryName: string,
 	db: EffectPgDatabase,
-	budget: undefined | RyotQLResultBudget,
+	prefilterBytes: number | undefined,
 ) {
 	const plan = planQuery(query, executionScope);
 	const groups = query.output.groupBy ?? [];
-	const deferral = aggregateDeferral(query, plan);
+	const deferral = aggregateDeferral(query);
 	const orders = groups.length === 0 ? [] : aggregateOrders(query, plan, deferral);
 	const kinds = orders.map((order) => order.kind);
 	const directions = orders.map((order) => order.direction);
@@ -2024,74 +2022,64 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 		: undefined;
 	if (cursor?.stale) {
 		return {
-			items: [],
-			type: "aggregate",
-			pageInfo: {
-				stale: true,
-				hasMore: false,
-				nextCursor: null,
-				limit: query.output.limit ?? 0,
-				sourceRevisions: executionScope.sourceRevisions,
-			},
-		} satisfies AggregateResult;
+			moreAfter: false,
+			cursorAt: noCursor,
+			result: {
+				items: [],
+				type: "aggregate",
+				pageInfo: {
+					stale: true,
+					hasMore: false,
+					nextCursor: null,
+					limit: query.output.limit ?? 0,
+					sourceRevisions: executionScope.sourceRevisions,
+				},
+			} satisfies AggregateResult,
+		} satisfies UncutPage<HmacSigner>;
 	}
-	const rows = yield* executeSql(
-		executionScope,
+	const { rows, withheld } = yield* executeSql(
 		compileAggregateQuery(query, plan, orders, cursor?.values, deferral),
 		queryName,
 		db,
-		budget,
+		prefilterBytes,
 	);
 	if (groups.length === 0) {
 		const items = rows.map((row) =>
 			reconstructAggregateItem(row, groups, query.output.measures, plan),
 		);
-		return { items, type: "aggregate" } satisfies AggregateResult;
+		return {
+			moreAfter: false,
+			cursorAt: noCursor,
+			result: { items, type: "aggregate" } satisfies AggregateResult,
+		} satisfies UncutPage<HmacSigner>;
 	}
-	const limit = query.output.limit;
-	if (limit === undefined) {
-		throw new Error("RyotQL grouped aggregate is missing a limit after validation");
+	const pageable = query.output.limit !== undefined;
+	const limit = query.output.limit ?? MAX_PAGE_ROWS;
+	if (!pageable && rows.length > limit) {
+		return yield* new RyotQLBadRequest({
+			reason: { limit, query: queryName, code: "too-many-groups" },
+		});
 	}
-	const hasMore = rows.length > limit;
 	const returnedRows = rows.slice(0, limit);
-	const items = returnedRows.map((row) =>
-		reconstructAggregateItem(row, groups, query.output.measures, plan),
-	);
-	const resumable = groups.every(
-		(_, index) =>
-			deferral?.groups.has(index) === true || orders.some((order) => order.column === `g${index}v`),
-	);
-	const last = hasMore && resumable ? returnedRows.at(-1) : undefined;
-	const nextCursor = last
-		? yield* encodeCursor(
-				orders.map((order): CursorValue => {
-					const value = last[order.column];
-					if (value === null || value === undefined) {
-						return { value: null, kind: "null" };
-					}
-					const cursorValue = makeCursorValue(order.kind, normalizeValue(value, order.kind));
-					if (!cursorValue) {
-						throw new Error("RyotQL received an invalid aggregate order value");
-					}
-					return cursorValue;
-				}),
-				directions,
-				ownerIdentity,
-				executionScope.sourceRevisions ?? {},
-			)
-		: null;
+	const moreAfter = rows.length > limit || withheld;
 	return {
-		items,
-		type: "aggregate",
-		pageInfo: {
-			limit,
-			hasMore,
-			nextCursor,
-			...(Object.keys(executionScope.sourceRevisions ?? {}).length === 0
-				? {}
-				: { sourceRevisions: executionScope.sourceRevisions }),
-		},
-	} satisfies AggregateResult;
+		moreAfter,
+		cursorAt: pageable
+			? pageCursorAt(returnedRows, kinds, directions, ownerIdentity, executionScope)
+			: noCursor,
+		result: {
+			type: "aggregate",
+			items: returnedRows.map((row) =>
+				reconstructAggregateItem(row, groups, query.output.measures, plan),
+			),
+			pageInfo: {
+				limit,
+				nextCursor: null,
+				hasMore: moreAfter,
+				...pageInfoRevisions(executionScope),
+			},
+		} satisfies AggregateResult,
+	} satisfies UncutPage<HmacSigner>;
 });
 
 const executeOutput = Effect.fnUntraced(function* (
@@ -2099,7 +2087,7 @@ const executeOutput = Effect.fnUntraced(function* (
 	query: ExpandedNamedQuery,
 	queryName: string,
 	db: EffectPgDatabase,
-	budget: undefined | RyotQLResultBudget,
+	prefilterBytes: number | undefined,
 ) {
 	if (query.output.type === "aggregate") {
 		return yield* executeAggregateQuery(
@@ -2107,7 +2095,7 @@ const executeOutput = Effect.fnUntraced(function* (
 			{ ...query, output: query.output },
 			queryName,
 			db,
-			budget,
+			prefilterBytes,
 		);
 	}
 	const rowsQuery = { ...query, output: query.output };
@@ -2127,26 +2115,28 @@ const executeOutput = Effect.fnUntraced(function* (
 		: undefined;
 	if (cursor?.stale) {
 		return {
-			items: [],
-			type: "rows",
-			pageInfo: {
-				stale: true,
-				hasMore: false,
-				nextCursor: null,
-				limit: rowsQuery.output.pagination.limit,
-				sourceRevisions: executionScope.sourceRevisions,
-			},
-		} satisfies RowsResult;
+			moreAfter: false,
+			cursorAt: noCursor,
+			result: {
+				items: [],
+				type: "rows",
+				pageInfo: {
+					stale: true,
+					hasMore: false,
+					nextCursor: null,
+					limit: rowsQuery.output.pagination.limit,
+					sourceRevisions: executionScope.sourceRevisions,
+				},
+			} satisfies RowsResult,
+		} satisfies UncutPage<HmacSigner>;
 	}
-	const rows = yield* executeSql(
-		executionScope,
+	const { rows, withheld } = yield* executeSql(
 		compileRowsQuery(rowsQuery, plan, orders, cursor?.values),
 		queryName,
 		db,
-		budget,
+		prefilterBytes,
 	);
 	const { limit } = rowsQuery.output.pagination;
-	const hasMore = rows.length > limit;
 	const returnedRows = rows.slice(0, limit);
 	const items = returnedRows.map((row) => {
 		const fields = rowsQuery.output.fields.map((field, index) => {
@@ -2159,41 +2149,27 @@ const executeOutput = Effect.fnUntraced(function* (
 		);
 		return Object.fromEntries([...fields, ...include]);
 	});
-	const last = hasMore ? returnedRows.at(-1) : undefined;
-	const nextCursor = last
-		? yield* encodeCursor(
-				orderKinds.map((kind, index): CursorValue => {
-					const value = last[`o${index}`];
-					if (value === null) {
-						return { value: null, kind: "null" };
-					}
-					const cursorValue = makeCursorValue(
-						kind,
-						kind === "date" ? value : normalizeValue(value, kind),
-					);
-					if (!cursorValue) {
-						throw new Error("RyotQL received an invalid order value");
-					}
-					return cursorValue;
-				}),
-				orderDirections,
-				ownerIdentity,
-				executionScope.sourceRevisions ?? {},
-			)
-		: null;
-
+	const moreAfter = rows.length > limit || withheld;
 	return {
-		items,
-		type: "rows",
-		pageInfo: {
-			limit,
-			hasMore,
-			nextCursor,
-			...(Object.keys(executionScope.sourceRevisions ?? {}).length === 0
-				? {}
-				: { sourceRevisions: executionScope.sourceRevisions }),
-		},
-	} satisfies RowsResult;
+		moreAfter,
+		cursorAt: pageCursorAt(
+			returnedRows,
+			orderKinds,
+			orderDirections,
+			ownerIdentity,
+			executionScope,
+		),
+		result: {
+			items,
+			type: "rows",
+			pageInfo: {
+				limit,
+				nextCursor: null,
+				hasMore: moreAfter,
+				...pageInfoRevisions(executionScope),
+			},
+		} satisfies RowsResult,
+	} satisfies UncutPage<HmacSigner>;
 });
 
 export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* (
@@ -2201,17 +2177,17 @@ export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* 
 	bound: ExpandedNamedQuery,
 	queryName: string,
 	db: EffectPgDatabase,
-	budget: undefined | RyotQLResultBudget,
+	prefilterBytes?: number,
 ) {
 	const query = foldQuery(bound);
 	if (!hasClosedRootOccursAtRange(query)) {
-		return yield* executeOutput(executionScope, query, queryName, db, budget);
+		return yield* executeOutput(executionScope, query, queryName, db, prefilterBytes);
 	}
 	// Postgres underestimates joins through library memberships by orders of magnitude and would start
 	// there, visiting every row the date range is meant to rule out.
 	yield* db.execute(sql`SET LOCAL join_collapse_limit = 1`);
 	yield* db.execute(sql`SET LOCAL from_collapse_limit = 1`);
-	const result = yield* executeOutput(executionScope, query, queryName, db, budget);
+	const result = yield* executeOutput(executionScope, query, queryName, db, prefilterBytes);
 	yield* db.execute(sql`SET LOCAL join_collapse_limit TO DEFAULT`);
 	yield* db.execute(sql`SET LOCAL from_collapse_limit TO DEFAULT`);
 	return result;

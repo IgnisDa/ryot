@@ -205,10 +205,13 @@ const readEntity = Effect.fnUntraced(function* (
 	language: null | string = null,
 ) {
 	const recipe = enrichmentEntityRecipe;
-	const response = yield* (yield* RyotQLService).executeForUser(userId, language, "kernel", {
-		arguments: { id: entityId },
-		source: { kind: "inline", document: recipe.document },
-	});
+	const response = yield* (yield* RyotQLService).executeForUser(
+		userId,
+		language,
+		"kernel",
+		{ arguments: { id: entityId }, source: { kind: "inline", document: recipe.document } },
+		"internal",
+	);
 	const [row] = Result.getOrThrow(recipe.decode(response));
 	assert(row);
 	return row;

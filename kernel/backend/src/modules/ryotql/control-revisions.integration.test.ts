@@ -37,7 +37,7 @@ const selection = (definitionOwner: QueryOwnerReference): Omit<RyotQLDocument, "
 			from: { alias: "item", table: "entity" },
 			output: {
 				type: "rows",
-				pagination: { limit: 1, maxLimit: 10 },
+				pagination: { limit: 1 },
 				orderBy: { type: "sort", otherwise: [] },
 				fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "item" } }],
 			},
@@ -169,14 +169,25 @@ layer(
 						reference: { kind: "custom" as const, savedViewId: SavedViewId.make("control-view") },
 					},
 				};
-				const savedFirst = (yield* service.executeForUser(owner, null, "plugin", savedRequest))
-					.data["items"];
+				const savedFirst = (yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					savedRequest,
+					"internal",
+				)).data["items"];
 				assert(savedFirst?.type === "rows" && savedFirst.pageInfo.nextCursor);
 				const savedContinuation = {
 					...savedRequest,
 					pages: { items: { after: savedFirst.pageInfo.nextCursor } },
 				};
-				const firstResponse = yield* service.executeForUser(owner, null, "plugin", request);
+				const firstResponse = yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					request,
+					"internal",
+				);
 				expect(firstResponse.execution.timeZone).toBe(TimeZone.make("Asia/Kolkata"));
 				const first = firstResponse.data["items"];
 				assert(first?.type === "rows" && first.pageInfo.nextCursor);
@@ -185,32 +196,44 @@ layer(
 				yield* TestClock.adjust("1 day");
 				yield* installRevisionPackage(makePackage(packageId, "unchanged", "id"));
 				yield* installRevisionPackage(makePackage(testPluginPackageId(), "unrelated", "name"));
-				const nextResponse = yield* service.executeForUser(owner, null, "plugin", continuation);
+				const nextResponse = yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					continuation,
+					"internal",
+				);
 				expect(nextResponse.data["items"]?.items).toEqual([{ id: "b" }]);
 				expect(
-					(yield* service.executeForUser(owner, null, "plugin", savedContinuation)).data["items"]
-						?.items,
+					(yield* service.executeForUser(owner, null, "plugin", savedContinuation, "internal"))
+						.data["items"]?.items,
 				).toEqual([{ id: "b" }]);
 				expect(nextResponse.execution).toEqual({
 					timeZone: firstResponse.execution.timeZone,
 					now: firstResponse.execution.now + 86400000,
 					weekStart: firstResponse.execution.weekStart,
 				});
-				const empty = yield* service.executeForUser(owner, null, "plugin", {
-					...request,
-					filter: { field: "value", operator: "is", value: "missing" },
-				});
+				const empty = yield* service.executeForUser(
+					owner,
+					null,
+					"plugin",
+					{ ...request, filter: { field: "value", operator: "is", value: "missing" } },
+					"internal",
+				);
 				expect(empty.data["items"]?.items).toEqual([]);
 				expect(empty.execution).toEqual(nextResponse.execution);
 				yield* installRevisionPackage(makePackage(packageId, "changed", "name"));
 				for (const continued of [continuation, savedContinuation]) {
 					assertExitFails(
-						yield* Effect.exit(service.executeForUser(owner, null, "plugin", continued)),
+						yield* Effect.exit(
+							service.executeForUser(owner, null, "plugin", continued, "internal"),
+						),
 						new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 					);
 				}
 				expect(
-					(yield* service.executeForUser(owner, null, "plugin", request)).data["items"]?.items,
+					(yield* service.executeForUser(owner, null, "plugin", request, "internal")).data["items"]
+						?.items,
 				).toEqual([{ id: "b" }]);
 			}),
 		testTimeout,
@@ -258,8 +281,8 @@ layer(
 						null,
 						"plugin",
 						{ sort: "value-asc", source: { query, packageId, kind: "plugin", scope: "system" } },
+						"internal",
 						"standard",
-						undefined,
 						definitionContext,
 					);
 				for (const field of ["name", undefined] as const) {

@@ -166,10 +166,16 @@ const executeRows = (query: RyotQLDocument["queries"][string], after?: string) =
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
 		return rowsOf(
-			yield* service.executeForUser(owner, null, "kernel", {
-				pages: { rows: { after } },
-				source: { kind: "inline", document: { queries: { rows: query } } },
-			}),
+			yield* service.executeForUser(
+				owner,
+				null,
+				"kernel",
+				{
+					pages: { rows: { after } },
+					source: { kind: "inline", document: { queries: { rows: query } } },
+				},
+				"internal",
+			),
 		);
 	});
 
@@ -333,22 +339,28 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				expect(result.pageInfo).toEqual({ limit: 100, hasMore: false, nextCursor: null });
 
 				const service = yield* RyotQLService;
-				const recipient = yield* service.executeForUser("recipient", null, "kernel", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								rows: rows(entity, {
-									joins: [element],
-									fields: [
-										field("id", column(entity, "id")),
-										field("ordinal", column(element, "ordinal")),
-									],
-								}),
+				const recipient = yield* service.executeForUser(
+					"recipient",
+					null,
+					"kernel",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									rows: rows(entity, {
+										joins: [element],
+										fields: [
+											field("id", column(entity, "id")),
+											field("ordinal", column(element, "ordinal")),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				expect(rowsOf(recipient).items).toEqual([
 					{ ordinal: 1, id: "hidden" },
 					{ ordinal: 2, id: "hidden" },
@@ -522,27 +534,43 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const alphaReference = { kind: "local", pluginId: PluginId.make(alpha.pluginId) } as const;
 				const betaReference = { kind: "local", pluginId: PluginId.make(beta.pluginId) } as const;
 				const firstPage = rowsOf(
-					yield* service.executeForUser(owner, null, "plugin", {
-						source: { kind: "inline", document: ownedElements(alphaReference) },
-					}),
+					yield* service.executeForUser(
+						owner,
+						null,
+						"plugin",
+						{ source: { kind: "inline", document: ownedElements(alphaReference) } },
+						"internal",
+					),
 				);
 				const cursor = firstPage.pageInfo.nextCursor;
 				assert(cursor !== null);
 
 				expect(
 					rowsOf(
-						yield* service.executeForUser(owner, null, "plugin", {
-							pages: { rows: { after: cursor } },
-							source: { kind: "inline", document: ownedElements(alphaReference) },
-						}),
+						yield* service.executeForUser(
+							owner,
+							null,
+							"plugin",
+							{
+								pages: { rows: { after: cursor } },
+								source: { kind: "inline", document: ownedElements(alphaReference) },
+							},
+							"internal",
+						),
 					).items,
 				).toEqual([{ ordinal: 2 }]);
 				expect(
 					yield* Effect.flip(
-						service.executeForUser(owner, null, "plugin", {
-							pages: { rows: { after: cursor } },
-							source: { kind: "inline", document: ownedElements(betaReference) },
-						}),
+						service.executeForUser(
+							owner,
+							null,
+							"plugin",
+							{
+								pages: { rows: { after: cursor } },
+								source: { kind: "inline", document: ownedElements(betaReference) },
+							},
+							"internal",
+						),
 					),
 				).toMatchObject({ reason: { code: "invalid-cursor" } });
 
@@ -558,17 +586,21 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							null,
 							"plugin",
 							{ source: { kind: "inline", document: ownedElements(self) } },
+							"internal",
 							"standard",
-							undefined,
 							definitionContext,
 						),
 					).items,
 				).toEqual([{ ordinal: 1 }]);
 				expect(
 					yield* Effect.flip(
-						service.executeForUser(owner, null, "plugin", {
-							source: { kind: "inline", document: ownedElements(self) },
-						}),
+						service.executeForUser(
+							owner,
+							null,
+							"plugin",
+							{ source: { kind: "inline", document: ownedElements(self) } },
+							"internal",
+						),
 					),
 				).toMatchObject({
 					reason: { reference: self, issue: "self-unbound", code: "unresolved-query-owner" },

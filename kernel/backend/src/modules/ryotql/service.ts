@@ -9,11 +9,11 @@ import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/refer
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { documentTables, type RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
-import {
-	type PresentationSelection,
-	type QueryExecution,
-	RyotQLResponse,
-	type RyotQLResult,
+import type {
+	PresentationSelection,
+	QueryExecution,
+	RowsResult,
+	RyotQLResult,
 } from "@ryot-io/contract/modules/ryotql/language";
 import { argumentIssuesMessage, bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import {
@@ -55,7 +55,12 @@ import {
 	type ValidatedRyotQLDocument,
 } from "@ryot-io/ryotql/binding";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
-import { type ExpandedRyotQLDocument, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
+import { PAGE_BUDGET_BYTES, type PageAudience, queryPaging } from "@ryot-io/ryotql/paging";
+import {
+	type ExpandedNamedQuery,
+	type ExpandedRyotQLDocument,
+	validateRyotQLDocument,
+} from "@ryot-io/ryotql/validator";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
@@ -74,6 +79,13 @@ import { plugin, pluginInstallation } from "#schema/tables/core";
 import { bindRyotQLDocument, type PluginBinding, pluginIdentityReferences } from "./binding";
 import type { RyotQLAuthorityScope, RyotQLExecutionScope } from "./catalog";
 import { compileSubjectSet, executeNamedQuery } from "./executor";
+import {
+	cutPage,
+	fixedEntriesBytes,
+	presentLeadingRows,
+	responseOverheadBytes,
+	splitBudget,
+} from "./page-cut";
 import { RyotQLSources } from "./sources";
 
 const RYOTQL_STATEMENT_TIMEOUT_MS = 30_000;
@@ -272,8 +284,8 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				scope: RyotQLExecutionScope,
 				document: ExpandedRyotQLDocument,
 				options: {
+					readonly audience: PageAudience;
 					readonly execution: QueryExecution;
-					readonly resultBytes: number | undefined;
 					readonly loadCatalog: Effect.Effect<ReadonlyArray<PluginBinding>, E, R>;
 				},
 			) {
@@ -282,10 +294,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				if (validated.error !== null) {
 					return yield* invalidQuery(validated.error);
 				}
-				const budget =
-					options.resultBytes === undefined
-						? undefined
-						: { limitBytes: options.resultBytes, remainingBytes: options.resultBytes };
 				const projection = Effect.fnUntraced(function* (source: RyotQLDocument) {
 					const expanded = yield* Effect.fromResult(
 						Result.flatMap(validateAuthoredDocument(source), (authored) =>
@@ -316,13 +324,14 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					if (!query) {
 						return yield* invalidQuery("Missing presentation query");
 					}
-					return yield* executeNamedQuery(scope, query, "items", transaction, budget).pipe(
+					return (yield* executeNamedQuery(scope, query, "items", transaction).pipe(
 						Effect.provideService(HmacSigner, signer),
-					);
+					)).result;
 				});
 				const present = Effect.fnUntraced(function* (
 					result: RyotQLResult,
 					selection: undefined | PresentationSelection,
+					shareBytes: number | undefined,
 				) {
 					if (!selection || result.type !== "rows") {
 						return result;
@@ -330,18 +339,18 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					if (scope.type !== "user") {
 						return yield* invalidQuery("Entity presentations require a user scope");
 					}
-					const ids = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(
-						result.items.map((row) => row[selection.entityId]),
-					).pipe(
-						Effect.mapError(() =>
-							invalidQuery("Presentation selection must name an entity ID field"),
-						),
-					);
-					const payloads = new Map<string, EntityPresentationPayload>();
 					const catalog = yield* catalogs.forUser(scope.userId);
-					for (let offset = 0; offset < ids.length; offset += 100) {
+					const presentChunk = Effect.fnUntraced(function* (chunk: RowsResult["items"]) {
+						const ids = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(
+							chunk.map((row) => row[selection.entityId]),
+						).pipe(
+							Effect.mapError(() =>
+								invalidQuery("Presentation selection must name an entity ID field"),
+							),
+						);
+						const payloads = new Map<string, EntityPresentationPayload>();
 						const identities = yield* Schema.decodeUnknownEffect(PresentationIdentities)(
-							yield* projection(presentationIdentities(ids.slice(offset, offset + 100))),
+							yield* projection(presentationIdentities(ids)),
 						).pipe(Effect.mapError(() => invalidQuery("Invalid presentation identities")));
 						for (const installedPlugin of catalog.plugins.filter(
 							(candidate) => candidate.health === "ready" && candidate.isDefinitionEffective,
@@ -432,50 +441,62 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 								}
 							}
 						}
-					}
-					return {
-						...result,
-						items: result.items.map((row, index) => ({
+						return chunk.map((row, index) => ({
 							...row,
 							[ENTITY_PRESENTATION_FIELD]: payloads.get(ids[index] ?? "") ?? null,
-						})),
+						}));
+					});
+					return {
+						...result,
+						items: yield* presentLeadingRows(result.items, shareBytes, presentChunk),
 					};
 				});
-				const results: Array<readonly [string, RyotQLResult]> = [];
-				for (const [name, query] of Object.entries(bound.queries)) {
-					results.push([
+				const run = (name: string, query: ExpandedNamedQuery, prefilterBytes?: number) =>
+					executeNamedQuery(
+						{ ...scope, cursorIdentity: `${scope.cursorIdentity ?? ""}:${name}` },
+						query,
 						name,
-						yield* executeNamedQuery(
-							{ ...scope, cursorIdentity: `${scope.cursorIdentity ?? ""}:${name}` },
-							query,
-							name,
-							transaction,
-							budget,
-						).pipe(
-							Effect.provideService(HmacSigner, signer),
-							Effect.flatMap((result) =>
-								present(
-									result,
-									query.output.type === "rows" ? query.output.presentation : undefined,
-								),
-							),
+						transaction,
+						prefilterBytes,
+					).pipe(
+						Effect.provideService(HmacSigner, signer),
+						Effect.flatMap((uncut) =>
+							present(
+								uncut.result,
+								query.output.type === "rows" ? query.output.presentation : undefined,
+								prefilterBytes,
+							).pipe(Effect.map((result) => ({ ...uncut, result }))),
 						),
+					);
+				const queries = Object.entries(bound.queries);
+				const budget = PAGE_BUDGET_BYTES[options.audience];
+				const overhead = responseOverheadBytes(options.execution);
+				const fixed = new Map<string, RyotQLResult>();
+				for (const [name, query] of queries) {
+					if (queryPaging(query) === null) {
+						fixed.set(name, (yield* run(name, query)).result);
+					}
+				}
+				const share =
+					budget === undefined
+						? undefined
+						: splitBudget(
+								budget,
+								overhead,
+								yield* fixedEntriesBytes([...fixed], budget - overhead),
+								queries.length - fixed.size,
+							);
+				const data: (readonly [string, RyotQLResult])[] = [];
+				for (const [name, query] of queries) {
+					data.push([
+						name,
+						fixed.get(name) ??
+							(yield* cutPage(name, yield* run(name, query, share), share).pipe(
+								Effect.provideService(HmacSigner, signer),
+							)),
 					]);
 				}
-				const response = { data: Object.fromEntries(results) };
-				if (
-					budget &&
-					Buffer.byteLength(
-						yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(response).pipe(
-							Effect.orDie,
-						),
-					) > budget.limitBytes
-				) {
-					return yield* new RyotQLBadRequest({
-						reason: { code: "result-too-large", limitBytes: budget.limitBytes },
-					});
-				}
-				return response;
+				return { data: Object.fromEntries(data) };
 			});
 
 			const controlSchemas = Effect.fn("RyotQLService.controlSchemas")(function* (
@@ -790,7 +811,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 			const executeWithScope = Effect.fn("RyotQLService.executeWithScope")(function* (
 				scope: RyotQLAuthorityScope,
 				request: ExecutionRequest,
-				resultBytes?: number,
+				audience: PageAudience,
 			) {
 				let authored: undefined | ValidatedRyotQLDocument;
 				if (request.source.kind === "inline" && request.source.document.controls === undefined) {
@@ -850,7 +871,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							authored === undefined ? {} : { authored },
 						);
 						const result = yield* runDocument(transaction, prepared.scope, prepared.document, {
-							resultBytes,
+							audience,
 							execution: prepared.execution,
 							loadCatalog: scopePlugins(transaction, prepared.scope),
 						});
@@ -914,7 +935,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				owner: DeclaredOwner,
 				document: RyotQLDocument,
 				request: { readonly query?: string } & Omit<ExecutionRequest, "source">,
-				resultBytes: number,
+				audience: PageAudience,
 				presentationRevisions?: Readonly<Record<string, string>>,
 			) {
 				const scope = {
@@ -944,7 +965,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							{ executionNow: now },
 						);
 						const result = yield* runDocument(transaction, prepared.scope, prepared.document, {
-							resultBytes,
+							audience,
 							execution: prepared.execution,
 							loadCatalog: scopePlugins(transaction, scope),
 						});
@@ -989,8 +1010,8 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				language: null | string,
 				audience: RyotQLAudience,
 				request: ExecutionRequest,
+				pageAudience: PageAudience,
 				accessClass: AccessClass = "standard",
-				resultBytes?: number,
 				definitionContext?: DefinitionReadContext,
 			) => {
 				const scope = {
@@ -1001,20 +1022,20 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					type: "user",
 					definitionContext,
 				} as const;
-				return executeWithScope(scope, request, resultBytes);
+				return executeWithScope(scope, request, pageAudience);
 			};
 
 			const executeForPlugin = (
 				scope: Omit<Extract<RyotQLAuthorityScope, { type: "plugin" }>, "type">,
 				request: ExecutionRequest,
-				resultBytes: number,
+				pageAudience: PageAudience,
 			) =>
-				executeWithScope({ ...scope, type: "plugin" }, request, resultBytes).pipe(
+				executeWithScope({ ...scope, type: "plugin" }, request, pageAudience).pipe(
 					Effect.catchTag("DemoOperationProtected", demoScopeFailure),
 				);
 
 			const executeForAdmin = (request: ExecutionRequest) =>
-				executeWithScope({ type: "admin" }, request).pipe(
+				executeWithScope({ type: "admin" }, request, "screen").pipe(
 					Effect.catchTag("DemoOperationProtected", demoScopeFailure),
 				);
 
@@ -1031,6 +1052,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							user.preferences.contentLanguage,
 							audience,
 							request,
+							"screen",
 							authorization.accessClass,
 						),
 					),

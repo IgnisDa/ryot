@@ -71,6 +71,7 @@ import { allCollectionsRecipe } from "@ryot-io/ryotql-recipes/collections";
 import { navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { pluginClientCatalogRecipe } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { parameters } from "@ryot-io/ryotql/authoring";
+import { queryPaging } from "@ryot-io/ryotql/paging";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -207,32 +208,38 @@ layer(makeServiceLayer())((test) => {
 					castNumber(jsonPath(column(source, "projection"), "score")),
 					sourceScope,
 				);
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								ranking: rows(subject, {
-									orderBy: [descending(total)],
-									fields: [
-										field("total", total),
-										field("sameTotal", total),
-										field("count", count(source, sourceScope)),
-										field("events", countDistinct(source, column(source, "id"), sourceScope)),
-										field(
-											"entities",
-											countDistinct(source, column(source, "entityId"), sourceScope),
-										),
-										field(
-											"sessions",
-											countDistinct(source, column(source, "sessionEntityId"), sourceScope),
-										),
-									],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									ranking: rows(subject, {
+										orderBy: [descending(total)],
+										fields: [
+											field("total", total),
+											field("sameTotal", total),
+											field("count", count(source, sourceScope)),
+											field("events", countDistinct(source, column(source, "id"), sourceScope)),
+											field(
+												"entities",
+												countDistinct(source, column(source, "entityId"), sourceScope),
+											),
+											field(
+												"sessions",
+												countDistinct(source, column(source, "sessionEntityId"), sourceScope),
+											),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements.find((value) =>
 					value.includes("left join derived_value p on p.user_id = e.user_id"),
@@ -258,19 +265,25 @@ layer(makeServiceLayer())((test) => {
 				const subject = table("entity", "subject");
 				const source = table("event", "source");
 				const sourceScope = { where: eq(column(source, "entityId"), column(subject, "id")) };
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								ranking: rows(subject, {
-									orderBy: [ascending(column(subject, "name"))],
-									fields: [field("events", count(source, sourceScope))],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									ranking: rows(subject, {
+										orderBy: [ascending(column(subject, "name"))],
+										fields: [field("events", count(source, sourceScope))],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements.find((value) => value.includes('"ryotqlPage"'));
 				assert(statement);
@@ -295,23 +308,29 @@ layer(makeServiceLayer())((test) => {
 						orderBy: [descending(column(source, "occurredAt"))],
 						where: eq(column(source, "entityId"), column(subject, "id")),
 					});
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								latest: rows(subject, {
-									orderBy: [ascending(column(subject, "name"))],
-									fields: [
-										field("slug", latest(column(source, "eventSchemaSlug"))),
-										field("session", latest(column(source, "sessionEntityId"))),
-										field("sameSession", latest(column(source, "sessionEntityId"))),
-									],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									latest: rows(subject, {
+										orderBy: [ascending(column(subject, "name"))],
+										fields: [
+											field("slug", latest(column(source, "eventSchemaSlug"))),
+											field("session", latest(column(source, "sessionEntityId"))),
+											field("sameSession", latest(column(source, "sessionEntityId"))),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements.findLast((value) => value.includes('"ryotqlPage"'));
 				assert(statement);
@@ -348,19 +367,25 @@ layer(makeServiceLayer())((test) => {
 					},
 				) =>
 					Effect.gen(function* () {
-						yield* service.executeForUser("user-1", null, "plugin", {
-							source: {
-								kind: "inline",
-								document: {
-									queries: {
-										branches: rows(subject, {
-											orderBy: [ascending(column(subject, "id"))],
-											...query,
-										}),
+						yield* service.executeForUser(
+							"user-1",
+							null,
+							"plugin",
+							{
+								source: {
+									kind: "inline",
+									document: {
+										queries: {
+											branches: rows(subject, {
+												orderBy: [ascending(column(subject, "id"))],
+												...query,
+											}),
+										},
 									},
 								},
 							},
-						});
+							"internal",
+						);
 						const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
 							value.includes("CASE"),
 						);
@@ -419,37 +444,49 @@ layer(makeServiceLayer())((test) => {
 				const until = castDate(literal("2026-09-08"));
 				const service = yield* RyotQLService;
 				const orderBy = [ascending(occursAt)];
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								open: rows(entity, {
-									orderBy,
-									where: gte(occursAt, from),
-									fields: [field("id", column(entity, "id"))],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									open: rows(entity, {
+										orderBy,
+										where: gte(occursAt, from),
+										fields: [field("id", column(entity, "id"))],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const recorded = yield* RecordedStatements;
 				expect((yield* recorded.statements).join()).not.toContain("join_collapse_limit");
 
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								closed: rows(entity, {
-									orderBy,
-									fields: [field("id", column(entity, "id"))],
-									where: and(gte(occursAt, from), lte(occursAt, until)),
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									closed: rows(entity, {
+										orderBy,
+										fields: [field("id", column(entity, "id"))],
+										where: and(gte(occursAt, from), lte(occursAt, until)),
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* recorded.statements;
 				const forced = statements.findIndex((value) => value.includes("join_collapse_limit = 1"));
 				const reset = statements.findIndex((value) =>
@@ -470,23 +507,29 @@ layer(makeServiceLayer())((test) => {
 				const entity = table("entity", "entity");
 				const occursAt = column(entity, "occursAt");
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: rows(entity, {
-									fields: [field("id", column(entity, "id"))],
-									where: and(
-										gte(occursAt, castDate(literal("2026-09-01"))),
-										lt(occursAt, castDate(literal("2026-09-08T00:00:00.000Z"))),
-										lt(occursAt, castDate(literal("2026-02-30"))),
-									),
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: rows(entity, {
+										fields: [field("id", column(entity, "id"))],
+										where: and(
+											gte(occursAt, castDate(literal("2026-09-01"))),
+											lt(occursAt, castDate(literal("2026-09-08T00:00:00.000Z"))),
+											lt(occursAt, castDate(literal("2026-02-30"))),
+										),
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
 					value.includes("occurs_at"),
 				);
@@ -507,29 +550,35 @@ layer(makeServiceLayer())((test) => {
 				const state = (alias: typeof link) =>
 					castText(jsonPath(column(alias, "projection"), "state"));
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: rows(entity, {
-									where: eq(state(link), literal("ready")),
-									fields: [field("id", column(entity, "id")), field("state", state(link))],
-									joins: [
-										join(
-											"inner",
-											link,
-											and(
-												eq(column(link, "sourceEntityId"), column(entity, "id")),
-												isNotNull(state(link)),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: rows(entity, {
+										where: eq(state(link), literal("ready")),
+										fields: [field("id", column(entity, "id")), field("state", state(link))],
+										joins: [
+											join(
+												"inner",
+												link,
+												and(
+													eq(column(link, "sourceEntityId"), column(entity, "id")),
+													isNotNull(state(link)),
+												),
 											),
-										),
-									],
-								}),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
 					value.includes('"relationship"'),
 				);
@@ -552,23 +601,29 @@ layer(makeServiceLayer())((test) => {
 				const occursAt = column(entity, "occursAt");
 				const timeZone = "Asia/Kolkata";
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: rows(entity, {
-									fields: [field("id", column(entity, "id"))],
-									where: or(
-										isNull(occursAt),
-										gte(occursAt, castDate(localDate(currentDate(), { timeZone }))),
-										lt(castDate(localDate(occursAt, { timeZone })), occursAt),
-									),
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: rows(entity, {
+										fields: [field("id", column(entity, "id"))],
+										where: or(
+											isNull(occursAt),
+											gte(occursAt, castDate(localDate(currentDate(), { timeZone }))),
+											lt(castDate(localDate(occursAt, { timeZone })), occursAt),
+										),
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
 					value.includes("occurs_at"),
 				);
@@ -588,40 +643,46 @@ layer(makeServiceLayer())((test) => {
 			Effect.gen(function* () {
 				const entity = table("entity", "entity");
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								hours: aggregate(entity, {
-									limit: 24,
-									orderBy: [groupDescending("hour")],
-									measures: [measure("count", { function: "count" })],
-									groupBy: [
-										field(
-											"hour",
-											localHour(column(entity, "createdAt"), { timeZone: "America/New_York" }),
-										),
-									],
-								}),
-								years: aggregate(entity, {
-									limit: 100,
-									orderBy: [groupDescending("year")],
-									measures: [measure("count", { function: "count" })],
-									groupBy: [
-										field(
-											"year",
-											dateBucket(column(entity, "createdAt"), {
-												bucket: "year",
-												timeZone: "Pacific/Auckland",
-											}),
-										),
-									],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									hours: aggregate(entity, {
+										limit: 24,
+										orderBy: [groupDescending("hour")],
+										measures: [measure("count", { function: "count" })],
+										groupBy: [
+											field(
+												"hour",
+												localHour(column(entity, "createdAt"), { timeZone: "America/New_York" }),
+											),
+										],
+									}),
+									years: aggregate(entity, {
+										limit: 100,
+										orderBy: [groupDescending("year")],
+										measures: [measure("count", { function: "count" })],
+										groupBy: [
+											field(
+												"year",
+												dateBucket(column(entity, "createdAt"), {
+													bucket: "year",
+													timeZone: "Pacific/Auckland",
+												}),
+											),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				expect(
 					statements.some((statement) =>
@@ -662,28 +723,34 @@ layer(makeServiceLayer())((test) => {
 						or(eq(column(subject, "id"), literal("a")), eq(column(window, "id"), literal("b"))),
 					),
 				};
-				yield* service.executeForUser("user-1", null, "plugin", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								rows: rows(subject, {
-									fields: [
-										field("count", count(source, query)),
-										field(
-											"sum",
-											sum(
-												source,
-												castNumber(jsonPath(column(source, "properties"), "score")),
-												query,
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"plugin",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									rows: rows(subject, {
+										fields: [
+											field("count", count(source, query)),
+											field(
+												"sum",
+												sum(
+													source,
+													castNumber(jsonPath(column(source, "properties"), "score")),
+													query,
+												),
 											),
-										),
-									],
-								}),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements.at(-1);
 				assert(statement);
@@ -748,16 +815,22 @@ layer(makeServiceLayer())((test) => {
 						joins: [jsonElementsJoin("inner", "entry", column(source, "properties"))],
 					},
 				]) {
-					yield* service.executeForUser("user-1", null, "plugin", {
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									rows: rows(subject, { fields: [field("count", count(source, query))] }),
+					yield* service.executeForUser(
+						"user-1",
+						null,
+						"plugin",
+						{
+							source: {
+								kind: "inline",
+								document: {
+									queries: {
+										rows: rows(subject, { fields: [field("count", count(source, query))] }),
+									},
 								},
 							},
 						},
-					});
+						"internal",
+					);
 				}
 				const statements = yield* (yield* RecordedStatements).statements;
 				expect(
@@ -777,9 +850,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { document: doc, kind: "inline" },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { document: doc, kind: "inline" } },
+					"internal",
+				);
 
 				expect(Object.keys(response.data)).toEqual(["first", "second"]);
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -807,15 +884,19 @@ layer(makeServiceLayer())((test) => {
 				source: { kind: "inline", document: recipe.document } as const,
 				pages: Object.fromEntries(
 					Object.entries(recipe.document.queries).flatMap(([key, query]) =>
-						query.output.type === "rows" || query.output.groupBy?.length
-							? [[key, { limit: 1 }]]
-							: [],
+						queryPaging(query) === null ? [] : [[key, { limit: 1 }]],
 					),
 				),
 			};
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", recipeRequest);
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					recipeRequest,
+					"internal",
+				);
 
 				expect(Result.getOrThrow(recipe.decode(response))).toEqual({
 					items: [],
@@ -847,9 +928,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const firstExecution = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: { queries: { entities: query } } },
-				});
+				const firstExecution = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: { queries: { entities: query } } } },
+					"internal",
+				);
 				const result = firstExecution.data["entities"];
 				if (result?.type !== "rows" || result.pageInfo.nextCursor === null) {
 					throw new Error("Expected rows cursor");
@@ -861,20 +946,23 @@ layer(
 					nextCursor: anyOf(String),
 				});
 
-				yield* service.executeForUser("user-1", null, "kernel", {
-					pages: { entities: { after: result.pageInfo.nextCursor } },
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: {
-									...query,
-									output: { ...query.output, pagination: { limit: 1, maxLimit: 1 } },
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{
+						pages: { entities: { after: result.pageInfo.nextCursor } },
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: { ...query, output: { ...query.output, pagination: { limit: 1 } } },
 								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[5];
@@ -911,13 +999,19 @@ layer(makeServiceLayer())((test) => {
 				const service = yield* RyotQLService;
 				for (const after of cases) {
 					const exit = yield* Effect.exit(
-						service.executeForUser("user-1", null, "kernel", {
-							pages: { entities: { after: after } },
-							source: {
-								kind: "inline",
-								document: { queries: { entities: rows(entity, { limit: 1, fields: [] }) } },
+						service.executeForUser(
+							"user-1",
+							null,
+							"kernel",
+							{
+								pages: { entities: { after: after } },
+								source: {
+									kind: "inline",
+									document: { queries: { entities: rows(entity, { limit: 1, fields: [] }) } },
+								},
 							},
-						}),
+							"internal",
+						),
 					);
 					expect(exit._tag).toBe("Failure");
 				}
@@ -948,9 +1042,13 @@ layer(makeServiceLayer())((test) => {
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
 				const error = yield* Effect.flip(
-					service.executeForUser("user-1", null, "kernel", {
-						source: { kind: "inline", document: invalid },
-					}),
+					service.executeForUser(
+						"user-1",
+						null,
+						"kernel",
+						{ source: { kind: "inline", document: invalid } },
+						"internal",
+					),
 				);
 
 				expect(error).toMatchObject({ reason: { code: "invalid-query" } });
@@ -995,6 +1093,7 @@ layer(makeServiceLayer())((test) => {
 							null,
 							"kernel",
 							{ source: { kind: "inline", document: candidate } },
+							"internal",
 							"demo",
 						),
 					);
@@ -1007,6 +1106,7 @@ layer(makeServiceLayer())((test) => {
 						null,
 						"kernel",
 						{ source: { kind: "inline", document: invalid } },
+						"internal",
 						"demo",
 					),
 				);
@@ -1045,6 +1145,7 @@ layer(makeServiceLayer())((test) => {
 					null,
 					"kernel",
 					{ source: { kind: "inline", document: details } },
+					"internal",
 					"standard",
 				);
 				yield* service.executeForUser(
@@ -1052,6 +1153,7 @@ layer(makeServiceLayer())((test) => {
 					null,
 					"kernel",
 					{ source: { kind: "inline", document: summary } },
+					"internal",
 					"demo",
 				);
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -1116,12 +1218,18 @@ layer(makeServiceLayer())((test) => {
 					}
 				}
 				const sandboxError = yield* Effect.flip(
-					service.executeForUser("user-1", null, "plugin", {
-						source: {
-							kind: "inline",
-							document: { queries: { backups: rows(backup, { fields: [] }) } },
+					service.executeForUser(
+						"user-1",
+						null,
+						"plugin",
+						{
+							source: {
+								kind: "inline",
+								document: { queries: { backups: rows(backup, { fields: [] }) } },
+							},
 						},
-					}),
+						"internal",
+					),
 				);
 				expect(sandboxError).toBeInstanceOf(RyotQLBadRequest);
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -1150,9 +1258,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -1171,9 +1283,13 @@ layer(makeServiceLayer())((test) => {
 		() => {
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: navigationRecipe.document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: navigationRecipe.document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const savedViews = statements[3];
@@ -1193,9 +1309,13 @@ layer(makeServiceLayer())((test) => {
 		() => {
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: pluginClientCatalogRecipe.document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: pluginClientCatalogRecipe.document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const installations = statements[3];
@@ -1255,9 +1375,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				expect(statements[2]).toMatch(
@@ -1296,9 +1420,13 @@ layer(makeServiceLayer(Effect.succeed([{ f0v: 4, f0k: "unexpected" }])))((test) 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
 				const exit = yield* Effect.exit(
-					service.executeForUser("user-1", null, "kernel", {
-						source: { kind: "inline", document: document },
-					}),
+					service.executeForUser(
+						"user-1",
+						null,
+						"kernel",
+						{ source: { kind: "inline", document: document } },
+						"internal",
+					),
 				);
 
 				expect(exit._tag).toBe("Failure");
@@ -1355,9 +1483,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 				const statements = yield* (yield* RecordedStatements).statements;
 				const groupedStatement = statements.find((statement) => statement.includes('AS "g0v"'));
 
@@ -1406,9 +1538,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				for (const statement of statements.slice(2)) {
@@ -1449,9 +1585,13 @@ layer(makeServiceLayer(Effect.succeed([{ f0v: new Date("2026-09-25T00:00:00.000Z
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const today = "(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')";
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -1484,9 +1624,13 @@ layer(makeServiceLayer(Effect.succeed([{ f0k: "text", f0v: "Discord configured" 
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				expect(response.data["channels"]).toEqual({
 					type: "rows",
@@ -1558,9 +1702,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				expect(response.data["integrations"]).toEqual({
 					type: "rows",
@@ -1626,9 +1774,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				expect(response.data["subscriptions"]).toEqual({
 					type: "rows",
@@ -1678,9 +1830,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -1722,9 +1878,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -1764,9 +1924,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -1800,9 +1964,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				for (const statement of statements.slice(2)) {
@@ -1858,9 +2026,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -1936,7 +2108,7 @@ layer(makeServiceLayer())((test) => {
 						eventSchemas: [{ entitySchemaSlug: "item", eventSchemaSlug: "review" }],
 					},
 					{ source: { kind: "inline", document: document } },
-					1_048_576,
+					"sandbox",
 				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -1983,7 +2155,7 @@ layer(makeServiceLayer())((test) => {
 								document: { queries: { plugins: rows(plugin, { fields: [] }) } },
 							},
 						},
-						1_048_576,
+						"sandbox",
 					),
 				);
 
@@ -2022,8 +2194,8 @@ layer(makeServiceLayer())((test) => {
 							},
 						},
 					},
+					"internal",
 					"standard",
-					undefined,
 					{ pluginId: PluginId.make("own-id"), pluginRevisionId: PluginRevisionId.make("own-v1") },
 				);
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -2054,9 +2226,13 @@ layer(makeServiceLayer())((test) => {
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
 				yield* service.executeForAdmin({ source: { kind: "inline", document: document } });
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const [adminSubscriptions, adminInstallations] = statements.slice(2, 4);
@@ -2118,9 +2294,13 @@ layer(
 			const createdAt = new Date("2026-08-07T12:00:00.000Z");
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 				const result = response.data["__proto__"];
 				if (result?.type !== "rows") {
 					throw new Error("Expected reserved query result");
@@ -2171,9 +2351,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -2219,9 +2403,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -2275,10 +2463,13 @@ layer(makeServiceLayer())((test) => {
 	const statementFor = (values: { readonly slugs: string[]; readonly everything: boolean }) =>
 		Effect.gen(function* () {
 			const service = yield* RyotQLService;
-			yield* service.executeForUser("user-1", null, "kernel", {
-				arguments: values,
-				source: { document, kind: "inline" },
-			});
+			yield* service.executeForUser(
+				"user-1",
+				null,
+				"kernel",
+				{ arguments: values, source: { document, kind: "inline" } },
+				"internal",
+			);
 			const statement = (yield* (yield* RecordedStatements).statements).at(-1);
 			assert(statement);
 			return statement;
@@ -2311,22 +2502,28 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: {
-						kind: "inline",
-						document: {
-							queries: {
-								entities: rows(entity, {
-									fields: [field("id", column(entity, "id"))],
-									orderBy: [
-										descending(column(entity, "createdAt")),
-										descending(column(entity, "populatedAt")),
-									],
-								}),
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									entities: rows(entity, {
+										fields: [field("id", column(entity, "id"))],
+										orderBy: [
+											descending(column(entity, "createdAt")),
+											descending(column(entity, "populatedAt")),
+										],
+									}),
+								},
 							},
 						},
 					},
-				});
+					"internal",
+				);
 				const statement = (yield* (yield* RecordedStatements).statements).at(-1);
 				assert(statement);
 				expect(statement).toMatch(/t0\."created_at" DESC, t0\."populated_at" DESC NULLS LAST/);
@@ -2361,12 +2558,20 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", "es", "kernel", {
-					source: { kind: "inline", document: localizedDocument },
-				});
-				yield* service.executeForUser("user-1", "es", "kernel", {
-					source: { kind: "inline", document: statusDocument },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					"es",
+					"kernel",
+					{ source: { kind: "inline", document: localizedDocument } },
+					"internal",
+				);
+				yield* service.executeForUser(
+					"user-1",
+					"es",
+					"kernel",
+					{ source: { kind: "inline", document: statusDocument } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const localizedStatement = statements[2];
@@ -2444,9 +2649,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				expect(statements.slice(2)).toHaveLength(1);
@@ -2551,9 +2760,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -2615,9 +2828,13 @@ layer(
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				const response = yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
 				const statement = statements[2];
@@ -2682,9 +2899,13 @@ layer(makeServiceLayer())((test) => {
 
 			return Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				yield* service.executeForUser("user-1", null, "kernel", {
-					source: { kind: "inline", document: document },
-				});
+				yield* service.executeForUser(
+					"user-1",
+					null,
+					"kernel",
+					{ source: { kind: "inline", document: document } },
+					"internal",
+				);
 
 				const statement = (yield* (yield* RecordedStatements).statements)[2];
 				expect(statement).not.toContain("DROP TABLE");
@@ -2724,9 +2945,13 @@ layer(makeServiceLayer(Effect.fail(new DbError({ code: "57014", message: "statem
 				Effect.gen(function* () {
 					const service = yield* RyotQLService;
 					const error = yield* Effect.flip(
-						service.executeForUser("user-1", null, "kernel", {
-							source: { kind: "inline", document: allCollectionsRecipe.document },
-						}),
+						service.executeForUser(
+							"user-1",
+							null,
+							"kernel",
+							{ source: { kind: "inline", document: allCollectionsRecipe.document } },
+							"internal",
+						),
 					);
 
 					expect(error).toMatchObject({ reason: { limitMs: 30_000, code: "query-timeout" } });

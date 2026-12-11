@@ -26,7 +26,6 @@ export const entities = defineRecipe({
   queries: {
     items: selectedRows(entity, {
       limit: 20,
-      maxLimit: 100,
       selection: { id: selectedField(column(entity, "id"), Schema.String) },
       where: input.whenSet("name", eq(column(entity, "name"), input.value("name"))),
     }),
@@ -49,9 +48,13 @@ Only null and omission count as unset; empty strings, zero, false, and empty lis
 Defaults apply to omitted keys through AppSchema. Explicit null is preserved: an unguarded list or
 choice needs a concrete list or enum value and fails binding when given null.
 
-Rows and aggregates declare `limit` and `maxLimit`; builder defaults are 20 for both. Includes have
-fixed limits. Authored documents cannot carry cursors. Requests carry `pages[query] = { after?,
-limit? }`; the binder rejects unknown query names, invalid limits, and paging ungrouped aggregates.
+Rows declare a default `limit` of at most `MAX_PAGE_ROWS` (1,000, from `/paging`); the builder
+default is 20. A grouped aggregate pages only when it declares a `limit`, and may declare one only
+when every group resumes from a cursor: a scalar group, or one joined after grouping
+(`/grouped-aggregates`). Without a limit it returns every group at once, and the backend refuses
+more than `MAX_PAGE_ROWS` groups. Includes have fixed limits. Authored documents cannot carry
+cursors. Requests carry `pages[query] = { after?, limit? }`; the binder rejects unknown query names,
+limits outside 1 to `MAX_PAGE_ROWS`, and paging queries without a limit.
 
 `selectRecipe(recipe, name)` constrains `name` to the recipe's query keys and returns a recipe sharing
 its full document and parameter schema. Its `query` identifies the selected inline source query;
@@ -63,7 +66,7 @@ runs only for full recipes. `Recipe.Queries<typeof recipe>` preserves per-query 
 `/binding` exports pure Result-returning functions:
 
 - `validateAuthoredDocument(document)` checks grammar, parameter declarations, guarded uses, exhaustive
-  choices, control declarations, and default/maximum limits, and returns the document as a
+  choices, control declarations, and default limits, and returns the document as a
   `ValidatedRyotQLDocument`. It is not catalog or authority validation. Callers validate a document
   once where it enters, then bind or project the validated document as often as they need.
 - `bindDocument(document, values, context)` takes a validated document, validates arguments, applies

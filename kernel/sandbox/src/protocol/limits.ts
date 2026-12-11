@@ -13,7 +13,6 @@ export const MiB = 1024 * KiB;
 const CONCURRENT_HOST_CALLS = 4;
 
 export const SANDBOX_LIMITS = {
-	ryotqlResultBytes: MiB,
 	journalBytes: 100 * MiB,
 	replay: { shortWaitMs: 1_000 },
 	compiler: SANDBOX_COMPILER_LIMITS,

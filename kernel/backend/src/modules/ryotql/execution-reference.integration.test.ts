@@ -36,7 +36,7 @@ const selection: RyotQLDocument = {
 			from: { alias: "item", table: "entity" },
 			output: {
 				type: "rows",
-				pagination: { limit: 1, maxLimit: 10 },
+				pagination: { limit: 1 },
 				fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "item" } }],
 				orderBy: [{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "item" } }],
 			},
@@ -76,7 +76,7 @@ const entities: RyotQLDocument = {
 			from: { alias: "selection", parameter: "source", type: "sourceEntity" },
 			output: {
 				type: "rows",
-				pagination: { limit: 1, maxLimit: 10 },
+				pagination: { limit: 1 },
 				fields: [
 					{ key: "id", expr: { type: "column", field: "entityId", tableAlias: "selection" } },
 				],
@@ -241,23 +241,28 @@ layer(database)((test) => {
 						},
 						output: {
 							limit: 1,
-							maxLimit: 1,
 							type: "aggregate",
 							measures: [{ key: "count", aggregation: { function: "count" } }],
 						},
 					},
 				},
 			};
-			const result = yield* service.executeForUser("owner", null, "plugin", {
-				source: { document, kind: "inline", query: "count" },
-				filter: {
-					type: "or",
-					filters: [
-						{ value: "a", field: "id", operator: "is" },
-						{ value: "b", field: "id", operator: "is" },
-					],
+			const result = yield* service.executeForUser(
+				"owner",
+				null,
+				"plugin",
+				{
+					source: { document, kind: "inline", query: "count" },
+					filter: {
+						type: "or",
+						filters: [
+							{ value: "a", field: "id", operator: "is" },
+							{ value: "b", field: "id", operator: "is" },
+						],
+					},
 				},
-			});
+				"internal",
+			);
 			expect(Object.keys(result.data)).toEqual(["count"]);
 			expect(result.data["count"]?.items).toEqual([{ count: 2 }]);
 		}),
@@ -268,9 +273,13 @@ layer(database)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				const first = yield* service.executeForUser("owner", null, "plugin", {
-					source: { kind: "inline", document: selection },
-				});
+				const first = yield* service.executeForUser(
+					"owner",
+					null,
+					"plugin",
+					{ source: { kind: "inline", document: selection } },
+					"internal",
+				);
 				const page = first.data["items"];
 				assert(page?.type === "rows" && page.pageInfo.nextCursor);
 				expect(page.items).toEqual([{ id: "a" }]);
@@ -279,23 +288,29 @@ layer(database)((test) => {
 					source: { kind: "inline", document: selection },
 					pages: { items: { after: page.pageInfo.nextCursor } },
 				} as const;
-				const second = yield* service.executeForUser("owner", null, "plugin", request);
+				const second = yield* service.executeForUser("owner", null, "plugin", request, "internal");
 				expect(second.data["items"]?.items).toEqual([{ id: "b" }]);
 				assertExitFails(
 					yield* Effect.exit(
-						service.executeForUser("owner", null, "plugin", {
-							...request,
-							arguments: { prefix: "B" },
-						}),
+						service.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{ ...request, arguments: { prefix: "B" } },
+							"internal",
+						),
 					),
 					new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 				);
 				assertExitFails(
 					yield* Effect.exit(
-						service.executeForUser("owner", null, "plugin", {
-							source: request.source,
-							arguments: { unexpected: true },
-						}),
+						service.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{ source: request.source, arguments: { unexpected: true } },
+							"internal",
+						),
 					),
 					new RyotQLBadRequest({
 						reason: {
@@ -316,10 +331,10 @@ layer(database)((test) => {
 					arguments: { source: savedSource },
 					source: { kind: "inline", document: entities },
 				} as const;
-				const result = yield* service.executeForUser("owner", null, "plugin", request);
+				const result = yield* service.executeForUser("owner", null, "plugin", request, "internal");
 				expect(result.data["items"]?.items).toEqual([{ id: "a" }]);
 				assertExitFails(
-					yield* Effect.exit(service.executeForUser("other", null, "plugin", request)),
+					yield* Effect.exit(service.executeForUser("other", null, "plugin", request, "internal")),
 					new RyotQLBadRequest({
 						reason: { code: "invalid-query", message: `Source '${savedSource}' is unavailable` },
 					}),
@@ -334,7 +349,8 @@ layer(database)((test) => {
 				arguments: { source: collection },
 				source: { kind: "inline", document: entities },
 			} as const;
-			const first = (yield* service.executeForUser("owner", null, "plugin", request)).data["items"];
+			const first = (yield* service.executeForUser("owner", null, "plugin", request, "internal"))
+				.data["items"];
 			assert(first?.type === "rows" && first.pageInfo.nextCursor);
 			const session = yield* DatabaseSession;
 			yield* session.run((db) =>
@@ -343,10 +359,13 @@ layer(database)((test) => {
 					.set({ properties: { rank: 3 } })
 					.where(eq(tables.relationship.id, "membership-a")),
 			);
-			const stale = (yield* service.executeForUser("owner", null, "plugin", {
-				...request,
-				pages: { items: { after: first.pageInfo.nextCursor } },
-			})).data["items"];
+			const stale = (yield* service.executeForUser(
+				"owner",
+				null,
+				"plugin",
+				{ ...request, pages: { items: { after: first.pageInfo.nextCursor } } },
+				"internal",
+			)).data["items"];
 			expect(stale).toMatchObject({
 				items: [],
 				type: "rows",
@@ -362,21 +381,30 @@ layer(database)((test) => {
 			]) {
 				assertExitFails(
 					yield* Effect.exit(
-						service.executeForUser("owner", null, "plugin", {
-							...request,
-							pages: { items: { after } },
-						}),
+						service.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{ ...request, pages: { items: { after } } },
+							"internal",
+						),
 					),
 					new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 				);
 			}
 			assertExitFails(
 				yield* Effect.exit(
-					service.executeForUser("owner", null, "plugin", {
-						...request,
-						arguments: { source: savedSource },
-						pages: { items: { after: first.pageInfo.nextCursor } },
-					}),
+					service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							...request,
+							arguments: { source: savedSource },
+							pages: { items: { after: first.pageInfo.nextCursor } },
+						},
+						"internal",
+					),
 				),
 				new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 			);
@@ -391,10 +419,13 @@ layer(database)((test) => {
 				arguments: collectionArguments("shelf"),
 				source: { kind: "inline", query: recipe.query, document: recipe.document },
 			} as const;
-			const firstResponse = yield* service.executeForUser("owner", null, "kernel", {
-				...request,
-				pages: { members: { limit: 1 } },
-			});
+			const firstResponse = yield* service.executeForUser(
+				"owner",
+				null,
+				"kernel",
+				{ ...request, pages: { members: { limit: 1 } } },
+				"internal",
+			);
 			const first = yield* Effect.fromResult(recipe.decode(firstResponse)).pipe(Effect.orDie);
 			assert(first.pageInfo.nextCursor);
 			const session = yield* DatabaseSession;
@@ -404,10 +435,13 @@ layer(database)((test) => {
 					.set({ properties: { rank: 4 } })
 					.where(eq(tables.relationship.id, "membership-a")),
 			);
-			const staleResponse = yield* service.executeForUser("owner", null, "kernel", {
-				...request,
-				pages: { members: { limit: 1, after: first.pageInfo.nextCursor } },
-			});
+			const staleResponse = yield* service.executeForUser(
+				"owner",
+				null,
+				"kernel",
+				{ ...request, pages: { members: { limit: 1, after: first.pageInfo.nextCursor } } },
+				"internal",
+			);
 			const stale = yield* Effect.fromResult(recipe.decode(staleResponse)).pipe(Effect.orDie);
 			expect(stale).toMatchObject({
 				items: [],
@@ -446,10 +480,16 @@ layer(database)((test) => {
 				const service = yield* RyotQLService;
 				const count = collectionMembersCountRecipe();
 				const total = yield* service
-					.executeForUser("owner", null, "kernel", {
-						arguments: collectionArguments("bulk"),
-						source: { kind: "inline", query: count.query, document: count.document },
-					})
+					.executeForUser(
+						"owner",
+						null,
+						"kernel",
+						{
+							arguments: collectionArguments("bulk"),
+							source: { kind: "inline", query: count.query, document: count.document },
+						},
+						"internal",
+					)
 					.pipe(
 						Effect.flatMap((response) => Effect.orDie(Effect.fromResult(count.decode(response)))),
 					);
@@ -457,11 +497,17 @@ layer(database)((test) => {
 				const members = collectionMembersRecipe();
 				const page = (after?: string) =>
 					service
-						.executeForUser("owner", null, "kernel", {
-							arguments: collectionArguments("bulk"),
-							pages: { members: { limit: 2, ...(after === undefined ? {} : { after }) } },
-							source: { kind: "inline", query: members.query, document: members.document },
-						})
+						.executeForUser(
+							"owner",
+							null,
+							"kernel",
+							{
+								arguments: collectionArguments("bulk"),
+								pages: { members: { limit: 2, ...(after === undefined ? {} : { after }) } },
+								source: { kind: "inline", query: members.query, document: members.document },
+							},
+							"internal",
+						)
 						.pipe(
 							Effect.flatMap((response) =>
 								Effect.orDie(Effect.fromResult(members.decode(response))),
@@ -490,10 +536,13 @@ layer(database)((test) => {
 				assert(aggregateQuery);
 				const run = (document: RyotQLDocument) =>
 					service
-						.executeForUser("owner", null, "kernel", {
-							source: { document, kind: "inline" },
-							arguments: collectionArguments("shelf"),
-						})
+						.executeForUser(
+							"owner",
+							null,
+							"kernel",
+							{ source: { document, kind: "inline" }, arguments: collectionArguments("shelf") },
+							"internal",
+						)
 						.pipe(
 							Effect.flatMap((response) =>
 								Effect.orDie(Effect.fromResult(recipe.decode(response))),
@@ -554,13 +603,19 @@ layer(database)((test) => {
 			const service = yield* RyotQLService;
 			assertExitFails(
 				yield* Effect.exit(
-					service.executeForUser("owner", null, "plugin", {
-						source: {
-							query: "items",
-							kind: "savedView",
-							reference: { kind: "custom", savedViewId: SavedViewId.make("cycle") },
+					service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							source: {
+								query: "items",
+								kind: "savedView",
+								reference: { kind: "custom", savedViewId: SavedViewId.make("cycle") },
+							},
 						},
-					}),
+						"internal",
+					),
 				),
 				new RyotQLBadRequest({
 					reason: { code: "invalid-query", message: "Query sources must not reference themselves" },

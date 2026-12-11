@@ -115,9 +115,13 @@ const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)
 
 const execute = Effect.fn(function* (query: NamedQuery) {
 	const service = yield* RyotQLService;
-	const response = yield* service.executeForUser("owner", null, "plugin", {
-		source: { kind: "inline", document: { queries: { query } } },
-	});
+	const response = yield* service.executeForUser(
+		"owner",
+		null,
+		"plugin",
+		{ source: { kind: "inline", document: { queries: { query } } } },
+		"internal",
+	);
 	const result = response.data["query"];
 	assert(result);
 	return result.items;
@@ -128,10 +132,16 @@ const allPages = Effect.fn(function* (query: NamedQuery) {
 	const items: unknown[] = [];
 	let after: string | undefined;
 	do {
-		const result = (yield* service.executeForUser("owner", null, "plugin", {
-			pages: { rows: { after } },
-			source: { kind: "inline", document: { queries: { rows: query } } },
-		})).data["rows"];
+		const result = (yield* service.executeForUser(
+			"owner",
+			null,
+			"plugin",
+			{
+				pages: { rows: { after } },
+				source: { kind: "inline", document: { queries: { rows: query } } },
+			},
+			"internal",
+		)).data["rows"];
 		assert(result?.type === "rows");
 		items.push(...result.items);
 		after = result.pageInfo.nextCursor ?? undefined;

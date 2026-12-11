@@ -54,7 +54,8 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@ryot-io/vite-compiler": "workspace:*",
 		"effect": "4.2.1",
-		"@ryot-io/plugin-kit": "workspace:*"
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*"
 	},
 	"devDependencies": {
 		"@ryot-io/plugin-archive": "workspace:*",

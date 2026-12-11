@@ -20,7 +20,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Brand, Result, Schema } from "effect";
 
-import { queryPaging } from "./paging";
+import { MAX_PAGE_ROWS, queryPaging } from "./paging";
 
 const decodeDocument = (input: unknown) =>
 	Result.mapError(
@@ -179,10 +179,9 @@ const validateDocument = (document: Authored.RyotQLDocument): Result.Result<void
 		);
 	};
 	for (const [name, query] of Object.entries(document.queries)) {
-		const output = query.output;
-		const limit = output.type === "rows" ? output.pagination : output;
-		if (limit.maxLimit === undefined || limit.limit === undefined || limit.limit > limit.maxLimit) {
-			return fail(`Query '${name}' requires a default limit no greater than maxLimit`);
+		const limit = queryPaging(query)?.limit;
+		if (limit !== undefined && limit > MAX_PAGE_ROWS) {
+			return fail(`Query '${name}' requires a default limit no greater than ${MAX_PAGE_ROWS}`);
 		}
 	}
 	return visit(document.queries, "queries", new Set());
@@ -372,35 +371,30 @@ export const bindDocument = (
 										return fail("Malformed bound query");
 									}
 									const output = bound["output"];
-									const pagination = output["type"] === "rows" ? output["pagination"] : output;
-									if (
-										!isObjectRecord(pagination) ||
-										typeof pagination["limit"] !== "number" ||
-										typeof pagination["maxLimit"] !== "number"
-									) {
-										return fail("Malformed query limits");
-									}
 									const page = values.pages?.[name];
 									const paging = queryPaging(query);
 									if (page !== undefined && paging === null) {
 										return fail(
-											`Query '${name}' cannot be paged; only rows and grouped aggregates support paging`,
+											`Query '${name}' cannot be paged; only rows and grouped aggregates with a limit support paging`,
 										);
+									}
+									if (paging === null) {
+										return Result.succeed([name, bound] as const);
+									}
+									const pagination = output["type"] === "rows" ? output["pagination"] : output;
+									if (!isObjectRecord(pagination) || typeof pagination["limit"] !== "number") {
+										return fail("Malformed query limits");
 									}
 									if (
 										page?.limit !== undefined &&
-										paging !== null &&
-										(!Number.isInteger(page.limit) ||
-											page.limit <= 0 ||
-											page.limit > paging.maxLimit)
+										(!Number.isInteger(page.limit) || page.limit <= 0 || page.limit > MAX_PAGE_ROWS)
 									) {
 										return fail(
-											`Page limit for '${name}' must be an integer from 1 to ${paging.maxLimit}`,
+											`Page limit for '${name}' must be an integer from 1 to ${MAX_PAGE_ROWS}`,
 										);
 									}
-									const { maxLimit: _, ...limits } = pagination;
 									const paged = {
-										...limits,
+										...pagination,
 										limit: page?.limit ?? pagination["limit"],
 										...(page?.after === undefined ? {} : { after: page.after }),
 									};
@@ -584,26 +578,7 @@ export const authoredValidationBranches = (
 						undefined,
 						fields,
 					),
-					(queries) => {
-						if (!isObjectRecord(queries)) {
-							return fail("Invalid query branches");
-						}
-						const stripped = Object.fromEntries(
-							Object.entries(queries).map(([name, query]) => {
-								if (!isObjectRecord(query) || !isObjectRecord(query["output"])) {
-									return [name, query];
-								}
-								const output = query["output"];
-								if (output["type"] === "rows" && isObjectRecord(output["pagination"])) {
-									const { maxLimit: _, ...pagination } = output["pagination"];
-									return [name, { ...query, output: { ...output, pagination } }];
-								}
-								const { maxLimit: _, ...aggregate } = output;
-								return [name, { ...query, output: aggregate }];
-							}),
-						);
-						return decodeDocument({ queries: stripped });
-					},
+					(queries) => decodeDocument({ queries }),
 				),
 			),
 		),

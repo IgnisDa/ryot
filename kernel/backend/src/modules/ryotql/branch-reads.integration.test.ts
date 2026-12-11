@@ -91,9 +91,13 @@ const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)
 
 const execute = Effect.fn(function* (query: NamedQuery) {
 	const service = yield* RyotQLService;
-	const result = (yield* service.executeForUser("owner", null, "plugin", {
-		source: { kind: "inline", document: { queries: { rows: query } } },
-	})).data["rows"];
+	const result = (yield* service.executeForUser(
+		"owner",
+		null,
+		"plugin",
+		{ source: { kind: "inline", document: { queries: { rows: query } } } },
+		"internal",
+	)).data["rows"];
 	assert(result?.type === "rows");
 	return result.items;
 });

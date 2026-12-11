@@ -1,6 +1,5 @@
 import { ENTITY_PRESENTATION_FIELD } from "@ryot-io/contract/modules/entities/presentation";
 import type {
-	AggregateOutput,
 	CorrelatedQuerySet,
 	FieldSelection,
 	Include,
@@ -29,15 +28,16 @@ import {
 	type RyotQLAccess,
 } from "./catalog";
 import { type KindResolver, scalarExpressionKind, type ScalarKind } from "./expression-kind";
+import { type GroupedAggregate, groupedAggregateResumable } from "./grouped-aggregates";
+import { MAX_PAGE_ROWS } from "./paging";
+import type { QuerySet } from "./query-nodes";
 
 const MAX_QUERY_JOINS = 8;
 const MAX_INCLUDE_DEPTH = 3;
 const MAX_INCLUDE_LIMIT = 100;
-export const MAX_ROOT_PAGE_SIZE = 100;
 const MAX_CORRELATED_DEPTH = 3;
 const MAX_JSON_ELEMENT_DEPTH = 3;
 const MAX_DOCUMENT_QUERIES = 10;
-const MAX_GROUPED_AGGREGATE_LIMIT = 1000;
 
 export const savedViewDataSourceAccess: RyotQLAccess = {
 	type: "user",
@@ -485,8 +485,6 @@ const addJsonElements = (
 	return null;
 };
 
-type QuerySet = Include | CorrelatedQuerySet | Pick<NamedQuery, "from" | "joins" | "where">;
-
 const expressionScope = (query: CorrelatedQuerySet, ancestors: AliasScope) => {
 	const scope = new Map(ancestors);
 	const addReference = (reference: TableReference) => {
@@ -631,10 +629,11 @@ const validateSelections = (
 };
 
 const validateAggregateOutput = (
-	output: AggregateOutput,
+	query: GroupedAggregate,
 	scope: AliasScope,
 	executionScope: RyotQLAccess,
 ): null | string => {
+	const { output } = query;
 	const outputKeys = new Set<string>();
 	const groupKinds = new Map<string, undefined | ScalarKind>();
 	for (const group of output.groupBy ?? []) {
@@ -678,20 +677,11 @@ const validateAggregateOutput = (
 	}
 
 	if ((output.groupBy?.length ?? 0) > 0) {
-		if (output.limit === undefined) {
-			return "Grouped aggregate outputs require a limit";
-		}
-		if (output.limit > MAX_GROUPED_AGGREGATE_LIMIT) {
-			return `Grouped aggregate limit must not exceed ${MAX_GROUPED_AGGREGATE_LIMIT}`;
+		if (output.limit !== undefined && output.limit > MAX_PAGE_ROWS) {
+			return `Grouped aggregate limit must not exceed ${MAX_PAGE_ROWS}`;
 		}
 		if (output.orderBy === undefined) {
 			return "Grouped aggregate outputs require non-empty orderBy";
-		}
-		if (
-			output.after !== undefined &&
-			[...groupKinds.values()].some((kind) => kind === undefined || kind === "json")
-		) {
-			return "Grouped aggregate cursors require scalar group values";
 		}
 	} else if (output.after !== undefined) {
 		return "Only grouped aggregate outputs accept a cursor";
@@ -710,6 +700,15 @@ const validateAggregateOutput = (
 			return `Aggregate group order key '${order.key}' must resolve to a scalar value`;
 		}
 	}
+	if (
+		(output.limit !== undefined || output.after !== undefined) &&
+		(output.groupBy?.length ?? 0) > 0 &&
+		!groupedAggregateResumable(query)
+	) {
+		return output.limit === undefined
+			? "A grouped aggregate with a group a cursor cannot hold cannot resume from a cursor"
+			: "A grouped aggregate with a group a cursor cannot hold must not declare a limit";
+	}
 	return null;
 };
 
@@ -722,11 +721,15 @@ const validateNamedQuery = (
 		return invalid(querySet.error);
 	}
 	if (query.output.type === "aggregate") {
-		const error = validateAggregateOutput(query.output, querySet.value, executionScope);
+		const error = validateAggregateOutput(
+			{ ...query, output: query.output },
+			querySet.value,
+			executionScope,
+		);
 		return error ? invalid(error) : { error: null, value: { ...query, output: query.output } };
 	}
-	if (query.output.pagination.limit > MAX_ROOT_PAGE_SIZE) {
-		return invalid(`Rows limit must not exceed ${MAX_ROOT_PAGE_SIZE}`);
+	if (query.output.pagination.limit > MAX_PAGE_ROWS) {
+		return invalid(`Rows limit must not exceed ${MAX_PAGE_ROWS}`);
 	}
 	const selections = validateSelections(
 		query.output.fields,
