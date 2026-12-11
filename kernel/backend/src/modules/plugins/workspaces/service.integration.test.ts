@@ -417,7 +417,6 @@ layer(
 					service.build(other, { pluginId, draftRevision: 1 }),
 					service.activate(other, { pluginId, approver: false, draftRevision: 1 }),
 					service.discard({ pluginId, userId: other, firstParty: true, draftRevision: 1 }),
-					service.read(other, pluginId),
 				];
 				for (const attempt of attempts) {
 					assertExitFails(yield* Effect.exit(attempt), notFound);

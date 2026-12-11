@@ -41,6 +41,12 @@ const fileRows = (pluginId: string, tree: PluginSourceTree, paths: ReadonlyArray
 const revisionSourceHash = (revisionId: SQLWrapper) =>
 	sql`(select ${schema.pluginRevision.sourceHash} from ${schema.pluginRevision} where ${schema.pluginRevision.id} = ${revisionId})`;
 
+/** The content hash of the revision `revisionId` names. */
+const revisionContentHash = (revisionId: SQLWrapper) =>
+	sql<
+		null | string
+	>`(select ${schema.pluginRevision.contentHash} from ${schema.pluginRevision} where ${schema.pluginRevision.id} = ${revisionId})`;
+
 const workspaceColumns = {
 	...getTableColumns(schema.pluginWorkspace),
 	packageId: schema.plugin.packageId,
@@ -53,6 +59,9 @@ const summaryColumns = {
 	catalog: schema.pluginRevisionCatalog.catalog,
 	activeRevisionId: schema.plugin.activeRevisionId,
 	pendingRevisionId: schema.pluginPendingActivation.revisionId,
+	activeContentHash: revisionContentHash(schema.plugin.activeRevisionId),
+	builtContentHash: revisionContentHash(schema.pluginWorkspace.builtRevisionId),
+	activeSourceHash: sql<null | string>`${revisionSourceHash(schema.plugin.activeRevisionId)}`,
 };
 
 const owned = (input: { readonly pluginId: string; readonly ownerUserId: string }) =>
@@ -147,8 +156,9 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 
 			/**
 			 * The owner's workspaces, or the one of `pluginId`, by package ID, with their plugin's status,
-			 * active and pending revisions, and the name of its built revision, or else its active one, with
-			 * that revision's source-locale catalog.
+			 * active and pending revisions, the content hashes of the built and active revisions, the
+			 * active revision's source hash, and the name of its built revision, or else its active one,
+			 * with that revision's source-locale catalog.
 			 */
 			const summaries = Effect.fn("PluginWorkspaceRepository.summaries")(function* (input: {
 				readonly pluginId?: string;

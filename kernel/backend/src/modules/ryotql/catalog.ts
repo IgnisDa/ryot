@@ -839,6 +839,7 @@ const pluginWorkspace: TableBinding<"pluginWorkspace"> = {
 		icon: builtRevisionField("revision.icon"),
 		builtRevisionId: column("built_revision_id"),
 		builtDraftRevision: column("built_draft_revision"),
+		builtContentHash: builtRevisionField("revision.content_hash"),
 		name: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(
@@ -1400,18 +1401,18 @@ const user: TableBinding<"user"> = {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`(SELECT count(*)::int FROM passkey WHERE passkey.user_id = ${sqlAlias}.id)`),
 		},
-		canChangePluginPublisher: {
-			resolve: ({ sqlAlias }) =>
-				sql.raw(
-					`NOT EXISTS (SELECT 1 FROM plugin WHERE plugin.owner_user_id = ${sqlAlias}.id AND plugin.status <> 'inactive')`,
-				),
-		},
 		twoFactorStatus: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`jsonb_build_object(
 				'enabled', COALESCE(${sqlAlias}.two_factor_enabled, false),
 				'available', ${accountProviderExists(sqlAlias, "credential")}
 			)`),
+		},
+		canChangePluginPublisher: {
+			resolve: ({ sqlAlias }) =>
+				sql.raw(
+					`NOT EXISTS (SELECT 1 FROM plugin WHERE plugin.owner_user_id = ${sqlAlias}.id AND plugin.status <> 'inactive' AND split_part(plugin.package_id, '/', 1) = ${sqlAlias}.plugin_publisher)`,
+				),
 		},
 		authState: {
 			resolve: ({ sqlAlias }) => {

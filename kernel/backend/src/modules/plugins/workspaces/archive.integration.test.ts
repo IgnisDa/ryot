@@ -41,7 +41,12 @@ const push = (token: string) =>
 	);
 
 const readWorkspace = (pluginId: string) =>
-	Effect.flatMap(PluginWorkspaceService, (service) => service.read(owner, pluginId));
+	Effect.gen(function* () {
+		const workspaces = yield* PluginWorkspaceRepository;
+		const [workspace] = yield* workspaces.summaries({ pluginId, ownerUserId: owner });
+		assert(workspace);
+		return { ...workspace, files: yield* workspaces.readTree(pluginId) };
+	});
 
 const pushedFiles = (token: string) => ({ "manifest/plugin.ts": new TextEncoder().encode(token) });
 

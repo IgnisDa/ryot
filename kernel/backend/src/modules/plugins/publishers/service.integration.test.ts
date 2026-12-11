@@ -140,12 +140,13 @@ layer(
 	);
 
 	it.effect(
-		"changes the publisher only while the user has no private plugins",
+		"changes the publisher only while the user has no active or pending private plugins under it",
 		() =>
 			Effect.gen(function* () {
 				const userId = yield* userNamed("Owner");
 				yield* set(userId, "first");
 				yield* insertPlugin("first/plugin", userId, "inactive");
+				yield* insertPlugin("other/plugin", userId, "pending");
 				yield* set(userId, "second");
 				yield* insertPlugin("second/plugin", userId, "pending");
 				expect(yield* Effect.flip(set(userId, "third"))).toEqual(

@@ -1,6 +1,11 @@
 import { PluginDiagnostic, PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginDraftRevision } from "@ryot-io/contract/modules/plugins/workspaces";
-import { PluginId, PluginPackageSegment, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import {
+	PluginId,
+	PluginPackageId,
+	PluginPackageSegment,
+	PluginRevisionId,
+} from "@ryot-io/contract/schema/brands";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
@@ -44,6 +49,7 @@ type WorkspaceRow = {
 	readonly pluginId: PluginId;
 	readonly previewable: boolean;
 	readonly draftRevision: number;
+	readonly builtContentHash: null | string;
 	readonly builtDraftRevision: null | number;
 	readonly lastBuild: null | typeof LastBuild.Type;
 	readonly builtRevisionId: null | PluginRevisionId;
@@ -56,11 +62,16 @@ const draftBuild = (row: WorkspaceRow) => {
 	if (row.lastBuild?.draftRevision === draftRevision && row.lastBuild.status === "failed") {
 		return { status: "failed" as const, diagnostics: row.lastBuild.diagnostics };
 	}
-	if (builtRevisionId === null || row.builtDraftRevision !== draftRevision) {
+	if (
+		builtRevisionId === null ||
+		row.builtContentHash === null ||
+		row.builtDraftRevision !== draftRevision
+	) {
 		return { status: "unbuilt" as const };
 	}
 	return {
 		status: "built" as const,
+		contentHash: row.builtContentHash,
 		isActive: row.status === "active" && builtRevisionId === row.activeRevisionId,
 		preview: row.previewable ? { pluginId, draftRevision, revisionId: builtRevisionId } : null,
 	};
@@ -68,8 +79,8 @@ const draftBuild = (row: WorkspaceRow) => {
 
 /**
  * The caller's plugin workspaces, most recently changed first, each with the build of its current
- * draft revision: failed with its diagnostics, built with the preview it can open and whether it is
- * the plugin's active revision, or not built yet. A plugin uninstalled before its draft was created
+ * draft revision: failed with its diagnostics, built with its content hash, the preview it can open and
+ * whether it is the plugin's active revision, or not built yet. A plugin uninstalled before its draft was created
  * keeps its last revision but is not activated, so its workspace lists as a draft. A workspace's name and icon are its built
  * revision's, with the catalogs that render the name.
  */
@@ -82,6 +93,7 @@ export const pluginWorkspacesRecipe = defineRecipe({
 				name: row.name,
 				build: draftBuild(row),
 				pluginId: row.pluginId,
+				packageId: row.packageId,
 				nameCatalogs: row.nameCatalogs,
 				draftRevision: row.draftRevision,
 				isActivated: row.status === "active",
@@ -99,6 +111,7 @@ export const pluginWorkspacesRecipe = defineRecipe({
 			selection: {
 				status: selectedField(column(plugin, "status"), Schema.String),
 				pluginId: selectedField(column(workspace, "pluginId"), PluginId),
+				packageId: selectedField(column(plugin, "packageId"), PluginPackageId),
 				name: selectedField(column(workspace, "name"), Schema.NullOr(Message)),
 				icon: selectedField(column(workspace, "icon"), Schema.NullOr(Schema.String)),
 				previewable: selectedField(column(workspace, "previewable"), Schema.Boolean),
@@ -111,6 +124,10 @@ export const pluginWorkspacesRecipe = defineRecipe({
 				activeRevisionId: selectedField(
 					column(plugin, "activeRevisionId"),
 					Schema.NullOr(PluginRevisionId),
+				),
+				builtContentHash: selectedField(
+					column(workspace, "builtContentHash"),
+					Schema.NullOr(Schema.String),
 				),
 				builtRevisionId: selectedField(
 					column(workspace, "builtRevisionId"),

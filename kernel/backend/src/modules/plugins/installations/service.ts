@@ -1386,6 +1386,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								if (retained) {
 									yield* assertEvolvable(retained, manifest);
 								}
+								yield* validateEffectiveDefinitions(input.userId, manifest, retained?.id);
 								yield* validateDependencies(normalized, input.userId);
 								return yield* activateOrStage({
 									normalized,
@@ -1569,6 +1570,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												reason: { pluginId, code: "source-revision-stale" },
 											});
 										}
+										yield* validateEffectiveDefinitions(input.userId, manifest, current.id);
 										yield* validateDependencies(normalized, input.userId);
 										return yield* activateOrStage({
 											normalized,

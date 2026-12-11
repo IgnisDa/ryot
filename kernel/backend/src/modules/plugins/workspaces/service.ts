@@ -17,6 +17,7 @@ import {
 	PluginId,
 	type PluginPackageId,
 	pluginPackageIdFromSegments,
+	pluginPackageSegments,
 	PluginRevisionId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -28,7 +29,6 @@ import {
 } from "@ryot-io/plugin-archive/source";
 import { buildError } from "@ryot-io/plugin-build/diagnostics";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, type Result, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -82,6 +82,11 @@ const identityOf = (
 	request: unknown,
 ): undefined | IdempotencyIdentity =>
 	key === undefined ? undefined : idempotencyIdentity({ key, kind, userId, request });
+
+const requirePublisher = (packageId: PluginPackageId, publisher: string) =>
+	pluginPackageSegments(packageId).publisher === publisher
+		? Effect.void
+		: Effect.fail(new PluginConflictError({ reason: { publisher, code: "publisher-mismatch" } }));
 
 const checkSourceTree = (tree: PluginSourceTree) => {
 	const issues = pluginSourceTreeIssues(tree);
@@ -275,27 +280,44 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				change: (tree: PluginSourceTree) => Effect.Effect<PluginSourceTree, E, R>,
 				idempotencyKey: string | undefined,
 			) => {
-				const write = Effect.gen(function* () {
-					const row = yield* requireRevision(actor.userId, input, true);
-					const tree = yield* change(yield* workspaces.readTree(row.pluginId));
-					yield* checkSourceTree(tree);
-					const written = yield* workspaces.writeTree({
-						tree,
-						origin: actor.kind,
-						pluginId: row.pluginId,
-						expectedDraftRevision: row.draftRevision,
+				// A draft refused for another publisher fails the claim's transaction, so the refusal
+				// never sets the user's publisher.
+				const claim = Effect.gen(function* () {
+					const publisher = yield* publishers.claim(actor.userId);
+					const row = yield* workspaces.find({
+						pluginId: input.pluginId,
+						ownerUserId: actor.userId,
 					});
-					if (!written) {
-						return yield* new DbError({ message: "Locked plugin workspace draft moved" });
+					if (row) {
+						yield* requirePublisher(row.packageId, publisher);
 					}
-					return {
-						packageId: row.packageId,
-						draftRevision: written.draftRevision,
-						pluginId: PluginId.make(row.pluginId),
-					};
+					return publisher;
 				});
+				const write = (publisher: string) =>
+					Effect.gen(function* () {
+						const row = yield* requireRevision(actor.userId, input, true);
+						yield* requirePublisher(row.packageId, publisher);
+						const tree = yield* change(yield* workspaces.readTree(row.pluginId));
+						yield* checkSourceTree(tree);
+						const written = yield* workspaces.writeTree({
+							tree,
+							origin: actor.kind,
+							pluginId: row.pluginId,
+							expectedDraftRevision: row.draftRevision,
+						});
+						if (!written) {
+							return yield* new DbError({ message: "Locked plugin workspace draft moved" });
+						}
+						return {
+							packageId: row.packageId,
+							draftRevision: written.draftRevision,
+							pluginId: PluginId.make(row.pluginId),
+						};
+					});
+				// The claim takes the user's ingestion lock exclusively, which a draft write holds shared.
 				return requirePro.pipe(
-					Effect.andThen(
+					Effect.andThen(session.transaction(claim)),
+					Effect.flatMap((publisher) =>
 						session.transaction(
 							Effect.gen(function* () {
 								yield* fence(actor.userId, false);
@@ -305,7 +327,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 										input: command.request,
 									}),
 									PluginWorkspaceDraft,
-									write,
+									write(publisher),
 								);
 							}),
 						),
@@ -313,7 +335,10 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				);
 			};
 
-			/** Creates or replaces the given files of the draft. */
+			/**
+			 * Creates or replaces the given files of the draft. The draft of a plugin under another
+			 * publisher than the user's is read-only and answers `publisher-mismatch`, as `editFiles` does.
+			 */
 			const writeFiles = Effect.fn("PluginWorkspaceService.writeFiles")(
 				(
 					actor: PluginWorkspaceActor,
@@ -366,25 +391,18 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				workspaces.summaries({ ownerUserId: userId }),
 			);
 
-			/** The caller's workspace, described as `list` describes it, with its draft's files, read at one draft revision. */
-			const read = Effect.fn("PluginWorkspaceService.read")(function* (
+			/** The caller's workspace, described as `list` describes it. */
+			const summary = Effect.fn("PluginWorkspaceService.summary")(function* (
 				userId: UserId,
 				pluginId: string,
 			) {
-				return yield* session.transaction(
-					Effect.gen(function* () {
-						yield* session.run((db) =>
-							db.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`),
-						);
-						const [summary] = yield* workspaces.summaries({ pluginId, ownerUserId: userId });
-						if (!summary) {
-							return yield* new PluginNotFoundError({
-								reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
-							});
-						}
-						return { ...summary, files: yield* workspaces.readTree(summary.pluginId) };
-					}),
-				);
+				const [found] = yield* workspaces.summaries({ pluginId, ownerUserId: userId });
+				if (!found) {
+					return yield* new PluginNotFoundError({
+						reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
+					});
+				}
+				return found;
 			});
 
 			// A refusal the draft's source can fix is the build's result; anything else fails the build.
@@ -605,10 +623,10 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 
 			return {
 				list,
-				read,
 				build,
 				create,
 				review,
+				summary,
 				discard,
 				activate,
 				editFiles,

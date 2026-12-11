@@ -34,7 +34,7 @@ export const reservedPluginPublisherSet = Effect.fn("reservedPluginPublisherSet"
 /**
  * The publisher of the package IDs a user authors. It is chosen once: `claim` defaults it to the
  * account name, a user's first push adopts the pushed one, and `set` changes it while the user has
- * no private plugins. Each runs under the user's plugin ingestion lock.
+ * no active or pending private plugins under it. Each runs under the user's plugin ingestion lock.
  */
 export class PluginPublishers extends Context.Service<PluginPublishers>()(
 	"@ryot-io/kernel-backend/modules/plugins/publishers/service/PluginPublishers",
@@ -111,7 +111,10 @@ export class PluginPublishers extends Context.Service<PluginPublishers>()(
 						if (account.publisher === input.publisher) {
 							return yield* Effect.void;
 						}
-						if (yield* repository.hasPrivatePlugins(input.userId)) {
+						if (
+							account.publisher !== null &&
+							(yield* repository.hasPrivatePlugins(input.userId, account.publisher))
+						) {
 							return yield* new PluginConflictError({ reason: { code: "publisher-locked" } });
 						}
 						return yield* auth.setPluginPublisher(input.userId, input.publisher);

@@ -2132,7 +2132,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							pluginPublisher: null,
 							createdAt: anyOf(String),
 							email: "owner@example.test",
-							canChangePluginPublisher: false,
+							canChangePluginPublisher: true,
 							pluginCatalogVersion: anyOf(String),
 							twoFactorStatus: { enabled: false, available: true },
 							preferences: {
@@ -2908,7 +2908,8 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									contents: Buffer.from("export default { other: true };\n"),
 								},
 							]);
-							yield* db.update(user).set({ pluginPublisher: "owner" }).where(eq(user.id, "owner"));
+							yield* db.update(user).set({ pluginPublisher: "test" }).where(eq(user.id, "owner"));
+							yield* db.update(user).set({ pluginPublisher: "other" }).where(eq(user.id, "other"));
 						}),
 					);
 					const execute = (
@@ -2947,11 +2948,13 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							draftRevision: 1,
 							isActivated: true,
 							nameCatalogs: null,
+							packageId: "test/screen",
 							pluginId: "screen-plugin",
 							name: { key: "test.screen-name", namespace: "screen-plugin" },
 							build: {
 								isActive: true,
 								status: "built",
+								contentHash: "screen-plugin-hash",
 								preview: {
 									draftRevision: 1,
 									pluginId: "screen-plugin",
@@ -2963,10 +2966,16 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							icon: "box",
 							draftRevision: 2,
 							isActivated: true,
+							packageId: "test/private",
 							pluginId: "private-plugin",
-							build: { preview: null, isActive: true, status: "built" },
 							name: { key: "test.private-name", namespace: "private-plugin" },
 							nameCatalogs: { en: { "test.private-name": [{ type: 0, value: "Private" }] } },
+							build: {
+								preview: null,
+								isActive: true,
+								status: "built",
+								contentHash: "private-plugin-hash",
+							},
 						},
 					]);
 					expect(
@@ -2992,7 +3001,8 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						path: "assets/icon.png",
 					});
 					expect(yield* file("other-plugin", "manifest/plugin.ts")).toBeUndefined();
-					expect(yield* publisher("owner")).toEqual({ canChange: false, publisher: "owner" });
+					expect(yield* publisher("owner")).toEqual({ canChange: false, publisher: "test" });
+					expect(yield* publisher("other")).toEqual({ canChange: true, publisher: "other" });
 					expect(yield* publisher("plain")).toEqual({ canChange: true, publisher: null });
 				}),
 			testTimeout,
