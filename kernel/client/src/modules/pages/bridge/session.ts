@@ -814,48 +814,46 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		runRequest(request.requestId, "asset", () => options.onAssets({ assets: request.assets }));
 	}
 
-	function handleRyotQL(request: PluginBridgeRyotQLRequest) {
-		runRequest(request.requestId, "ryotql", (): Effect.Effect<PluginRyotQLOutcome> => {
-			if (currentPage?.target.kind === "publication") {
-				if (request.action === "publication-execute") {
-					return options.onRyotQL({ request: request.request, action: "publication-execute" });
-				}
-				if (request.action === "publication-describe") {
-					return options.onRyotQL({ request: request.request, action: "publication-describe" });
-				}
-				const route = currentPage.target.route;
-				const source = request.request.source;
-				if (
-					route === null ||
-					source.kind !== "plugin" ||
-					source.scope !== route.scope ||
-					source.packageId !== route.packageId
+	function handleRyotQL(message: PluginBridgeRyotQLRequest) {
+		runRequest(message.requestId, "ryotql", (): Effect.Effect<PluginRyotQLOutcome> => {
+			const { source } = message.request;
+			const target = currentPage?.target;
+			const failed = Effect.succeed({ outcome: "failure", reason: "query-failed" } as const);
+			if (target?.kind === "publication") {
+				const route = target.route;
+				let query: null | string = null;
+				if (route === null && source.kind === "kernel") {
+					query = source.query;
+				} else if (
+					route !== null &&
+					source.kind === "plugin" &&
+					source.scope === route.scope &&
+					source.packageId === route.packageId
 				) {
-					return Effect.succeed({ outcome: "failure", reason: "query-failed" });
+					query = source.query;
 				}
-				if (request.action === "describe") {
-					const { source: _source, ...values } = request.request;
+				if (query === null) {
+					return failed;
+				}
+				if (message.action === "describe") {
+					const { source: _source, ...values } = message.request;
 					return options.onRyotQL({
+						request: { ...values, query },
 						action: "publication-describe",
-						request: { ...values, query: source.query },
 					});
 				}
-				const { source: _source, ...values } = request.request;
-				return options.onRyotQL({
-					action: "publication-execute",
-					request: { ...values, query: source.query },
-				});
+				const { source: _source, ...values } = message.request;
+				return options.onRyotQL({ action: "publication-execute", request: { ...values, query } });
 			}
-			if (request.action === "publication-execute" || request.action === "publication-describe") {
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
+			if (
+				source.kind === "kernel" ||
+				(target?.kind === "plugin-draft" && source.kind !== "inline" && source.kind !== "plugin")
+			) {
+				return failed;
 			}
-			if (currentPage?.target.kind === "plugin-draft") {
-				const { kind } = request.request.source;
-				return kind === "inline" || kind === "plugin"
-					? options.onRyotQL(request)
-					: Effect.succeed({ outcome: "failure", reason: "query-failed" });
-			}
-			return options.onRyotQL(request);
+			return message.action === "describe"
+				? options.onRyotQL({ action: "describe", request: { ...message.request, source } })
+				: options.onRyotQL({ action: "execute", request: { ...message.request, source } });
 		});
 	}
 

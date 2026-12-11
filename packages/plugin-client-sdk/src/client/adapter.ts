@@ -2,12 +2,6 @@ import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schem
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type { EntityUpdatedMessage } from "@ryot-io/contract/modules/live-updates/messages";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
-import type {
-	PluginDescribeRequest,
-	PluginExecutionRequest,
-	VisitorDescribeRequest,
-	VisitorRequest,
-} from "@ryot-io/contract/modules/ryotql/request";
 import type { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type {
 	AddToCollectionRequest,
@@ -21,6 +15,8 @@ import type {
 	ManageRemindersRequest,
 	PickEntityRequest,
 	PluginBackgroundOperationRequest,
+	PluginBridgeDescribeRequest,
+	PluginBridgeExecutionRequest,
 	PluginCalendarSourceVisibilityRequest,
 	PluginCollectionRequest,
 	PluginDeviceRequest,
@@ -104,11 +100,12 @@ export type RyotClientAdapter = {
 	readonly upload: (request: PluginUploadRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly device?: (request: PluginDeviceRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly readUserSettings?: (pluginId: PluginId) => Effect.Effect<unknown, RyotClientError>;
-	readonly query: (request: PluginExecutionRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly subscribeBackgroundSettled?: (listener: (settlement: unknown) => void) => () => void;
 	readonly pickEntity?: (request: PickEntityRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly navigatePageSearch?: (mode: "push" | "replace", update: RyotPageSearchUpdate) => void;
-	readonly publicationQuery?: (request: VisitorRequest) => Effect.Effect<unknown, RyotClientError>;
+	readonly query: (
+		request: PluginBridgeExecutionRequest,
+	) => Effect.Effect<unknown, RyotClientError>;
 	readonly saveEntity?: (
 		request: EntityEditorSaveRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
@@ -117,6 +114,9 @@ export type RyotClientAdapter = {
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly editCollection?: (
 		request: EditCollectionRequest,
+	) => Effect.Effect<unknown, RyotClientError>;
+	readonly describe?: (
+		request: PluginBridgeDescribeRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly addToCollection?: (
 		request: AddToCollectionRequest,
@@ -135,12 +135,6 @@ export type RyotClientAdapter = {
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly requestEnrichment?: (
 		request: PluginEnrichmentRequest,
-	) => Effect.Effect<unknown, RyotClientError>;
-	readonly publicationDescribe?: (
-		request: VisitorDescribeRequest,
-	) => Effect.Effect<unknown, RyotClientError>;
-	readonly describe?: (
-		request: typeof PluginDescribeRequest.Type,
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly resolveAssets?: (
 		assets: readonly ManagedAssetLocator[],

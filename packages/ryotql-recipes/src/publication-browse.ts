@@ -141,23 +141,50 @@ const schemaReference = (schema: BrowseSchema) => ({
 export const kernelPublicationVisitorParameters = (mode: PublicationMode) =>
 	mode === "live" ? ["search", "entityId"] : [];
 
+const kernelPublicationVisitorFields = {
+	search: {
+		type: "string",
+		description: "Item name contains",
+		label: kernelMessage("recipe.parameter.search"),
+	},
+	entityId: {
+		type: "string",
+		reference: { kind: "entity-id" },
+		label: kernelMessage("recipe.parameter.entity"),
+		description: "Selected entity for live item and linked queries",
+	},
+} as const;
+
+const kernelPublicationParameters = { fields: kernelPublicationVisitorFields };
+
+export const kernelPublicationCountContract = {
+	decode: decodeSavedViewCount,
+	parameters: kernelPublicationParameters,
+};
+
+export const kernelPublicationRowsContract = (
+	settings: EntityBrowserSavedViewSettings,
+	query: "items" | "linked",
+) => ({
+	parameters: kernelPublicationParameters,
+	decode: (response: unknown) => decodeEntityBrowserResult(response, query, settings),
+});
+
+export const kernelPublicationItemContract = (
+	settings: EntityBrowserSavedViewSettings,
+	itemDetails: readonly PublicationItemDetailField[],
+) => ({
+	parameters: kernelPublicationParameters,
+	decode: (response: unknown) => decodePublicationItem(response, settings, itemDetails),
+});
+
 export const kernelPublicationPage = (input: {
 	readonly schemas: readonly [PublicationCatalogSchema, ...PublicationCatalogSchema[]];
 }) => {
 	const browse = publicationBrowse(input.schemas);
 	const args = parameters({
 		fields: {
-			search: {
-				type: "string",
-				description: "Item name contains",
-				label: kernelMessage("recipe.parameter.search"),
-			},
-			entityId: {
-				type: "string",
-				reference: { kind: "entity-id" },
-				label: kernelMessage("recipe.parameter.entity"),
-				description: "Selected entity for live item and linked queries",
-			},
+			...kernelPublicationVisitorFields,
 			source: {
 				type: "string",
 				validation: { required: true },
@@ -324,9 +351,6 @@ export const kernelPublicationPage = (input: {
 			}),
 		},
 	});
-	const decodeItems = (response: unknown) => decodeEntityBrowserResult(response, "items", settings);
-	const decodeLinked = (response: unknown) =>
-		decodeEntityBrowserResult(response, "linked", settings);
 	const itemDetails: readonly PublicationItemDetailField[] = details.map(
 		({ key, field, schema }) => ({
 			field: key,
@@ -338,21 +362,11 @@ export const kernelPublicationPage = (input: {
 			choices: "choices" in field ? field.choices : [],
 		}),
 	);
-	const decodeItem = (response: unknown) => decodePublicationItem(response, settings, itemDetails);
 
-	return {
-		...recipe,
-		browse,
-		settings,
-		decodeItem,
-		itemDetails,
-		decodeItems,
-		decodeLinked,
-		decodeCount: decodeSavedViewCount,
-	};
+	return { ...recipe, browse, settings, itemDetails };
 };
 
-export const decodePublicationItem = (
+const decodePublicationItem = (
 	response: unknown,
 	settings: EntityBrowserSavedViewSettings,
 	fields: readonly PublicationItemDetailField[],

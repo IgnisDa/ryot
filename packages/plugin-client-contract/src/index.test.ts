@@ -680,6 +680,16 @@ describe("plugin client bridge contract", () => {
 			Result.isFailure(decode({ document, requestId: "request-1", type: "ryotql-request" })),
 		).toBe(true);
 		expect(Result.isSuccess(decode({ ...request, action: "describe" }))).toBe(true);
+		expect(
+			Result.isSuccess(
+				decode({ ...request, request: { source: { kind: "kernel", query: "items" } } }),
+			),
+		).toBe(true);
+		expect(
+			Result.isFailure(
+				decode({ ...request, request: { query: "items" }, action: "publication-execute" }),
+			),
+		).toBe(true);
 	});
 
 	it("decodes strict entity editor saves and typed results", () => {

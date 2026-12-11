@@ -86,7 +86,7 @@ const openPublication = (
 			if (message.type !== "ryotql-request") {
 				return;
 			}
-			if (message.action === "publication-describe") {
+			if (message.action === "describe") {
 				if (options.manualControls) {
 					return;
 				}
@@ -96,10 +96,10 @@ const openPublication = (
 				});
 				return;
 			}
-			if (message.action !== "publication-execute") {
-				throw new Error("Publication sent a non-page execution");
+			if (message.request.source.kind !== "kernel") {
+				throw new Error("Publication sent a non-kernel execution");
 			}
-			const selected = message.request.query;
+			const selected = message.request.source.query;
 			const reply = (data: RyotQLResponse["data"]) =>
 				page.replyQuery(message.requestId, { outcome: "success", response: { data } });
 			if (selected === "items") {
@@ -138,8 +138,9 @@ const openPublication = (
 				.filter(
 					(message) =>
 						message.type === "ryotql-request" &&
-						message.action === "publication-execute" &&
-						message.request.query === name,
+						message.action === "execute" &&
+						message.request.source.kind === "kernel" &&
+						message.request.source.query === name,
 				),
 	};
 };
@@ -158,8 +159,7 @@ describe("publication renderer", () => {
 					page
 						.clientMessages()
 						.filter(
-							(message) =>
-								message.type === "ryotql-request" && message.action === "publication-describe",
+							(message) => message.type === "ryotql-request" && message.action === "describe",
 						);
 				yield* Effect.promise(() => waitFor(() => expect(descriptions()).toHaveLength(1)));
 				expect(screen.getByText("Loading shared page…")).toBeTruthy();
@@ -198,18 +198,17 @@ describe("publication renderer", () => {
 				});
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Count all" }));
 				expect(page.queryRequests("items")[0]).toMatchObject({
-					request: { filter, query: "items", sort: "name-desc" },
+					request: { filter, sort: "name-desc", source: { kind: "kernel", query: "items" } },
 				});
 				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.queryRequests("count")).toHaveLength(1)),
 				);
 				const count = page.queryRequests("count")[0];
-				if (count?.type !== "ryotql-request" || count.action !== "publication-execute") {
+				if (count?.type !== "ryotql-request") {
 					throw new Error("Missing count request");
 				}
-				expect(count.request).toMatchObject({ filter, query: "count" });
-				expect(count.request).not.toHaveProperty("source");
+				expect(count.request).toMatchObject({ filter, source: { kind: "kernel", query: "count" } });
 				yield* Effect.promise(() => screen.findByText("2 of 2 results"));
 			}),
 		testTimeout,
@@ -228,10 +227,10 @@ describe("publication renderer", () => {
 					waitFor(() => expect(page.queryRequests("items")).toHaveLength(2)),
 				);
 				expect(page.queryRequests("items")[1]).toMatchObject({
-					action: "publication-execute",
+					action: "execute",
 					request: {
-						query: "items",
 						arguments: { search: "Alpha" },
+						source: { kind: "kernel", query: "items" },
 						pages: { items: { limit: 24, after: "next" } },
 					},
 				});
@@ -310,12 +309,15 @@ describe("publication renderer", () => {
 				expect(screen.queryByRole("link")).toBeNull();
 				expect(
 					page.clientMessages().filter((message) => message.type === "ryotql-request"),
-				).toMatchObject([{ request: { query: "items" }, action: "publication-execute" }]);
+				).toMatchObject([{ request: { source: { kind: "kernel", query: "items" } } }]);
 				const request = page.queryRequests("items")[0];
-				if (request?.type !== "ryotql-request" || request.action !== "publication-execute") {
+				if (request?.type !== "ryotql-request") {
 					throw new Error("Missing snapshot request");
 				}
-				expect(request.request).toEqual({ query: "items" });
+				expect(request.request).toEqual({
+					arguments: {},
+					source: { kind: "kernel", query: "items" },
+				});
 			}),
 		testTimeout,
 	);
@@ -330,8 +332,11 @@ describe("publication renderer", () => {
 					page.clientMessages().filter((message) => message.type === "ryotql-request"),
 				).toMatchObject([
 					{
-						action: "publication-execute",
-						request: { query: "item", arguments: { entityId: "other" } },
+						action: "execute",
+						request: {
+							arguments: { entityId: "other" },
+							source: { query: "item", kind: "kernel" },
+						},
 					},
 				]);
 			}),

@@ -156,90 +156,79 @@ afterEach(() => {
 });
 
 describe("plugin Effect request engine", () => {
-	for (const renderer of [
-		{ kind: "kernel", name: "publication" },
-		{ kind: "plugin", pluginId: "fixture", exportName: "screen" },
-	] as const) {
-		it.live(
-			`executes named queries and cancels them in ${renderer.kind} publication frames`,
-			() =>
-				Effect.gen(function* () {
-					const { runtime, channel, messages } = yield* openRuntime({
-						...runtimePage,
-						renderer,
-						target: {
-							route: null,
-							kind: "publication",
-							publicationId: PublicationId.make("publication"),
-						},
-					});
-					const request = {
-						query: "items",
-						pages: { items: { limit: 5 } },
-						arguments: { search: "selected" },
-					};
-					const call = yield* Effect.forkChild(
-						runtime.client.publication.query("items", {
-							pages: request.pages,
-							decode: Result.succeed,
-							arguments: request.arguments,
-						}),
-						{ startImmediately: true },
-					);
-					yield* waitForMessagePortMacrotask;
-					expect(sent(messages, "ryotql-request")).toEqual([
-						{
-							request,
-							requestId: "ryotql-1",
-							type: "ryotql-request",
-							action: "publication-execute",
-						},
-					]);
-					channel.port1.postMessage({
-						outcome: "success",
+	it.live(
+		"sends kernel declared queries and descriptions and cancels them",
+		() =>
+			Effect.gen(function* () {
+				const { runtime, channel, messages } = yield* openRuntime({
+					...runtimePage,
+					renderer: { kind: "kernel", name: "publication" },
+					target: {
+						route: null,
+						kind: "publication",
+						publicationId: PublicationId.make("publication"),
+					},
+				});
+				const source = { kind: "kernel", query: "items" } as const;
+				const contract = { decode: Result.succeed, parameters: { fields: {} } };
+				const pages = { items: { limit: 5 } };
+				const call = yield* Effect.forkChild(
+					runtime.client.data.queryDeclared(contract, source, {}, { pages }),
+					{ startImmediately: true },
+				);
+				yield* waitForMessagePortMacrotask;
+				expect(sent(messages, "ryotql-request")).toEqual([
+					{
+						action: "execute",
 						requestId: "ryotql-1",
-						type: "ryotql-result",
-						response: { data: {} },
-					});
-					expect(yield* Fiber.join(call)).toEqual({ data: {} });
-					const description = yield* Effect.forkChild(
-						runtime.client.publication.describe("items", { search: "selected" }),
-						{ startImmediately: true },
-					);
-					yield* waitForMessagePortMacrotask;
-					expect(sent(messages, "ryotql-request").at(-1)).toEqual({
-						requestId: "ryotql-2",
 						type: "ryotql-request",
-						action: "publication-describe",
-						request: { query: "items", arguments: { search: "selected" } },
-					});
-					channel.port1.postMessage({
-						outcome: "success",
-						requestId: "ryotql-2",
-						type: "ryotql-result",
-						response: { sort: [], filter: [], parameters: { fields: {} } },
-					});
-					expect(yield* Fiber.join(description)).toEqual({
-						sort: [],
-						filter: [],
-						parameters: { fields: {} },
-					});
+						request: { pages, source, arguments: {} },
+					},
+				]);
+				channel.port1.postMessage({
+					outcome: "success",
+					requestId: "ryotql-1",
+					type: "ryotql-result",
+					response: { data: {} },
+				});
+				expect(yield* Fiber.join(call)).toEqual({ data: {} });
+				const description = yield* Effect.forkChild(
+					runtime.client.data.describe(source, { search: "selected" }),
+					{ startImmediately: true },
+				);
+				yield* waitForMessagePortMacrotask;
+				expect(sent(messages, "ryotql-request").at(-1)).toEqual({
+					action: "describe",
+					requestId: "ryotql-2",
+					type: "ryotql-request",
+					request: { source, arguments: { search: "selected" } },
+				});
+				channel.port1.postMessage({
+					outcome: "success",
+					requestId: "ryotql-2",
+					type: "ryotql-result",
+					response: { sort: [], filter: [], parameters: { fields: {} } },
+				});
+				expect(yield* Fiber.join(description)).toEqual({
+					sort: [],
+					filter: [],
+					parameters: { fields: {} },
+				});
 
-					const pending = yield* Effect.forkChild(
-						runtime.client.publication.query("items", { decode: Result.succeed }),
-						{ startImmediately: true },
-					);
-					yield* waitForMessagePortMacrotask;
-					yield* Fiber.interrupt(pending);
-					yield* waitForMessagePortMacrotask;
-					expect(sent(messages, "ryotql-cancel")).toEqual([
-						{ requestId: "ryotql-3", type: "ryotql-cancel" },
-					]);
-					runtime.dispose();
-				}),
-			testTimeout,
-		);
-	}
+				const pending = yield* Effect.forkChild(
+					runtime.client.data.queryDeclared(contract, source, {}),
+					{ startImmediately: true },
+				);
+				yield* waitForMessagePortMacrotask;
+				yield* Fiber.interrupt(pending);
+				yield* waitForMessagePortMacrotask;
+				expect(sent(messages, "ryotql-cancel")).toEqual([
+					{ requestId: "ryotql-3", type: "ryotql-cancel" },
+				]);
+				runtime.dispose();
+			}),
+		testTimeout,
+	);
 
 	it.live(
 		"sends plugin preferences targets through the bridge for push and replace",

@@ -1239,12 +1239,7 @@ describe("PageIframeHost", () => {
 					type: "ryotql-request",
 				});
 				yield* Effect.promise(() => waitFor(() => expect(queries).toHaveLength(1)));
-				expect(queries[0]).toEqual<unknown>({
-					action: "execute",
-					requestId: "query",
-					request: { source },
-					type: "ryotql-request",
-				});
+				expect(queries[0]).toEqual<unknown>({ action: "execute", request: { source } });
 			}),
 		testTimeout,
 	);

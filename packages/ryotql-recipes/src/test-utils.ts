@@ -17,6 +17,7 @@ import {
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
 import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
+import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
 	bindDocument,
@@ -108,9 +109,9 @@ export const bindRecipe = <Success, Parameters extends AppSchema<TestText>>(
 	return { ...recipe, document: bound.document };
 };
 
-export const requireInlineDocument = (
-	request: Pick<ExecutionRequest | PluginExecutionRequest, "source">,
-) => {
+type TestRequest = ExecutionRequest | PluginBridgeExecutionRequest;
+
+export const requireInlineDocument = (request: Pick<TestRequest, "source">) => {
 	if (request.source.kind !== "inline") {
 		throw new Error("Expected an inline query source");
 	}
@@ -118,7 +119,7 @@ export const requireInlineDocument = (
 };
 
 export const bindTestRequest = (
-	request: undefined | ExecutionRequest | PluginExecutionRequest,
+	request: undefined | TestRequest,
 	context: BindingContext = {
 		reportingTimeZone: "UTC",
 		now: new Date("2026-01-01T00:00:00Z"),
@@ -299,7 +300,7 @@ const evaluate = (
  * as the requesting plugin. It evaluates inner joins, equality, `in`, `and`, `or`, null checks, JSON
  * paths, casts, `exists` and counting aggregates, and pages by row `id`; anything else throws.
  */
-export const inMemoryRyotql = (store: Store) => (request: PluginExecutionRequest) =>
+export const inMemoryRyotql = (store: Store) => (request: TestRequest) =>
 	Effect.sync(() => {
 		const [[key, query] = []] = Object.entries(bindTestRequest(request).queries);
 		if (key === undefined || query?.output.type !== "rows") {

@@ -26,9 +26,9 @@ management surface exposes mode, refresh, status, links, visitor preview, revoke
 
 The visitor route takes the link secret or owner preview session from the URL fragment, clears the
 fragment, keeps credentials in tab-scoped session storage, and runs the publication page in the same
-sandboxed iframe host. Its bridge accepts named page queries and descriptions only, using the visitor
-session's authority; documents, other sources, writes, operations, uploads and kernel screens
-are refused. A plugin-route publication's page context target carries the published route, which
+sandboxed iframe host. In a kernel publication its bridge maps `kernel`-source executes and describes to the
+visitor session's named queries and descriptions; documents, other sources, writes, operations,
+uploads and kernel screens are refused, and other frames refuse `kernel` sources. A plugin-route publication's page context target carries the published route, which
 the host opens with the route parameters the server matched. The frame's `plugin`-source executes
 and describes for the published package become the visitor query and description of that manifest
 query, so `client.data.queryDeclared` works unchanged; inline and dependency sources are refused.

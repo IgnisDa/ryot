@@ -58,24 +58,6 @@ export const createKernelRyotClient = (
 					(error) => new RyotClientError({ reason: classifyCollectionFailure(error) }),
 				),
 			),
-		query: (request) =>
-			runtime
-				.runSync(RyotQLApi)
-				.execute(scope, {
-					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, request.source) },
-				})
-				.pipe(
-					Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
-				),
-		describe: (request) =>
-			runtime
-				.runSync(RyotQLApi)
-				.describe(scope, {
-					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, request.source) },
-				})
-				.pipe(
-					Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
-				),
 		resolveAssets: (assets) =>
 			runtime
 				.runSync(UploadsApi)
@@ -87,6 +69,32 @@ export const createKernelRyotClient = (
 							new RyotClientError({ reason: classifyManagedAssetFailure(error) }),
 					}),
 				),
+		query: ({ source, ...request }) =>
+			source.kind === "kernel"
+				? Effect.fail(new RyotClientError({ reason: "invalid-request" }))
+				: runtime
+						.runSync(RyotQLApi)
+						.execute(scope, {
+							payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
+						})
+						.pipe(
+							Effect.mapError(
+								(error) => new RyotClientError({ reason: classifyRyotQLFailure(error) }),
+							),
+						),
+		describe: ({ source, ...request }) =>
+			source.kind === "kernel"
+				? Effect.fail(new RyotClientError({ reason: "invalid-request" }))
+				: runtime
+						.runSync(RyotQLApi)
+						.describe(scope, {
+							payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
+						})
+						.pipe(
+							Effect.mapError(
+								(error) => new RyotClientError({ reason: classifyRyotQLFailure(error) }),
+							),
+						),
 	});
 };
 

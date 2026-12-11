@@ -4,7 +4,12 @@ import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entit
 import { castNumber, column, count, jsonPath, table } from "@ryot-io/ryotql";
 import { Result } from "effect";
 
-import { kernelPublicationPage, publicationBrowse } from "./publication-browse";
+import {
+	kernelPublicationCountContract,
+	kernelPublicationItemContract,
+	kernelPublicationPage,
+	publicationBrowse,
+} from "./publication-browse";
 import { bindRecipe, rowsResponse } from "./test-utils";
 
 const text = (key: string) => ({ namespace: "test", key: `test.${key}` });
@@ -107,6 +112,7 @@ it("excludes identity, unbound aliases, and correlated reads from browse and pre
 
 it("reuses entity-browser presentation decoding and formats the selected schema's detail values", () => {
 	const page = kernelPublicationPage({ schemas: [schema] });
+	const itemContract = kernelPublicationItemContract(page.settings, page.itemDetails);
 	const row = {
 		name: "Record",
 		__entityPresentation: null,
@@ -119,7 +125,9 @@ it("reuses entity-browser presentation decoding and formats the selected schema'
 		[entityBrowserFields.translation]: { state: "succeeded", availability: "complete" },
 	};
 	const item = Result.getOrThrow(
-		page.decodeItem(rowsResponse("item", [row], { limit: 1, hasMore: false, nextCursor: null })),
+		itemContract.decode(
+			rowsResponse("item", [row], { limit: 1, hasMore: false, nextCursor: null }),
+		),
 	);
 	expect(item?.entityId).toBe("entity");
 	expect(item?.presentation).toBeNull();
@@ -128,7 +136,7 @@ it("reuses entity-browser presentation decoding and formats the selected schema'
 	]);
 	expect(
 		Result.getOrThrow(
-			page.decodeItem(rowsResponse("item", [], { limit: 1, hasMore: false, nextCursor: null })),
+			itemContract.decode(rowsResponse("item", [], { limit: 1, hasMore: false, nextCursor: null })),
 		),
 	).toBeUndefined();
 });
@@ -157,7 +165,9 @@ it("requires scalar type metadata for sort-only fields and keeps them out of fil
 	});
 	expect(
 		Result.getOrThrow(
-			page.decodeCount({ data: { count: { type: "aggregate", items: [{ count: 4 }] } } }),
+			kernelPublicationCountContract.decode({
+				data: { count: { type: "aggregate", items: [{ count: 4 }] } },
+			}),
 		),
 	).toBe(4);
 });

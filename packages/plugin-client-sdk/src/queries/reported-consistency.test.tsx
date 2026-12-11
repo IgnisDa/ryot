@@ -1,8 +1,8 @@
 import { afterEach, expect } from "bun:test";
 
 import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
-import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-io/ryotql";
 import {
 	reportingArguments,
@@ -83,7 +83,7 @@ it.live(
 				},
 				{ grouping: "year", range: { kind: "all-time" }, comparison: "previous-period" },
 			] as const) {
-				const requests: PluginExecutionRequest[] = [];
+				const requests: PluginBridgeExecutionRequest[] = [];
 				const recordedSelections: ReportingSelection[] = [];
 				for (const now of ["2026-03-15T12:00:00Z", "2026-11-02T18:00:00Z"]) {
 					const clock = createTestRyotClock({

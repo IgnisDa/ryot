@@ -149,18 +149,19 @@ This package derives specialized fields from generic HTTP-contract schemas such 
 RyotQL documents, and asset locators. The dependency remains one-way: `@ryot-io/contract` must not
 import this package.
 
-RyotQL messages select `action: "execute" | "describe" | "publication-execute" | "publication-describe"`. Execute carries a
-`PluginExecutionRequest`; describe carries a `PluginDescribeRequest` with its source and optional
-arguments. Inline documents carry the requesting code's parameter text unstamped; the host stamps it
+RyotQL messages select `action: "execute" | "describe"`. Execute carries a
+`PluginBridgeExecutionRequest`; describe carries a `PluginBridgeDescribeRequest` with its source and
+optional arguments. Inline documents carry the requesting code's parameter text unstamped; the host stamps it
 with the document's plugin namespace, or the kernel namespace for kernel renderer documents. Runtime paging,
 filter, and sort values remain outside the authored document. The shared cancellation message
 interrupts either action. Page-context data sources are authored definitions; binding belongs to
-the server execution boundary. Publication frames use `publication-execute` and `publication-describe` with a
-query name and runtime values only, without documents. The host admits those actions
-only for its prepared publication context and routes them under the visitor session. In a
-plugin-route publication it also maps `execute` and `describe` with a `plugin` source naming the
-published package to those actions, and refuses every other source. Both use the
-same request correlation, result validation and cancellation as other RyotQL reads.
+the server execution boundary. A `kernel` source names one of the kernel publication page's queries
+and carries no document. The host admits it only in a kernel publication frame, where it becomes
+the visitor query or description of that name under the visitor session, and refuses it elsewhere.
+In a plugin-route publication the host maps a `plugin` source naming the published package the same
+way and refuses every other source. `PluginRyotQLRequest`, the host-side handler type, carries
+those visitor reads as `publication-execute` and `publication-describe`; frames cannot send them.
+All of them use the same request correlation, result validation and cancellation as other RyotQL reads.
 
 `read-only-frame` is a public client error and a failure reason for operations, background
 admission and settlement, uploads, collections, entity saves and enrichment. The server returns it

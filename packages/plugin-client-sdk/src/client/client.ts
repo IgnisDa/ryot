@@ -23,10 +23,7 @@ import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manife
 import { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	DescribeResponse,
-	PluginExecutionRequest,
-	type PluginExecutionSource,
-	VisitorDescribeRequest,
-	VisitorRequest,
+	type PluginExecutionRequest,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, type PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { isJsonValue, JsonValue } from "@ryot-io/contract/schema/json";
@@ -50,6 +47,8 @@ import {
 	PickEntityRequest,
 	PluginAccount,
 	PluginBackgroundOperationRequest,
+	PluginBridgeExecutionRequest,
+	type PluginBridgeExecutionSource,
 	PluginCalendarSourceVisibilityRequest,
 	PluginCollectionRequest,
 	PluginDeviceRequest,
@@ -64,7 +63,7 @@ import {
 	SharePublicationOutcome,
 	SharePublicationRequest,
 } from "@ryot-io/plugin-client-contract";
-import type { Recipe } from "@ryot-io/ryotql";
+import type { DeclaredQueryContract, Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
 
 import { decodeFromHost } from "../bridge/receive";
@@ -455,20 +454,16 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		);
 	});
 
-	const queryRecipe = Effect.fnUntraced(function* <
+	const queryContract = Effect.fnUntraced(function* <
 		Success,
 		const Parameters extends AuthoredAppSchema,
 	>(
-		recipe: Recipe<Success, Parameters>,
+		contract: DeclaredQueryContract<Success, Parameters>,
+		source: PluginBridgeExecutionSource,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 		options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
-		source: PluginExecutionSource = {
-			kind: "inline",
-			document: recipe.document,
-			...(recipe.query === undefined ? {} : { query: recipe.query }),
-		},
 	) {
-		const request = Schema.decodeUnknownResult(PluginExecutionRequest)({
+		const request = Schema.decodeUnknownResult(PluginBridgeExecutionRequest)({
 			...options,
 			source,
 			arguments: Object.fromEntries(
@@ -480,7 +475,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		}
 		const response = yield* adapterEffect(() => adapter.query(request.success));
 		const decoded = yield* Effect.try({
-			try: () => recipe.decode(response),
+			try: () => contract.decode(response),
 			catch: () => new RyotClientError({ reason: "malformed-result" }),
 		});
 		if (Result.isFailure(decoded)) {
@@ -488,6 +483,22 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		}
 		return { response, data: decoded.success };
 	});
+
+	const queryRecipe = <Success, const Parameters extends AuthoredAppSchema>(
+		recipe: Recipe<Success, Parameters>,
+		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
+		options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
+	) =>
+		queryContract(
+			recipe,
+			{
+				kind: "inline",
+				document: recipe.document,
+				...(recipe.query === undefined ? {} : { query: recipe.query }),
+			},
+			arguments_,
+			options,
+		);
 
 	const invokeCommitted = <
 		Input extends Schema.Codec<unknown, unknown>,
@@ -744,46 +755,6 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				}
 			},
 		},
-		publication: {
-			describe: (name: string, argumentsValue?: PluginExecutionRequest["arguments"]) =>
-				Effect.gen(function* () {
-					const describePublication = adapter.publicationDescribe;
-					if (!describePublication) {
-						return yield* new RyotClientError({ reason: "invalid-request" });
-					}
-					const parsed = Schema.decodeResult(VisitorDescribeRequest)({
-						query: name,
-						...(argumentsValue === undefined ? {} : { arguments: argumentsValue }),
-					});
-					if (Result.isFailure(parsed)) {
-						return yield* new RyotClientError({ reason: "invalid-input" });
-					}
-					return yield* adapterEffect(() => describePublication(parsed.success)).pipe(
-						Effect.flatMap((value) => decodeCapability(DescribeResponse, value)),
-					);
-				}),
-			query: <Success>(
-				name: string,
-				request: Omit<PluginExecutionRequest, "source"> & {
-					readonly decode: (response: unknown) => Result.Result<Success, unknown>;
-				},
-			): Effect.Effect<Success, RyotClientError> =>
-				Effect.gen(function* () {
-					const query = adapter.publicationQuery;
-					if (!query) {
-						return yield* new RyotClientError({ reason: "invalid-request" });
-					}
-					const { decode, ...values } = request;
-					const parsed = Schema.decodeResult(VisitorRequest)({ ...values, query: name });
-					if (Result.isFailure(parsed)) {
-						return yield* new RyotClientError({ reason: "invalid-input" });
-					}
-					return yield* decodeQuery(
-						adapterEffect(() => query(parsed.success)),
-						decode,
-					);
-				}),
-		},
 		data: {
 			execute: executeQuery,
 			query: <Success, const Parameters extends AuthoredAppSchema>(
@@ -792,16 +763,14 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
 			) => queryRecipe(recipe, arguments_, options).pipe(Effect.map(({ data }) => data)),
 			queryDeclared: <Success, const Parameters extends AuthoredAppSchema>(
-				recipe: Recipe<Success, Parameters>,
-				source: Omit<Extract<PluginExecutionSource, { readonly kind: "plugin" }>, "kind">,
+				contract: DeclaredQueryContract<Success, Parameters>,
+				source: Extract<PluginBridgeExecutionSource, { readonly kind: "plugin" | "kernel" }>,
 				arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 				options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
 			) =>
-				queryRecipe(recipe, arguments_, options, { kind: "plugin", ...source }).pipe(
-					Effect.map(({ data }) => data),
-				),
+				queryContract(contract, source, arguments_, options).pipe(Effect.map(({ data }) => data)),
 			describe: (
-				source: PluginExecutionSource,
+				source: PluginBridgeExecutionSource,
 				argumentsValue?: PluginExecutionRequest["arguments"],
 			) => {
 				const describe = adapter.describe;

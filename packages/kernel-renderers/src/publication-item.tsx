@@ -16,15 +16,15 @@ import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Button, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
-	decodePublicationItem,
+	kernelPublicationItemContract,
+	kernelPublicationRowsContract,
 	type PublicationItemDetail,
 	type PublicationItemDetailField,
 } from "@ryot-io/ryotql-recipes/publication-browse";
-import {
-	decodeEntityBrowserResult,
-	type EntityBrowserPageInput,
-	type EntityBrowserResult,
-	type EntityBrowserResultItem,
+import type {
+	EntityBrowserPageInput,
+	EntityBrowserResult,
+	EntityBrowserResultItem,
 } from "@ryot-io/ryotql-recipes/saved-views";
 
 type ItemInput = {
@@ -36,16 +36,18 @@ const itemQuery = createRyotQuery<
 	ItemInput,
 	undefined | (EntityBrowserResultItem & { readonly details: readonly PublicationItemDetail[] })
 >(({ input, client }) =>
-	client.publication.query("item", {
-		arguments: { entityId: input.entityId },
-		decode: (response) => decodePublicationItem(response, input.browser, input.itemDetails),
-	}),
+	client.data.queryDeclared(
+		kernelPublicationItemContract(input.browser, input.itemDetails),
+		{ query: "item", kind: "kernel" },
+		{ entityId: input.entityId },
+	),
 );
 const linkedQuery = createRyotQuery<ItemInput, EntityBrowserResult>(({ input, client }) =>
-	client.publication.query("linked", {
-		arguments: { entityId: input.entityId },
-		decode: (response) => decodeEntityBrowserResult(response, "linked", input.browser),
-	}),
+	client.data.queryDeclared(
+		kernelPublicationRowsContract(input.browser, "linked"),
+		{ kind: "kernel", query: "linked" },
+		{ entityId: input.entityId },
+	),
 );
 
 export const PublicationResults = ({

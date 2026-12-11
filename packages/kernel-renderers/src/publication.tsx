@@ -19,10 +19,12 @@ import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DescribeResponse } from "@ryot-io/plugin-kit/ryotql";
 import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
-import { PublicationItemDetailField } from "@ryot-io/ryotql-recipes/publication-browse";
 import {
-	decodeEntityBrowserResult,
-	decodeSavedViewCount,
+	kernelPublicationCountContract,
+	kernelPublicationRowsContract,
+	PublicationItemDetailField,
+} from "@ryot-io/ryotql-recipes/publication-browse";
+import {
 	EntityBrowserPageInput,
 	type EntityBrowserResult,
 } from "@ryot-io/ryotql-recipes/saved-views";
@@ -45,7 +47,7 @@ const PublicationPageInput = Schema.Struct({
 type PublicationInput = typeof PublicationPageInput.Type;
 
 const controlsQuery = createRyotQuery<null, typeof DescribeResponse.Type>(({ client }) =>
-	client.publication.describe("items"),
+	client.data.describe({ kind: "kernel", query: "items" }),
 );
 
 const PublicationSummary = ({ settings }: { readonly settings: PublicationInput["settings"] }) => {
@@ -80,21 +82,25 @@ const LiveBrowser = ({ input }: { readonly input: PublicationInput }) => {
 	const displayText = useDisplayText();
 	const controls = useRyotQuery(controlsQuery, null);
 	const browser = input.settings.browser;
-	const [query] = useState(() =>
-		createRyotQuery<BrowserQueryInput, EntityBrowserResult, Error>(
+	const [query] = useState(() => {
+		const items = kernelPublicationRowsContract(browser, "items");
+		return createRyotQuery<BrowserQueryInput, EntityBrowserResult, Error>(
 			({ client, input: { filter, cursor, searchText, sortChoice } }) =>
-				client.publication.query("items", {
-					arguments: { search: searchText },
-					...(filter === null ? {} : { filter }),
-					...(sortChoice === "" ? {} : { sort: sortChoice }),
-					decode: (response) => decodeEntityBrowserResult(response, "items", browser),
-					pages: {
-						items: { limit: browser.pageSize, ...(cursor === null ? {} : { after: cursor }) },
+				client.data.queryDeclared(
+					items,
+					{ kind: "kernel", query: "items" },
+					{ search: searchText },
+					{
+						...(filter === null ? {} : { filter }),
+						...(sortChoice === "" ? {} : { sort: sortChoice }),
+						pages: {
+							items: { limit: browser.pageSize, ...(cursor === null ? {} : { after: cursor }) },
+						},
 					},
-				}),
+				),
 			{ cancelOnUnmount: true },
-		),
-	);
+		);
+	});
 	const title = input.view
 		? displayText(input.view.name)
 		: t(kernelMessage("renderer.publication.title"));
@@ -130,11 +136,12 @@ const LiveBrowser = ({ input }: { readonly input: PublicationInput }) => {
 			errorMessage={t(kernelMessage("renderer.publication.items-failed"))}
 			renderSummary={() => <PublicationSummary settings={input.settings} />}
 			count={(client, { filter, searchText }) =>
-				client.publication.query("count", {
-					arguments: { search: searchText },
-					...(filter === null ? {} : { filter }),
-					decode: decodeSavedViewCount,
-				})
+				client.data.queryDeclared(
+					kernelPublicationCountContract,
+					{ kind: "kernel", query: "count" },
+					{ search: searchText },
+					filter === null ? {} : { filter },
+				)
 			}
 			renderResults={(results) => (
 				<EntityBrowserResults
@@ -152,13 +159,12 @@ const LiveBrowser = ({ input }: { readonly input: PublicationInput }) => {
 
 const SnapshotBrowser = ({ input }: { readonly input: PublicationInput }) => {
 	const t = useT();
-	const [query] = useState(() =>
-		createRyotQuery<null, EntityBrowserResult>(({ client }) =>
-			client.publication.query("items", {
-				decode: (response) => decodeEntityBrowserResult(response, "items", input.settings.browser),
-			}),
-		),
-	);
+	const [query] = useState(() => {
+		const items = kernelPublicationRowsContract(input.settings.browser, "items");
+		return createRyotQuery<null, EntityBrowserResult>(({ client }) =>
+			client.data.queryDeclared(items, { kind: "kernel", query: "items" }, {}),
+		);
+	});
 	const result = useRyotQuery(query, null);
 	return (
 		<PluginScreenFrame

@@ -6,12 +6,6 @@ import {
 	EntitySchemaReference,
 	SavedViewReference,
 } from "@ryot-io/contract/modules/plugins/references";
-import type {
-	PluginDescribeRequest,
-	PluginExecutionRequest,
-	VisitorDescribeRequest,
-	VisitorRequest,
-} from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, type PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import {
@@ -35,12 +29,14 @@ import {
 	type PluginBridgeChangeCollectionMembersScreen,
 	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
+	type PluginBridgeDescribeRequest,
 	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeEditCollectionScreen,
 	type PluginBridgeEditCollectionScreenCancel,
 	type PluginBridgeEnrichmentRequest,
 	type PluginBridgeEntitySaveRequest,
+	type PluginBridgeExecutionRequest,
 	type PluginBridgeHeader,
 	PluginBridgeHostMessage,
 	type PluginBridgeInit,
@@ -163,7 +159,6 @@ export const createPluginRuntime = (
 	onDocument?: (documentKey: string, page: undefined | ClientPageContext) => void,
 ) => {
 	let hasLocation = false;
-	let currentPage = init.page;
 	let contributors = init.page?.contributors ?? [];
 	const pluginContributors = () =>
 		contributors.filter(
@@ -352,7 +347,7 @@ export const createPluginRuntime = (
 			});
 		});
 
-	const query = (request: PluginExecutionRequest) =>
+	const query = (request: PluginBridgeExecutionRequest) =>
 		sendRequest(
 			"ryotql",
 			(requestId) =>
@@ -365,7 +360,7 @@ export const createPluginRuntime = (
 			(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
 		);
 
-	const describe = (request: typeof PluginDescribeRequest.Type) =>
+	const describe = (request: PluginBridgeDescribeRequest) =>
 		sendRequest(
 			"ryotql",
 			(requestId) =>
@@ -788,38 +783,6 @@ export const createPluginRuntime = (
 				return themeListeners.subscribe(listener);
 			},
 		},
-		publicationQuery: (request: VisitorRequest) => {
-			if (currentPage?.target.kind === "publication") {
-				return sendRequest(
-					"ryotql",
-					(requestId) =>
-						({
-							request,
-							requestId,
-							type: "ryotql-request",
-							action: "publication-execute",
-						}) satisfies PluginBridgeRyotQLRequest,
-					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-				);
-			}
-			return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
-		},
-		publicationDescribe: (request: VisitorDescribeRequest) => {
-			if (currentPage?.target.kind === "publication") {
-				return sendRequest(
-					"ryotql",
-					(requestId) =>
-						({
-							request,
-							requestId,
-							type: "ryotql-request",
-							action: "publication-describe",
-						}) satisfies PluginBridgeRyotQLRequest,
-					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-				);
-			}
-			return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
-		},
 		pluginIdentity: (packageId) => {
 			if (state === "closing" || state === "failed" || state === "disposed") {
 				throw new RyotClientError({ reason: terminalReason ?? "disposed" });
@@ -934,7 +897,6 @@ export const createPluginRuntime = (
 					locale.update(message);
 					return;
 				case "document":
-					currentPage = message.page;
 					contributors = message.page?.contributors ?? [];
 					resetDocument();
 					onDocument?.(message.documentKey, message.page);

@@ -41,7 +41,9 @@ result matching the current search and filters, go to the kernel collection memb
 and collection detail also offers **Remove**. Publications offer no selection.
 
 The publication kernel page executes only its authorized named `items`, `count`, `item`, and
-`linked` queries through `client.publication.query`. Live browsing waits for `client.publication.describe("items")`
+`linked` queries through `client.data.queryDeclared` with `{ kind: "kernel", query }` sources and the
+contracts from `kernelPublicationRowsContract`, `kernelPublicationCountContract` and
+`kernelPublicationItemContract`. Live browsing waits for `client.data.describe` of `items`
 before mounting the shared controller, preserving URL search, filters, and sort through metadata
 loading and retries. The backend supplies browser settings and safe item-detail descriptors from
 `kernelPublicationPage`; visitors never discover schemas, submit query documents, or read fallback

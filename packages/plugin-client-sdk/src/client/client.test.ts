@@ -4,6 +4,7 @@ import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	column,
+	defineQueryContract,
 	defineRecipe,
 	eq,
 	type Recipe,
@@ -804,41 +805,51 @@ describe("Effect-native client capabilities", () => {
 	});
 });
 
-describe("publication queries", () => {
+describe("declared queries", () => {
 	it.effect(
-		"executes by reference with caller values and decodes the response",
+		"sends plugin and kernel declared sources and decodes with the query's contract",
 		() =>
 			Effect.gen(function* () {
 				const requests: unknown[] = [];
 				const client = createRyotClient(
 					createTestRyotAdapter({
-						publicationQuery: (request) => {
-							requests.push(request);
-							return Effect.succeed({ value: "selected" });
-						},
+						query: (request) =>
+							Effect.sync(() => {
+								requests.push(request);
+								return {
+									data: {
+										totals: {
+											type: "rows",
+											items: [{ count: 3 }],
+											pageInfo: { limit: 5, hasMore: false, nextCursor: null },
+										},
+									},
+								};
+							}),
 					}),
 				);
-				const result = yield* client.publication.query("items", {
-					decode: recipe.decode,
-					pages: { items: { limit: 5 } },
-					arguments: { search: "caller" },
+				const contract = defineQueryContract({
+					result: { totals: Schema.Struct({ count: Schema.Finite }) },
 				});
-				expect(result).toBe("selected");
+				const plugin = {
+					kind: "plugin",
+					query: "totals",
+					scope: "system",
+					packageId: PluginPackageId.make("test/fixture"),
+				} as const;
+				const pages = { totals: { limit: 5 } };
+				expect(
+					(yield* client.data.queryDeclared(contract, plugin, {}, { pages })).totals.items,
+				).toEqual([{ count: 3 }]);
+				yield* client.data.queryDeclared(contract, { kind: "kernel", query: "totals" }, {});
 				expect(requests).toEqual([
-					{ query: "items", pages: { items: { limit: 5 } }, arguments: { search: "caller" } },
+					{ pages, arguments: {}, source: plugin },
+					{ arguments: {}, source: { kind: "kernel", query: "totals" } },
 				]);
-			}),
-		testTimeout,
-	);
-	it.effect(
-		"refuses publication query calls outside a publication frame",
-		() =>
-			Effect.gen(function* () {
-				const client = createRyotClient(createTestRyotAdapter());
-				const error = yield* client.publication
-					.query("items", { decode: recipe.decode })
+				const error = yield* client.data
+					.queryDeclared(recipe, { kind: "kernel", query: "totals" }, {})
 					.pipe(Effect.flip);
-				expect(error.reason).toBe("invalid-request");
+				expect(error.reason).toBe("malformed-result");
 			}),
 		testTimeout,
 	);

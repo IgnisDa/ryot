@@ -117,9 +117,9 @@ let the person resubmit. `isChangesConflict(error)` from the package root recogn
 A successful operation runs `mutationCompleted.refresh` before it resolves: every active query and
 `usePageRefresh` handler on the page reloads, a query waits out a request already in flight first,
 and the operation resolves after those reloads, so the next render reads its own write.
-`refreshOnSuccess: false` skips that for read-only context operations, so a page-refresh handler
-does not trigger itself again, and for writes whose caller runs `mutationCompleted.refresh` itself
-once later steps such as navigation finish.
+`refreshOnSuccess: false` skips that for writes whose caller runs `mutationCompleted.refresh` itself
+once later steps such as navigation finish. Operations write or call another service; screens read through queries, except reads that need an
+outside service.
 An operation that refuses the request fails with an `OperationRejected`, a `RyotClientError` whose
 reason is `operation-rejected` and whose required `rejection` carries the operation's explanation as
 a message; resubmitting the same input cannot succeed. `isOperationRejected(error)` recognizes it.
@@ -606,24 +606,23 @@ Options carry `pages`, `filter`, and `sort`; runtime values never rebuild the au
 `selectRecipe(recipe, name)` retains the full document but executes and decodes one named result.
 `client.data.execute(request, decode)` supports stored references; `client.data.describe(source, arguments?)`
 returns server-authorized parameter and control metadata. Both preserve query cancellation across
-the iframe bridge. Publication adapters accept only named publication queries and descriptions in the
-visitor scope, plus the published plugin's own declared queries.
+the iframe bridge.
 
 `createRyotQuery(recipe)` keys its shared cache by document hash, selected query, and canonical request
 values. Pass `{ arguments, pages?, filter?, sort? }` as hook input. Keep rolling reporting/filter
 selections stable; the server supplies the execution clock.
 
-## Publication Queries
+## Declared Queries
 
-`client.publication.query(name, { arguments?, filter?, sort?, pages?, decode })` executes a named
-query of the shared publication. `decode` projects the response with the same `Result` contract as
-`client.data.execute`. The caller supplies all runtime query values. The SDK uses the existing query
-transport, including interruption and cancellation; requests carry only the name and runtime values,
-and the host supplies visitor authority. `client.publication.describe(name, arguments?)` returns the
-named query's parameter schema and controls. Both fail with `invalid-request` outside a publication
-frame. Kernel publication renderers use them; a shared plugin screen calls
-`client.data.queryDeclared`, which the host maps to the same visitor queries for the published
-package while refusing every other source.
+`client.data.queryDeclared(contract, source, arguments, options?)` executes a declared query and
+decodes it with a `DeclaredQueryContract`, the parameters and decoder screens import from
+`shared/`: a recipe for a document query, or the `defineQueryContract` result a computed query's
+`defineQuery` script shares. `source` is a `plugin` source naming the manifest query, or a
+`{ kind: "kernel", query }` source naming one of the kernel publication page's queries.
+`client.data.describe` accepts the same sources. In a publication frame the host maps the published
+package's `plugin` sources, or the kernel page's `kernel` sources, to the visitor's named queries and
+refuses every other source; outside a kernel publication frame a `kernel` source is refused.
+Shared screens therefore read data through `queryDeclared` alone.
 
 Use `EntityResults` with the typed presentation envelopes returned by a declared rows query with
 `presentation: { entityId: "id", scope: "entity" }` (or `"owner"` for owner enrichment). The backend

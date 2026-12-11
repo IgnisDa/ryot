@@ -3978,83 +3978,135 @@ const pluginPage: ClientPageContext = {
 };
 
 describe("publication frames", () => {
-	for (const renderer of [{ kind: "kernel", name: "publication" }, pluginPage.renderer] as const) {
-		it.live(
-			`fences ${renderer.kind} publication frames to named queries`,
-			() =>
-				Effect.gen(function* () {
+	it.live(
+		"maps the kernel's declared queries to the visitor query in kernel publication frames",
+		() =>
+			Effect.gen(function* () {
+				const calls: PluginRyotQLRequest[] = [];
+				const { init, received, pluginPort } = yield* connect({
+					onRyotQL: (request) => {
+						calls.push(request);
+						return Effect.succeed({ outcome: "success", response: { data: {} } });
+					},
+					page: {
+						...pluginPage,
+						renderer: { kind: "kernel", name: "publication" },
+						target: {
+							route: null,
+							kind: "publication",
+							publicationId: PublicationId.make("publication"),
+						},
+					},
+				});
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
+				const refused = [
+					{ action: "execute", request: { source: { document, kind: "inline" } } },
+					{
+						action: "describe",
+						request: {
+							source: {
+								kind: "plugin",
+								query: "items",
+								scope: "system",
+								packageId: "test/fixture",
+							},
+						},
+					},
+					{
+						action: "execute",
+						request: {
+							source: {
+								query: "items",
+								kind: "savedView",
+								reference: { kind: "custom", savedViewId: "view" },
+							},
+						},
+					},
+				];
+				for (const [index, request] of refused.entries()) {
+					pluginPort.postMessage({
+						...request,
+						type: "ryotql-request",
+						requestId: `refused-${index}`,
+					});
+				}
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(4)));
+				expect(calls).toEqual([]);
+				expect(received.slice(1)).toEqual(
+					refused.map((_, index) => ({
+						outcome: "failure",
+						type: "ryotql-result",
+						reason: "query-failed",
+						requestId: `refused-${index}`,
+					})),
+				);
+				const source = { kind: "kernel", query: "items" };
+				const values = { pages: { items: { limit: 5 } }, arguments: { search: "caller" } };
+				pluginPort.postMessage({
+					action: "execute",
+					requestId: "execute",
+					type: "ryotql-request",
+					request: { ...values, source },
+				});
+				pluginPort.postMessage({
+					action: "describe",
+					requestId: "describe",
+					type: "ryotql-request",
+					request: { source, arguments: values.arguments },
+				});
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(6)));
+				expect(calls).toEqual([
+					{ action: "publication-execute", request: { ...values, query: "items" } },
+					{
+						action: "publication-describe",
+						request: { query: "items", arguments: values.arguments },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"refuses the kernel's declared queries outside kernel publication frames",
+		() =>
+			Effect.gen(function* () {
+				for (const target of [
+					pluginPage.target,
+					{
+						kind: "publication",
+						publicationId: PublicationId.make("publication"),
+						route: { path: "/", scope: "system", packageId: PluginPackageId.make("test/fixture") },
+					},
+				] as const) {
 					const calls: PluginRyotQLRequest[] = [];
 					const { init, received, pluginPort } = yield* connect({
+						page: { ...pluginPage, target },
 						onRyotQL: (request) => {
 							calls.push(request);
 							return Effect.succeed({ outcome: "success", response: { data: {} } });
 						},
-						page: {
-							...pluginPage,
-							renderer,
-							target: {
-								route: null,
-								kind: "publication",
-								publicationId: PublicationId.make("publication"),
-							},
-						},
 					});
 					pluginPort.postMessage(readyFor(init));
 					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-					const requests = [
-						{ action: "execute", request: { source: { document, kind: "inline" } } },
-						{
-							action: "describe",
-							request: {
-								source: {
-									kind: "plugin",
-									query: "items",
-									scope: "system",
-									packageId: "test/fixture",
-								},
-							},
-						},
-						{
-							action: "execute",
-							request: {
-								source: {
-									query: "items",
-									kind: "savedView",
-									reference: { kind: "custom", savedViewId: "view" },
-								},
-							},
-						},
-					];
-					for (const [index, request] of requests.entries()) {
-						pluginPort.postMessage({
-							...request,
-							type: "ryotql-request",
-							requestId: `forbidden-${index}`,
-						});
-					}
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(4)));
-					expect(calls).toEqual([]);
-					expect(received.slice(1)).toEqual(
-						requests.map((_, index) => ({
-							outcome: "failure",
-							type: "ryotql-result",
-							reason: "query-failed",
-							requestId: `forbidden-${index}`,
-						})),
-					);
-					const request = { query: "items", arguments: { selected: "caller" } };
 					pluginPort.postMessage({
-						request,
-						requestId: "allowed",
+						action: "execute",
+						requestId: "kernel",
 						type: "ryotql-request",
-						action: "publication-execute",
+						request: { source: { kind: "kernel", query: "items" } },
 					});
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(5)));
-					expect(calls).toEqual([{ request, action: "publication-execute" }]);
-				}),
-			testTimeout,
-		);
-	}
+					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
+					expect(calls).toEqual([]);
+					expect(received[1]).toEqual({
+						outcome: "failure",
+						requestId: "kernel",
+						type: "ryotql-result",
+						reason: "query-failed",
+					});
+				}
+			}),
+		testTimeout,
+	);
 
 	it.live(
 		"maps the published plugin's declared queries to the visitor query in plugin publication frames",
@@ -4195,18 +4247,8 @@ describe("plugin draft frames", () => {
 				);
 				expect(failures).toEqual([]);
 				expect(calls).toEqual<unknown>([
-					{
-						requestId: "0",
-						action: "execute",
-						type: "ryotql-request",
-						request: { source: inline },
-					},
-					{
-						requestId: "1",
-						action: "describe",
-						type: "ryotql-request",
-						request: { source: plugin },
-					},
+					{ action: "execute", request: { source: inline } },
+					{ action: "describe", request: { source: plugin } },
 				]);
 				for (const index of refused.keys()) {
 					expect(received).toContainEqual({
