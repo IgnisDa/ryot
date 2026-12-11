@@ -744,11 +744,11 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				}
 			},
 		},
-		page: {
+		publication: {
 			describe: (name: string, argumentsValue?: PluginExecutionRequest["arguments"]) =>
 				Effect.gen(function* () {
-					const describePage = adapter.pageDescribe;
-					if (!describePage) {
+					const describePublication = adapter.publicationDescribe;
+					if (!describePublication) {
 						return yield* new RyotClientError({ reason: "invalid-request" });
 					}
 					const parsed = Schema.decodeResult(VisitorDescribeRequest)({
@@ -758,7 +758,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 					if (Result.isFailure(parsed)) {
 						return yield* new RyotClientError({ reason: "invalid-input" });
 					}
-					return yield* adapterEffect(() => describePage(parsed.success)).pipe(
+					return yield* adapterEffect(() => describePublication(parsed.success)).pipe(
 						Effect.flatMap((value) => decodeCapability(DescribeResponse, value)),
 					);
 				}),
@@ -769,7 +769,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				},
 			): Effect.Effect<Success, RyotClientError> =>
 				Effect.gen(function* () {
-					const query = adapter.pageQuery;
+					const query = adapter.publicationQuery;
 					if (!query) {
 						return yield* new RyotClientError({ reason: "invalid-request" });
 					}

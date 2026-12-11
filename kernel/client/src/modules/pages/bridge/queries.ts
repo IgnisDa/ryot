@@ -24,7 +24,7 @@ export class PluginQueriesService extends Context.Service<PluginQueriesService>(
 				readonly request: PluginRyotQLRequest;
 			}) {
 				const { draft, request } = invocation;
-				if (request.action === "page-execute" || request.action === "page-describe") {
+				if (request.action === "publication-execute" || request.action === "publication-describe") {
 					return { outcome: "failure", reason: "query-failed" } as const;
 				}
 				const stamped = stampExecutionSource(invocation.namespace, request.request.source);

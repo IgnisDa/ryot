@@ -2,7 +2,6 @@ import { afterEach, describe, expect } from "bun:test";
 
 import { MembershipResponse } from "@ryot-io/contract/modules/collections/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
-import type { ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -3957,34 +3956,19 @@ describe("bridge background submissions", () => {
 	);
 });
 
-const authoredPage = (stage: "draft" | "published", writeAccess = false): ClientPageContext => ({
+const pluginPage: ClientPageContext = {
 	view: null,
 	settings: {},
 	dataSources: null,
 	route: { params: {} },
+	renderer: { kind: "plugin", exportName: "home", pluginId: "fixture" },
 	target: {
 		path: "/",
 		search: "",
 		kind: "plugin-route",
 		packageId: PluginPackageId.make("test/fixture"),
 	},
-	renderer: {
-		stage,
-		revision: 3,
-		writeAccess,
-		kind: "page",
-		pageId: "authored",
-		authorityRevision: 2,
-		definitionHash: "definition",
-	},
 	contributors: [
-		{
-			revision: 3,
-			kind: "page",
-			pageId: "authored",
-			artifactHash: "compiled",
-			definitionHash: "definition",
-		},
 		{
 			kind: "plugin",
 			contentHash: "hash",
@@ -3994,13 +3978,10 @@ const authoredPage = (stage: "draft" | "published", writeAccess = false): Client
 			packageId: PluginPackageId.make("test/fixture"),
 		},
 	],
-});
+};
 
-describe("page frame authority", () => {
-	for (const renderer of [
-		{ kind: "kernel", name: "publication" },
-		authoredPage("published", true).renderer,
-	] as const) {
+describe("publication frames", () => {
+	for (const renderer of [{ kind: "kernel", name: "publication" }, pluginPage.renderer] as const) {
 		it.live(
 			`fences ${renderer.kind} publication frames to named queries`,
 			() =>
@@ -4012,9 +3993,13 @@ describe("page frame authority", () => {
 							return Effect.succeed({ outcome: "success", response: { data: {} } });
 						},
 						page: {
-							...authoredPage("published", true),
+							...pluginPage,
 							renderer,
-							target: { kind: "publication", publicationId: PublicationId.make("publication") },
+							target: {
+								route: null,
+								kind: "publication",
+								publicationId: PublicationId.make("publication"),
+							},
 						},
 					});
 					pluginPort.postMessage(readyFor(init));
@@ -4023,11 +4008,24 @@ describe("page frame authority", () => {
 						{ action: "execute", request: { source: { document, kind: "inline" } } },
 						{
 							action: "describe",
-							request: { source: { kind: "page", query: "items", pageId: "foreign" } },
+							request: {
+								source: {
+									kind: "plugin",
+									query: "items",
+									scope: "system",
+									packageId: "test/fixture",
+								},
+							},
 						},
 						{
 							action: "execute",
-							request: { source: { kind: "page", query: "items", pageId: "authored" } },
+							request: {
+								source: {
+									query: "items",
+									kind: "savedView",
+									reference: { kind: "custom", savedViewId: "view" },
+								},
+							},
 						},
 					];
 					for (const [index, request] of requests.entries()) {
@@ -4051,166 +4049,88 @@ describe("page frame authority", () => {
 					pluginPort.postMessage({
 						request,
 						requestId: "allowed",
-						action: "page-execute",
 						type: "ryotql-request",
+						action: "publication-execute",
 					});
 					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(5)));
-					expect(calls).toEqual([{ request, action: "page-execute" }]);
+					expect(calls).toEqual([{ request, action: "publication-execute" }]);
 				}),
 			testTimeout,
 		);
 	}
 
 	it.live(
-		"denies imported plugin settings reads outside declared page queries",
+		"maps the published plugin's declared queries to the visitor query in plugin publication frames",
 		() =>
 			Effect.gen(function* () {
-				const calls: unknown[] = [];
+				const calls: PluginRyotQLRequest[] = [];
+				const packageId = PluginPackageId.make("test/fixture");
 				const { init, received, pluginPort } = yield* connect({
-					page: authoredPage("published", true),
-					onUserSettings: (request) => {
+					onRyotQL: (request) => {
 						calls.push(request);
-						return Effect.succeed({ outcome: "success", settings: { limit: 3 } });
+						return Effect.succeed({ outcome: "success", response: { data: {} } });
+					},
+					page: {
+						...pluginPage,
+						target: {
+							kind: "publication",
+							route: { packageId, path: "/", scope: "user" },
+							publicationId: PublicationId.make("publication"),
+						},
 					},
 				});
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-				pluginPort.postMessage({
-					pluginId: "fixture",
-					requestId: "page-settings",
-					type: "user-settings-request",
-				});
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
-				expect(received[1]).toEqual({
-					outcome: "failure",
-					reason: "invalid-request",
-					requestId: "page-settings",
-					type: "user-settings-result",
-				});
+				const published = { packageId, scope: "user", query: "items", kind: "plugin" };
+				const refused = [
+					{ action: "execute", request: { source: { document, kind: "inline" } } },
+					{
+						action: "execute",
+						request: { source: { ...published, packageId: "test/dependency" } },
+					},
+					{ action: "describe", request: { source: { ...published, scope: "system" } } },
+				];
+				for (const [index, request] of refused.entries()) {
+					pluginPort.postMessage({
+						...request,
+						type: "ryotql-request",
+						requestId: `refused-${index}`,
+					});
+				}
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(4)));
 				expect(calls).toEqual([]);
+				expect(received.slice(1)).toEqual(
+					refused.map((_, index) => ({
+						outcome: "failure",
+						type: "ryotql-result",
+						reason: "query-failed",
+						requestId: `refused-${index}`,
+					})),
+				);
+				const values = { arguments: { range: "week" }, pages: { items: { limit: 5 } } };
+				pluginPort.postMessage({
+					action: "execute",
+					requestId: "execute",
+					type: "ryotql-request",
+					request: { ...values, source: published },
+				});
+				pluginPort.postMessage({
+					action: "describe",
+					requestId: "describe",
+					type: "ryotql-request",
+					request: { source: published, arguments: values.arguments },
+				});
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(6)));
+				expect(calls).toEqual([
+					{ action: "publication-execute", request: { ...values, query: "items" } },
+					{
+						action: "publication-describe",
+						request: { query: "items", arguments: values.arguments },
+					},
+				]);
 			}),
 		testTimeout,
 	);
-	for (const stage of ["draft", "published"] as const) {
-		it.live(
-			`restricts ${stage} reads for the whole frame including imported contributors`,
-			() =>
-				Effect.gen(function* () {
-					const calls: PluginRyotQLRequest[] = [];
-					const { init, received, failures, pluginPort } = yield* connect({
-						page: authoredPage(stage),
-						onRyotQL: (request) => {
-							calls.push(request);
-							return Effect.succeed({ outcome: "success", response: { data: {} } });
-						},
-					});
-					pluginPort.postMessage(readyFor(init));
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-					const allowed: ExecutionSource =
-						stage === "draft"
-							? {
-									query: "items",
-									draftRevision: 3,
-									pageId: "authored",
-									kind: "page-preview",
-									artifactHash: "compiled",
-									definitionHash: "definition",
-								}
-							: { kind: "page", query: "items", pageId: "authored" };
-					const forbidden = [
-						{ document, kind: "inline" },
-						{ kind: "plugin", query: "items", scope: "system", packageId: "test/fixture" },
-						{
-							query: "items",
-							kind: "savedView",
-							reference: { kind: "custom", savedViewId: "view" },
-						},
-						{ kind: "page", query: "items", pageId: "foreign" },
-						...(stage === "draft"
-							? [
-									{ ...allowed, artifactHash: "old" },
-									{ ...allowed, draftRevision: 2 },
-								]
-							: []),
-					];
-					for (const action of ["execute", "describe"] as const) {
-						for (const [index, source] of forbidden.entries()) {
-							pluginPort.postMessage({
-								action,
-								request: { source },
-								type: "ryotql-request",
-								requestId: `${action}-${index}`,
-							});
-						}
-					}
-					const expected = 1 + forbidden.length * 2;
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(expected)));
-					expect(calls).toEqual([]);
-					expect(failures).toEqual([]);
-					pluginPort.postMessage({
-						action: "execute",
-						requestId: "allowed",
-						type: "ryotql-request",
-						request: { source: allowed, arguments: { selected: "caller" } },
-					});
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(expected + 1)));
-					expect(calls).toEqual([
-						{ action: "execute", request: { source: allowed, arguments: { selected: "caller" } } },
-					]);
-				}),
-			testTimeout,
-		);
-	}
-	for (const stage of ["draft", "published"] as const) {
-		it.live(
-			`leaves ${stage} write authority to the server and opens kernel screens only once published`,
-			() =>
-				Effect.gen(function* () {
-					const writes: string[] = [];
-					const {
-						init,
-						received,
-						failures,
-						pluginPort,
-						entityPicks,
-						collectionAdds,
-						collectionEdits,
-						reminderScreens,
-					} = yield* connect({
-						page: authoredPage(stage),
-						onOperation: () => {
-							writes.push("operation");
-							return Effect.succeed({ outcome: "failure", reason: "page-write-access-required" });
-						},
-						onCollection: () => {
-							writes.push("collection");
-							return Effect.succeed({ outcome: "failure", reason: "page-write-access-required" });
-						},
-					});
-					pluginPort.postMessage(readyFor(init));
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-					for (const [index, request] of [
-						capabilityRequests.operation,
-						capabilityRequests.collection,
-						{ type: "pick-entity-screen", schema: { slug: "item", owner: { kind: "kernel" } } },
-						{ collectionId: "collection-1", type: "edit-collection-screen" },
-						{ entityId: "entity-1", type: "add-to-collection-screen" },
-						{ entityId: "entity-1", type: "manage-reminders-screen" },
-					].entries()) {
-						pluginPort.postMessage({ ...request, requestId: `request-${index}` });
-						yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(index + 2)));
-					}
-					expect(failures).toEqual([]);
-					expect(writes).toEqual(["operation", "collection"]);
-					const opened = stage === "published" ? 1 : 0;
-					expect(entityPicks).toHaveLength(opened);
-					expect(collectionEdits).toHaveLength(opened);
-					expect(collectionAdds).toHaveLength(opened);
-					expect(reminderScreens).toHaveLength(opened);
-				}),
-			testTimeout,
-		);
-	}
 });
 
 describe("plugin draft frames", () => {
@@ -4262,7 +4182,6 @@ describe("plugin draft frames", () => {
 				} as const;
 				const refused = [
 					{ query: "items", kind: "savedView", reference: { slug: "all", kind: "kernel" } },
-					{ kind: "page", query: "items", pageId: "page" },
 				];
 				const requests = [
 					{ action: "execute", request: { source: inline } },

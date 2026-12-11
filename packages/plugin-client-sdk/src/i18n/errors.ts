@@ -10,8 +10,8 @@ const errorMessage = (error: unknown): Message | undefined => {
 	if (isOperationRejected(error)) {
 		return error.rejection;
 	}
-	if (error instanceof RyotClientError && error.reason === "page-write-access-required") {
-		return kernelMessage("error.sandbox.page-write-access-required");
+	if (error instanceof RyotClientError && error.reason === "read-only-frame") {
+		return kernelMessage("error.pages.read-only-frame");
 	}
 	return (
 		messageReasonOf(error) ??
@@ -20,8 +20,8 @@ const errorMessage = (error: unknown): Message | undefined => {
 };
 
 /**
- * Renders the explanation an error carries: an operation's rejection message, a page's missing write
- * grant, or the message reason of a contract error or any of its causes. Otherwise renders
+ * Renders the explanation an error carries: an operation's rejection message, a read-only frame's
+ * refused write, or the message reason of a contract error or any of its causes. Otherwise renders
  * `fallback`, a message or text the caller already rendered.
  */
 export const formatError = (

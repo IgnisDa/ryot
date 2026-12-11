@@ -100,7 +100,6 @@ export type OperationInvocation<
 export type RyotClientAdapter = {
 	readonly readAccount?: () => Effect.Effect<unknown, RyotClientError>;
 	readonly navigate?: (mode: "push" | "replace", target: RyotNavigationTarget) => void;
-	readonly pageQuery?: (request: VisitorRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly registerFlush?: (flush: () => Effect.Effect<void, RyotClientError>) => () => void;
 	readonly upload: (request: PluginUploadRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly device?: (request: PluginDeviceRequest) => Effect.Effect<unknown, RyotClientError>;
@@ -109,11 +108,9 @@ export type RyotClientAdapter = {
 	readonly subscribeBackgroundSettled?: (listener: (settlement: unknown) => void) => () => void;
 	readonly pickEntity?: (request: PickEntityRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly navigatePageSearch?: (mode: "push" | "replace", update: RyotPageSearchUpdate) => void;
+	readonly publicationQuery?: (request: VisitorRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly saveEntity?: (
 		request: EntityEditorSaveRequest,
-	) => Effect.Effect<unknown, RyotClientError>;
-	readonly pageDescribe?: (
-		request: VisitorDescribeRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly openExternalLink?: (
 		request: ExternalLinkRequest,
@@ -138,6 +135,9 @@ export type RyotClientAdapter = {
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly requestEnrichment?: (
 		request: PluginEnrichmentRequest,
+	) => Effect.Effect<unknown, RyotClientError>;
+	readonly publicationDescribe?: (
+		request: VisitorDescribeRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly describe?: (
 		request: typeof PluginDescribeRequest.Type,

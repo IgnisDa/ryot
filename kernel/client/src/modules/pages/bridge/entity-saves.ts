@@ -6,15 +6,15 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { isDemoOperationProtectedError, isPageWriteAccessRequiredError } from "#/api/authenticated";
+import { isDemoOperationProtectedError, isReadOnlyFrameError } from "#/api/authenticated";
 import { EntitiesApi, isDeclaredEntitySaveFailure } from "#/api/entities";
 import type { ApiScope } from "#/api/scope";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 
 const failureReason = (error: unknown): PluginEntitySaveBridgeErrorReason => {
-	if (isPageWriteAccessRequiredError(error)) {
-		return "page-write-access-required";
+	if (isReadOnlyFrameError(error)) {
+		return "read-only-frame";
 	}
 	return isDeclaredEntitySaveFailure(error) || isDemoOperationProtectedError(error)
 		? "entity-save-failed"

@@ -29,7 +29,6 @@ import {
 	type ManageCollectionReviewsRequest,
 	type ManageRemindersOutcome,
 	type ManageRemindersRequest,
-	pageQuerySource,
 	type PageShortcutKey,
 	type PickEntityOutcome,
 	type PluginAccountOutcome,
@@ -634,13 +633,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			fail();
 			return;
 		}
-		const run = (): Effect.Effect<object> =>
-			type === "user-settings" && currentPage?.renderer.kind === "page"
-				? Effect.succeed({ outcome: "failure", reason: "invalid-request" })
-				: operation();
 		const fiber = Effect.runFork(
 			(type === "external-link" ? Effect.void : Effect.yieldNow).pipe(
-				Effect.flatMap(run),
+				Effect.flatMap(operation),
 				Effect.catchCause((cause) =>
 					Cause.hasInterrupts(cause)
 						? Effect.interrupt
@@ -814,15 +809,36 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	function handleRyotQL(request: PluginBridgeRyotQLRequest) {
 		runRequest(request.requestId, "ryotql", (): Effect.Effect<PluginRyotQLOutcome> => {
 			if (currentPage?.target.kind === "publication") {
-				if (request.action === "page-execute") {
-					return options.onRyotQL({ action: "page-execute", request: request.request });
+				if (request.action === "publication-execute") {
+					return options.onRyotQL({ request: request.request, action: "publication-execute" });
 				}
-				if (request.action === "page-describe") {
-					return options.onRyotQL({ action: "page-describe", request: request.request });
+				if (request.action === "publication-describe") {
+					return options.onRyotQL({ request: request.request, action: "publication-describe" });
 				}
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
+				const route = currentPage.target.route;
+				const source = request.request.source;
+				if (
+					route === null ||
+					source.kind !== "plugin" ||
+					source.scope !== route.scope ||
+					source.packageId !== route.packageId
+				) {
+					return Effect.succeed({ outcome: "failure", reason: "query-failed" });
+				}
+				if (request.action === "describe") {
+					const { source: _source, ...values } = request.request;
+					return options.onRyotQL({
+						action: "publication-describe",
+						request: { ...values, query: source.query },
+					});
+				}
+				const { source: _source, ...values } = request.request;
+				return options.onRyotQL({
+					action: "publication-execute",
+					request: { ...values, query: source.query },
+				});
 			}
-			if (request.action === "page-execute" || request.action === "page-describe") {
+			if (request.action === "publication-execute" || request.action === "publication-describe") {
 				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
 			}
 			if (currentPage?.target.kind === "plugin-draft") {
@@ -831,33 +847,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 					? options.onRyotQL(request)
 					: Effect.succeed({ outcome: "failure", reason: "query-failed" });
 			}
-			if (currentPage?.renderer.kind !== "page") {
-				return options.onRyotQL(request);
-			}
-			const source = request.request.source;
-			if (
-				(source.kind !== "page" && source.kind !== "page-preview") ||
-				source.pageId !== currentPage.renderer.pageId
-			) {
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
-			}
-			const bound = pageQuerySource(currentPage, source.query);
-			if (
-				source.kind === "page-preview" &&
-				bound?.kind === "page-preview" &&
-				(source.draftRevision !== bound.draftRevision ||
-					source.definitionHash !== bound.definitionHash ||
-					source.artifactHash !== bound.artifactHash)
-			) {
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
-			}
-
-			if (!bound || source.kind !== bound.kind) {
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
-			}
-			return request.action === "describe"
-				? options.onRyotQL({ action: "describe", request: { ...request.request, source: bound } })
-				: options.onRyotQL({ action: "execute", request: { ...request.request, source: bound } });
+			return options.onRyotQL(request);
 		});
 	}
 
@@ -882,10 +872,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		type: HostScreenType,
 		open: () => Effect.Effect<{ readonly kind: string }>,
 	) {
-		if (
-			currentPage?.target.kind === "plugin-draft" ||
-			(currentPage?.renderer.kind === "page" && currentPage.renderer.stage === "draft")
-		) {
+		if (currentPage?.target.kind === "plugin-draft") {
 			runRequest(requestId, type, () =>
 				Effect.succeed({
 					outcome: "success",

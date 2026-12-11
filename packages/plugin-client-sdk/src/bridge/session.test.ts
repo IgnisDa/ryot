@@ -158,15 +158,7 @@ afterEach(() => {
 describe("plugin Effect request engine", () => {
 	for (const renderer of [
 		{ kind: "kernel", name: "publication" },
-		{
-			revision: 1,
-			kind: "page",
-			stage: "published",
-			pageId: "authored",
-			writeAccess: false,
-			authorityRevision: 1,
-			definitionHash: "definition",
-		},
+		{ kind: "plugin", pluginId: "fixture", exportName: "screen" },
 	] as const) {
 		it.live(
 			`executes named queries and cancels them in ${renderer.kind} publication frames`,
@@ -175,7 +167,11 @@ describe("plugin Effect request engine", () => {
 					const { runtime, channel, messages } = yield* openRuntime({
 						...runtimePage,
 						renderer,
-						target: { kind: "publication", publicationId: PublicationId.make("publication") },
+						target: {
+							route: null,
+							kind: "publication",
+							publicationId: PublicationId.make("publication"),
+						},
 					});
 					const request = {
 						query: "items",
@@ -183,7 +179,7 @@ describe("plugin Effect request engine", () => {
 						arguments: { search: "selected" },
 					};
 					const call = yield* Effect.forkChild(
-						runtime.client.page.query("items", {
+						runtime.client.publication.query("items", {
 							pages: request.pages,
 							decode: Result.succeed,
 							arguments: request.arguments,
@@ -192,7 +188,12 @@ describe("plugin Effect request engine", () => {
 					);
 					yield* waitForMessagePortMacrotask;
 					expect(sent(messages, "ryotql-request")).toEqual([
-						{ request, requestId: "ryotql-1", type: "ryotql-request", action: "page-execute" },
+						{
+							request,
+							requestId: "ryotql-1",
+							type: "ryotql-request",
+							action: "publication-execute",
+						},
 					]);
 					channel.port1.postMessage({
 						outcome: "success",
@@ -202,14 +203,14 @@ describe("plugin Effect request engine", () => {
 					});
 					expect(yield* Fiber.join(call)).toEqual({ data: {} });
 					const description = yield* Effect.forkChild(
-						runtime.client.page.describe("items", { search: "selected" }),
+						runtime.client.publication.describe("items", { search: "selected" }),
 						{ startImmediately: true },
 					);
 					yield* waitForMessagePortMacrotask;
 					expect(sent(messages, "ryotql-request").at(-1)).toEqual({
 						requestId: "ryotql-2",
 						type: "ryotql-request",
-						action: "page-describe",
+						action: "publication-describe",
 						request: { query: "items", arguments: { search: "selected" } },
 					});
 					channel.port1.postMessage({
@@ -225,7 +226,7 @@ describe("plugin Effect request engine", () => {
 					});
 
 					const pending = yield* Effect.forkChild(
-						runtime.client.page.query("items", { decode: Result.succeed }),
+						runtime.client.publication.query("items", { decode: Result.succeed }),
 						{ startImmediately: true },
 					);
 					yield* waitForMessagePortMacrotask;

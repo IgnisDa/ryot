@@ -17,7 +17,7 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { isDemoOperationProtectedError, isPageWriteAccessRequiredError } from "#/api/authenticated";
+import { isDemoOperationProtectedError, isReadOnlyFrameError } from "#/api/authenticated";
 import { PluginsApi } from "#/api/plugins";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -77,8 +77,8 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 									committed: response.committed,
 								}) as const,
 							onFailure: (error) => {
-								if (isPageWriteAccessRequiredError(error)) {
-									return { outcome: "failure", reason: "page-write-access-required" } as const;
+								if (isReadOnlyFrameError(error)) {
+									return { outcome: "failure", reason: "read-only-frame" } as const;
 								}
 								if (error.cause instanceof EntitlementRequired) {
 									return { outcome: "failure", reason: "entitlement-required" } as const;

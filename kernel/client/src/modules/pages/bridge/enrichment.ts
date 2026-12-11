@@ -6,15 +6,15 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { isPageWriteAccessRequiredError } from "#/api/authenticated";
+import { isReadOnlyFrameError } from "#/api/authenticated";
 import { EntitiesApi, isDeclaredEnrichmentFailure } from "#/api/entities";
 import type { ApiScope } from "#/api/scope";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 
 const failureReason = (error: unknown): PluginEnrichmentBridgeErrorReason => {
-	if (isPageWriteAccessRequiredError(error)) {
-		return "page-write-access-required";
+	if (isReadOnlyFrameError(error)) {
+		return "read-only-frame";
 	}
 	return isDeclaredEnrichmentFailure(error) ? "invalid-request" : "transport";
 };

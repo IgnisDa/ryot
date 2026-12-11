@@ -6,7 +6,7 @@ import type {
 	ContractPayload,
 	ContractSuccess,
 } from "@ryot-io/contract/client";
-import { PageWriteAccessRequired } from "@ryot-io/contract/modules/pages/identity";
+import { ReadOnlyFrame } from "@ryot-io/contract/modules/pages/read-only-frame";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -274,32 +274,30 @@ describe("plugin operations service", () => {
 	});
 });
 
-layer(failing(new PageWriteAccessRequired({ reason: { code: "page-write-access-required" } })))(
-	(test) => {
-		test.effect(
-			"preserves a server page authority refusal for display",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* PluginOperationsService;
-					expect(
-						yield* service.invoke({
-							contentHash: "hash",
-							scope: { ...scope, pageFrame: { kind: "read-only" } },
-							request: {
-								input: null,
-								operationSlug: "write",
-								packageId: PluginPackageId.make("test/fixture"),
-							},
-						}),
-					).toEqual({ outcome: "failure", reason: "page-write-access-required" });
-					expect(yield* (yield* FakePluginsApi).requests).toEqual([
-						{
-							payload: { payload: null, contentHash: "hash" },
-							params: { name: "fixture", publisher: "test", operationSlug: "write" },
+layer(failing(new ReadOnlyFrame({ reason: { code: "read-only-frame" } })))((test) => {
+	test.effect(
+		"preserves a read-only frame refusal for display",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginOperationsService;
+				expect(
+					yield* service.invoke({
+						contentHash: "hash",
+						scope: { ...scope, readOnlyFrame: true },
+						request: {
+							input: null,
+							operationSlug: "write",
+							packageId: PluginPackageId.make("test/fixture"),
 						},
-					]);
-				}),
-			testTimeout,
-		);
-	},
-);
+					}),
+				).toEqual({ outcome: "failure", reason: "read-only-frame" });
+				expect(yield* (yield* FakePluginsApi).requests).toEqual([
+					{
+						payload: { payload: null, contentHash: "hash" },
+						params: { name: "fixture", publisher: "test", operationSlug: "write" },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+});

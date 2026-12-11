@@ -805,7 +805,7 @@ describe("Effect-native client capabilities", () => {
 	});
 });
 
-describe("declared page queries", () => {
+describe("publication queries", () => {
 	it.effect(
 		"executes by reference with caller values and decodes the response",
 		() =>
@@ -813,13 +813,13 @@ describe("declared page queries", () => {
 				const requests: unknown[] = [];
 				const client = createRyotClient(
 					createTestRyotAdapter({
-						pageQuery: (request) => {
+						publicationQuery: (request) => {
 							requests.push(request);
 							return Effect.succeed({ value: "selected" });
 						},
 					}),
 				);
-				const result = yield* client.page.query("items", {
+				const result = yield* client.publication.query("items", {
 					decode: recipe.decode,
 					pages: { items: { limit: 5 } },
 					arguments: { search: "caller" },
@@ -832,11 +832,11 @@ describe("declared page queries", () => {
 		testTimeout,
 	);
 	it.effect(
-		"refuses page query calls outside a page",
+		"refuses publication query calls outside a publication frame",
 		() =>
 			Effect.gen(function* () {
 				const client = createRyotClient(createTestRyotAdapter());
-				const error = yield* client.page
+				const error = yield* client.publication
 					.query("items", { decode: recipe.decode })
 					.pipe(Effect.flip);
 				expect(error.reason).toBe("invalid-request");

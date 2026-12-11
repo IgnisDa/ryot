@@ -119,7 +119,14 @@ describe("plugin queries service", () => {
 						packageId: PluginPackageId.make("test/drafted"),
 					} as const;
 					const outcomes = yield* Effect.forEach(
-						[plugin, { kind: "page", query: "items", pageId: "page" } as const],
+						[
+							plugin,
+							{
+								query: "items",
+								kind: "savedView",
+								reference: { slug: "items", kind: "kernel" },
+							} as const,
+						],
 						(source) =>
 							service.query({
 								draft,

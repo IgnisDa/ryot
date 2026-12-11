@@ -54,7 +54,7 @@ export const PluginOperationPlainFailureReason = Schema.Literals([
 	"transport",
 	"operation-failed",
 	"entitlement-required",
-	"page-write-access-required",
+	"read-only-frame",
 	"malformed-result",
 ]);
 
@@ -80,7 +80,7 @@ export const PluginUploadBridgeErrorReason = Schema.Literals([
 	"invalid-request",
 	"transport",
 	"operation-failed",
-	"page-write-access-required",
+	"read-only-frame",
 	"malformed-result",
 ]);
 
@@ -158,7 +158,7 @@ export const PluginCollectionBridgeErrorReason = Schema.Literals([
 	"transport",
 	"collection-failed",
 	"collection-stale",
-	"page-write-access-required",
+	"read-only-frame",
 	"malformed-result",
 ]);
 
@@ -415,7 +415,7 @@ export const PluginEntitySaveBridgeErrorReason = Schema.Literals([
 	"transport",
 	"invalid-request",
 	"entity-save-failed",
-	"page-write-access-required",
+	"read-only-frame",
 	"malformed-result",
 ]);
 
@@ -465,7 +465,7 @@ export type PluginBridgeEntitySaveResult = Schema.Schema.Type<typeof PluginBridg
 export const PluginEnrichmentBridgeErrorReason = Schema.Literals([
 	"invalid-request",
 	"transport",
-	"page-write-access-required",
+	"read-only-frame",
 ]);
 
 export type PluginEnrichmentBridgeErrorReason = Schema.Schema.Type<
@@ -777,12 +777,12 @@ export const PluginBridgeRyotQLRequest = Schema.Union([
 	strictStruct({
 		...ryotqlRequestFields,
 		request: VisitorDescribeRequest,
-		action: Schema.Literal("page-describe"),
+		action: Schema.Literal("publication-describe"),
 	}),
 	strictStruct({
 		...ryotqlRequestFields,
 		request: VisitorRequest,
-		action: Schema.Literal("page-execute"),
+		action: Schema.Literal("publication-execute"),
 	}),
 	strictStruct({
 		...ryotqlRequestFields,
@@ -799,10 +799,10 @@ export const PluginBridgeRyotQLRequest = Schema.Union([
 export type PluginBridgeRyotQLRequest = Schema.Schema.Type<typeof PluginBridgeRyotQLRequest>;
 
 export type PluginRyotQLRequest =
-	| { readonly action: "page-execute"; readonly request: VisitorRequest }
 	| { readonly action: "execute"; readonly request: PluginExecutionRequest }
-	| { readonly action: "page-describe"; readonly request: VisitorDescribeRequest }
-	| { readonly action: "describe"; readonly request: typeof PluginDescribeRequest.Type };
+	| { readonly request: VisitorRequest; readonly action: "publication-execute" }
+	| { readonly action: "describe"; readonly request: typeof PluginDescribeRequest.Type }
+	| { readonly action: "publication-describe"; readonly request: VisitorDescribeRequest };
 
 export const PluginBridgeRyotQLCancel = strictStruct({
 	requestId: Schema.String,

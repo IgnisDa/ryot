@@ -23,7 +23,6 @@ import {
 	type EditCollectionRequest,
 	type EntityWatch,
 	type KernelShortcut,
-	pageQuerySource,
 	PLUGIN_HEADER_TITLE_MAX,
 	type PluginBridgeAccountRequest,
 	type PluginBridgeAddToCollectionScreen,
@@ -789,6 +788,38 @@ export const createPluginRuntime = (
 				return themeListeners.subscribe(listener);
 			},
 		},
+		publicationQuery: (request: VisitorRequest) => {
+			if (currentPage?.target.kind === "publication") {
+				return sendRequest(
+					"ryotql",
+					(requestId) =>
+						({
+							request,
+							requestId,
+							type: "ryotql-request",
+							action: "publication-execute",
+						}) satisfies PluginBridgeRyotQLRequest,
+					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
+				);
+			}
+			return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
+		},
+		publicationDescribe: (request: VisitorDescribeRequest) => {
+			if (currentPage?.target.kind === "publication") {
+				return sendRequest(
+					"ryotql",
+					(requestId) =>
+						({
+							request,
+							requestId,
+							type: "ryotql-request",
+							action: "publication-describe",
+						}) satisfies PluginBridgeRyotQLRequest,
+					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
+				);
+			}
+			return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
+		},
 		pluginIdentity: (packageId) => {
 			if (state === "closing" || state === "failed" || state === "disposed") {
 				throw new RyotClientError({ reason: terminalReason ?? "disposed" });
@@ -823,48 +854,6 @@ export const createPluginRuntime = (
 					publishInterest();
 				},
 			};
-		},
-		pageQuery: (request: VisitorRequest) => {
-			if (currentPage?.target.kind === "publication") {
-				return sendRequest(
-					"ryotql",
-					(requestId) =>
-						({
-							request,
-							requestId,
-							type: "ryotql-request",
-							action: "page-execute",
-						}) satisfies PluginBridgeRyotQLRequest,
-					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-				);
-			}
-			const source = currentPage ? pageQuerySource(currentPage, request.query) : undefined;
-			if (!source) {
-				return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
-			}
-			const { query: _query, ...values } = request;
-			return query({ ...values, source });
-		},
-		pageDescribe: (request: VisitorDescribeRequest) => {
-			if (currentPage?.target.kind === "publication") {
-				return sendRequest(
-					"ryotql",
-					(requestId) =>
-						({
-							request,
-							requestId,
-							type: "ryotql-request",
-							action: "page-describe",
-						}) satisfies PluginBridgeRyotQLRequest,
-					(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-				);
-			}
-			const source = currentPage ? pageQuerySource(currentPage, request.query) : undefined;
-			if (!source) {
-				return Effect.fail(new RyotClientError({ reason: "invalid-request" }));
-			}
-			const { query: _query, ...values } = request;
-			return describe({ ...values, source });
 		},
 	});
 
