@@ -7,6 +7,7 @@ import {
 import { AppContract } from "@ryot-io/contract/contract";
 import { DbError } from "@ryot-io/contract/errors";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
+import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
@@ -21,13 +22,18 @@ const command = <A, E, R>(effect: Effect.Effect<A, E, R>, code?: "provider-inval
 				error,
 			): Effect.Effect<
 				never,
-				AssistantError | AuthUnauthorized | UserInitializing | DemoOperationProtected
+				| AssistantError
+				| AuthUnauthorized
+				| UserInitializing
+				| EntitlementRequired
+				| DemoOperationProtected
 			> => {
 				if (
 					error instanceof AssistantError ||
 					error instanceof AuthUnauthorized ||
 					error instanceof DemoOperationProtected ||
-					error instanceof UserInitializing
+					error instanceof UserInitializing ||
+					error instanceof EntitlementRequired
 				) {
 					return Effect.fail(error);
 				}
