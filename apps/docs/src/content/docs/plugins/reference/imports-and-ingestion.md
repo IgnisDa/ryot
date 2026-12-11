@@ -154,10 +154,16 @@ The schema itself is described in
 execution user's integrations as `{ items, pageInfo }`, the page shape RyotQL rows use.
 
 ```ts title="Reading every page"
-import { readAllPages } from "@ryot-io/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
-const integrations =
-  yield * readAllPages((cursor) => host.listIntegrations({ ...options, cursor }));
+const activeIntegrations = Effect.fnUntraced(function* (host: ScriptHost) {
+  const { items } = yield* readAllPages((cursor) =>
+    host.listIntegrations({ isDisabled: false, ...(cursor === undefined ? {} : { cursor }) }),
+  );
+  return items;
+});
 ```
 
 - An integration's name, provider and settings may be at most 16 KiB together; larger saves and

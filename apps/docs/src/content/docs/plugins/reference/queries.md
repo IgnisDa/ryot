@@ -61,6 +61,39 @@ client.data.queryDeclared(
 
 `scope` is the scope the plugin is installed in: `"user"` for a private plugin.
 
+## Paging
+
+A row query returns one page as `{ items, pageInfo }`. A recipe that should page returns that page
+from its `map`.
+
+- `limit` is the most rows a page holds, at most 1,000 (`MAX_PAGE_ROWS`). The recipe sets the
+  default, and a request's `pages` can ask for fewer.
+- The server also cuts each page to a byte budget, so a page can hold fewer rows than its limit.
+  Never treat a short page as the last one: follow `pageInfo.hasMore` and pass `pageInfo.nextCursor`
+  as the next `after`.
+- `readAllPages` from `@ryot-io/plugin-kit/ryotql` reads every page. Screens that show a long list
+  read one page at a time with `useRyotInfiniteQuery` and `nextPageCursor`.
+- A row that does not fit the budget on its own, its includes counted, fails with `row-too-large`.
+  So does a query that cannot page and does not fit.
+- `aggregate()` has no default limit. A grouped aggregate may declare a `limit`, and then pages like
+  rows, only when a cursor can resume it: every group is a scalar value rather than JSON (see
+  [rollup joins](/plugins/reference/execution#rollups) for the other case). Without a limit it
+  returns every group at once, and fails with `too-many-groups` above 1,000 groups.
+
+```ts title="backend/read-items.ts"
+const readItems = Effect.fnUntraced(function* (host: ScriptHost) {
+  const { items } = yield* readAllPages((after) =>
+    executeRyotqlRecipe(
+      host.executeRyotql,
+      itemsRecipe({ reference }),
+      {},
+      { pages: { items: { after } } },
+    ),
+  );
+  return items;
+});
+```
+
 ## Recipe helpers
 
 Shared recipes import their builders from `@ryot-io/plugin-kit/ryotql`. It exports query

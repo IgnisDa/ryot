@@ -96,9 +96,9 @@ const plants = useRyotQuery(plantsQuery);
 read. `QueryStatus` from the UI SDK shows loading and error states and calls its children with the
 data once it has loaded.
 
-Queries refresh automatically after your plugin's actions change data. For long lists, use
-`useRyotInfiniteQuery` and show a load-more state from `isFetchingNextPage`. The
-[queries reference](/plugins/reference/queries) explains recipes, parameters and paging. A screen
+Queries refresh automatically after your plugin's actions change data. A page can hold fewer rows than its
+limit, so follow `hasMore` rather than counting rows; see [Paging](/plugins/reference/queries#paging).
+For long lists, use `useRyotInfiniteQuery` and show a load-more state from `isFetchingNextPage`. A screen
 you share reads its data through declared queries instead; see
 [Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
 

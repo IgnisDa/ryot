@@ -238,6 +238,10 @@ instead of for every row, when it reads the entity's fields only in groups, its 
 of those groups, those groups come after every other group not in `orderBy`, and another group
 remains, such as the dimension itself. Otherwise it joins every row.
 
+A grouped aggregate pages with a `limit` only when a cursor can resume it: every group is a scalar
+value, or is read through an entity joined only for the page's groups as above. Otherwise leave the
+limit off; it then returns every group at once and fails above 1,000 groups.
+
 ```ts
 const rows = rollupSource(activity, "activity", reference);
 const titles = rows.entity("entityId", "title");

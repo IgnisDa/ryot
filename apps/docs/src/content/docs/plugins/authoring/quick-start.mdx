@@ -240,6 +240,7 @@ import {
   defineRecipe,
   entitySchemaPredicate,
   jsonPath,
+  type Recipe,
   selectedField,
   selectedRows,
   table,
@@ -249,7 +250,7 @@ import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 export const plantsRecipe = (plugin: PluginIdentityReference) => {
   const plant = table("entity", "plant");
   return defineRecipe({
-    map: ({ plants }) => Result.succeed(plants.items),
+    map: ({ plants }) => Result.succeed(plants),
     queries: {
       plants: selectedRows(plant, {
         limit: 100,
@@ -267,34 +268,57 @@ export const plantsRecipe = (plugin: PluginIdentityReference) => {
     },
   });
 };
+
+export type PlantsPage = Recipe.Success<ReturnType<typeof plantsRecipe>>;
 ```
 
-The home screen runs that query, lists each plant with a link to its page and has an **Add plant**
-button:
+The recipe returns one page of plants. A page holds at most `limit` rows and can hold fewer, so the
+home screen offers more while the last page reports `hasMore`. It lists each plant with a link to
+its page and has an **Add plant** button:
 
 ```tsx title="client/entries/home.tsx"
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
   createRyotQuery,
+  paginationItems,
   useMessages,
   useRyot,
-  useRyotQuery,
+  useRyotInfiniteQuery,
   useStampedMessages,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, QueryStatus } from "@ryot-io/plugin-ui-sdk";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
+import { Button, LoadMoreButton, QueryStatus } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { plantsRecipe } from "../plants-recipe";
+import { type PlantsPage, plantsRecipe } from "../plants-recipe";
 
-const plantsQuery = createRyotQuery(({ client }) =>
-  client.data.query(plantsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+const plantsQuery = createRyotQuery<{ readonly after: string | undefined }, PlantsPage>(
+  ({ input, client }) =>
+    client.data.query(
+      plantsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
+      {},
+      { pages: { plants: { after: input.after } } },
+    ),
 );
 
 export default function Home() {
   const ryot = useRyot();
-  const plants = useRyotQuery(plantsQuery);
+  const plants = useRyotInfiniteQuery(
+    plantsQuery,
+    {},
+    {
+      initialPageParam: undefined,
+      getNextPageParam: nextPageCursor,
+      getPageInput: (_input, after: string | undefined) => ({ after }),
+    },
+  );
+  const rows = paginationItems(
+    plants.pages,
+    (page) => page.items,
+    (plant) => plant.id,
+  );
   const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
   const message = useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 
@@ -315,7 +339,10 @@ export default function Home() {
         </Button>
       }
     >
-      <QueryStatus query={plants} onRetry={plants.refetch}>
+      <QueryStatus
+        onRetry={plants.retry}
+        query={{ isError: plants.isError, data: plants.pages.length === 0 ? undefined : rows }}
+      >
         {(items) =>
           items.length === 0 ? (
             <p className="text-text-muted">{text("home.empty")}</p>
@@ -332,6 +359,13 @@ export default function Home() {
           )
         }
       </QueryStatus>
+      {plants.hasNextPage ? (
+        <LoadMoreButton
+          onClick={plants.loadMore}
+          disabled={plants.isFetching}
+          isFetchingNextPage={plants.isFetchingNextPage}
+        />
+      ) : null}
     </PluginScreenFrame>
   );
 }

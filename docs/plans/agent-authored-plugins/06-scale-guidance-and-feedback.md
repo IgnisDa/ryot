@@ -69,57 +69,60 @@ Each sub-phase below lands as its own commit.
 `RyotQLService.runDocument` (`kernel/backend/src/modules/ryotql/service.ts`) encodes each final row,
 presentation included, sums the bytes and stops before the budget is exceeded. The cursor comes from
 the last row kept: the executor exposes `cursorAt(index)` instead of a single cursor. The SQL
-cumulative cut in `ryotql/executor.ts` stays only as a coarse pre-filter with the same budget. Only
-a single row that does not fit fails, with a new `row-too-large` error.
+cumulative cut in `ryotql/executor.ts` stays only as a coarse pre-filter with the same budget.
+
+Two RyotQL bad-request reasons replace `result-too-large` and `snapshot-too-large`:
+
+- `row-too-large`: a single row does not fit, or a query that cannot page does not fit.
+- `too-many-groups`: a grouped aggregate that cannot page returns more than 1,000 groups.
 
 ### Budgets (D14, D15)
 
-One table in `@ryot-io/ryotql/paging`:
+One table, `PAGE_BUDGET_BYTES` in `@ryot-io/ryotql/paging`:
 
-| Audience    | Budget                                                                                  |
-| ----------- | --------------------------------------------------------------------------------------- |
-| agent       | About 60 KiB (64 KiB minus the tool-result envelope)                                    |
-| sandbox     | 1 MiB                                                                                   |
-| screen      | 1 MiB                                                                                   |
-| publication | 2 MiB, the existing snapshot limit (`kernel/backend/src/modules/publications/model.ts`) |
-| internal    | None                                                                                    |
+| Audience    | Budget                                               |
+| ----------- | ---------------------------------------------------- |
+| agent       | About 60 KiB (64 KiB minus the tool-result envelope) |
+| sandbox     | 1 MiB                                                |
+| screen      | 1 MiB                                                |
+| publication | 2 MiB, the snapshot limit                            |
+| internal    | None                                                 |
 
 When a document has several queries, the queries that cannot be paged are fitted first and the rest
 of the budget is split evenly across the pageable ones.
 
-Agent `execute` sandbox reads use the sandbox budget. Today `agent-tools/catalog.ts` passes 64 KiB,
-although the model only sees the final, truncated output.
+The agent budget has no user until P4: every capability, agent `execute` sandbox reads included,
+uses the sandbox budget.
 
 ### Row cap (D16, D17)
 
 One `MAX_PAGE_ROWS = 1000` applies to rows, grouped aggregates, the agent schema and the saved-view
 page size.
 
-- `MAX_ROOT_PAGE_SIZE` (`packages/ryotql/src/validator.ts`) is removed.
-- Recipe `maxLimit` is removed everywhere; recipes declare only a default `limit`.
-- The saved-view cap of 100 (`packages/contract/src/modules/saved-views/schemas.ts`) is removed.
+- `MAX_ROOT_PAGE_SIZE` is gone.
+- Recipe `maxLimit` is gone; recipes declare only a default `limit`.
+- The saved-view cap of 100 is gone.
 - Includes keep their limit of 100, and their bytes count toward the parent row.
-- The validator requires a paged grouped aggregate to have a resumable order, or no paging at all.
-  Today the grouped path in `ryotql/executor.ts` (around lines 2055-2064) can return `hasMore: true`
-  with `nextCursor: null`.
+- `aggregate()` has no default limit. A grouped aggregate may declare a `limit` only when a cursor
+  can resume it (`groupedAggregateResumable`): every group is a scalar value, or is read through a
+  join made only for the page's groups. The validator rejects a limit on any other grouped
+  aggregate, which returns every group at once.
 
 ### One pagination module (D18)
 
-`@ryot-io/ryotql/paging` provides `readAllPages(load, { maxPages? })`, `nextPageCursor`,
-`validateCursorPage` and a single `PaginationError`. It replaces these, with their error classes:
-
-- `packages/plugin-backend-sdk/src/core/pages.ts`
-- `packages/plugin-client-sdk/src/queries/cursor-pages.ts`
-- `kernel/client/src/api/load-all-pages.ts`
+`@ryot-io/ryotql/paging` provides `readAllPages(load, { maxItems? })`, `nextPageCursor` and a single
+`PaginationError`. Plugins reach them, with `MAX_PAGE_ROWS`, through `@ryot-io/plugin-kit/ryotql`;
+the kernel client imports the module directly. It replaced the backend SDK's, the client SDK's and the
+kernel client's own helpers and their error classes.
 
 `useRyotInfiniteQuery` and `paginationItems` stay in the client SDK and import from it. Clients treat
-`limit` as a maximum and rely only on `hasMore`.
+`limit` as a maximum and rely only on `hasMore`; "load more" lists page by cursor rather than growing
+`limit`.
 
 ### Members read (D19)
 
-`kernel:collections.members` no longer fails at 100 rows; it pages under the budget. The recipe's
-property projection (`packages/ryotql-recipes/src/collections.ts`) is dropped if it really duplicates
-what the read already returns. There is no separate agent-only recipe.
+`kernel:collections.members` no longer fails at 100 rows; it pages under the budget. The recipe keeps
+its property projection, which the read needs. There is no separate agent-only recipe.
 
 ## P2: Computed declared queries
 
