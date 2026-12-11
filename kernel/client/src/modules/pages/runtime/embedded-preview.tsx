@@ -1,5 +1,10 @@
 import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
-import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type {
+	PagePreviewTarget,
+	PluginDraftClientPageTarget,
+	PreparedClientPage,
+} from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -20,8 +25,10 @@ import {
 	useShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
 
-const pagePreviewQuery = createRyotHostQuery<
-	PageDraftBuildIdentity,
+type PreviewTarget = typeof PagePreviewTarget.Type | typeof PluginDraftClientPageTarget.Type;
+
+const previewQuery = createRyotHostQuery<
+	PreviewTarget,
 	PreparedClientPage,
 	KernelHostServices,
 	AuthenticatedApiError
@@ -29,7 +36,7 @@ const pagePreviewQuery = createRyotHostQuery<
 	({ input, hostServices }) =>
 		hostServices.runtime
 			.runSync(PagesApi)
-			.prepare(hostServices.scope, { payload: { target: { kind: "page-preview", ...input } } }),
+			.prepare(hostServices.scope, { payload: { target: input } }),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
 
@@ -37,8 +44,27 @@ export function EmbeddedPagePreview(props: {
 	readonly title: Text;
 	readonly identity: PageDraftBuildIdentity;
 }) {
+	return (
+		<EmbeddedPreview title={props.title} target={{ ...props.identity, kind: "page-preview" }} />
+	);
+}
+
+/** A built plugin draft from its root route. */
+export function EmbeddedPluginDraftPreview(props: {
+	readonly title: Text;
+	readonly identity: PluginDraftIdentity;
+}) {
+	return (
+		<EmbeddedPreview
+			title={props.title}
+			target={{ ...props.identity, path: "/", kind: "plugin-draft" }}
+		/>
+	);
+}
+
+function EmbeddedPreview(props: { readonly title: Text; readonly target: PreviewTarget }) {
 	const t = useT();
-	const preview = useRyotQuery(pagePreviewQuery, props.identity);
+	const preview = useRyotQuery(previewQuery, props.target);
 	const { scope, theme, runtime, backInterceptors } = useRouteContext({ from: "/_authenticated" });
 	const chrome = useShellChrome();
 	const edge = useEdge();
@@ -70,7 +96,7 @@ export function EmbeddedPagePreview(props: {
 			</StatusMessage>
 		);
 	}
-	const { identity } = props;
+	const { target } = props;
 	return (
 		<PageDocumentHost
 			active
@@ -86,14 +112,18 @@ export function EmbeddedPagePreview(props: {
 			backInterceptors={backInterceptors}
 			document={{ prepared, title: props.title }}
 			operationTargets={prepared.identity.operationTargets}
+			key={`${Object.values(target).join(":")}:${generation}`}
 			chrome={{ ...chrome, triggerRef, safeAreaTop: 0, safeAreaBottom: 0 }}
-			key={`${identity.pageId}:${identity.draftRevision}:${identity.definitionHash}:${identity.artifactHash}:${generation}`}
 			navigation={{
 				...entry,
 				leading: "none",
 				edgeBack: false,
 				compact: edge.compact,
-				location: { search: "", kind: "route", path: location.pathname },
+				location: {
+					search: "",
+					kind: "route",
+					path: target.kind === "plugin-draft" ? target.path : location.pathname,
+				},
 			}}
 		/>
 	);

@@ -317,12 +317,12 @@ function PublicationFrame(props: {
 			onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
 			onDevice={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onUpload={() => refused({ outcome: "failure", reason: "operation-failed" } as const)}
-			onStorage={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onEntitySave={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onEnrichment={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			documentKey={`publication:${page.publication.publicationId}:${page.publication.revision}`}
 			onUserSettings={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onCollection={() => refused({ outcome: "failure", reason: "collection-failed" } as const)}
+			onDeviceStorage={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onIosLiveActivity={() => refused({ outcome: "failure", reason: "invalid-request" } as const)}
 			onInvokeOperation={() => refused({ outcome: "failure", reason: "operation-failed" } as const)}
 			onBackgroundOperation={() =>

@@ -7,6 +7,7 @@ import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
 import { BrowseSort } from "../filters/sort";
 import { PageDraftBuildIdentity } from "../pages/identity";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
+import { PluginDraftIdentity } from "../plugins/workspaces";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
 import { argumentEntitlements, ParameterSchema } from "./parameters";
 
@@ -17,36 +18,53 @@ const PagePreviewQuerySource = strictStruct({
 });
 type PagePreviewQuerySource = typeof PagePreviewQuerySource.Type;
 
-const executionSource = <Document extends Schema.Top>(document: Document) =>
-	Schema.Union([
-		PagePreviewQuerySource,
-		strictStruct({
-			document,
-			kind: Schema.Literal("inline"),
-			query: Schema.optional(Schema.NonEmptyString),
-		}),
-		strictStruct({
-			query: Schema.NonEmptyString,
-			reference: SavedViewReference,
-			kind: Schema.Literal("savedView"),
-		}),
-		strictStruct({
-			kind: Schema.Literal("plugin"),
-			...PluginPackageReference.fields,
-			query: Schema.NonEmptyString,
-		}),
-		strictStruct({
-			kind: Schema.Literal("page"),
-			query: Schema.NonEmptyString,
-			pageId: Schema.NonEmptyString,
-		}),
-	]);
+const executionSources = <Document extends Schema.Top>(document: Document) => {
+	const inline = strictStruct({
+		document,
+		kind: Schema.Literal("inline"),
+		query: Schema.optional(Schema.NonEmptyString),
+	});
+	const plugin = strictStruct({
+		kind: Schema.Literal("plugin"),
+		...PluginPackageReference.fields,
+		query: Schema.NonEmptyString,
+	});
+	return {
+		inline,
+		plugin,
+		members: [
+			PagePreviewQuerySource,
+			inline,
+			strictStruct({
+				query: Schema.NonEmptyString,
+				reference: SavedViewReference,
+				kind: Schema.Literal("savedView"),
+			}),
+			plugin,
+			strictStruct({
+				kind: Schema.Literal("page"),
+				query: Schema.NonEmptyString,
+				pageId: Schema.NonEmptyString,
+			}),
+		] as const,
+	};
+};
 
-export const ExecutionSource = executionSource(RyotQLDocument);
+const kernelSources = executionSources(RyotQLDocument);
+
+/** A source the kernel resolves, including the `plugin-draft` source only its draft preview host sends. */
+export const ExecutionSource = Schema.Union([
+	...kernelSources.members,
+	strictStruct({
+		...PluginDraftIdentity.fields,
+		kind: Schema.Literal("plugin-draft"),
+		source: Schema.Union([kernelSources.inline, kernelSources.plugin]),
+	}),
+]);
 export type ExecutionSource = typeof ExecutionSource.Type;
 
 /** A source sent from plugin or kernel code, whose inline document the receiving side stamps. */
-export const PluginExecutionSource = executionSource(PluginRyotQLDocument);
+export const PluginExecutionSource = Schema.Union(executionSources(PluginRyotQLDocument).members);
 export type PluginExecutionSource = typeof PluginExecutionSource.Type;
 
 export const stampExecutionSource = (

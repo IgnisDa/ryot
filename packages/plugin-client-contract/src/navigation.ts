@@ -2,6 +2,7 @@ import {
 	ClientPageCodeContributor,
 	PageFrameAuthority,
 	PagePreviewTarget,
+	PluginDraftClientPageTarget,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -63,6 +64,7 @@ export const isPageShortcut = (value: string): value is PageShortcutKey =>
 
 export const ClientPageTarget = Schema.Union([
 	PagePreviewTarget,
+	PluginDraftClientPageTarget,
 	strictStruct({ reference: SavedViewReference, kind: Schema.Literal("saved-view") }),
 	strictStruct({
 		path: Schema.String,

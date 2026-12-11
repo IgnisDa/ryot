@@ -22,6 +22,7 @@ import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
 import { ClientArtifactStore } from "#modules/pages/bundles/store";
 import {
 	type AvailablePlugin,
+	type DraftPlugin,
 	PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -41,6 +42,7 @@ import {
 	clientPageOperationTargets,
 	operationTargetsCurrent,
 	resolvePluginPageTarget,
+	resolvePluginRoute,
 	resolvePluginRoutePlugin,
 } from "./prepare";
 import type { PublishedPage } from "./published-page";
@@ -121,7 +123,7 @@ export class PagesService extends Context.Service<PagesService>()(
 			};
 			const resolvePluginTarget = Effect.fn(function* (
 				userId: CurrentUserValue["id"],
-				target: Exclude<ClientPageTarget, { kind: "saved-view" | "page-preview" }>,
+				target: Extract<ClientPageTarget, { kind: "entity" | "plugin-route" }>,
 				available: ReadonlyArray<AvailablePlugin>,
 			) {
 				const resolved = yield* resolvePluginPageTarget({
@@ -153,6 +155,35 @@ export class PagesService extends Context.Service<PagesService>()(
 					application: target.kind === "plugin-route" ? "plugin-route" : "page",
 				});
 				return { ...resolved, graph };
+			});
+			const resolvePluginDraft = Effect.fn(function* (
+				userId: UserId,
+				target: Extract<ClientPageTarget, { kind: "plugin-draft" }>,
+				available: ReadonlyArray<AvailablePlugin>,
+			) {
+				const plugin = yield* pluginRuntime.findDraftPlugin({ ...target, userId });
+				if (!plugin?.manifest.client) {
+					return yield* new ClientPagePreparationError({
+						reason: { pluginId: target.pluginId, code: "plugin-draft-stale" },
+					});
+				}
+				const plugins: ReadonlyArray<DraftPlugin | AvailablePlugin> = [
+					...available.filter(({ id }) => id !== plugin.id),
+					plugin,
+				];
+				const { params, exportName } = yield* resolvePluginRoute(
+					plugin,
+					plugin.manifest.client,
+					target.path,
+				);
+				const graph = yield* resolveClientPageGraph({
+					plugin,
+					plugins,
+					exportName,
+					runtimeArtifactHash,
+					application: "plugin-route",
+				});
+				return { graph, params, plugin, plugins, exportName };
 			});
 			const compositionFor = (
 				composition: Effect.Success<ReturnType<typeof compositions.getOrMaterialize>>,
@@ -318,6 +349,10 @@ export class PagesService extends Context.Service<PagesService>()(
 				const target =
 					(yield* resolveSavedTarget(userId, requestedTarget, available)) ?? requestedTarget;
 				const operationTargets = clientPageOperationTargets(available);
+				if (target.kind === "plugin-draft") {
+					const draft = yield* resolvePluginDraft(userId, target, available);
+					return { draft, target, kind: "plugin-draft" as const };
+				}
 				if (target.kind === "page-preview") {
 					const renderer = yield* resolvePage(userId, target.pageId, available, target);
 					return { target, renderer, operationTargets: [], kind: "page-preview" as const };
@@ -349,11 +384,47 @@ export class PagesService extends Context.Service<PagesService>()(
 				const selection = yield* resolveSelection(user.id, requestedTarget, available).pipe(
 					Effect.withSpan("Pages.resolve-target"),
 				);
-				const graph =
-					selection.kind === "saved-view" || selection.kind === "page-preview"
-						? selection.renderer.graph
-						: selection.page.graph;
+				let graph: ResolvedClientPageGraph;
+				if (selection.kind === "plugin-draft") {
+					graph = selection.draft.graph;
+				} else if (selection.kind === "saved-view" || selection.kind === "page-preview") {
+					graph = selection.renderer.graph;
+				} else {
+					graph = selection.page.graph;
+				}
 				const composition = yield* compositions.getOrMaterialize(graph);
+				if (selection.kind === "plugin-draft") {
+					const { draft, target } = selection;
+					const contributors = clientPageCodeContributors(graph.identity, draft.plugins);
+					return {
+						composition: compositionFor(composition),
+						draftCatalogs: yield* pluginRuntime.revisionCatalogs(draft.plugin.pluginRevisionId),
+						context: {
+							target,
+							view: null,
+							settings: {},
+							contributors,
+							dataSources: null,
+							route: { params: draft.params },
+							renderer: {
+								kind: "plugin" as const,
+								pluginId: draft.plugin.id,
+								exportName: draft.exportName,
+							},
+						},
+						identity: {
+							target,
+							contributors,
+							operationTargets: [],
+							pluginId: draft.plugin.id,
+							exportName: draft.exportName,
+							kind: "plugin-draft" as const,
+							compositionKey: graph.compositionKey,
+							contentHash: draft.plugin.contentHash,
+							compositionHash: composition.compositionHash,
+						},
+					};
+				}
 				if (selection.kind === "page-preview") {
 					const { target, renderer } = selection;
 					return {
@@ -489,7 +560,7 @@ export class PagesService extends Context.Service<PagesService>()(
 				};
 			});
 			const matchingComposition = Effect.fn(function* (
-				available: ReadonlyArray<AvailablePlugin>,
+				available: ReadonlyArray<DraftPlugin | AvailablePlugin>,
 				graph: ResolvedClientPageGraph,
 				identity: PreparedClientPage["identity"],
 			) {
@@ -514,6 +585,18 @@ export class PagesService extends Context.Service<PagesService>()(
 					return null;
 				}
 				const selection = yield* resolveSelection(userId, identity.target, available);
+				if (selection.kind === "plugin-draft") {
+					const { draft } = selection;
+					if (
+						identity.kind !== "plugin-draft" ||
+						draft.plugin.id !== identity.pluginId ||
+						draft.exportName !== identity.exportName ||
+						draft.plugin.contentHash !== identity.contentHash
+					) {
+						return null;
+					}
+					return yield* matchingComposition(draft.plugins, draft.graph, identity);
+				}
 				if (selection.kind === "page-preview") {
 					if (
 						identity.kind !== "page-preview" ||

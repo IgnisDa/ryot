@@ -57,7 +57,12 @@ export type GraphPlugin = Pick<
 
 export const clientPageCodeContributors = (
 	identity: ClientPageCompositionIdentity,
-	available: ReadonlyArray<AvailablePlugin>,
+	available: ReadonlyArray<
+		{ readonly installationId: null | string } & Pick<
+			AvailablePlugin,
+			"id" | "packageId" | "pluginRevisionId"
+		>
+	>,
 	requireCurrentRevision = true,
 ): readonly ClientPageCodeContributor[] => {
 	const byId = new Map(available.map((plugin) => [plugin.id, plugin]));

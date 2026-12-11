@@ -166,5 +166,5 @@ validation and preserves mandatory kernel-composed windows.
 Assistant history uses the kernel-only, owner-scoped `assistantConversation`, `assistantTurn`,
 `assistantMessage`, `assistantToolCall` and `assistantInbox` (messages queued for an active turn)
 catalog tables. Ordered message parts include text, instructions, compaction summaries, pinned
-calls, results, approval decisions and page-preview identities. Provider settings
+calls, results, approval decisions and page- and plugin-preview identities. Provider settings
 and encrypted keys have no catalog table.

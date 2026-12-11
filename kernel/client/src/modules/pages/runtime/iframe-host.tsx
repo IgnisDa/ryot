@@ -38,6 +38,7 @@ import type { PluginOperationDispatchOutcome } from "#/modules/pages/bridge/oper
 import {
 	bridgeCatalogNamespaces,
 	bridgeLocaleState,
+	draftCatalogRegistry,
 	isDisplayTextAllowed,
 	openPluginBridge,
 	type PluginBridgeHostHandlers,
@@ -83,6 +84,7 @@ export function PageIframeHost(
 		readonly mutationCompleted: RyotClient["mutationCompleted"];
 		readonly onCheckFreshness: () => Effect.Effect<boolean, Error>;
 		readonly subscribeResume?: (resumed: () => void) => () => void;
+		readonly draftCatalogs?: Parameters<typeof draftCatalogRegistry>[1];
 		readonly onScreenState: (state: null | PageScreenReadiness) => void;
 		readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
 		readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
@@ -258,7 +260,15 @@ export function PageIframeHost(
 	}, [props.active, bridgeNavigation]);
 
 	const t = useT();
-	const { locale, registry, pluginCatalogs } = useI18nSnapshot();
+	const { locale, pluginCatalogs, registry: installedRegistry } = useI18nSnapshot();
+	const { draftCatalogs } = props;
+	const registry = useMemo(
+		() =>
+			draftCatalogs === undefined
+				? installedRegistry
+				: draftCatalogRegistry(installedRegistry, draftCatalogs),
+		[draftCatalogs, installedRegistry],
+	);
 	const namespaces =
 		props.page === undefined
 			? new Set([KERNEL_NAMESPACE])
@@ -351,7 +361,6 @@ export function PageIframeHost(
 			onAssets: (request) => latest.current.onAssets(request),
 			onUpload: (request) => latest.current.onUpload(request),
 			onDevice: (request) => latest.current.onDevice(request),
-			onStorage: (request) => latest.current.onStorage(request),
 			onNavigate: (request) => latest.current.onNavigate(request),
 			onPageSearch: (request) => latest.current.onPageSearch(request),
 			onCollection: (request) => latest.current.onCollection(request),
@@ -360,6 +369,7 @@ export function PageIframeHost(
 			onEnrichment: (request) => latest.current.onEnrichment(request),
 			onUserSettings: (request) => latest.current.onUserSettings(request),
 			onExternalLink: (request) => latest.current.onExternalLink(request),
+			onDeviceStorage: (request) => latest.current.onDeviceStorage(request),
 			onEditCollection: (request) => latest.current.onEditCollection(request),
 			onAddToCollection: (request) => latest.current.onAddToCollection(request),
 			onIosLiveActivity: (request) => latest.current.onIosLiveActivity(request),

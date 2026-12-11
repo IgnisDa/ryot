@@ -128,37 +128,53 @@ export const resolvePluginRoutePlugin = Effect.fn(function* (input: {
 	return { plugin, client: plugin.manifest.client };
 });
 
+type PluginClient = NonNullable<AvailablePlugin["manifest"]["client"]>;
+
+/** The export a plugin's client routes `path` to, with its route parameters, or null. */
+const matchPluginRoute = (client: PluginClient, path: string) => {
+	for (const [pattern, exportName] of Object.entries(client.routes ?? {}).sort(([left], [right]) =>
+		comparePluginRoutePaths(left, right),
+	)) {
+		const params = matchRoute(pattern, path);
+		if (params !== null) {
+			return { params, exportName };
+		}
+	}
+	const exportName = client.notFoundPage;
+	return exportName ? { exportName, params: {} } : null;
+};
+
+/** The export a plugin's client routes `path` to, with its route parameters. */
+export const resolvePluginRoute = (
+	plugin: Pick<AvailablePlugin, "id">,
+	client: PluginClient,
+	path: string,
+) => {
+	const route = matchPluginRoute(client, path);
+	return route === null
+		? Effect.fail(failure({ path, pluginId: plugin.id, code: "plugin-route-not-registered" }))
+		: Effect.succeed(route);
+};
+
+/** Whether a plugin's client shows a screen at its root route, where a preview of it opens. */
+export const rootRouteResolves = (client: null | undefined | PluginClient) =>
+	client !== null && client !== undefined && matchPluginRoute(client, "/") !== null;
+
 export const resolvePluginPageTarget = <E, R>(input: {
 	readonly resolvePackage: ResolveUserPackage;
 	readonly plugins: ReadonlyArray<AvailablePlugin>;
 	readonly findEntity: (entityId: EntityId) => Effect.Effect<null | PageEntity, E, R>;
-	readonly target: Exclude<ClientPageTarget, { readonly kind: "saved-view" | "page-preview" }>;
+	readonly target: Extract<ClientPageTarget, { readonly kind: "entity" | "plugin-route" }>;
 }): Effect.Effect<ResolvedPluginPageTarget, E | DbError | ClientPagePreparationError, R> =>
 	Effect.gen(function* () {
 		if (input.target.kind === "plugin-route") {
-			const target = input.target;
 			const { plugin, client } = yield* resolvePluginRoutePlugin({
 				plugins: input.plugins,
-				packageId: target.packageId,
+				packageId: input.target.packageId,
 				resolvePackage: input.resolvePackage,
 			});
-			for (const [pattern, exportName] of Object.entries(client.routes ?? {}).sort(
-				([left], [right]) => comparePluginRoutePaths(left, right),
-			)) {
-				const params = matchRoute(pattern, target.path);
-				if (params !== null) {
-					return { plugin, params, exportName, entity: null, kind: "plugin" as const };
-				}
-			}
-			const exportName = client.notFoundPage;
-			if (exportName) {
-				return { plugin, exportName, params: {}, entity: null, kind: "plugin" as const };
-			}
-			return yield* failure({
-				path: target.path,
-				pluginId: plugin.id,
-				code: "plugin-route-not-registered",
-			});
+			const route = yield* resolvePluginRoute(plugin, client, input.target.path);
+			return { ...route, plugin, entity: null, kind: "plugin" as const };
 		}
 
 		const entity = yield* input.findEntity(input.target.entityId);

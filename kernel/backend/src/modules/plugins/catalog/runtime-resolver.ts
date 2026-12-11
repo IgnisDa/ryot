@@ -14,6 +14,7 @@ import {
 	EntitySchemaSlug,
 	PluginId,
 	type PluginPackageId,
+	PluginRevisionId,
 	SandboxProviderId,
 	SandboxScriptId,
 	UserId,
@@ -27,12 +28,13 @@ import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
+import { isOwnDraftRevision } from "#modules/definitions/read-context";
 import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 import { userSandboxProvider } from "#schema/user-catalog";
 
-import { PluginConfigRevisions } from "../configuration/revisions";
+import { PluginConfigRevisions, resolvePluginConfig } from "../configuration/revisions";
 import {
 	type PluginInstallationHealth,
 	PluginInstallationRepository,
@@ -59,6 +61,11 @@ const ExecutablePluginSections = Schema.Struct({
 });
 
 const ClientPluginSection = Schema.Struct({ client: PluginManifest.fields.client });
+
+/** A workspace build of a private plugin, ready to preview; its installation is null before one. */
+export type DraftPlugin = Omit<AvailablePlugin, "installationId"> & {
+	readonly installationId: null | string;
+};
 
 export type AvailablePlugin = Omit<ExecutablePlugin, "manifest"> & {
 	readonly clientArtifactHash?: null | string;
@@ -433,6 +440,102 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				return plugin && operation && script?.metadata.kind === "operation"
 					? { plugin, script, operation }
 					: null;
+			});
+			/**
+			 * The operation of the owner's workspace build `revisionId` a dry run executes, with the draft
+			 * configuration it runs under: the owner's installed configuration resolved for the build, or
+			 * an empty one before the plugin is installed.
+			 */
+			const resolveDraftOperation = Effect.fn("PluginRuntimeResolver.resolveDraftOperation")(
+				function* (input: {
+					readonly userId: UserId;
+					readonly pluginId: string;
+					readonly revisionId: string;
+					readonly operationSlug: string;
+				}) {
+					const { manifest } = yield* Cache.get(executableSections, input.revisionId);
+					const operation = manifest.operations.find(({ slug }) => slug === input.operationSlug);
+					const script = operation
+						? yield* findRevisionScript(input.revisionId, operation.scriptSlug)
+						: null;
+					if (!operation || script?.metadata.kind !== "operation") {
+						return null;
+					}
+					const [revision] = yield* database.run((db) =>
+						db
+							.select({ configSchema: schema.pluginRevision.configSchema })
+							.from(schema.pluginRevision)
+							.where(eq(schema.pluginRevision.id, input.revisionId))
+							.limit(1),
+					);
+					if (!revision) {
+						return yield* missingRevision(input.revisionId);
+					}
+					const installation = yield* installations.findByUserAndPlugin(
+						input.userId,
+						input.pluginId,
+					);
+					const configRevisionId = yield* configs.create({
+						scope: "draft",
+						ownerUserId: input.userId,
+						pluginInstallationId: null,
+						pluginRevisionId: input.revisionId,
+						properties: yield* resolvePluginConfig(
+							revision.configSchema,
+							installation?.config ?? {},
+							undefined,
+						),
+					});
+					return { script, operation, configRevisionId };
+				},
+			);
+			/**
+			 * The owner's workspace build of a plugin as a ready user plugin, or null unless `revisionId`
+			 * is still the build of `draftRevision`.
+			 */
+			const findDraftPlugin = Effect.fn("PluginRuntimeResolver.findDraftPlugin")(function* (input: {
+				readonly userId: UserId;
+				readonly pluginId: string;
+				readonly revisionId: string;
+				readonly draftRevision: number;
+			}) {
+				const context = {
+					draft: true as const,
+					pluginId: PluginId.make(input.pluginId),
+					pluginRevisionId: PluginRevisionId.make(input.revisionId),
+				};
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ packageId: schema.plugin.packageId })
+						.from(schema.plugin)
+						.where(
+							and(
+								eq(schema.plugin.id, input.pluginId),
+								isOwnDraftRevision(context, input.userId, input.draftRevision),
+							),
+						)
+						.limit(1),
+				);
+				if (!row) {
+					return null;
+				}
+				const sections = yield* Cache.get(executableSections, input.revisionId);
+				const { section, ...artifact } = yield* Cache.get(clientSections, input.revisionId);
+				const installation = yield* installations.findByUserAndPlugin(input.userId, input.pluginId);
+				return {
+					...sections,
+					...artifact,
+					scope: "user",
+					health: "ready",
+					id: input.pluginId,
+					packageId: row.packageId,
+					ownerUserId: input.userId,
+					pluginConfigRevisionId: null,
+					pluginRevisionId: input.revisionId,
+					installationId: installation?.id ?? null,
+					isHidden: installation?.isHidden ?? false,
+					manifest: { ...sections.manifest, ...section },
+				} satisfies DraftPlugin;
 			});
 			const findActiveScriptById = Effect.fn(function* (
 				scriptId: SandboxScriptId,
@@ -918,9 +1021,11 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					resolveProviderOperation(operation, userId, id);
 			return {
 				lockCatalog,
+				findDraftPlugin,
 				resolveUserPackage,
 				findActiveScriptById,
 				populatesEntitySchema,
+				resolveDraftOperation,
 				findActiveProviderById,
 				resolveConfigKeyLabels,
 				resolveActivePluginCron,
@@ -951,6 +1056,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				resolveDetailsScript: systemOperation("details"),
 				resolveResolveScript: systemOperation("resolve"),
 				resolveUserSearchScript: userOperation("search"),
+				revisionCatalogs: repository.listRevisionCatalogs,
 				resolveUserDetailsScript: userOperation("details"),
 				resolveUserResolveScript: userOperation("resolve"),
 				resolveTranslateScript: systemOperation("translate"),

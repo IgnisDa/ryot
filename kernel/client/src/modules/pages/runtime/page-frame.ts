@@ -1,9 +1,13 @@
 import type { PageFrameConstraint } from "@ryot-io/contract/modules/pages/identity";
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 
-export const pageFrameConstraint = (
-	renderer: PreparedClientPage["context"]["renderer"],
-): undefined | PageFrameConstraint => {
+export const pageFrameConstraint = ({
+	target,
+	renderer,
+}: Pick<PreparedClientPage["context"], "target" | "renderer">): undefined | PageFrameConstraint => {
+	if (target.kind === "plugin-draft") {
+		return { kind: "read-only" };
+	}
 	if (renderer.kind !== "page") {
 		return undefined;
 	}

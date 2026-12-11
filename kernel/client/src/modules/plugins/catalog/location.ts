@@ -1,5 +1,6 @@
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	kernelPagePaths,
@@ -12,6 +13,9 @@ import { Match } from "effect";
 
 type PluginNavigationRequest = { readonly href: string; readonly replace: boolean };
 
+type PluginDraft = { readonly packageId: PluginPackageId; readonly identity: PluginDraftIdentity };
+
+const draftPreviewKeys = new Set(["path", "revisionId", "draftRevision"]);
 const dotSegment = /^(?:\.|%2e)(?:\.|%2e)?$/i;
 const safeSearch = /^[\w\-.~!$&'()*+,;=:@%/?]*$/;
 const safePath = /^\/[\w\-.~!$&'()*+,;=:@%/]*$/;
@@ -34,6 +38,15 @@ export const savedViewHref = (
 	}
 	return packageId ? savedViewPath({ packageId, kind: "plugin", slug: reference.slug }) : undefined;
 };
+
+/** The previewed draft's location at `path`, without the preview route's own search keys. */
+export function pluginDraftLocation(path: string, searchStr: string): PluginRouteLocation {
+	const search = new URLSearchParams(searchStr.startsWith("?") ? searchStr.slice(1) : searchStr);
+	for (const key of draftPreviewKeys) {
+		search.delete(key);
+	}
+	return { path, kind: "route", search: search.toString() };
+}
 
 export function toPluginLocation(
 	packageId: PluginPackageId,
@@ -60,6 +73,24 @@ export function validatePluginLocation(location: PluginRouteLocation) {
 	return { path, kind: "route", search: location.search } satisfies PluginRouteLocation;
 }
 
+/** The preview route's address of `location` in a plugin draft, after the preview's own keys. */
+export function pluginDraftPreviewHref(
+	draft: PluginDraftIdentity,
+	location: Pick<PluginRouteLocation, "path" | "search">,
+) {
+	const search = new URLSearchParams({
+		path: location.path,
+		revisionId: draft.revisionId,
+		draftRevision: String(draft.draftRevision),
+	});
+	for (const [key, value] of new URLSearchParams(location.search)) {
+		if (!draftPreviewKeys.has(key)) {
+			search.append(key, value);
+		}
+	}
+	return `/plugin-preview/${encodeURIComponent(draft.pluginId)}?${search.toString()}`;
+}
+
 export function toGlobalHref(target: PluginNavigationTarget, catalog: PluginClientCatalog) {
 	return Match.value(target).pipe(
 		Match.when({ kind: "plugin-preferences" }, ({ packageId }) => {
@@ -84,9 +115,11 @@ export function toGlobalHref(target: PluginNavigationTarget, catalog: PluginClie
 	);
 }
 
+/** Routes of a previewed `draft`'s own package stay in its preview. */
 export function toNavigationRequest(
 	request: PluginBridgeNavigate,
 	catalog: PluginClientCatalog,
+	draft?: PluginDraft,
 ): undefined | PluginNavigationRequest {
 	const target = Match.value(request.target).pipe(
 		Match.when({ kind: "plugin-preferences" }, (preferences) => preferences),
@@ -115,6 +148,12 @@ export function toNavigationRequest(
 		Match.when({ kind: "kernel-page" }, (page) => page),
 		Match.exhaustive,
 	);
-	const href = target === undefined ? undefined : toGlobalHref(target, catalog);
+	if (target === undefined) {
+		return undefined;
+	}
+	const href =
+		draft !== undefined && target.kind === "plugin-route" && target.packageId === draft.packageId
+			? pluginDraftPreviewHref(draft.identity, target)
+			: toGlobalHref(target, catalog);
 	return href === undefined ? undefined : { href, replace: request.mode === "replace" };
 }

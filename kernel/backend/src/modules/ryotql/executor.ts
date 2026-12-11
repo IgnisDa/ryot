@@ -24,7 +24,7 @@ import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Array as Arr, DateTime, Effect, Option, Schema } from "effect";
 
-import { pinnedDefinitionSource } from "#modules/definitions/read-context";
+import { isOwnDraftRevision, pinnedDefinitionSource } from "#modules/definitions/read-context";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 
@@ -936,7 +936,10 @@ const authorizedTable = (table: PhysicalCatalogTable, scope: RyotQLExecutionScop
 					),
 					sql`, `,
 				);
-				return sql`(SELECT ${fields} FROM ${identifier(table.relation)} definition_read WHERE ${userVisibilityCondition(table, scope)} AND definition_read.plugin_id IS DISTINCT FROM ${context.pluginId}::text UNION ALL SELECT ${fields} FROM (${pinned}) definition_read WHERE EXISTS (SELECT 1 FROM user_plugin available WHERE available.user_id = ${scope.userId} AND available.plugin_id = ${context.pluginId} AND available.is_definition_effective))`;
+				const available = scope.definitionContext?.draft
+					? isOwnDraftRevision(context, scope.userId)
+					: sql`EXISTS (SELECT 1 FROM user_plugin available WHERE available.user_id = ${scope.userId} AND available.plugin_id = ${context.pluginId} AND available.is_definition_effective)`;
+				return sql`(SELECT ${fields} FROM ${identifier(table.relation)} definition_read WHERE ${userVisibilityCondition(table, scope)} AND definition_read.plugin_id IS DISTINCT FROM ${context.pluginId}::text UNION ALL SELECT ${fields} FROM (${pinned}) definition_read WHERE ${available})`;
 			}
 		}
 	}

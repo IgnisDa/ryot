@@ -68,6 +68,12 @@ import {
 import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
 import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
+import {
+	pluginPublisherRecipe,
+	pluginWorkspaceFileRecipe,
+	pluginWorkspaceFilesRecipe,
+	pluginWorkspacesRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { assert } from "@ryot-io/testing/assert";
@@ -89,6 +95,9 @@ import {
 	pluginConfigRevision,
 	pluginInstallation,
 	pluginPendingActivation,
+	pluginRevisionCatalog,
+	pluginWorkspace,
+	pluginWorkspaceFile,
 	sandboxScript,
 } from "#schema/tables/core";
 import {
@@ -2120,8 +2129,10 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							image: null,
 							name: "Owner",
 							passkeyCount: 0,
+							pluginPublisher: null,
 							createdAt: anyOf(String),
 							email: "owner@example.test",
+							canChangePluginPublisher: false,
 							pluginCatalogVersion: anyOf(String),
 							twoFactorStatus: { enabled: false, available: true },
 							preferences: {
@@ -2813,6 +2824,176 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					expect(rowsOf(publicResult).items[0]?.["__entityPresentation"]).not.toHaveProperty(
 						"data.owner",
 					);
+				}),
+			testTimeout,
+		);
+	},
+);
+
+layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
+	"ryotql catalog harness",
+	(test) => {
+		test.effect(
+			"reads only the owner's plugin workspaces and the text of their text files",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const service = yield* RyotQLService;
+					yield* insertPlugin({
+						slug: "screen",
+						homeView: null,
+						ownerId: "owner",
+						id: "screen-plugin",
+						client: { homeView: null, routes: { "/": "page" } },
+					});
+					yield* session.run((db) =>
+						Effect.gen(function* () {
+							yield* db
+								.insert(pluginRevisionCatalog)
+								.values({
+									locale: "en",
+									pluginRevisionId: "private-plugin-revision",
+									catalog: {
+										"test.private-name": [{ type: 0, value: "Private" }],
+										"test.private-description": [{ type: 0, value: "Not a name" }],
+									},
+								});
+							yield* db.insert(pluginWorkspace).values([
+								{
+									origin: "user",
+									draftRevision: 2,
+									ownerUserId: "owner",
+									builtDraftRevision: 2,
+									updatedAt: occurredAt,
+									pluginId: "private-plugin",
+									draftSourceHash: "owner-hash",
+									builtRevisionId: "private-plugin-revision",
+									lastBuild: { diagnostics: [], status: "built", draftRevision: 2 },
+								},
+								{
+									draftRevision: 1,
+									origin: "assistant",
+									ownerUserId: "owner",
+									builtDraftRevision: 1,
+									builtPreviewable: true,
+									pluginId: "screen-plugin",
+									draftSourceHash: "screen-hash",
+									builtRevisionId: "screen-plugin-revision",
+									lastBuild: { diagnostics: [], status: "built", draftRevision: 1 },
+								},
+								{
+									origin: "user",
+									ownerUserId: "other",
+									pluginId: "other-plugin",
+									draftSourceHash: "other-hash",
+								},
+							]);
+							yield* db.insert(pluginWorkspaceFile).values([
+								{
+									isText: true,
+									path: "manifest/plugin.ts",
+									pluginId: "private-plugin",
+									contents: Buffer.from("export default {};\n"),
+								},
+								{
+									isText: false,
+									path: "assets/icon.png",
+									pluginId: "private-plugin",
+									contents: Buffer.from([0xff, 0xd8, 0xff]),
+								},
+								{
+									isText: true,
+									pluginId: "other-plugin",
+									path: "manifest/plugin.ts",
+									contents: Buffer.from("export default { other: true };\n"),
+								},
+							]);
+							yield* db.update(user).set({ pluginPublisher: "owner" }).where(eq(user.id, "owner"));
+						}),
+					);
+					const execute = (
+						userId: string,
+						document: RyotQLDocument,
+						argumentsValue: Readonly<Record<string, string>> = {},
+					) =>
+						service.executeForUser(userId, null, "kernel", {
+							arguments: argumentsValue,
+							source: { document, kind: "inline" },
+						});
+					const workspaces = (userId: string) =>
+						execute(userId, pluginWorkspacesRecipe.document).pipe(
+							Effect.map((response) => Result.getOrThrow(pluginWorkspacesRecipe.decode(response))),
+						);
+					const files = (pluginId: string) =>
+						execute("owner", pluginWorkspaceFilesRecipe.document, { pluginId }).pipe(
+							Effect.map((response) =>
+								Result.getOrThrow(pluginWorkspaceFilesRecipe.decode(response)),
+							),
+						);
+					const file = (pluginId: string, path: string) =>
+						execute("owner", pluginWorkspaceFileRecipe.document, { path, pluginId }).pipe(
+							Effect.map((response) =>
+								Result.getOrThrow(pluginWorkspaceFileRecipe.decode(response)),
+							),
+						);
+					const publisher = (userId: string) =>
+						execute(userId, pluginPublisherRecipe.document).pipe(
+							Effect.map((response) => Result.getOrThrow(pluginPublisherRecipe.decode(response))),
+						);
+
+					expect((yield* workspaces("owner")).items).toEqual<unknown>([
+						{
+							icon: "box",
+							draftRevision: 1,
+							isActivated: true,
+							nameCatalogs: null,
+							pluginId: "screen-plugin",
+							name: { key: "test.screen-name", namespace: "screen-plugin" },
+							build: {
+								isActive: true,
+								status: "built",
+								preview: {
+									draftRevision: 1,
+									pluginId: "screen-plugin",
+									revisionId: "screen-plugin-revision",
+								},
+							},
+						},
+						{
+							icon: "box",
+							draftRevision: 2,
+							isActivated: true,
+							pluginId: "private-plugin",
+							build: { preview: null, isActive: true, status: "built" },
+							name: { key: "test.private-name", namespace: "private-plugin" },
+							nameCatalogs: { en: { "test.private-name": [{ type: 0, value: "Private" }] } },
+						},
+					]);
+					expect(
+						(yield* workspaces("other")).items.map(({ name, build, pluginId }) => ({
+							name,
+							build,
+							pluginId,
+						})),
+					).toEqual<unknown>([
+						{ name: null, pluginId: "other-plugin", build: { status: "unbuilt" } },
+					]);
+					expect((yield* files("private-plugin")).items).toEqual([
+						{ isText: false, path: "assets/icon.png" },
+						{ isText: true, path: "manifest/plugin.ts" },
+					]);
+					expect((yield* files("other-plugin")).items).toEqual([]);
+					expect(yield* file("private-plugin", "manifest/plugin.ts")).toEqual({
+						path: "manifest/plugin.ts",
+						text: "export default {};\n",
+					});
+					expect(yield* file("private-plugin", "assets/icon.png")).toEqual({
+						text: null,
+						path: "assets/icon.png",
+					});
+					expect(yield* file("other-plugin", "manifest/plugin.ts")).toBeUndefined();
+					expect(yield* publisher("owner")).toEqual({ canChange: false, publisher: "owner" });
+					expect(yield* publisher("plain")).toEqual({ canChange: true, publisher: null });
 				}),
 			testTimeout,
 		);

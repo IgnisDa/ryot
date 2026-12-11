@@ -209,12 +209,15 @@ const installationPackageId: FieldBinding = {
 		),
 };
 
-const pluginActiveRevisionField = (expression: string): FieldBinding => ({
+const pluginRevisionField = (revisionColumn: string, expression: string): FieldBinding => ({
 	resolve: ({ sqlAlias }) =>
 		sql.raw(
-			`(SELECT ${expression} FROM plugin_revision revision WHERE revision.id = ${sqlAlias}.active_revision_id)`,
+			`(SELECT ${expression} FROM plugin_revision revision WHERE revision.id = ${sqlAlias}.${revisionColumn})`,
 		),
 });
+
+const pluginActiveRevisionField = (expression: string) =>
+	pluginRevisionField("active_revision_id", expression);
 
 const pluginMessageField = (key: "name" | "description"): FieldBinding => ({
 	resolve: ({ sqlAlias }) =>
@@ -785,6 +788,57 @@ const pluginPendingActivation: TableBinding<"pluginPendingActivation"> = {
 	},
 };
 
+const builtRevisionField = (expression: string) =>
+	pluginRevisionField("built_revision_id", expression);
+
+const pluginWorkspace: TableBinding<"pluginWorkspace"> = {
+	relation: "plugin_workspace",
+	policies: { user: { type: "owned", includeGlobal: false, column: "owner_user_id" } },
+	fields: {
+		pluginId: column("plugin_id"),
+		updatedAt: column("updated_at"),
+		lastBuild: column("last_build"),
+		draftRevision: column("draft_revision"),
+		previewable: column("built_previewable"),
+		icon: builtRevisionField("revision.icon"),
+		builtRevisionId: column("built_revision_id"),
+		builtDraftRevision: column("built_draft_revision"),
+		name: {
+			resolve: ({ sqlAlias }) =>
+				sql.raw(
+					`(SELECT jsonb_build_object('namespace', ${sqlAlias}.plugin_id, 'key', revision.name ->> 'key') FROM plugin_revision revision WHERE revision.id = ${sqlAlias}.built_revision_id)`,
+				),
+		},
+		nameCatalogs: builtRevisionField(
+			`(SELECT jsonb_object_agg(catalog.locale, jsonb_build_object(revision.name ->> 'key', catalog.catalog -> (revision.name ->> 'key'))) FROM plugin_revision_catalog catalog WHERE catalog.plugin_revision_id = revision.id AND catalog.catalog -> (revision.name ->> 'key') IS NOT NULL)`,
+		),
+	},
+};
+
+const pluginWorkspaceFile: TableBinding<"pluginWorkspaceFile"> = {
+	relation: "plugin_workspace_file",
+	policies: {
+		user: {
+			column: "plugin_id",
+			type: "parentOwned",
+			parentColumn: "plugin_id",
+			parentTable: "plugin_workspace",
+			parentOwnerColumn: "owner_user_id",
+		},
+	},
+	fields: {
+		path: column("path"),
+		isText: column("is_text"),
+		pluginId: column("plugin_id"),
+		text: {
+			resolve: ({ sqlAlias }) =>
+				sql.raw(
+					`CASE WHEN ${sqlAlias}.is_text THEN convert_from(${sqlAlias}.contents, 'UTF8') END`,
+				),
+		},
+	},
+};
+
 const definitionFields = {
 	id: column("id"),
 	slug: column("slug"),
@@ -1300,6 +1354,7 @@ const user: TableBinding<"user"> = {
 		createdAt: column("created_at"),
 		disabledAt: column("disabled_at"),
 		preferences: column("preferences"),
+		pluginPublisher: column("plugin_publisher"),
 		twoFactorEnabled: column("two_factor_enabled"),
 		pluginCatalogVersion: {
 			resolve: ({ sqlAlias }) => pluginCatalogVersion(sql.raw(`${sqlAlias}.id`)),
@@ -1307,6 +1362,12 @@ const user: TableBinding<"user"> = {
 		passkeyCount: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`(SELECT count(*)::int FROM passkey WHERE passkey.user_id = ${sqlAlias}.id)`),
+		},
+		canChangePluginPublisher: {
+			resolve: ({ sqlAlias }) =>
+				sql.raw(
+					`NOT EXISTS (SELECT 1 FROM plugin WHERE plugin.owner_user_id = ${sqlAlias}.id AND plugin.status <> 'inactive')`,
+				),
 		},
 		twoFactorStatus: {
 			resolve: ({ sqlAlias }) =>
@@ -1574,6 +1635,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	migrationReport,
 	sandboxProvider,
 	publicationLink,
+	pluginWorkspace,
 	assistantMessage,
 	entityTranslation,
 	assistantToolCall,
@@ -1582,6 +1644,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	entityProviderAsset,
 	integrationProvider,
 	notificationChannel,
+	pluginWorkspaceFile,
 	notificationDelivery,
 	assistantConversation,
 	migrationReportDetail,

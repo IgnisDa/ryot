@@ -407,9 +407,9 @@ export const makeProviderAddStub = (overrides: Partial<ProviderAddService["Servi
 export const ProviderAddRouteStubs = makeProviderAddStub();
 
 export const preparePluginPage = (
-	target: Exclude<
+	target: Extract<
 		PreparedClientPage["identity"]["target"],
-		{ readonly kind: "saved-view" | "page-preview" }
+		{ readonly kind: "entity" | "plugin-route" }
 	>,
 ): PreparedClientPage => {
 	const pluginId = PluginId.make("plugin-1");
@@ -509,7 +509,9 @@ export const PagesApiRouteStubs = Layer.succeed(PagesApi, {
 	document: (_scope, request) =>
 		Effect.succeed(clientCompositionDocument(request.payload.identity.compositionHash)),
 	prepare: (_scope, request) =>
-		request.payload.target.kind === "saved-view" || request.payload.target.kind === "page-preview"
+		request.payload.target.kind === "saved-view" ||
+		request.payload.target.kind === "page-preview" ||
+		request.payload.target.kind === "plugin-draft"
 			? Effect.die("not used")
 			: Effect.succeed(preparePluginPage(request.payload.target)),
 });

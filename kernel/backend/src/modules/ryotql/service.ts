@@ -64,7 +64,7 @@ import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Context, DateTime, Deferred, Effect, Layer, Match, Result, Schema } from "effect";
 
 import { DefinitionCatalog, pluginOwner } from "#modules/definitions/catalog";
-import type { DefinitionReadContext } from "#modules/definitions/read-context";
+import { type DefinitionReadContext, isOwnDraftRevision } from "#modules/definitions/read-context";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { HmacSigner } from "#platform/storage/hmac-signer";
@@ -86,6 +86,13 @@ export const invalidQuery = (message: string) =>
 	new RyotQLBadRequest({ reason: { message, code: "invalid-query" } });
 const demoScopeFailure = () =>
 	invalidQuery("The query reads fields that are not readable in this scope");
+const sourceScope = (
+	scope: RyotQLAuthorityScope,
+	definitionContext: undefined | DefinitionReadContext,
+): RyotQLAuthorityScope =>
+	definitionContext === undefined || scope.type !== "user"
+		? scope
+		: { ...scope, definitionContext };
 
 class DiscardedSavepoint extends Schema.TaggedError<
 	DiscardedSavepoint,
@@ -107,15 +114,18 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				authorization: AuthorizationContext,
 			) {
 				const { source } = request;
-				if (source.kind === "inline" && !isFirstPartyCredential(authorization.credential)) {
+				const inner = source.kind === "plugin-draft" ? source.source : source;
+				if (inner.kind === "inline" && !isFirstPartyCredential(authorization.credential)) {
 					yield* entitlements.require("pro");
 				}
-				const declared =
-					source.kind === "plugin"
-						? yield* catalogs.declaredQuery(userId, source, source.query).pipe(dieOnDbError)
-						: null;
+				let declared = null;
+				if (source.kind === "plugin") {
+					declared = yield* catalogs.declaredQuery(userId, source, source.query).pipe(dieOnDbError);
+				} else if (source.kind === "plugin-draft") {
+					declared = (yield* sources.draftQuery(userId, source).pipe(dieOnDbError))?.declared;
+				}
 				const parameters =
-					source.kind === "inline" ? source.document.parameters : declared?.document.parameters;
+					inner.kind === "inline" ? inner.document.parameters : declared?.document.parameters;
 				for (const required of executionEntitlements(parameters, request, declared?.entitlement)) {
 					yield* entitlements.require(required);
 				}
@@ -185,12 +195,31 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					plugins.filter(({ health }) => health === "ready"),
 				);
 
+			const draftOwner = Effect.fn("RyotQLService.draftOwner")(function* (
+				context: DefinitionReadContext,
+				userId: string,
+			) {
+				const [row] = yield* session.run((db) =>
+					db
+						.select({ pluginId: plugin.id, packageId: plugin.packageId })
+						.from(plugin)
+						.where(and(eq(plugin.id, context.pluginId), isOwnDraftRevision(context, userId)))
+						.limit(1),
+				);
+				return row && { ...row, scope: "user" as const };
+			});
 			const scopePlugins = Effect.fnUntraced(function* (
 				transaction: EffectPgDatabase,
 				scope: RyotQLAuthorityScope,
 			) {
 				if (scope.type === "user") {
-					return yield* readyUserPlugins(scope.userId);
+					const plugins = yield* readyUserPlugins(scope.userId);
+					const context = scope.definitionContext;
+					if (!context?.draft || plugins.some(({ pluginId }) => pluginId === context.pluginId)) {
+						return plugins;
+					}
+					const owner = yield* draftOwner(context, scope.userId);
+					return owner ? [...plugins, owner] : plugins;
 				}
 				const plugins = yield* transaction
 					.select({ pluginId: plugin.id, ownerId: plugin.ownerId, packageId: plugin.packageId })
@@ -445,9 +474,11 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				if (scope.type === "user") {
 					const catalog = yield* catalogs.forUser(scope.userId);
 					const context = scope.definitionContext;
-					const owner = catalog.plugins.find(
-						(entry) => entry.pluginId === context?.pluginId && entry.isDefinitionEffective,
-					);
+					const owner = context?.draft
+						? yield* draftOwner(context, scope.userId)
+						: catalog.plugins.find(
+								(entry) => entry.pluginId === context?.pluginId && entry.isDefinitionEffective,
+							);
 					if (context === undefined || owner === undefined) {
 						return catalog.entitySchemas;
 					}
@@ -474,7 +505,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 
 			const prepareRequest = Effect.fn("RyotQLService.prepareRequest")(function* (
 				transaction: EffectPgDatabase,
-				scope: RyotQLAuthorityScope,
+				requestScope: RyotQLAuthorityScope,
 				request: ExecutionRequest,
 				{
 					path = [],
@@ -501,7 +532,8 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				},
 				DbError | RyotQLBadRequest | DemoOperationProtected | EffectDrizzleQueryError
 			> {
-				const resolved = yield* sources.resolve(scope, request.source);
+				const resolved = yield* sources.resolve(requestScope, request.source);
+				const scope = sourceScope(requestScope, resolved.definitionContext);
 				budget.identities.push(resolved.identity);
 				if (path.includes(resolved.identity)) {
 					return yield* invalidQuery("Query sources must not reference themselves");
@@ -810,7 +842,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 						const result = yield* runDocument(transaction, prepared.scope, prepared.document, {
 							resultBytes,
 							execution: prepared.execution,
-							loadCatalog: scopePlugins(transaction, scope),
+							loadCatalog: scopePlugins(transaction, prepared.scope),
 						});
 						return { ...result, execution: prepared.execution };
 					}),
@@ -818,11 +850,12 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 			});
 
 			const describeSource = Effect.fn("RyotQLService.describeSource")(function* (
-				scope: RyotQLAuthorityScope,
+				requestScope: RyotQLAuthorityScope,
 				source: ExecutionSource,
 				argumentsValue?: ExecutionRequest["arguments"],
 			) {
-				const resolved = yield* sources.resolve(scope, source);
+				const resolved = yield* sources.resolve(requestScope, source);
+				const scope = sourceScope(requestScope, resolved.definitionContext);
 				const { document, selectedQuery } = resolved;
 				let context: undefined | Parameters<typeof resolveControl>[4];
 				if (hasMembershipControls(document)) {

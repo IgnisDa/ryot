@@ -15,6 +15,8 @@ import { strictStruct } from "../../schema/utils";
 import { PluginDependencies } from "../plugins/manifest";
 import { AuthoredAppSchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
+import { PluginMessageCatalogs } from "../plugins/schemas";
+import { PluginDraftIdentity } from "../plugins/workspaces";
 import { RyotQLDocument } from "../ryotql/authored";
 import { PageDraftBuildIdentity } from "./identity";
 
@@ -50,16 +52,23 @@ export const PagePreviewTarget = strictStruct({
 	...PageDraftBuildIdentity.fields,
 	kind: Schema.Literal("page-preview"),
 });
+export const PluginDraftClientPageTarget = strictStruct({
+	...PluginDraftIdentity.fields,
+	path: Schema.String,
+	kind: Schema.Literal("plugin-draft"),
+});
 export const ClientPageTarget = Schema.Union([
 	SavedViewClientPageTarget,
 	PluginClientPageTarget,
 	PagePreviewTarget,
+	PluginDraftClientPageTarget,
 ]);
 export type ClientPageTarget = typeof ClientPageTarget.Type;
 
 const PreparedClientPageTarget = Schema.Union([
 	...SavedViewOrRouteClientPageTarget.members,
 	PagePreviewTarget,
+	PluginDraftClientPageTarget,
 	strictStruct({
 		entityId: EntityId,
 		kind: Schema.Literal("entity"),
@@ -73,6 +82,7 @@ export const PrepareClientPageBody = strictStruct({ target: ClientPageTarget });
 const ClientPagePreparationErrorReason = Schema.Union([
 	strictStruct({ pageId: Schema.String, code: Schema.Literal("page-unavailable") }),
 	strictStruct({ pageId: Schema.String, code: Schema.Literal("page-preview-stale") }),
+	strictStruct({ pluginId: Schema.String, code: Schema.Literal("plugin-draft-stale") }),
 	strictStruct({ entityId: EntityId, code: Schema.Literal("entity-not-found") }),
 	strictStruct({ pluginId: Schema.String, code: Schema.Literal("plugin-unavailable") }),
 	strictStruct({ packageId: PluginPackageId, code: Schema.Literal("plugin-package-unavailable") }),
@@ -129,8 +139,8 @@ export const ClientPageCodeContributor = Schema.Union([
 		revisionId: Schema.String,
 		contentHash: Schema.String,
 		packageId: PluginPackageId,
-		installationId: Schema.String,
 		kind: Schema.Literal("plugin"),
+		installationId: Schema.NullOr(Schema.String),
 	}),
 ]);
 export type ClientPageCodeContributor = typeof ClientPageCodeContributor.Type;
@@ -366,6 +376,14 @@ const PreparedClientPageIdentity = Schema.Union([
 	}),
 	strictStruct({
 		...PreparedClientPageIdentityBase,
+		pluginId: Schema.String,
+		exportName: Schema.String,
+		contentHash: Schema.String,
+		target: PluginDraftClientPageTarget,
+		kind: Schema.Literal("plugin-draft"),
+	}),
+	strictStruct({
+		...PreparedClientPageIdentityBase,
 		sourceHash: Schema.String,
 		rendererName: Schema.String,
 		target: EntityClientPageTarget,
@@ -407,6 +425,8 @@ const PreparedClientPageContext = strictStruct({
 export const PreparedClientPage = strictStruct({
 	context: PreparedClientPageContext,
 	identity: PreparedClientPageIdentity,
+	/** A previewed plugin draft's own catalogs by locale, which replace its installed ones in the frame. */
+	draftCatalogs: Schema.optional(PluginMessageCatalogs),
 	composition: strictStruct({
 		format: Schema.Int,
 		hash: Schema.String,

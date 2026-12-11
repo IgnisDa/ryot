@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { testText } from "@ryot-io/kernel-messages/testing";
 // oxlint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
@@ -11,6 +11,7 @@ import {
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
+	type ClientPageContext,
 	type EditCollectionOutcome,
 	type EditCollectionRequest,
 	type ManageRemindersOutcome,
@@ -20,6 +21,7 @@ import {
 	type PluginIosLiveActivityOutcome,
 	type PluginLogicalLocation,
 	type PluginOperationRequest,
+	type PluginRyotQLRequest,
 } from "@ryot-io/plugin-client-contract";
 import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -89,7 +91,9 @@ const composition: ClientCompositionDocument = {
 function mount(
 	options: {
 		readonly embedded?: boolean;
+		readonly page?: ClientPageContext;
 		readonly onReloadCurrent?: () => void;
+		readonly onQuery?: (request: PluginRyotQLRequest) => void;
 		readonly subscribeResume?: (resumed: () => void) => () => void;
 		readonly onCheckFreshness?: () => Effect.Effect<boolean, Error>;
 		readonly onLoadDocument?: () => Effect.Effect<ClientCompositionDocument, Error>;
@@ -209,10 +213,8 @@ function mount(
 		watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
 		onManageCollectionReviews: () => Effect.succeed({ kind: "cancelled" as const }),
 		onChangeCollectionMembers: () => Effect.succeed({ kind: "cancelled" as const }),
-		onQuery: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onAssets: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onUpload: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
-		onStorage: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onAccount: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onCollection: () =>
 			Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
@@ -224,6 +226,8 @@ function mount(
 			Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onDevice: () =>
 			Effect.succeed({ outcome: "failure" as const, reason: "invalid-request" as const }),
+		onDeviceStorage: () =>
+			Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onExternalLink: () =>
 			Effect.succeed({ outcome: "failure" as const, reason: "link-open-failed" as const }),
 		onCalendarSourceVisibility: () =>
@@ -240,6 +244,10 @@ function mount(
 		onManageReminders: (request: ManageRemindersRequest) =>
 			screens.onManageReminders?.(request) ??
 			Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" }),
+		onQuery: (request: PluginRyotQLRequest) => {
+			options.onQuery?.(request);
+			return Effect.succeed({ outcome: "failure" as const, reason: "transport" as const });
+		},
 		navigation: {
 			index,
 			location,
@@ -255,7 +263,7 @@ function mount(
 				Effect.succeed({ value: null, committed: { events: [] }, outcome: "success" as const })
 			);
 		},
-		page: {
+		page: options.page ?? {
 			view: null,
 			settings: {},
 			contributors: [],
@@ -1187,6 +1195,56 @@ describe("PageIframeHost", () => {
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
 				expect(parentReloads).toBe(1);
 				host.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"passes a previewed plugin draft's own queries to its host",
+		() =>
+			Effect.gen(function* () {
+				const draft = {
+					draftRevision: 2,
+					pluginId: PluginId.make("drafted"),
+					revisionId: PluginRevisionId.make("draft-revision"),
+				};
+				const queries: PluginRyotQLRequest[] = [];
+				mount({
+					onQuery: (request) => queries.push(request),
+					page: {
+						view: null,
+						settings: {},
+						contributors: [],
+						dataSources: null,
+						route: { params: {} },
+						target: { ...draft, path: "/", kind: "plugin-draft" },
+						renderer: { kind: "plugin", exportName: "home", pluginId: draft.pluginId },
+					},
+				});
+				const bridge = yield* connectFrame(
+					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
+				);
+				bridge.port.postMessage(bridge.ready);
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
+				const source = {
+					scope: "user",
+					query: "items",
+					kind: "plugin",
+					packageId: PluginPackageId.make("test/drafted"),
+				} as const;
+				bridge.port.postMessage({
+					action: "execute",
+					requestId: "query",
+					request: { source },
+					type: "ryotql-request",
+				});
+				yield* Effect.promise(() => waitFor(() => expect(queries).toHaveLength(1)));
+				expect(queries[0]).toEqual<unknown>({
+					action: "execute",
+					requestId: "query",
+					request: { source },
+					type: "ryotql-request",
+				});
 			}),
 		testTimeout,
 	);

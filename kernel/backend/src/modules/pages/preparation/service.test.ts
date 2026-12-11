@@ -7,7 +7,13 @@ import {
 } from "@ryot-io/contract/modules/pages/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
-import { EntityId, PluginId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import {
+	EntityId,
+	PluginId,
+	PluginRevisionId,
+	SavedViewId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import { pageDeclarationHash } from "@ryot-io/plugin-client-contract";
@@ -23,6 +29,7 @@ import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
 import { ClientArtifactStore } from "#modules/pages/bundles/store";
 import {
 	type AvailablePlugin,
+	type DraftPlugin,
 	PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -128,6 +135,25 @@ const plugin = {
 	},
 };
 
+const draftPlugin: DraftPlugin = {
+	...plugin,
+	installationId: null,
+	contentHash: "draft-hash",
+	pluginRevisionId: "draft-revision",
+	clientArtifactHash: updatedPluginHash,
+	manifest: {
+		...plugin.manifest,
+		client: { ...plugin.manifest.client, routes: { "/": "main", "/items/$id": "alternate" } },
+	},
+};
+const draftTarget = {
+	draftRevision: 3,
+	path: "/items/one",
+	kind: "plugin-draft" as const,
+	pluginId: PluginId.make(plugin.id),
+	revisionId: PluginRevisionId.make("draft-revision"),
+};
+
 const pluginRenderer = (exportName: string): SavedViewRenderer => ({
 	exportName,
 	kind: "plugin",
@@ -169,6 +195,7 @@ class AvailablePlugins extends Context.Service<
 	AvailablePlugins,
 	{
 		readonly revoke: Effect.Effect<void>;
+		readonly buildDraft: (draftRevision: number) => Effect.Effect<void>;
 		readonly set: (plugins: readonly AvailablePlugin[]) => Effect.Effect<void>;
 	}
 >()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/AvailablePlugins") {}
@@ -360,11 +387,14 @@ const pagesLayer = PagesService.layer.pipe(
 			Layer.effectContext(
 				Effect.gen(function* () {
 					const available = yield* Ref.make<ReadonlyArray<AvailablePlugin>>([plugin]);
+					const builtDraftRevision = yield* Ref.make(draftTarget.draftRevision);
 					return Context.make(
 						PluginRuntimeResolver,
 						PluginRuntimeResolver.of(
 							partialFake<PluginRuntimeResolver["Service"]>({
 								listPluginsAvailableToUser: () => Ref.get(available),
+								revisionCatalogs: (revisionId: string) =>
+									Effect.succeed(revisionId === draftPlugin.pluginRevisionId ? { en: {} } : {}),
 								resolveUserPackage: (_userId: unknown, packageId: string) =>
 									Effect.map(Ref.get(available), (current) => {
 										const selected = current.find((entry) => entry.packageId === packageId);
@@ -372,12 +402,27 @@ const pagesLayer = PagesService.layer.pipe(
 											? { kind: "effective" as const, pluginId: PluginId.make(selected.id) }
 											: { kind: "absent" as const };
 									}),
+								findDraftPlugin: (input: {
+									userId: UserId;
+									pluginId: string;
+									revisionId: string;
+									draftRevision: number;
+								}) =>
+									Effect.map(Ref.get(builtDraftRevision), (draftRevision) =>
+										input.userId === draftPlugin.ownerUserId &&
+										input.pluginId === draftPlugin.id &&
+										input.revisionId === draftPlugin.pluginRevisionId &&
+										input.draftRevision === draftRevision
+											? draftPlugin
+											: null,
+									),
 							}),
 						),
 					).pipe(
 						Context.add(AvailablePlugins, {
 							revoke: Ref.set(available, []),
 							set: (plugins) => Ref.set(available, plugins),
+							buildDraft: (draftRevision) => Ref.set(builtDraftRevision, draftRevision),
 						}),
 					);
 				}),
@@ -654,6 +699,64 @@ layer(pagesLayer)((test) => {
 					new ClientPagePreparationError({
 						reason: { pageId: pageRow.id, code: "page-preview-stale" },
 					}),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+layer(pagesLayer)("plugin draft previews", (test) => {
+	test.effect(
+		"routes the built draft in place of the active revision, with no operations, until a newer build",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PagesService;
+				const available = yield* AvailablePlugins;
+				const user = { id: UserId.make("user-1") };
+				const prepared = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
+					yield* service.prepare(user, draftTarget),
+				);
+				const draftContributor = {
+					installationId: null,
+					kind: "plugin" as const,
+					contentHash: "draft-hash",
+					packageId: plugin.packageId,
+					revisionId: "draft-revision",
+					pluginId: draftTarget.pluginId,
+				};
+				expect(prepared.identity).toMatchObject({
+					target: draftTarget,
+					pluginId: plugin.id,
+					operationTargets: [],
+					kind: "plugin-draft",
+					exportName: "alternate",
+					contentHash: "draft-hash",
+					contributors: [draftContributor],
+				});
+				expect(prepared.context).toMatchObject({
+					target: draftTarget,
+					route: { params: { id: "one" } },
+					renderer: { kind: "plugin", pluginId: plugin.id, exportName: "alternate" },
+				});
+				expect(prepared.draftCatalogs).toEqual({ en: {} });
+				expect(yield* service.isIdentityCurrent(user.id, prepared.identity)).toBe(true);
+				yield* available.revoke;
+				expect((yield* service.prepare(user, draftTarget)).identity.contributors).toEqual([
+					draftContributor,
+				]);
+
+				const stale = new ClientPagePreparationError({
+					reason: { pluginId: plugin.id, code: "plugin-draft-stale" },
+				});
+				assertExitFails(
+					yield* Effect.exit(service.prepare({ id: UserId.make("other") }, draftTarget)),
+					stale,
+				);
+				yield* available.buildDraft(4);
+				assertExitFails(yield* Effect.exit(service.prepare(user, draftTarget)), stale);
+				assertExitFails(
+					yield* Effect.exit(service.document(user, prepared.identity)),
+					new ClientPageDocumentStale({ reason: { code: "client-page-document-stale" } }),
 				);
 			}),
 		testTimeout,

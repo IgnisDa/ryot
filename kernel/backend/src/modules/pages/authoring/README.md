@@ -59,7 +59,7 @@ updating" only for source the rebuild could not compile, never while it is still
 Preparation can call `PageAuthoringRepository.findCompiledDraft(userId, PageDraftBuildIdentity)` to reuse the same owner-scoped compiled-draft fence as RyotQL preview sources; it returns `null` for any mismatch. `find` reads the complete owned row and `lock` locks it in the caller’s transaction.
 
 `PageWriteAuthorization` owns the shared published-page write fence. Page frames send a
-`PageFrameConstraint` in the `ryot-page-frame` header: read-only for previews, or the published
+`PageFrameConstraint` in the `ryot-page-frame` header: read-only for page and plugin draft previews, or the published
 `PageWriteAuthority`. It is a constraint, not a credential; the client host derives it from
 preparation. `AuthMiddleware` refuses every write endpoint for a read-only frame or a grant that is
 no longer current, through the `PageWriteGuard` port this module provides. Operation invocation,

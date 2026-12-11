@@ -37,6 +37,7 @@ import { Route as AuthenticatedAssistantConversationIdRouteImport } from './rout
 import { Route as AuthenticatedAssistantNewRouteImport } from './routes/_authenticated/assistant/new'
 import { Route as AuthenticatedEEntityIdRouteImport } from './routes/_authenticated/e/$entityId'
 import { Route as AuthenticatedPagePreviewPageIdRouteImport } from './routes/_authenticated/page-preview/$pageId'
+import { Route as AuthenticatedPluginPreviewPluginIdRouteImport } from './routes/_authenticated/plugin-preview/$pluginId'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSettingsSplatRouteImport } from './routes/_authenticated/settings/$'
 import { Route as AuthenticatedSettingsAccessRouteImport } from './routes/_authenticated/settings/access'
@@ -211,6 +212,12 @@ const AuthenticatedPagePreviewPageIdRoute =
   AuthenticatedPagePreviewPageIdRouteImport.update({
     id: '/page-preview/$pageId',
     path: '/page-preview/$pageId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPluginPreviewPluginIdRoute =
+  AuthenticatedPluginPreviewPluginIdRouteImport.update({
+    id: '/plugin-preview/$pluginId',
+    path: '/plugin-preview/$pluginId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSettingsIndexRoute =
@@ -407,6 +414,7 @@ export interface FileRoutesByFullPath {
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/e/$entityId': typeof AuthenticatedEEntityIdRoute
   '/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
+  '/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -461,6 +469,7 @@ export interface FileRoutesByTo {
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/e/$entityId': typeof AuthenticatedEEntityIdRoute
   '/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
+  '/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -519,6 +528,7 @@ export interface FileRoutesById {
   '/_authenticated/assistant/new': typeof AuthenticatedAssistantNewRoute
   '/_authenticated/e/$entityId': typeof AuthenticatedEEntityIdRoute
   '/_authenticated/page-preview/$pageId': typeof AuthenticatedPagePreviewPageIdRoute
+  '/_authenticated/plugin-preview/$pluginId': typeof AuthenticatedPluginPreviewPluginIdRoute
   '/_authenticated/settings/$': typeof AuthenticatedSettingsSplatRoute
   '/_authenticated/settings/access': typeof AuthenticatedSettingsAccessRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -578,6 +588,7 @@ export interface FileRouteTypes {
     | '/assistant/new'
     | '/e/$entityId'
     | '/page-preview/$pageId'
+    | '/plugin-preview/$pluginId'
     | '/settings/$'
     | '/settings/access'
     | '/settings/account'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/assistant/new'
     | '/e/$entityId'
     | '/page-preview/$pageId'
+    | '/plugin-preview/$pluginId'
     | '/settings/$'
     | '/settings/access'
     | '/settings/account'
@@ -689,6 +701,7 @@ export interface FileRouteTypes {
     | '/_authenticated/assistant/new'
     | '/_authenticated/e/$entityId'
     | '/_authenticated/page-preview/$pageId'
+    | '/_authenticated/plugin-preview/$pluginId'
     | '/_authenticated/settings/$'
     | '/_authenticated/settings/access'
     | '/_authenticated/settings/account'
@@ -935,6 +948,13 @@ declare module '@tanstack/react-router' {
       path: '/page-preview/$pageId'
       fullPath: '/page-preview/$pageId'
       preLoaderRoute: typeof AuthenticatedPagePreviewPageIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/plugin-preview/$pluginId': {
+      id: '/_authenticated/plugin-preview/$pluginId'
+      path: '/plugin-preview/$pluginId'
+      fullPath: '/plugin-preview/$pluginId'
+      preLoaderRoute: typeof AuthenticatedPluginPreviewPluginIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings/': {
@@ -1245,6 +1265,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
   AuthenticatedPagePreviewPageIdRoute: typeof AuthenticatedPagePreviewPageIdRoute
+  AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
   AuthenticatedPPublisherNameRouteRoute: typeof AuthenticatedPPublisherNameRouteRouteWithChildren
   AuthenticatedVCSavedViewIdRoute: typeof AuthenticatedVCSavedViewIdRoute
   AuthenticatedVKSlugRoute: typeof AuthenticatedVKSlugRoute
@@ -1259,6 +1280,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
   AuthenticatedPagePreviewPageIdRoute: AuthenticatedPagePreviewPageIdRoute,
+  AuthenticatedPluginPreviewPluginIdRoute:
+    AuthenticatedPluginPreviewPluginIdRoute,
   AuthenticatedPPublisherNameRouteRoute:
     AuthenticatedPPublisherNameRouteRouteWithChildren,
   AuthenticatedVCSavedViewIdRoute: AuthenticatedVCSavedViewIdRoute,

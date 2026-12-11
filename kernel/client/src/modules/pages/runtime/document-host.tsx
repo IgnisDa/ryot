@@ -13,7 +13,7 @@ import {
 	type ClientPageDocument,
 	usePublishedClientPageDocument,
 } from "#/modules/pages/documents/state";
-import { toPluginLocation } from "#/modules/plugins/catalog/location";
+import { pluginDraftLocation, toPluginLocation } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { useScreenLeadingControl } from "#/modules/shell/app-screen";
 import {
@@ -35,6 +35,7 @@ class DocumentReloadError extends Schema.TaggedError<
 
 const pluginRouteIds = new Set<string>([
 	"/_authenticated/page-preview/$pageId",
+	"/_authenticated/plugin-preview/$pluginId",
 	"/_authenticated/p/$publisher/$name",
 	"/_authenticated/e/$entityId",
 	"/_authenticated/v/c/$savedViewId",
@@ -137,6 +138,9 @@ export function ClientPageDocumentHost() {
 							path: location.pathname,
 							search: searchString(location.searchStr),
 						})),
+						Match.when({ kind: "plugin-draft" }, ({ path }) =>
+							pluginDraftLocation(path, location.searchStr),
+						),
 						Match.exhaustive,
 					)
 				: undefined,

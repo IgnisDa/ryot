@@ -170,6 +170,8 @@
 	"client.assistant.draft.tab.preview": "Preview",
 	"client.assistant.draft.tab.source": "Source",
 	"client.assistant.draft.tabs-label": "Draft view",
+	"client.assistant.plugin-draft.default-name": "Plugin draft",
+	"client.assistant.plugin-draft.open-full-screen": "Open full screen",
 	"client.assistant.error.answer-invalid": "Answer every question to continue.",
 	"client.assistant.error.conversation-active": {
 		"message": "Wait for {name} to finish or review its pending requests.",
@@ -2190,6 +2192,7 @@
 	"client.route.page-preview.return": "Return to Pages",
 	"client.route.page-preview.unavailable": "Preview unavailable",
 	"client.route.page-preview.unavailable-detail": "This compiled draft is unavailable or has changed. Return to Pages, reload the latest draft and compile it again.",
+	"client.route.plugin-preview.unavailable": "Preview unavailable",
 	"client.route.plugin.fallback-title": "Plugin",
 	"client.route.plugin.not-found": "Plugin not found",
 	"client.route.plugin.page-not-found": "Plugin page not found",

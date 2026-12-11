@@ -54,11 +54,11 @@ import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { NavigationService } from "#/modules/navigation/service";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import {
+	makeDeviceStorage,
 	makePluginCalendarSources,
 	makePluginEnrichment,
 	makePluginEntitySaves,
 	makePluginQueries,
-	makePluginStorage,
 } from "#/modules/pages/bridge/services.test-layer";
 import { connectFrame } from "#/modules/pages/bridge/session.test-support";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
@@ -92,7 +92,7 @@ import {
 } from "#/routes/-route-fixtures";
 
 const preparedFor = (
-	target: Exclude<ClientPageTarget, { readonly kind: "saved-view" | "page-preview" }>,
+	target: Extract<ClientPageTarget, { readonly kind: "entity" | "plugin-route" }>,
 	pluginId = "plugin-1",
 ): PreparedClientPage => {
 	const packageId = PluginPackageId.make(`test/${pluginId}`);
@@ -236,7 +236,7 @@ function mount(options: {
 		((_scope, request) => {
 			targets.push(request.payload.target);
 			const target = request.payload.target;
-			if (target.kind === "page-preview") {
+			if (target.kind === "page-preview" || target.kind === "plugin-draft") {
 				return Effect.die("Preview is not used by this fixture");
 			}
 			if (target.kind === "saved-view") {
@@ -319,7 +319,7 @@ function mount(options: {
 			operationsLayer,
 			BackgroundSubmissionService.layer.pipe(Layer.provide(operationsLayer)),
 			makePluginQueries(),
-			makePluginStorage(),
+			makeDeviceStorage(),
 			makePluginCalendarSources(),
 			makePluginEntitySaves(),
 			makePluginEnrichment(),
@@ -1781,7 +1781,7 @@ describe("client page routes", () => {
 					entry: "/p/test/plugin-1/details/one",
 					prepare: (_scope, request) => {
 						const target = request.payload.target;
-						if (target.kind === "page-preview") {
+						if (target.kind === "page-preview" || target.kind === "plugin-draft") {
 							return Effect.die("Preview is not used by this fixture");
 						}
 						if (target.kind === "saved-view") {

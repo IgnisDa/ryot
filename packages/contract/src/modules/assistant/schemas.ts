@@ -13,6 +13,8 @@ import { JsonValue } from "../../schema/json";
 import { AgentToolResult } from "../../schema/tool-result";
 import { HttpUrl, strictStruct } from "../../schema/utils";
 import { PageDraftBuildIdentity } from "../pages/identity";
+import { PluginActivationReview } from "../plugins/schemas";
+import { PluginDraftIdentity } from "../plugins/workspaces";
 
 export const AssistantTurnStatus = Schema.Literals([
 	"queued",
@@ -38,6 +40,7 @@ export const AssistantToolCall = Schema.Union([
 		kind: Schema.Literal("tool"),
 		requiresApproval: Schema.Boolean,
 		modelCallId: Schema.NonEmptyString,
+		review: Schema.optionalKey(PluginActivationReview),
 	}),
 	strictStruct({
 		arguments: JsonValue,
@@ -72,6 +75,7 @@ export const AssistantMessagePart = Schema.Union([
 		decision: AssistantApprovalDecision,
 	}),
 	strictStruct({ kind: Schema.Literal("page-preview"), ...PageDraftBuildIdentity.fields }),
+	strictStruct({ kind: Schema.Literal("plugin-preview"), ...PluginDraftIdentity.fields }),
 	strictStruct({ text: Schema.String, kind: Schema.Literal("instruction") }),
 	strictStruct({
 		summary: Schema.String,

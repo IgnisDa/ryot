@@ -1,10 +1,18 @@
 import { describe, expect, it } from "bun:test";
 
-import { EntityId, PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
+import {
+	EntityId,
+	PluginId,
+	PluginPackageId,
+	PluginRevisionId,
+	SavedViewId,
+} from "@ryot-io/contract/schema/brands";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
 import { testMessage } from "#/modules/i18n/provider.test-support";
 import {
+	pluginDraftLocation,
+	pluginDraftPreviewHref,
 	toGlobalHref,
 	toNavigationRequest,
 	toPluginLocation,
@@ -28,6 +36,17 @@ const catalog: PluginClientCatalog = [
 		packageId: PluginPackageId.make("test/owner"),
 	},
 ];
+
+const route = (packageId: string) => ({
+	mode: "push" as const,
+	type: "navigate" as const,
+	target: {
+		path: "/items/1",
+		kind: "plugin-route" as const,
+		search: "tab=stats&path=ignored",
+		packageId: PluginPackageId.make(packageId),
+	},
+});
 
 describe("plugin logical locations", () => {
 	it("maps the real global route and search to a document location", () => {
@@ -146,5 +165,32 @@ describe("plugin logical locations", () => {
 		expect(toGlobalHref({ kind: "kernel-page", page: "plugin-preferences" }, catalog)).toBe(
 			"/settings/plugin-preferences",
 		);
+	});
+
+	it("keeps navigation to a previewed draft's own routes in its preview", () => {
+		const identity = {
+			draftRevision: 3,
+			pluginId: PluginId.make("draft/1"),
+			revisionId: PluginRevisionId.make("revision"),
+		};
+		const draft = { identity, packageId: PluginPackageId.make("test/draft") };
+		const href =
+			"/plugin-preview/draft%2F1?path=%2Fitems%2F1&revisionId=revision&draftRevision=3&tab=stats";
+		expect(toNavigationRequest(route("test/draft"), catalog, draft)).toEqual({
+			href,
+			replace: false,
+		});
+		expect(toNavigationRequest(route("test/other"), catalog, draft)).toEqual({
+			replace: false,
+			href: "/p/test/other/items/1?tab=stats&path=ignored",
+		});
+		expect(pluginDraftPreviewHref(identity, { path: "/", search: "" })).toBe(
+			"/plugin-preview/draft%2F1?path=%2F&revisionId=revision&draftRevision=3",
+		);
+		expect(pluginDraftLocation("/items/1", `?${href.split("?")[1]}`)).toEqual({
+			kind: "route",
+			path: "/items/1",
+			search: "tab=stats",
+		});
 	});
 });

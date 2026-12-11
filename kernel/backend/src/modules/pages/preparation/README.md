@@ -83,6 +83,16 @@ has a write grant. Draft edits invalidate preview preparation and documents. Pre
 use that compiled draft identity through the revision-fenced page source, never the published source
 or a caller-supplied inline document.
 
+Plugin draft targets carry a `PluginDraftIdentity` and a route `path`. Preparation resolves the owner's
+workspace build through `PluginRuntimeResolver.findDraftPlugin` while it is still the build of that
+draft revision, and otherwise fails with `plugin-draft-stale`. The build replaces its plugin in the
+available-plugin graph, as a ready user plugin, before it was ever activated too; its contributor
+carries the user's installation, or none. Draft frames have no operation targets and are read-only:
+the client host sends the read-only `ryot-page-frame` constraint, so the server refuses their
+operations and writes as it does for page previews. Their queries use `plugin-draft` RyotQL sources.
+The prepared page carries the build's catalogs as `draftCatalogs`, by locale, so the frame renders
+the draft's own messages in place of its plugin's installed ones.
+
 Publication preparation reuses page graph resolution with a system-only plugin catalog. It accepts a
 frozen published-page descriptor and captured composition identity/runtime entries for snapshots;
 live publications resolve the current published page.

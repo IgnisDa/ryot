@@ -237,11 +237,12 @@ layer(database)((test) => {
 						{ pageId: created.pageId, expectedDraftRevision: 2 },
 						{
 							request: null,
-							apply: () => Result.fail(kernelMessage("error.agent-tools.page-edit-text-not-found")),
+							apply: () =>
+								Result.fail(kernelMessage("error.agent-tools.draft-edit-text-not-found")),
 						},
 					),
 				),
-				badRequest(kernelMessage("error.agent-tools.page-edit-text-not-found")),
+				badRequest(kernelMessage("error.agent-tools.draft-edit-text-not-found")),
 			);
 			expect((yield* service.readDraft(owner, created.pageId)).draftRevision).toBe(2);
 		}),

@@ -6,20 +6,24 @@ import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import type { ExecutionRequest, ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
-import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import { EntityId, PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
 import { membershipCollectionIds, type MembershipSource } from "@ryot-io/ryotql-recipes/controls";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
+import { and as sqlAnd, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { collectionMembershipSchema } from "#modules/collections/fields";
 import { CollectionsRepository } from "#modules/collections/repository";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { type DefinitionReadContext, isOwnDraftRevision } from "#modules/definitions/read-context";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { pageQueryDocument } from "#modules/pages/query-document";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
+import { DatabaseSession } from "#platform/db/session";
+import { plugin } from "#schema/tables/combined";
 
 import type { RyotQLAuthorityScope } from "./catalog";
 
@@ -28,6 +32,8 @@ type ResolvedSource = {
 	readonly document: RyotQLDocument;
 	readonly selectedQuery?: string | undefined;
 	readonly values: Omit<ExecutionRequest, "source">;
+	/** The plugin revision whose declarations the source's document reads in place of its plugin's. */
+	readonly definitionContext?: DefinitionReadContext;
 };
 const unavailable = (kind: ExecutionSource["kind"]) =>
 	new RyotQLBadRequest({ reason: { kind, code: "source-unavailable" } });
@@ -36,10 +42,63 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 	"@ryot-io/kernel-backend/modules/ryotql/sources/RyotQLSources",
 	{
 		make: Effect.gen(function* () {
+			const session = yield* DatabaseSession;
 			const savedViews = yield* SavedViewsRepository;
 			const pages = yield* PageAuthoringRepository;
 			const catalogs = yield* DefinitionCatalog;
 			const collections = yield* CollectionsRepository;
+			/**
+			 * The owner's current workspace build a draft source reads, with the declaration of its plugin
+			 * query, or null once the build is no longer that draft's.
+			 */
+			const draftQuery = Effect.fn("RyotQLSources.draftQuery")(function* (
+				userId: string,
+				source: Extract<ExecutionSource, { readonly kind: "plugin-draft" }>,
+			) {
+				const definitionContext = {
+					draft: true,
+					pluginId: PluginId.make(source.pluginId),
+					pluginRevisionId: PluginRevisionId.make(source.revisionId),
+				} as const;
+				const [owner] = yield* session.run((db) =>
+					db
+						.select({ packageId: plugin.packageId })
+						.from(plugin)
+						.where(
+							sqlAnd(
+								eq(plugin.id, source.pluginId),
+								isOwnDraftRevision(definitionContext, userId, source.draftRevision),
+							),
+						)
+						.limit(1),
+				);
+				if (!owner) {
+					return null;
+				}
+				const inner = source.source;
+				if (inner.kind !== "plugin") {
+					return { declared: null, definitionContext };
+				}
+				if (inner.scope !== "user" || inner.packageId !== owner.packageId) {
+					return {
+						definitionContext,
+						declared: yield* catalogs.declaredQuery(userId, inner, inner.query, definitionContext),
+					};
+				}
+				const declaration = (yield* catalogs.revision(source.revisionId)).sections.queries?.[
+					inner.query
+				];
+				if (!declaration) {
+					return { declared: null, definitionContext };
+				}
+				const document = resolvePluginDocument(definitionContext.pluginId, declaration.document);
+				return {
+					definitionContext,
+					declared: Result.isSuccess(document)
+						? { document: document.success, entitlement: declaration.entitlement }
+						: null,
+				};
+			});
 			const resolve = Effect.fn("RyotQLSources.resolve")(function* (
 				scope: RyotQLAuthorityScope,
 				source: ExecutionSource,
@@ -78,6 +137,36 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				}
 				if (scope.type !== "user") {
 					return yield* unavailable(source.kind);
+				}
+
+				if (source.kind === "plugin-draft") {
+					const draft = yield* draftQuery(scope.userId, source);
+					const inner = source.source;
+					if (inner.kind === "plugin") {
+						if (!draft?.declared) {
+							return yield* unavailable("plugin-draft");
+						}
+						const { document } = draft.declared;
+						return {
+							document,
+							values: {},
+							definitionContext: draft.definitionContext,
+							identity: stableStringify({ source, document }),
+						};
+					}
+					if (
+						!draft ||
+						(inner.query !== undefined && !Object.hasOwn(inner.document.queries, inner.query))
+					) {
+						return yield* unavailable("plugin-draft");
+					}
+					return {
+						values: {},
+						document: inner.document,
+						selectedQuery: inner.query,
+						identity: stableStringify(source),
+						definitionContext: draft.definitionContext,
+					};
 				}
 
 				if (source.kind === "page-preview") {
@@ -261,7 +350,7 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				}
 				return sources;
 			});
-			return { resolve, entitySource, membershipSources };
+			return { resolve, draftQuery, entitySource, membershipSources };
 		}),
 	},
 ) {

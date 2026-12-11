@@ -30,12 +30,12 @@ import { ExternalLinks } from "#/modules/external-links/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
+import { DeviceStorage } from "#/modules/pages/bridge/device-storage";
 import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
 import { PluginEntitySaves } from "#/modules/pages/bridge/entity-saves";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import { PluginQueriesService } from "#/modules/pages/bridge/queries";
 import type { PluginBridgeNavigationState } from "#/modules/pages/bridge/session";
-import { PluginStorage } from "#/modules/pages/bridge/storage";
 import { accountOutcome, pluginUserSettingsOutcome } from "#/modules/pages/bridge/user-settings";
 import type { ClientPageDocument } from "#/modules/pages/documents/state";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
@@ -88,10 +88,30 @@ export function PageDocumentHost(props: {
 	const backgroundSubmissions = useBackgroundSubmissionTray();
 	const { context, identity } = props.document.prepared;
 	const renderer = context.renderer;
-	const pageFrame = useMemo(() => pageFrameConstraint(renderer), [renderer]);
+	const pageFrame = useMemo(() => pageFrameConstraint(context), [context]);
 	const scope = useMemo(
 		(): ApiScope => (pageFrame === undefined ? props.scope : { ...props.scope, pageFrame }),
 		[pageFrame, props.scope],
+	);
+	const draft = useMemo(() => {
+		const { target } = context;
+		if (target.kind !== "plugin-draft") {
+			return undefined;
+		}
+		const contributor = identity.contributors.find(
+			(candidate) => candidate.kind === "plugin" && candidate.pluginId === target.pluginId,
+		);
+		return contributor?.kind === "plugin"
+			? { identity: target, packageId: contributor.packageId }
+			: undefined;
+	}, [context, identity.contributors]);
+	const { draftCatalogs: catalogs } = props.document.prepared;
+	const draftCatalogs = useMemo(
+		() =>
+			context.target.kind === "plugin-draft" && catalogs !== undefined
+				? { catalogs, pluginId: context.target.pluginId }
+				: undefined,
+		[catalogs, context.target],
 	);
 	const frameScope = useRef<ApiScope | undefined>(scope);
 	const rendererPlugin =
@@ -151,6 +171,7 @@ export function PageDocumentHost(props: {
 	return (
 		<PageIframeHost
 			page={context}
+			{...(draftCatalogs === undefined ? {} : { draftCatalogs })}
 			theme={props.theme}
 			viewport={viewport}
 			active={props.active}
@@ -191,12 +212,12 @@ export function PageDocumentHost(props: {
 			onAssets={(request) =>
 				props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
 			}
-			onStorage={(request) =>
-				props.runtime.runSync(PluginStorage).outcome(scope, identity.contributors, request)
-			}
 			onReleaseResources={() => {
 				props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
 			}}
+			onDeviceStorage={(request) =>
+				props.runtime.runSync(DeviceStorage).outcome(scope, identity.contributors, request)
+			}
 			onEnrichment={(request) =>
 				props.runtime.runSync(PluginEnrichment).outcome(scope, identity.contributors, request)
 			}
@@ -233,15 +254,6 @@ export function PageDocumentHost(props: {
 				props.document.onChangeCollectionMembers?.(request) ??
 				Effect.succeed<ChangeCollectionMembersOutcome>({ kind: "cancelled" })
 			}
-			onQuery={(request) =>
-				props.runtime
-					.runSync(PluginQueriesService)
-					.query({
-						scope,
-						request,
-						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
-					})
-			}
 			onPageSearch={({ mode, update }) =>
 				!props.embedded &&
 				navigatePageSearch(navigate, {
@@ -259,6 +271,16 @@ export function PageDocumentHost(props: {
 					api: props.runtime.runSync(RyotQLApi),
 					currentScope: () => frameScope.current,
 				})
+			}
+			onQuery={(request) =>
+				props.runtime
+					.runSync(PluginQueriesService)
+					.query({
+						scope,
+						request,
+						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
+						...(draft === undefined ? {} : { draft: draft.identity }),
+					})
 			}
 			onCalendarSourceVisibility={(request) =>
 				props.runtime
@@ -281,7 +303,7 @@ export function PageDocumentHost(props: {
 				})
 			}
 			onNavigate={(request) => {
-				const navigation = toNavigationRequest(request, catalog);
+				const navigation = toNavigationRequest(request, catalog, draft);
 				if (!props.embedded && navigation !== undefined) {
 					void navigate({
 						href: navigation.href,
