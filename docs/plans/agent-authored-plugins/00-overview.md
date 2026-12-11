@@ -12,6 +12,7 @@ Phases:
 3. [Authoring workspace and agent tools](03-authoring-workspace-and-agent-tools.md)
 4. [Pages become plugins](04-pages-become-plugins.md)
 5. [Sharing and extension](05-sharing-and-extension.md)
+6. [Scale, guidance and feedback](06-scale-guidance-and-feedback.md)
 
 Each phase leaves the repository releasable. Phases 1 and 2 are prerequisites for 3; 4 depends on 3;
 5 depends on 1.
@@ -56,20 +57,20 @@ Each of these is a plugin capability the agent could not reach.
 
 ## Decisions
 
-| #   | Decision                                                                                                                                                                                         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| D1  | Plugins are the only extension unit. User pages are removed; a page is a plugin with a client route. Publications and saved-view renderers reference plugin exports.                             |
-| D2  | Archives carry the authoring source tree. System plugins ship a verified build cache; the server never reuses an uploaded cache for private plugins, which always build from source.             |
-| D3  | The server owns the only build pipeline. `ryot plugin push` uploads source; a local build is at most a convenience check.                                                                        |
-| D4  | Author code never executes in the server process. Manifest evaluation and declaration extraction run inside the plugin sandbox.                                                                  |
-| D5  | Outbound access stays per-plugin `httpOrigins`. Agents may declare any public origin; private networks still need `SERVER_EGRESS_ALLOWED_NETWORKS`.                                                |
+| #   | Decision                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | Plugins are the only extension unit. User pages are removed; a page is a plugin with a client route. Publications and saved-view renderers reference plugin exports.                                               |
+| D2  | Archives carry the authoring source tree. System plugins ship a verified build cache; the server never reuses an uploaded cache for private plugins, which always build from source.                               |
+| D3  | The server owns the only build pipeline. `ryot plugin push` uploads source; a local build is at most a convenience check.                                                                                          |
+| D4  | Author code never executes in the server process. Manifest evaluation and declaration extraction run inside the plugin sandbox.                                                                                    |
+| D5  | Outbound access stays per-plugin `httpOrigins`. Agents may declare any public origin; private networks still need `SERVER_EGRESS_ALLOWED_NETWORKS`.                                                                |
 | D6  | Activation is gated by authority growth (option C). A revision that adds no authority activates without a prompt. Growth needs approval through the credential's channel, or in Ryot for `unattended` credentials. |
-| D7  | Drafts preview read-only against real data. Operations can be dry-run: the server runs them against the draft and returns the change set without committing.                                    |
-| D8  | Extension is by dependency. Dependency imports type-check against the dependency's source.                                                                                                        |
-| D9  | Private plugins stay owner-private.                                                                                                                                                              |
-| D10 | Private plugins may make breaking schema changes. The activation approval lists the data impact; on activation, values that no longer validate are removed and items of removed types deleted. |
-| D11 | Existing user pages are dropped, not migrated.                                                                                                                                                   |
-| D12 | A user picks a publisher name once (defaulting to their account name); every plugin they author is `<publisher>/<name>`, and export keeps that ID.                                               |
+| D7  | Drafts preview read-only against real data. Operations can be dry-run: the server runs them against the draft and returns the change set without committing.                                                       |
+| D8  | Extension is by dependency. Dependency imports type-check against the dependency's source.                                                                                                                         |
+| D9  | Private plugins stay owner-private.                                                                                                                                                                                |
+| D10 | Private plugins may make breaking schema changes. The activation approval lists the data impact; on activation, values that no longer validate are removed and items of removed types deleted.                     |
+| D11 | Existing user pages are dropped, not migrated.                                                                                                                                                                     |
+| D12 | A user picks a publisher name once (defaulting to their account name); every plugin they author is `<publisher>/<name>`, and export keeps that ID.                                                                 |
 
 ## Current state this plan builds on
 

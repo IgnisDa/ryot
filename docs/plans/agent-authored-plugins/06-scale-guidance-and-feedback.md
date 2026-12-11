@@ -1,0 +1,401 @@
+# Phase 6: Scale, Guidance and Feedback
+
+Read [00-overview.md](00-overview.md) first.
+
+## Goal
+
+Agents build plugins that work over large data, follow the same guidance on Ryo and MCP, try what
+they build before activating it, and can see what they built.
+
+## Motivation
+
+A user had an agent build an "Episode Progress" screen in Ryot. We replayed that conversation
+against Ryo, the built-in agent, on Sonnet and found these gaps:
+
+1. **Ryo cannot see what it builds.** The UI SDK defaults produced broken layouts:
+   `SegmentedControl` text overlapped, a `Switch` had no visible label and `DisclosureTrigger` did
+   not fill its width.
+2. **Large data.** Queries are capped at 100 rows and read page by page in sequence. Private plugins
+   have no server-side aggregation, and Ryo misused device storage as a cache.
+3. **The kernel members read refuses 100 rows.** It enforces the agent byte budget as an error.
+4. **Ryo's habits.** It activated without trying its queries, used a lint suppression and ignored a
+   promise rejection.
+5. **Agent guidance is split.** Ryo's prompt hard-codes guidance that MCP agents never get.
+
+## Principles
+
+- Breaking changes and large refactors are allowed; nothing keeps a compatibility path or a
+  workaround.
+- One way to do each thing: deduplicate what exists and never add a second way.
+- Code stays DRY across the touched files and related features; shared code moves into packages.
+
+Each sub-phase below lands as its own commit.
+
+## Decisions
+
+| #   | Decision                                                                                                                                                                                                                                | Rationale                                                                                                                           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| D13 | One page rule, enforced in `RyotQLService.runDocument` after presentation enrichment for every caller. Pages stop before a byte budget; only a single row that does not fit fails, with `row-too-large`.                                | Budgets become a page boundary instead of an error, and one enforcement point sees the final rows, presentation included.           |
+| D14 | One budget table per audience in `@ryot-io/ryotql/paging`. Multi-query documents fit unpageable queries first and split the rest evenly.                                                                                                | Every caller reads its budget from one place.                                                                                       |
+| D15 | Agent `execute` sandbox reads use the sandbox budget, not the agent budget.                                                                                                                                                             | The model sees only the script's final, truncated output, so intermediate reads need not fit a tool result.                         |
+| D16 | One row cap, `MAX_PAGE_ROWS = 1000`, for rows, grouped aggregates, the agent schema and the saved-view page size. Recipes declare only a default `limit`. Includes keep their limit of 100.                                             | Bytes bound a page; separate row caps forced large reads into many small sequential pages.                                          |
+| D17 | Paged grouped aggregates need a resumable order; otherwise they are not paged.                                                                                                                                                          | Today a grouped aggregate can report more rows with no cursor to reach them.                                                        |
+| D18 | One pagination module, `@ryot-io/ryotql/paging`, with one `PaginationError`. Clients treat `limit` as a maximum and rely only on `hasMore`.                                                                                             | Three copies of page reading exist today, each with its own errors.                                                                 |
+| D19 | `kernel:collections.members` pages under the budget like every other read; there is no agent-only recipe.                                                                                                                               | The members read is not special; one recipe serves every audience.                                                                  |
+| D20 | Computed declared queries: `defineQuery` is a new backend script kind whose output is query rows and has no change set, limited to `POLICY_SAFE_SANDBOX_CAPABILITIES` and never HTTP.                                                   | Private plugins get server-side aggregation through the declared-query path they already use, and the type makes writes impossible. |
+| D21 | Computed queries page with an HMAC offset cursor carrying the result hash and execution clock. Each page recomputes, and a changed hash uses the existing `stale` behaviour.                                                            | Paging needs no stored results and reuses the staleness rule declared documents have.                                               |
+| D22 | Operations are write-only. Read-only operations become computed queries and the `readOnly` hint is removed; anything that needs HTTP stays an operation.                                                                                | One way to read declared data.                                                                                                      |
+| D23 | `client.publication.query` and `client.publication.describe` are removed; kernel renderers use `queryDeclared` against a kernel declared source.                                                                                        | Publications read through the same declared-query path as everything else.                                                          |
+| D24 | Plugin RyotQL reads are limited at runtime to the plugin's own data, its declared dependencies' data and kernel data.                                                                                                                   | Reads are user-wide today; declared dependencies are already the extension unit (D8).                                               |
+| D25 | Fold subjects and inputs, and hook targets, name their owner: `self`, `kernel` or a declared dependency. `plugin_id` joins the derived-value and derived-change primary keys.                                                           | Derived data over a dependency's data without moving that data, in one form that first-party plugins also use.                      |
+| D26 | Folds over a dependency's data run only as background jobs, dependency cycles are rejected, and a fold whose input schema is removed goes dormant instead of refusing the dependency's update.                                          | The owner's in-app saves stay fast, and a dependency can always update.                                                             |
+| D27 | Hooks target kernel or dependency schemas, including the kernel `member-of` relationship. The collection-event special case is removed.                                                                                                 | One hook mechanism replaces a kernel-only exception.                                                                                |
+| D28 | One agent guidance module, generated from a canonical agent docs page, feeds Ryo's prompt and MCP `instructions`. Plugin `agentInstructions` reach both through the `search` namespace listing.                                         | Ryo and MCP agents get the same guidance through one path.                                                                          |
+| D29 | The SDK reference served to agents keeps doc comments.                                                                                                                                                                                  | Doc comments carry usage guidance that type signatures cannot.                                                                      |
+| D30 | `plugin_try` runs a draft's queries as well as its operations, with a flat input that requires exactly one.                                                                                                                             | Agents can try what they changed before activating it.                                                                              |
+| D31 | Activating a plugin with changed operations or queries that were never tried returns an `untried` result once; the agent repeats the call with `acknowledgeUntried: true`. Draft reviews show it informationally, outside the approval. | It catches untested activations without blocking deliberate ones, and it is not authority.                                          |
+| D32 | UI SDK defaults produce correct layouts: `SegmentedControl` options size themselves, `DisclosureTrigger` takes a required `variant`, and `SwitchRow` replaces `Switch`.                                                                 | The right layout must be the default, because an agent cannot see a broken one.                                                     |
+| D33 | `useDeviceStorage` writes are fire-and-forget with rollback and an `error` field, and the store is documented as per-device preferences, not a data cache.                                                                              | Callers cannot ignore a rejection, and the docs stop suggesting a cache.                                                            |
+| D34 | `@ryot-io/plugin-build` runs oxlint on plugin sources with the first-party rules and rejects suppression comments; findings are build diagnostics.                                                                                      | The CLI and the server share one build, and agent-written code meets the first-party bar.                                           |
+| D35 | Preview captures are rendered by the plugin frame itself with a DOM-to-image library loaded as a lazy chunk, preferably `modern-screenshot` (MIT). html2canvas is rejected because it cannot draw oklch colours.                        | The frame already holds the rendered DOM, so capturing needs no browser on the server.                                              |
+| D36 | The latest capture per workspace and layout (phone and full) is stored as `bytea`, cascades with the workspace and is not backed up.                                                                                                    | A capture is feedback for the current draft, not user data.                                                                         |
+| D37 | Ryo receives only the newest capture as an image, and only when the model accepts images. MCP reads captures through a read-only `plugin_capture` tool whose image Ryo sees as the same message part.                                   | One path for both agents, and token use stays bounded.                                                                              |
+| D38 | Image input is declared per assistant provider and by the `SERVER_ASSISTANT_IMAGE_INPUT` setting; the capture button is hidden when the model does not accept images.                                                                   | Not every configured model accepts images, so the administrator declares it.                                                        |
+
+## P1: One page rule and one pagination helper
+
+### Enforcement (D13)
+
+`RyotQLService.runDocument` (`kernel/backend/src/modules/ryotql/service.ts`) encodes each final row,
+presentation included, sums the bytes and stops before the budget is exceeded. The cursor comes from
+the last row kept: the executor exposes `cursorAt(index)` instead of a single cursor. The SQL
+cumulative cut in `ryotql/executor.ts` stays only as a coarse pre-filter with the same budget. Only
+a single row that does not fit fails, with a new `row-too-large` error.
+
+### Budgets (D14, D15)
+
+One table in `@ryot-io/ryotql/paging`:
+
+| Audience    | Budget                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------- |
+| agent       | About 60 KiB (64 KiB minus the tool-result envelope)                                    |
+| sandbox     | 1 MiB                                                                                   |
+| screen      | 1 MiB                                                                                   |
+| publication | 2 MiB, the existing snapshot limit (`kernel/backend/src/modules/publications/model.ts`) |
+| internal    | None                                                                                    |
+
+When a document has several queries, the queries that cannot be paged are fitted first and the rest
+of the budget is split evenly across the pageable ones.
+
+Agent `execute` sandbox reads use the sandbox budget. Today `agent-tools/catalog.ts` passes 64 KiB,
+although the model only sees the final, truncated output.
+
+### Row cap (D16, D17)
+
+One `MAX_PAGE_ROWS = 1000` applies to rows, grouped aggregates, the agent schema and the saved-view
+page size.
+
+- `MAX_ROOT_PAGE_SIZE` (`packages/ryotql/src/validator.ts`) is removed.
+- Recipe `maxLimit` is removed everywhere; recipes declare only a default `limit`.
+- The saved-view cap of 100 (`packages/contract/src/modules/saved-views/schemas.ts`) is removed.
+- Includes keep their limit of 100, and their bytes count toward the parent row.
+- The validator requires a paged grouped aggregate to have a resumable order, or no paging at all.
+  Today the grouped path in `ryotql/executor.ts` (around lines 2055-2064) can return `hasMore: true`
+  with `nextCursor: null`.
+
+### One pagination module (D18)
+
+`@ryot-io/ryotql/paging` provides `readAllPages(load, { maxPages? })`, `nextPageCursor`,
+`validateCursorPage` and a single `PaginationError`. It replaces these, with their error classes:
+
+- `packages/plugin-backend-sdk/src/core/pages.ts`
+- `packages/plugin-client-sdk/src/queries/cursor-pages.ts`
+- `kernel/client/src/api/load-all-pages.ts`
+
+`useRyotInfiniteQuery` and `paginationItems` stay in the client SDK and import from it. Clients treat
+`limit` as a maximum and rely only on `hasMore`.
+
+### Members read (D19)
+
+`kernel:collections.members` no longer fails at 100 rows; it pages under the budget. The recipe's
+property projection (`packages/ryotql-recipes/src/collections.ts`) is dropped if it really duplicates
+what the read already returns. There is no separate agent-only recipe.
+
+## P2: Computed declared queries
+
+### Declaration (D20)
+
+`defineQuery` in the backend SDK is a new script kind. `ryot plugin build` derives its manifest
+entry:
+
+```ts
+queries[name] = {
+  kind: "script",
+  scriptSlug,
+  title,
+  description,
+  parameters: AppSchema,
+  result: { [query]: rowJsonSchema },
+};
+```
+
+Document entries become `{ kind: "document", ... }`.
+
+### Execution
+
+- `sources.resolve` (`kernel/backend/src/modules/ryotql/sources.ts`) returns either a document or a
+  script.
+- Scripts run through a port Layer provided at boot, which avoids a RyotQL and scripts dependency
+  cycle.
+- The script returns `{ [query]: items[] }` and no `changes`, so its type cannot write.
+- Its capabilities are limited to `POLICY_SAFE_SANDBOX_CAPABILITIES`
+  (`packages/contract/src/modules/scripts/wire.ts`). It never gets HTTP.
+
+### Paging (D21)
+
+The kernel pages the script's output with an HMAC offset cursor carrying the result hash and the
+execution clock. Each page recomputes; if the hash differs, the existing `stale` behaviour applies.
+
+### Authority, shared screens and drafts
+
+- A computed query has the same authority scope as a declared document.
+- For a visitor principal, the script's `executeRyotql` runs under the published plugin set and the
+  10 second publication timeout. A snapshot runs it once, at capture.
+- Drafts and dry runs go through the `plugin-draft` source. `plugin_try` accepts `{ operation }` or
+  `{ query }`; the query part lands in P4.
+
+### Client
+
+`queryDeclared` accepts one contract, `{ parameters, decode }`, which recipes and `defineQuery` both
+produce.
+
+### Operations become write-only (D22, D23)
+
+- The five read-only operations become computed queries, for example
+  `plugins/media/backend/operations/media-monitoring-status.sandbox.ts`.
+- The `readOnly` hint is removed.
+- Anything that needs HTTP, such as `metadata-lookup`, stays an operation.
+- `client.publication.query` and `client.publication.describe` are removed from the client SDK.
+  Kernel renderers (`packages/kernel-renderers/src/publication.tsx`, `publication-item.tsx`) move to
+  `queryDeclared` against a kernel declared source.
+
+## P3: Derived data over dependencies' data, and read authority
+
+### Read authority (D24)
+
+Declared dependencies are enforced at runtime for all plugin RyotQL: a plugin reads its own data, its
+declared dependencies' data and kernel data. Today reads are user-wide (`ryotql/binding.ts`,
+`ryotql/script-host.ts`). Any first-party plugin or query that breaks is fixed.
+
+### Folds over foreign subjects (D25, D26)
+
+- Subjects and inputs name their owner: `self`, `kernel` or a declared dependency. Media and Fitness
+  use the same form with `self`.
+- `plugin_id` joins the `derived_value` and `derived_change` primary keys
+  (`kernel/backend/src/schema/tables/derived-values.ts`), with a migration.
+- A fold over a foreign subject may emit only its own subject value and rollup rows; event
+  projections stay with the owner.
+- Rollups need a subject-level row keyed by `(subject, row key)`.
+- Dependent folds run only as background jobs. The owner's folds still run right after an in-app
+  save.
+- Dependency cycles are rejected; nothing checks for them today.
+- A fold's signature includes the foreign schemas it reads. Activating a dependency's revision
+  replays dependents whose signature changed.
+- If a dependency removes a schema a dependent folds over, that fold goes dormant: its outputs are
+  deleted and the plugin shows "needs update". The update is never refused.
+
+The changes land in mark routing (`kernel/backend/src/modules/derived-values/marks.ts`),
+`packages/definitions/src/plugin-folds.ts`, fold validation in
+`kernel/backend/src/modules/plugins/packages/validation.ts` and the fold schemas in
+`packages/contract/src/modules/plugins/manifest.ts`.
+
+**Open question:** whether editing a membership's notes emits an event a fold sees. If it does not,
+it is made to.
+
+### Hooks (D27)
+
+Hook targets may name kernel or declared-dependency schemas, for after-hooks that run per user. The
+kernel `member-of` relationship becomes a target. Removed:
+
+- `KernelCollectionEventHookTarget` and its literal list (`packages/contract/src/modules/plugins/manifest.ts`)
+- the kernel observer check in `kernel/backend/src/modules/automations/planner-resolver.ts`
+- the `collection-event` reaction kind (`packages/contract/src/modules/plugins/authority.ts`)
+- the exception section of `apps/docs/src/content/docs/plugins/reference/lifecycle-hooks.md`
+
+### Activation review and backups
+
+The `fold-input` authority change gains the owner's name, for example "Keeps derived data about your
+Media games…". Reactions on foreign schemas are shown too. Backups keep `fold-values.ndjson` per
+plugin, and restore rebuilds.
+
+## P4: One agent guidance module and Ryo's habits
+
+### Guidance module (D28)
+
+`kernel/backend/src/modules/agent-tools/guidance.ts` returns the shared text, generated from a new
+canonical docs page for agents in `apps/docs`.
+
+- `kernel/backend/tooling/plugin-docs.ts` becomes an agent docs generator. It also writes
+  `agent-guidance.generated.ts`, the `execute` topic and screen guidance. Generated files are
+  gitignored and built by `build` from the Turbo inputs.
+- Ryo's prompt (`assistant/turn-runtime.ts`) is the shared text plus a small Ryo-only section: its
+  role, `todo`, `question` and `read_result`, and replies.
+- MCP sends the same shared text as `instructions` (`mcp/service.ts`, through
+  `McpServer.layerHttp`).
+- Plugins' agent instructions reach both Ryo and MCP through the `search` namespace listing.
+  `client.assistantInstructions` in the manifest becomes a top-level `agentInstructions`, and the
+  installed-plugins section leaves Ryo's prompt.
+
+### SDK reference (D29)
+
+The SDK reference served to agents includes doc comments; `plugin-client-compiler/src/sdk-reference.ts`
+strips them today.
+
+### `plugin_try` runs queries (D30)
+
+`PluginTryInput` (`packages/contract/src/schema/agent-tool.ts`) gains `query`, `arguments` and `page`
+beside `operation`; exactly one of `operation` and `query` is required. The input stays flat, with no
+top-level `anyOf`. Queries run through the `plugin-draft` source with the inner kind `plugin`.
+
+### Tried state (D31)
+
+- A new table, `plugin_workspace_trial`, keyed by plugin and cascading with the workspace, records
+  `revisionId`, `kind` and `name`. `PluginWorkspaceRepository` and its service write it from
+  `AgentToolsService.tryPlugin`.
+- `tryDraft` returns the revision ID it pinned.
+- Tried means a completed run.
+- Changed means the manifest entry or the script `contentHash` differs from the active revision's,
+  or the query's `revision.queries[name]` differs. An entry missing from the active revision is new.
+
+### Activation (D31)
+
+- `activatePlugin` and `validateForAccount` (`agent-tools/service.ts`) return
+  `{ status: "untried", untried, instruction }` once.
+- Calling again with `acknowledgeUntried: true` goes ahead.
+- Draft reviews (`kernel/backend/src/modules/plugins/workspaces/service.ts`) gain an informational
+  `untried` field, shown in `kernel/client/src/modules/plugins/management/activation-review.tsx`. It
+  is not part of `PluginActivationApproval`.
+
+## P5: UI SDK defaults, device storage and build lint
+
+### UI SDK defaults (D32)
+
+- **`SegmentedControl`.** The option default becomes `min-w-8 px-3 whitespace-nowrap`
+  (`pointer-coarse:min-w-10`). The roughly 20 redundant `optionClassName="px-3"` are removed;
+  `optionClassName` stays only for real overrides (`w-12` for the energy unit, `px-2` in tight
+  `fill` rows). The `w-8` test is replaced.
+- **`DisclosureTrigger`.** A required `variant: "row" | "inline"`: `row` is `w-full justify-between`
+  and `inline` is today's behaviour. All 11 callers and `disclosure.test.tsx` are updated.
+- **`SwitchRow`** replaces `Switch`:
+  `SwitchRow({ title, description?, leading?, checked, onChange, disabled? })`. It renders `Row` as a
+  `<label>`, so the accessible name is the visible title. The `Switch` export is removed, the 9 uses
+  and the tests that query switches by name are updated, and `switch-row.test.tsx` is added. It
+  absorbs the 4 hand-built rows: `preferences-form.tsx:66`, `customize-row.tsx:57`,
+  `channels-view.tsx:193` and `calendar.tsx:378`.
+- `SearchField` no longer depends on its container's height (`search-field.tsx`).
+- `MetricGrid` no longer forces `comparisonLabel` (`metric-tile.tsx`).
+
+### Device storage (D33)
+
+`useDeviceStorage` (`packages/plugin-client-sdk/src/queries/device-storage.ts`) makes `set` and
+`remove` fire-and-forget, with rollback and an `error` field on the hook. Callers are updated, for
+example the media episodes screen. The docs say it holds per-device preferences, not a data cache.
+
+### Build lint (D34)
+
+oxlint is bundled into the server and compiler image and runs on plugin sources (client, backend and
+shared) in `@ryot-io/plugin-build`, which the CLI and the server share. It uses the rules first-party
+plugins use (`.oxlintrc.json`), including `react/rules-of-hooks`, `react-hooks/exhaustive-deps` and
+`typescript/no-floating-promises`. Suppression comments are rejected: `eslint-disable`,
+`oxlint-disable`, `@ts-ignore` and `@ts-expect-error`. Findings are build diagnostics.
+
+First-party hits to fix:
+
+- `plugins/fixture/client/entries/home.tsx:28`
+- `plugins/fitness/client/workout-editor/sounds.ts:28`
+- `plugins/media/backend/providers/book/openlibrary/shared.ts:278`
+- `plugins/media/shared/creator-recipes.ts:203,211`
+- `plugins/media/shared/group-recipes.ts:266`
+- `void` expressions in `plugins/media/client/media/primitives.tsx:206` and `ownership.tsx:313`
+
+**Open question:** how oxlint is distributed and invoked inside the server image.
+
+## P6: Preview captures for Ryo and MCP
+
+### Capture (D35)
+
+- A new bridge request and result pair, modelled on `dismiss-overlay`
+  (`packages/plugin-client-contract/src/bridge/lifecycle.ts`), is handled in
+  `packages/plugin-client-sdk/src/bridge/session.ts`.
+- The frame renders itself to an image with a DOM-to-image library loaded as a lazy chunk. Images
+  from other origins become placeholders.
+- The canvas and `toBlob` code in `packages/plugin-ui-sdk/src/report.tsx` is lifted into one shared
+  helper.
+- The parent caps the image (long edge about 1,600 px, a few hundred KB), re-encodes it and shows a
+  confirmation sheet with the image and an optional note.
+
+**Open question:** whether WebKit and iOS draw `foreignObject` to a canvas.
+
+### Storage (D36)
+
+One table holds one row per workspace and layout, keeping the latest phone and full captures. It
+stores `revisionId`, `draftRevision` and `layout` as plain metadata and the image as `bytea`, with a
+byte cap in the endpoint schema. Rows cascade with the workspace and are not backed up.
+
+### Ryo (D37)
+
+- "Send to Ryo" adds a `preview-capture { pluginId, captureId, draftRevision, layout }` part to the
+  user message.
+- Sent from Settings or the full-screen preview, it starts a new conversation.
+- `assistantProviderPrompt` (`kernel/backend/src/modules/assistant/provider-model.ts`) turns only the
+  newest capture into an image user part (`Prompt.makePart("file", { mediaType, data })`), and only
+  if the model accepts images. Older captures become text placeholders.
+- Token estimates count a fixed cost per image, outside the characters-to-tokens ratio.
+- Compaction uses placeholders.
+
+### MCP (D37)
+
+- A new read-only `plugin_capture` tool returns a draft's latest capture as JSON metadata plus an
+  image, through an extended `AgentToolOutcome`.
+- MCP emits an `ImageContent` block (`kernel/backend/src/modules/mcp/service.ts`).
+- On Ryo, the same tool's image appears as a `preview-capture` part, so there is one path.
+
+### Image input (D38)
+
+- An `imageInput` column on `assistant_provider`, carried by `AssistantProviderMetadata` and the
+  configure body.
+- A boolean `SERVER_ASSISTANT_IMAGE_INPUT` setting.
+- The backup provider record carries it.
+- The capture button is hidden when the model does not accept images.
+
+### Phone and full layouts
+
+A Phone/Full toggle on the preview overrides `compact`, narrows the container and reloads through
+the existing `key` (`kernel/client/src/modules/pages/runtime/embedded-preview.tsx`).
+
+## Deleted
+
+- `agentPageLimit`, `cappedRequest` and `boundedQuery` (`agent-tools/kernel-capabilities.ts`), the
+  `query-result-too-large` message, and the `result-too-large` and `snapshot-too-large` errors.
+- `MAX_ROOT_PAGE_SIZE`, recipe `maxLimit` and the saved-view cap of 100.
+- `packages/plugin-backend-sdk/src/core/pages.ts`, `packages/plugin-client-sdk/src/queries/cursor-pages.ts`,
+  `kernel/client/src/api/load-all-pages.ts` and their error classes.
+- The five read-only operations, which become computed queries, the operation `readOnly` hint, and `client.publication.query` and
+  `client.publication.describe`.
+- `KernelCollectionEventHookTarget` and its literal list, the kernel observer check in the automation
+  planner, the `collection-event` reaction kind and the matching section of the lifecycle hooks docs.
+- Ryo's Tools, Approvals and Plugins prompt sections, and its installed-plugins section.
+- `executeTopic` (`agent-tools/docs.ts`).
+- `packages/plugin-ui-sdk/assistant-reference.md`, moved into the docs site.
+- Workflow advice in tool descriptions (`packages/contract/src/schema/agent-tool.ts`).
+- Generic `instruction` strings in `agent-tools/service.ts`, `agent-tools/docs.ts`, discovery and
+  `assistant/turn-runtime.ts`. Instructions that carry data stay.
+- `client.assistantInstructions`, replaced by top-level `agentInstructions`.
+- The `Switch` export, the 4 hand-built switch rows and the redundant `optionClassName="px-3"`
+  overrides.
+- Lint suppressions and `void`-discarded promises in first-party plugins.
+
+## Acceptance
+
+After P6, the episode progress replay is re-run against Ryo on Sonnet, with real APIs and no
+workarounds, as before. Ryo builds the screen without the gaps listed in the motivation.
