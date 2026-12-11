@@ -10,6 +10,7 @@ import {
 	AssistantTurnStatus,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { PageDraftBuildIdentity } from "@ryot-io/contract/modules/pages/identity";
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
 import {
 	AssistantConversationId,
 	AssistantMessageId,
@@ -210,6 +211,7 @@ export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly text: string; readonly kind: "steer" }
 	| { readonly id: string; readonly text: string; readonly kind: "reply" }
 	| { readonly id: string; readonly kind: "todo"; readonly items: AssistantTodoInput["items"] }
+	| { readonly id: string; readonly kind: "plugin-preview"; readonly identity: PluginDraftIdentity }
 	| {
 			readonly id: string;
 			readonly kind: "page-preview";
@@ -336,6 +338,10 @@ export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTran
 				const { kind: _kind, ...identity } = part;
 				closeSteps();
 				entries.push({ id, identity, kind: "page-preview" });
+			} else if (part.kind === "plugin-preview") {
+				const { kind: _kind, ...identity } = part;
+				closeSteps();
+				entries.push({ id, identity, kind: "plugin-preview" });
 			} else if (part.kind === "tool-call") {
 				const stored = calls.get(part.call.id);
 				if (stored === undefined || part.call.kind !== "tool") {

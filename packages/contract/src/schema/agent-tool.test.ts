@@ -4,7 +4,13 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { agentTools, PageEditInput, PageWriteInput } from "./agent-tool";
+import {
+	agentTools,
+	PageEditInput,
+	PageWriteInput,
+	PluginCreateInput,
+	PluginEditInput,
+} from "./agent-tool";
 
 const source = "export default () => <p>Café</p>;";
 const input = (files: readonly { readonly path: string; readonly text: string }[]) => ({
@@ -74,3 +80,23 @@ test("describes tool inputs to models as closed objects without negated schemas"
 		expect(JSON.stringify(tool.input)).not.toContain('"not"');
 	}
 });
+
+it.effect(
+	"takes plugin slugs as package ID segments and needs at least one plugin edit",
+	() =>
+		Effect.gen(function* () {
+			const create = { name: "Notes", template: "tracker" };
+			yield* Schema.decodeUnknownEffect(PluginCreateInput)({ ...create, slug: "reading-log" });
+			yield* Effect.flip(
+				Schema.decodeUnknownEffect(PluginCreateInput)({ ...create, slug: "Reading Log" }),
+			);
+			yield* Effect.flip(
+				Schema.decodeUnknownEffect(PluginEditInput)({
+					edits: [],
+					pluginId: "plugin",
+					expectedDraftRevision: 1,
+				}),
+			);
+		}),
+	testTimeout,
+);

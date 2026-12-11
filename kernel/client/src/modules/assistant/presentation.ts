@@ -20,20 +20,37 @@ const toolDetailKeys = {
 	question: null,
 	page_edit: null,
 	search: "query",
+	plugin_try: null,
 	page_read: "path",
+	plugin_edit: null,
 	page_publish: null,
 	read_docs: "topic",
 	page_write: "name",
+	plugin_write: null,
+	plugin_read: "path",
+	plugin_create: "name",
+	plugin_activate: null,
 	read_result: "pattern",
 } as const satisfies Record<AssistantToolName, null | string>;
+
+type PluginToolName = Extract<AssistantToolName, `plugin_${string}`>;
+
+const isPluginTool = (tool: AssistantToolName): tool is PluginToolName =>
+	tool.startsWith("plugin_");
 
 export const stepTitle = (step: AssistantTranscriptStep): Message => {
 	if (step.kind === "reasoning") {
 		return kernelMessage("client.assistant.step.reasoning");
 	}
+	const { tool } = step;
+	if (isPluginTool(tool)) {
+		return step.status === "running"
+			? kernelMessage("client.assistant.step.plugin-running", { tool })
+			: kernelMessage("client.assistant.step.plugin-done", { tool });
+	}
 	return step.status === "running"
-		? kernelMessage("client.assistant.step.running", { tool: step.tool })
-		: kernelMessage("client.assistant.step.done", { tool: step.tool });
+		? kernelMessage("client.assistant.step.running", { tool })
+		: kernelMessage("client.assistant.step.done", { tool });
 };
 
 export const stepDetail = (step: AssistantTranscriptStep): string | undefined => {

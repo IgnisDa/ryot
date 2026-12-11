@@ -6,19 +6,27 @@ call from `execute`. Tool names, input schemas, descriptions and hints are const
 `@ryot-io/contract/schema/agent-tool`; every name satisfies the strictest provider function-name
 rules.
 
-| Tool           | Approval  | Behavior                                                                       |
-| -------------- | --------- | ------------------------------------------------------------------------------ |
-| `search`       | none      | Lists namespaces, or ranks capabilities at `names`, `summary` or `full` detail |
-| `execute`      | per write | Runs model-written TypeScript against the user's capabilities                  |
-| `read_docs`    | none      | Lists documentation topics or reads one page of a topic                        |
-| `page_read`    | none      | Summarizes a page draft or reads one draft file as numbered lines              |
-| `page_edit`    | none      | Applies text edits to a page draft and compiles it                             |
-| `page_write`   | none      | Creates or replaces a private page draft and compiles it                       |
-| `page_publish` | call      | Publishes a compiled draft revision                                            |
+| Tool              | Approval   | Behavior                                                                       |
+| ----------------- | ---------- | ------------------------------------------------------------------------------ |
+| `search`          | none       | Lists namespaces, or ranks capabilities at `names`, `summary` or `full` detail |
+| `execute`         | per write  | Runs model-written TypeScript against the user's capabilities                  |
+| `read_docs`       | none       | Lists documentation topics or reads one page of a topic                        |
+| `page_read`       | none       | Summarizes a page draft or reads one draft file as numbered lines              |
+| `page_edit`       | none       | Applies text edits to a page draft and compiles it                             |
+| `page_write`      | none       | Creates or replaces a private page draft and compiles it                       |
+| `page_publish`    | call       | Publishes a compiled draft revision                                            |
+| `plugin_read`     | none       | Lists plugin drafts, summarizes one, or reads one draft file as numbered lines |
+| `plugin_create`   | none       | Creates a private plugin from a template and builds it                         |
+| `plugin_write`    | none       | Creates or replaces plugin draft files and builds the draft                    |
+| `plugin_edit`     | none       | Applies text edits to a plugin draft and builds it                             |
+| `plugin_try`      | none       | Dry-runs one operation of a plugin draft's build without writing               |
+| `plugin_activate` | activation | Activates a plugin draft's build, or leaves it waiting for approval in Ryot    |
 
-Drafts stay private until published, so only publishing needs call approval, and only for `confirm`
-write access. Demo credentials and `none` write access do not see tools that write directly
-(`page_edit`, `page_write`, `page_publish`). `agentToolHints` derives transport hints from write access: `none`
+Drafts stay private until published or activated, so only publishing needs call approval, and only
+for `confirm` write access; activating needs approval only when the build grows the plugin's
+authority or changes stored data. Demo credentials and `none` write access do not see tools that
+write directly (`page_edit`, `page_write`, `page_publish`, `plugin_create`, `plugin_write`,
+`plugin_edit`, `plugin_activate`), nor `plugin_try`, whose dry runs still make outbound HTTP calls. `agentToolHints` derives transport hints from write access: `none`
 marks every tool read-only, and only `unattended` keeps destructive hints, because the server
 confirms writes for `confirm`. Credentials are resolved at each service call:
 `list`/`call` authenticate request headers with the transport's OAuth resource, and
@@ -113,25 +121,69 @@ idempotency keys are `<execution>:<host call index>`, so a write retried after a
 through its owner's idempotency. `approvalSubject` in `@ryot-io/contract` describes a pending tool
 call or write for every confirmation surface.
 
-## Pages and documentation
+## Drafts and documentation
 
 `page_write` creates a draft from `name`, `slug` and `definition`, or replaces one from `pageId`,
 `expectedDraftRevision` and `definition`, then compiles it. Its definition takes each file as UTF-8
 `{ path, text }`, which the contract decodes to the stored base64 file. Success returns the draft
 build identity as both the result and the outcome's `preview`; build and definition failures return
-the draft identity with the typed failure reason as an ordinary result. Its draft and compile steps derive their idempotency keys from
+the draft identity with the typed failure reason as an ordinary result. A successful plugin build
+from `plugin_create`, `plugin_write` or `plugin_edit` whose client has a screen at its root route
+(a `/` route or a not-found page) returns its `PluginDraftIdentity` as the outcome's `preview`. Its draft and compile steps derive their idempotency keys from
 the caller's key. Assistant edits use assistant origin and clear page write access.
 
 `page_read` returns a draft's metadata, definition fields and file list with line counts, or one
-UTF-8 file's numbered lines by offset and limit. `page_edit` applies `page-files.ts` edits in order
+UTF-8 file's numbered lines by offset and limit. `page_edit` applies `draft-files.ts` edits in order
 to the locked draft through `PageAuthoringService.editDraft`: exact-text replacement (unique unless
 `replaceAll`), whole-file writes and deletes, plus optional `entry`, `queries`,
 `pluginDependencies` and `pluginQueries` replacements. Its receipt fingerprints the edit request,
 not the resulting definition, so a retried call replays the original revision. It then compiles
 and reports like `page_write`; an edit that cannot apply fails with the first failing edit named.
 
-`AgentDocs` serves an `execute` guide plus the page SDK topics generated by
-`@ryot-io/plugin-client-compiler/sdk-reference`: a `pages` authoring topic and one topic per
-supported import. The kernel build writes those topics to the ignored
-`sdk-reference.generated.ts`, so every server serves the same topics without loading the compiler.
+The plugin tools author private plugins through `PluginWorkspaceService` with assistant origin (see
+[Workspaces](../plugins/README.md#workspaces)). `plugin_create` takes a template, an English name and
+a package ID segment as the slug, and creates `<publisher>/<slug>`. `plugin_write` upserts UTF-8
+`{ path, text }` files and `plugin_edit` applies the same `draft-files.ts` edits as `page_edit` to
+the draft's file tree, both at `expectedDraftRevision`; the edit receipt fingerprints the edits.
+Each then builds the new draft revision and returns `{ pluginId, draftRevision, build, instruction }`:
+a built draft's staged `revisionId`, its warnings and its `changes`, the authority projection's
+growth over the active revision (all of it for a plugin never activated); or a failed build's
+diagnostics as an ordinary result. The create, draft and build steps derive the idempotency keys
+`<key>:create`, `<key>:draft` and `<key>:build` from the caller's key, so a retried call replays its
+draft revision and build. `plugin_read` without a `pluginId` lists the user's workspaces; with one it
+returns the package ID, English name (from the built revision, else the active one), draft and built
+revisions, last build, active and pending revisions and the file list with line counts, or one UTF-8
+file's numbered lines.
+
+`plugin_try` runs one user operation of the build at `{ pluginId, draftRevision }` with `input`
+through `OperationsService.tryDraft` (see [Dry runs](../plugins/README.md#dry-runs)). A
+draft revision that is not the latest build fails as stale. The result is
+`{ pluginId, draftRevision, logs, status }` with the operation's `output` and the `changes` summary
+when it completed, or the failure `reason` when the run or its changes were refused, so the model
+can repair the draft.
+
+`plugin_activate` activates the build of `{ pluginId, draftRevision }` through
+`PluginWorkspaceService.activate` under the key `<key>:activate`, answering `{ status: "active",
+contentHash }` or `{ status: "pending", review, instruction }` with the changes and data impact the
+user must approve in Ryot. For `confirm` write access, validation reviews the build
+(`PluginWorkspaceService.review`), and the call requires approval when that review needs it. Ryo is
+an approval channel: `validateTrusted` returns the review, the turn records it on the call, and
+`callTrusted` passes the user's approved review as `approvedActivation`. A review the approval no
+longer covers, or growth that appeared after a call recorded without one, answers
+`{ status: "changed", instruction }` so the model calls again. A caller with a write gate approves
+through `WriteGate.authorizeActivation(review)`: a `confirm` call whose review needs approval and
+that has no gate is refused like any confirmed write, a declined review is refused as declined, and
+an accepted one activates with that review approved (MCP elicitation, see the
+[MCP README](../mcp/README.md)). `unattended` credentials are not an approval channel, so growth
+leaves the build pending with a notification.
+
+`AgentDocs` serves an `execute` guide, the page SDK topics generated by
+`@ryot-io/plugin-client-compiler/sdk-reference` (a `pages` authoring topic and one topic per
+supported import), and a `plugins/<slug>` topic for each page of the docs site's plugin authoring
+guide and reference (`plugins/reference` for the reference index). `tooling/plugin-docs.ts` flattens
+those pages to Markdown: it heads each with its title and description, drops imports, unwraps Starlight `Steps` and `FileTree`,
+turns asides into block quotes and points links at other plugin pages to their topics, and refuses
+any other component. The kernel build writes the topics to the ignored `sdk-reference.generated.ts`
+and `plugin-docs.generated.ts`, so every server serves the same topics without loading the compiler
+or the docs. The plugin tool descriptions and Ryo's prompt point to `plugins/with-agents`.
 `read_docs` splits topics into line-aligned pages that fit the default result budget.

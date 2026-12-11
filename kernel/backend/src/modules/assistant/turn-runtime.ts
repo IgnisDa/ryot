@@ -82,11 +82,15 @@ const assistantSystemSections = [
 	],
 	[
 		"Approvals",
-		"Every write through execute and every page publication requires user approval. Page drafts do not, because they stay private until the user saves them. Never claim a declined or failed call succeeded.",
+		"Every write through execute and every page publication requires user approval, as does activating a plugin that gains authority or changes stored data. Page and plugin drafts do not, because they stay private until the user saves a page or activates a plugin. Never claim a declined or failed call succeeded.",
 	],
 	[
 		"Pages",
 		"Before building a page, read the pages documentation with read_docs. Create a page with page_write, then inspect it with page_read and change it with page_edit, repairing compiler diagnostics until the preview succeeds. The user saves a previewed draft, which publishes it and creates a saved view; sharing uses the publication UI. Call read_docs without a topic to list documentation.",
+	],
+	[
+		"Plugins",
+		"Build a plugin instead of a page whenever the work needs its own item types, stored data, operations or backend code. Before building or changing one, read the plugins/with-agents documentation with read_docs; the other plugins/* topics are the authoring guide and reference. Create one from a template with plugin_create, then inspect it with plugin_read and change it with plugin_edit or plugin_write, repairing build diagnostics until it builds. Each build lists what the draft may do beyond the active plugin. Dry-run its operations against the user's data with plugin_try, which writes nothing. Activate a build with plugin_activate so the user can run it.",
 	],
 	["Replies", "Reply concisely, and say plainly what you could not find or finish."],
 ] as const;
@@ -263,21 +267,29 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 							return yield* Effect.fail(failure("provider-failed"));
 						}
 						const name = event.name;
-						const requiresApproval = Schema.is(AssistantLocalToolName)(name)
-							? false
+						// A call that fails validation fails again when it is dispatched, as its result.
+						const validated = Schema.is(AssistantLocalToolName)(name)
+							? { requiresApproval: false }
 							: yield* tools
 									.validateTrusted(payload.userId, { name, arguments: event.arguments })
 									.pipe(
-										Effect.map((validated) => validated.requiresApproval),
-										Effect.catchTag(["ValidationFailed", "DemoOperationProtected"], () =>
-											Effect.succeed(false),
+										Effect.catchTag(
+											[
+												"ValidationFailed",
+												"DemoOperationProtected",
+												"PluginNotFoundError",
+												"PluginConflictError",
+												"PluginRequestError",
+											],
+											() => Effect.succeed({ requiresApproval: false }),
 										),
 									);
 						calls.push({
 							tool: name,
 							kind: "tool",
-							requiresApproval,
 							arguments: event.arguments,
+							requiresApproval: validated.requiresApproval,
+							...("review" in validated ? { review: validated.review } : {}),
 							modelCallId: event.modelCallId,
 							id: AssistantToolCallId.make(`${payload.turnId}:${round}:${calls.length}`),
 						});
@@ -716,6 +728,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				arguments: call.arguments,
 				byteBudget: PRODUCER_OUTPUT_BYTES,
 				idempotencyKey: assistantCallKey(payload.turnId, call.id),
+				...(call.review === undefined ? {} : { approvedActivation: call.review }),
 			};
 			const outcome = yield* Effect.gen(function* () {
 				const validated = yield* tools.validateTrusted(payload.userId, input);
@@ -747,7 +760,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			}
 			({ result, output } = retainToolResult(outcome.result, call.id));
 			if ("preview" in outcome) {
-				parts.push({ kind: "page-preview", ...outcome.preview });
+				parts.push(outcome.preview);
 			}
 		}
 		yield* latest(payload, (turn) =>

@@ -92,8 +92,9 @@ export const PluginId = Schema.String.pipe(Schema.brand("PluginId"));
 export type PluginId = typeof PluginId.Type;
 const pluginPackageSegmentPattern = "(?=[a-z0-9-]{1,64}(/|$))[a-z0-9]+(-[a-z0-9]+)*";
 export const PLUGIN_PACKAGE_ID_PATTERN = `^${pluginPackageSegmentPattern}/${pluginPackageSegmentPattern}$`;
+export const PLUGIN_PACKAGE_SEGMENT_PATTERN = `^${pluginPackageSegmentPattern}$`;
 const pluginPackageIdPattern = new RegExp(PLUGIN_PACKAGE_ID_PATTERN);
-const pluginPackageSegmentRegExp = new RegExp(`^${pluginPackageSegmentPattern}$`);
+const pluginPackageSegmentRegExp = new RegExp(PLUGIN_PACKAGE_SEGMENT_PATTERN);
 export const PluginPackageSegment = Schema.String.pipe(
 	Schema.check(
 		Schema.makeFilter((value) =>

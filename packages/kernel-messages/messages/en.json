@@ -273,6 +273,14 @@
 		"message": "{tool, select, read_docs {Read docs} execute {Ran a script} todo {Updated the plan} question {Asked a question} page_publish {Published a page} page_read {Read a page draft} page_edit {Edited a page draft} page_write {Wrote a page draft} search {Looked up what it can do} read_result {Read earlier results} other {Ran a tool}}",
 		"description": "A finished assistant step. {tool} is the code of the tool used."
 	},
+	"client.assistant.step.plugin-done": {
+		"message": "{tool, select, plugin_read {Read a plugin draft} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin operation} plugin_activate {Activated a plugin} other {Ran a tool}}",
+		"description": "A finished assistant step that worked on a plugin. {tool} is the code of the tool used."
+	},
+	"client.assistant.step.plugin-running": {
+		"message": "{tool, select, plugin_read {Reading a plugin draft…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin operation…} plugin_activate {Activating a plugin…} other {Running a tool…}}",
+		"description": "A running assistant step that works on a plugin. {tool} is the code of the tool used."
+	},
 	"client.assistant.step.reasoning": "Thought it through",
 	"client.assistant.step.running": {
 		"message": "{tool, select, read_docs {Reading docs…} execute {Running a script…} todo {Updating the plan…} question {Asking a question…} page_publish {Publishing a page…} page_read {Reading a page draft…} page_edit {Editing a page draft…} page_write {Writing a page draft…} search {Looking up what it can do…} read_result {Reading earlier results…} other {Running a tool…}}",
@@ -2620,24 +2628,25 @@
 		"description": "{topic} is a documentation topic identifier."
 	},
 	"error.agent-tools.inline-source-required": "This query needs an inline source.",
-	"error.agent-tools.page-edit-failed": {
+	"error.agent-tools.draft-edit-failed": {
 		"message": "Edit {edit, number} ({path}): {problem}",
 		"description": "{edit} is the position of the failed edit, {path} a file path and {problem} the reason it failed."
 	},
-	"error.agent-tools.page-edit-text-ambiguous": {
+	"error.agent-tools.draft-edit-text-ambiguous": {
 		"message": "The text to replace occurs {count, number} times. Include more surrounding text or replace all occurrences.",
 		"description": "{count} is the number of matches."
 	},
-	"error.agent-tools.page-edit-text-not-found": "The text to replace was not found. Read the file again.",
-	"error.agent-tools.page-file-not-found": {
+	"error.agent-tools.draft-edit-text-not-found": "The text to replace was not found. Read the file again.",
+	"error.agent-tools.draft-file-not-found": {
 		"message": "The draft has no file {path}.",
 		"description": "{path} is a file path."
 	},
-	"error.agent-tools.page-file-not-text": {
+	"error.agent-tools.draft-file-not-text": {
 		"message": "{path} is not UTF-8 text.",
 		"description": "{path} is a file path."
 	},
 	"error.agent-tools.page-target-required": "Supply a name and slug to create a page, or a page ID and draft revision to replace a draft.",
+	"error.agent-tools.plugin-file-needs-plugin": "Supply a plugin ID to read one of its files.",
 	"error.agent-tools.query-result-too-large": "The query result is too large. Request fewer rows or fields, or paginate.",
 	"error.agent-tools.read-only-connection": "This connection is read-only.",
 	"error.agent-tools.result-budget-too-small": {
@@ -3729,5 +3738,6 @@
 	"error.validation.invalid-value": "Enter a valid value.",
 	"error.validation.missing-key": "This field is required.",
 	"error.validation.one-of": "Choose one of the allowed values.",
-	"error.validation.unexpected-key": "This field is not allowed."
+	"error.validation.unexpected-key": "This field is not allowed.",
+	"recipe.parameter.file": "File"
 }

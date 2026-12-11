@@ -16,6 +16,7 @@ import {
 	AssistantTurnId,
 	PluginId,
 	PluginPackageId,
+	PluginRevisionId,
 	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
@@ -26,6 +27,7 @@ import type {
 	AssistantTranscriptTurn,
 } from "@ryot-io/ryotql-recipes/assistant";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { bindTestRequest, rowsResponse } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
@@ -35,11 +37,12 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAssistantApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testTranslate } from "#/modules/i18n/provider.test-support";
+import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
 
 import { AssistantApproval } from "./approval";
 import { AssistantComposer, useAssistantSubmit } from "./composer";
 import { AssistantPageSave } from "./page-draft";
-import { assistantStarters, stepDetail } from "./presentation";
+import { assistantStarters, stepDetail, stepTitle } from "./presentation";
 import { AssistantProviderForm } from "./provider";
 import { AssistantQuestion } from "./question";
 import { assistantFailureMessage } from "./service";
@@ -220,6 +223,181 @@ it.live(
 	testTimeout,
 );
 
+const activate: AssistantToolCall = {
+	kind: "tool",
+	requiresApproval: true,
+	tool: "plugin_activate",
+	modelCallId: "model-activate",
+	id: AssistantToolCallId.make("activate"),
+	arguments: { draftRevision: 3, pluginId: "whiskey" },
+	review: {
+		activeVersion: "1.0.0",
+		baseCatalogs: { en: testCatalog("unused", { "type.cask": "Cask" }).catalog },
+		impact: [{ count: 3, type: "entity", kind: "type-removed", name: { key: "type.cask" } }],
+		catalogs: {
+			en: testCatalog("unused", {
+				"plugin.name": "Whiskey Shelf",
+				"plugin.description": "Tracks tastings.",
+			}).catalog,
+		},
+		metadata: {
+			icon: "puzzle",
+			version: "1.1.0",
+			name: { key: "plugin.name" },
+			description: { key: "plugin.description" },
+			packageId: PluginPackageId.make("pushed/whiskey"),
+		},
+		changes: [
+			{ kind: "site", origin: "https://api.example.com" },
+			{
+				kind: "plugin-dependency",
+				reference: { scope: "system", packageId: PluginPackageId.make("test/journal") },
+			},
+			{
+				kind: "plugin-dependency",
+				reference: { scope: "user", packageId: PluginPackageId.make("pushed/ledger") },
+			},
+			{
+				kind: "plugin-export",
+				reference: { scope: "user", packageId: PluginPackageId.make("pushed/missing") },
+			},
+		],
+	},
+};
+const activation: AssistantCallRecord = { ...record, call: activate, id: activate.id };
+
+it.live(
+	"reviews a plugin activation by what it changes, naming plugins it can't find",
+	() =>
+		Effect.gen(function* () {
+			const decisions: DecideAssistantToolCallBody[] = [];
+			const view = mountHostedTestScreen(
+				<AssistantApproval
+					state="pending"
+					disabled={false}
+					call={activation}
+					catalog={catalog}
+					conversationId={conversationId}
+				/>,
+				{
+					catalogs: [...catalogs, testCatalog("ledger", { "plugin.name": "Ledger" })],
+					layer: makeAssistantApi({
+						decide: (_scope, request) =>
+							Effect.sync(() => {
+								decisions.push(request.payload);
+								return { turnId, conversationId };
+							}),
+					}),
+					query: (request) =>
+						Effect.succeed(
+							"installations" in bindTestRequest(request).queries
+								? rowsResponse(
+										"installations",
+										[
+											managedInstallation({
+												scope: "system",
+												pluginId: PluginId.make("journal"),
+												installationId: "journal-installation",
+												packageId: PluginPackageId.make("test/journal"),
+												name: { key: "plugin.name", namespace: "journal" },
+											}),
+											managedInstallation({
+												pluginId: PluginId.make("ledger"),
+												packageId: PluginPackageId.make("pushed/ledger"),
+												name: { key: "plugin.name", namespace: "ledger" },
+											}),
+										],
+										{ limit: 100, hasMore: false, nextCursor: null },
+									)
+								: { data: {} },
+						),
+				},
+			);
+			try {
+				const card = yield* Effect.promise(() =>
+					screen.findByRole("region", { name: "Approve Activate a plugin" }),
+				);
+				yield* Effect.promise(() => within(card).findByText("Ledger"));
+				expect(within(card).getByText("Whiskey Shelf")).toBeDefined();
+				expect(within(card).getByText("v1.0.0 → v1.1.0")).toBeDefined();
+				const section = (name: string) =>
+					within(within(card).getByRole("heading", { name }).parentElement ?? card);
+				expect(section("Changes to your data").getByText("Cask")).toBeDefined();
+				expect(section("Changes to your data").getByText("Deletes 3 items")).toBeDefined();
+				const changes = section("What's new in this version");
+				for (const text of [
+					"api.example.com",
+					"Can send your data to this site",
+					"Journal",
+					"Ledger",
+					"Uses its data",
+					"Another plugin",
+					"Uses parts of its screens",
+				]) {
+					expect(changes.getAllByText(text).length).toBeGreaterThan(0);
+				}
+				expect(card.textContent).not.toContain("pushed/");
+				expect(card.textContent).not.toContain("draftRevision");
+				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
+				fireEvent.click(within(card).getByRole("button", { name: "Approve" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(decisions).toEqual([
+							{
+								turnId,
+								conversationId,
+								decision: "approve",
+								expectedRevision: 4,
+								toolCallId: activate.id,
+							},
+						]),
+					),
+				);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"shows a decided plugin activation without its review or controls",
+	() =>
+		Effect.gen(function* () {
+			const view = mountHostedTestScreen(
+				<>
+					<AssistantApproval
+						state="approved"
+						disabled={false}
+						catalog={catalog}
+						conversationId={conversationId}
+						call={{ ...activation, decision: "approve" }}
+					/>
+					<AssistantApproval
+						state="declined"
+						disabled={false}
+						catalog={catalog}
+						conversationId={conversationId}
+						call={{ ...activation, decision: "decline" }}
+					/>
+				</>,
+				{ query: empty, layer: makeAssistantApi() },
+			);
+			try {
+				const titles = yield* Effect.promise(() => screen.findAllByText("Activate a plugin"));
+				expect(titles.map((title) => title.parentElement?.textContent)).toEqual([
+					"Approved · Activate a plugin",
+					"Declined · Activate a plugin",
+				]);
+				expect(screen.queryByText("Whiskey Shelf")).toBeNull();
+				expect(screen.queryByRole("button")).toBeNull();
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
 it.live(
 	"renders a finished turn as the prompt, a collapsed step trail and a formatted reply",
 	() =>
@@ -274,6 +452,54 @@ it.live(
 					yield* Effect.promise(() => screen.findByText("Looked up what it can do")),
 				).toBeDefined();
 				expect(screen.getByText("Compare monthly totals")).toBeDefined();
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+const pluginPreview = (id: string, pluginId: string) => ({
+	id,
+	kind: "plugin-preview" as const,
+	identity: {
+		draftRevision: 2,
+		pluginId: PluginId.make(pluginId),
+		revisionId: PluginRevisionId.make(`${pluginId}-revision`),
+	},
+});
+
+it.live(
+	"offers previews of built plugin drafts, named as their installed plugin",
+	() =>
+		Effect.gen(function* () {
+			const turn: AssistantTranscriptTurn = {
+				id: turnId,
+				queued: [],
+				failure: null,
+				partial: false,
+				status: "completed",
+				prompt: "Build a reading tracker",
+				createdAt: "2026-11-13T10:00:00.000Z",
+				completedAt: "2026-11-13T10:00:12.000Z",
+				entries: [pluginPreview("installed", "journal"), pluginPreview("new", "reading")],
+			};
+			const view = mountHostedTestScreen(
+				<AssistantTurn
+					turn={turn}
+					disabled={false}
+					catalog={catalog}
+					conversationId={conversationId}
+				/>,
+				{ catalogs, query: empty, layer: makeAssistantApi() },
+			);
+			try {
+				const names = yield* Effect.promise(() => screen.findAllByText(/^(Journal|Plugin draft)$/));
+				expect(names.map((name) => name.parentElement?.textContent)).toEqual([
+					"JournalOpen preview",
+					"Plugin draftOpen preview",
+				]);
+				expect(screen.getAllByRole("button", { name: "Open preview" })).toHaveLength(2);
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -537,6 +763,17 @@ it.live("offers starters from visible plugins and labels search steps by their t
 				arguments: { query: "", namespace: "test/tasks" },
 			}),
 		).toBe("test/tasks");
+	}),
+);
+
+const stepText = (tool: "execute" | "plugin_try", status: "done" | "running") =>
+	testKernelText(stepTitle({ tool, status, id: tool, kind: "tool", arguments: {} }));
+
+it.live("titles plugin tool steps and other tool steps", () =>
+	Effect.sync(() => {
+		expect(stepText("plugin_try", "running")).toBe(testText("Trying a plugin operation…"));
+		expect(stepText("plugin_try", "done")).toBe(testText("Tried a plugin operation"));
+		expect(stepText("execute", "done")).toBe(testText("Ran a script"));
 	}),
 );
 

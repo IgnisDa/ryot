@@ -6,6 +6,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
+import { PluginWorkspaceServiceLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsServiceLive } from "#modules/saved-views/layer";
@@ -45,6 +46,9 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 			AuthServiceLive,
 			AgentDocs.layer,
 			PageAuthoringServiceLive,
+			PluginWorkspaceServiceLive,
+			PluginRuntimeResolverLive,
+			OperationsServiceLive,
 			CapabilityCatalogLive,
 			SandboxCompiler.layer,
 			IdempotencyKeys.layer,

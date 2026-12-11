@@ -17,6 +17,7 @@ import { Effect } from "effect";
 
 import { AssistantApproval } from "./approval";
 import { AssistantPageDraft } from "./page-draft";
+import { AssistantPluginDraft } from "./plugin-draft";
 import { ASSISTANT_NAME, stepTitle, turnFailureMessage, workedFor } from "./presentation";
 import { AssistantQuestion } from "./question";
 import { AssistantSprite } from "./sprite";
@@ -105,6 +106,11 @@ export function AssistantTurn(props: {
 					disabled={props.disabled}
 					conversationId={props.conversationId}
 				/>
+			);
+		}
+		if (item.kind === "plugin-preview") {
+			return (
+				<AssistantPluginDraft key={item.id} catalog={props.catalog} identity={item.identity} />
 			);
 		}
 		return (

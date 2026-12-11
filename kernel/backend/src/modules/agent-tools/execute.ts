@@ -1,3 +1,4 @@
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import type { Capability } from "@ryot-io/contract/schema/capability";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -7,11 +8,15 @@ import type { AuthService } from "#modules/accounts/auth/service";
 
 import { capabilityDeclarations } from "./declarations";
 
-/** A caller's confirmation of the writes of code it runs. */
+/** A caller's confirmation of the writes of code it runs and of the plugin activations it asks for. */
 export type WriteGate = {
 	/** Whether the caller approves the write; a credential no longer valid refuses it with that error. */
 	readonly authorize: (
 		request: WriteRequest,
+	) => Effect.Effect<boolean, AgentRunSuspended | WriteCredentialError>;
+	/** Whether the caller approves what activating a plugin adds and changes, as `authorize` decides. */
+	readonly authorizeActivation: (
+		review: PluginActivationReview,
 	) => Effect.Effect<boolean, AgentRunSuspended | WriteCredentialError>;
 };
 

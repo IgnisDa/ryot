@@ -6,10 +6,12 @@ import {
 	AssistantError,
 	type AssistantTurnFailure,
 } from "@ryot-io/contract/modules/assistant/schemas";
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
+	PluginPackageId,
 	SavedViewId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -17,6 +19,7 @@ import { CapabilityId } from "@ryot-io/contract/schema/capability";
 import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
@@ -70,6 +73,13 @@ const preview = {
 	draftRevision: 1,
 	artifactHash: "artifact",
 	definitionHash: "definition",
+};
+const activationReview: PluginActivationReview = {
+	impact: [],
+	catalogs: {},
+	baseCatalogs: {},
+	changes: [{ kind: "site", origin: "https://api.example.test" }],
+	metadata: fixtureManifest(PluginPackageId.make("owner/notes")).metadata,
 };
 const account = () =>
 	Effect.succeed({
@@ -141,6 +151,7 @@ const harness = Effect.fn(function* (
 		readonly noProvider?: boolean;
 		readonly gatedWrite?: boolean;
 		readonly resultBytes?: number;
+		readonly activation?: boolean;
 		readonly contextWindow?: number;
 		readonly overflowRound?: number;
 		readonly cutFirstReply?: boolean;
@@ -159,6 +170,7 @@ const harness = Effect.fn(function* (
 	const keys = yield* IdempotencyKeys;
 	const writes: string[] = [];
 	const invocations: string[] = [];
+	const approvedActivations: unknown[] = [];
 	let generated = 0;
 	let summaries = 0;
 	let firstCallId: null | string = null;
@@ -169,7 +181,10 @@ const harness = Effect.fn(function* (
 	let changed = false;
 	let interrupted = false;
 	let retired = false;
-	const tool = options.gatedWrite ? agentTools.execute : agentTools.page_write;
+	let tool = options.activation ? agentTools.plugin_activate : agentTools.page_write;
+	if (options.gatedWrite) {
+		tool = agentTools.execute;
+	}
 	const requiresApproval = !options.readOnly && !options.gatedWrite;
 	const runtime = yield* makeAssistantTurnRuntime({
 		instructions: () => Effect.succeed(options.instructions ?? []),
@@ -201,10 +216,12 @@ const harness = Effect.fn(function* (
 					: Effect.succeed({
 							tool,
 							requiresApproval: changed ? !requiresApproval : requiresApproval,
+							...(options.activation ? { review: activationReview } : {}),
 						}),
 			callTrusted: (userId, input) =>
 				Effect.gen(function* () {
 					invocations.push(input.idempotencyKey);
+					approvedActivations.push(input.approvedActivation);
 					firstCallId ??= input.idempotencyKey.replace(/^assistant:[^:]+:/, "");
 					if (options.resultBytes !== undefined) {
 						return {
@@ -242,7 +259,10 @@ const harness = Effect.fn(function* (
 						interrupted = true;
 						return yield* Effect.interrupt;
 					}
-					return { result, preview } satisfies AgentToolOutcome;
+					return {
+						result,
+						preview: { ...preview, kind: "page-preview" },
+					} satisfies AgentToolOutcome;
 				}),
 		},
 		model: {
@@ -322,6 +342,7 @@ const harness = Effect.fn(function* (
 		runtime,
 		requests,
 		invocations,
+		approvedActivations,
 		summaries: () => summaries,
 		generated: () => generated,
 		retire: () => {
@@ -396,6 +417,51 @@ layer(services, { excludeTestServices: true })((test) => {
 						.flatMap((message) => message.parts)
 						.filter((part) => part.kind === "page-preview"),
 				).toEqual([{ kind: "page-preview", ...preview }]);
+			}),
+	);
+
+	test.effect(
+		"records the review an activation needs approved and passes the approved review to its call",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const setup = yield* harness({ activation: true });
+				const payload = yield* admit();
+				yield* Effect.gen(function* () {
+					const service = yield* makeAssistantService(account);
+					yield* service.recover();
+					yield* until(
+						repository
+							.loadTurn(owner, payload.turnId)
+							.pipe(Effect.map((state) => state?.turn.status === "awaiting-approval")),
+					);
+				}).pipe(withEngine(engineFor(setup.runtime)));
+				const state = yield* repository.loadTurn(owner, payload.turnId);
+				assert(state);
+				const call = state.calls[0];
+				assert(call?.call.kind === "tool");
+				expect(call.call).toMatchObject({
+					requiresApproval: true,
+					tool: "plugin_activate",
+					review: activationReview,
+				});
+				expect(setup.approvedActivations).toEqual([]);
+				yield* Effect.gen(function* () {
+					const service = yield* makeAssistantService(account);
+					yield* service.decide(owner, {
+						decision: "approve",
+						toolCallId: call.call.id,
+						expectedRevision: call.revision,
+						turnId: AssistantTurnId.make(payload.turnId),
+						conversationId: AssistantConversationId.make(state.turn.conversationId),
+					});
+					yield* until(
+						repository
+							.loadTurn(owner, payload.turnId)
+							.pipe(Effect.map((current) => current?.turn.status === "completed")),
+					);
+				}).pipe(withEngine(engineFor(setup.runtime)));
+				expect(setup.approvedActivations).toEqual([activationReview]);
 			}),
 	);
 

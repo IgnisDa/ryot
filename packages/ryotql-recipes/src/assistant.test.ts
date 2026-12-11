@@ -8,6 +8,8 @@ import {
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
+	PluginId,
+	PluginRevisionId,
 } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
@@ -149,6 +151,12 @@ describe("projectAssistantTurn", () => {
 							artifactHash: "artifact",
 							definitionHash: "definition",
 						},
+						{
+							draftRevision: 3,
+							kind: "plugin-preview",
+							pluginId: PluginId.make("plugin"),
+							revisionId: PluginRevisionId.make("revision"),
+						},
 					]),
 				],
 				[
@@ -172,6 +180,10 @@ describe("projectAssistantTurn", () => {
 					artifactHash: "artifact",
 					definitionHash: "definition",
 				},
+			},
+			{
+				kind: "plugin-preview",
+				identity: { draftRevision: 3, pluginId: "plugin", revisionId: "revision" },
 			},
 		]);
 	});

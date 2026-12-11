@@ -4,8 +4,13 @@ import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest, notFound } from "@ryot-io/contract/errors";
 import { PageAuthoringError } from "@ryot-io/contract/modules/pages/schemas";
 import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	type PluginActivationReview,
+	PluginInvocationError,
+} from "@ryot-io/contract/modules/plugins/schemas";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { WriteAccess } from "@ryot-io/contract/oauth";
+import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import { EventId, PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
@@ -17,6 +22,7 @@ import {
 } from "@ryot-io/contract/testing";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { buildError, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
 import {
 	column,
 	defineRecipe,
@@ -30,8 +36,9 @@ import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Context, Effect, Exit, Layer, Ref, Result, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -39,16 +46,22 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService, resolveTrustedAccount } from "#modules/accounts/auth/service";
+import { ObjectStorageService } from "#modules/assets/storage/object-storage";
+import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PageAuthoringService } from "#modules/pages/authoring/service";
+import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
+import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
 import { OperationsService } from "#modules/plugins/operations/service";
-import {
-	installRevisionPackage,
-	revisionDatabaseLayer,
-} from "#modules/plugins/packages/revision.test-support";
+import { installRevisionPackage } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin } from "#modules/plugins/packages/types";
-import { fixturePluginSource } from "#modules/plugins/source.test-support";
+import {
+	fixtureClientArtifact,
+	fixturePluginSource,
+	recordedAsBuilt,
+} from "#modules/plugins/source.test-support";
+import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -65,7 +78,7 @@ import { makeAppConfigLayer, makeWorkflowActivityEngine } from "#testing/effect"
 
 import { CapabilityCatalog } from "./catalog";
 import { AgentDocs } from "./docs";
-import type { WriteGate } from "./execute";
+import { changeDeclined, confirmationUnavailable, type WriteGate } from "./execute";
 import {
 	AgentCapabilityCallsLive,
 	AgentWriteApprovals,
@@ -143,6 +156,34 @@ const servicesLayer = Layer.unwrap(
 				invoke: (input) => recordIn(input, { committed, result: { accepted: input.payload } }),
 				invokeTrusted: (input) =>
 					recordIn(input, { committed, result: { accepted: input.payload } }),
+				tryDraft: (input) =>
+					recordIn(
+						input,
+						input.operationSlug === "cache"
+							? ({
+									status: "failed",
+									logs: ["caching"],
+									error: new PluginInvocationError({
+										reason: {
+											code: "runtime-failed",
+											diagnostics: [
+												{
+													phase: "execute",
+													severity: "error",
+													code: "sandbox-runtime-error",
+													message: "setCachedValue is not available to dry runs",
+												},
+											],
+										},
+									}),
+								} as const)
+							: ({
+									logs: ["logged"],
+									status: "completed",
+									output: input.payload,
+									changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
+								} as const),
+					),
 			}),
 			Layer.mock(SavedViewsService)({}),
 			Layer.mock(PageAuthoringService)({
@@ -274,6 +315,64 @@ const executionLayer = Layer.mergeAll(
 	),
 );
 
+const brokenDraftFile = "shared/broken.ts";
+const draftScreenFile = "client/entries/home.tsx";
+
+/**
+ * Builds a plugin draft into a fixture package under the package ID its template identity names, or
+ * fails with a compile diagnostic while the draft has a broken file.
+ */
+const draftBuilderLayer = Layer.mergeAll(
+	pluginSourceBuilderLayer(({ tree }) => {
+		if (tree[brokenDraftFile] !== undefined) {
+			return Effect.fail(
+				pluginBuildFailure([
+					buildError("compile", "syntax", "Unexpected end of input", brokenDraftFile),
+				]),
+			);
+		}
+		const identity = new TextDecoder().decode(tree["shared/plugin-identity.ts"]);
+		const packaged = /make\("([^"]+)"\)/.exec(identity)?.[1];
+		assert(packaged !== undefined);
+		const packageId = PluginPackageId.make(packaged);
+		const manifest: PluginManifest = {
+			...fixtureManifest(packageId),
+			hooks: [],
+			scripts: [],
+			signalSchemas: [],
+			...(tree[draftScreenFile] === undefined
+				? {}
+				: {
+						client: {
+							homeView: null,
+							routes: { "/": "home" },
+							exports: {
+								home: {
+									kind: "page",
+									entry: draftScreenFile,
+									settingsSchema: { fields: {} },
+									automaticEntityPresentations: false,
+								},
+							},
+						},
+					}),
+		};
+		return Effect.succeed({
+			warnings: [],
+			pluginPackage: recordedAsBuilt({
+				manifest,
+				compiledScripts: [],
+				catalogs: manifestCatalogs(manifest, { "test.fixture": "Notes" }),
+				...(manifest.client === undefined
+					? {}
+					: { compiledClient: fixtureClientArtifact(packageId, manifest.client) }),
+			}),
+		});
+	}),
+	Layer.mock(UploadIntentsService)({}),
+	Layer.mock(ObjectStorageService)({}),
+);
+
 const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(executionLayer),
 	Layer.provideMerge(CapabilityCatalog.layer),
@@ -288,7 +387,8 @@ const registryLayer = AgentToolsService.layer.pipe(
 			IdempotencyKeys.layer,
 		),
 	),
-	Layer.provideMerge(revisionDatabaseLayer),
+	Layer.provideMerge(PluginWorkspaceService.layer),
+	Layer.provideMerge(privatePluginServiceLayer(draftBuilderLayer)),
 	Layer.provide(makeAppConfigLayer()),
 );
 
@@ -380,7 +480,10 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	};
 };
 
-const approvingGate: WriteGate = { authorize: () => Effect.succeed(true) };
+const approvingGate: WriteGate = {
+	authorize: () => Effect.succeed(true),
+	authorizeActivation: () => Effect.succeed(true),
+};
 const call = (
 	name: string,
 	args: JsonValue,
@@ -449,12 +552,19 @@ layer(registryLayer)("agent tools", (test) => {
 					"page_edit",
 					"page_write",
 					"page_publish",
+					"plugin_read",
+					"plugin_create",
+					"plugin_write",
+					"plugin_edit",
+					"plugin_try",
+					"plugin_activate",
 				]);
 				expect((yield* registry.list(headers(owner, true))).map(({ name }) => name)).toEqual([
 					"search",
 					"execute",
 					"read_docs",
 					"page_read",
+					"plugin_read",
 				]);
 				assertExitFails(
 					yield* Effect.exit(registry.list(PlatformHeaders.empty)),
@@ -467,6 +577,19 @@ layer(registryLayer)("agent tools", (test) => {
 				assertExitFails(
 					yield* Effect.exit(
 						call("page_publish", { pageId: "page", expectedDraftRevision: 1 }, gate, owner, true),
+					),
+					new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
+				);
+				assertExitFails(
+					yield* Effect.exit(
+						call(
+							"plugin_create",
+							{ name: "Notes", slug: "notes", template: "blank" },
+							gate,
+							owner,
+							false,
+							"none",
+						),
 					),
 					new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
 				);
@@ -722,7 +845,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const registry = yield* AgentToolsService;
 				expect(
 					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
-				).toEqual(["search", "execute", "read_docs", "page_read"]);
+				).toEqual(["search", "execute", "read_docs", "page_read", "plugin_read"]);
 				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
@@ -772,6 +895,7 @@ layer(registryLayer)("agent tools", (test) => {
 					preview: {
 						pageId: "page",
 						draftRevision: 1,
+						kind: "page-preview",
 						artifactHash: "artifact",
 						definitionHash: "definition",
 					},
@@ -847,6 +971,310 @@ layer(registryLayer)("agent tools", (test) => {
 				assertExitFails(
 					yield* Effect.exit(call("page_write", { definition }, gate)),
 					badRequest(kernelMessage("error.agent-tools.page-target-required")),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"creates, writes, edits and reads plugin drafts, returning build failures as results",
+		() =>
+			Effect.gen(function* () {
+				const registry = yield* AgentToolsService;
+				const outcome = (name: string, args: JsonValue, idempotencyKey?: string) =>
+					registry.call({
+						name,
+						arguments: args,
+						headers: headers(),
+						confirm: approvingGate,
+						...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+					});
+				const invoke = (name: string, args: JsonValue, idempotencyKey?: string) =>
+					outcome(name, args, idempotencyKey).pipe(
+						Effect.map(({ result }): unknown => value(result)),
+					);
+				const create = { name: "Notes", slug: "notes", template: "blank" };
+
+				const createdOutcome = yield* outcome("plugin_create", create, "create");
+				const created: unknown = value(createdOutcome.result);
+				expect(created).toEqual(
+					objectContaining({
+						draftRevision: 1,
+						build: objectContaining({
+							warnings: [],
+							status: "built",
+							changes: arrayContaining([objectContaining({ kind: "entity-type" })]),
+						}),
+						instruction:
+							"Try its operations with plugin_try and activate this build with plugin_activate using this draftRevision, or change the draft with plugin_edit or plugin_write.",
+					}),
+				);
+				expect(yield* invoke("plugin_create", create, "create")).toEqual(created);
+				assert(isObjectRecord(created) && typeof created["pluginId"] === "string");
+				const { pluginId } = created;
+				assert(isObjectRecord(created["build"]));
+				const preview: unknown = createdOutcome.preview;
+				expect(preview).toEqual({
+					pluginId,
+					draftRevision: 1,
+					kind: "plugin-preview",
+					revisionId: created["build"]["revisionId"],
+				});
+
+				const files = [{ text: "export {", path: brokenDraftFile }];
+				const failed = {
+					pluginId,
+					draftRevision: 2,
+					instruction: "Repair the draft with plugin_edit using this draftRevision.",
+					build: {
+						status: "failed",
+						diagnostics: [
+							{
+								code: "syntax",
+								phase: "compile",
+								severity: "error",
+								file: brokenDraftFile,
+								message: "Unexpected end of input",
+							},
+						],
+					},
+				};
+				const write = { files, pluginId, expectedDraftRevision: 1 };
+				expect(yield* outcome("plugin_write", write, "write")).toEqual({
+					result: { value: failed, truncated: false },
+				});
+				expect(yield* invoke("plugin_write", write, "write")).toEqual(failed);
+
+				expect(yield* invoke("plugin_read", { pluginId, limit: 1, path: brokenDraftFile })).toEqual(
+					{
+						endLine: 1,
+						startLine: 1,
+						totalLines: 1,
+						draftRevision: 2,
+						text: "1: export {",
+						path: brokenDraftFile,
+					},
+				);
+				assertExitFails(
+					yield* Effect.exit(invoke("plugin_read", { path: brokenDraftFile })),
+					badRequest(kernelMessage("error.agent-tools.plugin-file-needs-plugin")),
+				);
+
+				const edited = yield* outcome("plugin_edit", {
+					pluginId,
+					expectedDraftRevision: 2,
+					edits: [
+						{ path: "shared/notes.ts", text: "export const a = 1;\nexport const b = 2;\n" },
+						{ delete: true, path: brokenDraftFile },
+						{ delete: true, path: draftScreenFile },
+					],
+				});
+				const editedDraft: unknown = value(edited.result);
+				expect(editedDraft).toEqual(
+					objectContaining({ draftRevision: 3, build: objectContaining({ status: "built" }) }),
+				);
+				expect(edited.preview).toBeUndefined();
+				assertExitFails(
+					yield* Effect.exit(
+						invoke("plugin_edit", {
+							pluginId,
+							expectedDraftRevision: 3,
+							edits: [{ oldText: "export", newText: "declare", path: "shared/notes.ts" }],
+						}),
+					),
+					badRequest(
+						kernelMessage("error.agent-tools.draft-edit-failed", {
+							edit: 1,
+							path: "shared/notes.ts",
+							problem: kernelMessage("error.agent-tools.draft-edit-text-ambiguous", { count: 2 }),
+						}),
+					),
+				);
+
+				const summary = {
+					pluginId,
+					name: "Notes",
+					draftRevision: 3,
+					builtDraftRevision: 3,
+					activeRevisionId: null,
+					pendingRevisionId: null,
+					packageId: "owner/notes",
+					lastBuild: { diagnostics: [], status: "built", draftRevision: 3 },
+				};
+				expect(yield* invoke("plugin_read", {})).toEqual({ plugins: [objectContaining(summary)] });
+				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
+					objectContaining({
+						...summary,
+						files: arrayContaining([{ lines: 3, path: "shared/notes.ts" }]),
+					}),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"dry-runs a draft's operation and answers a failed dry run as a result",
+		() =>
+			Effect.gen(function* () {
+				const registry = yield* AgentToolsService;
+				const recorded = yield* Recorded;
+				const invoke = (args: JsonValue) =>
+					registry
+						.call({ confirm: null, arguments: args, name: "plugin_try", headers: headers() })
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const draft = { draftRevision: 2, pluginId: "plugin-tried" };
+
+				expect(yield* invoke({ ...draft, operation: "log", input: { itemId: "item" } })).toEqual({
+					...draft,
+					logs: ["logged"],
+					status: "completed",
+					output: { itemId: "item" },
+					changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
+				});
+				expect(yield* Ref.get(recorded)).toContainEqual({
+					...draft,
+					userId: owner,
+					operationSlug: "log",
+					payload: { itemId: "item" },
+				});
+				expect(yield* invoke({ ...draft, input: {}, operation: "cache" })).toEqual({
+					...draft,
+					status: "failed",
+					logs: ["caching"],
+					reason: stringContaining("setCachedValue is not available to dry runs"),
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"activates plugin builds once Ryo's user or the caller's gate approved what they add and leaves unattended growth pending",
+		() =>
+			Effect.gen(function* () {
+				yield* bootstrapped;
+				const registry = yield* AgentToolsService;
+				const session = yield* DatabaseSession;
+				const invoke = (
+					name: string,
+					args: JsonValue,
+					writeAccess: WriteAccess = "confirm",
+					confirm: null | WriteGate = approvingGate,
+				) =>
+					registry
+						.call({ name, confirm, arguments: args, headers: headers(owner, false, writeAccess) })
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const create = (slug: string) =>
+					Effect.gen(function* () {
+						const draft = yield* invoke("plugin_create", {
+							slug,
+							name: "Notes",
+							template: "blank",
+						});
+						assert(isObjectRecord(draft) && typeof draft["pluginId"] === "string");
+						return draft["pluginId"];
+					});
+
+				const pluginId = yield* create("activated");
+				const activation = { name: "plugin_activate", arguments: { pluginId, draftRevision: 1 } };
+				const validated = yield* registry.validateTrusted(owner, activation);
+				assert("review" in validated);
+				expect(validated.tool).toEqual(agentTools.plugin_activate);
+				expect(validated.requiresApproval).toBe(true);
+				expect(validated.review.changes.map(({ kind }) => kind)).toContain("entity-type");
+				let calls = 0;
+				const ryo = (approvedActivation?: PluginActivationReview) =>
+					registry
+						.callTrusted(owner, {
+							...activation,
+							confirm: null,
+							idempotencyKey: `ryo-${calls++}`,
+							...(approvedActivation === undefined ? {} : { approvedActivation }),
+						})
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const grown = {
+					pluginId,
+					draftRevision: 1,
+					status: "changed",
+					instruction:
+						"The plugin's changes grew since they were approved. Call plugin_activate again to ask for approval.",
+				};
+				expect(yield* ryo()).toEqual(grown);
+				expect(yield* ryo({ ...validated.review, changes: [] })).toEqual(grown);
+				expect(yield* ryo(validated.review)).toEqual(
+					objectContaining({ pluginId, draftRevision: 1, status: "active" }),
+				);
+
+				yield* invoke("plugin_edit", {
+					pluginId,
+					expectedDraftRevision: 1,
+					edits: [{ path: "shared/notes.ts", text: "export const notes = 1;\n" }],
+				});
+				const unchanged = { pluginId, draftRevision: 2 };
+				expect(
+					yield* registry.validateTrusted(owner, { arguments: unchanged, name: "plugin_activate" }),
+				).toEqual({ requiresApproval: false, tool: agentTools.plugin_activate });
+				expect(yield* invoke("plugin_activate", unchanged, "unattended")).toEqual(
+					objectContaining({ ...unchanged, status: "active" }),
+				);
+
+				const pendingId = yield* create("pending");
+				const draft = { draftRevision: 1, pluginId: pendingId };
+				const pending = {
+					...draft,
+					status: "pending",
+					instruction:
+						"The activation waits for the user's approval in Ryot. Tell the user to review it there.",
+					review: objectContaining({
+						impact: [],
+						changes: arrayContaining([objectContaining({ kind: "entity-type" })]),
+					}),
+				};
+				expect(yield* invoke("plugin_activate", draft, "unattended")).toEqual(pending);
+				const [row] = yield* session.run((db) =>
+					db
+						.select()
+						.from(tables.pluginPendingActivation)
+						.where(eq(tables.pluginPendingActivation.pluginId, pendingId)),
+				);
+				assert(row);
+				expect(row).toMatchObject({ source: "draft", ownerUserId: owner, baseRevisionId: null });
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({ request: tables.notification.request })
+							.from(tables.notification)
+							.where(eq(tables.notification.sourceKey, `plugin-activation:${row.id}`)),
+					),
+				).toEqual([
+					{
+						request: {
+							kind: "message",
+							message: kernelMessage("notification.plugin-activation-pending", { plugin: "Notes" }),
+						},
+					},
+				]);
+
+				assertExitFails(
+					yield* Effect.exit(invoke("plugin_activate", draft, "confirm", null)),
+					badRequest(confirmationUnavailable),
+				);
+				const asked: PluginActivationReview[] = [];
+				const declining: WriteGate = {
+					authorize: () => Effect.succeed(false),
+					authorizeActivation: (review) =>
+						Effect.sync(() => {
+							asked.push(review);
+							return false;
+						}),
+				};
+				assertExitFails(
+					yield* Effect.exit(invoke("plugin_activate", draft, "confirm", declining)),
+					badRequest(changeDeclined),
+				);
+				expect(asked).toHaveLength(1);
+				expect(asked[0]?.changes.map(({ kind }) => kind)).toContain("entity-type");
+				expect(yield* invoke("plugin_activate", draft)).toEqual(
+					objectContaining({ ...draft, status: "active" }),
 				);
 			}),
 		testTimeout,
