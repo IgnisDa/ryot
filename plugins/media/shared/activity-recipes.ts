@@ -173,7 +173,6 @@ const activityRecipe = <const Parameters extends AuthoredAppSchema>(
 			}),
 			mediaTypes: selectedAggregate(types.event, {
 				measures: { events: countAll },
-				limit: builtinMediaEntitySchemaSlugs.length,
 				where: and(types.where, active(types.event)),
 				orderBy: [measureDescending("events"), groupAscending("slug")],
 				groupBy: {

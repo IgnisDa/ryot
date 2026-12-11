@@ -102,7 +102,6 @@ export const pluginWorkspacesRecipe = defineRecipe({
 	queries: {
 		workspaces: selectedRows(workspace, {
 			limit: 20,
-			maxLimit: 1000,
 			joins: [join("inner", plugin, eq(column(plugin, "id"), column(workspace, "pluginId")))],
 			orderBy: [
 				descending(column(workspace, "updatedAt")),
@@ -153,7 +152,6 @@ export const pluginWorkspaceFilesRecipe = (() => {
 		queries: {
 			files: selectedRows(file, {
 				limit: 100,
-				maxLimit: 1000,
 				orderBy: [ascending(column(file, "path"))],
 				where: eq(column(file, "pluginId"), recipeParameters.value("pluginId")),
 				selection: {

@@ -177,7 +177,7 @@ export const mediaDeclaredQueries = {
 			queries: {
 				reviews: {
 					...reviews,
-					output: { ...reviews.output, pagination: { limit: 60, maxLimit: 100 } },
+					output: { ...reviews.output, pagination: { limit: 60 } },
 					where: and(
 						schemaOwnerPredicate(event, "eventSchemaPluginId", reference),
 						eq(column(event, "eventSchemaSlug"), literal("review")),

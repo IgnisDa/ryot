@@ -30,7 +30,7 @@ const query: NamedQuery = {
 	output: {
 		orderBy: [],
 		type: "rows",
-		pagination: { limit: 10, maxLimit: 100 },
+		pagination: { limit: 10 },
 		fields: [
 			{ key: "addedAt", expr: { type: "column", field: "createdAt", tableAlias: "membership" } },
 			{

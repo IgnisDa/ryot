@@ -20,7 +20,6 @@ export const notificationChannelsRecipe = (() => {
 		queries: {
 			notificationChannels: selectedRows(notificationChannel, {
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: [
 					descending(column(notificationChannel, "createdAt")),
 					descending(column(notificationChannel, "id")),

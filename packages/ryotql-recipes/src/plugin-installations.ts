@@ -39,7 +39,6 @@ export const pluginInstallationsRecipe = defineRecipe({
 	queries: {
 		installations: selectedRows(installation, {
 			limit: 20,
-			maxLimit: 1000,
 			joins: [join("inner", plugin, eq(column(plugin, "id"), column(installation, "pluginId")))],
 			where: and(
 				eq(column(plugin, "status"), literal("active")),

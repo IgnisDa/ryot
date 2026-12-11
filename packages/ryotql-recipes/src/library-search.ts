@@ -43,7 +43,6 @@ export const librarySearchQuery = (input: {
 	}
 	return selectedRows(input.source.from, {
 		limit: 5,
-		maxLimit: 100,
 		joins: input.source.joins,
 		where: and(
 			...(input.source.where ? [input.source.where] : []),

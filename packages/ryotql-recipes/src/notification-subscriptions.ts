@@ -42,7 +42,6 @@ export const notificationSubscriptionsRecipe = defineRecipe({
 			selection,
 
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [
 				ascending(column(notificationSubscription, "signalSchemaSlug")),
 				ascending(column(notificationSubscription, "id")),

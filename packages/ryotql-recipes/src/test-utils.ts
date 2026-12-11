@@ -23,6 +23,7 @@ import {
 	type BindingContext,
 	validateAuthoredDocument,
 } from "@ryot-io/ryotql/binding";
+import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
 import { Effect, Result, Schema } from "effect";
 
 export const rowsResult = (items: readonly unknown[], pageInfo: RowsResult["pageInfo"]) => ({
@@ -42,11 +43,11 @@ type TestDocument = Omit<Authored.RyotQLDocument, "parameters"> & {
 	readonly parameters?: undefined | AppSchema<TestText>;
 };
 export function requireRowsQuery(
-	query: undefined | Authored.NamedQuery,
-): Authored.NamedQuery & { readonly output: Authored.RowsOutput };
-export function requireRowsQuery(
 	query: undefined | NamedQuery,
 ): NamedQuery & { readonly output: RowsOutput };
+export function requireRowsQuery(
+	query: undefined | Authored.NamedQuery,
+): Authored.NamedQuery & { readonly output: Authored.RowsOutput };
 export function requireRowsQuery(query: undefined | NamedQuery | Authored.NamedQuery) {
 	if (query?.output.type !== "rows") {
 		throw new Error("Expected rows query");
@@ -96,7 +97,7 @@ export const bindRecipe = <Success, Parameters extends AppSchema<TestText>>(
 	);
 	const pages = Object.fromEntries(
 		Object.entries(recipe.document.queries).flatMap(([key, query]) =>
-			query.output.type === "rows" || query.output.groupBy !== undefined ? [[key, page]] : [],
+			queryPaging(query) === null ? [] : [[key, page]],
 		),
 	);
 	const bound = Result.getOrThrow(
@@ -156,7 +157,7 @@ export const recipeResponse = (
 			data[name] = {
 				items: [],
 				type: "aggregate",
-				pageInfo: { hasMore: false, nextCursor: null, limit: query.output.limit ?? 20 },
+				pageInfo: { hasMore: false, nextCursor: null, limit: query.output.limit ?? MAX_PAGE_ROWS },
 			};
 		} else {
 			throw new Error(`Supply an explicit aggregate result for '${name}'`);

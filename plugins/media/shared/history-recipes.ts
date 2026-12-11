@@ -101,7 +101,6 @@ export const mediaEventHistoryRecipe = <Event>(categories: readonly HistoryCateg
 			history: selectedRows(event, {
 				selection,
 				limit: 100,
-				maxLimit: 100,
 				orderBy: eventOrderDescending(event),
 				where: or(...sources.map((source) => source.matches)),
 			}),

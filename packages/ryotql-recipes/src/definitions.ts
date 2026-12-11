@@ -38,7 +38,6 @@ export const entityDefinitionsRecipe = defineRecipe({
 	queries: {
 		entities: selectedRows(entity, {
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [ascending(column(entity, "slug")), ascending(column(entity, "id"))],
 			selection: {
 				name: selectedField(column(entity, "name"), Message),
@@ -92,7 +91,6 @@ export const relationshipDefinitionsRecipe = defineRecipe({
 	queries: {
 		relationships: selectedRows(relationship, {
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [ascending(column(relationship, "slug")), ascending(column(relationship, "id"))],
 			selection: {
 				name: selectedField(column(relationship, "name"), Message),
@@ -118,7 +116,6 @@ export const activeSignalSchemasRecipe = defineRecipe({
 	queries: {
 		signals: selectedRows(signal, {
 			limit: 20,
-			maxLimit: 1000,
 			where: eq(column(signal, "catalogState"), literal("active")),
 			orderBy: [ascending(column(signal, "slug")), ascending(column(signal, "id"))],
 			selection: {

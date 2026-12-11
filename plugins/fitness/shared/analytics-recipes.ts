@@ -295,7 +295,6 @@ export const historicalFitnessRankingRecipe = (input: Input) => {
 		const taxonomy = rankingTaxonomy(occurrence, kind);
 		return selectedAggregate(occurrence, {
 			limit: 100,
-			maxLimit: 100,
 			orderBy: [measureDescending("weightedSets"), groupAscending("id")],
 			joins: [join("inner", set, occurrenceSets(set, occurrence)), ...taxonomy.joins],
 			groupBy: {

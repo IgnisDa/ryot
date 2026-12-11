@@ -58,7 +58,6 @@ export const instanceAdminUsersRecipe = (() => {
 				where,
 
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: [ascending(column(user, "createdAt")), ascending(column(user, "id"))],
 				selection: {
 					id: selectedField(column(user, "id"), UserId),
@@ -85,7 +84,6 @@ export const migrationReportRecipe = defineRecipe({
 	queries: {
 		entries: selectedRows(report, {
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [
 				descending(
 					conditional(eq(column(report, "level"), literal("warning")), literal(1), literal(0)),

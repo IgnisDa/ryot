@@ -41,7 +41,6 @@ const plugin = (
 					document: document({
 						items: rows(entity, {
 							limit: 10,
-							maxLimit: 10,
 							fields: [field("id", column(valid ? entity : unjoined, "id"))],
 							where: schemaOwnerPredicate(entity, "entitySchemaPluginId", owner),
 						}),
@@ -115,7 +114,6 @@ const ownedQuery = (pluginId: string) => ({
 	document: document({
 		items: rows(entity, {
 			limit: 10,
-			maxLimit: 10,
 			fields: [field("id", column(entity, "id"))],
 			where: schemaOwnerPredicate(entity, "entitySchemaPluginId", {
 				kind: "local",

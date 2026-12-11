@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { Result } from "effect";
 
-import { navigationRecipe } from "./navigation";
+import { navigationData, navigationRecipe } from "./navigation";
 import { bindRecipe, requireRowsQuery, rowsResult } from "./test-utils";
 
 const rows = (items: readonly unknown[], limit = 100) =>
@@ -47,8 +47,11 @@ describe("navigation recipe", () => {
 		});
 	});
 
-	it("decodes plain values and applies navigation defaults", () => {
-		expect(Result.getOrThrow(bindRecipe(navigationRecipe, {}).decode(response))).toEqual<unknown>({
+	it("lists collections as navigation views with their defaults", () => {
+		const { savedViews, collections } = Result.getOrThrow(
+			bindRecipe(navigationRecipe, {}).decode(response),
+		);
+		expect(navigationData(savedViews.items, collections.items)).toEqual<unknown>({
 			collections: [
 				{
 					sortOrder: 0,
@@ -76,14 +79,8 @@ describe("navigation recipe", () => {
 		});
 	});
 
-	it("decodes empty sections", () => {
-		expect(
-			Result.getOrThrow(
-				bindRecipe(navigationRecipe, {}).decode({
-					data: { savedViews: rows([]), collections: rows([]) },
-				}),
-			),
-		).toEqual({ savedViews: [], collections: [] });
+	it("keeps empty sections empty", () => {
+		expect(navigationData([], [])).toEqual({ savedViews: [], collections: [] });
 	});
 
 	it("rejects malformed selected fields", () => {

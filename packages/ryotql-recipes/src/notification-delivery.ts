@@ -82,7 +82,6 @@ export const notificationDeliveriesRecipe = (() => {
 		queries: {
 			deliveries: selectedRows(delivery, {
 				limit: 20,
-				maxLimit: 1000,
 
 				orderBy: [descending(column(delivery, "id"))],
 				where: eq(column(delivery, "notificationId"), recipeParameters.value("notificationId")),
@@ -134,7 +133,6 @@ export const reminderDeliveriesRecipe = (() => {
 		queries: {
 			deliveries: selectedRows(delivery, {
 				limit: 20,
-				maxLimit: 1000,
 
 				orderBy: [descending(column(delivery, "id"))],
 				where: eq(column(notification, "reminderId"), recipeParameters.value("reminderId")),

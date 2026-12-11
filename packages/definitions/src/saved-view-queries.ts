@@ -117,7 +117,6 @@ export const deriveSavedViewQueries = (
 		...query,
 		output: {
 			limit: 1,
-			maxLimit: 1,
 			type: "aggregate",
 			measures: [
 				{
@@ -134,7 +133,7 @@ export const deriveSavedViewQueries = (
 		...selected.success,
 		output: {
 			...output,
-			pagination: { limit: 100, maxLimit: 100 },
+			pagination: { limit: 100 },
 			fields: entity
 				? [{ key: "id", expr: column(entity, "id") }]
 				: source.output.fields.filter(

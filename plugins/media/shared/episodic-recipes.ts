@@ -21,6 +21,7 @@ import {
 	isNull,
 	IsoDateString,
 	join,
+	jsonElementsJoin,
 	literal,
 	localDate,
 	or,
@@ -538,7 +539,6 @@ export const episodicWatchDaysQuery = <const EpisodeFields extends SelectedSelec
 			...input.episodeFields(episode),
 			episodeId: selectedField(column(episode, "id"), EntityId),
 			episodeName: selectedField(column(episode, "name"), Schema.String),
-			consumedOn: selectedField(propertyJson(event, "consumedOn"), ConsumedOnSelection),
 			episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 			runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 		},
@@ -566,6 +566,30 @@ export const episodicWatchDaysQuery = <const EpisodeFields extends SelectedSelec
 	});
 };
 
+/** The sources each episode was watched on per watch day, one row per source. */
+const episodicWatchDaySourcesQuery = (input: EpisodicWatchDayInput) => {
+	const event = table("event", `${input.alias}Event`);
+	const episode = table("entity", `${input.alias}Episode`);
+	const source = jsonElementsJoin(
+		"inner",
+		`${input.alias}Source`,
+		propertyJson(event, "consumedOn"),
+	);
+	const { day, joins, where } = episodicWatchDayScope(input, event, episode);
+	return selectedAggregate(event, {
+		where,
+		limit: input.limit,
+		joins: [...joins, source],
+		measures: { watches: selectedMeasure({ function: "count" }, Schema.Finite) },
+		orderBy: [groupDescending("day"), groupAscending("episodeId"), groupAscending("source")],
+		groupBy: {
+			day,
+			episodeId: selectedField(column(episode, "id"), EntityId),
+			source: selectedField(castText(column(source, "value")), Schema.String),
+		},
+	});
+};
+
 /** The watch-day completions that reviews name, keyed like the watch days they belong to. */
 const episodicWatchDayReviewsQuery = (input: EpisodicWatchDayInput) => {
 	const review = table("event", `${input.alias}Review`);
@@ -579,17 +603,16 @@ const episodicWatchDayReviewsQuery = (input: EpisodicWatchDayInput) => {
 			join("inner", event, eq(column(event, "id"), propertyText(review, "consumptionEventId"))),
 			...joins,
 		],
+		selection: {
+			day,
+			id: selectedField(column(event, "id"), EventId),
+			episodeId: selectedField(column(episode, "id"), EntityId),
+		},
 		where: and(
 			where,
 			schemaOwnerPredicate(review, "eventSchemaPluginId", input.reference),
 			eq(column(review, "eventSchemaSlug"), literal("review")),
 		),
-		selection: {
-			day,
-			id: selectedField(column(event, "id"), EventId),
-			episodeId: selectedField(column(episode, "id"), EntityId),
-			consumedOn: selectedField(propertyJson(event, "consumedOn"), ConsumedOnSelection),
-		},
 	});
 };
 
@@ -653,7 +676,6 @@ export const episodicEpisodesRecipe =
 			map: ({ episodes }) => Result.succeed(episodes),
 			queries: {
 				episodes: selectedRows(episode, {
-					maxLimit: 100,
 					limit: query.limit,
 					orderBy: [
 						direction(propertyNumber(episode, "episodeNumber")),
@@ -733,11 +755,8 @@ type EpisodicOverviewInput = {
 	readonly reference: PluginIdentityReference;
 };
 
-const watchDayKey = (row: {
-	readonly day: string;
-	readonly episodeId: string;
-	readonly consumedOn: null | readonly string[];
-}) => JSON.stringify([row.day, row.episodeId, row.consumedOn]);
+const watchDayKey = (row: { readonly day: string; readonly episodeId: string }) =>
+	JSON.stringify([row.day, row.episodeId]);
 
 /** The episodic counterpart of `mediaFlatRecipes`: everything a parent shares above its episodes. */
 const seasonReviewEvent = <
@@ -921,6 +940,14 @@ export const mediaEpisodicRecipes = <
 					limit: input.episodeEventLimit,
 					alias: `${config.alias}SeasonEvent`,
 				}),
+				watchDaySources: episodicWatchDaySourcesQuery({
+					config: config.config,
+					entityId: input.entityId,
+					timeZone: input.timeZone,
+					reference: input.reference,
+					limit: input.watchDayLimit,
+					alias: `${config.alias}WatchDaySource`,
+				}),
 				watchDayReviews: episodicWatchDayReviewsQuery({
 					config: config.config,
 					entityId: input.entityId,
@@ -1006,6 +1033,7 @@ export const mediaEpisodicRecipes = <
 				seasonEvents,
 				episodeEvents,
 				watchDayReviews,
+				watchDaySources,
 				episodeProgress,
 				collectionEvents,
 			}) => {
@@ -1049,11 +1077,17 @@ export const mediaEpisodicRecipes = <
 					const key = watchDayKey(reviewed);
 					eventIdsByWatchDay.set(key, [...(eventIdsByWatchDay.get(key) ?? []), reviewed.id]);
 				}
+				const sourcesByWatchDay = new Map<string, string[]>();
+				for (const watched of watchDaySources.items) {
+					const key = watchDayKey(watched);
+					sourcesByWatchDay.set(key, [...(sourcesByWatchDay.get(key) ?? []), watched.source]);
+				}
 				const days = watchDays.items.map((row) => ({
 					...row,
 					day: row.day,
 					minutes: (row.missing ?? 0) > 0 ? null : row.minutes,
 					eventIds: eventIdsByWatchDay.get(watchDayKey(row)) ?? [],
+					consumedOn: sourcesByWatchDay.get(watchDayKey(row)) ?? [],
 				}));
 				const displayedWatches = new Set(
 					days.map((row) => JSON.stringify([row.day, row.episodeId])),
@@ -1081,6 +1115,7 @@ export const mediaEpisodicRecipes = <
 						episodeEvents.pageInfo.hasMore ||
 						episodeProgress.pageInfo.hasMore ||
 						watchDayReviews.pageInfo.hasMore ||
+						watchDaySources.pageInfo.hasMore ||
 						collectionEvents.pageInfo.hasMore,
 					hasMoreActivities:
 						(totals?.historyEventCount ?? 0) >
@@ -1096,6 +1131,7 @@ export const mediaEpisodicRecipes = <
 						episodeEvents.pageInfo.hasMore ||
 						episodeProgress.pageInfo.hasMore ||
 						watchDayReviews.pageInfo.hasMore ||
+						watchDaySources.pageInfo.hasMore ||
 						collectionEvents.pageInfo.hasMore,
 				});
 			},

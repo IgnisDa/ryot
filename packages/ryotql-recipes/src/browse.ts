@@ -22,6 +22,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import type { SortTarget } from "@ryot-io/ryotql/sort";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 
@@ -84,21 +85,10 @@ export const entitySchemaBrowseRecipe = (input: {
 	];
 }) => {
 	return defineRecipe({
-		map: ({ schemas }) =>
-			Result.succeed(
-				input.schemas.flatMap((requested): readonly BrowseSchema[] => {
-					const rows = schemas.items.filter(
-						(row) => row.slug === requested.slug && row.pluginId === requested.pluginId,
-					);
-					return rows.length > 0
-						? rows
-						: [{ browse: null, slug: requested.slug, pluginId: requested.pluginId }];
-				}),
-			),
+		map: ({ schemas }) => Result.succeed(schemas),
 		queries: {
 			schemas: selectedRows(definitions, {
 				limit: 100,
-				maxLimit: 100,
 				orderBy: [ascending(column(definitions, "id"))],
 				where: or(
 					...input.schemas.map((schema) =>
@@ -124,14 +114,25 @@ export const entitySchemaBrowseRecipe = (input: {
 
 export type EntitySchemaBrowseResult = Recipe.Success<ReturnType<typeof entitySchemaBrowseRecipe>>;
 
+/** Every requested schema's browse declaration; one without a visible definition browses nothing. */
 export const loadEntitySchemaBrowse = Effect.fn("loadEntitySchemaBrowse")(function* <E, R>(
 	schemas: readonly Pick<BrowseSchema, "slug" | "pluginId">[],
 	query: (
 		recipe: ReturnType<typeof entitySchemaBrowseRecipe>,
+		after: string | undefined,
 	) => Effect.Effect<EntitySchemaBrowseResult, E, R>,
 ) {
-	const results = yield* Effect.forEach(Arr.chunksOf(schemas, 100), (batch) =>
-		query(entitySchemaBrowseRecipe({ schemas: batch })),
-	);
-	return results.flat();
+	const results = yield* Effect.forEach(Arr.chunksOf(schemas, 100), (batch) => {
+		const recipe = entitySchemaBrowseRecipe({ schemas: batch });
+		return readAllPages((after) => query(recipe, after));
+	});
+	const rows = results.flatMap(({ items }) => items);
+	return schemas.flatMap((requested): readonly BrowseSchema[] => {
+		const matching = rows.filter(
+			(row) => row.slug === requested.slug && row.pluginId === requested.pluginId,
+		);
+		return matching.length > 0
+			? matching
+			: [{ browse: null, slug: requested.slug, pluginId: requested.pluginId }];
+	});
 });

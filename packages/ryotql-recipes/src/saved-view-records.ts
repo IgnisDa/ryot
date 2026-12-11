@@ -80,7 +80,6 @@ export const savedViewRecordsRecipe = (() => {
 				selection,
 
 				limit: 20,
-				maxLimit: 1000,
 				where: predicates.length > 0 ? and(...predicates) : undefined,
 				orderBy: [
 					ascending(column(savedView, "packageId")),

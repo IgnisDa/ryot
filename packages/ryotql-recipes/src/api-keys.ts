@@ -20,7 +20,6 @@ export const apiKeysRecipe = defineRecipe({
 	queries: {
 		keys: selectedRows(key, {
 			limit: 50,
-			maxLimit: 1000,
 			orderBy: [descending(column(key, "createdAt")), descending(column(key, "id"))],
 			selection: {
 				id: selectedField(column(key, "id"), ApiKeyId),

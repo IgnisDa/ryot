@@ -57,7 +57,6 @@ export const providerExternalIdLookup = <const Selection extends SelectedSelecti
 		parameters: recipeParameters.schema,
 		query: selectedRows(input.entity, {
 			limit: 100,
-			maxLimit: 100,
 			selection: input.selection,
 			orderBy: [ascending(column(input.entity, "id"))],
 			where: and(

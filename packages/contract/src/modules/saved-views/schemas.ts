@@ -181,10 +181,7 @@ export const mapEntityBrowserAddActionSchema = <Schema, Mapped, Library>(
 		? action
 		: { ...action, schema: mapSchema(action.schema) };
 
-const SavedViewPageSize = Schema.Int.pipe(
-	Schema.check(Schema.isGreaterThan(0)),
-	Schema.check(Schema.isLessThanOrEqualTo(100)),
-);
+const SavedViewPageSize = Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)));
 
 export const SavedViewSubject = strictStruct({
 	entityAlias: Schema.NonEmptyString,

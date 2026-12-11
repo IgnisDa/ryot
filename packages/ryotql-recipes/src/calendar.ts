@@ -235,6 +235,20 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 				decodeResult: decodeOccurrences,
 				document: {
 					...source.query,
+					output: {
+						...source.query.output,
+						pagination: { limit: CALENDAR_OCCURRENCE_PAGE_SIZE },
+						orderBy: [
+							ascending(instantAt === null ? startAt.expr : coalesce(instantAt.expr, startAt.expr)),
+						],
+						fields: [
+							...fields.filter(({ key }) => named.has(key)),
+							field(idKey, column(subject, "id")),
+							field(nameKey, column(subject, "name")),
+							field(ownerKey, column(subject, "entitySchemaPluginId")),
+							field(schemaKey, column(subject, "entitySchemaSlug")),
+						],
+					},
 					where: and(
 						...(source.query.where === undefined ? [] : [source.query.where]),
 						subjectSchemaPredicate(source.subject, subject),
@@ -255,23 +269,6 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 									},
 						),
 					),
-					output: {
-						...source.query.output,
-						orderBy: [
-							ascending(instantAt === null ? startAt.expr : coalesce(instantAt.expr, startAt.expr)),
-						],
-						pagination: {
-							limit: CALENDAR_OCCURRENCE_PAGE_SIZE,
-							maxLimit: CALENDAR_OCCURRENCE_PAGE_SIZE,
-						},
-						fields: [
-							...fields.filter(({ key }) => named.has(key)),
-							field(idKey, column(subject, "id")),
-							field(nameKey, column(subject, "name")),
-							field(ownerKey, column(subject, "entitySchemaPluginId")),
-							field(schemaKey, column(subject, "entitySchemaSlug")),
-						],
-					},
 				},
 			},
 		},

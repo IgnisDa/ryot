@@ -321,7 +321,6 @@ export const allCollectionsRecipe = (() => {
 		queries: {
 			collections: selectedRows(collection, {
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: [ascending(column(collection, "name"))],
 				where: entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
 				selection: {
@@ -656,7 +655,6 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 		joins,
 		where,
 		limit: 20,
-		maxLimit: 1000,
 		presentation: { scope: "owner", entityId: "entityId" },
 		orderBy: sort([ascending(column(source, "rank")), ascending(column(entity, "id"))]),
 		selection: {
@@ -713,7 +711,6 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 				joins,
 				where,
 				limit: ENTITY_IDS_PAGE_SIZE,
-				maxLimit: ENTITY_IDS_PAGE_SIZE,
 				orderBy: [ascending(column(entity, "id"))],
 				selection: { entityId: selectedField(column(entity, "id"), EntityId) },
 			}),

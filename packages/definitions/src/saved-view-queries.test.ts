@@ -23,7 +23,7 @@ const query = {
 	output: {
 		orderBy: [],
 		type: "rows",
-		pagination: { limit: 20, maxLimit: 100 },
+		pagination: { limit: 20 },
 		fields: [{ key: "name", expr: { field: "name", type: "column", tableAlias: "subject" } }],
 	},
 } as const;

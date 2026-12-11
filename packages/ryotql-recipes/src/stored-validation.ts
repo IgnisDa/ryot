@@ -29,16 +29,11 @@ import {
 type ExecutableQuery = ExecutableDocument["queries"][string];
 
 const controlQuery = (query: ExecutableQuery) =>
-	Schema.decodeResult(AuthoredQuery)({
-		...query,
-		output:
-			query.output.type === "rows"
-				? {
-						...query.output,
-						pagination: { ...query.output.pagination, maxLimit: query.output.pagination.limit },
-					}
-				: { ...query.output, limit: query.output.limit ?? 1, maxLimit: query.output.limit ?? 1 },
-	});
+	Schema.decodeResult(AuthoredQuery)(
+		query.output.type === "rows"
+			? query
+			: { ...query, output: { ...query.output, limit: query.output.limit ?? 1 } },
+	);
 
 const memoizeSample = <A>(decode: (input: unknown) => Result.Result<A, unknown>) => {
 	const results = new Map<string, Result.Result<A, unknown>>();

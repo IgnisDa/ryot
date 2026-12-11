@@ -102,7 +102,6 @@ export const integrationProvidersRecipe = defineRecipe({
 	queries: {
 		providers: selectedRows(provider, {
 			limit: 20,
-			maxLimit: 1000,
 			selection: providerSelection,
 			orderBy: [ascending(column(provider, "slug")), ascending(column(provider, "id"))],
 		}),

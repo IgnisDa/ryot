@@ -16,34 +16,14 @@ import { compileSort } from "@ryot-io/ryotql/sort";
 import { it as effectIt } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 
-import {
-	type BrowseSchema,
-	entitySchemaBrowseRecipe,
-	loadEntitySchemaBrowse,
-	nameSortTarget,
-} from "./browse";
+import { type BrowseSchema, loadEntitySchemaBrowse, nameSortTarget } from "./browse";
 import { bindRecipe } from "./test-utils";
 
 const text = (key: string) => ({ namespace: "test", key: `test.${key}` });
 
-const subject = table("entity", "subject");
 const entity = table("entity", "member");
 const property = (from: ReturnType<typeof table>, name: string) =>
 	jsonPath(column(from, "properties"), name);
-
-const rating = (name: string): BrowseField => ({
-	key: "rating",
-	kind: "value",
-	type: "number",
-	label: text("rating"),
-	expression: property(subject, name),
-	sort: {
-		label: text("rating"),
-		defaultDirection: "desc",
-		ascending: text("lowest-first"),
-		descending: text("highest-first"),
-	},
-});
 
 const schema = (
 	slug: string,
@@ -84,35 +64,45 @@ describe("sort compilation", () => {
 
 describe("schema browse loading", () => {
 	effectIt.effect(
-		"loads all requested schemas across bounded reads including unavailable definitions",
+		"follows short pages across bounded reads and keeps schemas without a visible definition",
 		() =>
 			Effect.gen(function* () {
 				const schemas = Array.from({ length: 205 }, (_, index) =>
 					schema(`schema-${index}`, "plugin", []),
 				);
-				const requests: number[] = [];
-				let offset = 0;
-				const loaded = yield* loadEntitySchemaBrowse(schemas, (recipe) => {
+				const requests: (string | undefined)[] = [];
+				let batchStart = -100;
+				const loaded = yield* loadEntitySchemaBrowse(schemas, (recipe, after) => {
 					const bound = bindRecipe(recipe, {});
 					expect(bound.document.queries.schemas?.output).toMatchObject({
 						pagination: { limit: 100 },
 					});
-					const batch = schemas.slice(offset, offset + 100);
-					offset += 100;
-					requests.push(batch.length);
+					requests.push(after);
+					if (after === undefined) {
+						batchStart += 100;
+					}
+					const visible = schemas
+						.slice(batchStart, batchStart + 100)
+						.filter(({ slug }) => slug !== "schema-102");
+					const from = Number(after ?? 0);
+					const to = from + 60;
 					return Effect.fromResult(
 						bound.decode({
 							data: {
 								schemas: {
 									type: "rows",
-									items: batch.filter(({ slug }) => slug !== "schema-102"),
-									pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+									items: visible.slice(from, to),
+									pageInfo: {
+										limit: 100,
+										hasMore: to < visible.length,
+										nextCursor: to < visible.length ? String(to) : null,
+									},
 								},
 							},
 						}),
 					);
 				});
-				expect(requests).toEqual([100, 100, 5]);
+				expect(requests).toEqual([undefined, "60", undefined, "60", undefined]);
 				expect(loaded).toEqual(
 					schemas.map((entry) =>
 						entry.slug === "schema-102"
@@ -122,29 +112,4 @@ describe("schema browse loading", () => {
 				);
 			}),
 	);
-
-	it("keeps requested schemas without a visible definition so their members stay excluded", () => {
-		const recipe = bindRecipe(
-			entitySchemaBrowseRecipe({
-				schemas: [
-					{ slug: "journal", pluginId: "sample" },
-					{ slug: "removed", pluginId: "gone" },
-				],
-			}),
-			{},
-		);
-		const journal = schema("journal", "sample", [rating("rating")]);
-		const loaded = Result.getOrThrow(
-			recipe.decode({
-				data: {
-					schemas: {
-						type: "rows",
-						items: [journal],
-						pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-					},
-				},
-			}),
-		);
-		expect(loaded).toEqual([journal, { browse: null, slug: "removed", pluginId: "gone" }]);
-	});
 });

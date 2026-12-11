@@ -169,7 +169,6 @@ const periodSummary = (input: MediaAnalyticsQueryInput, period: ReportingWindow,
 			},
 		}),
 		reviews: selectedAggregate(review, {
-			limit: 100,
 			orderBy: [groupAscending("mediaType")],
 			groupBy: { label: reviewType.label, mediaType: reviewType.slug },
 			joins: [

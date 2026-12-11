@@ -65,7 +65,6 @@ export const assistantConversationsRecipe = defineRecipe({
 	queries: {
 		conversations: selectedRows(conversation, {
 			limit: 20,
-			maxLimit: 100,
 			selection: conversationSelection,
 			orderBy: [...recentConversations],
 		}),
@@ -77,7 +76,6 @@ export const assistantActivityRecipe = defineRecipe({
 	queries: {
 		conversations: selectedRows(conversation, {
 			limit: 20,
-			maxLimit: 20,
 			orderBy: [...recentConversations],
 			selection: {
 				id: conversationSelection.id,
@@ -113,7 +111,6 @@ export const assistantConversationRecipe = defineRecipe({
 		}),
 		turns: selectedRows(turn, {
 			limit: 10,
-			maxLimit: 10,
 			where: eq(column(turn, "conversationId"), detail.value("conversationId")),
 			orderBy: [descending(column(turn, "createdAt")), descending(column(turn, "id"))],
 			selection: {

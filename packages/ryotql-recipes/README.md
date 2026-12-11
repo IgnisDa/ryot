@@ -56,11 +56,11 @@ catalog. `/browse-validation` checks entity-schema browse declarations. Ingestio
 pages, and `ryot plugin build` share these functions.
 
 `loadEntityWatches` batches distinct population IDs into reads of at most 100 rows.
-`loadEntitySchemaBrowse` batches schema selections into the same row bound and retains missing
-definitions as neutral browse entries. Provider materialization and library-link lookups expose
-100-row pages; `loadCompleteRows` follows their native cursors to retain every matching entity,
-including multiple entities with the same external ID. Callers loading complete selections use
-these loaders.
+`loadEntitySchemaBrowse` batches schema selections into the same row bound, reads each batch to its
+last page, and retains missing definitions as neutral browse entries. Provider materialization and
+library-link lookups expose 100-row pages; callers read them with `readAllPages` from
+`@ryot-io/ryotql/paging` to retain every matching entity, including multiple entities with the same
+external ID.
 
 ## Collections
 

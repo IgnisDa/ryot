@@ -47,7 +47,6 @@ export const backupRunsRecipe = defineRecipe({
 			selection,
 
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [descending(column(run, "createdAt")), descending(column(run, "id"))],
 		}),
 	},

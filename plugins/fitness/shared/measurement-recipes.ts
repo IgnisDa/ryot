@@ -19,6 +19,7 @@ import {
 	latestEventField,
 	literal,
 	lt,
+	MAX_PAGE_ROWS,
 	minimum,
 	now,
 	parameters,
@@ -46,10 +47,7 @@ import {
 
 import { catalogMessage } from "./messages.generated";
 
-const MEASUREMENT_SERIES_RESULT_LIMIT = 1000;
-export const MEASUREMENT_SERIES_BATCH_SIZE = Math.floor(
-	MEASUREMENT_SERIES_RESULT_LIMIT / REPORTING_BUCKET_LIMIT,
-);
+export const MEASUREMENT_SERIES_BATCH_SIZE = Math.floor(MAX_PAGE_ROWS / REPORTING_BUCKET_LIMIT);
 export const measurementPinRelationshipSchemaSlug = "measurement-metric-pinned";
 
 const nullableString = Schema.NullOr(Schema.String);
@@ -172,7 +170,7 @@ export const measurementSeriesRecipe = (input: { readonly reference: PluginIdent
 	return defineRecipe({
 		parameters: seriesParameters.schema,
 		map: ({ metrics, averages }) =>
-			metrics.pageInfo.hasMore || averages.pageInfo.hasMore
+			metrics.pageInfo.hasMore
 				? Result.fail(new Error("Measurement series response is truncated"))
 				: Result.succeed(
 						metrics.items.map((selectedMetric) => {
@@ -195,7 +193,6 @@ export const measurementSeriesRecipe = (input: { readonly reference: PluginIdent
 				),
 			}),
 			averages: selectedAggregate(reading, {
-				limit: 1000,
 				orderBy: [groupAscending("metricId"), groupAscending("at")],
 				groupBy: {
 					metricId: selectedField(column(reading, "entityId"), Schema.String),
@@ -338,7 +335,7 @@ export const measurementMetricIdsRecipe = (() => {
 	const metric = table("entity", "metric");
 	return defineRecipe({
 		parameters: inputParameters.schema,
-		map: ({ metrics }) => Result.succeed(metrics.items.map(({ id }) => id)),
+		map: ({ metrics }) => Result.succeed(metrics),
 		queries: {
 			metrics: selectedRows(metric, {
 				limit: 100,

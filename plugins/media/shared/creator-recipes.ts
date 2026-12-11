@@ -272,7 +272,6 @@ export const mediaCreatorRecipes = <
 			queries: {
 				credits: selectedRows(relationship, {
 					limit: 30,
-					maxLimit: 100,
 					joins: targetRows("movie").joins,
 					where: creatorCreditParameters.choice("target", {
 						book: choices["book"].where,

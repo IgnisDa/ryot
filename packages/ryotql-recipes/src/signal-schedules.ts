@@ -172,8 +172,8 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 			output: {
 				type: "rows" as const,
 				orderBy: [ascending(at)],
+				pagination: { limit: 1 },
 				fields: [field(dueAtKey, at)],
-				pagination: { limit: 1, maxLimit: 1 },
 			},
 		},
 	});
@@ -205,6 +205,19 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 				decodeResult: decodeDue,
 				document: {
 					...schedule.query,
+					output: {
+						...schedule.query.output,
+						pagination: { limit: 100 },
+						orderBy: [
+							ascending(instantAt === null ? dueAt : coalesce(instantAt, dueAt)),
+							ascending(occurrence),
+						],
+						fields: [
+							...fields.filter(({ key }) => propertyKeys.has(key)),
+							field(idKey, column(subject, "id")),
+							field(occurrenceKey, occurrence),
+						],
+					},
 					where: where(
 						...rowSourceTimeWindow(
 							dueAt,
@@ -220,19 +233,6 @@ export const signalScheduleRecipe = (input: { readonly schedule: SignalScheduleS
 									},
 						),
 					),
-					output: {
-						...schedule.query.output,
-						pagination: { limit: 100, maxLimit: 1000 },
-						orderBy: [
-							ascending(instantAt === null ? dueAt : coalesce(instantAt, dueAt)),
-							ascending(occurrence),
-						],
-						fields: [
-							...fields.filter(({ key }) => propertyKeys.has(key)),
-							field(idKey, column(subject, "id")),
-							field(occurrenceKey, occurrence),
-						],
-					},
 				},
 			},
 		},

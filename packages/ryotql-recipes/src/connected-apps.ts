@@ -20,7 +20,6 @@ export const connectedAppsRecipe = defineRecipe({
 	queries: {
 		apps: selectedRows(app, {
 			limit: 50,
-			maxLimit: 1000,
 			orderBy: [descending(column(app, "createdAt")), descending(column(app, "id"))],
 			selection: {
 				id: selectedField(column(app, "id"), ConnectedAppId),

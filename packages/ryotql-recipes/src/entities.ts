@@ -47,7 +47,6 @@ export const entityWatchRecipe = (() => {
 		queries: {
 			entities: selectedRows(entity, {
 				limit: 100,
-				maxLimit: 100,
 				orderBy: [ascending(column(entity, "id"))],
 				where: inArray(column(entity, "id"), recipeParameters.list("entityIds")),
 				selection: {

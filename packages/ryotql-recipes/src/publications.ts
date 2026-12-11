@@ -75,7 +75,6 @@ export const publicationsRecipe = (() => {
 		queries: {
 			publications: selectedRows(publication, {
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: orderedPublications(publication),
 				...publicationSelection(publication),
 			}),

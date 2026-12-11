@@ -29,7 +29,7 @@ const queryDocument = {
 			output: {
 				orderBy: [],
 				type: "rows",
-				pagination: { limit: 20, maxLimit: 100 },
+				pagination: { limit: 20 },
 				fields: [
 					{ key: "entityId", expr: { field: "id", type: "column", tableAlias: "entity" } },
 					{ key: "title", expr: { field: "name", type: "column", tableAlias: "entity" } },

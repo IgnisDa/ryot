@@ -78,7 +78,6 @@ export const integrationsRecipe = (() => {
 				selection,
 
 				limit: 20,
-				maxLimit: 1000,
 				where: predicates.length > 0 ? and(...predicates) : undefined,
 				orderBy: [
 					descending(column(integration, "createdAt")),

@@ -12,7 +12,7 @@ const source = {
 	output: {
 		orderBy: [],
 		type: "rows",
-		pagination: { limit: 10, maxLimit: 100 },
+		pagination: { limit: 10 },
 		fields: [{ key: "name", expr: { field: "name", type: "column", tableAlias: "subject" } }],
 	},
 } as const;
@@ -152,7 +152,6 @@ describe("stored authored validation", () => {
 					where: { type: "filter" },
 					output: {
 						limit: 1,
-						maxLimit: 1,
 						type: "aggregate",
 						measures: [{ key: "count", aggregation: { function: "count" } }],
 					},

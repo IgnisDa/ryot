@@ -59,7 +59,6 @@ export const eventHistoryRecipe = (input: {
 		queries: {
 			events: selectedRows(event, {
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: eventOrderDescending(event),
 				joins: [join("inner", entity, eq(column(event, "entityId"), column(entity, "id")))],
 				selection: {

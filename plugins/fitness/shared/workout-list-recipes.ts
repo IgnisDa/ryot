@@ -336,7 +336,6 @@ export const workoutCardsRecipe = (structural: { readonly reference: Reference }
 		queries: {
 			workouts: workoutCardSource(workout, input.reference).query({
 				limit: 20,
-				maxLimit: 100,
 				orderBy: [descending(startedAt(workout)), descending(column(workout, "id"))],
 				where: and(
 					workoutWhere(workout, input.reference, input.search, input.filter),
@@ -427,7 +426,6 @@ export const workoutIdsRecipe = (structural: { readonly reference: Reference }) 
 		queries: {
 			workoutIds: selectedRows(workout, {
 				limit: 100,
-				maxLimit: 100,
 				orderBy: [ascending(column(workout, "id"))],
 				where: workoutWhere(workout, input.reference, input.search, input.filter),
 				selection: { entityId: selectedField(column(workout, "id"), Schema.String) },
@@ -456,11 +454,13 @@ export const workoutExerciseTargetsRecipe = (structural: { readonly reference: R
 	return defineRecipe({
 		parameters: args.schema,
 		map: ({ exercises }) =>
-			Result.succeed(exercises.items.map(({ id, targets }) => ({ id, targets: targets.items }))),
+			Result.succeed({
+				pageInfo: exercises.pageInfo,
+				items: exercises.items.map(({ id, targets }) => ({ id, targets: targets.items })),
+			}),
 		queries: {
 			exercises: selectedRows(exercise, {
 				limit: 100,
-				maxLimit: 100,
 				orderBy: [ascending(column(exercise, "id"))],
 				include: { targets: exerciseTargetInclude(exercise) },
 				selection: { id: selectedField(column(exercise, "id"), Schema.String) },
@@ -716,4 +716,4 @@ export type WorkoutListItem = Recipe.Success<
 >["items"][number];
 export type WorkoutExerciseTargets = Recipe.Success<
 	ReturnType<typeof workoutExerciseTargetsRecipe>
->[number];
+>["items"][number];

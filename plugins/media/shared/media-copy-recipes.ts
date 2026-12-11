@@ -131,7 +131,6 @@ export const mediaCopiesRecipe = (reference: PluginIdentityReference) => {
 		map: ({ copies }) => Result.succeed(copies),
 		queries: {
 			copies: selectedRows(copy, {
-				maxLimit: mediaCopyBatchSize,
 				orderBy: [descending(column(copy, "createdAt")), ascending(column(copy, "id"))],
 				joins: [join("inner", title, eq(column(copy, "targetEntityId"), column(title, "id")))],
 				selection: {

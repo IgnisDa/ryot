@@ -11,26 +11,12 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
-import { Result, Schema } from "effect";
+import { Schema } from "effect";
 
 const collection = table("entity", "collection");
 const savedView = table("savedView", "savedView");
 
 export const navigationRecipe = defineRecipe({
-	map: ({ savedViews, collections }) =>
-		Result.succeed({
-			savedViews: savedViews.items,
-			collections: collections.items.map((item, index) => ({
-				slug: item.id,
-				reference: null,
-				name: item.name,
-				isHidden: false,
-				packageId: null,
-				sortOrder: index,
-				icon: "layers-3",
-				pluginInstallationId: null,
-			})),
-		}),
 	queries: {
 		collections: selectedRows(collection, {
 			limit: 100,
@@ -65,5 +51,24 @@ export const navigationRecipe = defineRecipe({
 	},
 });
 
+type NavigationPages = Recipe.Success<typeof navigationRecipe>;
+
+export const navigationData = (
+	savedViews: NavigationPages["savedViews"]["items"],
+	collections: NavigationPages["collections"]["items"],
+) => ({
+	savedViews,
+	collections: collections.map((item, index) => ({
+		slug: item.id,
+		reference: null,
+		name: item.name,
+		isHidden: false,
+		packageId: null,
+		sortOrder: index,
+		icon: "layers-3",
+		pluginInstallationId: null,
+	})),
+});
+
+export type NavigationData = ReturnType<typeof navigationData>;
 export type NavigationView = NavigationData["savedViews"][number];
-export type NavigationData = Recipe.Success<typeof navigationRecipe>;

@@ -37,7 +37,6 @@ export const pluginUserSettingsRecipe = defineRecipe({
 	queries: {
 		installations: selectedRows(installation, {
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [ascending(column(plugin, "packageId")), ascending(column(installation, "id"))],
 			joins: [join("inner", plugin, eq(column(plugin, "id"), column(installation, "pluginId")))],
 			where: and(

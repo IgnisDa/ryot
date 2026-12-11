@@ -133,13 +133,11 @@ describe("saved-view schemas", () => {
 						Schema.decodeUnknownResult(ResultsTableSavedViewSettings)(withoutPageSize),
 					),
 				).toBe(true);
-				for (const pageSize of [0, 101]) {
-					expect(
-						Result.isFailure(
-							Schema.decodeResult(ResultsTableSavedViewSettings)({ ...resultsInput, pageSize }),
-						),
-					).toBe(true);
-				}
+				expect(
+					Result.isFailure(
+						Schema.decodeResult(ResultsTableSavedViewSettings)({ ...resultsInput, pageSize: 0 }),
+					),
+				).toBe(true);
 			}),
 		testTimeout,
 	);

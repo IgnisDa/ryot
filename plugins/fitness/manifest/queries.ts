@@ -65,16 +65,13 @@ export const fitnessDeclaredQueries = {
 	},
 	"personal-bests": {
 		title: "Read recent personal bests",
-		description:
-			"Read the most recent recorded sets awarded personal bests, including exercise names and recorded measurements. Set pages.recent.limit to choose how many results to return.",
 		document: {
 			parameters: { fields: {} },
 			queries: {
-				recent: {
-					...personalBests,
-					output: { ...personalBests.output, pagination: { limit: 5, maxLimit: 100 } },
-				},
+				recent: { ...personalBests, output: { ...personalBests.output, pagination: { limit: 5 } } },
 			},
 		},
+		description:
+			"Read the most recent recorded sets awarded personal bests, including exercise names and recorded measurements. Set pages.recent.limit to choose how many results to return.",
 	},
 };

@@ -89,7 +89,6 @@ export const importSourcesRecipe = defineRecipe({
 	queries: {
 		sources: selectedRows(source, {
 			limit: 20,
-			maxLimit: 1000,
 			selection: sourceSelection,
 			orderBy: [ascending(column(source, "slug")), ascending(column(source, "id"))],
 		}),

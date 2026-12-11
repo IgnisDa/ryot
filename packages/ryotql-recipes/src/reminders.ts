@@ -63,7 +63,6 @@ export const remindersRecipe = (() => {
 		queries: {
 			reminders: selectedRows(reminder, {
 				limit: 20,
-				maxLimit: 1000,
 
 				orderBy: [
 					ascending(column(reminder, "dueAt")),

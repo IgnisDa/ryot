@@ -6,6 +6,7 @@ import {
 	entitySchemaPredicate,
 	eventSchemaPredicate,
 	latestEventField,
+	type Recipe,
 	selectedField,
 	selectedRows,
 	table,
@@ -16,7 +17,7 @@ export const itemsRecipe = (plugin: PluginIdentityReference) => {
 	const item = table("entity", "item");
 	const logged = table("event", "logged");
 	return defineRecipe({
-		map: ({ items }) => Result.succeed(items.items),
+		map: ({ items }) => Result.succeed(items),
 		queries: {
 			items: selectedRows(item, {
 				limit: 100,
@@ -37,3 +38,5 @@ export const itemsRecipe = (plugin: PluginIdentityReference) => {
 		},
 	});
 };
+
+export type ItemsPage = Recipe.Success<ReturnType<typeof itemsRecipe>>;

@@ -105,7 +105,7 @@ export const browseExpressionDocument = (expression: ScalarExpression): RyotQLDo
 			output: {
 				orderBy: [],
 				type: "rows",
-				pagination: { limit: 1, maxLimit: 1 },
+				pagination: { limit: 1 },
 				fields: [{ key: "value", expr: expression }],
 			},
 		},

@@ -198,7 +198,7 @@ export const workoutEditorEventIdentitiesRecipe = (input: {
 	const event = table("event", "editorEventIdentity");
 	return defineRecipe({
 		parameters: inputParameters.schema,
-		map: ({ identities }) => Result.succeed(identities.items),
+		map: ({ identities }) => Result.succeed(identities),
 		queries: {
 			identities: selectedRows(event, {
 				limit: WORKOUT_EDITOR_PAGE_SIZE,

@@ -52,7 +52,6 @@ export const manualImportRunsRecipe = defineRecipe({
 	queries: {
 		importRuns: selectedRows(importRun, {
 			limit: 20,
-			maxLimit: 1000,
 			selection: runSelection(importRun),
 			where: isNull(column(importRun, "integrationId")),
 			orderBy: [descending(column(importRun, "createdAt")), ascending(column(importRun, "id"))],
@@ -77,7 +76,6 @@ export const integrationImportRunsRecipe = (() => {
 		queries: {
 			importRuns: selectedRows(importRun, {
 				limit: 20,
-				maxLimit: 1000,
 				selection: runSelection(importRun),
 				where: eq(column(importRun, "integrationId"), recipeParameters.value("integrationId")),
 				orderBy: [descending(column(importRun, "createdAt")), ascending(column(importRun, "id"))],
@@ -139,7 +137,6 @@ export const importIssuesRecipe = (() => {
 		queries: {
 			issues: selectedRows(issue, {
 				limit: 20,
-				maxLimit: 1000,
 
 				where: eq(column(issue, "runId"), recipeParameters.value("runId")),
 				orderBy: [ascending(column(issue, "runId")), ascending(column(issue, "id"))],

@@ -296,7 +296,7 @@ export const workoutExerciseTaxonomyRecipe = (input: {
 	const exercise = table("entity", "exercise");
 	return defineRecipe({
 		parameters: inputParameters.schema,
-		map: ({ exercises }) => Result.succeed(exercises.items),
+		map: ({ exercises }) => Result.succeed(exercises),
 		queries: {
 			exercises: selectedRows(exercise, {
 				limit: WORKOUT_TAXONOMY_BATCH,

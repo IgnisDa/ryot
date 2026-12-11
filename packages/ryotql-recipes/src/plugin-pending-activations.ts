@@ -25,7 +25,6 @@ export const pluginPendingActivationsRecipe = defineRecipe({
 	queries: {
 		activations: selectedRows(pending, {
 			limit: 20,
-			maxLimit: 1000,
 			orderBy: [descending(column(pending, "createdAt")), descending(column(pending, "id"))],
 			selection: {
 				id: selectedField(column(pending, "id"), Schema.String),

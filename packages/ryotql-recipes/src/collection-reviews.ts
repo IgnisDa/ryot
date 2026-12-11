@@ -38,7 +38,6 @@ export const collectionReviewsRecipe = (() => {
 		queries: {
 			reviews: selectedRows(event, {
 				limit: 20,
-				maxLimit: 1000,
 				orderBy: [
 					descending(column(event, "occurredAt")),
 					descending(column(event, "orderCreatedAt")),
