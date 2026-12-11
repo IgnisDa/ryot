@@ -63,7 +63,7 @@ export const RyoSection = () => (
 				<h2>Ask Ryo about your library</h2>
 				<p className="lede">
 					Ryo is the assistant inside Ryot. Ask a question about your data, have it tidy something
-					up, or ask it to build a page. It shows each step and asks before it changes anything.
+					up, or ask it to build a plugin. It shows each step and asks before it changes anything.
 				</p>
 				<p className="small">
 					Ryo uses the AI model you choose, including one running on your own computer. You can also
@@ -82,7 +82,7 @@ export const RyoSection = () => (
 								<li>Read your completions since 1 January</li>
 							</ul>
 							<p>
-								Two: <b>Hereditary</b>, finished on 29 October, and <b>Annabelle</b>. Want a page
+								Two: <b>Hereditary</b>, finished on 29 October, and <b>Annabelle</b>. Want a view
 								that lists them with your ratings?
 							</p>
 						</div>
@@ -91,7 +91,7 @@ export const RyoSection = () => (
 					<div className="reply">
 						<RyoAvatar />
 						<p className="ask">
-							<b>Create the page “Horror this year” and add it to your sidebar?</b>
+							<b>Create the view “Horror this year” and add it to your sidebar?</b>
 						</p>
 					</div>
 				</div>

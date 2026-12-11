@@ -171,11 +171,11 @@ export const PluginsSection = () => (
 				<div className="blocks">
 					<div>
 						<h3>
-							Pages <ProTag />
+							Your own plugins <ProTag />
 						</h3>
 						<p>
-							Write your own screens in TSX over your data, preview them and pin them to your
-							sidebar. Ryo can write them for you.
+							Add screens and trackers of your own over your data, try them before switching them on
+							and pin them to your sidebar. Ryo can build them for you.
 						</p>
 					</div>
 					<div>
@@ -190,8 +190,8 @@ export const PluginsSection = () => (
 							Sharing <ProTag />
 						</h3>
 						<p>
-							Share a collection, view or page as a read-only link, live or frozen, without sharing
-							your account.
+							Share a collection, view or plugin screen as a read-only link, live or frozen, without
+							sharing your account.
 						</p>
 					</div>
 				</div>

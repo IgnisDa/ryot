@@ -45,6 +45,22 @@ export const declaredQueries = {
 - Parameter labels follow the [RyotQL parameter label](/plugins/reference/data-contracts#ryotql-parameter-labels)
   rules.
 
+### Read declared queries from screens
+
+A [shared screen](/concepts/sharing#share-a-plugins-screen) shows only data from its plugin's
+declared queries: visitors can't run queries a screen builds inline. Read a screen's data with
+`client.data.queryDeclared`, which names the declared query built from the same recipe:
+
+```ts
+client.data.queryDeclared(
+  workoutDetailRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
+  { query: "workout-detail", scope: "user", packageId: PLUGIN_PACKAGE_ID },
+  { entityId },
+);
+```
+
+`scope` is the scope the plugin is installed in: `"user"` for a private plugin.
+
 ## Recipe helpers
 
 Shared recipes import their builders from `@ryot-io/plugin-kit/ryotql`. It exports query

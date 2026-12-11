@@ -73,9 +73,9 @@ Each of these is a plugin capability the agent could not reach.
 
 ## Current state this plan builds on
 
-- The server already runs both compilers: user pages compile in a supervised subprocess
-  ([`pages/compiler.ts`](../../../kernel/backend/src/modules/pages/compiler.ts)) and standalone
-  scripts compile through the sandbox compiler supervisor
+- The server already runs both compilers: user pages compile through
+  `ClientPluginCompiler.compilePage`, the client compiler's `kind: "page"` input (removed in phase 4),
+  and standalone scripts compile through the sandbox compiler supervisor
   ([`scripts/registry/compiler.ts`](../../../kernel/backend/src/modules/scripts/registry/compiler.ts)).
 - Plugin sources import only from closed registries
   ([client](../../../packages/plugin-client-compiler/README.md),
@@ -91,8 +91,8 @@ Each of these is a plugin capability the agent could not reach.
   and per-user sandbox processes already exist
   ([plugins README](../../../kernel/backend/src/modules/plugins/README.md)).
 - Page authoring already has revision-fenced drafts, server compilation, read-only previews,
-  publish, write grants with an authority revision, idempotent commands and stale-artifact rebuilds
-  ([page authoring README](../../../kernel/backend/src/modules/pages/authoring/README.md)).
+  publish, write grants with an authority revision, idempotent commands and stale-artifact rebuilds.
+  Phase 3's workspaces replace it, and phase 4 removes it.
 - Script metadata is statically analyzed: capabilities, configuration keys, OAuth fields and
   executable dependencies per entry.
 - `confirm` MCP credentials already confirm writes through form elicitation; Ryo has in-app

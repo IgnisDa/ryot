@@ -142,9 +142,8 @@ const proFeatures = [
 	{ pro: "Any range", feature: "Analytics", free: "Last 7 and 30 days" },
 	{ free: "One rule", feature: "Filters", pro: "Several rules, and dates" },
 	{ feature: "Ryo, and connecting your own AI app over MCP" },
-	{ feature: "Pages you write or Ryo writes" },
-	{ feature: "Sharing collections, views and pages" },
-	{ feature: "Installing your own plugins" },
+	{ feature: "Sharing collections, views and plugin screens" },
+	{ feature: "Installing your own plugins, or having Ryo build them" },
 	{ feature: "Recommendations and reordering collections" },
 	{ feature: "Workout templates, set notes, photos and videos" },
 	{
@@ -158,8 +157,8 @@ export const PricingSection = (props: { configData?: ConfigData }) => (
 			<div className="intro">
 				<h2>Pricing</h2>
 				<p className="lede">
-					Self-hosting is free. Pro adds Ryo, Pages, sharing, your own plugins and more, and comes
-					with every Cloud plan. Prices are in US dollars, before tax.
+					Self-hosting is free. Pro adds Ryo, sharing, your own plugins and more, and comes with
+					every Cloud plan. Prices are in US dollars, before tax.
 				</p>
 			</div>
 			{props.configData ? (

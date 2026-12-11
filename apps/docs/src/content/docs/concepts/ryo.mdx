@@ -1,6 +1,6 @@
 ---
 title: Ryo, your assistant
-description: Ask Ryo about your data, let it make changes with your approval, or have it build a custom page.
+description: Ask Ryo about your data, let it make changes with your approval, or have it build a plugin.
 sidebar:
   label: Ryo
   badge:
@@ -10,7 +10,7 @@ sidebar:
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 Ryo is the little flame that lives in Ryot. Ask it questions about your data ("Which books did I finish
-this year?"), have it make changes for you, or let it build a custom page. Ryo never changes anything
+this year?"), have it make changes for you, or let it build a plugin. Ryo never changes anything
 without asking you first.
 
 Sending messages to Ryo needs [Ryot Pro](/self-hosting/pro-key). Without Pro you can still read your
@@ -71,44 +71,39 @@ choose **Send answers**.
 
 Your first message names the conversation. Use the conversation's menu to **Rename** or delete it.
 Choose **All conversations** to browse them full screen, where you can see which ones are working,
-need your approval or failed. Deleting a conversation does not delete pages it made.
+need your approval or failed. Deleting a conversation does not delete plugins it built.
 
 ## Approve changes
 
-Before Ryo changes your data or publishes a page, it stops and asks. The request says what it wants to
-do, which plugin will do it, and the values it will use. It also warns you when a change may remove
+Before Ryo changes your data or switches on a plugin that can do something new, it stops and asks.
+The request says what it wants to do, which plugin will do it, and the values it will use. It also warns you when a change may remove
 data. Choose **Show raw input** to see the exact request.
 
 Choose **Approve** to go ahead or **Decline** to refuse. While Ryo is waiting, the message box is
 replaced by a reminder, and a notice appears if you are elsewhere in Ryot. A change to your data that
 you have not answered after 24 hours is declined for you.
 
-## Build a page with Ryo
+## Build a plugin with Ryo
 
-Ryo can build you a custom [page](/concepts/pages), such as a dashboard of your recent activity.
+Ryo can build you a private [plugin](/plugins/overview), from a single screen such as a dashboard of
+your recent activity to a new kind of item to track.
 
 <Steps>
 
-1. Ask Ryo to build a page and describe what it should show.
-2. Ryo writes a private draft without asking. Choose **Open preview** to try it, or switch to
-   **Source** to read its files.
+1. Ask Ryo to build something and describe what it should show or track.
+2. Ryo writes and tries the plugin as a draft without asking. When the plugin has a main screen,
+   choose **Open preview** to try it in the conversation, then **Open full screen** if you want more
+   room. Previews can't change your data.
 3. Ask for changes until you are happy.
-4. Check the **Page name** and **Page address**, then choose **Save page**. The page now appears in
-   your saved views.
-5. Choose **Open page** to use it, or **Share** to [share it with a link](/concepts/sharing).
+4. Ryo switches the plugin on. If the plugin can do anything it couldn't before, or changes your
+   saved data, Ryo asks you to approve it first.
 
 </Steps>
 
-Saved pages start without permission to change your data. If the page needs to make changes, grant
-it write access in **Settings → Pages**. See [Pages](/concepts/pages#let-a-page-change-your-data).
-
-## Build a plugin with Ryo
-
-When you need more than a page, such as a new kind of item to track or an action that saves
-something, Ryo can build you a private plugin. It writes and tries the plugin as a draft without
-asking, and shows a preview when the plugin has a main screen. Before switching the plugin on, Ryo asks
-you to approve anything it can do that it couldn't before, and any change to your saved data. See
-[Build plugins with an agent](/plugins/authoring/with-agents).
+The plugin then appears in the [workspace switcher](/concepts/sidebar) and in **Settings → Plugins**.
+To share its main screen, see
+[Share a plugin's screen](/concepts/sharing#share-a-plugins-screen). For how Ryo works with plugin
+drafts, see [Build plugins with an agent](/plugins/authoring/with-agents).
 
 ## Troubleshooting
 
@@ -127,6 +122,6 @@ limit.
 Refresh the conversation, then approve or decline again.
 
 <Aside>
-  In the shared demo, you can chat with Ryo, but you cannot approve changes, save pages or change
+  In the shared demo, you can chat with Ryo, but you cannot approve changes, build plugins or change
   provider settings.
 </Aside>

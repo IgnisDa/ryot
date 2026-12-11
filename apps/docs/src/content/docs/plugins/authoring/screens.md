@@ -98,7 +98,9 @@ data once it has loaded.
 
 Queries refresh automatically after your plugin's actions change data. For long lists, use
 `useRyotInfiniteQuery` and show a load-more state from `isFetchingNextPage`. The
-[queries reference](/plugins/reference/queries) explains recipes, parameters and paging.
+[queries reference](/plugins/reference/queries) explains recipes, parameters and paging. A screen
+you share reads its data through declared queries instead; see
+[Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
 
 ## Run an action
 

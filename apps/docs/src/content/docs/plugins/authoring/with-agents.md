@@ -11,6 +11,8 @@ work in, with the same source, build and checks as a plugin you write yourself. 
 agent's side: the source lives on the server, and the server builds it. Agents read this
 guide and the rest of the plugin authoring guide and reference with `read_docs`, as
 `plugins/<page>` topics such as `plugins/with-agents`, `plugins/manifest` and `plugins/reference`.
+The `client-sdk` topic lists the imports a screen can use, with guidance on presenting data, and
+each import has a topic with its signatures.
 
 Building plugins needs [Ryot Pro](/self-hosting/pro-key). Read-only and demo access can only read
 drafts with `plugin_read`; every other plugin tool is hidden from them.
@@ -73,7 +75,11 @@ plugin. The person can change it in **Settings → Plugins** until they have plu
 | `screen`   | A screen over data the person already has: the items they added most recently.                           |
 | `provider` | An item type filled by a metadata provider that searches `https://api.example.com`, with **Add item**.   |
 
-Every template builds as it is, so start from the closest one and change it.
+Every template builds as it is, so start from the closest one and change it. Template screens read
+their data through the manifest's declared queries with `client.data.queryDeclared`, because a
+[shared screen](/concepts/sharing#share-a-plugins-screen) shows only data from those queries. Keep
+to that when you add or change a screen; see
+[Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
 
 ### Change files
 

@@ -128,7 +128,6 @@ export default defineConfig({
 						"concepts/reminders",
 						"concepts/notifications",
 						"concepts/ryo",
-						"concepts/pages",
 						"concepts/mcp",
 					],
 				},
